@@ -57,6 +57,7 @@ def test_the_stop_banner_shows_no_command_for_an_id_that_is_not_a_plain_value(tm
     path.write_text(json.dumps(cfg), encoding="utf-8")
     banner = _stop_banner(tmp_project)
     assert "PIPELINE WAITING" in banner and "mark-phase-failed" not in banner and "rm -rf" not in banner
+    assert "next release's changelog phase" in banner  # a closed PR: no re-run that cannot recover is offered
     task.pop("claimedBySessionUuid")  # the owner mark-phase-failed checks is the claim, never the pre-bound uuid
     path.write_text(json.dumps(cfg), encoding="utf-8")
     assert "mark-phase-failed" not in _stop_banner(tmp_project)

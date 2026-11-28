@@ -55,6 +55,19 @@ def test_an_incomplete_waiting_release_stops_and_names_what_is_missing(tmp_path,
     assert code == 1 and out["reason"] == "waiting_release_incomplete" and named in out["missing"], out
 
 
+def test_a_new_prepare_that_reuses_the_state_drops_the_marker(tmp_path):
+    """Doubt review (U6): a hand-invoked prepare of the same version must not hand a driven run's marker on."""
+    _setup(tmp_path)
+    state = release_runstate.resolve(tmp_path, "1.3.0", tag_exists=False, require_fresh=False)
+    assert state["reused"] is True and "waiting_for_merge" not in state
+
+
+def test_an_incomplete_waiting_release_names_the_run_state_file_to_delete(tmp_path):
+    _setup(tmp_path)
+    (code, out), _ = _check(tmp_path, tag="")
+    assert code == 1 and release_runstate.state_path(tmp_path).as_posix() in out["message"]
+
+
 @pytest.mark.parametrize(("mode", "over"), [("standalone", {}), ("pipeline", {"waiting_for_merge": False})])
 def test_a_hand_invoked_prepare_or_an_unmarked_state_is_not_changed(tmp_path, mode, over):
     _setup(tmp_path, **over)

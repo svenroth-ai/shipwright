@@ -41,8 +41,10 @@ def check(rec: Recorder, mode: str, plugin_root: Path) -> tuple[int, dict[str, A
     if missing:
         return 1, {"status": "stop", "reason": "waiting_release_incomplete", **facts, "missing": missing,
                    "message": f"the run state says release v{version} waits for its PR merge, but {', '.join(missing)} "
-                              "is missing: nothing was started; reconcile the release by hand", "commands": rec.as_json()}
-    env_id = os.environ.get("SHIPWRIGHT_RUN_ID")  # the phase-runner exports the master's run id on every call
+                              "is missing: nothing was started; reconcile the release by hand, or delete the run state "
+                              f"{release_runstate.state_path(root).as_posix()} to start a new release", "commands": rec.as_json()}
+    env_id = os.environ.get("SHIPWRIGHT_RUN_ID")  # the master's run id; the waiting close-phase recorded the owner from it.
+    # Unset (a prepare called without the export): the marker's owner cannot be compared and the release resumes.
     if env_id and release_runstate.SAFE_ID.fullmatch(env_id) and env_id != state.get("run_id"):  # the rule `resolve` stored it by
         return 1, {"status": "stop", "reason": "waiting_release_other_run", **facts, "owner_run_id": state.get("run_id"),
                    "message": f"release v{version} of run {state.get('run_id')} waits for the merge of {state.get('pr_url')}: "

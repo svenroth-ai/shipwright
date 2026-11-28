@@ -535,7 +535,7 @@
         "argv": [
           "pr",
           "view",
-          "https://github.com/acme-fixture/widgets/pull/1",
+          "1",
           "--json",
           "state"
         ],

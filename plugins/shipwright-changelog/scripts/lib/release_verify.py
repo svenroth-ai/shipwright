@@ -137,7 +137,8 @@ def _pr_check(rec: Recorder, state: dict[str, Any], commit: str | None, publishe
 
 def _pr_state(rec: Recorder, plugin_root: Path | None, url: str) -> str:
     """The PR's state on the host (``OPEN``, ``MERGED``, ``CLOSED``), through the test seam; ``""`` when it cannot be read."""
-    argv = release_paths.gh(plugin_root, "pr", "view", url, "--json", "state") if plugin_root else None
+    number = url.rstrip("/").rsplit("/", 1)[-1]  # the PR this release opened in this repository: its number names it to gh
+    argv = release_paths.gh(plugin_root, "pr", "view", number if number.isdigit() else url, "--json", "state") if plugin_root else None
     done = rec.run("verify-pr-state", argv) if argv else None
     try:
         found = json.loads(done.stdout) if done and done.exit == 0 else {}

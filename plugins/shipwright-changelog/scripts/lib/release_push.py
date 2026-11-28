@@ -93,6 +93,8 @@ def push_tag(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, di
                     _mark_waiting(root, version, state, False)  # a driven re-dispatch must not resume this release again (U6)
                     return refuse("pr_closed_unmerged", base=base, detail="the PR was closed without being merged; nothing is pushed. "
                                   f"To give up this release, delete the local tag {tag} and start a new release")
+                if not pr_state and state.get("mode") == "pipeline":  # U6: unread is not open; a wait would hold a merged release
+                    return refuse("merge_state_unknown", base=base, detail="the PR state could not be read from the host: run push-tag again")
                 _mark_waiting(root, version, state, True)  # U6: set before close-phase, so a pass that stops here still resumes
                 return answer("waiting_for_merge", 1, reason="waiting_for_merge", base=base, detail="the PR is not merged yet; merge it while the branch is up to date with the base, then run this again")
     return answer("ok", 0, argv=argv, line=" ".join(argv))

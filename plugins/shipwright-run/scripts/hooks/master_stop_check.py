@@ -133,7 +133,7 @@ def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Pat
     ptk, owner, version = task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1)
     root = str(project_root)
     if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)) or any(
-            c in root for c in '"$`\n'):
+            c in root + orch_path for c in '"$`\n'):
         return None
     return (f'      uv run "{orch_path}" mark-phase-failed --project-root "{root}" --phase-task-id {ptk}'
             f' --session-uuid {owner} --version {version} --error "ended by the operator while waiting for the PR merge"')
@@ -184,7 +184,7 @@ def _waiting_lines(held: dict[str, Any], orch_path: str, project_root: Path) -> 
         "  then re-invoke /shipwright-run and choose Resume: that phase runs again and finishes.",
         "",
         "If the pull request was closed without merging, the release cannot finish (U6): end the",
-        "run as failed (to release again later, delete the release's local tag first):",
+        "run as failed (the next release's changelog phase names any release state left to clean up):",
         fail or "      (no command shown: the task's ids in the run configuration are not plain values)",
     ]
 

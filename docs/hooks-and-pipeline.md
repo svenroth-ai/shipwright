@@ -1292,8 +1292,10 @@ After build completes: shows split summary table. After test completes: shows te
 > mark the release's run state (`release_run.json`, in the git directory) `waiting_for_merge`.
 > On the dispatch after Resume, `release.py prepare` answers `resume` from that mark before
 > the setup script runs (`release_resume.py`; an incomplete release stops
-> `waiting_release_incomplete`, a dispatch of another run `waiting_release_other_run`: the
-> mark belongs to the run that started the release and is never adopted), and the phase goes on at `push-tag`: waiting again (one PR,
+> `waiting_release_incomplete` and names the run-state file, a dispatch of another run
+> `waiting_release_other_run`: the waiting pass records the owning run from `SHIPWRIGHT_RUN_ID`
+> and the mark is never adopted; a new prepare that reuses the state drops it; a PR state the
+> host cannot answer is `merge_state_unknown`, retryable, never a wait), and the phase goes on at `push-tag`: waiting again (one PR,
 > one version), `pr_closed_unmerged` (the mark is cleared), or the tag push after the merge
 > (U3's proof after a squash or rebase). The second close-phase pass writes all three canon
 > records, requires the tag on origin and the release on the base, and clears the mark.

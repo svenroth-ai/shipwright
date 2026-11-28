@@ -342,7 +342,7 @@ class ReplayDriver:
         runs in Step 6). The frozen prose copy ``CLOSE_PHASE`` stays as the pin of what the prose said."""
         tools, done = SHARED / "scripts/tools", None
         if self.state.get("mode") == "pipeline" and not self.state.get("push_asked") and self.state.get("pr_url"):
-            self._gh("close-phase", scratch, "pr", "view", self.state["pr_url"], "--json", "state")  # U6: the waiting pass asks the host whether the PR is open
+            self._gh("close-phase", scratch, "pr", "view", self.state["pr_url"].rstrip("/").rsplit("/", 1)[-1], "--json", "state")  # U6: the waiting pass asks the host whether the PR is open
         if self.state.get("mode") == "pipeline":
             run_id = scratch.env.get("SHIPWRIGHT_RUN_ID") or f"changelog-v{version}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
             for argv in (_uv(tools / "update_build_dashboard.py", "--project-root", str(scratch.repo), "--phase", "changelog", "--session-id", session_id),

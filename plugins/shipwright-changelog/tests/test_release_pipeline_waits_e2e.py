@@ -95,11 +95,27 @@ def test_a_redispatch_while_the_pr_is_open_resumes_and_waits_again_without_a_sec
     assert code == 0 and out["status"] == "resume" and out["version"] == VERSION and out["pr_url"] == driver.state["pr_url"], out
     code, out = _cli(driver, s, "push-tag", "--version", VERSION)
     assert code == 1 and out["status"] == "waiting_for_merge"
+    s.env["SHIPWRIGHT_RUN_ID"] = "run-u6"  # the master's run id, exported for the finalization block (phase-runner.md)
     code, out = _cli(driver, s, "close-phase", "--version", VERSION, "--session-id", "s", "--release-status", "waiting",
                      "--release-note", "waits for the PR merge")
     assert code == 0 and out["waiting"]["pr_url"] == driver.state["pr_url"]
     assert len(s.gh_state()["prs"]) == 1 and _on_origin(s) == ""
+    assert release_runstate.stored(s.repo, VERSION)["run_id"] == "run-u6"  # the waiting pass records the run that owns the release
+    assert _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])[1]["status"] == "resume"
+    s.env["SHIPWRIGHT_RUN_ID"] = "another-run"
+    code, other = _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])
+    assert code == 1 and other["reason"] == "waiting_release_other_run" and other["owner_run_id"] == "run-u6", other
+    del s.env["SHIPWRIGHT_RUN_ID"]
     assert _apply(s, again, _waiting(out["waiting"]))["next"]["action"] == "waiting"
+    state_file = s.stub_state / "state.json"  # the host cannot be read: a driven run retries, it does not wait
+    good = state_file.read_text(encoding="utf-8")
+    stub = json.loads(good)
+    stub["prs"][0]["number"], stub["prs"][0]["head"] = 99, "elsewhere"
+    state_file.write_text(json.dumps(stub), encoding="utf-8")
+    code, out = _cli(driver, s, "push-tag", "--version", VERSION)
+    assert code != 0 and out["reason"] == "merge_state_unknown" and _on_origin(s) == "", out
+    assert release_runstate.stored(s.repo, VERSION)["waiting_for_merge"] is True
+    state_file.write_text(good, encoding="utf-8")
 
 
 def test_after_a_squash_merge_the_second_pass_proves_retags_pushes_publishes_and_closes(make_project, monkeypatch):
