@@ -1,0 +1,42 @@
+{
+ "stage": "spec",
+ "verdict": "pass",
+ "spec_citations": [],
+ "findings": [
+  {
+   "severity": "medium",
+   "file": "docs/guide.md",
+   "line": 1151,
+   "finding": "Guide 4.8 steps 7 and 9 do not say a driven release waits for the PR merge and finishes after Resume.",
+   "suggestion": "Add one or two sentences to 4.8 steps 7 and 9."
+  },
+  {
+   "severity": "medium",
+   "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py",
+   "line": 124,
+   "finding": "AC2 says 8 of 8; a driven close has 7 checks (no tree_clean, F10), recorded in D118.",
+   "suggestion": "Orchestrator confirms D118's reading; no code change."
+  },
+  {
+   "severity": "low",
+   "file": ".shipwright/planning/campaigns/2026-10-25-dfp-pilot-changelog-FINDINGS.md",
+   "line": 275,
+   "finding": "The AC16 exemption 'until U6' is kept past U6 (D117); the spec's re-pin condition is not triggered.",
+   "suggestion": "Orchestrator tells the operator and names the unit that takes D116."
+  },
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+   "line": 249,
+   "finding": "The C2/C3 paragraph does not say the waiting pass writes no phase_history entry.",
+   "suggestion": "Say the phase_history entry is written by the pass after the merge."
+  },
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/tests/golden/scenario_core.py",
+   "line": 107,
+   "finding": "release_flow's driven pass 1 skips push-tag before the waiting close-phase; the prose runs push-tag first.",
+   "suggestion": "Optional: note it in the docstring; the e2e re-dispatch test covers push-tag's waiting answer."
+  }
+ ]
+}

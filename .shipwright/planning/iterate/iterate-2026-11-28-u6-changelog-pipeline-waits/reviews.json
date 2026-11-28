@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-28-u6-changelog-pipeline-waits",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T20:54:17.158074+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "Abandoned-PR path is unhandled. If the release PR is closed without merging, a re-dispatch answers `resume → waiting again`, and the run can wait forever with no exit. The same applies to a PR rejected and the branch being re-released.",
+          "suggestion": "On resume, if the stored PR is closed-unmerged (or the PR lookup returns closed), treat the resume as invalid: refuse `status: \"resume\"` with a distinct reason (e.g. `pr_abandoned`) so the master surfaces a human decision rather than looping on waiting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The `waiting_for_merge: true` run-state marker is set on close-phase success and \"a later non-waiting close clears it,\" but failure paths are unspecified. If the second-pass close-phase fails verification (guard, tag proof, page), the run stays marked waiting even though it's actually mid-failure; a subsequent Resume could hit the `prepare` resume path and skip setup on a half-closed run.",
+          "suggestion": "State explicitly that any non-waiting close-phase terminal outcome (ok or failed) clears the marker, and add a unit test for \"second-pass close-phase fails → marker cleared / resume refuses.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The squash/rebase retag step. After merge, push-tag \"proves and pushes the tag on the merge commit,\" but the plan doesn't say whether the old local tag is deleted/retagged before the proof or whether a pre-existing remote tag collision is checked. With squash merges the commit differs, so the tag must be force-moved; if the guard rejects force-push or the tag object is signed/annotated, the proof can fail with no recovery path described.",
+          "suggestion": "Specify the retag operation (delete local tag, re-tag merge commit, push) and cover \"tag already exists on the old commit\" in the unit tests. Note whether annotated/signed tags are in scope or out.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "Carried item 5 replaces the banner command with `mark-phase-failed --session-uuid <claim> …`, but the plan's own carry-in note says the problem was that the previous command \"only fails the task: the run stays `in_progress`.\" It doesn't confirm `mark-phase-failed` actually exists in the run plugin and transitions the run to failed (vs. failing the phase only). If it only fails the phase, the carried bug is half-fixed.",
+          "suggestion": "Verify the command's run-level semantics before writing the banner test; the test should assert run status is `failed`, not just task status (the carry-in already says this — make sure the assertion checks the run).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "prepare` resume answers `status: \"resume\"` (exit 0) before the setup script runs, based on stored run state + local files. There's a TOCTOU window: a re-dispatch that arrives while the first pass is still in flight (master re-dispatches after a transient failure) would see the waiting marker not yet written and mint a second version — precisely the duplication this is meant to prevent. Conversely, resume is keyed on \"release record and local tag exist\" — if the tag push partially succeeded (tag on origin, record local), the resume check may pass with an inconsistent state.",
+          "suggestion": "Define the resume predicate exactly (waiting marker AND release record AND local tag AND PR exists), and have resume re-verify the PR is open via the stub/gh before answering resume rather than trusting the stored PR URL alone.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "waits_for_merge` widening from `standalone only` to `standalone or pipeline` is a behavior change for existing standalone releases — the plan doesn't mention whether standalone traces/scenarios (other than S13) move as a result. The golden-freeze rule says any moved trace outside S13 is a STRICT-STOP, but this widening seems likely to move any existing standalone waiting scenario's expectations.",
+          "suggestion": "Audit which frozen scenarios exercise standalone waiting before implementation; if any move, that's expected-but-flagged, and the plan should say so now rather than triggering a mid-run STRICT-STOP.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "PR_URL_RE` exists in two places (contract + hook mirror) and item 6 patches both — a known duplication hazard the plan accepts rather than resolves. Acceptable at this scope, but every future regex change doubles.",
+          "suggestion": "If cheap, have the hook import the pattern from the contract module (single source); otherwise leave a comment in both files cross-referencing the mirror.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "Second-pass push-tag after a merge commit (non-squash) merge: the plan says push-tag proves \"after a squash/rebase merge.\" With a plain merge, the release commit is an ancestor of the merge commit; the old tag is still reachable. Does push-tag retag onto the merge commit anyway, or accept the existing tag? Either is defensible, but unstated means the e2e test may not match implementation intent.",
+          "suggestion": "State the rule (always tag the merge commit regardless of merge style, or tag the merge commit only when the original is unreachable) and cover a merge-commit case in tests.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T19:18:47.225152+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case · Severity: medium**\n  **Finding:** Abandoned-PR path is unhandled. If the release PR is closed *without* merging, a re-dispatch answers `resume → waiting again`, and the run can wait forever with no exit. The same applies to a PR rejected and the branch being re-released.\n  **Suggestion:** On resume, if the stored PR is closed-unmerged (or the PR lookup returns closed), treat the resume as invalid: refuse `status: \"resume\"` with a distinct reason (e.g. `pr_abandoned`) so the master surfaces a human decision rather than looping on waiting.\n\n- **Category: edge-case · Severity: medium**\n  **Finding:** The `waiting_for_merge: true` run-state marker is set on close-phase success and \"a later non-waiting close clears it,\" but failure paths are unspecified. If the second-pass close-phase fails verification (guard, tag proof, page), the run stays marked waiting even though it's actually mid-failure; a subsequent Resume could hit the `prepare` resume path and skip setup on a half-closed run.\n  **Suggestion:** State explicitly that any non-waiting close-phase terminal outcome (ok or failed) clears the marker, and add a unit test for \"second-pass close-phase fails → marker cleared / resume refuses.\"\n\n- **Category: approach · Severity: medium**\n  **Finding:** The squash/rebase retag step. After merge, push-tag \"proves and pushes the tag on the merge commit,\" but the plan doesn't say whether the old local tag is deleted/retagged before the proof or whether a pre-existing remote tag collision is checked. With squash merges the commit differs, so the tag must be force-moved; if the guard rejects force-push or the tag object is signed/annotated, the proof can fail with no recovery path described.\n  **Suggestion:** Specify the retag operation (delete local tag, re-tag merge commit, push) and cover \"tag already exists on the old commit\" in the unit tests. Note whether annotated/signed tags are in scope or out.\n\n- **Category: dependen […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding.** The `prepare` resume path requires both the release record and the local tag. The plan leaves the fallback unspecified when a waiting marker exists but either prerequisite is missing. Falling through to ordinary setup could mint a second release for the same dispatch.  \n   **Suggestion.** Treat a waiting marker as a resume-only state. Validate that the release record, PR, and tag belong to the same release. If a prerequisite is missing or inconsistent, return an explicit recovery error before setup. Test that an interrupted or incomplete resume creates no version, PR, or tag.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Allowing a driven release’s tag to be pending “at the closing verify” is broader than the waiting path. If the verifier applies that allowance to the final close, a failed tag push could still leave the phase marked successful.  \n   **Suggestion.** Limit the pending-tag allowance to an explicit waiting close. At final close, require the remote tag and U3’s proof that it targets the merge commit. Add a negative test for final close after a failed or skipped push.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** Resuming while the PR is still open can invoke the waiting close again. The plan says that close writes three canonical records, but leaves repeat-write behavior and recovery after a partial write unspecified. This also makes the documented two-close sequence ambiguous when the operator resumes early.  \n   **Suggestion.** Make the waiting close idempotent for the same release. Extend the open-PR replay test to check that canonical records remain consistent and no duplicate waiting history is written. Document that an early resume can return to waiting and that the successful close follows the merge.\n\n4. **Category** approach · **Severity** medium  \n   **Finding.** The golden driver infers `waiting` from the absence of a release-page ste […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+          "line": 52,
+          "finding": "The resume answer omits the paths block (plugin_root, shared_root, orchestrator) and the release block that the ok answer of prepare returns; the {shared_root} of SKILL.md for the release page comes only from that paths block.",
+          "suggestion": "Add the same paths dict and release block (date, run_id from the stored state) to the resume answer; assert it in a test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+          "line": 44,
+          "finding": "Run binding compares the raw env id; resolve stores the env id only when it matches _SAFE_ID, so a non-safe env id never matches its own run. Unset env adopts any marked release.",
+          "suggestion": "Apply the same _SAFE_ID filter before comparing; document or stop the unset case.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+          "line": 184,
+          "finding": "The banner still says to re-run the phase for a PR closed without merging; with U6 that re-run cannot recover (pr_closed_unmerged, then a local tag blocks prepare).",
+          "suggestion": "For a closed PR say what works (delete the local tag and run state, then re-run) or end the run failed.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+          "line": 132,
+          "finding": "_format_fail_command falls back to sessionUuid though mark_phase_failed checks claimedBySessionUuid; no --project-root; the fixed error text is specific to a closed PR.",
+          "suggestion": "Print only with a plain claimedBySessionUuid, add a quoted --project-root, use a neutral error text.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py",
+          "line": 148,
+          "finding": "The closed-PR test checks only status != resume.",
+          "suggestion": "Assert the specific stop reason and that no second PR or tag was made.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_close.py",
+          "line": 84,
+          "finding": "if exit == 0 / if exit != 0 written as two ifs.",
+          "suggestion": "Use else.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T19:46:47.187044+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bc40f596a9472042f80d9e327613538289a17557"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+          "line": 45,
+          "finding": "Claim under doubt: The other-run guard binds a waiting release to the run that started it. — phase-runner.md requires the SHIPWRIGHT_RUN_ID export only for the finalization block, not prepare: a pass-1 prepare without it stores a minted run id, so the same run's pass-2 prepare with the export stops waiting_release_other_run; another run without the export adopts the release.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+          "line": 186,
+          "finding": "Claim under doubt: Ending a waiting run as failed and deleting the tag lets a later release start. — mark-phase-failed never clears the marker; with the tag deleted every later driven prepare stops waiting_release_incomplete without naming the run-state file; a standalone prepare reusing the state keeps waiting_for_merge.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_push.py",
+          "line": 96,
+          "finding": "Claim under doubt: push-tag answers waiting only while the PR is open. — An unreadable gh view returns {} and falls through to waiting_for_merge, setting the marker; after a squash merge with gh unavailable the waiting close then fails pr_state unknown.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+          "line": 138,
+          "finding": "Claim under doubt: The printed banner command cannot expand anything when pasted. — orch_path is put in double quotes unchecked; an install path with $ or a backtick would expand.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T19:56:37.866378+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a995d7466f01448e1979ac0972d2a157c67b774b"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py` (~line 27, `version = state[\"version\"]`)",
+          "line": null,
+          "finding": "check` reads `state[\"version\"]` with a direct key access after only testing `state.get(\"waiting_for_merge\")`. A damaged run state that carries the marker but no `version` raises `KeyError` inside `prepare` instead of answering the module's own `waiting_release_incomplete` stop; the docstring promises \"it never falls through\" for incomplete states, but this one crashes rather than stops.",
+          "suggestion": "use `state.get(\"version\")` and add \"the version\" to the `missing` list when absent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_verify.py` (`_pr_check`, waiting branch)",
+          "line": null,
+          "finding": "The waiting pass's `pr_state` check accepts `reached is False` for the release commit on the base. After a squash merge the release commit is never on the base, so if a person merges (squash) between the `push-tag` waiting answer and the waiting `close-phase`, the close still reports `waiting` (\"PR open, the release is not on main yet\") even though the PR is merged — the phase is held for a merge that already happened until the next re-dispatch. Self-correcting on Resume, but the banner/message is wrong in that window.",
+          "suggestion": "Also consult the PR state (merged vs open) for the waiting-pass detail, or accept this as a known limit and note it in the docstring.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-changelog/tests/golden/driver_cli.py` (`step_close_phase`)",
+          "line": null,
+          "finding": "The new heuristic (\"no `push_asked` ⇒ this close is the waiting pass\") applies to every mode, including guided standalone flows. If any frozen guided scenario outside `scenarios_modes.py` closes without a push and previously recorded `close-phase` with no `--release-status`, its trace silently changes to a waiting close. The approved deltas cover only S13's trace, so any such drift would surface as an unapproved-delta failure rather than being caught by review. Worth confirming all guided non-merging scenarios already pass `--release-status waiting` (P8a behavior) so their traces are unchanged.",
+          "suggestion": "Run the full golden suite and confirm `approved_deltas.json` needs exactly the seven entries added; if a guided trace moved, add its delta with a D113(7) citation or gate the heuristic on `pipeline`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py` (`test_the_hook_mirror_refuses_the_same_links`)",
+          "line": null,
+          "finding": "The mirror test extracts `_PR_URL_RE` from the hook source with a hand-rolled regex over the source text. If the hook's regex is ever reformatted (e.g. onto three string fragments), `re.search` returns `None` and the test fails with an `AttributeError` rather than a clear message — acceptable, but the test also does not verify the changelog plugin's `PR_LINK` copy in `release_close.py` stays equal to the contract's `PR_URL_RE`, and that copy has no mirror test at all.",
+          "suggestion": "Add an equality check (or a shared literal import) for `release_close.PR_LINK` vs `result_contract.PR_URL_RE`, since `waiting_link` gates what the master holds on.  Spec coverage check: all four acceptance criteria are implemented and tested (first pass local tag + waiting block, squash-merge second pass with proof/retag/page/8-checks→7 per D118, trunk no-wait, S13 moved with approved deltas citing D113(7)). The carried-in items (mark-phase-failed banner command with an end-to-end test, no-second-PR on re-dispatch, PR_URL_RE Markdown chars, CLI exit-2 `held_for_outside_event`, `loop_state_unreadable` fail-closed) are all present with real behavioral tests; the D116 pin is handled by the recorded D117 decision not to re-pin, which the delta approvers cite. No STRICT-STOP items appear un-answered.  Overall assessment: ship-as-is; the findings are edge-case hardening and drift-risk notes, none of which block the change.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+          "line": 43,
+          "finding": "Any pipeline dispatch can adopt a pending release from the repository and rewrite its `run_id`. The Stop banner’s `mark-phase-failed` command ends the task and run while leaving the changelog’s `waiting_for_merge` marker set. A later, unrelated pipeline release can then resume the abandoned version or fail on its closed PR before reaching normal setup.",
+          "suggestion": "Store the owning run and phase-task identity with the marker. Resume only when the new dispatch belongs to that same task, and clear or ignore the marker when its owning run is terminal.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_verify.py",
+          "line": 115,
+          "finding": "The waiting close treats “original release commit is absent from the base” as proof the PR is open. That condition remains true after a squash or rebase merge. If the PR merges between `push-tag` and `close-phase`, the phase can enter a hold for a merge that already happened. A PR closed in that window also passes this check.",
+          "suggestion": "Confirm that the recorded PR is still `OPEN` before returning a waiting result. If it merged, send the phase back through `push-tag` to prove the merge. If it closed, report `pr_closed_unmerged`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py",
+          "line": 123,
+          "finding": "The squash-merge acceptance criterion requires eight passing close checks, but the test explicitly requires seven. D118 records the reason for the difference without resolving the acceptance criterion.",
+          "suggestion": "Obtain an operator decision on the required check or count, then align the acceptance criterion, verifier and test.  Overall assessment: ship-with-fixes. The diff covers the basic wait, resume and publish flow, but resume needs to stay bound to its owning task, and the waiting close needs to confirm the PR is still open. Shell access was blocked, so this review used the supplied diff and specification. The campaign brief, full D113 row and test execution remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T19:43:24.249088+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: edge-case — Severity: low\n  File: `plugins/shipwright-changelog/scripts/lib/release_resume.py` (~line 27, `version = state[\"version\"]`)\n  Finding: `check` reads `state[\"version\"]` with a direct key access after only testing `state.get(\"waiting_for_merge\")`. A damaged run state that carries the marker but no `version` raises `KeyError` inside `prepare` instead of answering the module's own `waiting_release_incomplete` stop; the docstring promises \"it never falls through\" for incomplete states, but this one crashes rather than stops.\n  Suggestion: use `state.get(\"version\")` and add \"the version\" to the `missing` list when absent.\n\n- Category: bug — Severity: low\n  File: `plugins/shipwright-changelog/scripts/lib/release_verify.py` (`_pr_check`, waiting branch)\n  Finding: The waiting pass's `pr_state` check accepts `reached is False` for the release *commit* on the base. After a squash merge the release commit is never on the base, so if a person merges (squash) between the `push-tag` waiting answer and the waiting `close-phase`, the close still reports `waiting` (\"PR open, the release is not on main yet\") even though the PR is merged — the phase is held for a merge that already happened until the next re-dispatch. Self-correcting on Resume, but the banner/message is wrong in that window.\n  Suggestion: Also consult the PR state (merged vs open) for the waiting-pass detail, or accept this as a known limit and note it in the docstring.\n\n- Category: regression — Severity: low\n  File: `plugins/shipwright-changelog/tests/golden/driver_cli.py` (`step_close_phase`)\n  Finding: The new heuristic (\"no `push_asked` ⇒ this close is the waiting pass\") applies to *every* mode, including guided standalone flows. If any frozen guided scenario outside `scenarios_modes.py` closes without a push and previously recorded `close-phase` with no `--release-status`, its trace silently changes to a waiting close. The approved deltas cover only S13's trace,  […truncated]\n\n[openai] - **Category:** bug  \n  **Severity:** high  \n  **File:line:** `plugins/shipwright-changelog/scripts/lib/release_resume.py:43`  \n  **Finding:** Any pipeline dispatch can adopt a pending release from the repository and rewrite its `run_id`. The Stop banner’s `mark-phase-failed` command ends the task and run while leaving the changelog’s `waiting_for_merge` marker set. A later, unrelated pipeline release can then resume the abandoned version or fail on its closed PR before reaching normal setup.  \n  **Suggestion:** Store the owning run and phase-task identity with the marker. Resume only when the new dispatch belongs to that same task, and clear or ignore the marker when its owning run is terminal.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-changelog/scripts/lib/release_verify.py:115`  \n  **Finding:** The waiting close treats “original release commit is absent from the base” as proof the PR is open. That condition remains true after a squash or rebase merge. If the PR merges between `push-tag` and `close-phase`, the phase can enter a hold for a merge that already happened. A PR closed in that window also passes this check.  \n  **Suggestion:** Confirm that the recorded PR is still `OPEN` before returning a waiting result. If it merged, send the phase back through `push-tag` to prove the merge. If it closed, report `pr_closed_unmerged`.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py:123`  \n  **Finding:** The squash-merge acceptance criterion requires eight passing close checks, but the test explicitly requires seven. D118 records the reason for the difference without resolving the acceptance criterion.  \n  **Suggestion:** Obtain an operator decision on the required check or count, then align the acceptance criterion, verifier and test.\n\n**Overall assessment: ship-with-fixes.** The diff covers the basic wait, resume and publish f […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T19:37:20.664906+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "187d6b3b509c53cb58ff3117d53eae5bb25959e7"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T19:21:05.313412+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T19:18:27.744887+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

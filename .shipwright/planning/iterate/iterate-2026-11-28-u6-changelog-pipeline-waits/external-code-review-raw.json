@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** bug  \n  **Severity:** high  \n  **File:line:** `plugins/shipwright-changelog/scripts/lib/release_resume.py:43`  \n  **Finding:** Any pipeline dispatch can adopt a pending release from the repository and rewrite its `run_id`. The Stop banner\u2019s `mark-phase-failed` command ends the task and run while leaving the changelog\u2019s `waiting_for_merge` marker set. A later, unrelated pipeline release can then resume the abandoned version or fail on its closed PR before reaching normal setup.  \n  **Suggestion:** Store the owning run and phase-task identity with the marker. Resume only when the new dispatch belongs to that same task, and clear or ignore the marker when its owning run is terminal.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-changelog/scripts/lib/release_verify.py:115`  \n  **Finding:** The waiting close treats \u201coriginal release commit is absent from the base\u201d as proof the PR is open. That condition remains true after a squash or rebase merge. If the PR merges between `push-tag` and `close-phase`, the phase can enter a hold for a merge that already happened. A PR closed in that window also passes this check.  \n  **Suggestion:** Confirm that the recorded PR is still `OPEN` before returning a waiting result. If it merged, send the phase back through `push-tag` to prove the merge. If it closed, report `pr_closed_unmerged`.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py:123`  \n  **Finding:** The squash-merge acceptance criterion requires eight passing close checks, but the test explicitly requires seven. D118 records the reason for the difference without resolving the acceptance criterion.  \n  **Suggestion:** Obtain an operator decision on the required check or count, then align the acceptance criterion, verifier and test.\n\n**Overall assessment: ship-with-fixes.** The diff covers the basic wait, resume and publish flow, but resume needs to stay bound to its owning task, and the waiting close needs to confirm the PR is still open. Shell access was blocked, so this review used the supplied diff and specification. The campaign brief, full D113 row and test execution remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: edge-case \u2014 Severity: low\n  File: `plugins/shipwright-changelog/scripts/lib/release_resume.py` (~line 27, `version = state[\"version\"]`)\n  Finding: `check` reads `state[\"version\"]` with a direct key access after only testing `state.get(\"waiting_for_merge\")`. A damaged run state that carries the marker but no `version` raises `KeyError` inside `prepare` instead of answering the module's own `waiting_release_incomplete` stop; the docstring promises \"it never falls through\" for incomplete states, but this one crashes rather than stops.\n  Suggestion: use `state.get(\"version\")` and add \"the version\" to the `missing` list when absent.\n\n- Category: bug \u2014 Severity: low\n  File: `plugins/shipwright-changelog/scripts/lib/release_verify.py` (`_pr_check`, waiting branch)\n  Finding: The waiting pass's `pr_state` check accepts `reached is False` for the release *commit* on the base. After a squash merge the release commit is never on the base, so if a person merges (squash) between the `push-tag` waiting answer and the waiting `close-phase`, the close still reports `waiting` (\"PR open, the release is not on main yet\") even though the PR is merged \u2014 the phase is held for a merge that already happened until the next re-dispatch. Self-correcting on Resume, but the banner/message is wrong in that window.\n  Suggestion: Also consult the PR state (merged vs open) for the waiting-pass detail, or accept this as a known limit and note it in the docstring.\n\n- Category: regression \u2014 Severity: low\n  File: `plugins/shipwright-changelog/tests/golden/driver_cli.py` (`step_close_phase`)\n  Finding: The new heuristic (\"no `push_asked` \u21d2 this close is the waiting pass\") applies to *every* mode, including guided standalone flows. If any frozen guided scenario outside `scenarios_modes.py` closes without a push and previously recorded `close-phase` with no `--release-status`, its trace silently changes to a waiting close. The approved deltas cover only S13's trace, so any such drift would surface as an unapproved-delta failure rather than being caught by review. Worth confirming all guided non-merging scenarios already pass `--release-status waiting` (P8a behavior) so their traces are unchanged.\n  Suggestion: Run the full golden suite and confirm `approved_deltas.json` needs exactly the seven entries added; if a guided trace moved, add its delta with a D113(7) citation or gate the heuristic on `pipeline`.\n\n- Category: test \u2014 Severity: low\n  File: `plugins/shipwright-run/tests/test_single_session_waiting_u6.py` (`test_the_hook_mirror_refuses_the_same_links`)\n  Finding: The mirror test extracts `_PR_URL_RE` from the hook source with a hand-rolled regex over the source text. If the hook's regex is ever reformatted (e.g. onto three string fragments), `re.search` returns `None` and the test fails with an `AttributeError` rather than a clear message \u2014 acceptable, but the test also does not verify the *changelog* plugin's `PR_LINK` copy in `release_close.py` stays equal to the contract's `PR_URL_RE`, and that copy has no mirror test at all.\n  Suggestion: Add an equality check (or a shared literal import) for `release_close.PR_LINK` vs `result_contract.PR_URL_RE`, since `waiting_link` gates what the master holds on.\n\n**Spec coverage check:** all four acceptance criteria are implemented and tested (first pass local tag + waiting block, squash-merge second pass with proof/retag/page/8-checks\u21927 per D118, trunk no-wait, S13 moved with approved deltas citing D113(7)). The carried-in items (mark-phase-failed banner command with an end-to-end test, no-second-PR on re-dispatch, PR_URL_RE Markdown chars, CLI exit-2 `held_for_outside_event`, `loop_state_unreadable` fail-closed) are all present with real behavioral tests; the D116 pin is handled by the recorded D117 decision not to re-pin, which the delta approvers cite. No STRICT-STOP items appear un-answered.\n\nOverall assessment: ship-as-is; the findings are edge-case hardening and drift-risk notes, none of which block the change.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u6-changelog-pipeline-waits",
+    "at": "2026-11-28T19:33:59.476112+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
