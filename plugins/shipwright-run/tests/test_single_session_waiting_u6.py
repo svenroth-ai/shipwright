@@ -37,7 +37,8 @@ def test_the_stop_banner_command_ends_the_run_as_failed(tmp_project):
     line = _fail_line(_stop_banner(tmp_project))
     argv = shlex.split(line)
     assert argv[:2] == ["uv", "run"] and argv[3] == "mark-phase-failed", argv
-    done = subprocess.run([sys.executable, *argv[2:], "--project-root", str(tmp_project)], capture_output=True, text=True,
+    assert argv[4:6] == ["--project-root", str(tmp_project)], argv  # the command names the project: it works from any directory
+    done = subprocess.run([sys.executable, *argv[2:]], capture_output=True, text=True, cwd=str(tmp_project.parent),
                           encoding="utf-8", timeout=120)  # the printed command, run as pasted (the interpreter for `uv run`)
     assert done.returncode == 0, done.stderr
     cfg = _cfg(tmp_project)
@@ -56,6 +57,9 @@ def test_the_stop_banner_shows_no_command_for_an_id_that_is_not_a_plain_value(tm
     path.write_text(json.dumps(cfg), encoding="utf-8")
     banner = _stop_banner(tmp_project)
     assert "PIPELINE WAITING" in banner and "mark-phase-failed" not in banner and "rm -rf" not in banner
+    task.pop("claimedBySessionUuid")  # the owner mark-phase-failed checks is the claim, never the pre-bound uuid
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    assert "mark-phase-failed" not in _stop_banner(tmp_project)
 
 
 @pytest.mark.parametrize("tail", ["/[x](https://evil.example)", "/a)b", "/!x", "/a*b", "/it's"])

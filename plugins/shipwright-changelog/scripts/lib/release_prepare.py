@@ -71,7 +71,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     mode = context.get("mode", "")
     if ctx.exit != 0:  # `error`: a dispatch token that does not resolve. STOP, never continue as standalone
         return _stop(rec, ctx.exit, "mode_error", mode=mode)
-    resumed = release_resume.check(rec, mode)  # U6: a driven release dispatched again while it waits for its PR merge
+    resumed = release_resume.check(rec, mode, plugin_root)  # U6: a driven release dispatched again while it waits for its PR merge
     if resumed:
         return resumed
     setup = rec.run("setup", uv_script(plugin_root / "scripts/checks/setup-changelog.py", "--plugin-root", str(plugin_root)))

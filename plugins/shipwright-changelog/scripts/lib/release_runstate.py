@@ -24,7 +24,7 @@ SCHEMA = 1
 Clock = Callable[[], datetime]
 MAX_AGE_HOURS = 48  # an older unfinished state is an abandoned release, not an interrupted one
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")
+_SAFE_ID = SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")  # SAFE_ID: the same rule for a reader comparing a run id (release_resume)
 
 
 def utc_now() -> datetime:

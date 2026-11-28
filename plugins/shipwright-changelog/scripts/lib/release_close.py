@@ -83,7 +83,7 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
                 done = rec.run(key, uv_script(tools / script, "--project-root", str(root), *args))
                 if done.exit == 0:
                     out["written"].append(key)
-                if done.exit != 0:
+                else:
                     failed = done
                     break  # a partial canon record is what the gate could misread: stop at the first failing writer
         finally:

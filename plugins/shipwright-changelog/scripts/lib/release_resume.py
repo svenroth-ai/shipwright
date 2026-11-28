@@ -16,13 +16,14 @@ with ``waiting_release_other_run`` and never adopts it (a run ended as failed wh
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
-from . import release_commit, release_runstate
+from . import release_commit, release_paths, release_runstate
 from .release_runner import Recorder
 
 
-def check(rec: Recorder, mode: str) -> tuple[int, dict[str, Any]] | None:
+def check(rec: Recorder, mode: str, plugin_root: Path) -> tuple[int, dict[str, Any]] | None:
     """``None``: no waiting driven release here, ``prepare`` goes on. Else the answer: ``resume`` (exit 0) or a stop (exit 1)."""
     root = rec.cwd
     state = release_runstate.load(root)
@@ -41,13 +42,19 @@ def check(rec: Recorder, mode: str) -> tuple[int, dict[str, Any]] | None:
         return 1, {"status": "stop", "reason": "waiting_release_incomplete", **facts, "missing": missing,
                    "message": f"the run state says release v{version} waits for its PR merge, but {', '.join(missing)} "
                               "is missing: nothing was started; reconcile the release by hand", "commands": rec.as_json()}
-    env_id = os.environ.get("SHIPWRIGHT_RUN_ID")
-    if env_id and env_id != state.get("run_id"):  # the release belongs to the run that started it: another run never adopts it
+    env_id = os.environ.get("SHIPWRIGHT_RUN_ID")  # the phase-runner exports the master's run id on every call
+    if env_id and release_runstate.SAFE_ID.fullmatch(env_id) and env_id != state.get("run_id"):  # the rule `resolve` stored it by
         return 1, {"status": "stop", "reason": "waiting_release_other_run", **facts, "owner_run_id": state.get("run_id"),
                    "message": f"release v{version} of run {state.get('run_id')} waits for the merge of {state.get('pr_url')}: "
                               "resume that run, or end the release by hand (close the PR, delete the local tag "
                               f"v{version} and the run state {release_runstate.state_path(root).as_posix()}); nothing was started",
                    "commands": rec.as_json()}
     notice = f"Release v{version} waits for the merge of {state['pr_url']}: resuming at push-tag (nothing before it runs again)"
+    shared = release_paths.shared_root(plugin_root)
     return 0, {"status": "resume", "reason": "waits_for_merge", **facts, "tag": f"v{version}", "on_trunk": False,
-               "trunk": state.get("trunk"), "notices": [notice], "commands": rec.as_json()}
+               "trunk": state.get("trunk"), "notices": [notice],
+               "release": {"date": state["release_date"], "run_id": state["run_id"], "reused": True,
+                           "state_file": str(release_runstate.state_path(root))},
+               "paths": {"plugin_root": str(plugin_root), "shared_root": str(shared),  # Step 7's release page needs them
+                         "orchestrator": str(release_paths.orchestrator_path(plugin_root) or "")},
+               "commands": rec.as_json()}

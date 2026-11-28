@@ -7,11 +7,14 @@ import json
 import pytest
 
 from lib import release_commit, release_resume, release_runstate
+from pathlib import Path
+
 from lib.release_runner import Recorder
 
 from .test_release_cli import Fake
 
 pytestmark = pytest.mark.covers("FR-01.09/AC11")
+PLUGIN = Path(__file__).resolve().parents[1]
 STATE = {"schema": release_runstate.SCHEMA, "version": "1.3.0", "release_date": "2026-11-28", "run_id": "run-1", "mode": "pipeline",
          "on_trunk": False, "branch": "release/next", "trunk": "main", "pr_url": "https://github.com/o/r/pull/7", "waiting_for_merge": True}
 
@@ -26,7 +29,7 @@ def _setup(tmp_path, *, record: bool = True, **over) -> None:
 
 def _check(tmp_path, mode="pipeline", tag="a" * 40):
     fake = Fake(**{"resume-tag": {"stdout": tag, "exit": 0 if tag else 1}})
-    return release_resume.check(Recorder(fake, tmp_path), mode), fake
+    return release_resume.check(Recorder(fake, tmp_path), mode, PLUGIN), fake
 
 
 def test_a_waiting_driven_release_resumes_at_push_tag_without_running_anything_else(tmp_path, monkeypatch):
@@ -36,6 +39,8 @@ def test_a_waiting_driven_release_resumes_at_push_tag_without_running_anything_e
     (code, out), fake = _check(tmp_path)
     assert code == 0 and out["status"] == "resume" and out["version"] == "1.3.0" and out["pr_url"] == STATE["pr_url"]
     assert fake.keys() == ["resume-tag"]  # no setup script, no version question
+    assert out["paths"]["plugin_root"] == str(PLUGIN) and out["paths"]["shared_root"]  # Step 7's release page reads them
+    assert out["release"]["run_id"] == "run-1" and out["release"]["date"] == "2026-11-28"
 
 
 @pytest.mark.parametrize(("over", "record", "tag", "named"), [

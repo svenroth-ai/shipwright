@@ -145,7 +145,9 @@ def test_a_pr_closed_without_a_merge_stops_the_release_and_ends_the_resume(make_
                      "--release-note", "waits for the PR merge")
     assert code == 1 and "waiting" not in out and "closed without a merge" in next(c for c in out["verify"] if c["name"] == "pr_state")["detail"]
     code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
-    assert out["status"] != "resume"  # the next dispatch does not resume a release whose PR was closed
+    assert out["status"] == "ok" and out["version"] != VERSION, out  # not resumed: the next dispatch starts a new release,
+    # as push-tag told the operator (an unpushed local tag of a closed release is no reason to block the next one)
+    assert len(s.gh_state()["prs"]) == 1 and _on_origin(s) == ""  # nothing new was opened or pushed
 
 
 def test_a_driven_release_on_the_trunk_does_not_wait(make_project):

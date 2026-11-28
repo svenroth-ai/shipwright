@@ -124,17 +124,19 @@ def _format_recover_command(task: dict[str, Any], orch_path: str,
 _SAFE_TOKEN = re.compile(r"[A-Za-z0-9._-]{1,120}")  # ids read back from a plain file go into a paste-able command
 
 
-def _format_fail_command(task: dict[str, Any], orch_path: str) -> str | None:
+def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Path) -> str | None:
     """``mark-phase-failed`` for the held task: the task AND the run end ``failed`` (U6; a
     ``recover-phase-task --force-status failed`` fails only the task, the run stays in progress
-    and the loop answers ``blocked``). None when an id is not a plain token: no command is
-    better than one a paste could misread."""
-    ptk, owner, version = (task.get("phaseTaskId"), task.get("claimedBySessionUuid") or task.get("sessionUuid"),
-                           task.get("version", 1))
-    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)):
+    and the loop answers ``blocked``). The owner is the claim ``mark-phase-failed`` checks
+    (``claimedBySessionUuid``). None when an id is not a plain token or the project path could
+    break out of its quotes: no command is better than one a paste could misread."""
+    ptk, owner, version = task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1)
+    root = str(project_root)
+    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)) or any(
+            c in root for c in '"$`\n'):
         return None
-    return (f'      uv run "{orch_path}" mark-phase-failed --phase-task-id {ptk} --session-uuid {owner}'
-            f' --version {version} --error "the pull request was closed without a merge"')
+    return (f'      uv run "{orch_path}" mark-phase-failed --project-root "{root}" --phase-task-id {ptk}'
+            f' --session-uuid {owner} --version {version} --error "ended by the operator while waiting for the PR merge"')
 
 
 def _not_drivable_lines(run_id: str, mode: object) -> list[str]:
@@ -170,20 +172,19 @@ def _not_drivable_lines(run_id: str, mode: object) -> list[str]:
     ]
 
 
-def _waiting_lines(held: dict[str, Any], orch_path: str) -> list[str]:
+def _waiting_lines(held: dict[str, Any], orch_path: str, project_root: Path) -> list[str]:
     """Banner for a run whose frontier phase waits for a pull request merge (U5)."""
     task = held["task"]
     link = held["pr_url"] or "the pull request (link not shown: not a plain https address)"
-    fail = _format_fail_command(task, orch_path)
+    fail = _format_fail_command(task, orch_path, project_root)
     return [
         f"PIPELINE WAITING — the {task.get('phase')} phase waits for a pull request merge.",
         "",
         f"  Merge {link} on the code host,",
         "  then re-invoke /shipwright-run and choose Resume: that phase runs again and finishes.",
         "",
-        "If the pull request was closed without merging, re-run the phase now:",
-        _format_recover_command(task, orch_path),
-        "  or end the run as failed:",
+        "If the pull request was closed without merging, the release cannot finish (U6): end the",
+        "run as failed (to release again later, delete the release's local tag first):",
         fail or "      (no command shown: the task's ids in the run configuration are not plain values)",
     ]
 
@@ -242,7 +243,7 @@ def run(project_root: Path) -> int:
         lines.append("After recover-phase-task, re-invoke /shipwright-run — the master")
         lines.append("resumes the loop from the recovered phase.")
     elif pending and (held := _waiting_task(project_root, config)) is not None:
-        lines.extend(_waiting_lines(held, orch_path))
+        lines.extend(_waiting_lines(held, orch_path, project_root))
     elif pending:
         lines.append("PIPELINE IN PROGRESS — the master session ended mid-run.")
         lines.append("")
