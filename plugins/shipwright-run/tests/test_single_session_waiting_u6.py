@@ -123,3 +123,14 @@ def test_the_banner_is_unchanged_for_a_run_without_a_hold(tmp_project):
     _dispatch(tmp_project)
     banner = _stop_banner(tmp_project)
     assert "PIPELINE IN PROGRESS" in banner and "mark-phase-failed" not in banner
+
+
+@pytest.mark.parametrize(("root", "orch"), [("C:/x$HOME/p", "C:/o/orchestrator.py"), ("C:/p", "C:/o`id`/orchestrator.py"),
+                                            ("C:/p\"q", "C:/o/orchestrator.py")])
+def test_no_command_is_printed_for_a_path_a_paste_would_expand(root, orch):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "hooks"))
+    import master_stop_check
+
+    task = {"phaseTaskId": "ptk-1", "claimedBySessionUuid": "s-1", "version": 3}
+    assert master_stop_check._format_fail_command(task, orch, Path(root)) is None
+    assert f"--project-root \"{Path('C:/p')}\"" in master_stop_check._format_fail_command(task, "C:/o/orchestrator.py", Path("C:/p"))
