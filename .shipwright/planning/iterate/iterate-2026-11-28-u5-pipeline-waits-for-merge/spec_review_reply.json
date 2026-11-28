@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Orchestrator 3f-bis, opus (head fb99214f5, merge-base 293dfd400). All four U5 ACs met: a waiting changelog result leaves the task in_progress, schedules nothing, leaves the run status unchanged and only writes a hold into the loop state (single_session_wait.apply_waiting); single-session-next answers 'waiting' with pr_url and next_step, the resume card carries the waiting block, a confirmed resume releases the hold and re-dispatches the same phaseTaskId; a later ok result moves on to deploy or ends the run with deploy_target none; F0 test-results show 28204 passed, no failures. No new run_config schema value (hold lives in run_loop_state.json); inert until U6 (only the changelog phase may wait, phase mismatch refused); docs/hooks-and-pipeline.md, guide chapter 4, phase-runner.md, SKILL.md and single-session-loop.md updated; spec.md FR-01.01 AC39 with covers tags. Orchestrator confirmed with git that the diff touches nothing under plugins/shipwright-changelog or shared/schemas.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py:53",
+      "reason": "Holds without finishing or failing, reports waiting with the PR link, re-dispatches the same task after resume, and a later ok result moves on or ends the run; shown by the loop tests.",
+      "weakens": false
+    }
+  ]
+}
