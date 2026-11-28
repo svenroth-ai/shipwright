@@ -108,6 +108,10 @@ def test_after_a_squash_merge_the_second_pass_proves_retags_pushes_publishes_and
     head = s.git("rev-parse", "HEAD")
     assert _gh(s, "pr", "merge", "--squash").returncode == 0  # a person merges on the code host; the checkout stays
     merge = s.gh_state()["prs"][0]["merge_commit"]
+    code, out = _cli(driver, s, "close-phase", "--version", VERSION, "--session-id", "s", "--release-status", "waiting",
+                     "--release-note", "waits for the PR merge")  # a waiting claim after the merge is checked against the host
+    pr_state = next(c for c in out["verify"] if c["name"] == "pr_state")
+    assert code == 1 and "waiting" not in out and not pr_state["ok"] and "merged already" in pr_state["detail"], pr_state
     again = _redispatch(s)
     assert _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])[1]["status"] == "resume"
     code, out = _cli(driver, s, "push-tag", "--version", VERSION)
@@ -137,6 +141,9 @@ def test_a_pr_closed_without_a_merge_stops_the_release_and_ends_the_resume(make_
     code, out = _cli(driver, s, "push-tag", "--version", VERSION)
     assert code == 1 and out["reason"] == "pr_closed_unmerged" and f"delete the local tag {TAG}" in out["detail"]
     assert release_runstate.stored(s.repo, VERSION)["waiting_for_merge"] is False and _on_origin(s) == ""
+    code, out = _cli(driver, s, "close-phase", "--version", VERSION, "--session-id", "s", "--release-status", "waiting",
+                     "--release-note", "waits for the PR merge")
+    assert code == 1 and "waiting" not in out and "closed without a merge" in next(c for c in out["verify"] if c["name"] == "pr_state")["detail"]
     code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
     assert out["status"] != "resume"  # the next dispatch does not resume a release whose PR was closed
 

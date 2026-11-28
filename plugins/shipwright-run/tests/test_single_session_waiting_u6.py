@@ -65,11 +65,17 @@ def test_the_pr_link_carries_no_markdown_link_character(tail):
     assert validate_phase_runner_result({**_waiting(), "waiting": {"reason": "waiting_for_merge", "pr_url": PR + "/files?x=1#a"}}) == []
 
 
-def test_the_hook_mirror_refuses_the_same_links():
-    hook_src = (Path(__file__).resolve().parent.parent / "scripts" / "hooks" / "master_stop_check.py").read_text(encoding="utf-8")
-    pattern = re.search(r'_PR_URL_RE = re\.compile\(r"(.*?)"\s*\n\s*r"(.*?)"\)', hook_src)
-    mirror = re.compile(pattern.group(1) + pattern.group(2))
-    assert mirror.fullmatch(PR) and not mirror.fullmatch(PR + "/[x](y)") and not mirror.fullmatch(PR + "/it's")
+@pytest.mark.parametrize(("rel", "name"), [
+    ("shipwright-run/scripts/hooks/master_stop_check.py", "_PR_URL_RE"),  # the Stop hook's stdlib mirror
+    ("shipwright-changelog/scripts/lib/release_close.py", "PR_LINK"),  # the producer's own check of the link it hands over
+])
+def test_every_copy_of_the_link_pattern_is_the_contracts(rel, name):
+    from single_session.result_contract import PR_URL_RE
+
+    src = (Path(__file__).resolve().parents[2] / rel).read_text(encoding="utf-8")
+    found = re.search(rf'{name} = re\.compile\(r"(.*?)"\s*\n\s*r"(.*?)"\)', src)
+    assert found, f"{rel}: {name} is no longer two raw string fragments; update this test"
+    assert found.group(1) + found.group(2) == PR_URL_RE.pattern, rel
 
 
 def test_the_cli_refuses_an_ok_result_of_the_held_dispatch_with_exit_2(tmp_project):

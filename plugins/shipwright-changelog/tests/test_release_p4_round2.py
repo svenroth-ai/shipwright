@@ -14,10 +14,11 @@ pytestmark = pytest.mark.covers("FR-01.09/AC01")
 AUTO = {"on_trunk": False, "pr_url": "u", "autonomy": "autonomous"}
 
 
-def test_a_driven_autonomous_release_expects_its_pr_left_open_and_runs_no_ancestry_test(tmp_path, plugin_root):
+def test_a_driven_release_closing_after_its_merge_runs_the_ancestry_test_too(tmp_path, plugin_root):
+    """U6 (D113(7)): a driven release no longer closes with its PR open; its final close checks the merge like an autonomous one."""
     fake = Fake(**GOOD)
     checks = verify_with(tmp_path, plugin_root, fake, {**AUTO, "mode": "pipeline"})
-    assert checks["pr_state"]["ok"] is True and "verify-merged" not in fake.keys()
+    assert checks["pr_state"]["ok"] is True and "verify-merged" in fake.keys()
 
 
 def test_a_standalone_autonomous_release_fetches_the_trunk_named_by_the_remote_before_the_ancestry_test(tmp_path, plugin_root):

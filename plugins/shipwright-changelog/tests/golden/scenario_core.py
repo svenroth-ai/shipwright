@@ -105,7 +105,7 @@ def release_flow(driver: ReplayDriver, scratch: Any, autonomy: str = "guided", *
             if step("merge-pr").exit_code:  # F4: an unmerged release is not published
                 return results
         else:  # D113(7), unit U6: a driven run waits for the merge too (a person merges its PR); its close-phase is the waiting pass
-            waits = True
+            waits = True  # the push-tag answer `waiting_for_merge` that precedes it in SKILL.md is not a step here: the e2e test pins it
     elif step("record-event", version=version).exit_code:
         return results
     if "push-tags" not in skip and not waits:

@@ -534,6 +534,16 @@
       {
         "argv": [
           "pr",
+          "view",
+          "https://github.com/acme-fixture/widgets/pull/1",
+          "--json",
+          "state"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "pr",
           "merge",
           "--merge"
         ],

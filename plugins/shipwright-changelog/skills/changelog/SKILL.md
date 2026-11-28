@@ -29,7 +29,7 @@ Omit `--phase-task-id` if you were not handed one; add `--version "{X.Y.Z}"` onl
 The JSON on stdout is the answer:
 
 - `status` is `ok`, or `stop` with a `reason`: `mode_error` (see C), `setup_refused`, `gate_catalog_unavailable`, or
-  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`, `waiting_release_incomplete`). Report a stop and end the release. `status: "resume"` (a driven run only, dispatched again while its release waits for the PR merge, Step 7): go straight to **Push the tag** with the returned `version`; nothing before it runs again (no second version, PR or tag).
+  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`, `waiting_release_incomplete`, `waiting_release_other_run`). Report a stop and end the release. `status: "resume"` (a driven run only, dispatched again while its release waits for the PR merge, Step 7): go straight to **Push the tag** with the returned `version`; nothing before it runs again (no second version, PR or tag).
 - `mode`, `last_tag`, `branch`, `commits_since_tag`, `commits` (Steps 1-2), `version`, `suggested`, `version_reason` (Step 3).
   `trunk` (the remote's default branch, the PR base; `trunk_source`: `remote`, `local` or `fallback`) and `on_trunk` (Step 7).
   `previous_tag_has_release` is advisory, never a gate; its notice is already in `notices`.
@@ -246,7 +246,7 @@ uv run "{plugin_root}/scripts/release.py" close-phase --project-root "$(pwd)" --
   --release-status "{ok|exists|skipped|failed|waiting}" --release-url "{url}" --release-note "{reason}"
 ```
 
-In a driven run it writes C2/C3 (with `--canon-marker --phase changelog`) and the `phase_history` entry the master's gate reads; in a hand-invoked
+In a driven run it writes C2/C3 (with `--canon-marker --phase changelog`) and, in the pass after the merge, the `phase_history` entry the master's gate reads; in a hand-invoked
 release it writes nothing and restores every derived snapshot to `HEAD`, so the tree is clean. `status: "ok"`
 means every `verify` check passed (tag local and on origin, CHANGELOG matches the tag, event committed, no decision drops left, PR state fits
 the mode, release page present or skipped with a reason); a failed check is exit 1 and names itself: report it, never ignore it. C4 and C5

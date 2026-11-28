@@ -8,7 +8,9 @@ merged (``waiting_for_merge`` again while it is open, ``pr_closed_unmerged`` whe
 
 The marker is a resume-only state: when the release it names is not whole (no release record for its version, no local tag, no PR
 or branch, or a trunk release) ``prepare`` stops with ``waiting_release_incomplete`` and names what is missing; it never falls
-through to a fresh release. Only a dispatched run resumes; a hand-invoked ``prepare`` is not changed by the marker.
+through to a fresh release. Only a dispatched run resumes; a hand-invoked ``prepare`` is not changed by the marker. The marker
+belongs to the run that started the release (its ``run_id``, the master's ``SHIPWRIGHT_RUN_ID``): a dispatch of another run stops
+with ``waiting_release_other_run`` and never adopts it (a run ended as failed while waiting leaves the release to a person).
 """
 
 from __future__ import annotations
@@ -40,8 +42,12 @@ def check(rec: Recorder, mode: str) -> tuple[int, dict[str, Any]] | None:
                    "message": f"the run state says release v{version} waits for its PR merge, but {', '.join(missing)} "
                               "is missing: nothing was started; reconcile the release by hand", "commands": rec.as_json()}
     env_id = os.environ.get("SHIPWRIGHT_RUN_ID")
-    if env_id and release_runstate.safe_id(env_id) and env_id != state.get("run_id"):  # this dispatch names its own run
-        release_runstate.patch(root, version, run_id=env_id)
+    if env_id and env_id != state.get("run_id"):  # the release belongs to the run that started it: another run never adopts it
+        return 1, {"status": "stop", "reason": "waiting_release_other_run", **facts, "owner_run_id": state.get("run_id"),
+                   "message": f"release v{version} of run {state.get('run_id')} waits for the merge of {state.get('pr_url')}: "
+                              "resume that run, or end the release by hand (close the PR, delete the local tag "
+                              f"v{version} and the run state {release_runstate.state_path(root).as_posix()}); nothing was started",
+                   "commands": rec.as_json()}
     notice = f"Release v{version} waits for the merge of {state['pr_url']}: resuming at push-tag (nothing before it runs again)"
     return 0, {"status": "resume", "reason": "waits_for_merge", **facts, "tag": f"v{version}", "on_trunk": False,
                "trunk": state.get("trunk"), "notices": [notice], "commands": rec.as_json()}

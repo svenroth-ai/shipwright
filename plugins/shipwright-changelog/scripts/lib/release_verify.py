@@ -86,7 +86,7 @@ def verify(rec: Recorder, plugin_root: Path, *, version: str, state: dict[str, A
                    if p.is_file() and not p.name.lower().startswith(("readme", "index", ".git")) and not p.name.endswith(".tmp")) if (root / DROP_DIR).is_dir() else []
     checks.append(_check("no_decision_drops", not drops, "none left" if not drops else f"left: {', '.join(drops[:5])}"))
     status = (release_status or "").lower()
-    checks.append(_pr_check(rec, state, commit, published, local, waiting=status == "waiting"))
+    checks.append(_pr_check(rec, state, commit, published, local, waiting=status == "waiting", plugin_root=plugin_root))
     if status in ("ok", "exists"):
         checks.append(_check("release_page", True, f"{status}: {release_note or 'url reported'}"))
     elif status == "waiting" and not tag_may_be_pending(state, status):  # only a release a person still has to merge waits
@@ -108,13 +108,18 @@ def proven_published(rec: Recorder, record: dict[str, Any]) -> str | None:
 
 
 def _pr_check(rec: Recorder, state: dict[str, Any], commit: str | None, published: str | None = None, tagged: str = "",
-              *, waiting: bool = False) -> dict[str, Any]:
+              *, waiting: bool = False, plugin_root: Path | None = None) -> dict[str, Any]:
     if state.get("on_trunk"):
         return _check("pr_state", not state.get("pr_url"), "released on the trunk: no PR")
     if not state.get("pr_url"):
         return _check("pr_state", False, "released from a feature branch but no PR was opened")
     pipeline = state.get("mode") == "pipeline"
-    if pipeline and waiting:  # U6: a driven run's waiting pass is checked, not believed: the release must not be on the base yet
+    if pipeline and waiting:  # U6: a driven run's waiting pass is checked, not believed: the PR is open, the release not on the base yet
+        pr = _pr_state(rec, plugin_root, state["pr_url"])
+        if pr != "OPEN":  # a squash merge leaves the release commit off the base: only the host can say the PR is still open
+            return _check("pr_state", False, {"MERGED": "the PR is merged already: run push-tag, it proves the merge and pushes the tag",
+                                              "CLOSED": "the PR was closed without a merge: the release does not wait"}.get(
+                                                  pr, f"unknown: cannot tell whether the PR is open ({pr or 'no answer'})"))
         reached, base, detail = on_base(rec, state, commit)
         return _check("pr_state", reached is False, f"PR open, the release is not on {base} yet: {state['pr_url']}" if reached is False
                       else (f"the release commit is on {base} already: it does not wait" if reached else f"unknown: {detail}"))
@@ -128,6 +133,17 @@ def _pr_check(rec: Recorder, state: dict[str, Any], commit: str | None, publishe
         return _check("pr_state", False, f"unknown: cannot tell whether {what} reached {base} ({detail})")
     told = "the PR is merged before the release closes" if pipeline else "this run merges its PR"
     return _check("pr_state", reached, f"{what} is on {base} (origin)" if reached else f"{told}, but {what} is not on {base}")
+
+
+def _pr_state(rec: Recorder, plugin_root: Path | None, url: str) -> str:
+    """The PR's state on the host (``OPEN``, ``MERGED``, ``CLOSED``), through the test seam; ``""`` when it cannot be read."""
+    argv = release_paths.gh(plugin_root, "pr", "view", url, "--json", "state") if plugin_root else None
+    done = rec.run("verify-pr-state", argv) if argv else None
+    try:
+        found = json.loads(done.stdout) if done and done.exit == 0 else {}
+    except ValueError:
+        found = {}
+    return str(found.get("state") or "").upper() if isinstance(found, dict) else ""
 
 
 def fetch_base(rec: Recorder, state: dict[str, Any], prefix: str = "verify") -> tuple[str, Any]:

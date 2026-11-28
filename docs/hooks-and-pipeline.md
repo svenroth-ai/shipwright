@@ -1287,12 +1287,13 @@ After build completes: shows split summary table. After test completes: shows te
 > waits for its PR merge like a guided hand-invoked one (`release_verify.waits_for_merge`):
 > `push-tag` answers `waiting_for_merge` while the PR is open, and `close-phase
 > --release-status waiting` (the first of two close-phase passes) writes the dashboard and
-> the handover note but no `phase_history` entry, checks the wait (tag off origin, release
-> not on the base yet) and returns the `waiting` block the phase-runner hands to apply. Both
+> the handover note but no `phase_history` entry, checks the wait (the PR open on the host,
+> tag off origin, release not on the base yet) and returns the `waiting` block the phase-runner hands to apply. Both
 > mark the release's run state (`release_run.json`, in the git directory) `waiting_for_merge`.
 > On the dispatch after Resume, `release.py prepare` answers `resume` from that mark before
 > the setup script runs (`release_resume.py`; an incomplete release stops
-> `waiting_release_incomplete`), and the phase goes on at `push-tag`: waiting again (one PR,
+> `waiting_release_incomplete`, a dispatch of another run `waiting_release_other_run`: the
+> mark belongs to the run that started the release and is never adopted), and the phase goes on at `push-tag`: waiting again (one PR,
 > one version), `pr_closed_unmerged` (the mark is cleared), or the tag push after the merge
 > (U3's proof after a squash or rebase). The second close-phase pass writes all three canon
 > records, requires the tag on origin and the release on the base, and clears the mark.

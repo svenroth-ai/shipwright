@@ -54,3 +54,14 @@ def test_an_incomplete_waiting_release_stops_and_names_what_is_missing(tmp_path,
 def test_a_hand_invoked_prepare_or_an_unmarked_state_is_not_changed(tmp_path, mode, over):
     _setup(tmp_path, **over)
     assert _check(tmp_path, mode=mode)[0] is None
+
+
+def test_a_dispatch_of_another_run_never_adopts_the_waiting_release(tmp_path, monkeypatch):
+    """External code review (U6): a run ended as failed while waiting leaves its marker; a later run stops instead of resuming it."""
+    _setup(tmp_path)
+    monkeypatch.setenv("SHIPWRIGHT_RUN_ID", "run-2")
+    (code, out), _ = _check(tmp_path)
+    assert code == 1 and out["reason"] == "waiting_release_other_run" and out["owner_run_id"] == "run-1", out
+    assert release_runstate.load(tmp_path)["run_id"] == "run-1" and release_runstate.load(tmp_path)["waiting_for_merge"] is True
+    monkeypatch.setenv("SHIPWRIGHT_RUN_ID", "run-1")
+    assert _check(tmp_path)[0][1]["status"] == "resume"
