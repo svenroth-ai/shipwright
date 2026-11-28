@@ -2,7 +2,11 @@
 
 Reference for **Step 7** of `/shipwright-changelog`. From a feature branch only the tag is pushed (never a local trunk); in a hand-invoked release
 the tag is pushed and the release page made only after the release PR is merged (`release.py push-tag` answers `waiting_for_merge` until the release
-commit is on the base branch; a driven run neither merges nor waits). `push-tag` only decides: the push stays a literal line the release guard hook can see.
+commit is on the base branch). A driven run waits too (unit U6, D113(7)): it never merges its PR, so its phase ends after `record-event`
+with `close-phase --release-status waiting`, whose `waiting` block the master holds the run on; after the merge and Resume `prepare`
+answers `resume` from the run state (no second version, PR or tag) and the phase goes on at `push-tag`. `close-phase` therefore runs
+twice in a release that waits; the waiting pass writes no `phase_history` entry and is checked, not believed (tag off origin, release
+not on the base yet). A PR closed without a merge stops the release (`pr_closed_unmerged`) and ends the resume. `push-tag` only decides: the push stays a literal line the release guard hook can see.
 A PR merged by squash or rebase leaves the release commit off the base (FINDINGS D110). `push-tag` then accepts the PR's merge commit only when the PR
 head at the merge is the release commit (or its event commit), the merge commit is on the freshly fetched base, and its tree equals the PR head's
 right on top of a base the release already held; it writes the proof into `.shipwright/runtime/release_state.json` and moves the tag onto the merge

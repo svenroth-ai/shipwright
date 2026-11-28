@@ -1,0 +1,56 @@
+"""U6 (D113(7)): ``prepare`` on a driven release that waits for its PR merge answers ``resume``, or stops when the release is not whole."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from lib import release_commit, release_resume, release_runstate
+from lib.release_runner import Recorder
+
+from .test_release_cli import Fake
+
+pytestmark = pytest.mark.covers("FR-01.09/AC11")
+STATE = {"schema": release_runstate.SCHEMA, "version": "1.3.0", "release_date": "2026-11-28", "run_id": "run-1", "mode": "pipeline",
+         "on_trunk": False, "branch": "release/next", "trunk": "main", "pr_url": "https://github.com/o/r/pull/7", "waiting_for_merge": True}
+
+
+def _setup(tmp_path, *, record: bool = True, **over) -> None:
+    release_runstate.save(tmp_path, {**STATE, **over})
+    if record:
+        path = tmp_path / release_commit.RELEASE_STATE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"version": "1.3.0", "tag": "v1.3.0", "commit": "a" * 40}), encoding="utf-8")
+
+
+def _check(tmp_path, mode="pipeline", tag="a" * 40):
+    fake = Fake(**{"resume-tag": {"stdout": tag, "exit": 0 if tag else 1}})
+    return release_resume.check(Recorder(fake, tmp_path), mode), fake
+
+
+def test_a_waiting_driven_release_resumes_at_push_tag_without_running_anything_else(tmp_path, monkeypatch):
+    monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
+    _setup(tmp_path)
+    assert release_commit.read_state(tmp_path)["version"] == "1.3.0"
+    (code, out), fake = _check(tmp_path)
+    assert code == 0 and out["status"] == "resume" and out["version"] == "1.3.0" and out["pr_url"] == STATE["pr_url"]
+    assert fake.keys() == ["resume-tag"]  # no setup script, no version question
+
+
+@pytest.mark.parametrize(("over", "record", "tag", "named"), [
+    ({}, False, "a" * 40, "the release record"),
+    ({}, True, "", "the local tag v1.3.0"),
+    ({"pr_url": None}, True, "a" * 40, "the PR link"),
+    ({"on_trunk": True}, True, "a" * 40, "a feature branch"),
+])
+def test_an_incomplete_waiting_release_stops_and_names_what_is_missing(tmp_path, over, record, tag, named):
+    _setup(tmp_path, record=record, **over)
+    (code, out), _ = _check(tmp_path, tag=tag)
+    assert code == 1 and out["reason"] == "waiting_release_incomplete" and named in out["missing"], out
+
+
+@pytest.mark.parametrize(("mode", "over"), [("standalone", {}), ("pipeline", {"waiting_for_merge": False})])
+def test_a_hand_invoked_prepare_or_an_unmarked_state_is_not_changed(tmp_path, mode, over):
+    _setup(tmp_path, **over)
+    assert _check(tmp_path, mode=mode)[0] is None

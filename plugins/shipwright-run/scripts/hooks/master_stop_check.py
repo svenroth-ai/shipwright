@@ -52,7 +52,7 @@ LEGACY_MULTI_SESSION = "multi_session"
 # Mirror of single_session.result_contract.PR_URL_RE: the loop state is a plain file, so the
 # link is re-checked before it reaches the terminal (no control or escape characters).
 _PR_URL_RE = re.compile(r"(?=.{9,508}$)https://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::[0-9]{1,5})?"
-                        r"(?:[/?#][A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?")
+                        r"(?:[/?#][A-Za-z0-9._~:/?#@$&+,;=%-]*)?")
 _LOOP_STATE_REL = Path(".shipwright") / "run_loop_state.json"
 
 
@@ -121,6 +121,22 @@ def _format_recover_command(task: dict[str, Any], orch_path: str,
     return f'      uv run "{orch_path}" recover-phase-task --phase-task-id {ptk}{extra}'
 
 
+_SAFE_TOKEN = re.compile(r"[A-Za-z0-9._-]{1,120}")  # ids read back from a plain file go into a paste-able command
+
+
+def _format_fail_command(task: dict[str, Any], orch_path: str) -> str | None:
+    """``mark-phase-failed`` for the held task: the task AND the run end ``failed`` (U6; a
+    ``recover-phase-task --force-status failed`` fails only the task, the run stays in progress
+    and the loop answers ``blocked``). None when an id is not a plain token: no command is
+    better than one a paste could misread."""
+    ptk, owner, version = (task.get("phaseTaskId"), task.get("claimedBySessionUuid") or task.get("sessionUuid"),
+                           task.get("version", 1))
+    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)):
+        return None
+    return (f'      uv run "{orch_path}" mark-phase-failed --phase-task-id {ptk} --session-uuid {owner}'
+            f' --version {version} --error "the pull request was closed without a merge"')
+
+
 def _not_drivable_lines(run_id: str, mode: object) -> list[str]:
     """Banner for a run config that is NOT a drivable single-session run.
 
@@ -158,6 +174,7 @@ def _waiting_lines(held: dict[str, Any], orch_path: str) -> list[str]:
     """Banner for a run whose frontier phase waits for a pull request merge (U5)."""
     task = held["task"]
     link = held["pr_url"] or "the pull request (link not shown: not a plain https address)"
+    fail = _format_fail_command(task, orch_path)
     return [
         f"PIPELINE WAITING — the {task.get('phase')} phase waits for a pull request merge.",
         "",
@@ -166,8 +183,8 @@ def _waiting_lines(held: dict[str, Any], orch_path: str) -> list[str]:
         "",
         "If the pull request was closed without merging, re-run the phase now:",
         _format_recover_command(task, orch_path),
-        "  or stop the run there:",
-        _format_recover_command(task, orch_path, force_status="failed"),
+        "  or end the run as failed:",
+        fail or "      (no command shown: the task's ids in the run configuration are not plain values)",
     ]
 
 

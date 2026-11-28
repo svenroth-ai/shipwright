@@ -27,6 +27,11 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")
 
 
+def safe_id(value: str) -> bool:
+    """A run id this state may store (it is read back from disk and used in file names)."""
+    return bool(_SAFE_ID.fullmatch(value))
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 

@@ -29,7 +29,7 @@ Omit `--phase-task-id` if you were not handed one; add `--version "{X.Y.Z}"` onl
 The JSON on stdout is the answer:
 
 - `status` is `ok`, or `stop` with a `reason`: `mode_error` (see C), `setup_refused`, `gate_catalog_unavailable`, or
-  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`). Report a stop and end the release.
+  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`, `waiting_release_incomplete`). Report a stop and end the release. `status: "resume"` (a driven run only, dispatched again while its release waits for the PR merge, Step 7): go straight to **Push the tag** with the returned `version`; nothing before it runs again (no second version, PR or tag).
 - `mode`, `last_tag`, `branch`, `commits_since_tag`, `commits` (Steps 1-2), `version`, `suggested`, `version_reason` (Step 3).
   `trunk` (the remote's default branch, the PR base; `trunk_source`: `remote`, `local` or `fallback`) and `on_trunk` (Step 7).
   `previous_tag_has_release` is advisory, never a gate; its notice is already in `notices`.
@@ -218,14 +218,14 @@ gh pr merge --{method} --match-head-commit {head} --delete-branch
 **Any other hand-invoked release:** the PR stays open for manual review and merge. The order is: run `close-phase` now with `--release-status waiting --release-note "waits for the PR merge"` (last block of this step) and tell the user to merge while the branch is up to date with the
 base; then, **after the PR is merged**, push the tag and make the release page (the next two blocks). Neither is done before the merge, so a failed release can never leave a tag with no release.
 
-**A driven run** neither merges nor waits: the master owns the PR. Go straight on.
+**A driven run** never merges its PR, and it waits for it too (a person merges it): run `push-tag` (next block); on `waiting_for_merge` run `close-phase` with `--release-status waiting --release-note "waits for the PR merge"` and end the phase with the `waiting` block it returns (`ok: false`, `reason: "waiting_for_merge"`). After the merge the master dispatches the phase again, `prepare` answers `resume` and you go on at `push-tag`: **`close-phase` runs twice in a release that waits for the merge** (once waiting, once after the tag push and the release page).
 
 **Push the tag.** Ask first; the call decides and never pushes:
 ```bash
 uv run "{plugin_root}/scripts/release.py" push-tag --project-root "$(pwd)" --version "{version}"
 ```
 `status: "ok"` gives the one `line` to run: from a feature branch `git push origin "refs/tags/v{version}"` (only the tag, never a local trunk, never `--tags`), on the trunk `git push --atomic origin {branch} "refs/tags/v{version}"` (`{branch}` is the branch you are on, a trunk: run the printed line; the trunk and exactly this tag, together or not at all).
-Run that line as printed. `status: "waiting_for_merge"` (exit 1) means a hand-invoked release's PR is not merged yet: merge it while the branch is up to date with the base, then run `push-tag` again.
+Run that line as printed. `status: "waiting_for_merge"` (exit 1) means the PR is not merged yet: in a hand-invoked release merge it while the branch is up to date with the base, then run `push-tag` again; a driven run ends the phase waiting (above).
 After a squash or rebase merge it first proves the merge commit carries exactly the release, records it and moves the local tag onto it (never one on origin); a re-run gives the same answer. `reason: "merge_state_unknown"` is retryable (run `push-tag` again).
 `status: "refused"` otherwise stops the release and names the `reason` (`foreign_commits_on_base`: other commits merged into the base before the release, with their pending drops; nothing was tagged or written; report them, the user decides). A refused push stops the release.
 

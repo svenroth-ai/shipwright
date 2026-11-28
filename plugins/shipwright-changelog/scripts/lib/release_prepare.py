@@ -15,7 +15,8 @@ from typing import Any
 
 from pathlib import Path
 
-from . import release_cancel, release_event, release_gates, release_paths, release_runstate, release_upgrade_notes, release_version
+from . import (release_cancel, release_event, release_gates, release_paths, release_resume, release_runstate, release_upgrade_notes,
+               release_version)
 from .release_runner import Recorder, uv_script
 
 BANNER = """\
@@ -70,6 +71,9 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     mode = context.get("mode", "")
     if ctx.exit != 0:  # `error`: a dispatch token that does not resolve. STOP, never continue as standalone
         return _stop(rec, ctx.exit, "mode_error", mode=mode)
+    resumed = release_resume.check(rec, mode)  # U6: a driven release dispatched again while it waits for its PR merge
+    if resumed:
+        return resumed
     setup = rec.run("setup", uv_script(plugin_root / "scripts/checks/setup-changelog.py", "--plugin-root", str(plugin_root)))
     info = _json(setup.stdout)
     if setup.exit != 0 and not info:  # the script refused to run (Q7/D9: the never-built `--from` is no longer offered)

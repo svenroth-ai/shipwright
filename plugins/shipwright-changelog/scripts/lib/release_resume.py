@@ -1,0 +1,47 @@
+"""A driven release dispatched again while it waits for its PR merge (unit U6, D113(7)): ``prepare`` answers ``resume``.
+
+A driven (pipeline) release from a feature branch ends its first pass with ``close-phase --release-status waiting``, which marks the
+run state ``waiting_for_merge`` (``release_close``). The master holds the phase until a person merges the PR and Resume dispatches it
+again. That second dispatch starts at ``prepare`` like any other; on a marked state ``prepare`` answers ``resume`` before the setup
+script runs, so no second version, PR or tag is made: the phase goes straight to ``push-tag``, which asks the host whether the PR is
+merged (``waiting_for_merge`` again while it is open, ``pr_closed_unmerged`` when it was closed, the proof after a squash).
+
+The marker is a resume-only state: when the release it names is not whole (no release record for its version, no local tag, no PR
+or branch, or a trunk release) ``prepare`` stops with ``waiting_release_incomplete`` and names what is missing; it never falls
+through to a fresh release. Only a dispatched run resumes; a hand-invoked ``prepare`` is not changed by the marker.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from . import release_commit, release_runstate
+from .release_runner import Recorder
+
+
+def check(rec: Recorder, mode: str) -> tuple[int, dict[str, Any]] | None:
+    """``None``: no waiting driven release here, ``prepare`` goes on. Else the answer: ``resume`` (exit 0) or a stop (exit 1)."""
+    root = rec.cwd
+    state = release_runstate.load(root)
+    if mode != "pipeline" or not state or not state.get("waiting_for_merge"):
+        return None
+    version = state["version"]
+    record = release_commit.read_state(root) or {}
+    tag = rec.run("resume-tag", ["git", "rev-parse", "--verify", "-q", f"refs/tags/v{version}^{{commit}}"]).stdout.strip()
+    missing = [name for name, ok in (("a driven run's state", state.get("mode") == "pipeline"),
+                                     ("a feature branch", not state.get("on_trunk") and bool(state.get("branch"))),
+                                     ("the PR link", bool(state.get("pr_url"))),
+                                     ("the release record", record.get("version") == version and bool(record.get("commit"))),
+                                     (f"the local tag v{version}", bool(tag))) if not ok]
+    facts = {"mode": mode, "version": version, "branch": state.get("branch"), "pr_url": state.get("pr_url")}
+    if missing:
+        return 1, {"status": "stop", "reason": "waiting_release_incomplete", **facts, "missing": missing,
+                   "message": f"the run state says release v{version} waits for its PR merge, but {', '.join(missing)} "
+                              "is missing: nothing was started; reconcile the release by hand", "commands": rec.as_json()}
+    env_id = os.environ.get("SHIPWRIGHT_RUN_ID")
+    if env_id and release_runstate.safe_id(env_id) and env_id != state.get("run_id"):  # this dispatch names its own run
+        release_runstate.patch(root, version, run_id=env_id)
+    notice = f"Release v{version} waits for the merge of {state['pr_url']}: resuming at push-tag (nothing before it runs again)"
+    return 0, {"status": "resume", "reason": "waits_for_merge", **facts, "tag": f"v{version}", "on_trunk": False,
+               "trunk": state.get("trunk"), "notices": [notice], "commands": rec.as_json()}

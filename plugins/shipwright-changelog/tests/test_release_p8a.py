@@ -142,7 +142,8 @@ def test_skill_and_first_actions_state_the_same_merge_rule():
     skill = " ".join(_skill().split())
     first = " ".join((SKILL_DIR / "references" / "first-actions.md").read_text(encoding="utf-8").split())
     assert "A hand-invoked release with autonomy `autonomous` or `unattended`:** after recording the event, merge immediately" in skill
-    assert "**Any other hand-invoked release:** the PR stays open" in skill and "**A driven run** neither merges nor waits" in skill
+    assert "**Any other hand-invoked release:** the PR stays open" in skill and "**A driven run** never merges its PR, and it waits for it too" in skill
+    assert "**`close-phase` runs twice in a release that waits for the merge**" in skill  # U6, D113(7)
     assert "a driven run never merges it" in first and "merges it at once only with autonomy `autonomous` or `unattended`" in first
     assert "any other hand-invoked release leaves it open for a person" in first and "not auto-merged" not in first
 
