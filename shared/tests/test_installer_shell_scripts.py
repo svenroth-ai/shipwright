@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 
@@ -29,13 +31,8 @@ INSTALL_SH = REPO_ROOT / "scripts" / "install.sh"
 UPDATE_SH = REPO_ROOT / "scripts" / "update-marketplace.sh"
 VERIFY_SH = REPO_ROOT / "scripts" / "verify-setup.sh"
 
-PLUGIN_NAMES = (
-    "shipwright-run", "shipwright-project", "shipwright-design",
-    "shipwright-iterate", "shipwright-plan", "shipwright-build",
-    "shipwright-test", "shipwright-deploy", "shipwright-changelog",
-    "shipwright-compliance", "shipwright-security", "shipwright-preview",
-    "shipwright-adopt", "shipwright-grade",
-)
+# every plugin the repository ships; the installer alias must load each of them
+PLUGIN_NAMES = tuple(sorted(m.parents[1].name for m in (REPO_ROOT / "plugins").glob("shipwright-*/.claude-plugin/plugin.json")))
 
 
 def _require_bash() -> None:
@@ -56,9 +53,7 @@ def _alias_block(src: str) -> str:
     return m.group(1)
 
 
-# --------------------------------------------------------------------------- #
 # F33 — prerequisite counter must not abort the loop under set -e
-# --------------------------------------------------------------------------- #
 def test_f33_raw_post_increment_from_zero_aborts():
     """Guard the premise: the OLD idiom really does abort (so the fix matters)."""
     _require_bash()
@@ -67,6 +62,7 @@ def test_f33_raw_post_increment_from_zero_aborts():
     assert "REACHED" not in res.stdout
 
 
+@pytest.mark.covers("FR-01.23/AC01")
 def test_f33_missing_counter_does_not_abort_under_set_e():
     """The exact increment idiom install.sh uses must survive ``set -e`` from 0."""
     _require_bash()
@@ -116,9 +112,8 @@ def test_f33_verify_setup_counters_do_not_abort_under_set_e():
     )
 
 
-# --------------------------------------------------------------------------- #
 # F34 — uv install must export the astral install dir (~/.local/bin)
-# --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.23/AC02")
 def test_f34_uv_install_exports_local_bin():
     src = _read(INSTALL_SH)
     assert ".local/bin" in src, (
@@ -127,11 +122,11 @@ def test_f34_uv_install_exports_local_bin():
     )
 
 
-# --------------------------------------------------------------------------- #
 # F35 — alias lists every plugin (incl. adopt + grade); refresh is not blocked
-# --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.23/AC03")
 def test_f35_alias_lists_all_plugins():
     block = _alias_block(_read(INSTALL_SH))
+    assert PLUGIN_NAMES, "no plugin manifests found"
     for name in PLUGIN_NAMES:
         assert f"plugins/{name}" in block, f"alias block omits {name}"
     dirs = re.findall(r"--plugin-dir\s+\S*plugins/(shipwright-[a-z]+)", block)
@@ -140,6 +135,7 @@ def test_f35_alias_lists_all_plugins():
     )
 
 
+@pytest.mark.covers("FR-01.23/AC04")
 def test_f35_alias_refresh_not_blocked_by_stale_guard():
     """A grep idempotency guard that skips on a pre-existing alias permanently
     pins a stale 12-plugin alias; the fix must rewrite the block on re-run."""
@@ -150,6 +146,7 @@ def test_f35_alias_refresh_not_blocked_by_stale_guard():
     )
 
 
+@pytest.mark.covers("FR-01.23/AC04")
 def test_f35_alias_refresh_backs_up_and_guards_empty():
     """The strip-and-rewrite must back up the rc and never overwrite it with an
     empty result (external-review HIGH: destructive rc overwrite). The actual
@@ -160,9 +157,8 @@ def test_f35_alias_refresh_backs_up_and_guards_empty():
     assert "[ -s " in src, "alias refresh does not guard the mv on non-empty output"
 
 
-# --------------------------------------------------------------------------- #
 # F36 — alias must quote --plugin-dir paths (space-containing clone paths)
-# --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.23/AC03")
 def test_f36_alias_quotes_plugin_dir_paths():
     block = _alias_block(_read(INSTALL_SH))
     raw_dirs = re.findall(r"--plugin-dir\s+(\S.*?)(?:\\\\| \\\\|\n|$)", block)
@@ -174,6 +170,7 @@ def test_f36_alias_quotes_plugin_dir_paths():
         )
 
 
+@pytest.mark.covers("FR-01.23/AC03")
 def test_f36_emitted_alias_survives_spaced_repo_root():
     """Render the alias under a space-containing REPO_ROOT and assert each
     --plugin-dir path tokenizes as a single argument (no split on the space)."""
@@ -201,9 +198,7 @@ def test_f36_emitted_alias_survives_spaced_repo_root():
         )
 
 
-# --------------------------------------------------------------------------- #
 # F37 — update-marketplace.sh must resolve python3/python/py, not bare `python`
-# --------------------------------------------------------------------------- #
 def test_f37_update_marketplace_resolves_a_python_interpreter():
     """On Ubuntu/Debian/macOS only ``python3`` exists; a bare ``python`` in a
     command substitution resolves to nothing and ``set -e`` silently aborts."""
@@ -241,12 +236,10 @@ def test_f37_python_resolver_picks_python3_when_python_absent(tmp_path):
     assert resolved, "resolver returned an empty interpreter"
 
 
-# --------------------------------------------------------------------------- #
 # F39 — the python resolver must TEST-RUN each candidate, not just `command -v`
 #        (Windows regression of F37: python3 is the Microsoft Store stub that
 #        `command -v` finds but that exits 49 on invocation, aborting the sync
 #        under set -euo pipefail at the first `$(python3 -c …)`).
-# --------------------------------------------------------------------------- #
 def _drive_python_resolver(block: str, varname: str, tmp_path) -> str:
     """Run a resolver ``block`` (which sets ``varname``) under a PATH where
     ``python3`` is a Microsoft-Store-style stub — present on PATH, found by
@@ -297,6 +290,7 @@ def test_f39_update_marketplace_probe_skips_failing_python3_stub(tmp_path):
     )
 
 
+@pytest.mark.covers("FR-01.23/AC09")
 def test_f39_verify_setup_probe_skips_failing_python3_stub(tmp_path):
     """verify-setup.sh shares the python-resolution pattern and is a documented
     standalone command — it must apply the same test-run probe so a Microsoft
@@ -311,9 +305,8 @@ def test_f39_verify_setup_probe_skips_failing_python3_stub(tmp_path):
     )
 
 
-# --------------------------------------------------------------------------- #
 # F38 — verify-setup.sh must parse .env.local as dotenv, not `source` it
-# --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.23/AC08")
 def test_f38_verify_setup_does_not_source_env_local():
     src = _read(VERIFY_SH)
     assert 'source "$PROJECT_ROOT/.env.local"' not in src and "source $PROJECT_ROOT/.env.local" not in src, (
@@ -325,6 +318,7 @@ def test_f38_verify_setup_does_not_source_env_local():
     )
 
 
+@pytest.mark.covers("FR-01.23/AC08")
 def test_f38_spaced_dotenv_value_does_not_execute_as_command(tmp_path):
     """A .env.local value with shell metacharacters must not be executed.
     Probe the canonical parser the fix delegates to."""
@@ -351,6 +345,7 @@ def test_f38_spaced_dotenv_value_does_not_execute_as_command(tmp_path):
     assert "KEY=" in res.stdout, f"parser did not return the key: {res.stdout!r}"
 
 
+@pytest.mark.covers("FR-01.23/AC08")
 def test_f38_verify_setup_filters_malformed_keys():
     """The dotenv key emitter in verify-setup.sh must restrict keys to a
     conservative identifier pattern (external-review HIGH: a malformed key

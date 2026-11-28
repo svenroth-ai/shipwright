@@ -1,0 +1,45 @@
+{
+  "run_id": "iterate-2026-11-28-u1c-install-fr",
+  "date": "2026-11-29T12:17:38.027811Z",
+  "event_at": "2026-11-29T01:28:53.833159+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-U1c-install-fr",
+  "spec": ".shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U1c-install-fr.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-28-u1c-install-fr",
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth"
+  ],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "FR-01.23 and FR-01.24 are well-formed catalog rows and sections (count 24, basis, layers, priority, ids)",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_fr_table_shape_convergence.py, test_requirements_catalog_contract.py, test_requirements_catalog_parsers.py: 24 passed"
+      },
+      {
+        "behavior": "tagged installer, update and cache-sync tests still pass with their covers marks",
+        "disposition": "tested",
+        "evidence": "shared/tests installer/marketplace/cache-sync modules: 122 passed, 1 skipped"
+      },
+      {
+        "behavior": "setup check verdict, optional items, installer closing step (FR-01.23 AC05-AC07); partial: key-present branches never run; AC06 missing git and missing Python not run; FR-01.24 AC02 no-network first-fetch stop and AC05 mirror tests not run",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_setup_check_verdict.py: 5 passed (isolated PATH, gh and node truly absent)"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  }
+}

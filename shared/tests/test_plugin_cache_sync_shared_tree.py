@@ -27,6 +27,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = _REPO_ROOT / "scripts"
 _HERE = Path(__file__).resolve().parent
@@ -44,6 +46,7 @@ from cache_sync_fixtures import seed_repo_and_cache as _seed  # noqa: E402
 from cache_sync_fixtures import write_tree as _write  # noqa: E402
 
 
+@pytest.mark.covers("FR-01.24/AC05")
 class TestSharedTreeIsCompared:
     """The cache's ``shared/`` tree is in scope, not merely copied."""
 
