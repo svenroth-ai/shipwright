@@ -1,14 +1,31 @@
 {
   "stage": "doubt",
   "gating": "advisory-must-address",
-  "trigger": "pipeline core loop (shared resumable state, CAS/version machinery) + boundary (phase-runner result contract)",
-  "reviewed": "origin/main...7fb13a45b",
-  "verdict": "PASS",
+  "trigger": "async/ordering (two state files, CAS versions, Stop hook vs resume card) + a hold that can block the pipeline",
   "doubts": [
-    {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "a held phase only finishes via Resume + re-dispatch", "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_apply.py:182; single_session_wait.py:86", "evidence": "the hold blocks next only; an ok:true apply at the unrotated held version completes changelog and plans deploy without the merge re-check", "what_would_resolve_it": "refuse any apply whose task has a waiting marker at the current version", "disposition": "accepted-and-fixed: single_session_wait.waiting_gate refuses any non-waiting result for the held dispatch (held or released) with held_for_outside_event, exit 2; test_the_held_dispatch_cannot_finish_the_phase_without_resume_and_a_rerun"},
-    {"severity": "low", "lens": "concurrency", "claim_under_doubt": "the marker write is race-free", "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py:80-96", "evidence": "unlocked loop-state read-modify-write vs begin_dispatch; a lost update drops the hold (fails toward re-dispatch)", "what_would_resolve_it": "confirm a single serial writer or lock", "disposition": "rejected-with-reason: the one master drives every loop subcommand serially (observability.py's single-writer note, as for gateTerminal); a lost update fails toward re-dispatch, which the phase answers with waiting again"},
-    {"severity": "low", "lens": "blast radius", "claim_under_doubt": "the gate retry cap still holds", "file": "plugins/shipwright-run/scripts/lib/single_session/loop_state.py:108", "evidence": "record_waiting zeroes attempt/gateRejections", "what_would_resolve_it": "accept as intended or preserve gateRejections", "disposition": "accepted as intended: a waiting pass is a finished pass and each wait cycle needs a person's Resume"},
-    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "runs that never emit waiting are unchanged", "file": "plugins/shipwright-run/scripts/lib/single_session/result_contract.py:171", "evidence": "reason=waiting_for_merge without the block, or a non-changelog waiting result, is now invalid_result instead of a failed strict-stop", "what_would_resolve_it": "accept; no pipeline producer emits it today", "disposition": "accepted: closes a counted-as-failed path; nothing emits it today"},
-    {"severity": "low", "lens": "reversibility", "claim_under_doubt": "re-dispatching the held phase is safe", "file": "plugins/shipwright-run/scripts/lib/single_session/result_contract.py:30-36", "evidence": "a re-dispatch re-runs the changelog outward work; safety depends on U6 being check-first", "what_would_resolve_it": "U6 test: a re-run with an open PR reports waiting without a second PR", "disposition": "carried into U6 (contract written in phase-runner.md and the result contract; recorded in LEARNINGS)"}
-  ]
+    {
+      "severity": "medium",
+      "lens": "reversibility / boundary & contract",
+      "claim_under_doubt": "The Stop-hook waiting banner gives a working way out when the PR was closed without merging",
+      "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py (_waiting_lines, lines 167-170)",
+      "evidence": "The 'stop the run there' line prints recover-phase-task --force-status failed; phase_task_recovery.recover_phase_task only fails the task (its docstring: a failed recover never changes run.status that way), so the run stays in_progress and next answers blocked / no_dispatchable_task. Orchestrator confirmed against the code.",
+      "disposition": "ACCEPTED AS A U6 MUST-FIX, not fixed in U5: the banner is only printed for a current waiting marker, and nothing emits waiting_for_merge until U6, so the wrong line is unreachable today. Written into the U6 sub-iterate spec ('Carried in from the U4 and U5 reviews', Must): point the line at a command that ends the run failed (e.g. mark-phase-failed) and test the printed command end to end. A fix here would restart the cascade on an unreachable path."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "A hold never conflicts with the person's gate decision (ask_human)",
+      "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py (waiting_gate) + single_session_loop.py:158-159",
+      "evidence": "If a waiting result is re-applied to a descriptor already at an ask_human gate terminal, the card offers an override that waiting_gate then refuses; recover and mark-phase-failed still work (no deadlock).",
+      "disposition": "CARRIED INTO U6 (optional, written into its spec): do not offer the override while a waiting marker is current for the same version. Requires the master to re-apply a different result to an ask_human descriptor; not a deadlock."
+    }
+  ],
+  "attempted_and_not_disproven": [
+    "hold never completes, deploys or advances: apply_waiting writes only the loop state, the contract requires ok:false for waiting, other results for the held version are refused before artifact check, gate and completion",
+    "release and no deadlock: Resume --confirm releases, redispatch bumps the version, versions only increase; crash points and manual edits leave at most a stale marker; a run restart ignores the marker; any recover drops the hold",
+    "Stop hook / resume card ordering: hook read-only, atomic saves, same marker check as the loop, no release without --confirm",
+    "non-waiting behaviour unchanged: one extra read-only load, gate/retry/stale/idempotent answers untouched, only changelog may wait, multi-session and legacy configs still refused",
+    "reversibility: no run_config schema change, additive loop-state key, phase_waiting registered, inert until U6"
+  ],
+  "summary": "Orchestrator 3f-bis, opus (head fb99214f5). Core hold, release and CAS logic held. One medium (banner's stop command leaves the run blocked) confirmed and made a must-fix of U6, where the banner first becomes reachable; one low carried into U6 as optional."
 }

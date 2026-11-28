@@ -100,104 +100,77 @@
       "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
+          "category": "security",
+          "file": "plugins/shipwright-run/scripts/lib/single_session/result_contract.py",
+          "line": 73,
+          "finding": "PR_URL_RE (and its master_stop_check.py copy) still allows Markdown metacharacters in the path and any https host, so a spoofed link could render in a Markdown card; the source is the changelog phase-runner (needs a compromised runner).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-run/tests/test_single_session_waiting.py",
+          "line": 290,
+          "finding": "No CLI-level test asserts exit 2 for held_for_outside_event.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
           "category": "correctness",
           "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py",
-          "line": 83,
-          "finding": "The changelog-only rule (WAITING_PHASES) is checked against result['phase'], never the task's phase, and nothing compares result phase with task phase, so a non-changelog task can be held by a result that claims phase 'changelog'.",
-          "suggestion": "In apply_waiting refuse with reason 'waiting_phase_mismatch' (nothing written) when task['phase'] not in WAITING_PHASES[reason] or result['phase'] != task['phase']; add a test.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-          "line": 69,
-          "finding": "_waiting_task ignores the marker's 'released' flag, so after a confirmed Resume (before the version is rotated) the stop banner still says PIPELINE WAITING while the loop would dispatch.",
-          "suggestion": "Return None when marker.get('released') is truthy; add a hook test.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_apply.py",
-          "line": 182,
-          "finding": "A waiting result skips the artifact check and its summary/artifacts are recorded nowhere, so the waiting pass leaves no record beyond reason and URL.",
-          "suggestion": "Document in phase-runner.md that a waiting result's artifacts are not recorded (or require artifacts: []), or carry the summary on the phase_waiting event.",
+          "line": 121,
+          "finding": "waiting_gate fails open for a non-waiting result when run_loop_state.json is unreadable (matches the existing gateTerminal behaviour); record_waiting resets retry counters (bounded by a human Resume).",
+          "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-28T18:09:08.243164+00:00",
+      "completed_at": "2026-11-28T18:43:34.577695+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "af6bb77e6a70cc5ddaffacf9b41812b959dd902c",
-      "reviewer_notes": "code-reviewer (opus) on origin/main...5c437cfdb. All three findings accepted and fixed in the next commit."
+      "reviewed_commit": "fb99214f5758042785239e8be2566e59ea6c0183",
+      "reviewer_notes": "Orchestrator 3f-bis, opus (head fb99214f5). No high or medium findings. Sound: a waiting result never reaches complete_phase_task (no successor, no deploy, run status unchanged); the hold is keyed to run id + phase task id + version and kept released after Resume so replays are refused; crash windows leave at most a stale marker (durable_atomic_write); a hold can always be released; exit codes as documented; override on a waiting result refused; Stop hook re-validates the link with fullmatch; docs match code; architecture rules respected. Three lows carried forward (calibration: only core-path high forces a round; a fix commit would restart the cascade)."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 2,
       "findings": [
         {
           "severity": "medium",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_apply.py:182; single_session_wait.py:86",
+          "category": "reversibility / boundary & contract",
+          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py (_waiting_lines, lines 167-170)",
           "line": null,
-          "finding": "a held phase only finishes via Resume + re-dispatch",
-          "suggestion": "refuse any apply whose task has a waiting marker at the current version",
+          "finding": "The Stop-hook waiting banner gives a working way out when the PR was closed without merging",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "concurrency",
-          "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py:80-96",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py (waiting_gate) + single_session_loop.py:158-159",
           "line": null,
-          "finding": "the marker write is race-free",
-          "suggestion": "confirm a single serial writer or lock",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "blast radius",
-          "file": "plugins/shipwright-run/scripts/lib/single_session/loop_state.py:108",
-          "line": null,
-          "finding": "the gate retry cap still holds",
-          "suggestion": "accept as intended or preserve gateRejections",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-run/scripts/lib/single_session/result_contract.py:171",
-          "line": null,
-          "finding": "runs that never emit waiting are unchanged",
-          "suggestion": "accept; no pipeline producer emits it today",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "reversibility",
-          "file": "plugins/shipwright-run/scripts/lib/single_session/result_contract.py:30-36",
-          "line": null,
-          "finding": "re-dispatching the held phase is safe",
-          "suggestion": "U6 test: a re-run with an open PR reports waiting without a second PR",
+          "finding": "A hold never conflicts with the person's gate decision (ask_human)",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-28T18:12:37.040216+00:00",
+      "completed_at": "2026-11-28T18:43:34.711113+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7fb13a45bf5917617a3733a1f2fecffedb33ecc6"
+      "reviewed_commit": "fb99214f5758042785239e8be2566e59ea6c0183"
     },
     "external_code": {
       "review_type": "external_code",
@@ -276,20 +249,20 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T18:09:08.100329+00:00",
+      "completed_at": "2026-11-28T18:43:34.435457+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "af6bb77e6a70cc5ddaffacf9b41812b959dd902c",
+      "reviewed_commit": "fb99214f5758042785239e8be2566e59ea6c0183",
       "ac_verdicts": [
         {
           "ac": "item-1",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py:52",
-          "reason": "A contract-valid waiting result leaves the task in_progress and not failed, schedules no successor and leaves the run status unchanged; next answers waiting with the link and next step; a confirmed resume releases the hold so the same task is dispatched again; a later ok moves on to deploy or completes the run when deploy_target is none.",
+          "diff_location": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py:53",
+          "reason": "Holds without finishing or failing, reports waiting with the PR link, re-dispatches the same task after resume, and a later ok result moves on or ends the run; shown by the loop tests.",
           "weakens": false
         }
       ]
