@@ -187,8 +187,7 @@ def load_audit_config(project_root: Path) -> dict[str, Any]:
     Falls back to built-in defaults when the file doesn't exist (fresh
     projects). User-tunable via ``--fix`` flows in a later step.
     """
-    # The default config lives next to the compliance plugin; users can
-    # override via a project-local ``audit_config.json`` at project root.
+    # Project-local ``audit_config.json`` (root or its new config home) overrides the built-in defaults.
     override = _sp.path("audit_config", project_root)
     if override.exists():
         try:
@@ -196,7 +195,7 @@ def load_audit_config(project_root: Path) -> dict[str, Any]:
         except json.JSONDecodeError:
             user_cfg = {}
         merged = dict(_DEFAULT_CONFIG)
-        merged.update(user_cfg)
+        merged.update(user_cfg, a4_declared="a4_path_fields" in user_cfg)  # A4: absent config = fail (R1d-2)
         return merged
     return dict(_DEFAULT_CONFIG)
 

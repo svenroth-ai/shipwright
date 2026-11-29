@@ -300,17 +300,14 @@ def _module_exists(base: Path, module_path: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _check_a4_config_paths(
-    project_root: Path,
-    a4_fields: list[str],
-) -> tuple[str, str, list[str]]:
-    """Walk every ``shipwright_*_config.json`` and verify each field listed
-    in ``a4_fields`` resolves to an existing file/dir."""
-    targets = list(_resolve_a4_targets(project_root, a4_fields))
-    if not targets:
+def _check_a4_config_paths(project_root: Path, a4_fields: list[str], declared: bool = False) -> tuple[str, str, list[str]]:
+    """Verify each ``a4_fields`` path of a config (root or its new config home) exists. Unverifiable is a
+    FAIL, never a skip (R1d-2, BRIEF 4.7.5): a config that exists but cannot be read, or one the project's
+    own audit_config declares that is missing in both places. Absent under the built-in defaults: skip."""
+    targets = list(_resolve_a4_targets(project_root, a4_fields, bad := {}, declared))
+    if not targets and not bad:
         return "skip", "no shipwright_*_config.json with declared path-fields", []
-
-    issues: list[str] = []
+    issues = [f"{name} (unverifiable: {why})" for name, why in sorted(bad.items())]
     for config_name, field, value in targets:
         path = (project_root / value).resolve()
         if not path.exists():
@@ -325,24 +322,24 @@ def _check_a4_config_paths(
     return "fail", detail, issues
 
 
-def _resolve_a4_targets(
-    project_root: Path,
-    a4_fields: list[str],
-) -> Iterable[tuple[str, str, str]]:
-    """Yield ``(config_name, field_path, value)`` triples for every
-    a4_fields-matched leaf in the project's config jsons."""
+def _resolve_a4_targets(project_root: Path, a4_fields: list[str], bad: dict[str, str],
+                        declared: bool = False) -> Iterable[tuple[str, str, str]]:
+    """Yield ``(config_name, field_path, value)`` triples for every a4_fields-matched leaf in the
+    project's config jsons; an unverifiable config goes to *bad* (name -> reason)."""
     for field_spec in a4_fields:
-        # Spec shape: "<config>.<dotted-path>" where each segment may be a
-        # dict key OR a list-iterator marker "[]".
+        # Spec shape: "<config>.<dotted-path>"; a segment is a dict key OR a list-iterator "[]".
         if "." not in field_spec:
             continue
         config_name, _, dotted = field_spec.partition(".")
         config_path = _sp.json_path_or_none(config_name, project_root)
         if config_path is None or not config_path.exists():
+            if declared and config_path is not None:
+                bad[config_name] = "declared config missing in both places"
             continue
         try:
-            data = json.loads(config_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+            data = json.loads(config_path.read_text(encoding="utf-8-sig"))  # a BOM is fine
+        except (OSError, ValueError):  # ValueError: JSONDecodeError, UnicodeDecodeError, huge-int limit
+            bad[config_name] = "config unreadable"
             continue
         for value in _walk_dotted_path(data, dotted):
             if isinstance(value, str) and value:
@@ -430,7 +427,7 @@ def run(
     runners: list[tuple[str, callable]] = [
         ("A2", lambda: _check_a2_dev_block(project_root)),
         ("A3", lambda: _check_a3_pyproject_scripts(project_root)),
-        ("A4", lambda: _check_a4_config_paths(project_root, a4_fields)),
+        ("A4", lambda: _check_a4_config_paths(project_root, a4_fields, bool(cfg.get("a4_declared")))),
     ]
     for check_id, fn in runners:
         try:

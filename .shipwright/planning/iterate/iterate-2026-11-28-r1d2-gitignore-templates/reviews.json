@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-28-r1d2-gitignore-templates",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:49.652077+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The re-include block names files by enumerated basename (`shipwright_`, `audit_config.json`). This recreates the exact bug the change fixes: a future config file with a name that doesn't match those patterns (e.g., a new tool's `pr_review.json`, or `shipwright_test_results.json`-style naming drift) will again be silently hidden by a consumer's `.json` or `.lock`-adjacent basename rule placed before the block. The whole point of the change was that enumerated/named rules can't protect unknown future files.",
+          "suggestion": "Re-include the directory and its contents generically — `!/.shipwright/config/` followed by `!/.shipwright/config/` — then the `.lock` / `.tmp` ignores. This protects any future config filename, is shorter, and drops the need for the \"stray lock/tmp re-included by `shipwright_`\" risk noted in the plan (the trailing lock/tmp rules handle it uniformly). If the current enumerated lines are retained for a specific reason (e.g., deliberately excluding unknown files), document that decision, because the spec's stated threat model points the other way.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "A4's new fail-on-unparseable behavior is a breaking change for any consumer that already has a corrupt/malformed `audit_config.json` (or a file at either location that parses in one tool but not the audit's reader). Today those consumers pass silently; after this lands, their compliance audit fails on the next iterate. The spec's \"Spec Impact: NONE\" claim is inaccurate for this case — it's a silent-skip-to-fail transition.",
+          "suggestion": "Confirm this is intended (it likely is, and failing loudly is correct), but ensure the failure message names the file, the parse error, and the remediation so consumer runs don't stall. Consider whether the self-heal or docs mention it, since consumer reach depends on running an iterate.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The self-heal's throw-away repo + `git check-ignore` probe runs on every setup. Two unhandled operational details: (a) temp-dir cleanup on crash/exception — leftover probe repos accumulating in the consumer's tmp; (b) concurrent iterate runs in the same repo are plausible in worktree setups, and two probes writing/healing `.gitignore` concurrently could interleave the appended lines.",
+          "suggestion": "Use a `try/finally` (or context manager) for the temp repo, and confirm the heal path is already serialized by the setup's existing locking. If it isn't, note it as accepted risk.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "Consumer reach depends on adopt/project or an iterate run (stated, \"medium confidence\"). But `plan_merge` inserting missing lines \"before the block's END marker\" — verify the merge preserves ordering: the re-includes must come after `/.shipwright/` and before the new `.lock`/`.tmp` lines; a naive \"insert before END\" that lands the lock/tmp ignores before the re-includes would re-include lock files. The test suite covers the template-built repo but should also pin a `plan_merge` output ordering for an existing consumer with an older block.",
+          "suggestion": "Add one merge-ordering test for an upgraded (pre-existing) consumer block, not just fresh template repos.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security |",
+          "file": null,
+          "line": null,
+          "finding": "SENSITIVE_PATH_RE` adding `inline_suppressions` via `known_rels` — confirm the regex matches both the pre-move (root) and post-move (`.shipwright/config/`) anchored paths, and that anchored patterns don't accidentally match a file named e.g. `inline_suppressions_draft.json` (anchoring at both ends prevents this, but the test should pin the negative case).",
+          "suggestion": "One negative-pattern assertion in the sensitive-path test (similar basename, no match).",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:53.907992+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: edge-case | Severity: medium**\n**Finding:** The re-include block names files by enumerated basename (`shipwright_*`, `audit_config.json`). This recreates the exact bug the change fixes: a *future* config file with a name that doesn't match those patterns (e.g., a new tool's `pr_review.json`, or `shipwright_test_results.json`-style naming drift) will again be silently hidden by a consumer's `*.json` or `*.lock`-adjacent basename rule placed before the block. The whole point of the change was that enumerated/named rules can't protect unknown future files.\n**Suggestion:** Re-include the directory and its contents generically — `!/.shipwright/config/` followed by `!/.shipwright/config/*` — then the `*.lock` / `*.tmp` ignores. This protects any future config filename, is shorter, and drops the need for the \"stray lock/tmp re-included by `shipwright_*`\" risk noted in the plan (the trailing lock/tmp rules handle it uniformly). If the current enumerated lines are retained for a specific reason (e.g., deliberately excluding unknown files), document that decision, because the spec's stated threat model points the other way.\n\n**Category: risk | Severity: medium**\n**Finding:** A4's new fail-on-unparseable behavior is a breaking change for any consumer that already has a corrupt/malformed `audit_config.json` (or a file at either location that parses in one tool but not the audit's reader). Today those consumers pass silently; after this lands, their compliance audit fails on the next iterate. The spec's \"Spec Impact: NONE\" claim is inaccurate for this case — it's a silent-skip-to-fail transition.\n**Suggestion:** Confirm this is intended (it likely is, and failing loudly is correct), but ensure the failure message names the file, the parse error, and the remediation so consumer runs don't stall. Consider whether the self-heal or docs mention it, since consumer reach depends on running an iterate.\n\n**Category: edge-case | Severity: low**\n**Fin […truncated]\n\n[openai] 1. **Category** approach  \n   **Severity** medium  \n   **Finding** The template reopens more than the intended config files. `/.shipwright/*` ignores the `config/` directory as a unit. Once `!/.shipwright/config/` reopens it, unrelated files and subdirectories become eligible for staging unless another rule excludes them. The `shipwright_*` exception can also match directories. This affects every consumer that receives the managed block.  \n   **Suggestion** Add `/.shipwright/config/*` immediately after reopening the directory, then re-include the exact filenames from the resolver’s inventory. Use the same rules in the self-heal and assert that an unknown file and a nested fixture under `config/` stay ignored.\n\n2. **Category** edge-case  \n   **Severity** medium  \n   **Finding** The throw-away repository evaluates the proposed root `.gitignore` without the consumer’s nested `.gitignore` files. A `.shipwright/.gitignore` or `.shipwright/config/.gitignore` can still hide a moved file and takes precedence over an exception appended to the root file. Setup can therefore finish without the `config_hidden` warning even though `git add` still skips the file.  \n   **Suggestion** Include applicable nested ignore files in the probe. Add a test showing that a nested rule produces a warning and leaves the root file free of ineffective exceptions.\n\n3. **Category** edge-case  \n   **Severity** medium  \n   **Finding** The A4 plan covers parse failures explicitly, but the stated goal also covers files that cannot be read. A read or decoding failure can occur before parsing. Valid JSON with an unexpected top-level type can also fail before A4 produces a finding.  \n   **Suggestion** Make A4 report existing inputs as unverifiable on read, decoding, parse, and required-shape failures. Preserve the skip for inputs absent from both locations, and test at least one failure other than malformed JSON.\n\nUsing Git to evaluate ignore rules and the resolver to identify sensitive paths […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "both revise; findings fixed or answered in the spec (External Plan Review); architecture call GPT reject / GLM approve resolved in the spec (Architecture Review)"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/templates/shipwright-gitignore.template",
+          "line": 33,
+          "finding": "!/.shipwright/config/shipwright_* re-included .orig/.bak/~ copies over a project's own rules",
+          "suggestion": "FIXED: shipwright_*.json / shipwright_*.yaml after re-ignoring the folder",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/config_gitignore.py",
+          "line": 65,
+          "finding": "TemporaryDirectory cleanup could raise on Windows",
+          "suggestion": "FIXED: ignore_cleanup_errors=True",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/gitignore_selfheal.py",
+          "line": 198,
+          "finding": "config_hidden dropped on skip/error returns; warning untested",
+          "suggestion": "FIXED: carried, test added",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/config_gitignore.py",
+          "line": 60,
+          "finding": "probe saw only the root .gitignore and the global excludes file",
+          "suggestion": "FIXED: nested files and info/exclude copied, global config excluded",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:50.203370+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b0a7d3b77cee4054ee14a295afc7a500422e6fe6"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "blast radius",
+          "file": "shared/scripts/lib/config_gitignore.py",
+          "line": null,
+          "finding": "Claim under doubt: the re-includes never undo a project's deliberate ignore — a per-file ignore of a config after the block was overridden by the heal's glob",
+          "suggestion": "FIXED: a rule naming the file is only reported; heals are exact-name for wildcard rules; the before-the-block case moved to R2's precondition (BRIEF 15)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "things become trackable",
+          "file": "shared/templates/shipwright-gitignore.template",
+          "line": null,
+          "finding": "Claim under doubt: only config files become trackable — mergetool .orig and editor backups matched shipwright_*",
+          "suggestion": "FIXED: narrowed",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "environment",
+          "file": "shared/scripts/lib/config_gitignore.py",
+          "line": null,
+          "finding": "Claim under doubt: the probe judges only the project's rules — global excludes and nested files",
+          "suggestion": "FIXED",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "false fail",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_a.py",
+          "line": null,
+          "finding": "Claim under doubt: A4 fails only broken configs — UTF-8 BOM",
+          "suggestion": "FIXED: utf-8-sig",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "retraction",
+          "file": "shared/scripts/lib/config_gitignore.py",
+          "line": null,
+          "finding": "Claim under doubt: appended lines can be retracted — lines after END are never touched by the canon",
+          "suggestion": "accepted: exact paths now, documented",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:50.591992+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b0a7d3b77cee4054ee14a295afc7a500422e6fe6"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/config_gitignore.py — `apply_config_reinclude`, the `if still is None: return text, [], []` branch",
+          "line": null,
+          "finding": "If the first probe finds hidden paths but the second probe transiently fails (git becomes unavailable between the two calls), the found problem is silently dropped: the caller gets `([], [])` — nothing appended, nothing reported to `config_hidden` — even though `hidden` was demonstrably non-empty a moment earlier.",
+          "suggestion": "When `still is None` and `hidden` was found, report `hidden` as `still_ignored` (fail toward the warning path) rather than returning a clean \"nothing to do\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/config_gitignore.py — `ignored_rels` with `rels == ()",
+          "line": null,
+          "finding": "If `config_rels()` ever returns an empty tuple, the stdin payload is a lone `b\"\\0\"` (empty pathname), which git may reject; today the SPECS always yield paths, so this is latent, but a check `if not rels: return []` would make it robust.",
+          "suggestion": "Short-circuit on empty `rels`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py:31 (`assert finding.suggested_iterate_cmd`)",
+          "line": null,
+          "finding": "The test asserts the attribute is truthy, but that is a property of the finding framework, not of this change; a regression that drops the \"unverifiable\" issue text but keeps any other fail cause would still pass the `detail` check only loosely (`\"unverifiable\" in finding.detail`). This is acceptable; the second test does pin the config name in `detail`. No change required — noting only that the first test's `pass`→`fail`→`pass`→`fail` sequence is the real behavior coverage and is good.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_a.py — `except (OSError, UnicodeDecodeError, json.JSONDecodeError)",
+          "line": null,
+          "finding": "OSError` also covers permission-denied on an existing config; that now FAILs as \"unverifiable\". That is arguably the right fail-closed behavior per the spec's intent, but it's a behavior change beyond \"does not parse\" — worth confirming it's intended, since a locked/permissioned config would now fail audits that previously skipped.",
+          "suggestion": "If intended, no change; otherwise split `FileNotFoundError` (skip, absent) from other OSErrors (fail).  Verification of the sensitive-path test concern: `re.match` anchors at position 0, so `SENSITIVE_PATH_RE.match(\"docs/\" + rel)` failing does not by itself prove the pattern is anchored — but the added alternatives are full relative paths appended exactly like the existing `bloat_baseline` group above, so the trust class and matching semantics are consistent with the established pattern. No defect.  Overall: the implementation is sound, the tests ask git the real questions in both template-built and this repo's contexts, and the failure paths (git unavailable, unfixable rules, unparsable config) are covered. The findings above are refinements on the edges.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:54.340207+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review\n\nThe change is well-constructed and closely tracks the spec. The probe-delegate-to-git design, the fail-closed second probe before writing dead lines, and the A4 `unreadable` handling all match the acceptance criteria, and the tests genuinely drive `git check-ignore` rather than re-implementing pattern logic. I found no spec violations, no security issues, and no regressions in the visible callers.\n\nFindings:\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/config_gitignore.py — `apply_config_reinclude`, the `if still is None: return text, [], []` branch\n  Finding: If the first probe finds hidden paths but the second probe transiently fails (git becomes unavailable between the two calls), the found problem is silently dropped: the caller gets `([], [])` — nothing appended, nothing reported to `config_hidden` — even though `hidden` was demonstrably non-empty a moment earlier.\n  Suggestion: When `still is None` and `hidden` was found, report `hidden` as `still_ignored` (fail toward the warning path) rather than returning a clean \"nothing to do\".\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/config_gitignore.py — `ignored_rels` with `rels == ()`\n  Finding: If `config_rels()` ever returns an empty tuple, the stdin payload is a lone `b\"\\0\"` (empty pathname), which git may reject; today the SPECS always yield paths, so this is latent, but a check `if not rels: return []` would make it robust.\n  Suggestion: Short-circuit on empty `rels`.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py:31 (`assert finding.suggested_iterate_cmd`)\n  Finding: The test asserts the attribute is truthy, but that is a property of the finding framework, not of this change; a regression that drops the \"unverifiable\" issue text but keeps any other fail cause would still pass the `detail` check only loosely (`\"unverifiable\" in finding.detail`). This is acceptable; the second test doe […truncated]\n\n[openai] - **Category** spec · **Severity** medium  \n  **File** `shared/scripts/lib/gitignore_selfheal.py:192`  \n  **Finding** An unfixable `.shipwright/` exclusion only prevents the config append. If an older consumer is also missing the new canonical rules, `plan_merge` has already marked the file as changed. The self-heal proceeds to commit those rules even though the probe proved they cannot take effect. This violates AC3’s no-write requirement. The existing test starts with the updated template and therefore misses this upgrade path.  \n  **Suggestion** Return the hidden-path result before writing when `cfg_hidden` is nonempty. Test an older managed block followed by `.shipwright/` and assert that both `.gitignore` and HEAD remain unchanged.\n\n- **Category** bug · **Severity** medium  \n  **File** `shared/scripts/lib/config_gitignore.py:78`  \n  **Finding** If the first probe confirms hidden paths and the verification probe times out or otherwise fails, the function discards the confirmed paths. The original rules stay in effect, but iterate setup emits no warning naming the hidden configs.  \n  **Suggestion** Return `hidden` as the third result when the verification probe returns `None`. Test a successful first probe followed by a failed verification probe.\n\n- **Category** bug · **Severity** low  \n  **File** `plugins/shipwright-compliance/scripts/audit/group_a.py:345`  \n  **Finding** On Python 3.11+ with the default integer conversion limit, a JSON config containing an integer with more than 4,300 digits causes `json.loads` to raise a plain `ValueError`. The handler misses it, so A4 raises instead of returning the required `unverifiable` finding.  \n  **Suggestion** Catch `ValueError` in the existing read-and-parse handler. It also covers `JSONDecodeError` and `UnicodeDecodeError`.\n\n**Overall assessment: ship-with-fixes.** The approach fits the specification, but the self-heal needs to preserve its no-write and warning guarantees on failure, and A4 needs to repo […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "contradiction_resolution": "GPT revise, GLM approve; GPT findings fixed or answered (spec External Code Review)"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:49.813483+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b0a7d3b77cee4054ee14a295afc7a500422e6fe6"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:50.974284+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:17:52.879497+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

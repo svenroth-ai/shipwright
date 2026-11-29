@@ -1,0 +1,6 @@
+{
+"stage": "spec-compliance",
+"verdict": "PASS",
+"spec_citations": [],
+"summary": "First pass rejected A4's absent-from-both-places skip against BRIEF 4.7.5; fixed: a config the project's own audit_config declares that is missing in both places now fails as unverifiable (defaults keep the skip, recorded in BRIEF 15). Lows fixed: config_hidden on skip/error paths, setup warning tested. AC1-AC5 met; the R1e moves are justified by 11.6."
+}

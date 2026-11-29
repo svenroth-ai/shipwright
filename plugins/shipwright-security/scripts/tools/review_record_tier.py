@@ -73,6 +73,9 @@ SENSITIVE_PATH_RE = re.compile(
     r"|\.semgrepignore"
     r"|\.claude/settings\.json"
     r"|" + "|".join(map(re.escape, _sp.known_rels("bloat_baseline"))) +
+    # The inline-suppression baseline waives scanner findings in code, the same trust class as the
+    # risk register above (root-files campaign 4.1 / R1d-2); both of its places count.
+    r"|" + "|".join(map(re.escape, _sp.known_rels("inline_suppressions"))) +
     r"|scripts/hooks/"
     r"|scripts/install-hooks\."
     r")"

@@ -1,0 +1,12 @@
+# Architecture brief: R1d-2 (moved config files stay trackable; last silent gates)
+
+**Problem.** The campaign moves about 30 root `shipwright_*` files into `.shipwright/config/` (R3). The canonical `.gitignore` block every Shipwright project carries ignores `/.shipwright/*` and re-includes only the doc homes, so the new folder is ignored. Re-including the folder alone is not enough: a basename rule (this repo has an unanchored `shipwright_*_config.json`; a consumer may ignore `*.json`) still matches a file inside it, so a NEW config file there is silently skipped by `git add` (moved, already-tracked files stay tracked, which hides the problem until a fresh project or a new config). Separately, a PR editing the inline-suppression baseline does not count as a sensitive path, and the A4 audit check silently skips a config it cannot read.
+
+**Proposed change.** The canonical block re-includes the folder and, by file name, the Shipwright files in it, then re-ignores locks and temp files there. That beats any basename rule placed before the block. For a rule placed AFTER the block (git takes the last match), the existing iterate self-heal asks git itself: it writes the merged rules into a throw-away repo, runs `git check-ignore --no-index` on the post-move path of every moving file, and appends the re-includes after every rule only when something is hidden and the append demonstrably works; otherwise it reports the hidden paths. Add `inline_suppressions` to the sensitive-path regex in both places. A4 fails a config that exists but does not parse as "unverifiable".
+
+**Alternatives.**
+1. Parse `.gitignore` patterns and decide in Python which rules match. Rejected: gitignore semantics (last match, anchoring, parent-directory exclusion, `**`) are easy to get subtly wrong; asking git is exact and is the precedent (`lib/events_gitignore.py`).
+2. Re-include `/.shipwright/config/*` (everything) instead of `shipwright_*` and `audit_config.json`. Rejected: it would override a project's own ignore rules for editor backups and other junk in that folder.
+3. Ignore `shipwright_test_results.json` in consumers. Rejected for now: both known consumers track it; the BRIEF keeps tracking as the default (11.7.6).
+
+**Constraints.** No file moves. No behaviour change in a project whose rules hide nothing (the probe answers "nothing hidden" for this repo and every template-built repo). Files at or under 300 lines; `group_a.py` is grandfathered at 458 lines and must not grow.
