@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-29-u2a1-confirmation-record",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T13:48:34.626898+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "approach /",
+          "file": null,
+          "line": null,
+          "finding": "The spec's dwell-time mechanism requires stamping the dialog start via a PreToolUse hook on `AskUserQuestion`, but the mini-plan's PreToolUse hook only guards the Write/Edit/redirection path on the drop folder. There is no PreToolUse registration on `AskUserQuestion`, so `dwell_s` has no start timestamp.",
+          "suggestion": "Register a PreToolUse matcher for `AskUserQuestion` that stamps the start time (e.g., a stamp file keyed by tool_use_id or session), and have the PostToolUse writer compute dwell from it. Note this in hooks.json too.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "prev_record_sha256` chains records within the file, but two parallel branches confirm in the same session file when hooks fan out 12x and when users resume sessions. Concurrent hook invocations appending to the same JSONL can interleave, producing two records claiming the same `prev_record_sha256` (chain fork) with no concurrency control mentioned — dedupe by tool_use_id doesn't serialize the append.",
+          "suggestion": "Use an exclusive file lock (fcntl/portalocker-style lock on the session file or a `.lock` sidecar) around read-chain → append. Also decide what F11 does on a chain fork inside one file (red, with the fork as the failure reason) rather than \"latest wins\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach /",
+          "file": null,
+          "line": null,
+          "finding": "The spec's step 1 is to verify the hook payload first and record the finding before building; the mini-plan only mentions the fallback in a risk line and never says where the verification result is recorded or how the \"weaker, named\" fallback is surfaced in the record (a distinct flag/field? a different verifier mode?). Without a named field, F11 results become ambiguous between \"verified with preview match\" and \"digest-only\".",
+          "suggestion": "Add an explicit `verify_mode: preview|digest_only` field to the record, record the payload-verification finding in the register/docs note as spec'd, and make the F11 rule treat digest-only as pass-but-named (or fail, per brief — pick one and state it).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "The PreToolUse guard blocks Write/Edit and shell redirection on the drop folder, but the records are re-committed into git (`.gitignore` re-include, parallel-branch merge test). Merge conflicts on `.jsonl` files — or a user/agent resolving them — will produce hand-edited records that legitimately change `prev_record_sha256` chains, turning F11 red on clean merges of records across branches.",
+          "suggestion": "Define cross-file semantics explicitly: chain is per-file; F11's \"latest record per element\" should consider all session files ordered by `ts`, and merge-conflict artifacts (duplicate lines from conflict markers) need either a documented resolution rule or a red-with-reason the agent must resolve by re-confirming. Confirm the parallel-branch acceptance test covers the merge-conflict path, not just the no-conflict path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "P0 / unparseable intent.md in the PostToolUse hook: the inherited note says treat it as \"cannot verify,\" but the mini-plan doesn't say whether the hook still writes a record (with what `doc_digest`/`verified`?) or skips. A record written against a P0 file could later look \"latest + accept + hash ok\" once the file becomes parseable, silently blessing it.",
+          "suggestion": "On P0, either don't write a record (question can't be attributed to elements) or write one with `verified: false` and a `parse_error` marker; ensure the F11 rule can't treat it as green.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security /",
+          "file": null,
+          "line": null,
+          "finding": "The guard blocks Write/Edit on the directory, but `mv`/`cp`/`cp -r`/python file writes are common shell paths beyond plain redirection that can touch the folder; a guard that only matches `>` patterns is trivially bypassed by an agent.",
+          "suggestion": "State the guard's matcher scope explicitly (any Write/Edit path containing the folder, plus shell commands referencing the folder path regardless of redirect syntax). Acknowledge in docs that this is advisory defense-in-depth, since the hook-written chain hashes are the real integrity check.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency /",
+          "file": null,
+          "line": null,
+          "finding": "session_id` availability in hook payloads is assumed but not verified in step 1 alongside the preview question; if the payload lacks session_id, the file naming scheme collapses to one file (or needs the fallback).",
+          "suggestion": "Include session_id in the step-1 payload verification checklist; define a fallback (e.g., a per-invocation UUID file with a `--fallback-session` note) if absent.  Overall assessment: The architecture (hook-written chained records + F11 verifier) is sound and matches the brief, but the mini-plan skips the spec's mandated first step (payload verification with a recorded finding), and the concurrency/dwell/merge-conflict mechanics have concrete unhandled gaps that would fail the acceptance tests as written. Revise to address those before implementation.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Identify the existing trusted provenance mechanism or add an attestation that F11 can verify independently of the branch. Keep the signing authority outside the agent’s write and execution boundary. Test a hand-written record with valid fields and a fully recomputed chain before marking `never-intent-self-confirm` enforced.  2. Dependency · High — The payload and human-answer path still need a runtime check. Claude Code documents `tool_input`, `tool_response`, and `tool_use_id`, and supports supplying answers programmatically via `updatedInput`. I verified the documented contract. The exact interactive payload, including option previews, selected labels, and any signal that distinguishes a human answer from a programmatic one, remains unverified. [Claude Code hooks reference](https://code.claude.com/docs/en/hooks#askuserquestion)",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Capture sanitized pre- and post-hook fixtures from the supported Claude Code version for interactive selection, custom input, cancellation, and a programmatic answer. Allow the named digest-only mode only for a confirmed payload limitation. Bind it to the digest captured before the dialog, require that digest to match on return, and keep preview mismatches and parser P0 failures ineligible for confirmation.  3. Edge-case · High — “Latest record” needs a rule across session files. Per-file chains order events within a session. After a merge, two sessions can contain conflicting accept, reject, or edit decisions for the same element, and timestamps alone can select the wrong one.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Define explicit supersession for later decisions using record hashes, and fail F11 when competing records for an element remain unresolved. Bind the change-flow record to the edit it resolves and to the resulting element hash. Test both a clean parallel merge for distinct elements and a conflicting merge for one element.  4. Edge-case · Medium — Tool-call deduplication and per-question recording use different units. One `AskUserQuestion` call can contain up to four questions under one `tool_use_id`. Deduplication by that ID alone can drop records from a batched call. [Claude Code hooks reference](https://code.claude.com/docs/en/hooks#askuserquestion)",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Require one question per confirmation call if batching is unnecessary. Persist the tool ID in the record and perform deduplication and append under the same cross-process lock. If batching is needed, include a stable question index in the deduplication key.  5. Risk · Medium — In-process tests leave the main integration claims unverified. Unit tests can exercise hash and rule logic, while hook registration, subprocess locking, guard exit behavior, and merged-tree validation depend on the actual entry points.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Keep the existing unit test file and add a small smoke check through the registered hook and verifier. Exercise concurrent fan-out, guard denial, and F11 against the committed merge result. Confirm that changes to either `intent.md` or the confirmation records trigger the verifier.  Per-session journals are a reasonable fit for parallel work. Before implementation, define trusted writer provenance, verify the actual Claude Code payload, and make conflicting decisions resolve deterministically.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T13:46:29.589312+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach / Severity: high**\n  **Finding:** The spec's dwell-time mechanism requires stamping the dialog *start* via a PreToolUse hook on `AskUserQuestion`, but the mini-plan's PreToolUse hook only guards the Write/Edit/redirection path on the drop folder. There is no PreToolUse registration on `AskUserQuestion`, so `dwell_s` has no start timestamp.\n  **Suggestion:** Register a PreToolUse matcher for `AskUserQuestion` that stamps the start time (e.g., a stamp file keyed by tool_use_id or session), and have the PostToolUse writer compute dwell from it. Note this in hooks.json too.\n\n- **Category: edge-case / Severity: high**\n  **Finding:** `prev_record_sha256` chains records *within the file*, but two parallel branches confirm in the same session file when hooks fan out 12x and when users resume sessions. Concurrent hook invocations appending to the same JSONL can interleave, producing two records claiming the same `prev_record_sha256` (chain fork) with no concurrency control mentioned — dedupe by tool_use_id doesn't serialize the append.\n  **Suggestion:** Use an exclusive file lock (fcntl/portalocker-style lock on the session file or a `.lock` sidecar) around read-chain → append. Also decide what F11 does on a chain fork inside one file (red, with the fork as the failure reason) rather than \"latest wins\".\n\n- **Category: approach / Severity: medium**\n  **Finding:** The spec's step 1 is to *verify the hook payload first* and record the finding before building; the mini-plan only mentions the fallback in a risk line and never says where the verification result is recorded or how the \"weaker, named\" fallback is surfaced in the record (a distinct flag/field? a different verifier mode?). Without a named field, F11 results become ambiguous between \"verified with preview match\" and \"digest-only\".\n  **Suggestion:** Add an explicit `verify_mode: preview|digest_only` field to the record, record the payload-verification finding in the regi […truncated]\n\n[openai] 1. **Security · High — F11 needs a trusted source for writer identity.** A hand-written record can contain valid hashes, a valid chain, and any writer field F11 expects. The Write/Edit and redirection guard protects those tool paths, while F11 evaluates committed data that can also arrive through Git.  \n   **Suggestion:** Identify the existing trusted provenance mechanism or add an attestation that F11 can verify independently of the branch. Keep the signing authority outside the agent’s write and execution boundary. Test a hand-written record with valid fields and a fully recomputed chain before marking `never-intent-self-confirm` enforced.\n\n2. **Dependency · High — The payload and human-answer path still need a runtime check.** Claude Code documents `tool_input`, `tool_response`, and `tool_use_id`, and supports supplying answers programmatically via `updatedInput`. I verified the documented contract. The exact interactive payload, including option previews, selected labels, and any signal that distinguishes a human answer from a programmatic one, remains unverified. [Claude Code hooks reference](https://code.claude.com/docs/en/hooks#askuserquestion)  \n   **Suggestion:** Capture sanitized pre- and post-hook fixtures from the supported Claude Code version for interactive selection, custom input, cancellation, and a programmatic answer. Allow the named digest-only mode only for a confirmed payload limitation. Bind it to the digest captured before the dialog, require that digest to match on return, and keep preview mismatches and parser P0 failures ineligible for confirmation.\n\n3. **Edge-case · High — “Latest record” needs a rule across session files.** Per-file chains order events within a session. After a merge, two sessions can contain conflicting accept, reject, or edit decisions for the same element, and timestamps alone can select the wrong one.  \n   **Suggestion:** Define explicit supersession for later decisions using record hashes, and fail F11 w […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 154,
+          "finding": "Guard false positives on read/commit commands (quotes, '>' inside quotes, open( in a read, commit message naming the dir). FIXED: quote-aware segmenting, redirect target must be the dir, write verb must be the command word.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 467,
+          "finding": "A header starting 'Intent' makes any question a confirmation question, even without intent.md. FIXED: hook does nothing when intent.md does not exist.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "performance",
+          "file": "plugins/shipwright-iterate/hooks/hooks.json",
+          "line": 37,
+          "finding": "One more uv spawn per Write/Edit/Bash call. ACCEPTED, cost named in the hooks registry row.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 739,
+          "finding": "Unresolvable merge-base skipped the append-only check silently. FIXED: reported as cannot verify when record files exist.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 394,
+          "finding": "Diff question with OLD and NEW verbatim lines can never verify. FIXED in the builder contract: only the on-disk version is a verbatim line, OLD is shown in another shape; test added.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 732,
+          "finding": "Nested record file overwrote a dict entry by basename. FIXED: keyed by relative path, nested file is a problem.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 545,
+          "finding": "Torn tail: append onto a partial line. FIXED: refuse to append.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 212,
+          "finding": "TypeError from a bad stamp lost the record; stamp without PostToolUse. FIXED: dwell read is optional; stamp only with intent.md.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 526,
+          "finding": "Stale-lock break race. FIXED: atomic rename away then unlink.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 336,
+          "finding": "Digest regex too loose / case. FIXED: digest is the last word of the Stand line, lower-cased.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 220,
+          "finding": "Slug is only the folder name; same folder name on two branches collides. ACCEPTED, limit documented.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 761,
+          "finding": "git failure reading intent.md reads as no intent. FIXED: ls-tree decides absent vs unreadable.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T14:14:08.956849+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "reversibility / committed vs working tree",
+          "file": null,
+          "line": null,
+          "finding": "A reject can be dropped without forging (staging order; git reset/revert never naming the folder). ADDRESSED: F11 now compares the working tree with the commit (a record left out is red). Git history rewrites stay a documented limit.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "boundary and contract",
+          "file": null,
+          "line": null,
+          "finding": "A match in any preview, including an option the human did not pick, verified the record; question text and descriptions never checked. FIXED: only the chosen option's preview (else the question-level one) counts as shown; question text, labels, descriptions and other previews may not contradict the file.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "meaning of the answer",
+          "file": null,
+          "line": null,
+          "finding": "Question meaning is not bound (multi-select asking what to remove). DEFERRED to the U2a2 code-built question; named in the register note.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "who answered",
+          "file": null,
+          "line": null,
+          "finding": "Programmatic answers look like human ones. PARTLY: permission_mode recorded; limit named in the register note.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "A broken record file stays red forever; same-folder-name collision. ACCEPTED, documented; quarantine path is a follow-up.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "git / CRLF",
+          "file": null,
+          "line": null,
+          "finding": "autocrlf breaks the chain. FIXED: -text gitattributes rule (repo and template), CRLF-safe append.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "which tree",
+          "file": null,
+          "line": null,
+          "finding": "Root from payload cwd, not the run pointer. ACCEPTED, documented.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "contract",
+          "file": null,
+          "line": null,
+          "finding": "F11 accepted a digest-only record the hook cannot write. FIXED: red while previews are in the payload.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Duplicate question texts in one call. FIXED: unverified. Clock skew documented.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T14:16:22.018168+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/intent_confirmation.py` — `verify_preview` (the `m.groups()` / `(name or \"\", body) != (...)` comparison)",
+          "line": null,
+          "finding": "The status bracket is parsed (`_status`) and then discarded; the preview/file comparison checks only id, name and text. The module's own contract (and the docs row) says the preview carries the element lines verbatim, including the `[status]`. So a dialog whose preview shows `- CAP-01 … [{assumption}]` (or any stale status) against a file already flipped to `[{confirmed}]` is recorded as `verified: true` — the human confirmed the wording but never saw the status change, which is exactly the thing the confirmation is supposed to prove. Also note `doc_digest` deliberately ignores status, so the digest line won't catch this either.",
+          "suggestion": "Compare the parsed preview status against the on-disk element's status (or require the preview status to be the committed one) and add a problem string when they differ; add a test with a mismatched status.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py` — `guard_decision` (called before `project_root` resolution)",
+          "line": null,
+          "finding": "The guard denies Write/Edit/shell writes naming `.shipwright/intent-confirmations.d/` without first establishing that the project is a Shipwright repo (the hook's own docstring promises fail-open on \"non-Shipwright project\"). Any project that happens to contain a directory with that name gets denials; more importantly the guard is inconsistent with the documented fail-open posture of every other hook in the registry.",
+          "suggestion": "Resolve the project root once and return no denial when it is `None` or when the confirmation directory / intent.md don't exist.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py` — Post path in `handle_payload",
+          "line": null,
+          "finding": "dwell_s` and the stamp are lost when `append_records` bails (invalid `session_id`, or lock unavailable after 5 s): the stamp is already unlinked, so a retry (e.g. a re-delivered payload) would record with `dwell_s: null`. Same for the \"no lock → no record\" path, where the tool_use_id was also not recorded, so F11 will red a real confirmation with no way to recover it from the hook side.",
+          "suggestion": "Only unlink the stamp after a successful append (or on the dedup-hit path), so a lock timeout doesn't destroy the dwell evidence.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_intent_confirmation.py` — `test_f11_check_scope_and_verdict",
+          "line": null,
+          "finding": "_show` and `_drop_files` are monkeypatched but `_branch_base_commit` / `_run_git` are left real, so `_append_only` runs real git in `Path(\".\")` — the result depends on whether the test CWD is a git repo and how `_branch_base_commit` fails there. The assertions on `is_failure`/severity could flip in a different checkout.",
+          "suggestion": "Also monkeypatch `_branch_base_commit` (returning `\"\"` or the commit) so the test is hermetic.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/scripts/lib/intent_confirmation.py` — `PREVIEWS_IN_PAYLOAD = True",
+          "line": null,
+          "finding": "The documented digest-only fallback is dead in production: it is only reachable by flipping a module constant. The spec's payload finding says previews are delivered, so this is defensible (\"record the finding\"), but the register/docs should state that the fallback is currently dormant code, not an active path — the docs row reads as if it were a live behavior.",
+          "suggestion": "One clause in the docs/hooks row and the constitution note (\"dormant until a payload without previews is seen\") is enough.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "security ·",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
+          "line": 34,
+          "finding": "F11 treats a public `writer` string, a nonempty tool-use ID, and an unkeyed hash chain as proof that the hook wrote a record. A hand-written first record with those fields and the correct element hash passes. The forgery test omits both provenance fields, so it only tests an incomplete record.",
+          "suggestion": "Verify a hook attestation backed by a credential or service outside the agent’s write authority. Add a negative test for a structurally valid hand-written record with a valid chain.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": 206,
+          "finding": "Multi-select replaces the verified preview entries with every ID in the option labels and gives each one its current disk hash. A selected option whose element text was never shown can therefore inherit `verified: true` from a different element’s matching preview and pass F11.",
+          "suggestion": "Require a matching preview entry for every selected ID before marking the record verified. Test a selection where the preview shows only a different candidate.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
+          "line": 80,
+          "finding": "An ordinary later `Accept` clears an edit because F11 keeps only the latest record for each element. It cannot tell whether that answer belongs to the required change flow. The edit test exercises two ordinary questions and labels the second one a change-flow approval.",
+          "suggestion": "Record a change-flow identifier linked to the prior edit and validate that link in F11. Test that a generic accept leaves the edit unresolved.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
+          "line": 68,
+          "finding": "A selected multi-select candidate can remain an `assumption` and F11 passes. The verifier checks only elements already marked `confirmed` and separately checks that unticked candidates are absent.",
+          "suggestion": "Require each candidate selected in its latest verified multi-select record to appear as `confirmed`. Add a test that leaves the selected candidate as an assumption.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 52,
+          "finding": "The redirect pattern stops at whitespace even inside a quoted destination. A normal redirect to an absolute checkout path containing spaces can write to the confirmation directory without a denial.",
+          "suggestion": "Parse quoted redirect operands and check the resolved destination against the protected directory. Add guard tests for quoted absolute paths containing spaces.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": "shared/tests/test_intent_confirmation.py",
+          "line": 3,
+          "finding": "The parallel-merge test writes two files sequentially into one temporary checkout and calls the pure evaluator. It never exercises the required branch merge, Git tracking, or F11’s committed-tree and merge-base reads.",
+          "suggestion": "Create two branches from a common base, confirm a different element on each, commit and merge both branches, then run `check_intent_confirmation` against the merged commit.  Overall assessment — block. The provenance check needs a different trust mechanism, and the current preview binding can approve text the human never saw. This review was based on the supplied diff. Workspace command execution was blocked, so I could not run the tests or verify the live Claude Code hook payload.  SHIPWRIGHT_VERDICT: reject",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T13:46:41.333645+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ### Findings\n\n- Category: bug\n  Severity: medium\n  File: `shared/scripts/lib/intent_confirmation.py` — `verify_preview` (the `m.groups()` / `(name or \"\", body) != (...)` comparison)\n  Finding: The status bracket is parsed (`_status`) and then discarded; the preview/file comparison checks only id, name and text. The module's own contract (and the docs row) says the preview carries the element lines *verbatim, including the `[status]`*. So a dialog whose preview shows `- CAP-01 … [{assumption}]` (or any stale status) against a file already flipped to `[{confirmed}]` is recorded as `verified: true` — the human confirmed the wording but never saw the status change, which is exactly the thing the confirmation is supposed to prove. Also note `doc_digest` deliberately ignores status, so the digest line won't catch this either.\n  Suggestion: Compare the parsed preview status against the on-disk element's status (or require the preview status to be the committed one) and add a problem string when they differ; add a test with a mismatched status.\n\n- Category: bug\n  Severity: low\n  File: `plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py` — `guard_decision` (called before `project_root` resolution)\n  Finding: The guard denies Write/Edit/shell writes naming `.shipwright/intent-confirmations.d/` without first establishing that the project is a Shipwright repo (the hook's own docstring promises fail-open on \"non-Shipwright project\"). Any project that happens to contain a directory with that name gets denials; more importantly the guard is inconsistent with the documented fail-open posture of every other hook in the registry.\n  Suggestion: Resolve the project root once and return no denial when it is `None` or when the confirmation directory / intent.md don't exist.\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py` — Post path in `handle_payload`\n  Finding: `dwell_s` and the stamp a […truncated]\n\n[openai] - **Category:** security · **Severity:** high  \n  **File:line:** `shared/scripts/lib/intent_confirmation_rule.py:34`  \n  **Finding:** F11 treats a public `writer` string, a nonempty tool-use ID, and an unkeyed hash chain as proof that the hook wrote a record. A hand-written first record with those fields and the correct element hash passes. The forgery test omits both provenance fields, so it only tests an incomplete record.  \n  **Suggestion:** Verify a hook attestation backed by a credential or service outside the agent’s write authority. Add a negative test for a structurally valid hand-written record with a valid chain.\n\n- **Category:** spec · **Severity:** high  \n  **File:line:** `shared/scripts/lib/intent_confirmation.py:206`  \n  **Finding:** Multi-select replaces the verified preview entries with every ID in the option labels and gives each one its current disk hash. A selected option whose element text was never shown can therefore inherit `verified: true` from a different element’s matching preview and pass F11.  \n  **Suggestion:** Require a matching preview entry for every selected ID before marking the record verified. Test a selection where the preview shows only a different candidate.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `shared/scripts/lib/intent_confirmation_rule.py:80`  \n  **Finding:** An ordinary later `Accept` clears an edit because F11 keeps only the latest record for each element. It cannot tell whether that answer belongs to the required change flow. The edit test exercises two ordinary questions and labels the second one a change-flow approval.  \n  **Suggestion:** Record a change-flow identifier linked to the prior edit and validate that link in F11. Test that a generic accept leaves the edit unresolved.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `shared/scripts/lib/intent_confirmation_rule.py:68`  \n  **Finding:** A selected multi-select candidate can remain an `assumption` and F11 pas […truncated]",
+      "verdicts": {
+        "openai": "reject",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T13:46:37.614628+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T13:46:31.938501+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T13:46:35.766301+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

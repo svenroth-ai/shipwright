@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Some mechanism should exist \u2014 a hook-recorded confirmation with an F11 check is the right shape \u2014 but the proposed shape is heavier than the problem: the hash chain and much of the record format are redundant with git, which already exists here.\n\n2. **The smallest thing that would do.** Keep the PostToolUse hook, the dedup by tool_use_id, the Write-guard on the record directory, and the F11 rule. Drop the per-file hash chain (`prev_record_sha256`) \u2014 the directory is tracked, so tampering with or deleting records is already visible in git history; a chain only protects against an attacker willing to edit tracked files, which git already catches. Record per question: ts, session_id, tool_use_id, answer_label, element id + sha256, and the file digest. Drop `dwell_s` and the dialog-stamp timestamping: dwell time proves nothing about authenticity and adds a stateful side-channel the hook has to keep correct. The preview-vs-file verification is worth keeping only if the payload check confirms it's free; otherwise fall back to option B's digest-only record, which is honest and sufficient for F11's purpose (a `confirmed` element whose text does not match the recorded hash is red).\n\n3. **What it costs to keep.** Someone must maintain the hook against Claude Code hook-payload changes and question-builder changes; the guard must be re-verified whenever the hook/redirect surface changes; the record format becomes load-bearing for F11 so every future change to intent.md's element model (new element kinds, renames) must update the record schema and the F11 rule together. This is real and permanent; the version above pays a smaller version of the same bill by having fewer fields that can drift.\n\n4. **What it forecloses.** A hard-coded label registry (accept/reject/edit) forecloses free-form confirmations and will force a schema migration the first time a flow wants a fourth label; the per-session drop-file naming ties records to Claude Code session identity, making the eventual web-confirm button (option D's destination) a format migration rather than an additive source.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The per-file hash chain is redundant integrity machinery on top of a git-tracked directory; it must be kept correct on every record-append and every F11 evaluation, but it defends against a threat (editing tracked files without git noticing) that git already detects.\n- Suggestion: Drop `prev_record_sha256` and the chain-intact F11 check; rely on git history for record integrity, which the \"broken chain\" acceptance test can replace with \"deleted/edited record shows in git status.\"\n\n- Category: proportionality\n- Severity: low\n- Finding: `dwell_s` and the dialog-start stamping add state across hook invocations and a guarded directory write path, all to measure something that does not bear on whether a confirmation was genuine.\n- Suggestion: Delete dwell_s and the stamp; the guard's only job is deny-on-write.\n\n- Category: forecloses\n- Severity: low\n- Finding: The fixed three-label registry plus per-session file naming makes a future non-Claude-Code confirmation path (web button, Codex) a breaking change to the record format rather than a new writer of the same format.\n- Suggestion: Make the record source a field (default `askuserquestion-hook`) and keep labels open-ended; note in the registry that other sources may write records.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision.** Yes, use a smaller version of option A because the project needs durable evidence that the human accepted the same text that was committed.\n\n**Smallest mechanism.** Have the iterate hook compare the dialog preview with the file and append an acceptance receipt to the existing per-session drop-file pattern. Guard that folder and have F11 require a matching verified acceptance for each confirmed element. An answer and file digest alone can be recorded, but cannot satisfy F11.\n\n**Ongoing cost.** Shipwright must maintain the receipt format and keep the question builder, Claude Code hook, write guard, and F11 in agreement about what constitutes verified acceptance.\n\n**What it forecloses.** Chat-only approval and Codex-only workflows cannot mark elements confirmed until they have a way to capture equivalent evidence.\n\nCategory: proportionality  \nSeverity: medium  \nFinding: A hash chain stored alongside the receipts detects partial edits, but a writer who can replace the file can also recompute the chain. Its permanent verification cost buys little additional assurance over guarded capture and tracked history.  \nSuggestion: Drop the hash chain. Keep the guarded, per-session receipts and have F11 match the latest receipt to the committed element.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-29-u2a1-confirmation-record",
+    "at": "2026-11-29T13:26:48.880334+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

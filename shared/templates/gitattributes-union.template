@@ -22,3 +22,4 @@ shipwright_events.jsonl merge=union
 # Immutable per-run test evidence preserves the exact source byte buffer. Disable
 # Git text normalization so core.autocrlf cannot rewrite CRLF snapshots on add.
 /.shipwright/agent_docs/iterates/*.test-results.json -text -diff
+/.shipwright/intent-confirmations.d/*.jsonl -text

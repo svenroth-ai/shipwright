@@ -240,3 +240,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [A driven release waits for its PR merge, then closes (close-phase runs twice)](iterate-2026-11-28-u6-changelog-pipeline-waits.md)
 - [CI runs every test root in parallel groups from one map](iterate-2026-11-29-ci-parallel-groups.md)
 - [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
+- [Recorded human confirmation of intent.md elements](iterate-2026-11-29-u2a1-confirmation-record-intent-confirmation-record.md)

@@ -1,0 +1,1 @@
+- (2026-11-29) iterate/hooks — a hook that records a human answer must verify only what the human certainly saw (the chosen option preview), never a union of all previews, and must not let the agent pick a weaker record mode per call; the first review rounds found both. → iterate-2026-11-29-u2a1-confirmation-record
