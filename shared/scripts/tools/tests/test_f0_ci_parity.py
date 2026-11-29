@@ -77,6 +77,7 @@ def test_ci_still_runs_the_same_shared_dirs(ci_text):
         "the CI map no longer runs exactly the shared test dirs - F0/CI selection drifted"
 
 
+@pytest.mark.covers("FR-01.17/AC08")
 def test_ci_still_runs_integration_tests(ci_text):
     cg, cfg = _ci_groups()
     assert INTEGRATION_DIR in cfg.root_to_group(), \

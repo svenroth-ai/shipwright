@@ -293,6 +293,7 @@ def test_partition_is_an_exact_deterministic_cover():
         cg.partition({"t/a.py": 1}, 2)
 
 
+@pytest.mark.covers("FR-01.17/AC08")
 def test_collect_counts_parse_pytest_quiet_output():
     out = "shared/tests/test_a.py: 12\nshared\\tests\\test_b.py: 3\n\n15 tests collected\n"
     assert cg.parse_collect_counts(out) == {"shared/tests/test_a.py": 12, "shared/tests/test_b.py": 3}
