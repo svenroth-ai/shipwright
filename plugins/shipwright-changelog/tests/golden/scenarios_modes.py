@@ -2,8 +2,9 @@
 
 S13 drives the REAL orchestrator (``write-config``, ``single-session-next`` and ``-apply``) through the phases before
 the changelog, runs the release the way a dispatched phase-runner would (token handed in, the phase-complete block at
-the end) and hands the result to ``single-session-apply`` with the phase gate on. They record, not endorse, today's
-behaviour: D2 (a driven run leaves the request open AND has pushed the tag). S19 no longer records D9: since P8b (Q7, operator
+the end) and hands the result to ``single-session-apply`` with the phase gate on. Since unit U6 (D113(7)) the driven release waits
+for the merge: the first pass ends waiting and the master holds the phase, so D2 no longer reproduces (AC11 holds); after the merge
+and Resume the second pass pushes the tag, makes the release page and closes. S19 no longer records D9: since P8b (Q7, operator
 2026-11-25) ``--from`` is offered nowhere, and passing it anyway is refused as an unknown argument with nothing changed. S18a/b no longer record D12: since P8a (F2, operator 2026-11-25) the preview is the dry run and the real aggregation
 runs only after Accept, so Cancel leaves the tree and the drops byte-identical and Edit changes the drop and repeats the dry run.
 S18c (P8a fix round, D84; ``_s18(True, "cancel")``): an Edit then Cancel; ``release.py cancel`` puts the edited drop back, so the tree is as
@@ -28,34 +29,66 @@ A = "FR-01.09/"
 RUN_FILES = ("shipwright_run_config.json", ".shipwright/run_loop*", ".shipwright/planning/*")
 
 
+def _apply_waiting(s: Any, dispatch: dict, pr_url: str) -> dict:
+    """The phase-runner's waiting result (U5 contract), applied by the master as ``single-session-apply`` does."""
+    result = s.stub_state / f"result-{dispatch['phaseTaskId']}-waiting.json"
+    result.write_text(json.dumps({"ok": False, "phase": "changelog", "summary": "the release PR waits for its merge", "artifacts": [],
+                                  "reason": "waiting_for_merge", "waiting": {"reason": "waiting_for_merge", "pr_url": pr_url}}),
+                      encoding="utf-8")
+    return ss.orchestrator(s, "single-session-apply", "--phase-task-id", dispatch["phaseTaskId"], "--session-uuid",
+                           dispatch["sessionUuid"], "--version", str(dispatch["version"]), "--result-json", str(result))
+
+
 def _s13(make_project, layout: str) -> Run:
+    """D113(7), unit U6: a driven release from a feature branch waits for the merge. Pass 1 ends with the waiting close-phase and the
+    master holds the phase; a person merges the PR (a merge commit, through the stub, as the web UI would); Resume dispatches the phase
+    again and pass 2 pushes the tag, makes the release page and closes; the master applies it with the gate on."""
     box: dict[str, Any] = {}
     s = ss.ready_release(make_project, tagged=False, setup=lambda scratch: box.update(dispatch=ss.drive_to_changelog(scratch)))
     dispatch = box["dispatch"]
     driver = ReplayDriver()
     results = release_flow(driver, s, "guided", pipeline=True, close=True, phase_task_id=dispatch["phaseTaskId"])
     ctx: dict[str, Any] = {}
-    if results[-1].step == "close-phase":  # the master applies the phase-runner's result with the gate on
-        ctx["applied"] = ss.apply_phase(s, dispatch, ["CHANGELOG.md"])
+    if results[-1].step != "close-phase" or results[-1].exit_code:
+        return Run(s, driver, results, ctx, judgement=RUN_FILES)
+    ctx["held"] = _apply_waiting(s, dispatch, driver.state["pr_url"])
+    ctx["open"] = {"prs": [p["state"] for p in s.gh_state()["prs"]], "releases": dict(s.gh_state()["releases"]),
+                   "tag_on_origin": "refs/tags/v1.3.0" in s.git("ls-remote", "--tags", s.origin.as_posix())}
+    gh = json.loads(s.env["SHIPWRIGHT_TEST_GH_ARGV_PREFIX"])
+    ctx["merged"] = s.run([*gh, "pr", "merge", "--merge"]).returncode  # a person merges on the code host; the checkout stays
+    ss.orchestrator(s, "single-session-resume", "--confirm")
+    again = ss.orchestrator(s, "single-session-next")["dispatch"]
+    ctx["again"] = again
+    for name in ("push-tags", "release-page", "close-phase"):  # pass 2: prepare answers `resume`, the phase goes on at push-tag
+        params = {} if name == "push-tags" else {"version": driver.state["version"]}
+        results.append(driver.run_step(name, s, **params))
+        if results[-1].exit_code:
+            return Run(s, driver, results, ctx, judgement=RUN_FILES)
+    ctx["applied"] = ss.apply_phase(s, again, ["CHANGELOG.md"])
     return Run(s, driver, results, ctx, judgement=RUN_FILES)
 
 
 def _check_s13(run: Run) -> None:
-    s, out = run.scratch, run.step("prepare").output
+    s, out, ctx = run.scratch, run.step("prepare").output, run.ctx
     assert all(r.exit_code == 0 for r in run.results), [(r.step, r.exit_code) for r in run.results]
-    # truth table, pipeline x guided: the version is auto-accepted, the preview is skipped, the request stays open
+    # truth table, pipeline x guided: the version is auto-accepted, the preview is skipped, the run never merges its request
     assert out["mode"] == "pipeline" and out["version_question"] == "auto-accepted", out
-    assert "preview" not in [r.step for r in run.results] and run.gh_calls("pr", "merge") == []
-    prs = s.gh_state()["prs"]
-    assert [p["state"] for p in prs] == ["open"] and "v1.3.0" in s.git("tag").split()
+    assert "preview" not in [r.step for r in run.results] and [c["argv"][2:] for c in run.gh_calls("pr", "merge")] == [["--merge"]]
+    assert [r.step for r in run.results].count("close-phase") == 2  # D113(7): close-phase runs twice in a release that waits
+    held = ctx["held"]  # pass 1: the master holds the phase for the merge, with the link
+    assert held["ok"] is True and held["next"]["action"] == "waiting" and held["next"]["pr_url"] == run.driver.state["pr_url"], held
+    assert ctx["open"]["prs"] == ["open"] and not ctx["open"]["tag_on_origin"] and not ctx["open"]["releases"]
+    oracle.check_ac11_not_published({"releases": ctx["open"]["releases"]}, ctx["open"]["tag_on_origin"],
+                                    pr_open=True)  # AC11 (D2 fixed for a driven run): nothing out while the request is open
     oracle.check_tag_on_release_commit(s.git("log", "-1", "--format=%s", "v1.3.0"), "1.3.0")
-    oracle.check_ac01(ss.notes_of(s), True, request_open=True, outcome="prepared")  # AC01: note, tag and an open request
-    oracle.expect_ac11_violated_today(s.gh_state(), "refs/tags/v1.3.0" in s.git("ls-remote", "--tags", s.origin.as_posix()),
-                                      pr_open=True)  # AC11 / D2: out while the request is open
-    applied = run.ctx["applied"]  # `_validate_changelog` (tag exists, changelog matches the tag) and the phase_history run id
+    oracle.check_ac01(ss.notes_of(s), True, request_open=ctx["open"]["prs"] == ["open"], outcome="prepared")  # AC01 after pass 1
+    assert ctx["merged"] == 0 and ctx["again"]["phaseTaskId"] == ctx["held"]["next"]["task"]["phaseTaskId"]
+    assert "refs/tags/v1.3.0" in s.git("ls-remote", "--tags", s.origin.as_posix()) and "v1.3.0" in s.gh_state()["releases"]
+    applied = ctx["applied"]  # `_validate_changelog` (tag exists, changelog matches the tag) and the phase_history run id
     assert applied["ok"] is True and applied["gate"]["result"] == "pass", applied
-    history = json.loads((s.repo / "shipwright_run_config.json").read_text(encoding="utf-8"))["phase_history"]["changelog"]
-    assert history[-1]["run_id"].startswith("changelog-v1.3.0-") and history[-1]["outcome"] == "tagged"
+    config = json.loads((s.repo / "shipwright_run_config.json").read_text(encoding="utf-8"))
+    history = config["phase_history"]["changelog"]  # U6: the release is owned by the dispatching run, from prepare on
+    assert history[-1]["run_id"] == config["runId"] and history[-1]["outcome"] == "tagged"
 
 
 def _s17a(make_project, layout: str) -> Run:

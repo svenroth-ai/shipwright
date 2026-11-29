@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 the guided-release wait machinery already exists, and option A extends it to pipeline-started releases by reading the plugin's own existing state file; the smallest thing that would do is exactly that.\n\n2. **The smallest thing that would do.** Option A: the release's first step recognises a waiting release from the state file it already writes, skips to the tag-push step, and returns the existing \"waiting_for_merge\" result. Option B (a resumed-dispatch hint in the pipeline interface) adds a second channel saying the same thing the state file already says \u2014 reject it. Option C contradicts the operator decision.\n\n3. **What it costs to keep.** The release plugin maintainers now own \"close-phase runs twice in a waiting release\" as recorded, frozen behaviour \u2014 every future edit to the release instructions has to reason about the two-pass shape, and every re-pin needs an approved delta. The pipeline loop's side is unchanged, which is the right side to keep free.\n\n4. **What it forecloses.** none identified beyond the frozen-instruction obligation above; reusing the existing waiting result means the loop contract stays open.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The carried-in list bundles five must-fixes (hook command, PR-recheck, regex, CLI exit code, gate refusal) into U6 only because U6 is the first unit to make waiting reachable; that is correct sequencing, but it makes U6 the unit where the waiting behaviour becomes real to users, so the \"run stays alive broken until noticed\" risk lands here too.\n- Suggestion: Ship the carried-in musts with U6 as planned, and let the optional ask-human-card item fall to a later unit \u2014 it is cosmetic and does not gate the mechanism's existence.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Yes. Choose A.** A pipeline release from a feature branch needs to wait for the merge so the tag lands on the proven merge commit.\n\n**Smallest thing that would do.** Use the loop\u2019s existing waiting result to hold the run. On redispatch, use the release\u2019s existing checkout state to continue at the tag-push step, which already checks whether the PR has merged.\n\n**What it costs to keep.** Release-plugin maintainers must keep resume behavior aligned with the checkout state and the guided release\u2019s merge proof.\n\n**What it forecloses.** Resuming from a different checkout would require making the release state available there.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u6-changelog-pipeline-waits",
+    "at": "2026-11-28T19:18:13.936883+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

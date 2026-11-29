@@ -24,7 +24,7 @@ SCHEMA = 1
 Clock = Callable[[], datetime]
 MAX_AGE_HOURS = 48  # an older unfinished state is an abandoned release, not an interrupted one
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")
+_SAFE_ID = SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")  # SAFE_ID: the same rule for a reader comparing a run id (release_resume)
 
 
 def utc_now() -> datetime:
@@ -83,21 +83,26 @@ def _fresh(stored: dict[str, Any], now: datetime) -> bool:
 
 def resolve(project_root: Path, version: str, *, tag_exists: bool, release_date: str | None = None,
             clock: Clock = utc_now, use_env_run_id: bool = False, require_fresh: bool = True,
-            released: bool = False) -> dict[str, Any]:
+            released: bool = False, run_id: str | None = None) -> dict[str, Any]:
     """The state for ``version``: the stored one when it is the same unfinished release, else a new one (not saved).
-    An explicit ``release_date`` wins over the stored date (rerunning-a-release.md: "pass it when the original date matters")."""
+    An explicit ``release_date`` wins over the stored date (rerunning-a-release.md: "pass it when the original date matters").
+    ``run_id``: a dispatched run's ``runId`` from its phase context (U6: the owner a waiting release is resumed by)."""
     stored, now = load(project_root), clock()
+    own = run_id if run_id and _SAFE_ID.fullmatch(run_id) else None
+    if not own and use_env_run_id:  # only a dispatched run's id: a stale variable is not one
+        env_id = os.environ.get("SHIPWRIGHT_RUN_ID")
+        own = env_id if env_id and _SAFE_ID.fullmatch(env_id) else None
     if stored and stored["version"] == version and not tag_exists and (_fresh(stored, now) or not require_fresh):
         state = dict(stored, reused=True)
+        state.pop("waiting_for_merge", None)  # U6: only a driven run's own resume keeps it; a new prepare starts unmarked
+        state.pop("pr_closed_unmerged", None)
         if not released and require_fresh and not str(stored.get("created_at", "")).startswith(f"{now:%Y-%m-%d}"):
             state["release_date"], state["created_at"] = f"{now:%Y-%m-%d}", now.isoformat(timespec="seconds")  # only `prepare` re-dates (an abandoned look at yesterday must not date today's release); a release that crosses midnight keeps its date
-        env_id = os.environ.get("SHIPWRIGHT_RUN_ID") if use_env_run_id else None
-        if env_id and _SAFE_ID.fullmatch(env_id):  # a new dispatch names its own run
-            state["run_id"] = env_id
+        if own:  # a new dispatch names its own run
+            state["run_id"] = own
     else:
-        env_id = os.environ.get("SHIPWRIGHT_RUN_ID") if use_env_run_id else None  # only a dispatched run's id: a stale variable is not one
-        run_id = env_id if env_id and _SAFE_ID.fullmatch(env_id) else f"changelog-v{version}-{now:%Y%m%d-%H%M%S}"
-        state = {"schema": SCHEMA, "version": version, "release_date": f"{now:%Y-%m-%d}", "run_id": run_id,
+        state = {"schema": SCHEMA, "version": version, "release_date": f"{now:%Y-%m-%d}",
+                 "run_id": own or f"changelog-v{version}-{now:%Y%m%d-%H%M%S}",
                  "created_at": now.isoformat(timespec="seconds"), "reused": False}
     if release_date:
         state["release_date"] = release_date

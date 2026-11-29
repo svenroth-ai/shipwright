@@ -5,8 +5,9 @@ the release guard hook (``scripts/hooks/release_guard.py``) sees it. This call r
 
 - ``status: "ok"`` with ``argv`` and ``line``: F1a. From a feature branch only the tag goes out (``git push origin refs/tags/vX``); on the
   trunk the trunk and exactly this tag go out together and all-or-nothing (``git push --atomic origin main refs/tags/vX``).
-- ``status: "waiting_for_merge"`` (exit 1): F1b. A hand-invoked release (``mode: standalone``) from a feature branch pushes only once the
-  PR is merged. A driven run (``mode: pipeline``) never merges its PR and never waits.
+- ``status: "waiting_for_merge"`` (exit 1): F1b. A release from a feature branch pushes only once the PR is merged: a hand-invoked one
+  (``mode: standalone``) and, since unit U6 (D113(7)), a driven one (``mode: pipeline``), which never merges its PR and ends its phase
+  waiting until a person has merged it.
 - ``status: "refused"`` (exit 1) with a ``reason``: no recorded release, no recorded event, a tag that names another commit, a trunk that moved
   by more than the event commit (the hook's rule, ``release_descent``), a PR closed without a merge, or a merge state that could not be read.
 
@@ -89,9 +90,22 @@ def push_tag(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, di
                         return refuse(reason, base=base, **more)
                     return answer("ok", 0, argv=argv, line=" ".join(argv), base=base, **more)
                 if pr_state == "CLOSED":  # closed without a merge: it will not get merged by waiting
-                    return refuse("pr_closed_unmerged", base=base, detail="the PR was closed without being merged; nothing is pushed")
+                    if state.get("mode") == "pipeline":  # U6: a driven prepare stops on it until a person cleans the release up
+                        release_runstate.patch(root, version, waiting_for_merge=False, pr_closed_unmerged=True)
+                    return refuse("pr_closed_unmerged", base=base, detail="the PR was closed without being merged; nothing is pushed. "
+                                  f"To give up this release, delete the local tag {tag}, take the release commit {commit} off the branch "
+                                  f"{branch} and delete the run state {release_runstate.state_path(root).as_posix()}, then start a new release")
+                if not pr_state and state.get("mode") == "pipeline":  # U6: unread is not open; a wait would hold a merged release
+                    return refuse("merge_state_unknown", base=base, detail="the PR state could not be read from the host: run push-tag again")
+                _mark_waiting(root, version, state, True)  # U6: set before close-phase, so a pass that stops here still resumes
                 return answer("waiting_for_merge", 1, reason="waiting_for_merge", base=base, detail="the PR is not merged yet; merge it while the branch is up to date with the base, then run this again")
     return answer("ok", 0, argv=argv, line=" ".join(argv))
+
+
+def _mark_waiting(root: Path, version: str, state: dict[str, Any], waiting: bool) -> None:
+    """A driven run's resume marker (``release_resume``): set while its PR is open."""
+    if state.get("mode") == "pipeline" and bool(state.get("waiting_for_merge")) != waiting:
+        release_runstate.patch(root, version, waiting_for_merge=waiting)
 
 
 def _pr_view(rec: Recorder, plugin_root: Path, state: dict[str, Any]) -> dict[str, Any]:

@@ -15,7 +15,8 @@ from typing import Any
 
 from pathlib import Path
 
-from . import release_cancel, release_event, release_gates, release_paths, release_runstate, release_upgrade_notes, release_version
+from . import (release_cancel, release_event, release_gates, release_paths, release_resume, release_runstate, release_upgrade_notes,
+               release_version)
 from .release_runner import Recorder, uv_script
 
 BANNER = """\
@@ -70,6 +71,10 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     mode = context.get("mode", "")
     if ctx.exit != 0:  # `error`: a dispatch token that does not resolve. STOP, never continue as standalone
         return _stop(rec, ctx.exit, "mode_error", mode=mode)
+    run_id = context.get("runId") if mode == "pipeline" and isinstance(context.get("runId"), str) else None  # U6: the owner of a driven release, stored from the first pass
+    resumed = release_resume.check(rec, mode, plugin_root, run_id)  # U6: a driven release dispatched again while it waits for its PR merge
+    if resumed:
+        return resumed
     setup = rec.run("setup", uv_script(plugin_root / "scripts/checks/setup-changelog.py", "--plugin-root", str(plugin_root)))
     info = _json(setup.stdout)
     if setup.exit != 0 and not info:  # the script refused to run (Q7/D9: the never-built `--from` is no longer offered)
@@ -103,7 +108,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
                              "(a release that stopped after its tag is finished at Step 7, references/rerunning-a-release.md)")
     tag_exists = rec.run("tag-check", ["git", "rev-parse", "-q", "--verify", f"refs/tags/v{chosen}"]).exit == 0
     state = release_runstate.resolve(root, chosen, tag_exists=tag_exists, clock=clock, use_env_run_id=mode == "pipeline",
-                                     released=release_upgrade_notes.released(root, chosen))
+                                     released=release_upgrade_notes.released(root, chosen), run_id=run_id)
     autonomy = _autonomy(shared, root)
     gates = release_gates.answers(rows, mode=mode, autonomy=autonomy)
     asks = gates["version"] == "ask" or gates["preview"] == "ask" or (  # F2: a preview that can still be cancelled writes nothing yet
