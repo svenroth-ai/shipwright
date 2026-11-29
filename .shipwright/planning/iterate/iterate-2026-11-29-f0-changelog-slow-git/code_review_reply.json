@@ -1,0 +1,51 @@
+{
+ "reviewer": "code-reviewer",
+ "verdict": "PASS",
+ "summary": "PASS; 6 fixed, 1 declined with reason.",
+ "review": [
+  {
+   "severity": "medium",
+   "file": "shared/scripts/pytest_plugins/shipwright_f0_marks.py",
+   "finding": "under xdist the controller returned early and worker summaries are not shown: the marked/0-marked lines never printed for the real -n 8 unit",
+   "disposition": "fixed: workers hand counts via workeroutput (pytest_sessionfinish), controller aggregates in pytest_testnodedown and prints; in-process test + real -n 2 probe"
+  },
+  {
+   "severity": "medium",
+   "file": "shipwright_test_config.json",
+   "finding": "slow_git._comment still MEASURED_PLACEHOLDER",
+   "disposition": "fixed: measured numbers filled; guard test test_the_entry_carries_its_measured_numbers"
+  },
+  {
+   "severity": "low",
+   "file": "shared/scripts/tools/suite_gating_paths.py",
+   "finding": "ls-files --others is cwd-relative; a project root below the top level could mismatch; the stale-base superset claim is not strict",
+   "disposition": "fixed: rev-parse --show-toplevel must equal the project root, else fail safe (test); superset wording softened"
+  },
+  {
+   "severity": "low",
+   "file": "shared/scripts/tools/suite_gating_paths.py",
+   "finding": "literal U+FFFD character in source",
+   "disposition": "fixed: written as an escape sequence"
+  },
+  {
+   "severity": "low",
+   "file": "shared/scripts/tools/suite_units.py",
+   "finding": "redundant GateConfigError re-wrap",
+   "disposition": "fixed: removed"
+  },
+  {
+   "severity": "low",
+   "file": "shared/scripts/tools/tests/test_suite_gating.py",
+   "finding": "PYTEST_ADDOPTS leaks into tests; retry repro wiring untested",
+   "disposition": "fixed: autouse delenv fixture; reproduce_command env prefix tested directly, suite_retry passes gate_env_vars (one-line wiring)"
+  },
+  {
+   "severity": "low",
+   "file": "shared/scripts/tools/suite_gating.py",
+   "finding": "PYTHONPATH and SHIPWRIGHT_F0_MARKS visible to subprocesses of gated runs, unlike CI",
+   "disposition": "declined: popping the env in configure would starve xdist workers spawned after configure; local-only, can only cause a false red, never a wrong skip"
+  }
+ ],
+ "section": "iterate",
+ "notes": "architecture-rules check not run (conventions.md not read by the reviewer)"
+}

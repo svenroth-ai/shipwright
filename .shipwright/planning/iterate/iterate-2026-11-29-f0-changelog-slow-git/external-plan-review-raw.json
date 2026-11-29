@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category \u2014 dependency \u00b7 Severity \u2014 medium**\n   - **Finding.** The direct-file trigger set omits known integration dependencies in the release pipeline. A shared helper can change the behavior of `get_phase_context` or `refresh_compliance_docs` without changing either script. The direct-import guard and the helper\u2019s own unit tests can both pass while F0 skips the golden scenario that would catch the regression.\n   - **Suggestion.** Add targeted triggers for the shared modules and configuration that affect the release subprocesses\u2019 inputs, outputs, or exit behavior. Use narrow directory globs where those dependencies move together.\n\n2. **Category \u2014 edge-case \u00b7 Severity \u2014 medium**\n   - **Finding.** A single diff from the merge base to the working tree can hide a staged trigger change that an unstaged edit reverses. Rename handling can also lose the old path if the implementation retains only the destination.\n   - **Suggestion.** Take the union of merge-base-to-index changes, index-to-working-tree changes, and untracked files. Use NUL-delimited Git output and disable rename detection so source and destination paths are evaluated as deletions and additions. Test both the staged reversal and a rename out of a trigger directory.\n\n3. **Category \u2014 risk \u00b7 Severity \u2014 medium**\n   - **Finding.** The marking hook and pytest\u2019s `-m` filter both use `pytest_collection_modifyitems`. The plan leaves their relative order implicit, so a passing subprocess test in a minimal tree can depend on plugin registration order.\n   - **Suggestion.** Give the marking hook explicit early ordering with `tryfirst=True`. In the subprocess test, combine an existing marker expression with the gate and assert which tests ran as well as which were deselected.\n\n4. **Category \u2014 risk \u00b7 Severity \u2014 medium**\n   - **Finding.** Resume compatibility depends on the `mark_files` payload as well as the pytest command. Editing the payload can change which tests run while leaving `-m` and `-p` identical.\n   - **Suggestion.** Include the normalized marker-to-files mapping in the resume signature and test that changing it invalidates a prior result. Hash the gate payload specifically to avoid pulling unrelated environment values into retained metadata.\n\nThe runner-loaded plugin fits the local F0 scope and preserves the frozen files and CI workflow. Tighten the trigger coverage, diff collection, hook ordering, and resume signature before relying on deselection.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u00b7 Severity: medium** \u2014 The changed-file set uses `origin/main` merge-base, but fail-safe only covers *inability to compute* (missing ref, no merge base, git error). A **stale** `origin/main` computes successfully but produces a too-small diff, silently skipping tests that should run \u2014 the exact regression the mechanism promises to catch. Suggestion: either run `git fetch origin main` before computing (if the F0 workspace has network), or treat a merge base older than N days as fail-safe. At minimum, record the merge-base SHA in the manifest decision line so a skip is auditable after the fact.\n\n- **Category: edge-case \u00b7 medium** \u2014 The F0 diff is repo-wide (working tree + staged + untracked), but F0 runs per-iterate. Concurrent fleet activity means one iterate's F0 can see another iterate's uncommitted changes touching a trigger path and run everything (harmless, fail-safe direction), but also the inverse: an iterate that *does* touch changelog code might have its own F0 run while the change isn't yet in the working tree the diff sees, depending on checkout flow. Confirm the F0 workspace is a per-iterate checkout; if it's shared/dirty, the gating decision can be computed against the wrong state. Suggestion: state the workspace invariant explicitly in `suite_gating.py` docstring and assert it (e.g., HEAD is the iterate commit).\n\n- **Category: risk \u00b7 medium** \u2014 Path matching between `mark_files` globs and what `pytest_collection_modifyitems` sees (`item.fspath` absolute, possibly with symlinks/tmp mounts) is the classic breakage point for this plugin design. If the match silently fails, tests are *not* marked, the `-m \"not slow_git\"` deselects nothing, and slow tests run anyway \u2014 a silent degradation, not a crash. Suggestion: the plugin should emit/log the number of marked items, and the end-to-end test should cover a symlinked or non-rooted tmp path; consider asserting `marked_count > 0` when the plugin is loaded for a unit (fail loud if the map matches nothing).\n\n- **Category: risk \u00b7 low** \u2014 Prepending `shared/scripts/pytest_plugins` to `PYTHONPATH` for the whole pytest subprocess makes that directory importable by the *tested code too*, not just `-p`. If a future stray module lands there it can shadow or leak. Suggestion: keep the directory to exactly one module (as stated) and add a guard test pinning the directory contents, or use `PYTEST_PLUGINS`/`-p` with the module copied to a temp dir instead.\n\n- **Category: edge-case \u00b7 low** \u2014 Merging `unit.env` into the subprocess env can collide with runner-set vars (`SHIPWRIGHT_F0_MARKS` itself). Define precedence explicitly (unit.env wins? runner wins?) and test it.\n\n- **Category: dependency \u00b7 low** \u2014 \"Retention.extra \u2192 published run manifest\": verify the manifest schema actually allows arbitrary `extra` keys. If the manifest is schema-validated (given this repo's golden-lock discipline, it likely is), adding decisions there needs a schema bump too \u2014 not listed in the files table.\n\n- **Category: approach \u00b7 low** \u2014 The trigger-set choice (direct imports, not transitive closure) is well-reasoned and documented, but note the residual risk explicitly: a change to a *transitive* shared helper used by changelog code will skip slow_git tests locally. This is acceptable under the stated principle (CI still runs all), but the config `_comment` and F0.md bullet should state it so the next maintainer doesn't assume the gate is airtight.\n\n- **Category: edge-case \u00b7 low** \u2014 Composing `-m` by wrapping the existing expression in parentheses is correct; just ensure the existing expression can't be empty/`None` and that a unit with no existing `-m` doesn't get `(-m not slow_git)`-style malformed output. Cover both branches in `build_command` tests.\n\nNo security concerns beyond the env-var JSON handoff, which is trusted local config \u2014 fine. The plan is appropriately sized for a medium change; the config-driven generality is operator-mandated, not over-production, and the rejected alternatives are correctly reasoned (golden lock constraint is real, not invented).\n\nOverall: sound and well-scoped, with the main watch-items being the stale-merge-base false skip and the silent no-mark failure mode in the plugin. Both are cheap to close before F0.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-29-f0-changelog-slow-git",
+    "at": "2026-11-29T00:50:29.516097+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

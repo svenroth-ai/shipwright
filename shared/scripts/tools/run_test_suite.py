@@ -53,6 +53,7 @@ from scripts.tools.suite_budget import (  # noqa: E402
     run_parallel as _run_parallel,
 )
 from scripts.tools.suite_diagnostics import write_attempt_evidence  # noqa: E402
+from scripts.tools import suite_gating as _gating  # noqa: E402
 from scripts.tools.suite_process import (  # noqa: E402
     RC_CANCELLED as _RC_CANCELLED, read_output_tail as _read_output_tail,
     run_process as _run_process,
@@ -135,6 +136,7 @@ class SuiteResult:
     #: evaporated - the gate must not confuse the two.
     cov_files: tuple[str, ...] = ()
     resume: object | None = None  # this invocation's `suite_resume.ResumeContext`
+    gates: tuple = ()  # suite_gating.GateDecision per diff-gated marker
 
 
 def build_command(unit: Unit, xdist_workers: int | None, report: Path | None = None,
@@ -154,7 +156,7 @@ def build_command(unit: Unit, xdist_workers: int | None, report: Path | None = N
     # Coverage args go AFTER the markers: a CLI `-m` REPLACES the pyproject default,
     # so anything wedged between `-m` and its expression would silently rewrite the
     # shared tier's selection rather than add to it.
-    cmd += [*unit.markers, *unit.cov_args, *extra_args]
+    cmd += [*_gating.plugin_args(unit), *unit.markers, *unit.cov_args, *extra_args]
     if xdist_workers:
         cmd += ["-n", str(xdist_workers)]
     if report is not None:  # existence of this file PROVES pytest ran (see docstring)
@@ -212,6 +214,7 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
     env.pop("COVERAGE_FILE", None)
     if unit.cov_file:
         env["COVERAGE_FILE"] = unit.cov_file
+    _gating.apply_env(env, unit, project_root)  # diff-gated marker plugin (suite_gating)
     report = tmp_dir / "r.xml"
     log_path = tmp_dir / "attempt.log"
     started = time.monotonic()
@@ -297,6 +300,7 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
             f"no test units discovered under {project_root} - check --project-root.")
     if config is None:
         config = load_suite_config(project_root, [u.id for u in units])
+    units, gates = _gating.resolve(units, config.gates, project_root, say=print_console)
     if preflight:
         ensure_xdist_available(config, project_root)
         warm_up(project_root)
@@ -385,12 +389,12 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
         _persist_resume(resume_ctx, project_root, run_id, units, results, retention)
 
     if retention is not None:
-        retention.extra.update(_resume_extra(resume_ctx, run_id))
+        retention.extra.update(_resume_extra(resume_ctx, run_id), **_gating.manifest_extra(gates))
         retention.publish()
     failed = [r for r in results if r.outcome != PASS or r.evidence_error]
     return SuiteResult(results, 1 if failed else 0, time.time() - started,
                        tuple(config.xdist),
-                       tuple(u.cov_file for u in units if u.cov_file), resume_ctx)
+                       tuple(u.cov_file for u in units if u.cov_file), resume_ctx, tuple(gates))
 
 
 def unrecorded_races(result: SuiteResult) -> list[UnitResult]:
