@@ -1,6 +1,7 @@
 {
   "all_commits": {
     "origin": [
+      "Merge pull request #1 from release/next@3#6b325db3",
       "chore(release): record changelog event for v1.3.0@9#f15f34e3",
       "chore(release): v1.3.0@8#8d58d286",
       "chore: initial project@1#53eb193e",
@@ -325,7 +326,7 @@
   },
   "origin": {
     "branches": {
-      "main": "chore: project scaffolding@2#ed53eaf0",
+      "main": "Merge pull request #1 from release/next@3#6b325db3",
       "release/next": "chore(release): record changelog event for v1.3.0@9#f15f34e3"
     },
     "tags": {
@@ -468,6 +469,14 @@
     {
       "exit_code": 0,
       "fields": {
+        "status": "ok",
+        "version": "1.3.0"
+      },
+      "step": "close-phase"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
         "status": "ok"
       },
       "step": "push-tags"
@@ -524,6 +533,24 @@
       },
       {
         "argv": [
+          "pr",
+          "view",
+          "1",
+          "--json",
+          "state"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "pr",
+          "merge",
+          "--merge"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
           "--version"
         ],
         "exit": 0
@@ -571,7 +598,7 @@
         "body": "<masked:judgement>",
         "head": "release/next",
         "number": "1",
-        "state": "open",
+        "state": "merged",
         "title": "<masked:judgement>"
       }
     ],

@@ -1,0 +1,33 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120",
+ "reviewer": "orchestrator 3f-bis doubt-reviewer (opus)",
+ "summary": "No blocking doubt. 1 medium, 3 low; each addressed by carrying it to a later unit.",
+ "doubts": [
+  {
+   "severity": "medium",
+   "claim_under_doubt": "a hand prepare leaves a waiting driven release safe",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:75-126",
+   "resolution": "Carried to U9 (Q3: refuse a hand release while an automatic one runs), exactly that unit's scope."
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "stop messages give the full cleanup",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py:64-68",
+   "resolution": "Carried to U7."
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "the guard protects the second pass",
+   "file": "plugins/shipwright-changelog/scripts/hooks/release_guard.py:132",
+   "resolution": "push-tag is the authority today; carried to U7 (skip the 48h cut-off while waiting)."
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "the e2e test proves push-tag marks the wait",
+   "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py:143-149",
+   "resolution": "Real coverage at test_release_u6_inprocess.py:93; carried to U7 (fail close-phase or rename)."
+  }
+ ]
+}

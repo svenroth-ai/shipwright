@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec\n  Severity: medium\n  File: .shipwright/planning/01-adopted/spec.md (FR-01.23 section, AC05\u2013AC07)\n  Finding: AC05 (installer ends by running the setup check and reporting reload instructions), AC06 (setup check names each problem, counts them, fails with the count) and AC07 (optional tools shown as warning/skipped, never fail the check) have no `covers` markers anywhere in the diff. The unit's done-criterion says every AC has a test tag **or is listed as uncovered**, but no coverage report or in-spec \"uncovered\" list accompanies the mint, so three ACs appear in neither bucket.\n  Suggestion: Either tag the existing installer/verify-setup tests that actually assert end-of-install verification, exit-code-with-count, and optional-tool behavior (if such assertions exist elsewhere, e.g. in verify-setup test modules not shown), or add the explicit uncovered-AC listing the unit scope requires. Don't leave AC05\u2013AC07 silently untended.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_installer_shell_scripts.py:60 (`test_f33_missing_counter_does_not_abort_under_set_e` \u2192 AC01)\n  Finding: The AC01 mapping is loose: the test only proves a counter increment idiom survives `set -e`; it does not assert the installer *names every missing tool* and *stops before touching the profile*. A regression that reports only the first missing tool would still pass this test. Same looseness applies to the AC02 marker, which only greps `.local/bin` in the source.\n  Suggestion: If stronger tests exist in other files (e.g. an end-to-end installer test), retag there; otherwise note these as partial coverage in the uncovered/partial listing rather than implying AC01/AC02 are fully tested.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_marketplace_lock_guards.py:33, test_marketplace_lock_ownership.py:34, test_marketplace_lock_reclaim_paths.py:30, test_marketplace_orphan_recovery.py:30, test_marketplace_sync_lock.py:30\n  Finding: Blanket `pytestmark = pytest.mark.covers(\"FR-01.23/AC12\")` marks every test in five whole modules as covering AC12, including presumably some tests that exercise details beyond the atomic-swap/lock-recovery promise. This inflates AC12 coverage but is not a correctness defect; the AC12 claim (\"lock left by a dead run recovered, live run's left alone\") is genuinely what these modules test.\n  Suggestion: Acceptable, but if the AC-gate counts marker redundancy, consider tagging only the lock-recovery/liveness tests.\n\nChecks that came back clean: the FR-table count bumps (22\u219223) are consistent across all four integration-test files; the priority list correctly appends `Must` for FR-01.23 matching the table row; `shipwright_ac_registry.json` count 15 matches AC01\u2013AC15; the FR-01.22 row is outside the diff hunks so the registry likely already had it (worth a quick local confirm that FR-01.21/FR-01.22 entries exist above the shown context). No security issues \u2014 the change is documentation plus test markers, and it correctly does *not* touch Codex distribution (per spec, FR-01.21 stays separate).\n\nOverall: the mint itself is well-formed and the gate updates are consistent, but the unit's core done-criterion \u2014 every AC tagged or explicitly listed as uncovered \u2014 is not met for AC05\u2013AC07. Ship-with-fixes after adding those tags or the uncovered listing.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** spec \u00b7 **Severity** medium \u00b7 `.shipwright/planning/01-adopted/spec.md:1714`  \n  **Finding** AC05, AC06, and AC07 have no coverage markers in the diff, and the change does not list them as uncovered. Registering 15 criteria records the expected count but leaves the explicit coverage accounting incomplete.  \n  **Suggestion** List all three as uncovered, or tag existing tests that actually verify their behavior.\n\n- **Category** test \u00b7 **Severity** medium \u00b7 `shared/tests/test_installer_shell_scripts.py:70`  \n  **Finding** The AC01 tag credits a test that checks whether a shell counter increment survives `set -e`. That test would still pass if the installer reported only the first missing prerequisite or modified the shell profile before failing.  \n  **Suggestion** Mark AC01 as uncovered unless an existing test runs the installer with multiple prerequisites missing and checks the diagnostics, failure status, and absence of install side effects.\n\n- **Category** test \u00b7 **Severity** medium \u00b7 `shared/tests/test_plugin_cache_sync_shared_tree.py:49`  \n  **Finding** The AC14 marker covers tests for the shared tree. Those tests alone cannot establish the criterion\u2019s separate promises for installed plugin trees and cross-plugin copies. The diff adds no AC14 markers for either of those comparison paths.  \n  **Suggestion** Tag existing tests that verify drift detection and scope reporting for each path. If any path lacks a test, record AC14 as partially covered and identify the missing path.\n\nShip-with-fixes. The FR is registered, but its coverage accounting needs correction before it meets the stated completion criteria. Local command execution was blocked, so the scripts and gate results could not be independently verified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1c-install-fr",
+    "at": "2026-11-28T22:32:49.523199+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

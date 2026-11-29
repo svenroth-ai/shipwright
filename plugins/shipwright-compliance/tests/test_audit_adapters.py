@@ -169,6 +169,7 @@ def test_check_result_to_finding_respects_severity_override():
 RUN_AUDIT = PLUGIN_ROOT / "scripts" / "audit" / "run_audit.py"
 
 
+@pytest.mark.covers("FR-01.10")
 def test_run_audit_skeleton_runs_end_to_end(tmp_path):
     """CLI produces a valid JSON report on an empty project.
 
@@ -197,7 +198,7 @@ def test_run_audit_skeleton_runs_end_to_end(tmp_path):
     skipped_groups = {s["group"] for s in payload["groups_skipped"]}
     # No groups should fall through to "not-implemented" any more.
     assert skipped_groups == set()
-    assert set(payload["groups_run"]) == {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
+    assert set(payload["groups_run"]) == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "P"}
 
 
 def test_run_audit_rejects_missing_project_root():

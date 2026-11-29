@@ -68,10 +68,11 @@ WAITING_REASONS = ("waiting_for_merge",)
 # The phases allowed to report each reason: the release phase is the only producer (U6).
 WAITING_PHASES = {"waiting_for_merge": ("changelog",)}
 # A plain https link with a host name, at most 508 characters, URL characters only: no
-# space, control or escape character reaches a terminal or a card. Mirrored literally in
-# hooks/master_stop_check.py.
+# space, control or escape character reaches a terminal or a card, and no Markdown link
+# character ([ ] ( ) ! * ') can turn the card's link into another one (U6). Mirrored
+# literally in hooks/master_stop_check.py.
 PR_URL_RE = re.compile(r"(?=.{9,508}$)https://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::[0-9]{1,5})?"
-                       r"(?:[/?#][A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?")
+                       r"(?:[/?#][A-Za-z0-9._~:/?#@$&+,;=%-]*)?")
 
 # Mirror of shared/schemas/run_config.v2.schema.json $defs.Phase.enum. Kept as a
 # literal (no runtime import coupling); drift is caught by the contract test.

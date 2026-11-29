@@ -20,6 +20,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UPDATE_SH = REPO_ROOT / "scripts" / "update-marketplace.sh"
 
@@ -53,6 +55,7 @@ _SYNC_CALL_SITES = ('_atomic_sync_dir "$src_dir" "$cache_target"',
                      '_atomic_sync_dir "$1" "$2"')
 
 
+@pytest.mark.covers("FR-01.24/AC04")
 def test_every_call_site_routes_through_the_shared_copy_helper():
     """The three copy paths share one implementation, not three that must agree.
 
@@ -68,6 +71,7 @@ def test_every_call_site_routes_through_the_shared_copy_helper():
         "the sync's shape changed, re-check this guard")
 
 
+@pytest.mark.covers("FR-01.24/AC04")
 def test_the_shared_copy_path_excludes_the_version_file():
     """The one COPY-side find block left in the file must carry the exclusion."""
     blocks = _FIND_BLOCK.findall(UPDATE_SH.read_text(encoding="utf-8"))
@@ -84,6 +88,7 @@ def test_the_shared_copy_path_excludes_the_version_file():
         "and hard-fails them where uv cannot download 3.11.")
 
 
+@pytest.mark.covers("FR-01.24/AC04")
 def test_the_comparator_knows_exactly_what_the_sync_refuses_to_copy():
     """The two lists are one fact with two owners, so they get pinned to each other.
 
@@ -167,6 +172,7 @@ def test_a_filter_that_empties_the_listing_refuses_instead_of_reporting_ok(monke
     assert unhashable == 1, "the refusal must keep the pre-filter count, not report 0"
 
 
+@pytest.mark.covers("FR-01.24/AC04")
 def test_a_tracked_pin_absent_from_the_cache_is_not_drift(tmp_path):
     """End-to-end over `compare_tree`: the verdict, not just the basis.
 

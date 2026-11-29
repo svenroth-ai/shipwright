@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "name": "Spec Compliance",
+      "verdict": "pass",
+      "note": "A driven feature-branch release waits (push-tag, waiting close-phase pass, resume at prepare), SKILL.md says close-phase runs twice, S13 replays the wait, the Must carried item (banner ends the run failed via mark-phase-failed) and the PR-link, CLI exit-2 and unreadable-loop-state items are done; the ask-human override item is deferred."
+    },
+    {
+      "name": "Error Handling",
+      "verdict": "pass",
+      "note": "An incomplete waiting release stops `waiting_release_incomplete`, a closed PR stops `pr_closed_unmerged` and clears the marker, an unreadable loop state refuses a waiting-phase result before any write, an unsafe id prints no command."
+    },
+    {
+      "name": "Security Basics",
+      "verdict": "pass",
+      "note": "The banner command is built only from ids matching `[A-Za-z0-9._-]{1,120}`, the PR link drops Markdown link characters in both the contract and the hook mirror, no secret or URL credential reaches output."
+    },
+    {
+      "name": "Test Quality",
+      "verdict": "pass",
+      "note": "Real-git e2e (5 tests) covers wait, re-dispatch, squash merge to gate pass, closed PR, trunk; unit tests cover resume stops and verify predicates; the banner test runs the printed command and asserts the run is failed."
+    },
+    {
+      "name": "Performance Basics",
+      "verdict": "pass",
+      "note": "Resume adds one `git rev-parse`; push-tag patches the run state only when the value changes."
+    },
+    {
+      "name": "Naming & Structure",
+      "verdict": "pass",
+      "note": "The resume rule is its own module (release_resume.py) called once from prepare; the wait predicate stays the single key in release_verify."
+    },
+    {
+      "name": "Affected Boundaries",
+      "verdict": "pass",
+      "note": "Producer close-phase `waiting` block -> phase-runner result -> run's result_contract/apply round-trip is exercised in the e2e (`_apply` of close-phase's own block); run-state marker written by push-tag/close-phase and read by prepare round-trips through release_run.json in the git dir."
+    }
+  ]
+}

@@ -111,17 +111,27 @@ def waiting_gate(
     Any other result for the dispatch that reported waiting (its version, hold current or
     released) is refused ``held_for_outside_event`` and writes nothing: that phase finishes
     only by being dispatched again after Resume, which re-checks the outside event itself.
+    An unreadable loop state cannot say whether a dispatch is held: a current result for a
+    task whose phase may wait is refused ``loop_state_unreadable`` like ``apply_waiting``,
+    before anything is written (U6: an ok result of a held dispatch would otherwise finish
+    the phase without the re-check). A task of any other phase can never be held, so the
+    normal path keeps its own answer for it (a gate terminal still reaches ``ask_human``).
     None = not this module's case (the normal apply path runs)."""
     if "waiting" in result:
         return apply_waiting(project_root, config, task, session_uuid=session_uuid,
                              expected_version=expected_version, result=result)
-    try:
-        state = load_loop_state(project_root)
-    except (OSError, ValueError):
-        return None  # no readable hold: the normal path decides (and reports the file)
     version = _lifecycle().task_version(task)
     if version != int(expected_version):
         return None  # stale: the lifecycle's own CAS answer wins
+    try:
+        state = load_loop_state(project_root)
+    except (OSError, ValueError) as exc:
+        if any(task.get("phase") in phases for phases in WAITING_PHASES.values()):
+            return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc),
+                    "detail": "The loop state .shipwright/run_loop_state.json cannot be read, so whether this phase is held "
+                              "for an outside event is unknown and the result is not applied. Delete the file, or run "
+                              "single-session-resume, then apply the result of the next dispatch."}
+        return None  # this phase can never be held: the normal path decides
     held = waiting_for(state, run_id=config.get("runId"), phase_task_id=task.get("phaseTaskId"),
                        version=version)
     if held is None and not waiting_released_for(

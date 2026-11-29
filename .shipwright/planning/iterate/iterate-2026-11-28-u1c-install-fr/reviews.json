@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-28-u1c-install-fr",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:36:22.250683+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 tags coverage with module-level `pytestmark` on marketplace/cache-sync test modules and a class-level mark on `TestCliMain`. Module/class-level marks claim that every test in those scopes covers the ACs, which can over-claim coverage (a failing or unrelated test then appears to cover an AC it doesn't exercise). The plan explicitly says \"an AC without a test is listed as uncovered, not invented\" — broad-scope marks work against that principle.",
+          "suggestion": "Prefer function-level covers markers on the specific tests that exercise each AC, even if it's a few more lines; only fall back to module-level if the registry semantics genuinely honor coarse marks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The ACs themselves are \"TBD\" in the change spec, and the mapping (AC01–AC15 → tests, AC05–07 uncovered) exists only in the mini-plan. There's no stated traceability step ensuring each of the 15 ACs is actually derivable from the four scripts — the risk is ACs drift into aspirational statements rather than \"read off\" behaviors.",
+          "suggestion": "In step 1, note each AC's source (script + behavior) alongside the criteria section, or at least confirm the FR-gate verifier checks AC↔test tag correspondence so AC numbering mismatches surface mechanically.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 (catalog-count integration tests and priority list 22→23) is a knock-on change not called out in the scope. If any other FR is being minted concurrently in the intent pyramid (U1a/U1b units), the count-bump files may conflict.",
+          "suggestion": "Confirm no parallel unit touches the same catalog-count tests/priority list, or sequence this unit after them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Baselined files stay at or below their current line count\" while simultaneously adding covers markers — some markers may require multi-line decorators or line-length reflows in baselined test files.",
+          "suggestion": "Verify the covers-marker syntax fits within baselines (e.g., compact single-line `@pytest.mark.covers(...)` lists); if not, note the affected files as baseline exceptions up front.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Codex exclusion is stated (\"Codex is NOT part of this FR\") but ACs are read off `install.sh` etc., which may contain Codex branches. An AC could accidentally describe Codex-path behavior.",
+          "suggestion": "Explicitly note in step 1 that any Codex-only code paths in the scripts are out of scope for the AC text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "Module-level `covers` markers assign AC10–AC14 to every collected test in the marked modules, and the class-level marker assigns AC15 to every test in `TestCliMain`. A criterion could still appear covered after the test that actually verifies it is removed, as long as another test inherits the marker.",
+          "suggestion": "Put each marker on the existing test or tests whose assertions establish the criterion. Keep a shared marker only where every test in its scope verifies the marked behavior. List any criterion without a matching assertion as uncovered.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan preselects AC05–AC07 as the uncovered set without showing the 15 criteria or mapping their claims to existing assertions. Passing the registry and marker gates would verify the bookkeeping, while the coverage claims would still need review.",
+          "suggestion": "During authoring, map each criterion to its source behavior and either an existing test assertion or an uncovered entry. For the setup check, verify that any claimed green or red outcome is supported by an assertion for that outcome. Apply the same check to any update or cache-sync guarantee.  A dedicated Claude Code installation FR is a sound fit, and the proposed spec, registry, and catalog updates are proportionate. Shell access was blocked, so this review is based on the supplied plan. Verify the coverage mapping before merging.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T22:20:57.114572+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: risk — Severity: medium**\n  **Finding:** Step 2 tags coverage with module-level `pytestmark` on marketplace/cache-sync test modules and a class-level mark on `TestCliMain`. Module/class-level marks claim that *every* test in those scopes covers the ACs, which can over-claim coverage (a failing or unrelated test then appears to cover an AC it doesn't exercise). The plan explicitly says \"an AC without a test is listed as uncovered, not invented\" — broad-scope marks work against that principle.\n  **Suggestion:** Prefer function-level covers markers on the specific tests that exercise each AC, even if it's a few more lines; only fall back to module-level if the registry semantics genuinely honor coarse marks.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The ACs themselves are \"TBD\" in the change spec, and the mapping (AC01–AC15 → tests, AC05–07 uncovered) exists only in the mini-plan. There's no stated traceability step ensuring each of the 15 ACs is actually derivable from the four scripts — the risk is ACs drift into aspirational statements rather than \"read off\" behaviors.\n  **Suggestion:** In step 1, note each AC's source (script + behavior) alongside the criteria section, or at least confirm the FR-gate verifier checks AC↔test tag correspondence so AC numbering mismatches surface mechanically.\n\n- **Category: dependency — Severity: low**\n  **Finding:** Step 3 (catalog-count integration tests and priority list 22→23) is a knock-on change not called out in the scope. If any other FR is being minted concurrently in the intent pyramid (U1a/U1b units), the count-bump files may conflict.\n  **Suggestion:** Confirm no parallel unit touches the same catalog-count tests/priority list, or sequence this unit after them.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** \"Baselined files stay at or below their current line count\" while simultaneously adding covers markers — some markers may require multi-line decorat […truncated]\n\n[openai] 1. **Category:** risk · **Severity:** medium  \n   **Finding:** Module-level `covers` markers assign AC10–AC14 to every collected test in the marked modules, and the class-level marker assigns AC15 to every test in `TestCliMain`. A criterion could still appear covered after the test that actually verifies it is removed, as long as another test inherits the marker.  \n   **Suggestion:** Put each marker on the existing test or tests whose assertions establish the criterion. Keep a shared marker only where every test in its scope verifies the marked behavior. List any criterion without a matching assertion as uncovered.\n\n2. **Category:** approach · **Severity:** low  \n   **Finding:** The mini-plan preselects AC05–AC07 as the uncovered set without showing the 15 criteria or mapping their claims to existing assertions. Passing the registry and marker gates would verify the bookkeeping, while the coverage claims would still need review.  \n   **Suggestion:** During authoring, map each criterion to its source behavior and either an existing test assertion or an uncovered entry. For the setup check, verify that any claimed green or red outcome is supported by an assertion for that outcome. Apply the same check to any update or cache-sync guarantee.\n\nA dedicated Claude Code installation FR is a sound fit, and the proposed spec, registry, and catalog updates are proportionate. Shell access was blocked, so this review is based on the supplied plan. Verify the coverage mapping before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T12:30:44.966361+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T12:30:46.141846+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": ".shipwright/planning/01-adopted/spec.md (FR-01.23 section, AC05–AC07)",
+          "line": null,
+          "finding": "AC05 (installer ends by running the setup check and reporting reload instructions), AC06 (setup check names each problem, counts them, fails with the count) and AC07 (optional tools shown as warning/skipped, never fail the check) have no `covers` markers anywhere in the diff. The unit's done-criterion says every AC has a test tag or is listed as uncovered, but no coverage report or in-spec \"uncovered\" list accompanies the mint, so three ACs appear in neither bucket.",
+          "suggestion": "Either tag the existing installer/verify-setup tests that actually assert end-of-install verification, exit-code-with-count, and optional-tool behavior (if such assertions exist elsewhere, e.g. in verify-setup test modules not shown), or add the explicit uncovered-AC listing the unit scope requires. Don't leave AC05–AC07 silently untended.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_installer_shell_scripts.py:60 (`test_f33_missing_counter_does_not_abort_under_set_e` → AC01)",
+          "line": null,
+          "finding": "The AC01 mapping is loose: the test only proves a counter increment idiom survives `set -e`; it does not assert the installer names every missing tool and stops before touching the profile. A regression that reports only the first missing tool would still pass this test. Same looseness applies to the AC02 marker, which only greps `.local/bin` in the source.",
+          "suggestion": "If stronger tests exist in other files (e.g. an end-to-end installer test), retag there; otherwise note these as partial coverage in the uncovered/partial listing rather than implying AC01/AC02 are fully tested.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_marketplace_lock_guards.py:33, test_marketplace_lock_ownership.py:34, test_marketplace_lock_reclaim_paths.py:30, test_marketplace_orphan_recovery.py:30, test_marketplace_sync_lock.py",
+          "line": 30,
+          "finding": "Blanket `pytestmark = pytest.mark.covers(\"FR-01.23/AC12\")` marks every test in five whole modules as covering AC12, including presumably some tests that exercise details beyond the atomic-swap/lock-recovery promise. This inflates AC12 coverage but is not a correctness defect; the AC12 claim (\"lock left by a dead run recovered, live run's left alone\") is genuinely what these modules test.",
+          "suggestion": "Acceptable, but if the AC-gate counts marker redundancy, consider tagging only the lock-recovery/liveness tests.  Checks that came back clean: the FR-table count bumps (22→23) are consistent across all four integration-test files; the priority list correctly appends `Must` for FR-01.23 matching the table row; `shipwright_ac_registry.json` count 15 matches AC01–AC15; the FR-01.22 row is outside the diff hunks so the registry likely already had it (worth a quick local confirm that FR-01.21/FR-01.22 entries exist above the shown context). No security issues — the change is documentation plus test markers, and it correctly does not touch Codex distribution (per spec, FR-01.21 stays separate).  Overall: the mint itself is well-formed and the gate updates are consistent, but the unit's core done-criterion — every AC tagged or explicitly listed as uncovered — is not met for AC05–AC07. Ship-with-fixes after adding those tags or the uncovered listing.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T22:36:29.033087+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec\n  Severity: medium\n  File: .shipwright/planning/01-adopted/spec.md (FR-01.23 section, AC05–AC07)\n  Finding: AC05 (installer ends by running the setup check and reporting reload instructions), AC06 (setup check names each problem, counts them, fails with the count) and AC07 (optional tools shown as warning/skipped, never fail the check) have no `covers` markers anywhere in the diff. The unit's done-criterion says every AC has a test tag **or is listed as uncovered**, but no coverage report or in-spec \"uncovered\" list accompanies the mint, so three ACs appear in neither bucket.\n  Suggestion: Either tag the existing installer/verify-setup tests that actually assert end-of-install verification, exit-code-with-count, and optional-tool behavior (if such assertions exist elsewhere, e.g. in verify-setup test modules not shown), or add the explicit uncovered-AC listing the unit scope requires. Don't leave AC05–AC07 silently untended.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_installer_shell_scripts.py:60 (`test_f33_missing_counter_does_not_abort_under_set_e` → AC01)\n  Finding: The AC01 mapping is loose: the test only proves a counter increment idiom survives `set -e`; it does not assert the installer *names every missing tool* and *stops before touching the profile*. A regression that reports only the first missing tool would still pass this test. Same looseness applies to the AC02 marker, which only greps `.local/bin` in the source.\n  Suggestion: If stronger tests exist in other files (e.g. an end-to-end installer test), retag there; otherwise note these as partial coverage in the uncovered/partial listing rather than implying AC01/AC02 are fully tested.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_marketplace_lock_guards.py:33, test_marketplace_lock_ownership.py:34, test_marketplace_lock_reclaim_paths.py:30, test_marketplace_orphan_recovery.py:30, test_marketplace_sync_lock.py:30\n  Finding: Blanket ` […truncated]\n\n[openai] - **Category** spec · **Severity** medium · `.shipwright/planning/01-adopted/spec.md:1714`  \n  **Finding** AC05, AC06, and AC07 have no coverage markers in the diff, and the change does not list them as uncovered. Registering 15 criteria records the expected count but leaves the explicit coverage accounting incomplete.  \n  **Suggestion** List all three as uncovered, or tag existing tests that actually verify their behavior.\n\n- **Category** test · **Severity** medium · `shared/tests/test_installer_shell_scripts.py:70`  \n  **Finding** The AC01 tag credits a test that checks whether a shell counter increment survives `set -e`. That test would still pass if the installer reported only the first missing prerequisite or modified the shell profile before failing.  \n  **Suggestion** Mark AC01 as uncovered unless an existing test runs the installer with multiple prerequisites missing and checks the diagnostics, failure status, and absence of install side effects.\n\n- **Category** test · **Severity** medium · `shared/tests/test_plugin_cache_sync_shared_tree.py:49`  \n  **Finding** The AC14 marker covers tests for the shared tree. Those tests alone cannot establish the criterion’s separate promises for installed plugin trees and cross-plugin copies. The diff adds no AC14 markers for either of those comparison paths.  \n  **Suggestion** Tag existing tests that verify drift detection and scope reporting for each path. If any path lacks a test, record AC14 as partially covered and identify the missing path.\n\nShip-with-fixes. The FR is registered, but its coverage accounting needs correction before it meets the stated completion criteria. Local command execution was blocked, so the scripts and gate results could not be independently verified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T12:31:12.101739+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:20:58.000807+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:21:02.146972+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

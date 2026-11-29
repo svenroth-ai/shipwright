@@ -25,5 +25,77 @@
     "approver": "operator decision 2026-11-28 (Sven, U4 option B: AC16 recorded, unit-tested until U6): the binding test reads the AC16 entry's L1 tests as the exemption's tests (equal to UNIT_TESTED_UNTIL_U6, not promise files, each tagged covers FR-01.09/AC16) instead of promise tests; the pinned prose and every frozen trace are unchanged",
     "date": "2026-11-28",
     "source": "D110; brief unit U4"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "field": "sha256",
+    "before": "03a48e85e0e0194ae3c930102fd4a89d18ee3c8e70f847713a45fa71572db806",
+    "after": "8a2db076d57d7ef523f22b6a8d0da7912f7b4023a8a18e456e311901129f292d",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 makes a driven release from a feature branch wait for its PR merge: Step 7 runs push-tag in a driven run and ends the phase with close-phase's waiting block; prepare's new resume answer sends the re-dispatched phase to push-tag; the prose says close-phase runs twice in a release that waits (D113(7)); prepare's stop list names abandoned_release_needs_cleanup (3f-bis review: a PR closed without a merge is not stacked on); the replay's pinned prose is not re-pinned",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/release-workflow.md",
+    "field": "sha256",
+    "before": "229bb9c716f7a45afb9a78114d928e85bdc82a209128d405948df0af5ed1574f",
+    "after": "955c593487e14a1552aed1633e092e8bb97bab9e7597cdbc85c81e0caa680a76",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 states the driven-run wait (waiting close-phase pass, resume at push-tag, pr_closed_unmerged ends the resume, and the next driven prepare stops abandoned_release_needs_cleanup until a person cleans up) in the Step 7 rationale; replaces 'a driven run neither merges nor waits'",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/scenario_core.py",
+    "field": "sha256",
+    "before": "5b4ccac655cef76d815b64fe646f50835bdbad83843d3aaed7fd90cce9cf9ed5",
+    "after": "03efc34b0dafd599d4ad68beb24fadbc7e2ee039c9ad858313e1a474ccb2d914",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 release_flow: a driven run from a feature branch waits for the merge like a guided one (no push-tags, no release page in the first pass; its close-phase is the waiting pass)",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/driver_cli.py",
+    "field": "sha256",
+    "before": "73210c5f3c14c7ba1594f6106ea971727e92200a21691ef9310c9a9572bff3e9",
+    "after": "31290ce74e6df81dbe2c8b152e8c04fecca8d19f77f9dc3190ffd9e8f28ead27",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 step_close_phase: a close-phase that follows no tag push and no release page is the waiting pass (--release-status waiting --release-note 'waits for the PR merge'); push-tags records that it ran",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/scenarios_modes.py",
+    "field": "sha256",
+    "before": "597cfab5dd2c6eb30ddf7ddc372315e2f1a54b64d1cf1e3d4639526c96d7fb27",
+    "after": "c90a2dfd66fbf4d37600644474f05aacc35372a1e357bed53a885f539ddd32ab",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 S13 now records the driven release that waits: pass 1 ends with the waiting close-phase and the master holds the phase; a person merges (stub, merge commit); Resume re-dispatches; pass 2 pushes the tag, makes the page, closes, and the gate passes; AC11 is judged with check_ac11_not_published (D2 fixed for a driven run); the phase_history entry carries the master's runId, the release's owner stored by prepare from the dispatch context (3f-bis review), not a minted changelog id",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/driver_replay.py",
+    "field": "sha256",
+    "before": "d9dae127f2895f2f51b945687b7a61265052f5b61c759c7d6ac99fd66cbbcacc",
+    "after": "db5c7bd3bac6c7abdac5978c4932e633fc4233d9f6ad6c435ab0682fefc52c8c",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 step_close_phase: a driven run's waiting pass (no tag push before it) asks the host for the PR state (gh pr view <url> --json state), as release.py close-phase now does (external code review: a squash merge leaves the release commit off the base, so only the host can say the PR is still open); step_push_tags records that it ran; a driven prepare keeps the context's runId as the release's owner and close-phase's phase_history entry carries it, as release.py now does (3f-bis review)",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/oracle.py",
+    "field": "sha256",
+    "before": "55958b397e44079ca65ee809df92261f0d48cf6045cb3397805e8ba39b0bb288",
+    "after": "93c3b2809b4adf9f7161e63337eb0044f6f709fc33b8fd7e8ee2ad33997dbcea",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 removes expect_ac11_violated_today: its only caller, S13, no longer reproduces D2 and judges AC11 with check_ac11_not_published; the docstring of check_ac11_not_published says D2 is fixed",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S13.trace.json",
+    "field": "sha256",
+    "before": "d81756a51ceab530d579d1c0da6479d8eede5c08d015a3c93dc1a4fd3cf8c00b",
+    "after": "49d60970d7db46c36d346cb6de7a0f7852992c0b4e6bbc6334d445cfa9351a61",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 S13's trace moves only by the wait: a close-phase step after record-event (the waiting pass, with its 'gh pr view <url> --json state' ask), the person's 'gh pr merge --merge' in the stub log, the PR 'merged' and origin main on the merge commit; both drivers reach it",
+    "date": "2026-11-28",
+    "source": "D113(7); FINDINGS D113; brief unit U6"
   }
 ]

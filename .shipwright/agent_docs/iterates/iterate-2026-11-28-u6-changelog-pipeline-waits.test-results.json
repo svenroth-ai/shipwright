@@ -1,0 +1,162 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-11-28-u6-changelog-pipeline-waits",
+    "date": "2026-11-28",
+    "unit": {
+      "status": "passed",
+      "passed": 28247,
+      "skipped": 114,
+      "total": 28361
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a driven feature-branch release's first pass leaves the tag local, makes no page and returns the waiting block the master holds",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py::test_the_first_pass_leaves_the_tag_local_and_returns_the_waiting_block_the_master_holds PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a re-dispatch while the PR is open answers resume, waits again, opens no second PR; the waiting pass records the owning run and another run stops",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py::test_a_redispatch_while_the_pr_is_open_resumes_and_waits_again_without_a_second_pr PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "after a squash merge the second pass proves, retags, pushes, publishes, closes with all 7 checks and passes the master's gate",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py::test_after_a_squash_merge_the_second_pass_proves_retags_pushes_publishes_and_closes PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a PR closed without a merge stops the release, clears the mark and the next dispatch does not resume it",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py::test_a_pr_closed_without_a_merge_stops_the_release_and_ends_the_resume PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a driven release on the trunk does not wait",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py::test_a_driven_release_on_the_trunk_does_not_wait PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "the waiting pass passes only while the host says OPEN (MERGED, CLOSED, unknown fail) and the release is off the base",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u6_inprocess.py::test_the_waiting_pass_fails_when_the_host_does_not_say_open PASSED"
+        },
+        {
+          "behavior": "close-phase waiting writes no phase_history, returns the block and records the owner",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u6_inprocess.py::test_close_phase_waiting_writes_no_phase_history_returns_the_block_and_marks_the_owner PASSED"
+        },
+        {
+          "behavior": "push-tag in a driven run retries (merge_state_unknown) when the host cannot be read",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u6_inprocess.py::test_push_tag_in_a_driven_run_retries_when_the_host_cannot_be_read PASSED"
+        },
+        {
+          "behavior": "prepare answers resume before the setup script",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u6_inprocess.py::test_prepare_answers_resume_before_the_setup_script PASSED"
+        },
+        {
+          "behavior": "an incomplete waiting release stops and names what is missing and the run-state file",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_resume.py::test_an_incomplete_waiting_release_stops_and_names_what_is_missing PASSED"
+        },
+        {
+          "behavior": "a new prepare reusing the state drops the mark",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_resume.py::test_a_new_prepare_that_reuses_the_state_drops_the_marker PASSED"
+        },
+        {
+          "behavior": "the S13 golden scenario replays the two-pass wait through both drivers",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/golden/test_driver_cli.py::test_a_scenario_through_the_cli_driver_equals_its_frozen_trace[S13-legacy] PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "SKILL.md says a driven run waits and close-phase runs twice",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_p8a.py::test_skill_and_first_actions_state_the_same_merge_rule PASSED"
+        },
+        {
+          "behavior": "the Stop banner's printed mark-phase-failed command ends the run failed",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py::test_the_stop_banner_command_ends_the_run_as_failed PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "the banner prints no command for unsafe ids, a missing claim or a path a paste would expand",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py::test_the_stop_banner_shows_no_command_for_an_id_that_is_not_a_plain_value PASSED"
+        },
+        {
+          "behavior": "the PR link refuses Markdown link characters and all three copies equal the contract",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py::test_every_copy_of_the_link_pattern_is_the_contracts PASSED"
+        },
+        {
+          "behavior": "single-session-apply through the CLI refuses an ok result of the held dispatch with exit 2",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py::test_the_cli_refuses_an_ok_result_of_the_held_dispatch_with_exit_2 PASSED"
+        },
+        {
+          "behavior": "an unreadable loop state refuses a changelog result before anything is written",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u6.py::test_an_unreadable_loop_state_refuses_a_result_for_a_phase_that_may_wait PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 18,
+        "tested": 18,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-changelog --extra dev pytest tests/test_release_pipeline_waits_e2e.py tests/test_release_resume.py tests/test_release_u6_inprocess.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 25,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-changelog-followups--U6\\.shipwright\\runs\\iterate-2026-11-28-u6-changelog-pipeline-waits\\surface_verification.log",
+      "timestamp": "2026-11-28T20:51:12.360Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-11-28-u6-changelog-pipeline-waits",
+    "commit": "98687759b896643455d0c4c6a1e54cce99a41997",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

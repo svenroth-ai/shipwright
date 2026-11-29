@@ -1,0 +1,38 @@
+{
+"section": "iterate-2026-11-28-r1d2-gitignore-templates",
+"verdict": "APPROVE",
+"review": [
+{
+"severity": "medium",
+"category": "correctness",
+"file": "shared/templates/shipwright-gitignore.template",
+"line": 33,
+"finding": "!/.shipwright/config/shipwright_* re-included .orig/.bak/~ copies over a project's own rules",
+"suggestion": "FIXED: shipwright_*.json / shipwright_*.yaml after re-ignoring the folder"
+},
+{
+"severity": "low",
+"category": "correctness",
+"file": "shared/scripts/lib/config_gitignore.py",
+"line": 65,
+"finding": "TemporaryDirectory cleanup could raise on Windows",
+"suggestion": "FIXED: ignore_cleanup_errors=True"
+},
+{
+"severity": "low",
+"category": "correctness",
+"file": "shared/scripts/lib/gitignore_selfheal.py",
+"line": 198,
+"finding": "config_hidden dropped on skip/error returns; warning untested",
+"suggestion": "FIXED: carried, test added"
+},
+{
+"severity": "low",
+"category": "correctness",
+"file": "shared/scripts/lib/config_gitignore.py",
+"line": 60,
+"finding": "probe saw only the root .gitignore and the global excludes file",
+"suggestion": "FIXED: nested files and info/exclude copied, global config excluded"
+}
+]
+}

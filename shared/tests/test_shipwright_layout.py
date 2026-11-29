@@ -221,7 +221,10 @@ def test_no_production_code_writes_the_new_place_before_r3():
     (``new_rel``, what a writer would use). Since R1c-3 the recognisers (sets, pathspecs, regexes) ask for BOTH
     places through ``known_rels`` / ``all_known_rels``: recognising a file there is reading, not creating it."""
     allowed = {"shared/scripts/lib/shipwright_paths.py", "shared/scripts/lib/shipwright_layout.py",
-               "shared/scripts/lib/shipwright_pointer.py"}  # the resolver, its lookup, the stub renderer
+               "shared/scripts/lib/shipwright_pointer.py",  # the resolver, its lookup, the stub renderer
+               # R1d-2: both keep the new folder TRACKABLE (ignore rules; a git check-ignore probe of the
+               # post-move paths). Neither writes a file there: the probe writes only .gitignore lines.
+               "shared/templates/shipwright-gitignore.template", "shared/scripts/lib/config_gitignore.py"}
     scope = ["--", "plugins", "shared", "scripts", ".github", ":!*/tests/*", ":!shared/testkit/*"]
     # R1c-2 (D1): the dev-server state's new place is a FILE in the already-used runtime folder, so name it
     named = subprocess.run(["git", "grep", "-l", "--untracked", "-E",

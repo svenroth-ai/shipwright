@@ -69,8 +69,8 @@ def release_flow(driver: ReplayDriver, scratch: Any, autonomy: str = "guided", *
                  pipeline: bool = False, close: bool = False, before: Mapping[str, Callable[[], None]] | None = None,
                  skip: Sequence[str] = (), **prepare: Any) -> list[gt.StepResult]:
     """Step C to Step 7 in prose order; stops where a step failed, as a person following the prose would.
-    ``pipeline``: a dispatched run (no preview, no merge: first-actions.md:17-22); ``close`` adds the phase-complete
-    block; ``before`` runs a set-up hook just before a named step; ``skip`` leaves named steps out."""
+    ``pipeline``: a dispatched run (no preview, no merge: first-actions.md:17-22; from a feature branch it waits for the merge like a
+    guided one, D113(7), unit U6); ``close`` adds the phase-complete block (for a release that waits, its waiting pass); ``before`` runs a set-up hook just before a named step; ``skip`` leaves named steps out."""
     results = [driver.run_step("prepare", scratch, **prepare)]
     if results[0].output["status"] != "ok":
         return results
@@ -104,8 +104,8 @@ def release_flow(driver: ReplayDriver, scratch: Any, autonomy: str = "guided", *
         if autonomy != "guided" and not pipeline:
             if step("merge-pr").exit_code:  # F4: an unmerged release is not published
                 return results
-        else:
-            waits = autonomy == "guided" and not pipeline
+        else:  # D113(7), unit U6: a driven run waits for the merge too (a person merges its PR); its close-phase is the waiting pass
+            waits = True  # the push-tag answer `waiting_for_merge` that precedes it in SKILL.md is not a step here: the e2e test pins it
     elif step("record-event", version=version).exit_code:
         return results
     if "push-tags" not in skip and not waits:

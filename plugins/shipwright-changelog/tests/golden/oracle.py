@@ -104,20 +104,9 @@ def check_ac07_once(changelog: str, version: str) -> None:
 
 @asserts("AC11")
 def check_ac11_not_published(stub_state: dict, tag_on_remote: bool, pr_open: bool) -> None:
-    """AC11: while the request is open nothing is out. The replay of today's prose does NOT satisfy this on a
-    feature branch in guided mode (finding D2): a scenario that records it says so instead of calling this."""
+    """AC11: while the request is open nothing is out. Finding D2 (a guided release, then a driven one, published while the
+    request was open) is fixed: P8a for a guided release, unit U6 (D113(7)) for a driven one, whose scenario S13 calls this now."""
     assert not (pr_open and (tag_on_remote or stub_state.get("releases"))), "AC11: published before the PR was merged"
-
-
-def expect_ac11_violated_today(stub_state: dict, tag_on_remote: bool, pr_open: bool) -> None:
-    """Finding D2, judged by AC11's own predicate: a guided or driven run leaves the request open AND has pushed the tag
-    and the release page. Raises when AC11 would hold, so a fix of the skill turns the scenario red on purpose."""
-    try:
-        check_ac11_not_published(stub_state, tag_on_remote, pr_open)
-    except AssertionError:
-        ASSERTED.add(f"{FR}/AC11")
-        return
-    raise AssertionError("AC11 holds here: finding D2 no longer reproduces (the scenario must be re-recorded)")
 
 
 @asserts("AC01")

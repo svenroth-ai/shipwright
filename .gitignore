@@ -156,6 +156,20 @@ Spec/
 !/.shipwright/adopt/
 !/.shipwright/agent_docs/
 !/.shipwright/compliance/
+# Project config, baselines and registers (root-files campaign, R1d-2): the files moving out of the
+# repo root are hand-edited and tracked. The folder is reopened, everything in it ignored again, then
+# the Shipwright files are re-included BY NAME PATTERN, so a project's own basename rule placed before
+# this block (`shipwright_*_config.json`, `*.json`) cannot hide a moved or new file from `git add`, while
+# stray files there (merge `.orig`, editor backups, notes) stay ignored. A wildcard rule placed AFTER
+# this block is found by the self-heal's probe (lib/config_gitignore.py). Locks and atomic-write temp
+# files stay ignored (defence in depth); the derived test-results snapshot stays tracked.
+!/.shipwright/config/
+/.shipwright/config/*
+!/.shipwright/config/shipwright_*.json
+!/.shipwright/config/shipwright_*.yaml
+!/.shipwright/config/audit_config.json
+/.shipwright/config/*.lock
+/.shipwright/config/*.tmp
 !/.shipwright/designs/
 # Event-log files of the drops layout (drops/, archive/, quarantine/): tracked, one file per run, so
 # parallel branches only ADD files. The legacy shipwright_events.jsonl stays at the repo root.

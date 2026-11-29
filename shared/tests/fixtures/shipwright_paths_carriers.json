@@ -456,6 +456,7 @@
    "shipwright_events.jsonl": 2
   },
   "shared/templates/shipwright-gitignore.template": {
+   "audit_config.json": 1,
    "shipwright_events.jsonl": 2
   },
   "shipwright_accepted_risks.yaml": {

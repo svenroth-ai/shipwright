@@ -26,6 +26,8 @@ group added cannot repeat it.
 
 from __future__ import annotations
 
+import pytest
+
 import importlib.util
 import sys
 from pathlib import Path
@@ -48,7 +50,7 @@ sys.modules["audit_stop_hook_integration_uut"] = hook
 _spec.loader.exec_module(hook)
 
 from scripts.audit import _registry, audit_detector  # noqa: E402
-from lib.compliance_lifecycle import ALL_GROUPS, coverage_for  # noqa: E402
+from lib.compliance_lifecycle import ADVISORY_ONLY_GROUPS, ALL_GROUPS, coverage_for  # noqa: E402
 
 
 def _register() -> set[str]:
@@ -57,9 +59,11 @@ def _register() -> set[str]:
     return set(audit_detector._GROUPS)
 
 
+@pytest.mark.covers("FR-01.10")
 def test_registry_and_lifecycle_contract_agree_on_the_group_set():
     """Release expects exactly what the registry makes runnable."""
-    assert _register() == set(ALL_GROUPS)
+    assert not (ALL_GROUPS & ADVISORY_ONLY_GROUPS)
+    assert _register() == set(ALL_GROUPS) | set(ADVISORY_ONLY_GROUPS)
 
 def test_a_real_audit_run_satisfies_the_coverage_gate(tmp_path):
     """End-to-end: register → run the real audit → the gate accepts it.

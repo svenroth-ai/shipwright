@@ -316,7 +316,7 @@ def test_stop_hook_names_the_waiting_pull_request(tmp_project):
     d, _ = _wait(tmp_project)
     banner = _stop_banner(tmp_project)
     assert "PIPELINE WAITING" in banner and PR in banner
-    assert "--force-status failed" in banner  # the closed-without-merge escape
+    assert "mark-phase-failed" in banner and "--force-status failed" not in banner  # the closed-without-merge escape (U6)
 
     # a hand-edited link with an escape sequence never reaches the terminal
     state = load_loop_state(tmp_project)

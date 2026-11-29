@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category** spec \u00b7 **Severity** medium  \n  **File** `shared/scripts/lib/gitignore_selfheal.py:192`  \n  **Finding** An unfixable `.shipwright/` exclusion only prevents the config append. If an older consumer is also missing the new canonical rules, `plan_merge` has already marked the file as changed. The self-heal proceeds to commit those rules even though the probe proved they cannot take effect. This violates AC3\u2019s no-write requirement. The existing test starts with the updated template and therefore misses this upgrade path.  \n  **Suggestion** Return the hidden-path result before writing when `cfg_hidden` is nonempty. Test an older managed block followed by `.shipwright/` and assert that both `.gitignore` and HEAD remain unchanged.\n\n- **Category** bug \u00b7 **Severity** medium  \n  **File** `shared/scripts/lib/config_gitignore.py:78`  \n  **Finding** If the first probe confirms hidden paths and the verification probe times out or otherwise fails, the function discards the confirmed paths. The original rules stay in effect, but iterate setup emits no warning naming the hidden configs.  \n  **Suggestion** Return `hidden` as the third result when the verification probe returns `None`. Test a successful first probe followed by a failed verification probe.\n\n- **Category** bug \u00b7 **Severity** low  \n  **File** `plugins/shipwright-compliance/scripts/audit/group_a.py:345`  \n  **Finding** On Python 3.11+ with the default integer conversion limit, a JSON config containing an integer with more than 4,300 digits causes `json.loads` to raise a plain `ValueError`. The handler misses it, so A4 raises instead of returning the required `unverifiable` finding.  \n  **Suggestion** Catch `ValueError` in the existing read-and-parse handler. It also covers `JSONDecodeError` and `UnicodeDecodeError`.\n\n**Overall assessment: ship-with-fixes.** The approach fits the specification, but the self-heal needs to preserve its no-write and warning guarantees on failure, and A4 needs to report parser failures consistently. This was a static review because shell execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review\n\nThe change is well-constructed and closely tracks the spec. The probe-delegate-to-git design, the fail-closed second probe before writing dead lines, and the A4 `unreadable` handling all match the acceptance criteria, and the tests genuinely drive `git check-ignore` rather than re-implementing pattern logic. I found no spec violations, no security issues, and no regressions in the visible callers.\n\nFindings:\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/config_gitignore.py \u2014 `apply_config_reinclude`, the `if still is None: return text, [], []` branch\n  Finding: If the first probe finds hidden paths but the second probe transiently fails (git becomes unavailable between the two calls), the found problem is silently dropped: the caller gets `([], [])` \u2014 nothing appended, nothing reported to `config_hidden` \u2014 even though `hidden` was demonstrably non-empty a moment earlier.\n  Suggestion: When `still is None` and `hidden` was found, report `hidden` as `still_ignored` (fail toward the warning path) rather than returning a clean \"nothing to do\".\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/config_gitignore.py \u2014 `ignored_rels` with `rels == ()`\n  Finding: If `config_rels()` ever returns an empty tuple, the stdin payload is a lone `b\"\\0\"` (empty pathname), which git may reject; today the SPECS always yield paths, so this is latent, but a check `if not rels: return []` would make it robust.\n  Suggestion: Short-circuit on empty `rels`.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py:31 (`assert finding.suggested_iterate_cmd`)\n  Finding: The test asserts the attribute is truthy, but that is a property of the finding framework, not of this change; a regression that drops the \"unverifiable\" issue text but keeps any other fail cause would still pass the `detail` check only loosely (`\"unverifiable\" in finding.detail`). This is acceptable; the second test does pin the config name in `detail`. No change required \u2014 noting only that the first test's `pass`\u2192`fail`\u2192`pass`\u2192`fail` sequence is the real behavior coverage and is good.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-compliance/scripts/audit/group_a.py \u2014 `except (OSError, UnicodeDecodeError, json.JSONDecodeError)`\n  Finding: `OSError` also covers permission-denied on an *existing* config; that now FAILs as \"unverifiable\". That is arguably the right fail-closed behavior per the spec's intent, but it's a behavior change beyond \"does not parse\" \u2014 worth confirming it's intended, since a locked/permissioned config would now fail audits that previously skipped.\n  Suggestion: If intended, no change; otherwise split `FileNotFoundError` (skip, absent) from other OSErrors (fail).\n\nVerification of the sensitive-path test concern: `re.match` anchors at position 0, so `SENSITIVE_PATH_RE.match(\"docs/\" + rel)` failing does not by itself prove the pattern is anchored \u2014 but the added alternatives are full relative paths appended exactly like the existing `bloat_baseline` group above, so the trust class and matching semantics are consistent with the established pattern. No defect.\n\nOverall: the implementation is sound, the tests ask git the real questions in both template-built and this repo's contexts, and the failure paths (git unavailable, unfixable rules, unparsable config) are covered. The findings above are refinements on the edges.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-28-r1d2-gitignore-templates",
+    "at": "2026-11-28T21:53:22.551458+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

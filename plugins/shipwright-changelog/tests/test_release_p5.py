@@ -109,7 +109,7 @@ def test_push_tag_and_the_verify_agree_on_who_waits_for_the_merge(tmp_path, plug
     state = {"mode": mode, "autonomy": autonomy, "on_trunk": False}
     code, out = ask(tmp_path, plugin_root, Fake(**MERGED, **{"verify-merged": {"exit": 1}, "push-pr-view": {"stdout": json.dumps({"state": "OPEN"})}}))
     waits = release_verify.waits_for_merge(state)
-    assert waits is (mode == "standalone")
+    assert waits is True  # U6 (D113(7)): a driven release from a feature branch waits too
     assert (out["status"] == "waiting_for_merge") is waits and (out["status"] == "ok") is (not waits) and code == (1 if waits else 0)
 
 
@@ -218,7 +218,10 @@ def test_the_cli_dispatches_push_tag_and_prints_the_decision(tmp_path, plugin_ro
     assert code == 0 and json.loads(capsys.readouterr().out)["line"] == f"git push origin refs/tags/v{VERSION}" and "push-tags" not in fake.keys()
 
 
-@pytest.mark.parametrize(("mode", "autonomy", "pending"), [("standalone", "guided", True), ("standalone", "autonomous", False), ("pipeline", "guided", False)])
-def test_only_a_release_left_for_a_person_may_have_its_tag_missing_at_the_close(mode, autonomy, pending):
-    """An autonomous hand-invoked release merged at once: a missing remote tag at the close is a failure, not a wait."""
-    assert release_verify.tag_may_be_pending({"mode": mode, "autonomy": autonomy, "on_trunk": False}) is pending
+@pytest.mark.parametrize(("mode", "autonomy", "status", "pending"), [
+    ("standalone", "guided", None, True), ("standalone", "autonomous", None, False),
+    ("pipeline", "guided", None, False), ("pipeline", "autonomous", "waiting", True), ("pipeline", "guided", "ok", False)])
+def test_only_a_release_left_for_a_person_may_have_its_tag_missing_at_the_close(mode, autonomy, status, pending):
+    """An autonomous hand-invoked release merged at once: a missing remote tag at the close is a failure, not a wait. A driven run's tag
+    may be missing only in its explicit waiting pass (U6): the pass after the merge must find it on origin."""
+    assert release_verify.tag_may_be_pending({"mode": mode, "autonomy": autonomy, "on_trunk": False}, status) is pending

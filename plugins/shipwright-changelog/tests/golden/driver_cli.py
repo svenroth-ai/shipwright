@@ -5,6 +5,7 @@ It implements the same per-step driver interface as ``driver_replay`` (programme
 is compared with the frozen one. P4 moves ``fold-events``/``sync``/``evidence`` (one ``sync`` call, answered from its payload),
 ``commit-and-tag``, ``record-event`` and ``close-phase`` here; P5 moves the ``push-tags`` decision (F1a/F1b/F4, read from the run
 state); the push itself stays the literal line it prints; ``open-pr``, ``merge-pr`` and ``release-page`` stay literal outward commands (BRIEF section 2: one line each).
+U6 (D113(7)): a ``close-phase`` that follows no push and no page is the waiting pass of a release that waits for the merge.
 
 ``release.py`` reports every tool it ran (``commands``: key, exit code, stdout, stderr); this driver replays them into
 ``log``, so the scenarios that read a tool's own output (``run.commands("aggregate")[-1]["stderr"]``) read the same
@@ -160,6 +161,7 @@ class CliDriver(ReplayDriver):
     def step_push_tags(self, scratch: Any, version: str | None = None) -> gt.StepResult:
         """``push-tag`` decides (F1a/F1b/F4); the push is the literal line it printed, run here as the prose runs it."""
         start = len(self.log)
+        self.state["push_asked"] = True
         code, out = self._release(scratch, "push-tag", "--version", version or self.state["version"])
         self.log[start:] = [e for e in self.log[start:] if e["key"] not in PUSH_KEYS]
         if code != 0:
@@ -180,7 +182,11 @@ class CliDriver(ReplayDriver):
         return result
 
     def step_close_phase(self, scratch: Any, version: str, session_id: str = "replay-session") -> gt.StepResult:
-        status, note = self.state.get("release_page", (None, ""))
+        """A close with no tag push and no release page before it is the waiting pass of a release that waits for the merge
+        (D113(7), unit U6: SKILL.md Step 7, ``--release-status waiting``); the code checks that claim (tag off origin, release not on
+        the base), so a flow that skipped the push for another reason fails here instead of passing as a wait."""
+        waiting = ("waiting", "waits for the PR merge") if not self.state.get("push_asked") else (None, "")
+        status, note = self.state.get("release_page", waiting)
         args = ["--session-id", session_id, *(["--release-status", status] if status else []),
                 *(["--release-url", note] if status in ("ok", "exists") and note else []),
                 *(["--release-note", note] if status not in (None, "ok", "exists") and note else [])]

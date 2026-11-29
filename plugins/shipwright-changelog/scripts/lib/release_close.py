@@ -9,6 +9,12 @@ canon records are the master's gate input and stay: C2, C3 with ``--canon-marker
 completes the phase task and runs that gate; it never writes ``phase_history`` itself, so the entry stays with this call.
 ``orchestrator.py update-step`` is never called: the tag/CHANGELOG check it provided runs in ``commit-and-tag`` (F7).
 
+**D113(7), unit U6: a driven release from a feature branch runs this call twice.** Its first pass (``--release-status waiting``)
+writes the dashboard and the handover note but no ``phase_history`` entry (the phase is not done), accepts the tag off origin, and
+on success returns ``waiting`` (``{reason: waiting_for_merge, pr_url}``, the block the phase-runner hands the master, U5) and marks
+the run state ``waiting_for_merge``, which ``prepare`` reads when the phase is dispatched again (``release_resume``). The second
+pass, after the merge, writes all three records and requires the tag on origin; it clears the mark.
+
 Then A9 (the closing summary and a one-line status, printed by code; the tag line says "pushed" only when the closing verify saw the
 release's tag on origin, D113(1)) and B4 (``release_verify``: read-only; a failed check is exit 1).
 """
@@ -16,6 +22,7 @@ release's tag on origin, D113(1)) and B4 (``release_verify``: read-only; a faile
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,6 +31,9 @@ from . import release_commit, release_paths, release_runstate, release_verify
 from .release_runner import Recorder, uv_script
 
 RULE = "=" * 80
+# A plain https link with a host, URL characters only, none of the Markdown link characters: the run plugin's PR_URL_RE
+PR_LINK = re.compile(r"(?=.{9,508}$)https://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::[0-9]{1,5})?"
+                     r"(?:[/?#][A-Za-z0-9._~:/?#@$&+,;=%-]*)?")
 ADVISORY = ".shipwright/triage.jsonl"  # the release audit's advisory finding, untracked on some systems
 
 
@@ -35,7 +45,7 @@ def summary(version: str, state: dict[str, Any], checks: list[dict[str, Any]], r
         pushed = done if remote.get("ok") else f"Tag v{version} on origin names another commit than the release"
     elif remote.get("on_origin") is None:  # the lookup failed (or no tag check ran): unknown is not "waiting" and not "missing"
         pushed = f"Tag v{version}: origin could not be asked whether it holds the tag"
-    elif release_verify.tag_may_be_pending(state):
+    elif release_verify.tag_may_be_pending(state, release_status):
         pushed = "Tag is pushed after the PR is merged"
     else:
         pushed = f"Tag v{version} is not on origin"
@@ -55,6 +65,7 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
     if not state.get("mode"):  # a missing state must not read as a hand-invoked release: the dashboard would be restored under a driven run
         return 1, {"version": version, "status": "failed", "reason": "run_state_missing", "commands": rec.as_json()}
     pipeline = state.get("mode") == "pipeline"
+    waiting = pipeline and (release_status or "").lower() == "waiting"  # D113(7): the first of a driven release's two passes
     run_id = state.get("run_id") or os.environ.get("SHIPWRIGHT_RUN_ID") or f"changelog-v{version}-{clock():%Y%m%d-%H%M%S}"
     out: dict[str, Any] = {"version": version, "mode": state.get("mode", "standalone"), "run_id": run_id, "written": []}
     failed = None
@@ -66,11 +77,13 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
                      ("handoff", "generate_session_handoff.py", ["--canon-marker", "--phase", "changelog", "--reason", f"release v{version}"]),
                      ("phase-history", "append_phase_history.py", ["--phase", "changelog", "--run-id", run_id,
                                                                     "--entry-json", f'{{"version":"v{version}","outcome":"tagged"}}']))
+            if waiting:  # the phase is not done: its completion record is written once, by the pass after the merge
+                steps = steps[:2]
             for key, script, args in steps:
                 done = rec.run(key, uv_script(tools / script, "--project-root", str(root), *args))
                 if done.exit == 0:
                     out["written"].append(key)
-                if done.exit != 0:
+                else:
                     failed = done
                     break  # a partial canon record is what the gate could misread: stop at the first failing writer
         finally:
@@ -92,7 +105,14 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
         dirty = f"git status failed (exit {status.exit}): {status.stderr[:120]}"
     if not pipeline:  # F10: a hand-invoked release ends with a clean tree (the advisory audit finding is not the release's write)
         checks.append({"name": "tree_clean", "ok": not dirty, "detail": "clean" if not dirty else f"dirty: {dirty[:200]}"})
+    if waiting:  # the link the master shows the operator: a plain https address only (the run plugin checks it again)
+        link = str(state.get("pr_url") or "")
+        checks.append({"name": "waiting_link", "ok": bool(PR_LINK.fullmatch(link)), "detail": link[:200] or "no PR recorded"})
     text = summary(version, state, checks, release_status, release_url, release_note)
     ok = all(c["ok"] for c in checks)
+    if pipeline and ok:  # the resume marker `prepare` reads: set by a waiting pass, cleared by the pass that closes the release.
+        # its owner is the state's run_id, stored by prepare from the dispatch context (release_resume): never changed here
+        release_runstate.patch(root, version, waiting_for_merge=waiting)  # a failed pass keeps it: a recovered re-dispatch resumes
+    more = {"waiting": {"reason": "waiting_for_merge", "pr_url": state["pr_url"]}} if waiting and ok else {}
     return (0 if ok else 1), {**out, "status": "ok" if ok else "verify_failed", "verify": checks, "tree_clean": not dirty,
-                              "summary": text, "notices": [text], "commands": rec.as_json()}
+                              "summary": text, "notices": [text], **more, "commands": rec.as_json()}

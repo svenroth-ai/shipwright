@@ -1,0 +1,40 @@
+{
+ "section": "dfp-changelog-followups U6 re-review (a5c2046af)",
+ "verdict": "PASS",
+ "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120",
+ "reviewer": "orchestrator 3f-bis code-reviewer (opus); round 1 REJECT on f5ee9c168 fixed in a5c2046af",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_push.py",
+   "line": 94,
+   "finding": "pr_closed_unmerged is never cleared after a reopen and merge finished by hand.",
+   "suggestion": "Clear on OPEN/MERGED and on a successful close; backstop tag-on-origin. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+   "line": 61,
+   "finding": "Owner fallback skips the check when the context has no runId and no env var.",
+   "suggestion": "Stop with owner-unknown in pipeline mode. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py",
+   "line": 83,
+   "finding": "The apply_waiting refusal loop_state_unreadable has no detail.",
+   "suggestion": "One shared constant. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+   "line": 125,
+   "finding": "Banner fallback blames the ids when the path caused it.",
+   "suggestion": "Name the path. Carried to U7."
+  }
+ ]
+}

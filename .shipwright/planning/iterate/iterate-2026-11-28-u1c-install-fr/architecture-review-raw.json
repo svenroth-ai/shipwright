@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is created \u2014 this adds a catalog entry and tags to machinery that already exists, which is exactly right.\n\n2. **The smallest thing that would do.** What is proposed: a requirement row in the existing spec.md with ACs read off the four existing scripts, covers tags on existing installer tests, no new tests invented, Codex excluded. There is nothing smaller that delivers traceability.\n\n3. **What it costs to keep.** An obligation to keep FR-01.23's wording aligned with the scripts as they evolve, and to update covers tags if tests move. The existing FR-table and AC gates enforce this; nothing new to run.\n\n4. **What it forecloses.** None identified \u2014 a catalog row constrains nothing; if the scripts are later merged or dropped, the row is edited like any other.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Add the requirement to the existing catalog because it closes a real traceability gap without adding a standing mechanism.\n\nThe smallest change is one Claude Code requirement covering installation, setup verification, and updates, with tags on existing tests and any uncovered criteria recorded in the catalog. The ongoing cost is keeping that entry and its test links aligned when the supported behavior changes.\n\nWhat it forecloses \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1c-install-fr",
+    "at": "2026-11-28T22:17:57.862916+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

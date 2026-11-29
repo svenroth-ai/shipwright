@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from typing import Any
 
 ALL_GROUPS = frozenset("ABCDEFGHI")
+#: Groups that run in the default audit but are never part of backlog convergence: they cannot fail
+#: (advisory by construction), so there is nothing to converge. The registry must equal the two sets together.
+ADVISORY_ONLY_GROUPS = frozenset("P")
 MERGE_GROUPS = ALL_GROUPS - {"E"}
 
 

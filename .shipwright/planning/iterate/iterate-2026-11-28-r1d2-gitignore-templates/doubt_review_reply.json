@@ -1,0 +1,46 @@
+{
+"stage": "doubt",
+"gating": "advisory-must-address",
+"doubts": [
+{
+"severity": "medium",
+"lens": "blast radius",
+"claim_under_doubt": "the re-includes never undo a project's deliberate ignore",
+"file": "shared/scripts/lib/config_gitignore.py",
+"disproof_attempt": "a per-file ignore of a config after the block was overridden by the heal's glob",
+"what_would_resolve_it": "FIXED: a rule naming the file is only reported; heals are exact-name for wildcard rules; the before-the-block case moved to R2's precondition (BRIEF 15)"
+},
+{
+"severity": "low",
+"lens": "things become trackable",
+"claim_under_doubt": "only config files become trackable",
+"file": "shared/templates/shipwright-gitignore.template",
+"disproof_attempt": "mergetool .orig and editor backups matched shipwright_*",
+"what_would_resolve_it": "FIXED: narrowed"
+},
+{
+"severity": "low",
+"lens": "environment",
+"claim_under_doubt": "the probe judges only the project's rules",
+"file": "shared/scripts/lib/config_gitignore.py",
+"disproof_attempt": "global excludes and nested files",
+"what_would_resolve_it": "FIXED"
+},
+{
+"severity": "low",
+"lens": "false fail",
+"claim_under_doubt": "A4 fails only broken configs",
+"file": "plugins/shipwright-compliance/scripts/audit/group_a.py",
+"disproof_attempt": "UTF-8 BOM",
+"what_would_resolve_it": "FIXED: utf-8-sig"
+},
+{
+"severity": "low",
+"lens": "retraction",
+"claim_under_doubt": "appended lines can be retracted",
+"file": "shared/scripts/lib/config_gitignore.py",
+"disproof_attempt": "lines after END are never touched by the canon",
+"what_would_resolve_it": "accepted: exact paths now, documented"
+}
+]
+}
