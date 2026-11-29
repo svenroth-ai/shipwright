@@ -1,0 +1,1 @@
+{"v":1,"id":"evt-8f2135ac15c446b0","ts":"2026-11-29T23:48:05.483478+00:00","type":"grade_snapshot","session":"08554cbf-2ff7-4caf-83ba-e1a3834635ba","grade":"A","score":98.6,"dirty":true,"lineage":"branch","branch":"iterate/ci-parallel-groups","base":"8684c43419c68b17e76b962a6d041748bfb840e0","run":"_branch-iterate-ci-parallel-groups"}
