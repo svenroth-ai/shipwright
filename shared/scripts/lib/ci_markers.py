@@ -30,29 +30,73 @@ class MarkerError(ValueError):
     """A marker expression or pytest config this module cannot reason about."""
 
 
-def _names(expr: str) -> tuple[list[str], str]:
-    pos, names, out = 0, [], []
+def _tokens(expr: str) -> list[str]:
+    pos, out = 0, []
     while pos < len(expr.rstrip()):
         m = _TOKEN.match(expr, pos)
         if not m:
             raise MarkerError(f"unsupported marker expression: {expr!r}")
-        tok = m.group(1)
-        if tok not in _KEYWORDS and tok not in "()":
-            names.append(tok)
-            tok = f"_m[{tok!r}]"
-        out.append(tok)
+        out.append(m.group(1))
         pos = m.end()
-    return names, " ".join(out)
+    return out
+
+
+def parse(expr: str):
+    """pytest's -m grammar (or < and < not, parentheses, marker names) parsed into a predicate
+    over {marker: bool}. A malformed expression is a MarkerError; nothing is ever eval'd."""
+    toks, i = _tokens(expr), 0
+
+    def peek():
+        return toks[i] if i < len(toks) else None
+
+    def take(want=None):
+        nonlocal i
+        tok = peek()
+        if tok is None or (want is not None and tok != want):
+            raise MarkerError(f"malformed marker expression: {expr!r}")
+        i += 1
+        return tok
+
+    def or_expr():
+        parts = [and_expr()]
+        while peek() == "or":
+            take()
+            parts.append(and_expr())
+        return lambda m: any(p(m) for p in parts)
+
+    def and_expr():
+        parts = [not_expr()]
+        while peek() == "and":
+            take()
+            parts.append(not_expr())
+        return lambda m: all(p(m) for p in parts)
+
+    def not_expr():
+        tok = take()
+        if tok == "not":
+            inner = not_expr()
+            return lambda m: not inner(m)
+        if tok == "(":
+            inner = or_expr()
+            take(")")
+            return inner
+        if tok in _KEYWORDS or tok == ")":
+            raise MarkerError(f"malformed marker expression: {expr!r}")
+        return lambda m: m[tok]
+
+    pred = or_expr()
+    if peek() is not None:
+        raise MarkerError(f"malformed marker expression: {expr!r}")
+    return pred, sorted({t for t in toks if t not in _KEYWORDS and t not in "()"})
 
 
 def complements(gating: str, lane: str) -> bool:
     """True when every test is selected by exactly one of the two expressions."""
-    g_names, g_code = _names(gating)
-    l_names, l_code = _names(lane)
+    (g, g_names), (lane_pred, l_names) = parse(gating), parse(lane)
     names = sorted(set(g_names) | set(l_names))
     for values in itertools.product((False, True), repeat=len(names)):
-        env = {"_m": dict(zip(names, values))}
-        if eval(g_code, {"__builtins__": {}}, env) == eval(l_code, {"__builtins__": {}}, env):  # nosec B307 - validated tokens only
+        env = dict(zip(names, values))
+        if g(env) == lane_pred(env):
             return False
     return True
 

@@ -104,7 +104,7 @@ def test_each_slow_lane_is_the_exact_complement_of_its_roots_normal_run():
         gating = _gating_marker(rel_root)
         for slow, cross in itertools.product((False, True), repeat=2):
             env = {"slow": slow, "cross_plugin": cross}
-            in_gating, in_lane = eval(gating, {}, env), eval(lane, {}, env)  # noqa: S307 - our own marker text
+            in_gating, in_lane = runner.cm.parse(gating)[0](env), runner.cm.parse(lane)[0](env)
             assert in_gating != in_lane, (rel_root, env, gating, lane)
 
 

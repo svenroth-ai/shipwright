@@ -40,6 +40,25 @@ def test_a_marker_expression_outside_the_grammar_is_refused():
         cm.complements("not slow; __import__('os')", "slow")
 
 
+@pytest.mark.parametrize("expr", ["slow cross_plugin", "not (slow", "slow and", "", "()", "or slow", "slow)"])
+@pytest.mark.covers("FR-01.17/AC08")
+def test_valid_tokens_in_an_invalid_order_are_a_marker_error_not_a_crash(expr):
+    with pytest.raises(cm.MarkerError, match="marker expression"):
+        cm.parse(expr)
+
+
+@pytest.mark.parametrize("expr, env, want", [
+    ("a or b and c", {"a": False, "b": True, "c": False}, False),   # and binds tighter than or
+    ("not a and b", {"a": False, "b": True}, True),                 # not binds tighter than and
+    ("not (a or b)", {"a": False, "b": True}, False),
+    ("not not a", {"a": True}, True),
+])
+@pytest.mark.covers("FR-01.17/AC08")
+def test_the_parser_keeps_pytests_precedence(expr, env, want):
+    pred, names = cm.parse(expr)
+    assert pred(env) is want and names == sorted(env)
+
+
 @pytest.mark.parametrize("pyproject, expected", [
     ('addopts = "-v --tb=short -m \'not slow\'"', "not slow"),
     ('addopts = ["-v", "-m", "not slow"]', "not slow"),              # list form

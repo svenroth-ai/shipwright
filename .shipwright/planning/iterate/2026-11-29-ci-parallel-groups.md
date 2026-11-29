@@ -183,6 +183,12 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   manifest refuses a `covers(AC)` name); the ci.yml comment and CLAUDE.md no longer name the root test config
   file (carrier ratchet); `test_shipwright_monorepo_profile` now asserts the group runner in ci.yml and
   `shared/tests` in the map instead of the old literal loop.
+- **CI PR Review (Tier-3) on #1144:** BLOCK on (1) maintainer sign-off for the workflow (expected, operator) and (2)
+  `eval()` in `ci_markers.complements` and one test. Fixed at the root: `ci_markers.parse` is a recursive-descent
+  parser of pytest's `-m` grammar returning a predicate, no `eval` remains; it also turns valid tokens in an invalid
+  order (`"slow cross_plugin"`, flagged by the local preflight) into a `MarkerError` instead of a `SyntaxError`
+  (`test_ci_markers.py::test_valid_tokens_in_an_invalid_order_are_a_marker_error_not_a_crash`,
+  `::test_the_parser_keeps_pytests_precedence`).
 
 ## Confidence Calibration
 - **Boundaries touched:** the four rows above.
