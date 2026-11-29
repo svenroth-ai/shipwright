@@ -10,21 +10,19 @@ default branch ``prepare`` stored, ``main`` or ``develop``; F5, ``trunks``) and 
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "hooks"))  # appended: never shadow a module of the caller
 import release_descent  # noqa: E402  (stdlib-only, shared with the release guard hook)
+import release_trunks  # noqa: E402  (stdlib-only: the trunk rule the release guard hook reads too, D89)
 
 from . import release_paths, release_runstate  # noqa: E402
 from .release_runner import Recorder, uv_script  # noqa: E402
 
-DEVELOP = "develop"  # the second trunk SKILL.md has always named next to the default branch
-ALWAYS = ("main", DEVELOP)  # the trunks the prose named before F5 ("not main/develop"): F5 adds the remote's default, never removes one
-UNKNOWN_EXTRA = ("master",)  # when the remote could not be asked, the other common default branch counts as a trunk too
-_BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")  # a branch name that is safe in a push line and a --base value
+DEVELOP, ALWAYS, UNKNOWN_EXTRA = release_trunks.DEVELOP, release_trunks.ALWAYS, release_trunks.UNKNOWN_EXTRA  # D89: one rule, in hooks/
+_BRANCH = release_trunks.BRANCH
 LOOKUP = ["git", "-c", "credential.interactive=never", "ls-remote", "--symref", "origin", "HEAD"]  # the remote by NAME: no URL in argv
 LOOKUP_ENV = release_descent.NO_PROMPT  # the release guard hook's env: never a login prompt that waits for a person
 LOOKUP_TIMEOUT = 30  # seconds; a lookup that hangs falls back like one that fails
@@ -46,13 +44,7 @@ def trunk(rec: Recorder) -> tuple[str, str]:
     return (found, "local") if _BRANCH.fullmatch(found) else ("main", "fallback")
 
 
-def trunks(state: dict[str, Any]) -> tuple[str, ...]:
-    """The branches a release is cut on directly, with no PR: the default branch ``prepare`` stored first (the PR base), then
-    ``main`` and ``develop`` always, and ``master`` too when the default branch could not be asked (``trunk_source`` fallback)."""
-    base = state.get("trunk")
-    base = base if isinstance(base, str) and _BRANCH.fullmatch(base) else "main"
-    extra = UNKNOWN_EXTRA if state.get("trunk_source") not in ("remote", "local") else ()
-    return tuple(dict.fromkeys((base, *ALWAYS, *extra)))
+trunks = release_trunks.trunks  # the branches a release is cut on directly (U7: shared with the release guard hook, D89)
 
 
 def ensure_trunk(rec: Recorder, state: dict[str, Any]) -> dict[str, Any]:

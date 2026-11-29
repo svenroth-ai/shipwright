@@ -112,7 +112,7 @@ def test_push_tag_marks_a_closed_driven_release_and_names_what_to_clean_up(tmp_p
 
 def test_prepare_answers_resume_before_the_setup_script(tmp_path, plugin_root, monkeypatch):
     monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
-    feature(tmp_path, mode="pipeline", waiting_for_merge=True)
-    fake = Fake(**{"context": {"stdout": json.dumps({"mode": "pipeline"})}, "resume-tag": {"stdout": "a" * 40}})
+    feature(tmp_path, mode="pipeline", waiting_for_merge=True, run_id="run-1")
+    fake = Fake(**{"context": {"stdout": json.dumps({"mode": "pipeline", "runId": "run-1"})}, "resume-tag": {"stdout": "a" * 40}})
     code, out = release_prepare.prepare(rec(tmp_path, fake), plugin_root, phase_task_id="ptk-1")
     assert code == 0 and out["status"] == "resume" and out["version"] == VERSION and "setup" not in fake.keys(), out

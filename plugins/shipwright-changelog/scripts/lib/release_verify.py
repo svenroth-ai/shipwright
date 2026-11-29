@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "hooks"))  # appended: never shadow a module of the caller
+import release_descent  # noqa: E402  (stdlib-only: NO_PROMPT, shared with the release guard hook)
 import release_merge_proof  # noqa: E402  (stdlib-only, shared with the release guard hook)
 
 from . import release_commit, release_paths  # noqa: E402
@@ -86,7 +87,10 @@ def verify(rec: Recorder, plugin_root: Path, *, version: str, state: dict[str, A
                    if p.is_file() and not p.name.lower().startswith(("readme", "index", ".git")) and not p.name.endswith(".tmp")) if (root / DROP_DIR).is_dir() else []
     checks.append(_check("no_decision_drops", not drops, "none left" if not drops else f"left: {', '.join(drops[:5])}"))
     status = (release_status or "").lower()
-    checks.append(_pr_check(rec, state, commit, published, local, waiting=status == "waiting", plugin_root=plugin_root))
+    if pushed and local and pushed != local:  # U7: origin's tag is what was published; a local tag that differs is no answer
+        checks.append(_check("pr_state", False, f"{tag} on origin names {pushed[:10]}, the local tag {local[:10]}: they differ"))
+    else:
+        checks.append(_pr_check(rec, state, commit, published, pushed or local, waiting=status == "waiting", plugin_root=plugin_root))
     if status in ("ok", "exists"):
         checks.append(_check("release_page", True, f"{status}: {release_note or 'url reported'}"))
     elif status == "waiting" and not tag_may_be_pending(state, status):  # only a release a person still has to merge waits
@@ -138,7 +142,10 @@ def _pr_check(rec: Recorder, state: dict[str, Any], commit: str | None, publishe
 def _pr_state(rec: Recorder, plugin_root: Path | None, url: str) -> str:
     """The PR's state on the host (``OPEN``, ``MERGED``, ``CLOSED``), through the test seam; ``""`` when it cannot be read."""
     number = url.rstrip("/").rsplit("/", 1)[-1]  # the PR this release opened in this repository: its number names it to gh
-    argv = release_paths.gh(plugin_root, "pr", "view", number if number.isdigit() else url, "--json", "state") if plugin_root else None
+    try:
+        argv = release_paths.gh(plugin_root, "pr", "view", number if number.isdigit() else url, "--json", "state") if plugin_root else None
+    except release_paths.GhUnavailable as exc:  # U7: named in the check's detail, never a traceback
+        return f"gh unavailable: {exc}"
     done = rec.run("verify-pr-state", argv) if argv else None
     try:
         found = json.loads(done.stdout) if done and done.exit == 0 else {}
@@ -149,10 +156,12 @@ def _pr_state(rec: Recorder, plugin_root: Path | None, url: str) -> str:
 
 def fetch_base(rec: Recorder, state: dict[str, Any], prefix: str = "verify") -> tuple[str, Any]:
     """``(base, fetch result)``: the PR's base branch, fetched from the push URL into FETCH_HEAD (no ref, no tree moves). ``prefix``
-    names the recorded calls (``verify-base``, ``verify-remote-url``, ``verify-fetch``), so each caller's trace stays its own."""
+    names the recorded calls (``verify-base``, ``verify-remote-url``, ``verify-fetch``), so each caller's trace stays its own.
+    U7: fetched as ``refs/heads/<base>`` (a same-named tag cannot answer), never waiting on a login, with a timeout."""
     base = state.get("base_branch") or state.get("trunk") or rec.run(f"{prefix}-base", ["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"]).stdout.strip().removeprefix("origin/") or "main"
     url = rec.run(f"{prefix}-remote-url", ["git", "remote", "get-url", "--push", "origin"]).stdout.strip() or "origin"  # where a push goes, like the tag check
-    return base, rec.run(f"{prefix}-fetch", ["git", "fetch", "--quiet", "--end-of-options", url, base])
+    return base, rec.run(f"{prefix}-fetch", ["git", "-c", "credential.interactive=never", "fetch", "--quiet", "--end-of-options", url,
+                                            f"refs/heads/{base}"], env=release_descent.NO_PROMPT, timeout=120)
 
 
 def on_base(rec: Recorder, state: dict[str, Any], commit: str | None) -> tuple[bool | None, str, str]:

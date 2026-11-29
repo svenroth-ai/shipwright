@@ -43,7 +43,12 @@ class Action:
     all_refs: bool = False  # --all / --mirror: every branch goes, the trunk included
     tags: bool = False  # --tags / --follow-tags / --mirror / refs/tags/... / `tag <name>`
     named_tags: bool = False  # a tag the command itself names as what goes (--tags, refs/tags/..., `tag <name>`); never --follow-tags
-    refs: list[str] = field(default_factory=list)  # destination names (a plain name, or ``HEAD``); empty = the current branch
+    refs: list[str] = field(default_factory=list)  # destination names (a plain name, a glob, or ``HEAD``; ``@`` is ``HEAD``); empty = the current branch
+    every_tag: bool = False  # every local tag goes (--tags, --mirror, a refs/tags/* glob): a stray tag besides the release's is judged (U7)
+    whole_tags: bool = False  # some tag goes as it is (refs/tags/vX, `tag vX`, --tags): the local tag's commit is what goes
+    tag_sources: list[str] = field(default_factory=list)  # `<src>:refs/tags/vX`: the remote tag is made from <src>, judged by its commit (U7)
+    branch_sources: list[tuple[str, str]] = field(default_factory=list)  # `<src>:<branch>` with another source: (src, branch) (U7)
+    remote: str = ""  # the remote the push names (positional[0]); empty = git's default (origin)
     target: str = ""  # gh pr merge: the PR number, URL or branch it names; empty = the current branch's PR
     foreign: bool = False  # gh -R / --repo: another repository, not this checkout
     cwd_unknown: bool = False  # a popd / Pop-Location / ``cd $var`` earlier in the line: the directory cannot be known
@@ -119,8 +124,10 @@ def _push(args: list[str], c_paths: list[str]) -> Action:
         if arg in ("--tags", "--follow-tags"):
             act.tags = True
             act.named_tags = act.named_tags or arg == "--tags"  # --follow-tags adds tags to what goes by default; --tags is what goes
+            act.every_tag = act.whole_tags = act.every_tag or arg == "--tags"
         elif arg in ("--all", "--mirror"):
             act.all_refs, act.tags = True, act.tags or arg == "--mirror"
+            act.every_tag = act.every_tag or arg == "--mirror"
         elif arg in _PUSH_VALUE_OPTIONS:
             repo_given = repo_given or arg == "--repo"
             i += 1
@@ -129,20 +136,30 @@ def _push(args: list[str], c_paths: list[str]) -> Action:
         elif not arg.startswith("-") or arg == "-":
             positional.append(arg)
         i += 1
+    act.remote = "" if repo_given or not positional else positional[0]
     specs, rebuilt = iter(positional if repo_given else positional[1:]), False  # positional[0] is the remote unless --repo named it
     for spec in specs:
         if spec == "tag":  # `tag <name>` is refs/tags/<name>, anywhere among the refspecs (git push origin tag v1 main)
             next(specs, None)
-            act.tags = act.named_tags = True
+            act.tags = act.named_tags = act.whole_tags = True
             continue
         src, sep, dst = spec.lstrip("+").rpartition(":")
         if dst.startswith("refs/tags/"):
             act.tags = act.named_tags = True
-            # tag-only (F-S3-1) only when every tag goes out as it is: `HEAD:refs/tags/v1` makes the remote tag from another
-            # commit, so such a push stays judged by HEAD as before (code review, stop 3)
-            rebuilt = rebuilt or (bool(sep) and src not in (dst, dst.removeprefix("refs/tags/")))
+            if "*" in dst:  # `refs/tags/*` sends every tag, like --tags (U7)
+                act.every_tag = act.whole_tags = True
+            elif sep and src not in (dst, dst.removeprefix("refs/tags/")):
+                # tag-only (F-S3-1) only when every tag goes out as it is: `HEAD:refs/tags/v1` makes the remote tag from another
+                # commit, so such a push stays judged by HEAD on a trunk (code review, stop 3), and by that commit always (U7)
+                rebuilt = True
+                act.tag_sources.append(src)
+            else:
+                act.whole_tags = True
         elif dst:
-            act.refs.append(dst.removeprefix("refs/heads/"))
+            name = dst.removeprefix("refs/heads/")
+            act.refs.append("HEAD" if name == "@" else name)  # `@` is HEAD (U7); a glob (refs/heads/*) is matched by the hook
+            if sep and src and "*" not in src and src.removeprefix("refs/heads/") not in (name, "HEAD", "@"):
+                act.branch_sources.append((src, act.refs[-1]))  # `HEAD~3:main`: that commit goes to the branch, not HEAD (U7)
         else:  # `:` / `+:` pushes every matching branch, the trunk included: never tag-only (doubt review, stop 3)
             rebuilt = True
     act.named_tags = act.named_tags and not rebuilt

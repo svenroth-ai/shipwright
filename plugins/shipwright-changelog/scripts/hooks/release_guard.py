@@ -7,8 +7,11 @@
 
 Outward = ``git push`` of a tag or of the trunk, ``gh pr merge``, ``gh release create`` (``release_guard_commands``). The
 hook is **inert** unless a release is in progress: ``release.py prepare`` wrote its run state (``release_run.json`` in the
-git directory) less than 48 hours ago for this project root, and the release's tag is not on ``origin`` yet. An ordinary
-push (a feature branch, no release running) never reaches the record check.
+git directory) less than 48 hours ago for this project root (30 days while the state says the release waits for its PR merge,
+``waiting_for_merge``, U7), and the release's tag is not on ``origin`` yet. An ordinary push (a feature branch, no release
+running) never reaches the record check. The trunks are read from that run state (``release_trunks``, the rule ``release.py``
+uses: the default branch ``prepare`` stored, ``main``, ``develop``, ``master`` only while the default is unknown; D89, U7): the
+hook never asks the remote for them.
 
 While active it requires ``.shipwright/runtime/release_state.json`` (written by ``release.py commit-and-tag``) for this
 version, naming the release commit. The commit judged is HEAD, or it must be that commit, or descend from it through the changelog
@@ -17,9 +20,12 @@ empty commit or a merge commit is not one). For a push that sends only a tag, an
 the tag's own (``refs/tags/v<version>``): ``gh pr merge`` leaves HEAD on the trunk at the merge commit, and SKILL.md Step 7 pushes
 the tag after it. After a squash or rebase merge the record may also name the PR's merge commit (``published_commit`` with its proof,
 D110): that commit passes too while its tree is still the audited release's (``release_merge_proof``, shared with the closing verify).
-A record for any other commit, or no record, blocks.
+A record for any other commit, or no record, blocks. Which commits a push publishes (``@``, a branch glob, a remote tag made
+from another commit, stray tags under ``--tags``) is ``release_guard_judge``'s answer (U7); each one must pass.
 
-Fail-open: any error in this hook's own parsing or in the git calls that locate the state allows the command; only a remote that cannot be asked (the tag lookup) keeps a deny standing. ``SHIPWRIGHT_RELEASE_GUARD=off`` lifts it.
+Fail-open: any error in this hook's own parsing or in the git calls that locate the state allows the command. Once a release is
+active and the command is outward, an error while judging it denies (U7: a timeout must not let an unverified release out), and a
+remote that cannot be asked (the tag lookup) keeps a deny standing. ``SHIPWRIGHT_RELEASE_GUARD=off`` lifts it.
 Cooperative enforcement against a forgetful model, not an adversarial boundary.
 """
 
@@ -35,13 +41,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_descent  # noqa: E402
+import release_guard_judge  # noqa: E402
 import release_merge_proof  # noqa: E402
+import release_trunks  # noqa: E402
 from release_guard_commands import Action, find_actions  # noqa: E402
 
 RUN_STATE_GIT_PATH = "shipwright/release_run.json"
 RECORD_REL = ".shipwright/runtime/release_state.json"
 MAX_AGE_HOURS = 48  # the same bound release_runstate uses for an abandoned release
-TRUNKS = ("main", "master", "develop")
+MAX_WAITING_DAYS = 30  # a release that waits for its PR merge stays guarded longer, not forever (U7)
+FALLBACK_TRUNKS = release_trunks.trunks({})  # a state without trunk facts: main, develop, master (the hook's list before U7)
 _OFF_ENV = "SHIPWRIGHT_RELEASE_GUARD"
 _SHA = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 _TAG_LIKE = re.compile(r"v\d+\.\d+(\.\d+)?([-+.\w]*)")  # the release tag shape; a bare `2.0-hotfix` may be a branch
@@ -68,37 +77,55 @@ def _effective_cwd(base: Path, action: Action) -> Path:
     return cwd
 
 
-def _is_tag_push(cwd: Path, action: Action) -> bool:
+def _safe(cwd: Path):
+    """``git(*args) -> (exit, stdout)`` in ``cwd`` that answers ``(1, "")`` on a git error or timeout: a judgement it serves denies."""
+    def git(*args: str, timeout: int = 10) -> tuple[int, str]:
+        try:
+            done = _git(cwd, *args, timeout=timeout)
+        except (OSError, subprocess.SubprocessError):
+            return 1, ""
+        return done.returncode, done.stdout
+    return git
+
+
+def _is_tag_push(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
     if action.tags:
         return True
     for ref in action.refs:
-        if ref in TRUNKS or ref == "HEAD":
+        if release_trunks.names_a_trunk(ref, trunks) or ref == "HEAD" or "*" in ref:
             continue
         if _TAG_LIKE.fullmatch(ref) or _git(cwd, "show-ref", "--verify", "--quiet", f"refs/tags/{ref}").returncode == 0:
             return True
     return False
 
 
-def _is_trunk_push(cwd: Path, action: Action) -> bool:
-    if action.all_refs or any(ref in TRUNKS for ref in action.refs):
+def _is_trunk_push(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
+    if action.all_refs or any(release_trunks.names_a_trunk(ref, trunks) for ref in action.refs):
         return True
     if action.refs and "HEAD" not in action.refs:
         return False
     if not action.refs and action.named_tags:  # only tags go (`refs/tags/v1`, `tag v1`, `--tags`): no branch, so not the trunk (F-S3-1)
         return False
     branch = _git(cwd, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()  # no refspec / HEAD: the current branch goes
-    return branch in TRUNKS
+    return branch in trunks
 
 
-def _judges_the_tag(cwd: Path, action: Action) -> bool:
+def _judges_the_tag(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
     """A push that sends only tags (no trunk ref), or ``gh release create``: the tag's commit is the release, not HEAD."""
-    return action.kind == "release" or (action.kind == "push" and not _is_trunk_push(cwd, action))
+    return action.kind == "release" or (action.kind == "push" and not _is_trunk_push(cwd, action, trunks))
 
 
-def _is_outward(cwd: Path, action: Action) -> bool:
+def _is_outward(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
     if action.foreign or action.cwd_unknown:
         return False  # gh -R / --repo names another repository; an unknown directory cannot be judged (fail open)
-    return action.kind != "push" or _is_tag_push(cwd, action) or _is_trunk_push(cwd, action)
+    return action.kind != "push" or _is_tag_push(cwd, action, trunks) or _is_trunk_push(cwd, action, trunks)
+
+
+def _same_pr(target: str, url: str) -> bool:
+    """``target`` names the PR ``url`` (byte for byte, or the same host, owner, repo and number in another spelling)."""
+    def key(text: str) -> str:
+        return re.sub(r"^https?://|/+$", "", text.strip()).lower()
+    return bool(url) and (target == url or key(target) == key(url))
 
 
 def _is_this_releases_merge(cwd: Path, action: Action, state: dict) -> bool:
@@ -109,7 +136,7 @@ def _is_this_releases_merge(cwd: Path, action: Action, state: dict) -> bool:
         return True  # before record-event the release's PR is not known: a merge naming one counts
     if action.target:
         number = url.rstrip("/").rsplit("/", 1)[-1]
-        return action.target in (branch, url) or (bool(number) and action.target == number)
+        return action.target == branch or _same_pr(action.target, url) or (bool(number) and action.target == number)
     return not branch or _git(cwd, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == branch
 
 
@@ -129,7 +156,8 @@ def _active_state(cwd: Path) -> dict | None:
         return None
     if made.tzinfo is None:
         made = made.replace(tzinfo=timezone.utc)
-    if (datetime.now(timezone.utc) - made).total_seconds() >= MAX_AGE_HOURS * 3600:
+    bound = MAX_WAITING_DAYS * 24 if data.get("waiting_for_merge") is True else MAX_AGE_HOURS  # U7: a merge may take longer than 48 h
+    if (datetime.now(timezone.utc) - made).total_seconds() >= bound * 3600:
         return None
     root = data.get("project_root")
     if not isinstance(root, str) or not root:
@@ -149,20 +177,9 @@ def _record(root: Path, version: str) -> dict | None:
 
 def _is_the_release(root: Path, record: dict, tip: str) -> bool:
     """``tip`` is the record's commit, an event-only descendant of it (``release_descent``, shared with ``release.py push-tag``), or
-    the record's proven merge commit (``release_merge_proof``, shared with the closing verify)."""
-    def git(*args: str) -> tuple[int, str]:
-        done = _git(root, *args)
-        return done.returncode, done.stdout
-
-    return release_merge_proof.accepts(git, record, tip)
-
-
-def _judged_commit(root: Path, version: str, by_tag: bool) -> str:
-    ref = f"refs/tags/v{version}^{{commit}}" if by_tag else "HEAD"
-    found = _git(root, "rev-parse", "--verify", "-q", ref)
-    if by_tag and found.returncode != 0:  # no local tag yet: nothing verified has been tagged, judge HEAD
-        found = _git(root, "rev-parse", "HEAD")
-    return found.stdout.strip()
+    the record's proven merge commit (``release_merge_proof``, shared with the closing verify). A git error or timeout in this
+    judgement answers "not the release" (U7): it must deny, not reach ``main``'s fail-open."""
+    return release_merge_proof.accepts(_safe(root), record, tip)
 
 
 def _tag_is_on_origin(root: Path, version: str) -> bool:
@@ -175,8 +192,7 @@ def _tag_is_on_origin(root: Path, version: str) -> bool:
     return done.returncode == 0 and bool(done.stdout.strip())
 
 
-def _advice(record: dict | None, judged: str, version: str, by_tag: bool) -> str:
-    subject = f"the tag v{version}" if by_tag and judged else "HEAD"
+def _advice(record: dict | None, judged: str, version: str, subject: str) -> str:
     if not record:
         return (f"{RECORD_REL} does not exist yet; run `release.py commit-and-tag` (and `record-event`) first")
     commit, merged = record["commit"], release_merge_proof.claimed(record)
@@ -186,25 +202,46 @@ def _advice(record: dict | None, judged: str, version: str, by_tag: bool) -> str
             f"`release.py commit-and-tag` only if the release content changed")
 
 
+def _refusal(cwd: Path, action: Action, state: dict) -> str | None:
+    """Why the outward ``action`` of the active release ``state`` would publish something unverified, else ``None``."""
+    root, version, trunks = Path(state["project_root"]), state["version"], release_trunks.trunks(state)
+    record, here = _record(root, version), _safe(cwd)
+    trunk_push = action.kind == "push" and _is_trunk_push(cwd, action, trunks)
+    pairs = release_guard_judge.pairs(here, action, version=version, trunk_push=trunk_push, trunks=trunks)
+    failed = next(((subject, commit) for subject, commit in pairs if not (record and _is_the_release(root, record, commit))), None)
+    stray = release_guard_judge.stray_tags(here, version=version, remote=action.remote or "origin",
+                                           release=record["commit"] if record else "") if action.every_tag else []
+    if (failed is None and not stray) or _tag_is_on_origin(root, version):
+        return None  # verified, or the release is out: nothing left to guard
+    if failed is not None:
+        return _advice(record, failed[1], version, failed[0])
+    return (f"the push sends every local tag, and {', '.join(stray[:5])} would publish commits the release did not verify and no "
+            f"remote branch holds; push only the release tag (`git push origin refs/tags/v{version}`)")
+
+
 def decide(command: str, base_cwd: Path) -> str | None:
     """The block reason for ``command``, or ``None`` to allow."""
     for action in find_actions(command):
         cwd = _effective_cwd(base_cwd, action)
         state = _active_state(cwd)  # first: no git call is made about a push while no release runs
-        if state is None or not _is_outward(cwd, action):
+        if state is None:
             continue
-        if action.kind == "merge" and not _is_this_releases_merge(cwd, action, state):
+        version = state["version"]
+        try:
+            if not _is_outward(cwd, action, release_trunks.trunks(state)):
+                continue
+            if action.kind == "merge" and not _is_this_releases_merge(cwd, action, state):
+                continue
+            why = _refusal(cwd, action, state)
+        except Exception as exc:  # noqa: BLE001 -- active and outward: a judgement that failed denies (U7), never fails open
+            why = f"the command could not be judged ({type(exc).__name__})"
+        if why is None:
             continue
-        root, version = Path(state["project_root"]), state["version"]
-        record, by_tag = _record(root, version), _judges_the_tag(cwd, action)
-        judged = _judged_commit(root, version, by_tag)
-        if record and _is_the_release(root, record, judged):
-            continue
-        if _tag_is_on_origin(root, version):
-            continue  # the release is out: nothing left to guard
         what = {"push": "git push of a tag or the trunk", "merge": "gh pr merge", "release": "gh release create"}[action.kind]
-        return (f"Release v{version} is in progress and {_advice(record, judged, version, by_tag)}: `{what}` would publish a release "
-                f"that has not been verified. If this release is abandoned, ask the user to confirm first: only the user can lift this "
+        wait = (" The release waits for its PR merge (waiting_for_merge): end it by hand, or let the run resume it."
+                if state.get("waiting_for_merge") is True else "")
+        return (f"Release v{version} is in progress and {why}: `{what}` would publish a release "
+                f"that has not been verified.{wait} If this release is abandoned, ask the user to confirm first: only the user can lift this "
                 f"guard ({_OFF_ENV}=off in the session environment, or removing {RUN_STATE_GIT_PATH} from the git directory).")
     return None
 

@@ -43,6 +43,12 @@ from single_session.loop_state import (  # noqa: E402
 )
 from single_session.result_contract import WAITING_PHASES  # noqa: E402
 
+# The one detail of a ``loop_state_unreadable`` refusal, from apply_waiting and waiting_gate alike (U7).
+LOOP_STATE_UNREADABLE_DETAIL = (
+    "The loop state .shipwright/run_loop_state.json cannot be read, so whether this phase is held "
+    "for an outside event is unknown and the result is not applied. Delete the file, or run "
+    "single-session-resume, then apply the result of the next dispatch.")
+
 
 def _lifecycle():
     import phase_task_lifecycle  # noqa: WPS433
@@ -80,7 +86,8 @@ def apply_waiting(
         state = load_loop_state(project_root)
     except (OSError, ValueError) as exc:
         # Fail closed: an unrecorded hold would let single-session-next re-dispatch at once.
-        return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc)}
+        return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc),
+                "detail": LOOP_STATE_UNREADABLE_DETAIL}
     run_id = config.get("runId")
     phase_task_id = task["phaseTaskId"]
     if waiting_released_for(state, run_id=run_id, phase_task_id=phase_task_id, version=version):
@@ -128,9 +135,7 @@ def waiting_gate(
     except (OSError, ValueError) as exc:
         if any(task.get("phase") in phases for phases in WAITING_PHASES.values()):
             return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc),
-                    "detail": "The loop state .shipwright/run_loop_state.json cannot be read, so whether this phase is held "
-                              "for an outside event is unknown and the result is not applied. Delete the file, or run "
-                              "single-session-resume, then apply the result of the next dispatch."}
+                    "detail": LOOP_STATE_UNREADABLE_DETAIL}
         return None  # this phase can never be held: the normal path decides
     held = waiting_for(state, run_id=config.get("runId"), phase_task_id=task.get("phaseTaskId"),
                        version=version)

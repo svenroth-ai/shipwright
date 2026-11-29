@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from lib import release_commit
+from lib import release_commit, release_runstate
 
 from .golden import conftest as golden  # first: it puts the testkit on the path
 from .golden import scenario_support as ss  # noqa: I001
@@ -81,12 +81,13 @@ def test_a_squash_only_repo_gets_a_pinned_squash_line_the_guard_allows_and_push_
     s, driver, seen = _flow(make_project, monkeypatch, SQUASH_ONLY)
     out = _out(seen)
     assert seen["code"] == 0 and out["method"] == "squash" and out["head"] == seen["H"], out
-    assert out["line"] == f"gh pr merge --squash --match-head-commit {seen['H']} --delete-branch"
+    assert out["line"] == f"gh pr merge {release_runstate.stored(s.repo, VERSION)['pr_url']} --squash --match-head-commit {seen['H']} --delete-branch"
     assert seen["guarded"] and seen["guard"] is None  # the release guard, active, allows the chosen line during the release
     assert seen["merged"].returncode == 0, seen["merged"].stderr
     pr = s.gh_state()["prs"][0]
     assert pr["state"] == "merged" and pr["head_oid"] == seen["H"]
-    assert [c["argv"][:3] for c in s.gh_argv_log() if c["argv"][:2] == ["pr", "merge"]][0] == ["pr", "merge", "--squash"]
+    merge = [c["argv"][:4] for c in s.gh_argv_log() if c["argv"][:2] == ["pr", "merge"]][0]
+    assert merge == ["pr", "merge", release_runstate.stored(s.repo, VERSION)["pr_url"], "--squash"]  # U7: the line names the PR
     code, pushed = driver._release(s, "push-tag", "--version", VERSION)  # U3 proves the squash merge commit
     assert code == 0 and pushed["merged_via"] == "squash" and pushed["line"] == f"git push origin refs/tags/{TAG}", pushed.get("reason")
 
@@ -94,7 +95,7 @@ def test_a_squash_only_repo_gets_a_pinned_squash_line_the_guard_allows_and_push_
 def test_a_repo_that_allows_merge_commits_gets_a_pinned_merge_line_and_the_tag_stays_on_the_release(make_project, monkeypatch):
     s, driver, seen = _flow(make_project, monkeypatch, None)  # unset: GitHub's default, all three allowed
     out = _out(seen)
-    assert seen["code"] == 0 and out["line"] == f"gh pr merge --merge --match-head-commit {seen['H']} --delete-branch", out
+    assert seen["code"] == 0 and out["line"] == f"gh pr merge {release_runstate.stored(s.repo, VERSION)['pr_url']} --merge --match-head-commit {seen['H']} --delete-branch", out
     assert seen["guard"] is None and seen["merged"].returncode == 0, seen["merged"].stderr
     code, pushed = driver._release(s, "push-tag", "--version", VERSION)
     record = release_commit.read_state(s.repo)

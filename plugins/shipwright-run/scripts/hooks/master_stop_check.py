@@ -146,6 +146,14 @@ def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Pat
             f' --session-uuid {owner} --version {version} --error "ended by the operator while waiting for the PR merge"')
 
 
+def _why_no_fail_command(task: dict[str, Any], orch_path: str, project_root: Path) -> str:
+    """The cause _format_fail_command printed nothing for (U7): the ids, or a path a paste could misread."""
+    ids = (task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1))
+    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in ids):
+        return "the task's ids in the run configuration are not plain values"
+    return "the project or plugin path holds characters a shell could misread when pasted"
+
+
 def _not_drivable_lines(run_id: str, mode: object) -> list[str]:
     """Banner for a run config that is NOT a drivable single-session run.
 
@@ -192,7 +200,7 @@ def _waiting_lines(held: dict[str, Any], orch_path: str, project_root: Path) -> 
         "",
         "If the pull request was closed without merging, the release cannot finish (U6): end the",
         "run as failed (the next release's changelog phase names any release state left to clean up):",
-        fail or "      (no command shown: the task's ids in the run configuration are not plain values)",
+        fail or f"      (no command shown: {_why_no_fail_command(task, orch_path, project_root)})",
     ]
 
 
