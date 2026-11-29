@@ -98,67 +98,32 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 4,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "AC14 tagged only on shared-tree tests",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "AC01 tag covers only the counts-all-missing half",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "AC05-AC07 uncovered list must be durable",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": null,
-          "line": null,
-          "finding": "import pytest spacing",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T22:36:51.093488+00:00",
+      "completed_at": "2026-11-29T12:30:44.966361+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T22:36:26.725111+00:00",
-      "disposition": "closed by reason_code diff-below-threshold",
-      "recorded_by": "none",
+      "completed_at": "2026-11-29T12:30:46.141846+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
     },
     "external_code": {
       "review_type": "external_code",
@@ -210,14 +175,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T22:36:48.825857+00:00",
+      "completed_at": "2026-11-29T12:31:12.101739+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+      "reviewed_commit": "66f46bc59ae1bacae56a4a93c458ca30847b5825"
     },
     "plan_internal": {
       "review_type": "plan_internal",
