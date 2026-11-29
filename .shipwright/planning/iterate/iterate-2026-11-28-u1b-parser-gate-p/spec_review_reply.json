@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Round 2: PASS. Round 1 rejected one stale group count in docs/guide.md (fixed); whole Scope re-checked against the diff, no divergence."}

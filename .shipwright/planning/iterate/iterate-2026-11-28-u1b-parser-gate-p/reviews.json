@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-28-u1b-parser-gate-p",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:33:57.412354+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "P0 \"parses\" — unspecified behavior when intent.md exists but is malformed (ValueError from `parse_intent`). The gate says \"not applicable\" only when the file is absent. A malformed intent.md inside an advisory gate could either crash the run or be silently swallowed.",
+          "suggestion": "Make a malformed intent.md an advisory finding (e.g., P0 reports the parse error text), never a crash. Explicitly define the absent-file case as \"not applicable\" and the malformed-file case as a reportable advisory.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Moving the reference parser out of `test_intent_schema.py` into `lib/intent_parser.py` and having the test import it means the schema conformance test now tests the production parser against itself — the independent-reference property is lost.",
+          "suggestion": "Acknowledge this explicitly in the ADR. Mitigate by keeping hard-coded structural assertions in the test (a couple of literal parsed fixtures) so a regression in the parser can't make the schema test vacuously green.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Scenario paths table has no schema counterpart mentioned (intent.md got `intent.schema.json`); parsing rules for the SCN|FR table live only in code. Drift between parser and actual spec.md tables will surface as confusing P4/P5 findings.",
+          "suggestion": "Consider validating the paths table shape against the existing spec table reader rather than a bespoke parser, or at minimum unit-test the exact table format emitted by the spec writer.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "P3 \"CAP has an SCN via the paths\" — a path row may map an SCN to FRs, but the CAP link is FR→CAP; the transitive CAP→FR→SCN check depends on capability cells being present in the FR table. Rows with empty/missing capability cells (legacy specs) will produce confusing \"CAP has no FR\" noise rather than a clean \"not applicable.\"",
+          "suggestion": "Handle empty capability cells explicitly: report as information or skip with a note, and cover this in the legacy-spec fixture.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Acceptance criteria are \"TBD\" — the spec defines concrete done-conditions (seeded violations each caught by exactly one rule, clean fixture green, legacy spec 'not applicable') but the plan's checklist doesn't pin them.",
+          "suggestion": "Copy the spec's done-conditions verbatim into the acceptance criteria before implementation starts, including the \"exactly one rule\" precision test which guards against overlapping P rules.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Adding P to the default set changes output of every default compliance run repo-wide (new advisory findings appearing in previously-clean reports). Pinned tests are updated, but any unpinned snapshot/CI baselines of compliance output may break.",
+          "suggestion": "Sweep for compliance-output baselines beyond the four named tests before merging.  Overall assessment: The approach is sound and well-scoped; the decomposition into parser lib + paths parser + advisory group matches the spec cleanly. The main revision needed is defining malformed-intent.md behavior as an advisory finding rather than a crash or silent skip; the rest are refinements.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T22:32:33.875644+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** P0 \"parses\" — unspecified behavior when intent.md exists but is malformed (ValueError from `parse_intent`). The gate says \"not applicable\" only when the file is *absent*. A malformed intent.md inside an advisory gate could either crash the run or be silently swallowed.\n  **Suggestion:** Make a malformed intent.md an advisory finding (e.g., P0 reports the parse error text), never a crash. Explicitly define the absent-file case as \"not applicable\" and the malformed-file case as a reportable advisory.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Moving the reference parser out of `test_intent_schema.py` into `lib/intent_parser.py` and having the test import it means the schema conformance test now tests the production parser against itself — the independent-reference property is lost.\n  **Suggestion:** Acknowledge this explicitly in the ADR. Mitigate by keeping hard-coded structural assertions in the test (a couple of literal parsed fixtures) so a regression in the parser can't make the schema test vacuously green.\n\n- **Category: approach — Severity: low**\n  **Finding:** Scenario paths table has no schema counterpart mentioned (intent.md got `intent.schema.json`); parsing rules for the SCN|FR table live only in code. Drift between parser and actual spec.md tables will surface as confusing P4/P5 findings.\n  **Suggestion:** Consider validating the paths table shape against the existing spec table reader rather than a bespoke parser, or at minimum unit-test the exact table format emitted by the spec writer.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** P3 \"CAP has an SCN via the paths\" — a path row may map an SCN to FRs, but the CAP link is FR→CAP; the transitive CAP→FR→SCN check depends on capability cells being present in the FR table. Rows with empty/missing capability cells (legacy specs) will produce confusing \"CAP has no FR\" noise rather than a clean \"not ap […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding** P1 checks that each FR names exactly one CAP, but the plan never checks that the CAP exists in `intent.md`. An FR can name a single nonexistent CAP and pass P1. If the declared CAPs already have coverage, P2 and P3 can also pass.  \n   **Suggestion** Require P1 to resolve exactly one declared CAP. Test a well-formed, undeclared CAP ID while all declared CAPs retain valid coverage.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** P2 and P3 can report consequences of the same defect. A CAP with no FR necessarily has no SCN via an FR. A path with an invalid FR or SCN reference can also leave a CAP apparently uncovered, producing a coverage finding alongside P4 or P5.  \n   **Suggestion** Make P3 conditional on valid FR coverage. Evaluate coverage using validated links and define when a prerequisite finding suppresses a dependent coverage finding. Seed each defect independently and assert the exact rule IDs emitted.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** The plan leaves the Scenario paths parser’s failure behavior unspecified. With `intent.md` present, a missing table or a malformed row could be treated as zero paths, turning a structural error into a series of P3 findings.  \n   **Suggestion** Define how the parser handles a missing table, a header-only table, malformed rows, and repeated SCN IDs. Give malformed input a structural diagnostic and skip checks that depend on a successful parse. Test that legacy specs without `intent.md` still report `not applicable`.\n\n4. **Category** risk · **Severity** medium  \n   **Finding** Updating the default-group pins verifies that P runs. It leaves the advisory contract untested at the detector boundary, especially when a parser raises `ValueError` or shared result aggregation interprets a P finding as a failure.  \n   **Suggestion** Add a default-run test with a seeded P violation that asserts both the visible findin […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": null,
+          "line": null,
+          "finding": "P0 padding seed echoes as P1/P2 (kept, pinned, documented)",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "header wording, shared id tokenizer, BOM escape, front matter fence whitespace (all fixed)",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:49:20.987798+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b",
+      "reviewer_notes": "no status fail path; load style clean"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling",
+          "file": "shared/tests/test_audit_group_registry_stop_gate_integration.py",
+          "line": null,
+          "finding": "Claim under doubt: adding P to the registry leaves every group-set pin consistent — shared/tests/test_audit_group_registry_stop_gate_integration.py asserts registry == ALL_GROUPS and goes red once P registers",
+          "suggestion": "ADVISORY_ONLY_GROUPS in code and pin registry == both sets (done)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_p.py",
+          "line": null,
+          "finding": "Claim under doubt: retired fallback only for retired FRs — a retired row of a still-live FR lends it a capability",
+          "suggestion": "apply only to ids that are not live (done)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/lib/intent_parser.py",
+          "line": null,
+          "finding": "Claim under doubt: BOM literal fixed — intent_parser.py still held a literal U+FEFF",
+          "suggestion": "use the escape (done)",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-28T22:58:59.886932+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "When `jsonschema` is not importable, `_schema_errors` returns `[]`, so P0 reports a clean pass (\"intent.md parses and follows the schema\") even for a document that violates the schema. The docstring says \"a stripped install just loses this check\", but the check doesn't degrade to skip/unknown — it degrades to a false green, which is the opposite of what an audit should do.",
+          "suggestion": "Distinguish \"no jsonschema\" from \"schema-valid\": return a sentinel (e.g. `[\"jsonschema unavailable — schema rules not checked\"]`) or emit a `skip`-style P0 finding so the report doesn't claim validation that didn't happen.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "An FR id that appears in one spec with a Capability column and in a legacy spec without it gets `values = {\"CAP-01\", \"\"}` → `len(values) > 1` → reported as \"differs across specs: none vs CAP-01\" and `continue`d, so the more accurate \"spec has no Capability column\" branch (`not all(named)`) is unreachable for any FR id shared across a column spec and a legacy spec — even though the FR's capability is unambiguous. The existing test only covers a non-overlapping FR id, so this shadowing is untested.",
+          "suggestion": "Before the differs check, filter out empty cells that came from column-less specs (`values = {c for c,_ in cells if c or named}`), so the \"no Capability column\" message fires when there's exactly one non-empty value.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "A data row that immediately follows non-table prose (no header row before it) is silently consumed as the next table's header and dropped. The docstring documents \"the next table brings its own header\", but the parser's stated contract is \"reports tokens verbatim and judges none\" — here a row is silently lost, which for P4/P5 means a path step can vanish from the audit. A spec that accidentally drops the header line after a prose remark loses every row of that table.",
+          "suggestion": "At minimum add a test pinning this behavior; better, treat a first row that looks like data (contains an FR-shaped token) after prose as data, or report it as a malformed row rather than swallowing it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "A retired FR whose row comes from a spec without the Capability column contributes `\"\"` to `cap_of`, and a path naming it then does `reached.add(\"\")` — harmless today, but a retired row with a multi-token cell (e.g. \"CAP-01, CAP-02\") would also be stored verbatim as one key, never matching a CAP. Retired rows bypass the token-splitting/validation applied to live rows.",
+          "suggestion": "Only feed retired cells into `cap_of` when they are a single valid CAP id; otherwise leave the FR unlinked (P4 already reports it).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": null,
+          "line": null,
+          "finding": "This test builds a spec whose header had ` Capability |` removed but leaves `| CAP-02 |` in the row (only the first `| CAP-01 ` is replaced), producing a misaligned table — it happens to pass because `run` returns early on missing intent.md before any spec is read, so the fixture's brokenness is untested and invisible. Not a defect in shipped code, but the test name suggests it exercises the legacy-spec path when it doesn't.",
+          "suggestion": "Use the already-defined `LEGACY_SPEC` (built after this test) for this fixture, or note that the spec content is irrelevant to this test.  No security issues (read-only, stdlib, no shell/network, error text capped at 160 chars). No regressions visible: `FrTableRow` gains default-valued fields, `register_group`/`run_all` widen additively, and the four default-set pins were updated consistently.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_p.py",
+          "line": 201,
+          "finding": "A single bad Capability cell can trigger both P1 and P2. In the clean fixture, clearing `FR-01.03`’s Capability cell produces P1 for the unassigned FR and P2 because `CAP-02` loses its only FR. The seeded P1 tests edit an FR whose capability still has another FR, so they miss this violation of the one-rule requirement.",
+          "suggestion": "Define which rule takes precedence when an invalid assignment leaves a capability orphaned, and add a fixture that clears the only FR’s Capability cell and asserts the exact rule IDs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_p.py",
+          "line": 202,
+          "finding": "A typo in the FR ID on a capability’s only scenario path triggers both P4 and P3. The existing exact-one-rule test covers an unknown FR alongside a valid FR, and the sole-path test uses a retired FR whose old capability is still known. Replacing `FR-01.03` with unknown `FR-05.05` on `SCN-02` exposes the duplicate advisory.",
+          "suggestion": "Track unresolved paths separately and report coverage as undetermined where an invalid reference prevents the check. Add a sole-path unknown-FR case that asserts the exact rule IDs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/scenario_paths.py",
+          "line": 78,
+          "finding": "A blank line ends a Markdown table but leaves `header_seen` set. If two Scenario paths tables are separated only by a blank line, the second `| SCN | FRs it passes |` header is parsed as data and triggers spurious P4 and P5 advisories. The existing two-table test includes intervening prose, which resets the flag and hides the bug.",
+          "suggestion": "Reset table state on blank lines and add a test for two tables separated by a blank line alone.  Overall assessment: ship-with-fixes. The advisory design is sound, but common single-edit violations can produce duplicate advisories, and valid Markdown can produce false findings.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-28T22:37:55.410942+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Review**\n\nThe diff is well-executed: the parser is strict as specified (every non-blank line must parse, unique ids, padding-as-id, ValueError naming the line), the reference parser was moved and re-imported by the schema test, group P is advisory by construction (hits are `pass` with an `advisory —` detail), and the seeded-violation tests assert exactly-one-rule, which is the spec's core done-condition. The schema test now being non-independent is mitigated by literal assertions in `test_intent_parser.py`.\n\nFindings:\n\n- Category: bug | Severity: medium | File: `plugins/shipwright-compliance/scripts/audit/group_p.py` (`_schema_errors`, ImportError branch)\n  Finding: When `jsonschema` is not importable, `_schema_errors` returns `[]`, so P0 reports a clean **pass** (\"intent.md parses and follows the schema\") even for a document that violates the schema. The docstring says \"a stripped install just loses this check\", but the check doesn't degrade to skip/unknown — it degrades to a false green, which is the opposite of what an audit should do.\n  Suggestion: Distinguish \"no jsonschema\" from \"schema-valid\": return a sentinel (e.g. `[\"jsonschema unavailable — schema rules not checked\"]`) or emit a `skip`-style P0 finding so the report doesn't claim validation that didn't happen.\n\n- Category: bug | Severity: low | File: `plugins/shipwright-compliance/scripts/audit/group_p.py` (`_assign`)\n  Finding: An FR id that appears in one spec with a Capability column and in a legacy spec without it gets `values = {\"CAP-01\", \"\"}` → `len(values) > 1` → reported as \"differs across specs: none vs CAP-01\" and `continue`d, so the more accurate \"spec has no Capability column\" branch (`not all(named)`) is unreachable for any FR id shared across a column spec and a legacy spec — even though the FR's capability is unambiguous. The existing test only covers a non-overlapping FR id, so this shadowing is untested.\n  Suggestion: Before the differs check, filter out empty cells that ca […truncated]\n\n[openai] - Category: spec  \n  Severity: medium  \n  File: `plugins/shipwright-compliance/scripts/audit/group_p.py:201`  \n  Finding: A single bad Capability cell can trigger both P1 and P2. In the clean fixture, clearing `FR-01.03`’s Capability cell produces P1 for the unassigned FR and P2 because `CAP-02` loses its only FR. The seeded P1 tests edit an FR whose capability still has another FR, so they miss this violation of the one-rule requirement.  \n  Suggestion: Define which rule takes precedence when an invalid assignment leaves a capability orphaned, and add a fixture that clears the only FR’s Capability cell and asserts the exact rule IDs.\n\n- Category: spec  \n  Severity: medium  \n  File: `plugins/shipwright-compliance/scripts/audit/group_p.py:202`  \n  Finding: A typo in the FR ID on a capability’s only scenario path triggers both P4 and P3. The existing exact-one-rule test covers an unknown FR alongside a valid FR, and the sole-path test uses a retired FR whose old capability is still known. Replacing `FR-01.03` with unknown `FR-05.05` on `SCN-02` exposes the duplicate advisory.  \n  Suggestion: Track unresolved paths separately and report coverage as undetermined where an invalid reference prevents the check. Add a sole-path unknown-FR case that asserts the exact rule IDs.\n\n- Category: bug  \n  Severity: medium  \n  File: `shared/scripts/lib/scenario_paths.py:78`  \n  Finding: A blank line ends a Markdown table but leaves `header_seen` set. If two Scenario paths tables are separated only by a blank line, the second `| SCN | FRs it passes |` header is parsed as data and triggers spurious P4 and P5 advisories. The existing two-table test includes intervening prose, which resets the flag and hides the bug.  \n  Suggestion: Reset table state on blank lines and add a test for two tables separated by a blank line alone.\n\nOverall assessment: **ship-with-fixes**. The advisory design is sound, but common single-edit violations can produce duplicate advisories, and valid  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:40:00.376877+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:32:37.035457+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-28T22:32:34.982215+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

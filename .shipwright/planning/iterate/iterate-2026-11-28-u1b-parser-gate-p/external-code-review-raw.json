@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- Category: spec  \n  Severity: medium  \n  File: `plugins/shipwright-compliance/scripts/audit/group_p.py:201`  \n  Finding: A single bad Capability cell can trigger both P1 and P2. In the clean fixture, clearing `FR-01.03`\u2019s Capability cell produces P1 for the unassigned FR and P2 because `CAP-02` loses its only FR. The seeded P1 tests edit an FR whose capability still has another FR, so they miss this violation of the one-rule requirement.  \n  Suggestion: Define which rule takes precedence when an invalid assignment leaves a capability orphaned, and add a fixture that clears the only FR\u2019s Capability cell and asserts the exact rule IDs.\n\n- Category: spec  \n  Severity: medium  \n  File: `plugins/shipwright-compliance/scripts/audit/group_p.py:202`  \n  Finding: A typo in the FR ID on a capability\u2019s only scenario path triggers both P4 and P3. The existing exact-one-rule test covers an unknown FR alongside a valid FR, and the sole-path test uses a retired FR whose old capability is still known. Replacing `FR-01.03` with unknown `FR-05.05` on `SCN-02` exposes the duplicate advisory.  \n  Suggestion: Track unresolved paths separately and report coverage as undetermined where an invalid reference prevents the check. Add a sole-path unknown-FR case that asserts the exact rule IDs.\n\n- Category: bug  \n  Severity: medium  \n  File: `shared/scripts/lib/scenario_paths.py:78`  \n  Finding: A blank line ends a Markdown table but leaves `header_seen` set. If two Scenario paths tables are separated only by a blank line, the second `| SCN | FRs it passes |` header is parsed as data and triggers spurious P4 and P5 advisories. The existing two-table test includes intervening prose, which resets the flag and hides the bug.  \n  Suggestion: Reset table state on blank lines and add a test for two tables separated by a blank line alone.\n\nOverall assessment: **ship-with-fixes**. The advisory design is sound, but common single-edit violations can produce duplicate advisories, and valid Markdown can produce false findings.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Review**\n\nThe diff is well-executed: the parser is strict as specified (every non-blank line must parse, unique ids, padding-as-id, ValueError naming the line), the reference parser was moved and re-imported by the schema test, group P is advisory by construction (hits are `pass` with an `advisory \u2014` detail), and the seeded-violation tests assert exactly-one-rule, which is the spec's core done-condition. The schema test now being non-independent is mitigated by literal assertions in `test_intent_parser.py`.\n\nFindings:\n\n- Category: bug | Severity: medium | File: `plugins/shipwright-compliance/scripts/audit/group_p.py` (`_schema_errors`, ImportError branch)\n  Finding: When `jsonschema` is not importable, `_schema_errors` returns `[]`, so P0 reports a clean **pass** (\"intent.md parses and follows the schema\") even for a document that violates the schema. The docstring says \"a stripped install just loses this check\", but the check doesn't degrade to skip/unknown \u2014 it degrades to a false green, which is the opposite of what an audit should do.\n  Suggestion: Distinguish \"no jsonschema\" from \"schema-valid\": return a sentinel (e.g. `[\"jsonschema unavailable \u2014 schema rules not checked\"]`) or emit a `skip`-style P0 finding so the report doesn't claim validation that didn't happen.\n\n- Category: bug | Severity: low | File: `plugins/shipwright-compliance/scripts/audit/group_p.py` (`_assign`)\n  Finding: An FR id that appears in one spec with a Capability column and in a legacy spec without it gets `values = {\"CAP-01\", \"\"}` \u2192 `len(values) > 1` \u2192 reported as \"differs across specs: none vs CAP-01\" and `continue`d, so the more accurate \"spec has no Capability column\" branch (`not all(named)`) is unreachable for any FR id shared across a column spec and a legacy spec \u2014 even though the FR's capability is unambiguous. The existing test only covers a non-overlapping FR id, so this shadowing is untested.\n  Suggestion: Before the differs check, filter out empty cells that came from column-less specs (`values = {c for c,_ in cells if c or named}`), so the \"no Capability column\" message fires when there's exactly one non-empty value.\n\n- Category: edge-case | Severity: low | File: `shared/scripts/lib/scenario_paths.py` (prose \u2192 `header_seen = False` branch)\n  Finding: A data row that immediately follows non-table prose (no header row before it) is silently consumed as the next table's header and dropped. The docstring documents \"the next table brings its own header\", but the parser's stated contract is \"reports tokens verbatim and judges none\" \u2014 here a row is silently lost, which for P4/P5 means a path step can vanish from the audit. A spec that accidentally drops the header line after a prose remark loses every row of that table.\n  Suggestion: At minimum add a test pinning this behavior; better, treat a first row that looks like data (contains an FR-shaped token) after prose as data, or report it as a malformed row rather than swallowing it.\n\n- Category: edge-case | Severity: low | File: `plugins/shipwright-compliance/scripts/audit/group_p.py` (`cap_of.setdefault(fid, cell.strip())` for retired FRs)\n  Finding: A retired FR whose row comes from a spec without the Capability column contributes `\"\"` to `cap_of`, and a path naming it then does `reached.add(\"\")` \u2014 harmless today, but a retired row with a multi-token cell (e.g. \"CAP-01, CAP-02\") would also be stored verbatim as one key, never matching a CAP. Retired rows bypass the token-splitting/validation applied to live rows.\n  Suggestion: Only feed retired cells into `cap_of` when they are a single valid CAP id; otherwise leave the FR unlinked (P4 already reports it).\n\n- Category: test | Severity: low | File: `plugins/shipwright-compliance/tests/test_audit_group_p.py` (`test_legacy_repo_without_intent...`)\n  Finding: This test builds a spec whose header had ` Capability |` removed but leaves `| CAP-02 |` in the row (only the first `| CAP-01 ` is replaced), producing a misaligned table \u2014 it happens to pass because `run` returns early on missing intent.md before any spec is read, so the fixture's brokenness is untested and invisible. Not a defect in shipped code, but the test name suggests it exercises the legacy-spec path when it doesn't.\n  Suggestion: Use the already-defined `LEGACY_SPEC` (built after this test) for this fixture, or note that the spec content is irrelevant to this test.\n\nNo security issues (read-only, stdlib, no shell/network, error text capped at 160 chars). No regressions visible: `FrTableRow` gains default-valued fields, `register_group`/`run_all` widen additively, and the four default-set pins were updated consistently.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1b-parser-gate-p",
+    "at": "2026-11-28T22:35:05.084857+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

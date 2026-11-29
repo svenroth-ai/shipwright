@@ -31,6 +31,10 @@ LAYERS_COLS: tuple[str, ...] = ("layers", "layer")
 #: predates the vocabulary. A spec with no ``Basis`` column simply has no basis.
 BASIS_COLS: tuple[str, ...] = ("basis",)
 
+#: Intent pyramid U1b: the optional stored ``Capability`` column (U1a). Read by NAME
+#: only; a spec without the column has no capability for any row.
+CAPABILITY_COLS: tuple[str, ...] = ("capability",)
+
 #: The closed priority vocabulary and the coercion target.
 PRIORITIES: tuple[str, ...] = ("Must", "Should", "May")
 DEFAULT_PRIORITY = "Must"
@@ -195,8 +199,14 @@ def basis_cell(cells: list[str], colmap: dict[str, int]) -> tuple[str, bool]:
     return named_cell(cells, colmap, BASIS_COLS)
 
 
+def capability_cell(cells: list[str], colmap: dict[str, int]) -> tuple[str, bool]:
+    """``(raw Capability cell, came_from_a_named_column)`` — see ``named_cell``."""
+    return named_cell(cells, colmap, CAPABILITY_COLS)
+
+
 __all__ = [
     "BASIS_COLS",
+    "CAPABILITY_COLS",
     "DEFAULT_PRIORITY",
     "LAYERS_COLS",
     "NAME_COLS",
@@ -204,6 +214,7 @@ __all__ = [
     "PRIORITY_COLS",
     "TITLE_COLS",
     "basis_cell",
+    "capability_cell",
     "header_map",
     "is_separator_row",
     "layers_cell",

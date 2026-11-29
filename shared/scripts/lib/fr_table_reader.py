@@ -90,6 +90,7 @@ PRIORITIES = _cols.PRIORITIES
 PRIORITY_COLS = _cols.PRIORITY_COLS
 normalise_priority = _cols.normalise_priority
 _basis_cell = _cols.basis_cell
+_capability_cell = _cols.capability_cell
 _header_map = _cols.header_map
 _is_separator_row = _cols.is_separator_row
 _layers_cell = _cols.layers_cell
@@ -225,6 +226,7 @@ def read_fr_rows(content: str, *, rejects: list | None = None) -> list[FrTableRo
 
         layers_cell, layers_named = _layers_cell(cells, colmap)
         basis_cell, basis_named = _basis_cell(cells, colmap)
+        capability, capability_named = _capability_cell(cells, colmap)
         text, text_named = _title_cell(cells, colmap)
         rows.append(FrTableRow(
             id=cells[0],
@@ -239,6 +241,8 @@ def read_fr_rows(content: str, *, rejects: list | None = None) -> list[FrTableRo
             lineno=lineno,
             basis_cell=basis_cell,
             basis_from_named_col=basis_named,
+            capability_cell=capability,
+            capability_from_named_col=capability_named,
         ))
     return rows
 

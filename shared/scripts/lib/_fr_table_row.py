@@ -65,6 +65,10 @@ class FrTableRow:
     #: path and never claimed to be a basis, so scoring it against the
     #: vocabulary would fail every already-adopted repo on its own history.
     basis_from_named_col: bool = False
+    #: Raw ``Capability`` cell (intent pyramid U1b) and whether a column literally
+    #: headed ``Capability`` supplied it; both empty/False for a spec without the column.
+    capability_cell: str = ""
+    capability_from_named_col: bool = False
 
     @property
     def removed(self) -> bool:

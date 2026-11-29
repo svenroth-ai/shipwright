@@ -1,0 +1,69 @@
+{
+  "run_id": "iterate-2026-11-28-u1b-parser-gate-p",
+  "date": "2026-11-29T00:27:34.101244Z",
+  "event_at": "2026-11-29T00:26:32.732153+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-U1b-parser-gate-p",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-11-28-u1b-parser-gate-p",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "intent.md parses to the schema shape; structural errors name the line; padding is part of the id",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_parser.py + test_intent_schema.py PASSED"
+      },
+      {
+        "behavior": "Scenario paths table parsed (headers, fences, remarks, merged across specs)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_parser.py scenario-path tests PASSED"
+      },
+      {
+        "behavior": "group P: seeded violation trips exactly one rule; clean, legacy, no-column and no-intent are quiet or not applicable",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_audit_group_p.py 27 PASSED"
+      },
+      {
+        "behavior": "group P never fails: a seeded hit through run_all leaves any_fail unchanged",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "test_audit_group_p.py default-run test PASSED; registry == ALL_GROUPS + ADVISORY_ONLY_GROUPS pinned in shared/tests/test_audit_group_registry_stop_gate_integration.py PASSED"
+      },
+      {
+        "behavior": "FrTableRow carries the Capability cell by header name only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_parser.py reader tests; adopt 788 and compliance 2273 PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_intent_parser.py shared/tests/test_intent_schema.py shared/tests/test_audit_group_registry_stop_gate_integration.py shared/tests/test_fr_table_capability_column.py -q -p no:cacheprovider --junitxml=/tmp/u1bev/shared.xml",
+    "exit_code": 0,
+    "tests_run": 86,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U1b\\.shipwright\\runs\\iterate-2026-11-28-u1b-parser-gate-p\\surface_verification.log",
+    "timestamp": "2026-11-29T00:23:37.099Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}

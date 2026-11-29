@@ -1,12 +1,11 @@
 """intent.md format (campaign intent-pyramid U0): the schema validates a sample file and rejects a malformed one.
 
-``_parse`` below is a minimal reference reader for the format, only so the schema can be exercised on real files.
-The shipped parser is ``lib/intent_parser.py`` (U1b); it must produce this same shape.
+The files are read by the shipped parser, ``lib/intent_parser.py`` (U1b), which must produce this same shape.
 """
 from __future__ import annotations
 
 import json
-import re
+import sys
 from pathlib import Path
 
 import jsonschema
@@ -15,31 +14,13 @@ import pytest
 pytestmark = pytest.mark.covers("FR-01.16")  # the format of the human-owned intent file; no AC is claimed
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "shared" / "scripts" / "lib"))
+import intent_parser  # noqa: E402
+
 SCHEMA = json.loads((ROOT / "shared" / "schemas" / "intent.schema.json").read_text(encoding="utf-8"))
 FIXTURES = ROOT / "shared" / "tests" / "fixtures" / "intent"
-_SECTIONS = {"Intent": "intent", "Non-goals": "non_goals", "Capabilities": "capabilities", "Key scenarios": "scenarios"}
-_ELEMENT = re.compile(r"^- ([A-Z]+-[0-9]+)(?: ([^:]+))?: (.*) \[([^\]]*)\]$")
-
-
-def _parse(text: str) -> dict:
-    head, body = re.match(r"---\n(.*?)\n---\n(.*)", text.replace("\r\n", "\n"), re.S).groups()
-    meta = dict(line.split(": ", 1) for line in head.splitlines())
-    doc: dict = {"intent_version": int(meta["intent_version"]), "product": meta["product"],
-                 "intent": [], "non_goals": [], "capabilities": [], "scenarios": []}
-    key = None
-    for line in body.splitlines():
-        if line.startswith("## "):
-            key = _SECTIONS[line[3:].strip()]
-        elif not line.strip():
-            continue
-        elif not (m := _ELEMENT.match(line)) or key is None:
-            raise ValueError(f"unparseable line (never dropped silently): {line!r}")
-        else:
-            el = {"id": m[1], "status": m[4], "text": m[3]}
-            if m[2]:
-                el["name"] = m[2]
-            doc[key].append(el)
-    return doc
+_parse = intent_parser.parse_intent
+_ELEMENT = intent_parser.ELEMENT_RE
 
 
 def _sample() -> dict:

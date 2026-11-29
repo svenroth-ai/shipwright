@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** P0 \"parses\" \u2014 unspecified behavior when intent.md exists but is malformed (ValueError from `parse_intent`). The gate says \"not applicable\" only when the file is *absent*. A malformed intent.md inside an advisory gate could either crash the run or be silently swallowed.\n  **Suggestion:** Make a malformed intent.md an advisory finding (e.g., P0 reports the parse error text), never a crash. Explicitly define the absent-file case as \"not applicable\" and the malformed-file case as a reportable advisory.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Moving the reference parser out of `test_intent_schema.py` into `lib/intent_parser.py` and having the test import it means the schema conformance test now tests the production parser against itself \u2014 the independent-reference property is lost.\n  **Suggestion:** Acknowledge this explicitly in the ADR. Mitigate by keeping hard-coded structural assertions in the test (a couple of literal parsed fixtures) so a regression in the parser can't make the schema test vacuously green.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Scenario paths table has no schema counterpart mentioned (intent.md got `intent.schema.json`); parsing rules for the SCN|FR table live only in code. Drift between parser and actual spec.md tables will surface as confusing P4/P5 findings.\n  **Suggestion:** Consider validating the paths table shape against the existing spec table reader rather than a bespoke parser, or at minimum unit-test the exact table format emitted by the spec writer.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** P3 \"CAP has an SCN via the paths\" \u2014 a path row may map an SCN to FRs, but the CAP link is FR\u2192CAP; the transitive CAP\u2192FR\u2192SCN check depends on capability cells being present in the FR table. Rows with empty/missing capability cells (legacy specs) will produce confusing \"CAP has no FR\" noise rather than a clean \"not applicable.\"\n  **Suggestion:** Handle empty capability cells explicitly: report as information or skip with a note, and cover this in the legacy-spec fixture.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Acceptance criteria are \"TBD\" \u2014 the spec defines concrete done-conditions (seeded violations each caught by exactly one rule, clean fixture green, legacy spec 'not applicable') but the plan's checklist doesn't pin them.\n  **Suggestion:** Copy the spec's done-conditions verbatim into the acceptance criteria before implementation starts, including the \"exactly one rule\" precision test which guards against overlapping P rules.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** Adding P to the default set changes output of every default compliance run repo-wide (new advisory findings appearing in previously-clean reports). Pinned tests are updated, but any unpinned snapshot/CI baselines of compliance output may break.\n  **Suggestion:** Sweep for compliance-output baselines beyond the four named tests before merging.\n\n**Overall assessment:** The approach is sound and well-scoped; the decomposition into parser lib + paths parser + advisory group matches the spec cleanly. The main revision needed is defining malformed-intent.md behavior as an advisory finding rather than a crash or silent skip; the rest are refinements.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding** P1 checks that each FR names exactly one CAP, but the plan never checks that the CAP exists in `intent.md`. An FR can name a single nonexistent CAP and pass P1. If the declared CAPs already have coverage, P2 and P3 can also pass.  \n   **Suggestion** Require P1 to resolve exactly one declared CAP. Test a well-formed, undeclared CAP ID while all declared CAPs retain valid coverage.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** P2 and P3 can report consequences of the same defect. A CAP with no FR necessarily has no SCN via an FR. A path with an invalid FR or SCN reference can also leave a CAP apparently uncovered, producing a coverage finding alongside P4 or P5.  \n   **Suggestion** Make P3 conditional on valid FR coverage. Evaluate coverage using validated links and define when a prerequisite finding suppresses a dependent coverage finding. Seed each defect independently and assert the exact rule IDs emitted.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The plan leaves the Scenario paths parser\u2019s failure behavior unspecified. With `intent.md` present, a missing table or a malformed row could be treated as zero paths, turning a structural error into a series of P3 findings.  \n   **Suggestion** Define how the parser handles a missing table, a header-only table, malformed rows, and repeated SCN IDs. Give malformed input a structural diagnostic and skip checks that depend on a successful parse. Test that legacy specs without `intent.md` still report `not applicable`.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** Updating the default-group pins verifies that P runs. It leaves the advisory contract untested at the detector boundary, especially when a parser raises `ValueError` or shared result aggregation interprets a P finding as a failure.  \n   **Suggestion** Add a default-run test with a seeded P violation that asserts both the visible finding and the unchanged overall pass or exit status. Include malformed intent input to verify that P0 reports the error and the other audit groups still run.\n\nA dedicated advisory group fits this repo-wide check. This review is based on the supplied plan because workspace access was blocked. Resolve CAP references, define how dependent findings are suppressed, and verify advisory behavior through the default audit entry point before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1b-parser-gate-p",
+    "at": "2026-11-28T22:16:09.853025+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

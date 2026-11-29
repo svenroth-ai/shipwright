@@ -28,8 +28,7 @@ themselves.
 
 from __future__ import annotations
 
-import json
-import sys
+import json, sys
 import textwrap
 from pathlib import Path
 
@@ -759,6 +758,7 @@ def test_d5_skips_when_no_event_log(tmp_path):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.10")
 def test_registry_wires_a_and_d_via_run_all(tmp_path):
     """After register_all() runs, every Plan-v7 group is present."""
     from scripts.audit import audit_detector
@@ -767,7 +767,7 @@ def test_registry_wires_a_and_d_via_run_all(tmp_path):
     register_all()
     registered = set(audit_detector.registered_groups().keys())
     # Sub-Iterate C wired E + G; A.review wired H (bloat audit).
-    assert registered == {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
+    assert registered == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "P"}
 
 
 def test_a_d_findings_are_detective_only(tmp_path):

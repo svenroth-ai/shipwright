@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"parser, paths parser, group P (advisory, not applicable without intent.md), tests, docs, capability-move decision"},
+{"name":"Error Handling","verdict":"pass","note":"ValueError names the line; group P reports a broken intent.md as P0 and never raises"},
+{"name":"Security Basics","verdict":"pass","note":"read-only local files, no shell, no network, linear regexes"},
+{"name":"Test Quality","verdict":"pass","note":"exact-one-rule seeded cases, clean, legacy, no-column, default-run through run_all"},
+{"name":"Performance Basics","verdict":"pass","note":"one pass over the split specs"},
+{"name":"Naming & Structure","verdict":"pass","note":"two small stdlib libs, one audit module under the size cap"},
+{"name":"Affected Boundaries","verdict":"pass","note":"intent.md to parser to schema and FR table to reader to group P are probed with real files"},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff clean"}
+]}
