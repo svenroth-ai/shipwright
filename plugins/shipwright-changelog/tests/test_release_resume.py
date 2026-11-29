@@ -83,3 +83,33 @@ def test_a_dispatch_of_another_run_never_adopts_the_waiting_release(tmp_path, mo
     assert release_runstate.load(tmp_path)["run_id"] == "run-1" and release_runstate.load(tmp_path)["waiting_for_merge"] is True
     monkeypatch.setenv("SHIPWRIGHT_RUN_ID", "run-1")
     assert _check(tmp_path)[0][1]["status"] == "resume"
+
+
+def test_the_owner_comes_from_the_dispatch_context_not_the_environment(tmp_path, monkeypatch):
+    """3f-bis review (U6): the documented flow exports no run id for prepare, so the owner check reads the context's runId."""
+    monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
+    _setup(tmp_path)
+    fake = Fake(**{"resume-tag": {"stdout": "a" * 40}})
+    code, out = release_resume.check(Recorder(fake, tmp_path), "pipeline", PLUGIN, run_id="run-2")
+    assert code == 1 and out["reason"] == "waiting_release_other_run" and out["owner_run_id"] == "run-1", out
+    assert release_resume.check(Recorder(fake, tmp_path), "pipeline", PLUGIN, run_id="run-1")[1]["status"] == "resume"
+
+
+def test_resolve_records_the_dispatch_run_as_the_owner_from_the_first_pass(tmp_path, monkeypatch):
+    monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
+    fresh = release_runstate.resolve(tmp_path, "1.3.0", tag_exists=False, run_id="run-7")
+    assert fresh["run_id"] == "run-7"
+    release_runstate.save(tmp_path, {**fresh, "mode": "pipeline"})
+    assert release_runstate.resolve(tmp_path, "1.3.0", tag_exists=False, require_fresh=False, run_id="run-8")["run_id"] == "run-8"
+    assert release_runstate.resolve(tmp_path, "1.3.0", tag_exists=False, run_id="bad id!")["run_id"] != "bad id!"
+
+
+def test_a_driven_release_whose_pr_was_closed_stops_until_a_person_cleans_up(tmp_path, monkeypatch):
+    """3f-bis review (U6): a closed-unmerged release is not stacked on; the stop names the tag, the commit and the state file."""
+    monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
+    _setup(tmp_path, waiting_for_merge=False, pr_closed_unmerged=True)
+    (code, out), fake = _check(tmp_path)
+    assert code == 1 and out["reason"] == "abandoned_release_needs_cleanup" and fake.keys() == [], out
+    for named in ("v1.3.0", "a" * 40, STATE["pr_url"], release_runstate.state_path(tmp_path).as_posix()):
+        assert named in out["message"], (named, out["message"])
+    assert _check(tmp_path, mode="standalone")[0] is None  # a hand-invoked prepare is not changed

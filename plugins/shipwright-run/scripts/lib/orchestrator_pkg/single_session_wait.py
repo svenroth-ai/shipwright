@@ -127,7 +127,10 @@ def waiting_gate(
         state = load_loop_state(project_root)
     except (OSError, ValueError) as exc:
         if any(task.get("phase") in phases for phases in WAITING_PHASES.values()):
-            return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc)}
+            return {"ok": False, "reason": "loop_state_unreadable", "error": str(exc),
+                    "detail": "The loop state .shipwright/run_loop_state.json cannot be read, so whether this phase is held "
+                              "for an outside event is unknown and the result is not applied. Delete the file, or run "
+                              "single-session-resume, then apply the result of the next dispatch."}
         return None  # this phase can never be held: the normal path decides
     held = waiting_for(state, run_id=config.get("runId"), phase_task_id=task.get("phaseTaskId"),
                        version=version)

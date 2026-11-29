@@ -122,6 +122,13 @@ def _format_recover_command(task: dict[str, Any], orch_path: str,
 
 
 _SAFE_TOKEN = re.compile(r"[A-Za-z0-9._-]{1,120}")  # ids read back from a plain file go into a paste-able command
+_PATH_PUNCTUATION = frozenset(" ._-:/\\")  # with letters and digits: all a path in the printed command may hold
+
+
+def _pasteable_path(path: str) -> bool:
+    """An allow-list, not a deny-list (3f-bis review, U6): a shell or cmd.exe expands ``$``, `` ` ``, ``!``, ``%`` and more,
+    and a trailing backslash escapes the closing quote."""
+    return bool(path) and all(c.isalnum() or c in _PATH_PUNCTUATION for c in path) and not path.endswith("\\")
 
 
 def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Path) -> str | None:
@@ -132,8 +139,8 @@ def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Pat
     break out of its quotes: no command is better than one a paste could misread."""
     ptk, owner, version = task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1)
     root = str(project_root)
-    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)) or any(
-            c in root + orch_path for c in '"$`\n'):
+    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)) or not (
+            _pasteable_path(root) and _pasteable_path(orch_path)):
         return None
     return (f'      uv run "{orch_path}" mark-phase-failed --project-root "{root}" --phase-task-id {ptk}'
             f' --session-uuid {owner} --version {version} --error "ended by the operator while waiting for the PR merge"')

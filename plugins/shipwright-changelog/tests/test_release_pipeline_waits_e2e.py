@@ -5,7 +5,7 @@ returns the waiting block the master holds the phase on (U5). A re-dispatch whil
 with no second PR. After a squash merge the re-dispatch resumes at push-tag, which proves the merge commit and moves the tag onto it
 (U3); the guard allows the push, the release page is made and close-phase passes every check (a driven close has seven: no
 clean-tree check, F10), and the master's gate accepts it. A driven release on the trunk does not wait. A PR closed without a merge
-stops the release and the next dispatch no longer resumes it.
+stops the release, and the next driven prepare stops until a person cleans the abandoned release up.
 """
 
 from __future__ import annotations
@@ -69,6 +69,19 @@ def _first_pass(make_project) -> tuple:
     return s, driver, box["dispatch"]
 
 
+def _run_id(s) -> str:
+    """The master's run id: the ``runId`` the dispatch context hands ``prepare``."""
+    return json.loads((s.repo / "shipwright_run_config.json").read_text(encoding="utf-8"))["runId"]
+
+
+def _other_run(s, run_id: str) -> str:
+    """A later run of the master on the same checkout: only its ``runId`` differs. Returns the config as it was."""
+    path = s.repo / "shipwright_run_config.json"
+    before = path.read_text(encoding="utf-8")
+    path.write_text(json.dumps({**json.loads(before), "runId": run_id}), encoding="utf-8")
+    return before
+
+
 def _cli(driver, s, *args: str) -> tuple[int, dict]:
     code, out = driver._release(s, *args)
     return code, {k: v for k, v in out.items() if k != "commands"}
@@ -95,17 +108,11 @@ def test_a_redispatch_while_the_pr_is_open_resumes_and_waits_again_without_a_sec
     assert code == 0 and out["status"] == "resume" and out["version"] == VERSION and out["pr_url"] == driver.state["pr_url"], out
     code, out = _cli(driver, s, "push-tag", "--version", VERSION)
     assert code == 1 and out["status"] == "waiting_for_merge"
-    s.env["SHIPWRIGHT_RUN_ID"] = "run-u6"  # the master's run id, exported for the finalization block (phase-runner.md)
     code, out = _cli(driver, s, "close-phase", "--version", VERSION, "--session-id", "s", "--release-status", "waiting",
                      "--release-note", "waits for the PR merge")
     assert code == 0 and out["waiting"]["pr_url"] == driver.state["pr_url"]
     assert len(s.gh_state()["prs"]) == 1 and _on_origin(s) == ""
-    assert release_runstate.stored(s.repo, VERSION)["run_id"] == "run-u6"  # the waiting pass records the run that owns the release
     assert _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])[1]["status"] == "resume"
-    s.env["SHIPWRIGHT_RUN_ID"] = "another-run"
-    code, other = _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])
-    assert code == 1 and other["reason"] == "waiting_release_other_run" and other["owner_run_id"] == "run-u6", other
-    del s.env["SHIPWRIGHT_RUN_ID"]
     assert _apply(s, again, _waiting(out["waiting"]))["next"]["action"] == "waiting"
     state_file = s.stub_state / "state.json"  # the host cannot be read: a driven run retries, it does not wait
     good = state_file.read_text(encoding="utf-8")
@@ -116,6 +123,30 @@ def test_a_redispatch_while_the_pr_is_open_resumes_and_waits_again_without_a_sec
     assert code != 0 and out["reason"] == "merge_state_unknown" and _on_origin(s) == "", out
     assert release_runstate.stored(s.repo, VERSION)["waiting_for_merge"] is True
     state_file.write_text(good, encoding="utf-8")
+
+
+def test_the_owner_is_the_dispatching_run_with_no_run_id_exported_as_skill_md_runs_prepare(make_project):
+    """3f-bis review (U6, HIGH): prepare runs with no SHIPWRIGHT_RUN_ID (SKILL.md); another run of the master still stops."""
+    s, driver, dispatch = _first_pass(make_project)
+    assert "SHIPWRIGHT_RUN_ID" not in s.env
+    owner = _run_id(s)
+    assert release_runstate.stored(s.repo, VERSION)["run_id"] == owner  # from prepare's first pass on
+    _apply(s, dispatch, _waiting(driver.state["closed"]["waiting"]))
+    again = _redispatch(s)
+    before = _other_run(s, "run-later")
+    code, other = _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])
+    assert code == 1 and other["reason"] == "waiting_release_other_run" and other["owner_run_id"] == owner, other
+    (s.repo / "shipwright_run_config.json").write_text(before, encoding="utf-8")
+    assert _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])[1]["status"] == "resume"
+
+
+def test_a_redispatch_after_a_failed_waiting_close_phase_resumes_its_own_release(make_project):
+    """3f-bis review (U6, MEDIUM): push-tag marks the wait before close-phase; the run that owns it resumes it."""
+    s, driver, dispatch = _first_pass(make_project)
+    s.env["SHIPWRIGHT_RUN_ID"] = _run_id(s)  # a phase-runner that exports the run id for the whole pass
+    code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
+    assert code == 0 and out["status"] == "resume", out
+    del s.env["SHIPWRIGHT_RUN_ID"]
 
 
 def test_after_a_squash_merge_the_second_pass_proves_retags_pushes_publishes_and_closes(make_project, monkeypatch):
@@ -148,7 +179,7 @@ def test_after_a_squash_merge_the_second_pass_proves_retags_pushes_publishes_and
     assert applied["ok"] is True and applied["gate"]["result"] == "pass", applied
 
 
-def test_a_pr_closed_without_a_merge_stops_the_release_and_ends_the_resume(make_project):
+def test_a_pr_closed_without_a_merge_stops_the_release_and_the_next_prepare_until_cleaned_up(make_project):
     s, driver, dispatch = _first_pass(make_project)
     state_file = s.stub_state / "state.json"
     stub = json.loads(state_file.read_text(encoding="utf-8"))
@@ -156,13 +187,15 @@ def test_a_pr_closed_without_a_merge_stops_the_release_and_ends_the_resume(make_
     state_file.write_text(json.dumps(stub), encoding="utf-8")
     code, out = _cli(driver, s, "push-tag", "--version", VERSION)
     assert code == 1 and out["reason"] == "pr_closed_unmerged" and f"delete the local tag {TAG}" in out["detail"]
-    assert release_runstate.stored(s.repo, VERSION)["waiting_for_merge"] is False and _on_origin(s) == ""
+    stored = release_runstate.stored(s.repo, VERSION)
+    assert stored["waiting_for_merge"] is False and stored["pr_closed_unmerged"] is True and _on_origin(s) == ""
     code, out = _cli(driver, s, "close-phase", "--version", VERSION, "--session-id", "s", "--release-status", "waiting",
                      "--release-note", "waits for the PR merge")
     assert code == 1 and "waiting" not in out and "closed without a merge" in next(c for c in out["verify"] if c["name"] == "pr_state")["detail"]
-    code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
-    assert out["status"] == "ok" and out["version"] != VERSION, out  # not resumed: the next dispatch starts a new release,
-    # as push-tag told the operator (an unpushed local tag of a closed release is no reason to block the next one)
+    commit = release_commit.read_state(s.repo)["commit"]
+    code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])  # 3f-bis review: never on top of it
+    assert code == 1 and out["reason"] == "abandoned_release_needs_cleanup", out
+    assert TAG in out["message"] and commit in out["message"] and s.git("rev-parse", f"{TAG}^{{commit}}") == commit
     assert len(s.gh_state()["prs"]) == 1 and _on_origin(s) == ""  # nothing new was opened or pushed
 
 

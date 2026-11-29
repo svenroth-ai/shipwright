@@ -86,8 +86,9 @@ def _check_s13(run: Run) -> None:
     assert "refs/tags/v1.3.0" in s.git("ls-remote", "--tags", s.origin.as_posix()) and "v1.3.0" in s.gh_state()["releases"]
     applied = ctx["applied"]  # `_validate_changelog` (tag exists, changelog matches the tag) and the phase_history run id
     assert applied["ok"] is True and applied["gate"]["result"] == "pass", applied
-    history = json.loads((s.repo / "shipwright_run_config.json").read_text(encoding="utf-8"))["phase_history"]["changelog"]
-    assert history[-1]["run_id"].startswith("changelog-v1.3.0-") and history[-1]["outcome"] == "tagged"
+    config = json.loads((s.repo / "shipwright_run_config.json").read_text(encoding="utf-8"))
+    history = config["phase_history"]["changelog"]  # U6: the release is owned by the dispatching run, from prepare on
+    assert history[-1]["run_id"] == config["runId"] and history[-1]["outcome"] == "tagged"
 
 
 def _s17a(make_project, layout: str) -> Run:

@@ -111,9 +111,8 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
     text = summary(version, state, checks, release_status, release_url, release_note)
     ok = all(c["ok"] for c in checks)
     if pipeline and ok:  # the resume marker `prepare` reads: set by a waiting pass, cleared by the pass that closes the release.
-        owner = os.environ.get("SHIPWRIGHT_RUN_ID") if waiting else None  # the run the marker belongs to (release_resume)
-        owner = {"run_id": owner} if owner and release_runstate.SAFE_ID.fullmatch(owner) else {}
-        release_runstate.patch(root, version, waiting_for_merge=waiting, **owner)  # a failed pass keeps it: a recovered re-dispatch resumes
+        # its owner is the state's run_id, stored by prepare from the dispatch context (release_resume): never changed here
+        release_runstate.patch(root, version, waiting_for_merge=waiting)  # a failed pass keeps it: a recovered re-dispatch resumes
     more = {"waiting": {"reason": "waiting_for_merge", "pr_url": state["pr_url"]}} if waiting and ok else {}
     return (0 if ok else 1), {**out, "status": "ok" if ok else "verify_failed", "verify": checks, "tree_clean": not dirty,
                               "summary": text, "notices": [text], **more, "commands": rec.as_json()}

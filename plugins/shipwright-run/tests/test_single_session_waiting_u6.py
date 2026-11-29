@@ -116,6 +116,7 @@ def test_an_unreadable_loop_state_refuses_an_ok_result_of_a_changelog_task_that_
     (tmp_project / ".shipwright" / "run_loop_state.json").write_text("{not json", encoding="utf-8")
     refused = _apply(tmp_project, d, _ok())
     assert refused["ok"] is False and refused["reason"] == "loop_state_unreadable", refused
+    assert ".shipwright/run_loop_state.json" in refused["detail"] and "single-session-resume" in refused["detail"], refused
 
 
 def test_the_banner_is_unchanged_for_a_run_without_a_hold(tmp_project):
@@ -126,7 +127,9 @@ def test_the_banner_is_unchanged_for_a_run_without_a_hold(tmp_project):
 
 
 @pytest.mark.parametrize(("root", "orch"), [("C:/x$HOME/p", "C:/o/orchestrator.py"), ("C:/p", "C:/o`id`/orchestrator.py"),
-                                            ("C:/p\"q", "C:/o/orchestrator.py")])
+                                            ("C:/p\"q", "C:/o/orchestrator.py"), ("C:/p!x", "C:/o/orchestrator.py"),
+                                            ("C:/p%USERNAME%", "C:/o/orchestrator.py"), ("C:/p\rq", "C:/o/orchestrator.py"),
+                                            ("C:/p", "C:/o/orchestrator\\"), ("C:/p", "C:/o/(x)/orchestrator.py")])
 def test_no_command_is_printed_for_a_path_a_paste_would_expand(root, orch):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "hooks"))
     import master_stop_check

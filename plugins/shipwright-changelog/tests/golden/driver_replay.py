@@ -129,6 +129,8 @@ class ReplayDriver:
                                                 "--phase", "changelog", "--project-root", str(scratch.repo)))
         context = _json(ctx.stdout)
         mode = context.get("mode", "")
+        if mode == "pipeline" and isinstance(context.get("runId"), str):
+            self.state.setdefault("run_id", context["runId"])  # U6: the dispatching run owns the release from the first pass
         if ctx.returncode != 0:  # SKILL.md:67-70 `error`: STOP, never continue as standalone
             return gt.StepResult("prepare", ctx.returncode, {"status": "stop", "reason": "mode_error", "mode": mode})
         setup = self._run("setup", scratch, _uv(PLUGIN / "scripts/checks/setup-changelog.py", "--plugin-root", str(PLUGIN),
@@ -344,7 +346,7 @@ class ReplayDriver:
         if self.state.get("mode") == "pipeline" and not self.state.get("push_asked") and self.state.get("pr_url"):
             self._gh("close-phase", scratch, "pr", "view", self.state["pr_url"].rstrip("/").rsplit("/", 1)[-1], "--json", "state")  # U6: the waiting pass asks the host whether the PR is open
         if self.state.get("mode") == "pipeline":
-            run_id = scratch.env.get("SHIPWRIGHT_RUN_ID") or f"changelog-v{version}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
+            run_id = self.state.get("run_id") or scratch.env.get("SHIPWRIGHT_RUN_ID") or f"changelog-v{version}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
             for argv in (_uv(tools / "update_build_dashboard.py", "--project-root", str(scratch.repo), "--phase", "changelog", "--session-id", session_id),
                          _uv(tools / "generate_session_handoff.py", "--project-root", str(scratch.repo), "--canon-marker", "--phase", "changelog",
                              "--reason", f"release v{version}"),
