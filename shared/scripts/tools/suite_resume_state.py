@@ -128,8 +128,10 @@ def unit_signature(unit: Unit, snapshot: TreeSnapshot | None = None) -> str:
     if snapshot is not None:
         cwd = "" if unit.cwd in ("", ".") else unit.cwd + "/"
         env = [snapshot.files.get(prefix + name) for prefix in sorted({"", cwd}) for name in _ENV_FILES]
+    gate = [unit.gate_payload] if getattr(unit, "gate_payload", "") else []  # marked files
     return _sha(json.dumps([unit.id, unit.cwd, unit.target, list(unit.markers),
-                            list(unit.extra_deps), bool(unit.cov_file), env]).encode("utf-8"))
+                            list(unit.extra_deps), bool(unit.cov_file), env, *gate]
+                           ).encode("utf-8"))
 
 
 def unit_test_files(snapshot: TreeSnapshot, unit: Unit) -> list[str]:

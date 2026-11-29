@@ -1,0 +1,91 @@
+{
+  "run_id": "iterate-2026-11-29-f0-changelog-slow-git",
+  "date": "2026-11-29T21:35:11.757289Z",
+  "event_at": "2026-11-28T18:30:53.552144+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/f0-changelog-slow-git",
+  "spec": ".shipwright/planning/iterate/iterate-2026-11-29-f0-changelog-slow-git.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-29-f0-changelog-slow-git",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "config block validated before any subprocess (unknown unit/key, empty triggers, bad marker incl. keyword/newline, absolute/.. glob)",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating.py::test_parse_refuses_a_malformed_entry PASSED"
+      },
+      {
+        "behavior": "changed set = merge base to working tree + untracked, renames both sides, UTF-8 paths",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating.py::test_changed_paths_* (real git) PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "unknown diff (no origin/main, git failure, undecodable path, not top level) runs everything",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating.py::test_changed_paths_is_none_* / test_decide_* PASSED"
+      },
+      {
+        "behavior": "skip composes with the unit's own -m (last one), refuses -m from addopts/ini/PYTEST_ADDOPTS",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating.py::test_compose_never_replaces_an_existing_expression / test_apply_refuses_* PASSED"
+      },
+      {
+        "behavior": "plugin marks listed files (rootdir-independent), refuses a missing map, warns on 0 marked, xdist counts reach the controller",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating_wiring.py::test_plugin_* / test_xdist_counts_travel_* PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "command, env, resume signature, repro command and retry carry the gate",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating_wiring.py::test_build_command_* / test_resume_signature_* / test_repro_* PASSED"
+      },
+      {
+        "behavior": "decision printed at start, in the final report and recorded in the manifest and staged evidence",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_suite_gating.py::test_resolve_announces_each_decision / shared/scripts/tools/tests/test_suite_gating_wiring.py::test_run_report_* PASSED"
+      },
+      {
+        "behavior": "every real-git changelog test file is marked; every named dependency is a trigger; config carries measured numbers",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_slow_git_marker_coverage.py (all) PASSED"
+      },
+      {
+        "behavior": "the gate's own config is an implicit trigger in both its root and post-move place, never spelled in the JSON",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_slow_git_marker_coverage.py::test_the_gate_config_is_an_implicit_trigger_in_both_places PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --python 3.11 --with pytest --with pytest-mock pytest shared/scripts/tools/tests/test_suite_gating_wiring.py shared/scripts/tools/tests/test_suite_gating.py shared/scripts/tools/tests/test_slow_git_marker_coverage.py -q",
+    "exit_code": 0,
+    "tests_run": 71,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\f0-changelog-slow-git\\.shipwright\\runs\\iterate-2026-11-29-f0-changelog-slow-git\\surface_verification.log",
+    "timestamp": "2026-11-29T21:34:12.522Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ]
+}

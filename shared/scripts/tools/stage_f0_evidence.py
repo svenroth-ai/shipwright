@@ -190,6 +190,18 @@ def published_resumed(run_dir: Path) -> dict | None:
     return resumed if isinstance(resumed, dict) else None
 
 
+def published_diff_gated(run_dir: Path) -> list | None:
+    """The markers this run deselected locally (``suite_gating``), else None: staged
+    evidence must say it is not a full run, as a resume does."""
+    try:
+        data = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    gated = data.get("diff_gated_markers") if isinstance(data, dict) else None
+    skipped = [d for d in gated or () if isinstance(d, dict) and d.get("skipped")]
+    return skipped or None
+
+
 def with_unit_bases(run_dir: Path, resumed: dict) -> dict:
     """``resumed`` with each unit's report ``base`` added, so a consumer can tell which
     evidence ids a reused unit owns (the manifest's ``resumed.units`` has no path)."""
@@ -217,10 +229,12 @@ def main(argv: list[str] | None = None) -> int:
     resumed = published_resumed(run_dir)
     if resumed:
         resumed = with_unit_bases(run_dir, resumed)
+    gated = published_diff_gated(run_dir)  # a not-full run, labelled like a resume
     try:
         prov = evidence_drop.stage_reports(
             root, run_id=args.run_id, head_commit=args.head_commit, junit_reports=junit_reports,
-            provenance_extra={"resumed_local": resumed} if resumed else None,
+            provenance_extra=({"resumed_local": resumed} if resumed else {})
+            | ({"diff_gated_local": gated} if gated else {}) or None,
         )
     except evidence_drop.ReportsOlderThanCodeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -230,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         "run_id": prov.get("run_id"),
         "source_run_dir": str(run_dir),
         "resumed": resumed is not None,
+        "diff_gated": [d.get("marker") for d in gated or ()],
     }, indent=2))
     return EXIT_OK
 

@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC7 implemented: config block validated before any subprocess (exit 2), skip/run/fail-safe decisions, printed + recorded, CI untouched, guard tests in both directions, golden lock --check ok."},
+    {"name": "Error Handling", "verdict": "pass", "note": "changed_paths never raises (None + reason -> run everything); a malformed plugin map is a pytest usage error, never a silent no-mark; addopts -m conflict refused as SuiteConfigError (exit 2)."},
+    {"name": "Security Basics", "verdict": "pass", "note": "fixed argv, shell=False, controlled_git_env strips GIT_DIR/GIT_INDEX_FILE; globs refused when absolute or containing '..'; PYTHONPATH gains a one-module directory only (guarded)."},
+    {"name": "Test Quality", "verdict": "pass", "note": "50 tests: real git repo for changed_paths (committed/staged/unstaged/deleted/untracked/both rename sides), real pytest subprocess for the plugin with a rootdir below the repo root and an existing -m expression, resume signature, repro env, retry extra_args."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "no gates -> no git call; two git calls per F0 invocation otherwise; expand() walks only below a glob's literal prefix and never walks for a plain path."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "suite_gating (config/decisions/unit) + suite_gating_paths (git/glob) both under 300 lines; run_test_suite.py +4 lines (527 of its 529 exception cap)."},
+    {"name": "Affected Boundaries", "verdict": "pass", "note": "config JSON -> load_suite_config; SHIPWRIGHT_F0_MARKS env JSON -> plugin (round-trip proven by the subprocess test); decisions -> Retention.extra manifest."},
+    {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --files on the three new test files: no findings."}
+  ]
+}

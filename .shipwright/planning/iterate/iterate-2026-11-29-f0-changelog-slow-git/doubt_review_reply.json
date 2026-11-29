@@ -1,0 +1,19 @@
+{
+ "reviewer": "doubt-reviewer",
+ "stage": "doubt",
+ "verdict": "PASS",
+ "rounds": [
+  {"round": 1, "verdict": "REJECT", "resolved": "gate_catalog.json + gate_policy.py + infra_test_paths.json became triggers, guard scans data files; diff_gated_local provenance label; timing mix documented"},
+  {"round": 2, "verdict": "REJECT", "resolved": "adopted spec.md + gitignore template (+ docs/guide.md, 3 shared/tests files) became triggers; guard resolves REPO-anchored chains and full shared/ path strings; staging summary prints diff_gated"},
+  {"round": 3, "verdict": "PASS"}
+ ],
+ "doubts": [
+  {"severity": "medium", "lens": "boundaries", "file": "shipwright_test_config.json", "claim_under_doubt": "local F0 can only go wrongly green through the declared transitive residual", "disproof_attempt": "round 1: shared/config/gate_catalog.json (named by release_gates.py) and shared/scripts/lib/gate_policy.py were not triggers; the guard saw .py names only", "what_would_resolve_it": "fixed: both triggers; guard collects json/toml/yaml data files named by the changelog code"},
+  {"severity": "medium", "lens": "evidence", "file": "shared/scripts/tools/stage_f0_evidence.py", "claim_under_doubt": "staged evidence states what ran", "disproof_attempt": "round 1: a gated run was staged as full green evidence, unlike resumed_local", "what_would_resolve_it": "fixed: diff_gated_local provenance + diff_gated in the staging summary"},
+  {"severity": "low", "lens": "observability", "file": "shared/scripts/tools/run_test_suite.py", "claim_under_doubt": "F0 timing trends compare like with like", "disproof_attempt": "round 1: timing spans mix gated and full runs", "what_would_resolve_it": "documented in docs/hooks-and-pipeline.md"},
+  {"severity": "medium", "lens": "boundaries", "file": "plugins/shipwright-changelog/tests/golden/scenario_index.py", "claim_under_doubt": "every directly named repo file is a trigger", "disproof_attempt": "round 2: .shipwright/planning/01-adopted/spec.md and shared/templates/shipwright-gitignore.template were read via REPO_ROOT and not triggers", "what_would_resolve_it": "fixed: triggers + guard resolves REPO-anchored chains and full shared/ strings (also surfaced docs/guide.md and 3 shared/tests files)"},
+  {"severity": "low", "lens": "guard-robustness", "file": "shared/scripts/tools/tests/test_slow_git_marker_coverage.py", "claim_under_doubt": "the guard sees every data-driven read", "disproof_attempt": "round 3: golden.lock.json files keys and promise_list.json source files are read from data, not literals; all covered today", "what_would_resolve_it": "fixed after round 3: the guard also loads both lists"},
+  {"severity": "low", "lens": "guard-robustness", "file": "shared/scripts/tools/tests/test_slow_git_marker_coverage.py", "claim_under_doubt": "the REPO anchor rule is precise", "disproof_attempt": "round 3: substring match over-matches REPORT_DIR, does not see SHARED/TOOLS anchored non-.py reads", "what_would_resolve_it": "fixed after round 3: explicit REPO/REPO_ROOT, and SHARED/TOOLS chains resolve under shared/"}
+ ],
+ "summary": "PASS at round 3; all medium objections fixed with tests; two low guard-robustness findings fixed after the round."
+}

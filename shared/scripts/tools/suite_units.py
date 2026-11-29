@@ -39,7 +39,8 @@ SHARED_MARKERS = ("-m", "not slow and not cross_plugin")
 #: One shared/scripts/tools test drives the real diff-cover gate (parity with ci.yml).
 SHARED_EXTRA_DEPS = ("diff-cover==10.3.0",)
 CONFIG_NAME = _sp.name("test_config")
-_ALLOWED_SUITE_KEYS = {"max_workers", "xdist", "timeout_seconds", "_comment"}
+_ALLOWED_SUITE_KEYS = {"max_workers", "xdist", "timeout_seconds", "diff_gated_markers",
+                       "_comment"}
 #: A hung unit holds its budget slot and would otherwise block F0 forever with no
 #: output (capture_output). Generous by default: this is a hang guard, not a perf gate.
 DEFAULT_TIMEOUT_SECONDS = 1800
@@ -70,6 +71,9 @@ class Unit:
     #: so an uninstrumented unit runs exactly as it did before).
     cov_args: tuple[str, ...] = ()
     cov_file: str | None = None
+    #: Diff-gated marker map (JSON), set by `suite_gating.apply_gates` when this run
+    #: deselects a marker the runner applies itself; empty = no plugin, no env.
+    gate_payload: str = ""
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,7 @@ class SuiteConfig:
     xdist: dict[str, int] = field(default_factory=dict)
     max_workers: int | None = None
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
+    gates: tuple = ()  # suite_gating.Gate entries (`suite.diff_gated_markers`)
 
 
 def discover_units(project_root: Path) -> list[Unit]:
@@ -217,8 +222,10 @@ def load_suite_config(project_root: Path, unit_ids) -> SuiteConfig:
                 f"suite.xdist names unknown unit {unit_id!r} (a typo would silently "
                 f"disable the speed-up). Discovered units: {sorted(known)}")
         xdist[unit_id] = _positive_int(workers, f"suite.xdist[{unit_id!r}]")
+    from scripts.tools.suite_gating import parse_gates  # lazy: suite_gating imports us
+    gates = parse_gates(suite.get("diff_gated_markers"), known)  # GateConfigError IS-A SuiteConfigError
     return SuiteConfig(xdist=xdist, max_workers=max_workers,
-                       timeout_seconds=timeout_seconds)
+                       timeout_seconds=timeout_seconds, gates=gates)
 
 
 def ensure_xdist_available(config: SuiteConfig, project_root: Path) -> None:

@@ -1169,6 +1169,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-11-18-test-infra-tag-class)
 - (E) [AC56] Given the compliance refresh of a finishing run fails before it reports anything (for example a first run that still has to build the compliance plugin environment), when the failure is logged, then the log shows the real error lines from the failed process instead of only the advisory warnings printed before it, and still shows the generator errors the refresh reported as data.
   (iterate-2026-11-19-infra-tag-catalog-seed)
+- (E) [AC57] Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-29-f0-changelog-slow-git)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
