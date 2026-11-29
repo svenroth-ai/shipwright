@@ -1,0 +1,4 @@
+{"run_id": "iterate-2026-11-29-ci-parallel-groups",
+ "goal": "Every pull request runs all tests on the code host in parallel grouped jobs, finishing in about ten minutes, with the group map kept in one config file.",
+ "reason": "CI took about twenty minutes per pull request because every test root ran one after another, and the shared slow and cross-plugin tests ran nowhere at all.",
+ "ref": ".shipwright/planning/iterate/2026-11-29-ci-parallel-groups.md"}

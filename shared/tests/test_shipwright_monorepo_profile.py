@@ -93,7 +93,9 @@ def test_each_repo_only_mechanism_is_invoked_by_something():
     wf = (ROOT / ".github" / "workflows" / "bloat-check.yml").read_text(encoding="utf-8")
     assert "anti_ratchet_check.py" in wf and "shipwright_rel_at.py bloat_baseline" in wf and "exit 1" in wf   # R1d: resolved per commit
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "shared/tests" in ci and "pytest" in ci
+    assert "ci_test_groups.py run" in ci   # every root runs through the group runner, one pytest per root
+    groups = json.loads((ROOT / "shipwright_test_config.json").read_text(encoding="utf-8"))["suite"]["ci_groups"]
+    assert any("shared/tests" in g.get("roots", []) for g in groups["groups"].values())
     hooks = (ROOT / "plugins" / "shipwright-iterate" / "hooks" / "hooks.json").read_text(encoding="utf-8")
     assert "bloat_gate_on_stop.py" in hooks and "check_file_size.py" in hooks
     conftest = (ROOT / "conftest.py").read_text(encoding="utf-8")

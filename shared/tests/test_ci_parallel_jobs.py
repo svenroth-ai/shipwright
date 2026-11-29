@@ -1,4 +1,9 @@
-"""The parallel `tests-shared` job and the fail-closed gather job in ci.yml.
+"""The parallel test-group matrix and the fail-closed gather job in ci.yml.
+
+iterate-2026-11-29-ci-parallel-groups replaced the two test jobs with a matrix
+(`test-groups`, one leg per group/shard of `suite.ci_groups`) planned by `test-plan`;
+`tests-shared` / `tests-main` survive as fail-closed aggregators that keep the old
+check names. Earlier history:
 
 CI-duration iterate 2/3 (iterate-2026-11-06-ci-parallel-jobs). The 8-minute `shared/`
 test tier runs in its own job `tests-shared`, plugins + integration + the replay gate in `tests-main`
@@ -33,6 +38,9 @@ CI = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 GATHER = "python-checks"
 SHARED = "tests-shared"
 MAIN = "tests-main"
+PLAN = "test-plan"
+GROUPS = "test-groups"
+BROKEN = "known-broken-tests"
 NEEDS_STEP = "Test jobs finished green (fail-closed on needs)"
 
 
@@ -59,7 +67,7 @@ def _order(job: str) -> dict[str, int]:
     return {s["name"]: i for i, s in enumerate(_steps(job)) if s.get("name")}
 
 
-_TEST_JOBS = (SHARED, MAIN)
+_TEST_JOBS = (GROUPS,)
 
 
 def _runs_tests(job: dict) -> bool:
@@ -67,7 +75,8 @@ def _runs_tests(job: dict) -> bool:
     `--with pytest[-plugin]` is dependency provisioning (the plan step has it), not a test run."""
     for st in job.get("steps", []):
         body = re.sub(r"--with[ =]\"?pytest[\w-]*\"?", "", str(st.get("run", "")))
-        if "pytest" in body or "events_replay_gate" in body:
+        if "pytest" in body or "events_replay_gate" in body or "ci_test_groups.py run" in body \
+                or "ci_test_groups.py known-broken" in body:
             return True
     return False
 
@@ -77,8 +86,10 @@ def test_the_test_detector_ignores_names_and_dependency_provisioning():
     plan = {"steps": [{"name": "Plan", "run": "uv run --with pytest shared/scripts/tools/ci_junit_plan.py plan"}]}
     renamed = {"steps": [{"name": "Lint more", "run": "uv run pytest shared/tests"}]}
     replay = {"steps": [{"name": "x", "run": "uv run python shared/scripts/tools/events_replay_gate.py"}]}
-    assert not _runs_tests(plan)
-    assert _runs_tests(renamed) and _runs_tests(replay)
+    runner = {"steps": [{"name": "y", "run": "uv run --with pytest shared/scripts/tools/ci_test_groups.py run --group g"}]}
+    matrix = {"steps": [{"name": "z", "run": "uv run --with pytest shared/scripts/tools/ci_test_groups.py matrix"}]}
+    assert not _runs_tests(plan) and not _runs_tests(matrix)
+    assert _runs_tests(renamed) and _runs_tests(replay) and _runs_tests(runner)
 
 
 # ---------------------------------------------------------------- AC1 topology
@@ -89,7 +100,11 @@ def test_the_required_check_gathers_the_shared_tier():
     assert jobs[GATHER]["name"] == "Python (lint + test)", "the required check's name is a contract"
     assert jobs[SHARED]["name"] == "Tests (shared)"
     assert jobs[MAIN]["name"] == "Tests (plugins + integration + replay)"
-    assert jobs[GATHER]["needs"] == [SHARED, MAIN]
+    assert jobs[GATHER]["needs"] == [PLAN, GROUPS], "the plan + matrix directly, so a skipped matrix fails it"
+    assert jobs[GROUPS]["needs"] == [PLAN]
+    assert jobs[GROUPS]["name"] == "Test group (${{ matrix.title }})"
+    assert jobs[GROUPS]["strategy"]["fail-fast"] is False, "one red leg must not cancel the others' evidence"
+    assert jobs[GROUPS]["strategy"]["matrix"] == "${{ fromJSON(needs.test-plan.outputs.matrix) }}"
 
 
 @pytest.mark.covers("FR-01.17/AC02")
@@ -101,6 +116,8 @@ def test_every_job_that_runs_tests_is_a_designated_test_job_and_is_gathered():
     for job_id, job in _jobs().items():
         if not _runs_tests(job):
             continue
+        if job_id == BROKEN:
+            continue  # report-only by design: test_the_known_broken_job_can_neither_block_nor_feed_evidence
         assert job_id in _TEST_JOBS, f"job {job_id!r} runs tests but is not one of {_TEST_JOBS}"
         assert job_id in needs, f"job {job_id!r} runs tests but python-checks does not `need` it"
 
@@ -198,7 +215,7 @@ def test_no_pytest_step_runs_with_a_worker_count():
 # ---------------------------------------------------------------- AC4 hand-off
 
 @pytest.mark.covers("FR-01.17/AC02")
-@pytest.mark.parametrize("job,artifact", [(SHARED, "ci-tests-shared"), (MAIN, "ci-tests-main")])
+@pytest.mark.parametrize("job,artifact", [(GROUPS, "ci-tests-${{ matrix.group }}-${{ matrix.shard }}")])
 def test_each_test_job_uploads_both_hidden_dirs_as_one_artifact(job, artifact):
     step = _step(job, "Upload test-root evidence (JUnit + coverage data)")
     assert step["if"] == "always()"
@@ -221,6 +238,10 @@ def test_the_gather_job_downloads_into_the_workspace_between_the_result_step_and
     assert order[NEEDS_STEP] < order["Download test-job evidence (JUnit + coverage data)"]
     assert order["Download test-job evidence (JUnit + coverage data)"] < order["Combine coverage"]
     assert order["Verify test-root JUnit coverage (gate)"] > order["Combine coverage"]
+    gather = "Gather test-group reports (every leg, every shard)"
+    assert order["Download test-job evidence (JUnit + coverage data)"] < order[gather] < order["Coverage data set (gate)"]
+    g = _step(GATHER, gather)
+    assert "ci_test_groups.py gather" in g["run"] and "if" not in g and "continue-on-error" not in g
 
 
 @pytest.mark.covers("FR-01.17/AC02")
@@ -233,64 +254,6 @@ def test_a_lost_coverage_file_cannot_be_skipped_past():
     assert order["Coverage data set (gate)"] < order["Combine coverage"]
 
 
-# ---------------------------------------------------------------- AC7 setup
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_scanners_install_once_where_the_plugin_tests_run_and_lint_once_in_the_gather_job():
-    names = [s.get("name") for job in _jobs().values() for s in job["steps"]]
-    for n in ("Install Semgrep", "Install Trivy", "Install Gitleaks"):
-        assert names.count(n) == 1, n
-        assert n in _order(MAIN), "the security plugin's smoke tests need the scanners on PATH"
-    assert names.count("Lint (ruff)") == 1 and "Lint (ruff)" in _order(GATHER)
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_a_job_with_needs_runs_no_tests():
-    """A job with `needs` does not start before its needs finish, so any test left in it runs AFTER
-    the parallel tiers instead of beside them (the original shape of this change did exactly that and
-    was slower than before). The gather job must only lint, collect and gate - judged by the commands
-    its steps run, so renaming a step cannot smuggle a test back in."""
-    for job_id, job in _jobs().items():
-        if job.get("needs"):
-            assert not _runs_tests(job), f"{job_id} has `needs` but runs tests: they would start after the test jobs"
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_the_plugin_loop_and_the_coverage_set_tool_select_plugins_the_same_way():
-    """check_ci_coverage_data_set derives its expected `.coverage.<plugin>` files structurally
-    (pyproject + tests + scripts); the CI loop must still apply exactly those conditions."""
-    run = _step(MAIN, "Run plugin tests")["run"]
-    assert '-f "$plugin/pyproject.toml"' in run and '-d "$plugin/tests"' in run
-    assert '-d "$plugin/scripts"' in run and "--cov=scripts" in run
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_the_test_jobs_have_no_needs_so_they_start_together():
-    for job_id in (SHARED, MAIN):
-        assert not _jobs()[job_id].get("needs"), job_id
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_the_shared_job_prepares_its_coverage_dir_before_first_use():
-    order = _order(SHARED)
-    assert order["Prepare coverage data dir"] < order["Run shared tests"]
-    prep = _step(SHARED, "Prepare coverage data dir")["run"]
-    assert "rm -rf .cov-data" in prep and "mkdir -p .cov-data" in prep
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_all_jobs_share_one_pinned_setup_sequence():
-    def setup(job):
-        steps = _steps(job)
-        checkout = steps[0]
-        assert checkout["uses"].startswith("actions/checkout@")
-        assert checkout["with"]["fetch-depth"] == 0
-        return [checkout["uses"]] + [s["uses"] if "uses" in s else s["run"] for s in steps[1:4]]
-
-    assert setup(SHARED) == setup(MAIN) == setup(GATHER)
-    assert "uv python install 3.11" in setup(GATHER)
-
-
 # ---------------------------------------------------------------- AC8 advisory
 
 @pytest.mark.covers("FR-01.17/AC02")
@@ -298,3 +261,6 @@ def test_the_new_check_is_declared_advisory_not_required():
     cfg = json.loads((REPO_ROOT / "shipwright_run_config.json").read_text(encoding="utf-8"))
     advisory = cfg.get("required_checks_advisory") or []
     assert "Tests (shared)" in advisory and "Tests (plugins + integration + replay)" in advisory
+    for name in ("Plan test groups", "Test group (${{ matrix.title }})",
+                 "Known-broken tests (non-required, report only)"):
+        assert name in advisory, name

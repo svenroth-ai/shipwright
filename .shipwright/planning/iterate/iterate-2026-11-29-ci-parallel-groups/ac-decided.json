@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.17",
+      "new_text": "Given a change proposed for merge, when the code host re-checks it, then every test the project has runs there, including the slow ones a quick local run may leave out, spread over several jobs that run side by side; a test folder that belongs to no job, or to two, fails the check instead of being silently left out or run twice.",
+      "files": [
+        ".github/workflows/ci.yml",
+        "shipwright_test_config.json",
+        "shared/scripts/tools/ci_test_groups.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.17.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-11-29-ci-parallel-groups",
+  "bind_id": "iterate-2026-11-29-ci-parallel-groups",
+  "exemption_check": "tested against the current diff (3 file(s), 3 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 3
+  }
+}

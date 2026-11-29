@@ -9,6 +9,46 @@
       "shipwright-changelog": 8
     },
     "max_workers": 11,
+    "ci_groups": {
+      "_comment": "Which CI job runs which test root (iterate-2026-11-29-ci-parallel-groups). ci.yml builds its test matrix from this map with shared/scripts/tools/ci_test_groups.py (never by hand in YAML): every discovered test root must be in exactly one group (guard: shared/scripts/tools/tests/test_ci_test_groups.py; the matrix step refuses the same). A NEW TEST ROOT goes into a group here, balanced by its measured time. 'shards' splits ONE long root into N file shards, each one serial pytest process (CI never uses xdist: test_f0_ci_parity.py::test_ci_stays_SERIAL). 'tasks': events-replay-gate (the ratcheted drops replay) and slow-lane (the tests each root's normal run deselects, per slow_lane). known_broken: node ids deselected from the slow lane only (never from a root's normal run) and run by the report-only 'Known-broken tests' job; each reason names its triage card, the list may only shrink against the PR base (ci.yml 'Known-broken list only shrinks (gate)'), and the list and that job go away with the last fix. The measured durations below are advisory, nothing checks them. Measured serial pytest seconds on ubuntu-latest, main runs 46264842245 / 46232332630 / 46214824399 (2026-11-29): shared/tests 603/794/961, changelog 509/470/516, integration 211/191/212, events replay gate 203/187/~210, shared/scripts/tools/tests 43/51/62, test 54/48/54, compliance 43/37/42, run 29/26/29, security 22/21/24, adopt 20/18/22, deploy 21/20/21, design 14/13/14, shared/scripts/tests 6/8/11, build 10/9/10, iterate 10/8/10, plan 7/6/7, grade 5/5/5, project 2/2/3, preview 0. Wall time of ci.yml before this map: 21.6 / 19.8 / 21.8 min (same runs). After: see the PR of iterate-2026-11-29-ci-parallel-groups.",
+      "groups": {
+        "shared-tests": {"roots": ["shared/tests"], "shards": 3},
+        "changelog": {"roots": ["plugins/shipwright-changelog/tests"], "shards": 2},
+        "integration": {"roots": ["integration-tests"], "tasks": ["slow-lane"]},
+        "replay-and-scanners": {
+          "_comment": "The only group with the Semgrep/Trivy/Gitleaks installs: the shipwright-security smoke tests need them on PATH, and the events replay gate re-runs event-related files of every root, security included.",
+          "roots": ["plugins/shipwright-security/tests", "plugins/shipwright-compliance/tests", "plugins/shipwright-build/tests", "plugins/shipwright-iterate/tests", "plugins/shipwright-plan/tests", "plugins/shipwright-grade/tests", "plugins/shipwright-project/tests", "plugins/shipwright-preview/tests"],
+          "tasks": ["events-replay-gate"],
+          "scanners": true
+        },
+        "plugins-misc": {
+          "roots": ["plugins/shipwright-test/tests", "plugins/shipwright-run/tests", "plugins/shipwright-adopt/tests", "plugins/shipwright-deploy/tests", "plugins/shipwright-design/tests", "shared/scripts/tests", "shared/scripts/tools/tests"]
+        }
+      },
+      "slow_lane": {
+        "shared/tests": "slow or cross_plugin",
+        "shared/scripts/tests": "slow or cross_plugin",
+        "shared/scripts/tools/tests": "slow or cross_plugin",
+        "integration-tests": "slow"
+      },
+      "lane_exempt": {
+        "plugins/shipwright-grade/tests": {
+          "deselects": "not empirical",
+          "runs_in": "its 'empirical' tests grade real third-party repositories over the network and run in their own workflow, .github/workflows/grade-empirical.yml"
+        }
+      },
+      "known_broken": {
+        "shared/tests/test_setup_writes_canonical.py::test_adopt_artifact_writer_writes_under_dot_shipwright": "cross_plugin import cannot work from a shared/tests session (ADR-044); also asserts an outdated path - trg-c6eec31c",
+        "shared/tests/test_setup_writes_canonical.py::test_adopt_config_writer_emits_canonical_planning_dir": "cross_plugin import cannot work from a shared/tests session (ADR-044) - trg-c6eec31c",
+        "shared/tests/test_setup_writes_canonical.py::test_adopt_write_agent_docs_writes_under_dot_shipwright": "cross_plugin import cannot work from a shared/tests session (ADR-044) - trg-c6eec31c",
+        "shared/tests/test_setup_writes_canonical.py::test_compliance_collect_requirements_reads_canonical": "cross_plugin import cannot work from a shared/tests session (ADR-044) - trg-c6eec31c",
+        "shared/tests/test_setup_writes_canonical.py::test_compliance_generators_write_under_dot_shipwright": "cross_plugin import cannot work from a shared/tests session (ADR-044) - trg-c6eec31c",
+        "shared/tests/test_run_config_concurrent_writers.py::test_iterate_and_phase_appends_are_serialized": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
+        "shared/tests/test_run_config_concurrent_writers.py::test_many_iterate_writers_dont_corrupt_config": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
+        "integration-tests/test_lock_serialization_subprocess.py::test_four_parallel_appends_against_legacy_array": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
+        "integration-tests/test_lock_serialization_subprocess.py::test_parallel_appends_on_clean_project": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03"
+      }
+    },
     "diff_gated_markers": {
       "_comment": "Operator principle 2026-11-29: tests run when they make sense for the change, not blindly. Per marker: the units it applies to, the repo paths whose change could break the marked tests (trigger_paths) and, optionally, the test files the runner marks itself (mark_files). Local F0 deselects the marker only when the merge-base diff touches no trigger path, and runs everything when the diff cannot be computed. CI loads none of this and runs every test on every PR. Mechanism: shared/scripts/tools/suite_gating.py; guards: shared/scripts/tools/tests/test_suite_gating*.py and test_slow_git_marker_coverage.py.",
       "slow_git": {

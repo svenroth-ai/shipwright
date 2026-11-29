@@ -1,0 +1,9 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "AC1-AC7 and AC9 met in the diff; AC8 (measured wall time) waits for the PR CI run, as disclosed; committed review fixes present except one weaker test and one test file the mini-plan listed but the diff does not touch (both low/medium, not divergences from an AC).", "findings": [
+ {"severity": "medium", "finding": "AC8 measured wall time not yet filled into PR body and config _comment", "file": "shipwright_test_config.json"},
+ {"severity": "medium", "finding": "No test proves AC6: map covers a root but no step calls the runner -> uncovered", "file": "shared/scripts/tools/check_ci_gate_coverage.py"},
+ {"severity": "low", "finding": "Collection-error test fakes the subprocess instead of planting a syntax-error file", "file": "shared/scripts/tools/tests/test_ci_test_groups.py"},
+ {"severity": "low", "finding": "'Install ' skip in the PR-gate test applies to every workflow, not only ci.yml", "file": "shared/tests/test_ci_reruns_the_full_verification_on_pr.py"},
+ {"severity": "low", "finding": "triage.jsonl carries two unrelated entries (trg-5a5b204a, trg-7b450321)", "file": ".shipwright/triage.jsonl"},
+ {"severity": "low", "finding": "CLAUDE.md grows past its 200-line guideline", "file": "CLAUDE.md"},
+ {"severity": "low", "finding": "matrix test pins 6-8 legs while AC3 says 8", "file": "shared/scripts/tools/tests/test_ci_test_groups.py"}
+]}

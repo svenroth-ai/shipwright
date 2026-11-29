@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**The question, answered in one sentence.** Yes \u2014 a group map driving a matrix is the right standing mechanism here, because the alternative that avoids it (option C) collides with the account's concurrent-job cap, option B violates the serial-CI constraint, and D leaves broken tests permanently invisible; the mechanism earns its keep by halving a wait every PR pays.\n\n**The smallest thing that would do.** Roughly what's proposed, with one trim: instead of a fully hand-written map that must list every root (AC1/AC2 make every new test root require a config edit, enforced by a guard), make the map an *override* map \u2014 discovery assigns each root a default group, and the config only records deviations (the two sharded roots, the slow/cross-plugin lane). AC2's guard then shrinks from \"root in exactly one group\" to \"override names a real root and lands in exactly one group.\" Whoever adds a test folder no longer has to touch the config at all.\n\n**What it costs to keep.** One config block and one stdlib script must stay in sync with test-root discovery, with a guard enforcing it; the aggregator jobs must keep their names and fail-closed semantics forever (rulesets can't change); the map's duration comment drifts and needs refreshing; the known-broken-test list needs tending until the filed issues are fixed.\n\n**What it forecloses.** Moving to pytest-xdist in CI later is already foreclosed by the recorded rule, not by this. The aggregator fail-closed semantics make \"re-run only the failed leg\" workflows slightly harder (a cancelled sibling leg fails the aggregator). Otherwise: none identified.\n\n**Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: AC1/AC2 create a standing obligation that every new test root must be hand-registered in `suite.ci_groups` before CI passes \u2014 the map is load-bearing for correctness, not just performance balancing, when discovery could carry the default case.\n- Suggestion: Make `ci_groups` an override map: `ci_test_groups.py matrix` assigns each discovered root a default group (e.g. round-robin or by count) and the config only records the two sharded roots and the slow-lane. The guard then validates overrides only; new roots ride discovery for free.\n\n- Category: proportionality\n- Severity: low\n- Finding: The map's measured-duration comment (AC8) is documentation that will silently rot; nothing in the mechanism depends on it being fresh.\n- Suggestion: Keep the durations in the PR body (AC8 already does) and drop the obligation to maintain them in the config comment, or state explicitly that the comment is advisory and never checked.\n\n- Category: ownership\n- Severity: low\n- Finding: The known-broken-test report-only job is a mechanism whose failure mode is silence: if the job breaks or the list grows, nobody is required to notice.\n- Suggestion: Fine to ship, but tie it to the filed issues \u2014 when the 9 broken tests are fixed, the job and the config's broken-test list should be deleted in the same change, not left as permanent furniture.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. Choose A and keep the grouped matrix and serial file shards, but run known-broken tests in the same matrix with their failures visible.\n\n**Smallest thing that would do.** Use one root-to-group map and shard only `shared/tests` and `changelog`. Keep the existing required and advisory check names. Use the listed node IDs to make their failures non-blocking in the existing lanes.\n\n**What it costs to keep.** Authors must assign each new root. CI maintainers must adjust shard counts and group assignments when wall time drifts, keep report merging aligned with the shard layout, and remove failure exceptions when fixes land.\n\n**What it forecloses.** Reusing the groups as F0\u2019s selection units would make future CI rebalancing change which tests run locally for a given diff. Keep CI grouping and F0 selection independently adjustable.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A separate report-only job creates a standing execution and reporting path for a temporary set of failures. Someone must monitor that job for its results to matter.  \nSuggestion: Run those tests in their assigned matrix lanes, record their outcomes in the existing reports, and exempt only the listed failures from the required result.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-29-ci-parallel-groups",
+    "at": "2026-11-29T22:39:48.036543+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

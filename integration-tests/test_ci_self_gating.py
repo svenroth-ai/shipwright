@@ -31,6 +31,10 @@ bash dependency on the runner).
 guaranteed root dependency (``pyproject.toml``), so a missing import should
 hard-error (CI-fail), never silently skip (ADR-044 discipline).
 
+Since iterate-2026-11-29-ci-parallel-groups the integration tests run through the group
+runner (``ci_test_groups.py run``) in the matrix leg the ``suite.ci_groups`` map assigns
+them to; the guard follows them there and also pins that the map still holds the root.
+
 Scope: ONLY the integration-tests execution step. The lint step's own
 ``|| true`` + ``continue-on-error`` is a separate, intentionally-tolerated
 item and is explicitly NOT covered here.
@@ -40,6 +44,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import json
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +53,7 @@ CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 
 def _integration_step() -> dict:
-    """Return the single CI step that executes ``pytest integration-tests``.
+    """Return the single CI step that runs the test groups - integration-tests among them.
 
     Matched by command (not step name) so a rename can't silently drop the
     guard; a count != 1 fails loudly rather than skipping coverage.
@@ -64,10 +70,15 @@ def _integration_step() -> dict:
         if isinstance(job, dict)
         for step in (job.get("steps") or [])
         if isinstance(step, dict)
-        and "pytest integration-tests" in str(step.get("run", ""))
+        and "ci_test_groups.py run" in str(step.get("run", ""))
     ]
+    cfg = json.loads((REPO_ROOT / "shipwright_test_config.json").read_text(encoding="utf-8"))
+    groups = cfg["suite"]["ci_groups"]["groups"]
+    assert sum("integration-tests" in g.get("roots", []) for g in groups.values()) == 1, (
+        "integration-tests is not in exactly one CI test group - it would not run in CI"
+    )
     assert len(matches) == 1, (
-        f"expected exactly one step running `pytest integration-tests` in "
+        f"expected exactly one step running the test groups (integration-tests) in "
         f"{CI_WORKFLOW.name}, found {len(matches)}. The integration gate step "
         f"was renamed, removed, or duplicated — update this guard."
     )

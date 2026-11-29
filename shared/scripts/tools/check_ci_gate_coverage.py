@@ -32,6 +32,7 @@ from lib.ci_gate_allowlist import (  # noqa: E402
     AllowEntry,
     LOOSE_GATE_ALLOWLIST,
 )
+from lib.ci_groups import mapped_roots_if_run  # noqa: E402
 from lib.ci_gate_scan import (  # noqa: E402  (re-exported for callers/tests)
     Step,
     discover_test_dirs,
@@ -135,15 +136,15 @@ def _in_allowlist(step: Step, allowlist: list[AllowEntry]) -> bool:
 # --------------------------------------------------------------------------- #
 # Checks
 # --------------------------------------------------------------------------- #
-def check_test_dir_coverage(dirs: list[str], steps: list[Step]) -> list[str]:
-    """Return test dirs not referenced by any pytest-bearing CI run body."""
+def check_test_dir_coverage(dirs: list[str], steps: list[Step], grouped=()) -> list[str]:
+    """Return test dirs not referenced by any pytest-bearing CI run body nor in a `grouped` root."""
     blob = "\n".join(s.run for s in steps if "pytest" in s.run)
     has_plugins_loop = "plugins/*" in blob
     uncovered: list[str] = []
     for d in dirs:
         if re.fullmatch(r"plugins/[^/]+/tests", d) and has_plugins_loop:
             continue
-        if d in blob:
+        if d in blob or any(d == g or d.startswith(g + "/") for g in grouped):
             continue
         uncovered.append(d)
     return uncovered
@@ -250,7 +251,7 @@ def run_all(root: Path, allowlist: list[AllowEntry] | None = None) -> dict:
     steps = parse_workflows(root)
     dirs = discover_test_dirs(root)
     return {
-        "uncovered_dirs": check_test_dir_coverage(dirs, steps),
+        "uncovered_dirs": check_test_dir_coverage(dirs, steps, mapped_roots_if_run(root, steps)),
         "loose_gates": check_loose_gates(steps, allowlist),
         "stale_allowlist": stale_allowlist_entries(steps, allowlist),
         "security_problems": check_security_findings_gate(steps),

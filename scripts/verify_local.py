@@ -119,7 +119,7 @@ CI_ONLY_GATES = {
     ),
     "Coverage data set (gate)": (
         "Asserts that every .cov-data/.coverage.* file the CI test tiers produce arrived in the "
-        "gather job - the shared tier is measured in a parallel job and travels by artifact. "
+        "gather job - every test root is measured in a test-group matrix leg and travels by artifact. "
         "There is no local equivalent: a local tree has no per-job artifact hand-off to lose."
     ),
     "Verify test-root JUnit coverage (gate)": (
@@ -127,6 +127,12 @@ CI_ONLY_GATES = {
         "planned --junit-xml this run. There is no local equivalent of that per-root "
         "file layout to mirror — plan.json is written fresh by an earlier ci.yml step "
         "and the paths it names only exist inside this job's own workspace."
+    ),
+    "Known-broken list only shrinks (gate)": (
+        "Compares suite.ci_groups.known_broken against the revision this change is measured "
+        "from - the PR base, or the commit a push replaced - which only the CI event knows. "
+        "A local tree can run it by hand (`ci_test_groups.py check-known-broken --base-sha "
+        "origin/main`), but which base is right is the event's call, not this wrapper's."
     ),
     "Keystone AC gate (gate)": (
         "Structural, not a to-do. The gate's whole claim is that the tests bound to a "

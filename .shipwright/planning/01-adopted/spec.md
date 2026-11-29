@@ -1508,6 +1508,11 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC07] Given a change that alters the checks themselves, when it is examined, then
   it earns the closest scrutiny available and cannot exempt itself from it —
   whoever unlocks a door is not the one who decides it may be unlocked.
+- (E) [AC08] Given a change proposed for merge, when the code host re-checks it, then
+  every test the project has runs there, including the slow ones a quick local run
+  may leave out, spread over several jobs that run side by side; a test folder that
+  belongs to no job, or to two, fails the check instead of being silently left out
+  or run twice.
 
 <a id="fr-0118"></a>
 ### FR-01.18 — /shipwright-grade
