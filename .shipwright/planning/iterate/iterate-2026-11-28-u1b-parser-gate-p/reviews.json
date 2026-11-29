@@ -88,80 +88,42 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "medium",
-          "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "P0 padding seed echoes as P1/P2 (kept, pinned, documented)",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
           "severity": "low",
-          "category": null,
-          "file": null,
+          "category": "readability",
+          "file": "shared/scripts/lib/scenario_paths.py",
           "line": null,
-          "finding": "header wording, shared id tokenizer, BOM escape, front matter fence whitespace (all fixed)",
+          "finding": "docstring says section ends at same-or-higher heading; code ends at any heading",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-28T22:49:20.987798+00:00",
+      "completed_at": "2026-11-29T12:37:28.783076+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b",
-      "reviewer_notes": "no status fail path; load style clean"
+      "reviewed_commit": "95298ac4ad0c42e5e5d0d8c253b6e2716b44e842"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
-      "findings": [
-        {
-          "severity": "high",
-          "category": "hidden coupling",
-          "file": "shared/tests/test_audit_group_registry_stop_gate_integration.py",
-          "line": null,
-          "finding": "Claim under doubt: adding P to the registry leaves every group-set pin consistent — shared/tests/test_audit_group_registry_stop_gate_integration.py asserts registry == ALL_GROUPS and goes red once P registers",
-          "suggestion": "ADVISORY_ONLY_GROUPS in code and pin registry == both sets (done)",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary",
-          "file": "plugins/shipwright-compliance/scripts/audit/group_p.py",
-          "line": null,
-          "finding": "Claim under doubt: retired fallback only for retired FRs — a retired row of a still-live FR lends it a capability",
-          "suggestion": "apply only to ids that are not live (done)",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary",
-          "file": "shared/scripts/lib/intent_parser.py",
-          "line": null,
-          "finding": "Claim under doubt: BOM literal fixed — intent_parser.py still held a literal U+FEFF",
-          "suggestion": "use the escape (done)",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T22:58:59.886932+00:00",
+      "completed_at": "2026-11-29T12:37:30.556552+00:00",
       "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+      "reviewed_commit": "95298ac4ad0c42e5e5d0d8c253b6e2716b44e842"
     },
     "external_code": {
       "review_type": "external_code",
@@ -258,14 +220,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T22:40:00.376877+00:00",
+      "completed_at": "2026-11-29T12:37:27.418551+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e8d5320110a2b6c0e553e8dbad1f4c8c883b383b"
+      "reviewed_commit": "95298ac4ad0c42e5e5d0d8c253b6e2716b44e842"
     },
     "plan_internal": {
       "review_type": "plan_internal",
