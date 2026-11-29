@@ -57,7 +57,7 @@ _MARK_EXPR_WORDS = frozenset({"and", "or", "not", "True", "False", "None"})
 def _config_triggers() -> tuple[str, ...]:
     """The gate's own config is always a trigger (a changed gate runs everything). Resolved
     per call, never spelled in the JSON: the root place and the post-move place (R1d) count."""
-    return tuple(p for p in (_sp.legacy_rel("test_config"), _sp.new_rel("test_config")) if p)
+    return _sp.known_rels("test_config")
 
 
 class GateConfigError(SuiteConfigError, ValueError):
