@@ -74,3 +74,7 @@ def register_all() -> None:
     # Group I — Requirement hygiene vs shared/fr-authoring.md (advisory).
     from scripts.audit import group_i
     audit_detector.register_group("I", group_i.run)
+
+    # Group P — Intent pyramid coherence vs intent.md (advisory; skip without intent.md).
+    from scripts.audit import group_p
+    audit_detector.register_group("P", group_p.run)

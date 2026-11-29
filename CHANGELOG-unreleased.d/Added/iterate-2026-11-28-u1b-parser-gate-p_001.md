@@ -1,0 +1,1 @@
+intent.md parser and Scenario paths parser, plus advisory audit group P (intent pyramid coherence: each FR one capability, each capability an FR and a scenario, paths name real FRs and scenarios; not applicable without intent.md)

@@ -1,7 +1,7 @@
 """Detective-audit orchestrator (plan v7 Option Z, Step 3+).
 
-Runs the eight check groups (A2-A4, B1-B7, C1-C4, D1-D5, E1-E5, F1-F3,
-G2-G4, H0-H6) and returns a structured ``AuditReport``. Group check functions
+Runs the check groups (A2-A4, B1-B7, C1-C4, D1-D5, E1-E5, F1-F3,
+G2-G4, H0-H6, I1-I10, P0-P6) and returns a structured ``AuditReport``. Group check functions
 live in this module; iterate-12 / PR-4 imports go through
 ``audit_adapters.py`` so there's one choke point for import drift.
 
@@ -69,7 +69,7 @@ _GROUPS: dict[str, GroupFn] = {}
 def register_group(letter: str, fn: GroupFn) -> None:
     """Register a group check function. Called by Steps 4-8."""
     letter = letter.upper()
-    if letter not in {"A", "B", "C", "D", "E", "F", "G", "H", "I"}:
+    if letter not in {"A", "B", "C", "D", "E", "F", "G", "H", "I", "P"}:
         raise ValueError(f"unknown audit group letter: {letter!r}")
     _GROUPS[letter] = fn
 
@@ -268,7 +268,7 @@ def run_all(
     wanted = (
         {g.upper() for g in only}
         if only
-        else {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
+        else {"A", "B", "C", "D", "E", "F", "G", "H", "I", "P"}
     )
 
     for letter in sorted(wanted):
