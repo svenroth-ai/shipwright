@@ -1,8 +1,40 @@
-{"stage": "code", "verdict": "pass", "section": "U6", "review": [
- {"severity": "medium", "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py", "line": 52, "finding": "The resume answer omits the paths block (plugin_root, shared_root, orchestrator) and the release block that the ok answer of prepare returns; the {shared_root} of SKILL.md for the release page comes only from that paths block.", "suggestion": "Add the same paths dict and release block (date, run_id from the stored state) to the resume answer; assert it in a test."},
- {"severity": "low", "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py", "line": 44, "finding": "Run binding compares the raw env id; resolve stores the env id only when it matches _SAFE_ID, so a non-safe env id never matches its own run. Unset env adopts any marked release.", "suggestion": "Apply the same _SAFE_ID filter before comparing; document or stop the unset case."},
- {"severity": "low", "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py", "line": 184, "finding": "The banner still says to re-run the phase for a PR closed without merging; with U6 that re-run cannot recover (pr_closed_unmerged, then a local tag blocks prepare).", "suggestion": "For a closed PR say what works (delete the local tag and run state, then re-run) or end the run failed."},
- {"severity": "low", "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py", "line": 132, "finding": "_format_fail_command falls back to sessionUuid though mark_phase_failed checks claimedBySessionUuid; no --project-root; the fixed error text is specific to a closed PR.", "suggestion": "Print only with a plain claimedBySessionUuid, add a quoted --project-root, use a neutral error text."},
- {"severity": "low", "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py", "line": 148, "finding": "The closed-PR test checks only status != resume.", "suggestion": "Assert the specific stop reason and that no second PR or tag was made."},
- {"severity": "low", "file": "plugins/shipwright-changelog/scripts/lib/release_close.py", "line": 84, "finding": "if exit == 0 / if exit != 0 written as two ifs.", "suggestion": "Use else."}],
- "summary": "No high-severity correctness defect. Marker lifecycle correct in every traced path; verify predicates sound; run-plugin changes tested. Main gap: the resume answer carries no paths block."}
+{
+ "section": "dfp-changelog-followups U6 re-review (a5c2046af)",
+ "verdict": "PASS",
+ "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120",
+ "reviewer": "orchestrator 3f-bis code-reviewer (opus); round 1 REJECT on f5ee9c168 fixed in a5c2046af",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_push.py",
+   "line": 94,
+   "finding": "pr_closed_unmerged is never cleared after a reopen and merge finished by hand.",
+   "suggestion": "Clear on OPEN/MERGED and on a successful close; backstop tag-on-origin. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
+   "line": 61,
+   "finding": "Owner fallback skips the check when the context has no runId and no env var.",
+   "suggestion": "Stop with owner-unknown in pipeline mode. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py",
+   "line": 83,
+   "finding": "The apply_waiting refusal loop_state_unreadable has no detail.",
+   "suggestion": "One shared constant. Carried to U7."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
+   "line": 125,
+   "finding": "Banner fallback blames the ids when the path caused it.",
+   "suggestion": "Name the path. Carried to U7."
+  }
+ ]
+}

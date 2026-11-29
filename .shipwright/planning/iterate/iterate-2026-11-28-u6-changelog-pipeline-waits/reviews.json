@@ -106,72 +106,54 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 6,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "medium",
-          "category": null,
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_push.py",
+          "line": 94,
+          "finding": "pr_closed_unmerged is never cleared after a reopen and merge finished by hand.",
+          "suggestion": "Clear on OPEN/MERGED and on a successful close; backstop tag-on-origin. Carried to U7.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
           "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
-          "line": 52,
-          "finding": "The resume answer omits the paths block (plugin_root, shared_root, orchestrator) and the release block that the ok answer of prepare returns; the {shared_root} of SKILL.md for the release page comes only from that paths block.",
-          "suggestion": "Add the same paths dict and release block (date, run_id from the stored state) to the resume answer; assert it in a test.",
+          "line": 61,
+          "finding": "Owner fallback skips the check when the context has no runId and no env var.",
+          "suggestion": "Stop with owner-unknown in pipeline mode. Carried to U7.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": null,
-          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
-          "line": 44,
-          "finding": "Run binding compares the raw env id; resolve stores the env id only when it matches _SAFE_ID, so a non-safe env id never matches its own run. Unset env adopts any marked release.",
-          "suggestion": "Apply the same _SAFE_ID filter before comparing; document or stop the unset case.",
+          "category": "readability",
+          "file": "plugins/shipwright-run/scripts/lib/orchestrator_pkg/single_session_wait.py",
+          "line": 83,
+          "finding": "The apply_waiting refusal loop_state_unreadable has no detail.",
+          "suggestion": "One shared constant. Carried to U7.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": null,
+          "category": "correctness",
           "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-          "line": 184,
-          "finding": "The banner still says to re-run the phase for a PR closed without merging; with U6 that re-run cannot recover (pr_closed_unmerged, then a local tag blocks prepare).",
-          "suggestion": "For a closed PR say what works (delete the local tag and run state, then re-run) or end the run failed.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-          "line": 132,
-          "finding": "_format_fail_command falls back to sessionUuid though mark_phase_failed checks claimedBySessionUuid; no --project-root; the fixed error text is specific to a closed PR.",
-          "suggestion": "Print only with a plain claimedBySessionUuid, add a quoted --project-root, use a neutral error text.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py",
-          "line": 148,
-          "finding": "The closed-PR test checks only status != resume.",
-          "suggestion": "Assert the specific stop reason and that no second PR or tag was made.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "plugins/shipwright-changelog/scripts/lib/release_close.py",
-          "line": 84,
-          "finding": "if exit == 0 / if exit != 0 written as two ifs.",
-          "suggestion": "Use else.",
+          "line": 125,
+          "finding": "Banner fallback blames the ids when the path caused it.",
+          "suggestion": "Name the path. Carried to U7.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-28T19:46:47.187044+00:00",
+      "completed_at": "2026-11-29T01:52:10.640217+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "bc40f596a9472042f80d9e327613538289a17557"
+      "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120"
     },
     "doubt": {
       "review_type": "doubt",
@@ -181,49 +163,49 @@
         {
           "severity": "medium",
           "category": null,
-          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py",
-          "line": 45,
-          "finding": "Claim under doubt: The other-run guard binds a waiting release to the run that started it. — phase-runner.md requires the SHIPWRIGHT_RUN_ID export only for the finalization block, not prepare: a pass-1 prepare without it stores a minted run id, so the same run's pass-2 prepare with the export stops waiting_release_other_run; another run without the export adopts the release.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-          "line": 186,
-          "finding": "Claim under doubt: Ending a waiting run as failed and deleting the tag lets a later release start. — mark-phase-failed never clears the marker; with the tag deleted every later driven prepare stops waiting_release_incomplete without naming the run-state file; a standalone prepare reusing the state keeps waiting_for_merge.",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:75-126",
+          "line": null,
+          "finding": "a hand prepare leaves a waiting driven release safe",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": null,
-          "file": "plugins/shipwright-changelog/scripts/lib/release_push.py",
-          "line": 96,
-          "finding": "Claim under doubt: push-tag answers waiting only while the PR is open. — An unreadable gh view returns {} and falls through to waiting_for_merge, setting the marker; after a squash merge with gh unavailable the waiting close then fails pr_state unknown.",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_resume.py:64-68",
+          "line": null,
+          "finding": "stop messages give the full cleanup",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": null,
-          "file": "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-          "line": 138,
-          "finding": "Claim under doubt: The printed banner command cannot expand anything when pasted. — orch_path is put in double quotes unchecked; an install path with $ or a backtick would expand.",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard.py:132",
+          "line": null,
+          "finding": "the guard protects the second pass",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py:143-149",
+          "line": null,
+          "finding": "the e2e test proves push-tag marks the wait",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-28T19:56:37.866378+00:00",
+      "completed_at": "2026-11-29T01:52:11.302933+00:00",
       "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "a995d7466f01448e1979ac0972d2a157c67b774b"
+      "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120"
     },
     "external_code": {
       "review_type": "external_code",
@@ -311,14 +293,23 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-28T19:37:20.664906+00:00",
+      "completed_at": "2026-11-29T01:52:10.067430+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "187d6b3b509c53cb58ff3117d53eae5bb25959e7"
+      "reviewed_commit": "a5c2046af38e2885831d7d59a5d508d73fa41120",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.09.AC11",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:75",
+          "reason": "A driven feature-branch release publishes nothing until the merge; push-tag proves the merge commit; a closed PR stops before publishing.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
