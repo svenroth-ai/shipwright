@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Step 2 tags coverage with module-level `pytestmark` on marketplace/cache-sync test modules and a class-level mark on `TestCliMain`. Module/class-level marks claim that *every* test in those scopes covers the ACs, which can over-claim coverage (a failing or unrelated test then appears to cover an AC it doesn't exercise). The plan explicitly says \"an AC without a test is listed as uncovered, not invented\" \u2014 broad-scope marks work against that principle.\n  **Suggestion:** Prefer function-level covers markers on the specific tests that exercise each AC, even if it's a few more lines; only fall back to module-level if the registry semantics genuinely honor coarse marks.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The ACs themselves are \"TBD\" in the change spec, and the mapping (AC01\u2013AC15 \u2192 tests, AC05\u201307 uncovered) exists only in the mini-plan. There's no stated traceability step ensuring each of the 15 ACs is actually derivable from the four scripts \u2014 the risk is ACs drift into aspirational statements rather than \"read off\" behaviors.\n  **Suggestion:** In step 1, note each AC's source (script + behavior) alongside the criteria section, or at least confirm the FR-gate verifier checks AC\u2194test tag correspondence so AC numbering mismatches surface mechanically.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Step 3 (catalog-count integration tests and priority list 22\u219223) is a knock-on change not called out in the scope. If any other FR is being minted concurrently in the intent pyramid (U1a/U1b units), the count-bump files may conflict.\n  **Suggestion:** Confirm no parallel unit touches the same catalog-count tests/priority list, or sequence this unit after them.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** \"Baselined files stay at or below their current line count\" while simultaneously adding covers markers \u2014 some markers may require multi-line decorators or line-length reflows in baselined test files.\n  **Suggestion:** Verify the covers-marker syntax fits within baselines (e.g., compact single-line `@pytest.mark.covers(...)` lists); if not, note the affected files as baseline exceptions up front.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Codex exclusion is stated (\"Codex is NOT part of this FR\") but ACs are read off `install.sh` etc., which may contain Codex branches. An AC could accidentally describe Codex-path behavior.\n  **Suggestion:** Explicitly note in step 1 that any Codex-only code paths in the scripts are out of scope for the AC text.\n\n## Overall assessment\n\nThis is a sound, well-scoped documentation-and-test-tagging change with low functional risk; the main refinements are avoiding over-broad module/class-level coverage marks and tightening AC traceability before the FR gates run.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** Module-level `covers` markers assign AC10\u2013AC14 to every collected test in the marked modules, and the class-level marker assigns AC15 to every test in `TestCliMain`. A criterion could still appear covered after the test that actually verifies it is removed, as long as another test inherits the marker.  \n   **Suggestion:** Put each marker on the existing test or tests whose assertions establish the criterion. Keep a shared marker only where every test in its scope verifies the marked behavior. List any criterion without a matching assertion as uncovered.\n\n2. **Category:** approach \u00b7 **Severity:** low  \n   **Finding:** The mini-plan preselects AC05\u2013AC07 as the uncovered set without showing the 15 criteria or mapping their claims to existing assertions. Passing the registry and marker gates would verify the bookkeeping, while the coverage claims would still need review.  \n   **Suggestion:** During authoring, map each criterion to its source behavior and either an existing test assertion or an uncovered entry. For the setup check, verify that any claimed green or red outcome is supported by an assertion for that outcome. Apply the same check to any update or cache-sync guarantee.\n\nA dedicated Claude Code installation FR is a sound fit, and the proposed spec, registry, and catalog updates are proportionate. Shell access was blocked, so this review is based on the supplied plan. Verify the coverage mapping before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1c-install-fr",
+    "at": "2026-11-28T22:17:40.341013+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

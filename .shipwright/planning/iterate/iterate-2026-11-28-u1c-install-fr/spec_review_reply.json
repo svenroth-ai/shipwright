@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","spec_citations":[],"verdict":"PASS","transcribed_from":"spec-reviewer subagent report (opus), round 2","round_1":"REJECT: AC11 offline claim broader than update-marketplace.sh (unguarded fallback fetch); fixed by narrowing AC11 and AC10 wording","round_2_summary":"AC10 and AC11 faithful to the script and the tagged tests; no regression"}

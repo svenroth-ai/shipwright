@@ -192,6 +192,7 @@ def test_sync_dir_from_to_does_not_prune_unrelated_files(tmp_path):
     assert (dst / "user_added.py").exists(), "sync_dir_from_to must not prune"
 
 
+@pytest.mark.covers("FR-01.24/AC03")
 def test_source_enumeration_failure_aborts_before_the_swap(tmp_path):
     """Tier-3 review, PR #796 round 17: `while read < <(find ...)` never
     surfaces find's own exit status — the process substitution runs in a

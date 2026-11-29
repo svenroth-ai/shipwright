@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UPDATE_SH = REPO_ROOT / "scripts" / "update-marketplace.sh"
 
@@ -23,6 +25,7 @@ def _read() -> str:
     return UPDATE_SH.read_text(encoding="utf-8")
 
 
+@pytest.mark.covers("FR-01.24/AC01")
 def test_installs_missing_registered_plugin_instead_of_skipping():
     src = _read()
     assert re.search(r'claude plugin install\s+"\$plugin_key"', src), (
@@ -31,6 +34,7 @@ def test_installs_missing_registered_plugin_instead_of_skipping():
     )
 
 
+@pytest.mark.covers("FR-01.24/AC01")
 def test_install_is_guarded_by_the_shared_resolver():
     # A shared resolver drives the (guarded) install, so an already-installed
     # plugin is only re-queried, never re-installed.
