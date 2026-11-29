@@ -31,6 +31,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.ci_env import ci_active  # noqa: E402
+from lib.config_gitignore import apply_config_reinclude, is_migrated  # noqa: E402
 from lib.events_gitignore import apply_reinclude, reinclude_lines  # noqa: E402
 from lib.gitignore_canon import plan_merge  # noqa: E402
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
@@ -67,6 +68,8 @@ class HealResult:
     added: list[str] = field(default_factory=list)
     retracted: list[str] = field(default_factory=list)
     commit_subject: str = ""
+    #: post-move config paths the rules still hide although the heal ran (needs a hand fix)
+    config_hidden: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -75,6 +78,7 @@ class HealResult:
             "added": self.added,
             "retracted": self.retracted,
             "commit_subject": self.commit_subject,
+            "config_hidden": self.config_hidden,
         }
 
 
@@ -182,13 +186,18 @@ def self_heal_gitignore(
     # S7: re-include the event logs a consumer's own ignore rules would hide (conditional, probe-driven).
     merged, reincluded = apply_reinclude(merged, reinclude_lines(repo_root))
     added, changed = added + reincluded, changed or bool(reincluded)
+    # R1d-2: a wildcard rule AFTER the canonical block would hide the moved config files (probe-driven;
+    # only once the repo has that folder, like the events drops gate).
+    merged, cfg_added, cfg_hidden = (apply_config_reinclude(merged, repo_root) if is_migrated(repo_root)
+                                     else (merged, [], []))
+    added, changed = added + cfg_added, changed or bool(cfg_added)
     if not changed:
-        return HealResult("no_change")
+        return HealResult("no_change", config_hidden=cfg_hidden)
 
     # Skip rather than risk a partial ``git commit -- <path>`` interacting with a
     # user's staged WIP. The backfill is always an unstaged absence.
     if _git("diff", "--cached", "--quiet").returncode != 0:
-        return HealResult("skipped", "staged_changes")
+        return HealResult("skipped", "staged_changes", config_hidden=cfg_hidden)
 
     _atomic_write(gi_path, merged)
     subject = (
@@ -206,17 +215,18 @@ def self_heal_gitignore(
         add = _git("add", "--", GITIGNORE_PATH)
         if add.returncode != 0:
             _restore(gi_path, existing, _git)
-            return HealResult("error", f"add_failed: {add.stderr.strip()[:300]}")
+            return HealResult("error", f"add_failed: {add.stderr.strip()[:300]}", config_hidden=cfg_hidden)
         commit = run_git(
             ["commit", "-m", subject, "--", GITIGNORE_PATH],
             cwd=repo_root, check=False, timeout=120.0,
         )
     except subprocess.TimeoutExpired:
         _restore(gi_path, existing, _git)
-        return HealResult("error", "commit_timeout")
+        return HealResult("error", "commit_timeout", config_hidden=cfg_hidden)
     if commit.returncode != 0:
         _restore(gi_path, existing, _git)
-        return HealResult("error", f"commit_failed: {commit.stderr.strip()[:300]}")
+        return HealResult("error", f"commit_failed: {commit.stderr.strip()[:300]}", config_hidden=cfg_hidden)
     return HealResult(
-        "committed", added=added, retracted=retracted, commit_subject=subject
+        "committed", added=added, retracted=retracted, commit_subject=subject,
+        config_hidden=cfg_hidden,
     )

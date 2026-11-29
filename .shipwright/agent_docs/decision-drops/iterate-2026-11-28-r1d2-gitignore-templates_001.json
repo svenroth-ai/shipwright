@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-11-28-r1d2-gitignore-templates",
+  "date": "2026-11-29",
+  "section": "Iterate — change: R1d-2 config folder stays trackable",
+  "title": "The canonical ignore block re-includes .shipwright/config/ by name pattern; the self-heal asks git about rules after it (R1d-2)",
+  "context": "The canonical block ignores /.shipwright/* and re-includes only the doc homes, so the folder the root files move into (R3) was ignored, and a basename rule (this repo's unanchored shipwright_*_config.json, a consumer's *.json) would still hide a NEW file there even with the folder re-included; the inline-suppression baseline was not a sensitive path; A4 skipped a config it could not read.",
+  "decision": "The block reopens .shipwright/config/, re-ignores it and re-includes shipwright_*.json/.yaml and audit_config.json. In a migrated repo the self-heal asks git check-ignore (throw-away repo) and appends exact-name re-includes for files a wildcard rule hides; a rule naming the file or an ignored parent is only reported. The inline-suppression baseline is a sensitive path; A4 fails an unreadable or declared-missing config.",
+  "consequences": "No file moves yet; nothing changes in an unmigrated repo. Backups, merge leftovers and unknown files in the folder stay ignored. R2's migration precondition is the guaranteed check and must keep a root file the project ignored and does not track ignored at its new place. The WebUI's pr-review-run regex and the vendored consumer bloat copies are R1e cards.",
+  "rationale": "Asking git is exact (last match wins, parent exclusion, anchoring); naming the resolver's family keeps junk ignored; exact-name heals never override a project's own decision.",
+  "rejected": "Parsing gitignore patterns in Python (easy to get subtly wrong); re-including the whole folder (would track backups and notes); appending re-includes unconditionally to every consumer (noise where nothing is hidden); failing A4 for an absent config under the built-in defaults (would fail every project without a plan config).",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ""
+}
