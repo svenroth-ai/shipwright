@@ -126,7 +126,8 @@ def _push(args: list[str], c_paths: list[str]) -> Action:
         if arg in ("--tags", "--follow-tags"):
             act.tags = True
             act.named_tags = act.named_tags or arg == "--tags"  # --follow-tags adds tags to what goes by default; --tags is what goes
-            act.every_tag = act.whole_tags = act.every_tag or arg == "--tags"
+            if arg == "--tags":
+                act.every_tag = act.whole_tags = True
         elif arg in ("--all", "--mirror"):
             act.all_refs, act.tags = True, act.tags or arg == "--mirror"
             act.every_tag = act.every_tag or arg == "--mirror"

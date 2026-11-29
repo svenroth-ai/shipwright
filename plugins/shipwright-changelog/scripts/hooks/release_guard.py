@@ -110,11 +110,6 @@ def _is_trunk_push(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK
     return branch in trunks
 
 
-def _judges_the_tag(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
-    """A push that sends only tags (no trunk ref), or ``gh release create``: the tag's commit is the release, not HEAD."""
-    return action.kind == "release" or (action.kind == "push" and not _is_trunk_push(cwd, action, trunks))
-
-
 def _is_outward(cwd: Path, action: Action, trunks: tuple[str, ...] = FALLBACK_TRUNKS) -> bool:
     if action.foreign or action.cwd_unknown:
         return False  # gh -R / --repo names another repository; an unknown directory cannot be judged (fail open)

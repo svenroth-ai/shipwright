@@ -139,17 +139,20 @@ def _format_fail_command(task: dict[str, Any], orch_path: str, project_root: Pat
     break out of its quotes: no command is better than one a paste could misread."""
     ptk, owner, version = task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1)
     root = str(project_root)
-    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in (ptk, owner, version)) or not (
-            _pasteable_path(root) and _pasteable_path(orch_path)):
+    if not _ids_are_plain(task) or not (_pasteable_path(root) and _pasteable_path(orch_path)):
         return None
     return (f'      uv run "{orch_path}" mark-phase-failed --project-root "{root}" --phase-task-id {ptk}'
             f' --session-uuid {owner} --version {version} --error "ended by the operator while waiting for the PR merge"')
 
 
-def _why_no_fail_command(task: dict[str, Any], orch_path: str, project_root: Path) -> str:
-    """The cause _format_fail_command printed nothing for (U7): the ids, or a path a paste could misread."""
+def _ids_are_plain(task: dict[str, Any]) -> bool:
     ids = (task.get("phaseTaskId"), task.get("claimedBySessionUuid"), task.get("version", 1))
-    if not all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in ids):
+    return all(isinstance(v, (str, int)) and _SAFE_TOKEN.fullmatch(str(v)) for v in ids)
+
+
+def _why_no_fail_command(task: dict[str, Any]) -> str:
+    """The cause _format_fail_command printed nothing for (U7): the ids, or a path a paste could misread."""
+    if not _ids_are_plain(task):
         return "the task's ids in the run configuration are not plain values"
     return "the project or plugin path holds characters a shell could misread when pasted"
 
@@ -200,7 +203,7 @@ def _waiting_lines(held: dict[str, Any], orch_path: str, project_root: Path) -> 
         "",
         "If the pull request was closed without merging, the release cannot finish (U6): end the",
         "run as failed (the next release's changelog phase names any release state left to clean up):",
-        fail or f"      (no command shown: {_why_no_fail_command(task, orch_path, project_root)})",
+        fail or f"      (no command shown: {_why_no_fail_command(task)})",
     ]
 
 

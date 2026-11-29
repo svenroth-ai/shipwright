@@ -40,10 +40,10 @@ def commit_of(git: Git, rev: str) -> str:
 def pairs(git: Git, action: Action, *, version: str, trunk_push: bool, trunks: tuple[str, ...], remote: str = "origin") -> list[tuple[str, str]]:
     """The ``(subject, commit)`` pairs ``action`` publishes (see the module docstring). HEAD comes first on a trunk push, so the deny
     message names it as before U7."""
-    tag = f"v{version}"
-    tagged = commit_of(git, f"refs/tags/{tag}") or commit_of(git, "HEAD")  # no local tag yet: nothing verified has been tagged, judge HEAD
     if action.kind == "merge":  # gh pr merge leaves HEAD on what the PR holds: judged by HEAD (stop 3, D109)
         return [("HEAD", commit_of(git, "HEAD"))]
+    tag = f"v{version}"
+    tagged = commit_of(git, f"refs/tags/{tag}") or commit_of(git, "HEAD")  # no local tag yet: nothing verified has been tagged, judge HEAD
     if action.kind != "push":  # gh release create publishes the tag
         return [(f"the tag {tag}", tagged)]
     out: list[tuple[str, str]] = []
@@ -66,10 +66,13 @@ def _star(pattern: str, name: str) -> str | None:
 
 
 def trunk_branches(git: Git, action: Action, *, trunks: tuple[str, ...], remote: str) -> list[tuple[str, str]]:
-    """The local branches ``--all``/``--mirror`` or a branch glob (``refs/heads/*:refs/heads/*``) send to a trunk, each judged by its
-    commit (external code review, U7: HEAD alone was judged, so a verified feature HEAD let an unverified local ``main`` through). A
+    """The local branches ``--all``/``--mirror``, a branch glob (``refs/heads/*:refs/heads/*``) or a named trunk (``git push origin main``
+    from another branch) send to a trunk, each judged by its commit (external and code review, U7: HEAD alone was judged, so a
+    verified feature HEAD let an unverified local ``main`` through). A
     branch that does not exist sends nothing; one the remote's tracking branch of that trunk already holds publishes nothing new."""
     wanted = [(t, t) for t in trunks] if action.all_refs else []
+    sourced = {dst for _, dst in action.branch_sources}
+    wanted += [(ref, ref) for ref in action.refs if ref != "HEAD" and "*" not in ref and ref not in sourced and names_a_trunk(ref, trunks)]
     for src, dst in action.branch_globs:
         wanted += [(src.replace("*", star, 1), t) for t in trunks if (star := _star(dst, t)) is not None]
     out: list[tuple[str, str]] = []
