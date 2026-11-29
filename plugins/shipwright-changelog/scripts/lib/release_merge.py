@@ -5,7 +5,8 @@ release guard hook sees it; this call reads the run state, the release record an
 
 - ``pr_url``: the PR the release opened, named in the line byte for byte as ``record-event`` stored it (U7), so ``gh`` merges that PR and
   not whichever one its default repository resolves for the current branch. It must be a plain ``https://<host>/<owner>/<repo>/pull/<n>``
-  link, and ``<host>/<owner>/<repo>`` must be origin's repository (its fetch URL, any of the https, ssh or scp-like forms): in a fork
+  link, and ``<host>/<owner>/<repo>`` must be origin's repository (its push URL, where the base is fetched from; any of the https, ssh or
+  scp-like forms): in a fork
   layout the PR, the merge settings and the base checked here would otherwise be read from different repositories (``pr_repo_not_origin``).
   The settings are read through the PR's repository (``gh repo view <repo URL>``), never gh's default one.
 
@@ -87,14 +88,14 @@ def merge_ready(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int,
     if not found:
         return refuse("pr_url_not_a_link", "the recorded PR link is not a plain https://<host>/<owner>/<repo>/pull/<number> link; "
                       "a person merges the PR")
-    origin = rec.run("merge-ready-origin", ["git", "remote", "get-url", "origin"]).stdout.strip()
+    origin = rec.run("merge-ready-origin", ["git", "remote", "get-url", "--push", "origin"]).stdout.strip()  # the URL the base is fetched from
     theirs = _origin_repo(origin)
     ours = (found.group(1).split(":")[0].lower(), found.group(2).lower(), found.group(3).lower())
     if theirs != ours:
         shown = release_publish.USERINFO.sub("***@", origin)[:120] or "(none)"
+        kind = "a fork layout, a renamed repository or a host alias" if theirs else "origin is no hosted repository URL, e.g. a local path"
         return refuse("pr_repo_not_origin", f"the PR {pr_url} is in {'/'.join(ours)}, origin is {shown}: the PR, its merge settings and "
-                      "the base would be read from different repositories (a fork layout, a renamed repository or a host alias); "
-                      "a person merges the PR")
+                      f"the base would be read from different repositories ({kind}); a person merges the PR")
     repo_url = f"https://{found.group(1)}/{found.group(2)}/{found.group(3)}"
     try:
         view = _gh_json(rec, plugin_root, "merge-pr-view", "pr", "view", pr_url, "--json", "state,headRefOid,baseRefName")

@@ -171,6 +171,66 @@ def test_the_release_merge_is_judged_by_head_not_the_tag(repo, command):
     assert blocked(run_hook(command, repo)), command
     assert run_hook(f"git push origin refs/tags/v{VERSION}", repo) is None  # the tag still names the release
 
+
+def _unverified_main(work: Path) -> None:
+    """The release branch is verified (HEAD is its event commit); local ``main`` carries a commit no record names."""
+    _released_branch(work)
+    git(work, "checkout", "-q", "main")
+    git(work, "commit", "-q", "--allow-empty", "-m", "unverified on main")
+    git(work, "checkout", "-q", "release/v1.2.3")
+
+
+@pytest.mark.parametrize("command", ["git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'refs/heads/*'", "git push --all origin",
+                                     "git push origin --mirror"])
+def test_a_glob_or_all_judges_the_local_trunk_branch_it_sends(repo, command):
+    """External code review (U7): with a verified HEAD on the release branch only HEAD was judged, so the glob sent an unverified
+    local main to the trunk."""
+    _unverified_main(repo)
+    out = run_hook(command, repo)
+    assert blocked(out) and "refs/heads/main" in out["permissionDecisionReason"], command
+    git(repo, "checkout", "-q", "main")
+    git(repo, "reset", "-q", "--hard", "origin/main")  # main is what origin holds: nothing new goes to the trunk
+    git(repo, "checkout", "-q", "release/v1.2.3")
+    assert run_hook(command, repo) is None, command
+
+
+def _backup(work: Path) -> None:
+    """A second remote that has never seen the stray tag's commit; origin's branch ``side`` holds it."""
+    bare = work.parent / "backup.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True, capture_output=True)
+    git(work, "remote", "add", "backup", str(bare))
+    _released_branch(work)
+    _stray(work)
+    git(work, "push", "-q", "origin", "side")  # origin (and its tracking ref) holds the stray tag's commit
+
+
+@pytest.mark.parametrize("command", ["git push --repo backup --tags", "git push --repo=backup --tags", "git push backup --tags"])
+def test_the_stray_check_asks_the_remote_the_tags_go_to(repo, command):
+    """External code review (U7): --repo's value was dropped and origin's tracking refs exempted a tag going to another remote."""
+    _backup(repo)
+    assert run_hook("git push origin --tags", repo) is None  # origin holds the commit: no stray there
+    out = run_hook(command, repo)
+    assert blocked(out) and "experiment" in out["permissionDecisionReason"], command
+
+
+def test_a_push_naming_no_remote_asks_gits_push_remote(repo):
+    _backup(repo)
+    assert run_hook("git push --tags", repo) is None
+    git(repo, "config", "remote.pushDefault", "backup")
+    assert blocked(run_hook("git push --tags", repo))
+
+
+def test_parser_keeps_the_repo_and_every_glob_character():
+    (repo_opt,) = find_actions("git push --repo=backup --tags")
+    assert repo_opt.remote == "backup" and repo_opt.every_tag
+    (implicit,) = find_actions("git push --tags")
+    assert implicit.remote == ""
+    for spec in ("refs/tags/v?", "refs/tags/v[12]*"):
+        (act,) = find_actions(f"git push origin '{spec}'")
+        assert act.every_tag, spec
+    (glob,) = find_actions("git push origin 'refs/heads/*:refs/heads/*'")
+    assert glob.branch_globs == [("*", "*")] and glob.branch_sources == []
+
 # --- no release in progress: never blocked ----------------------------------------------------------------------------------
 
 
@@ -204,18 +264,21 @@ def test_a_git_error_while_judging_the_release_denies(repo, monkeypatch, error):
     git(repo, "commit", "-q", "--allow-empty", "-m", "moved")  # HEAD is not the record's commit: the rule must ask git
     real = rg._git
 
+    git(repo, "tag", "-a", f"v{VERSION}", "-m", "Release")  # the tag names the moved commit: the release rule asks git about it
+
     def flaky(cwd, *args, **kw):
-        if args[0] in ("merge-base", "rev-list", "log", "ls-remote"):
+        if args[0] in ("merge-base", "rev-list", "log"):  # only the release rule fails; the tag lookup answers (no tag on origin)
             raise error
         return real(cwd, *args, **kw)
 
     monkeypatch.setattr(rg, "_git", flaky)
-    payload = {"tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "cwd": str(repo)}
+    payload = {"tool_name": "Bash", "tool_input": {"command": f"git push origin refs/tags/v{VERSION}"}, "cwd": str(repo)}
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode("utf-8")), encoding="utf-8"))
     out = io.StringIO()
     monkeypatch.setattr(sys, "stdout", out)
     assert rg.main() == 0
-    assert json.loads(out.getvalue())["hookSpecificOutput"]["permissionDecision"] == "deny"
+    decision = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny" and f"v{VERSION}" in decision["permissionDecisionReason"], decision
 
 
 def test_an_error_while_classifying_an_outward_push_denies(repo, monkeypatch):

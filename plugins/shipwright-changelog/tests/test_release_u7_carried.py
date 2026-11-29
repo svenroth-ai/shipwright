@@ -5,7 +5,7 @@ repository than origin, reads the settings through the PR's repository and names
 one refusal (``gh_unavailable``), never "waiting" and never a traceback. Should: push-tag redacts its details; publish's git errors
 after the fetch are retryable; the base is fetched as ``refs/heads/<base>`` without a prompt; merge-ready refuses without a recorded
 base; the closing verify reads origin's tag once it is pushed. The guard's own cases: ``test_release_guard_u7.py``; the closed mark
-end to end: ``test_release_pipeline_waits_e2e.py``.
+end to end: ``test_release_closed_mark_e2e.py``.
 """
 
 from __future__ import annotations

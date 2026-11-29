@@ -207,9 +207,10 @@ def _refusal(cwd: Path, action: Action, state: dict) -> str | None:
     root, version, trunks = Path(state["project_root"]), state["version"], release_trunks.trunks(state)
     record, here = _record(root, version), _safe(cwd)
     trunk_push = action.kind == "push" and _is_trunk_push(cwd, action, trunks)
-    pairs = release_guard_judge.pairs(here, action, version=version, trunk_push=trunk_push, trunks=trunks)
+    remote = action.remote or (release_guard_judge.push_remote(here) if action.every_tag or action.all_refs or action.branch_globs else "origin")
+    pairs = release_guard_judge.pairs(here, action, version=version, trunk_push=trunk_push, trunks=trunks, remote=remote)
     failed = next(((subject, commit) for subject, commit in pairs if not (record and _is_the_release(root, record, commit))), None)
-    stray = release_guard_judge.stray_tags(here, version=version, remote=action.remote or "origin",
+    stray = release_guard_judge.stray_tags(here, version=version, remote=remote,
                                            release=record["commit"] if record else "") if action.every_tag else []
     if (failed is None and not stray) or _tag_is_on_origin(root, version):
         return None  # verified, or the release is out: nothing left to guard
