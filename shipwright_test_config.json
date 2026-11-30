@@ -118,6 +118,7 @@
           "shared/scripts/tools/aggregate_decisions.py",
           "shared/scripts/tools/append_changelog_entry.py",
           "shared/scripts/tools/append_phase_history.py",
+          "shared/scripts/tools/audit_compliance_lifecycle.py",
           "shared/scripts/tools/extract_changelog_section.py",
           "shared/scripts/tools/fold_events_for_release.py",
           "shared/scripts/tools/generate_session_handoff.py",
