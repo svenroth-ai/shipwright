@@ -147,6 +147,7 @@ def test_heavy_runs_draw_on_the_f0_pool_and_ci_is_a_no_op(monkeypatch, tmp_path)
     # a heavy runner nested in another one (a snapshot whose test command runs F0) rides
     # on the outer slot instead of queueing behind it forever
     monkeypatch.delenv(host_mod.F0_LEASE_HELD, raising=False)
+    monkeypatch.delenv("CI", raising=False)  # the nested path is the local one (CI is a no-op)
     with host_mod.heavy_test_slot(tmp_path, purpose="outer", weight=2):
         with host_mod.heavy_test_slot(tmp_path, purpose="inner", weight=6) as inner:
             assert inner.ticket == "inside-f0" and inner.weight == 2
