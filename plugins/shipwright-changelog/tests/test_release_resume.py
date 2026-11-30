@@ -136,15 +136,17 @@ def test_the_three_stop_messages_name_the_same_cleanup(tmp_path, monkeypatch):
     assert steps in _check(tmp_path)[0][1]["message"]
 
 
-@pytest.mark.parametrize(("origin", "stands_down"), [("a" * 40, True), ("b" * 40, False), ("", False)])
-def test_a_closed_mark_stands_down_once_origin_holds_the_release_tag(tmp_path, monkeypatch, origin, stands_down):
+@pytest.mark.parametrize(("origin", "merged", "stands_down"), [("a" * 40, 0, True), ("a" * 40, 1, False), ("b" * 40, 0, False),
+                                                              ("", 0, False)])
+def test_a_closed_mark_stands_down_once_origin_holds_the_release_tag(tmp_path, monkeypatch, origin, merged, stands_down):
     """U7 (U6 review): a person reopened the PR, merged it and finished the release by hand: the tag is on origin, on the release
     commit. A tag on another commit, or none, keeps the stop."""
     monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
     _setup(tmp_path, waiting_for_merge=False, pr_closed_unmerged=True)
     tag = "refs/tags/v1.3.0"
     fake = Fake(**{"resume-origin-url": {"stdout": "https://u:s3cr3t@github.com/o/r.git\n"},
-                   "resume-origin-tag": {"stdout": f"{origin}\t{tag}\n" if origin else ""}})
+                   "resume-origin-tag": {"stdout": f"{origin}\t{tag}\n" if origin else ""},
+                   "resume-merged": {"exit": merged}})  # doubt review (U7): a tag on origin is not a merge
     answer = release_resume.check(Recorder(fake, tmp_path), "pipeline", PLUGIN)
     if stands_down:
         assert answer is None and release_runstate.load(tmp_path)["pr_closed_unmerged"] is False
@@ -152,3 +154,18 @@ def test_a_closed_mark_stands_down_once_origin_holds_the_release_tag(tmp_path, m
         assert answer[1]["reason"] == "abandoned_release_needs_cleanup" and release_runstate.load(tmp_path)["pr_closed_unmerged"] is True
     assert fake.argv("resume-origin-tag")[-4:-2] == ["--end-of-options", "https://u:s3cr3t@github.com/o/r.git"]
     assert fake.opts["resume-origin-tag"]["env"]["GIT_TERMINAL_PROMPT"] == "0"
+
+
+def test_a_closed_mark_stands_down_once_origin_holds_the_tag_on_the_proven_merge_commit(tmp_path, monkeypatch):
+    """Code review (U7): after a squash merge origin's tag names the proven merge commit, not the release commit."""
+    monkeypatch.delenv("SHIPWRIGHT_RUN_ID", raising=False)
+    _setup(tmp_path, waiting_for_merge=False, pr_closed_unmerged=True)
+    merged = "c" * 40
+    monkeypatch.setattr(release_resume.release_merge_proof, "claimed", lambda record: merged)
+    monkeypatch.setattr(release_resume.release_merge_proof, "proven", lambda git, record: merged)
+    fake = Fake(**{"resume-origin-url": {"stdout": "origin\n"}, "resume-origin-tag": {"stdout": f"{merged}\trefs/tags/v1.3.0^{{}}\n"}})
+    assert release_resume.check(Recorder(fake, tmp_path), "pipeline", PLUGIN) is None
+    assert release_runstate.load(tmp_path)["pr_closed_unmerged"] is False
+    monkeypatch.setattr(release_resume.release_merge_proof, "proven", lambda git, record: "")  # claimed but not proven: the stop stands
+    _setup(tmp_path, waiting_for_merge=False, pr_closed_unmerged=True)
+    assert release_resume.check(Recorder(fake, tmp_path), "pipeline", PLUGIN)[1]["reason"] == "abandoned_release_needs_cleanup"

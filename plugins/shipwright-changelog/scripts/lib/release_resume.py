@@ -37,7 +37,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1] / "hooks"))  # appended:
 import release_descent  # noqa: E402  (stdlib-only: NO_PROMPT)
 import release_merge_proof  # noqa: E402  (stdlib-only: the proven merge commit)
 
-from . import release_commit, release_paths, release_publish, release_runstate  # noqa: E402
+from . import release_commit, release_paths, release_publish, release_runstate, release_verify  # noqa: E402
 from .release_runner import Recorder
 
 
@@ -52,7 +52,7 @@ def check(rec: Recorder, mode: str, plugin_root: Path, run_id: str | None = None
     record = release_commit.read_state(root) or {}
     commit = record.get("commit") if record.get("version") == version else None
     cleanup = release_runstate.cleanup_steps(root, version, commit, state.get("branch"))
-    if state.get("pr_closed_unmerged") and _released_on_origin(rec, version, record if commit else {}):
+    if state.get("pr_closed_unmerged") and _released_on_origin(rec, version, record if commit else {}, state):
         state = release_runstate.patch(root, version, pr_closed_unmerged=False)  # finished by hand: no longer abandoned (U7)
     if state.get("pr_closed_unmerged"):  # the abandoned release is still in the checkout: never stack a new one on it
         return 1, {"status": "stop", "reason": "abandoned_release_needs_cleanup", "mode": mode, "version": version,
@@ -96,17 +96,24 @@ def check(rec: Recorder, mode: str, plugin_root: Path, run_id: str | None = None
                "commands": rec.as_json()}
 
 
-def _released_on_origin(rec: Recorder, version: str, record: dict[str, Any]) -> bool:
+def _released_on_origin(rec: Recorder, version: str, record: dict[str, Any], state: dict[str, Any]) -> bool:
     """``origin`` holds ``v<version>`` on the recorded release commit or its proven merge commit (asked at the push URL, where a tag
     push goes, as the closing verify asks; no prompt, a timeout, the URL's user:token redacted from the answer). Unknown (no record, a
-    failed lookup, another commit) is ``False``: the stop stands."""
+    failed lookup, another commit) is ``False``: the stop stands. A tag on origin is not a merge (doubt review, U7): the tagged commit
+    must also be on origin's base branch, fetched as the closing verify fetches it."""
     if not record.get("commit"):
         return False
     tag, start = f"refs/tags/v{version}", len(rec.results)
     url = rec.run("resume-origin-url", ["git", "remote", "get-url", "--push", "origin"]).stdout.strip() or "origin"
+    try:
+        return _tagged_and_merged(rec, url, tag, record, state)
+    finally:
+        release_publish.redact(rec, start)
+
+
+def _tagged_and_merged(rec: Recorder, url: str, tag: str, record: dict[str, Any], state: dict[str, Any]) -> bool:
     done = rec.run("resume-origin-tag", ["git", "-c", "credential.interactive=never", "ls-remote", "--tags", "--end-of-options", url, tag,
                                          f"{tag}^{{}}"], env=release_descent.NO_PROMPT, timeout=30)
-    release_publish.redact(rec, start)
     shas = {line.split()[1]: line.split()[0] for line in done.stdout.splitlines() if len(line.split()) == 2} if done.exit == 0 else {}
     pushed = shas.get(f"{tag}^{{}}") or shas.get(tag)
     if not pushed:
@@ -116,4 +123,8 @@ def _released_on_origin(rec: Recorder, version: str, record: dict[str, Any]) -> 
         found = rec.run("resume-proof", ["git", *args])
         return found.exit, found.stdout
 
-    return pushed == record["commit"] or (pushed == release_merge_proof.claimed(record) and release_merge_proof.proven(git, record) == pushed)
+    if not (pushed == record["commit"] or (pushed == release_merge_proof.claimed(record) and release_merge_proof.proven(git, record) == pushed)):
+        return False
+    if release_verify.fetch_base(rec, state, prefix="resume")[1].exit != 0:
+        return False
+    return rec.run("resume-merged", ["git", "merge-base", "--is-ancestor", pushed, "FETCH_HEAD"]).exit == 0

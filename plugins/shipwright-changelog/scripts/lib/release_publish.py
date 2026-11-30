@@ -136,8 +136,7 @@ def publish(rec: Recorder, record: dict[str, Any], *, tag: str, base_branch: str
         return "merge_state_unknown", {**facts, "detail": f"origin's {base_branch} could not be fetched; run push-tag again"}
     errors.clear()  # what failed before the fetch has its own answer above
     fetched = git("rev-parse", "--verify", "-q", "FETCH_HEAD^{commit}")[1].strip()
-    if fetched and git("cat-file", "-e", f"{merged}^{{commit}}")[0] != 0:  # the fetched base does not bring it: not on the base
-        errors.clear()  # a missing object is an answer, not a hiccup (code review, U7)
+    if fetched and git("cat-file", "-e", merged)[0] == 1 and not errors:  # exit 1: the fetched base did not bring it (code review, U7)
         return "merge_commit_not_on_base", {**facts, "detail": "the PR's merge commit is not on the base fetched from origin; nothing is pushed"}
     on_base = git("merge-base", "--is-ancestor", merged, fetched)[0] if fetched else 1
     if errors or not fetched:

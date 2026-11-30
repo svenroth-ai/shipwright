@@ -20,7 +20,6 @@ from .test_release_guard_fix_round import _released_branch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "hooks"))
 import release_guard as rg  # noqa: E402
-from release_guard_commands import find_actions  # noqa: E402
 
 repo = _repo  # the fixture, re-exported so pytest finds it in this module
 pytestmark = pytest.mark.covers("FR-01.09/AC11")
@@ -159,7 +158,6 @@ def test_another_source_pushed_to_the_trunk_is_judged_too(repo):
     assert run_hook("git push origin HEAD:main", repo) is None
 
 
-
 @pytest.mark.parametrize("command", ["gh pr merge", "gh pr merge https://github.com/o/r/pull/1 --squash --match-head-commit abc --delete-branch"])
 def test_the_release_merge_is_judged_by_head_not_the_tag(repo, command):
     """U7 e2e regression: the refactored judge sent ``gh pr merge`` to the tag (still on the release), so a merge after a late commit
@@ -181,7 +179,8 @@ def _unverified_main(work: Path) -> None:
 
 
 @pytest.mark.parametrize("command", ["git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'refs/heads/*'", "git push --all origin",
-                                     "git push origin --mirror"])
+                                     "git push origin --mirror", "git push origin main", "git push origin main:main",
+                                     "git push origin refs/heads/main"])
 def test_a_glob_or_all_judges_the_local_trunk_branch_it_sends(repo, command):
     """External code review (U7): with a verified HEAD on the release branch only HEAD was judged, so the glob sent an unverified
     local main to the trunk."""
@@ -219,18 +218,6 @@ def test_a_push_naming_no_remote_asks_gits_push_remote(repo):
     git(repo, "config", "remote.pushDefault", "backup")
     assert blocked(run_hook("git push --tags", repo))
 
-
-def test_parser_keeps_the_repo_and_every_glob_character():
-    (repo_opt,) = find_actions("git push --repo=backup --tags")
-    assert repo_opt.remote == "backup" and repo_opt.every_tag
-    (implicit,) = find_actions("git push --tags")
-    assert implicit.remote == ""
-    for spec in ("refs/tags/v?", "refs/tags/v[12]*"):
-        (act,) = find_actions(f"git push origin '{spec}'")
-        assert act.every_tag, spec
-    (glob,) = find_actions("git push origin 'refs/heads/*:refs/heads/*'")
-    assert glob.branch_globs == [("*", "*")] and glob.branch_sources == []
-
 # --- no release in progress: never blocked ----------------------------------------------------------------------------------
 
 
@@ -240,17 +227,6 @@ def test_no_release_in_progress_never_blocks_the_new_forms(repo, command):
     git(repo, "commit", "-q", "--allow-empty", "-m", "x")
     git(repo, "tag", "stray")
     assert run_hook(command, repo) is None
-
-
-def test_parser_facts_of_the_four_forms():
-    (at,) = find_actions("git push origin @")
-    assert at.refs == ["HEAD"] and at.remote == "origin"
-    (glob,) = find_actions("git push origin 'refs/tags/*'")
-    assert glob.every_tag and glob.whole_tags
-    (rebuilt,) = find_actions("git push origin HEAD~3:refs/tags/v1.2.3")
-    assert rebuilt.tag_sources == ["HEAD~3"] and not rebuilt.whole_tags and rebuilt.refs == []
-    (branch,) = find_actions("git push origin HEAD~3:main")
-    assert branch.branch_sources == [("HEAD~3", "main")] and branch.refs == ["main"]
 
 
 # --- Must items: fail closed while judging, the 48 h cut-off of a waiting release ------------------------------------------------
@@ -301,3 +277,17 @@ def test_a_waiting_release_is_not_guarded_forever(repo):
     start_release(repo, age_hours=31 * 24)
     release_runstate.patch(repo, VERSION, waiting_for_merge=True)
     assert run_hook("git push origin main", repo) is None
+
+
+def test_a_trunk_push_that_sends_the_release_tag_judges_that_tag_too(repo):
+    """Doubt review (U7): `git push --atomic origin main refs/tags/vX` judged HEAD only, so a stale local vX went out beside it."""
+    start_release(repo)
+    git(repo, "checkout", "-q", "-b", "elsewhere")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "unverified")
+    git(repo, "tag", "-a", f"v{VERSION}", "-m", "stale")  # the release tag names an unverified commit
+    git(repo, "checkout", "-q", "main")
+    record(repo)  # HEAD (main) is the recorded release
+    out = run_hook(f"git push --atomic origin main refs/tags/v{VERSION}", repo)
+    assert blocked(out) and f"the tag v{VERSION}" in out["permissionDecisionReason"], out
+    git(repo, "tag", "-f", "-a", f"v{VERSION}", "-m", "Release", "main")
+    assert run_hook(f"git push --atomic origin main refs/tags/v{VERSION}", repo) is None

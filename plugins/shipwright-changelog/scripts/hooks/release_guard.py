@@ -24,7 +24,8 @@ A record for any other commit, or no record, blocks. Which commits a push publis
 from another commit, stray tags under ``--tags``) is ``release_guard_judge``'s answer (U7); each one must pass.
 
 Fail-open: any error in this hook's own parsing or in the git calls that locate the state allows the command. Once a release is
-active and the command is outward, an error while judging it denies (U7: a timeout must not let an unverified release out), and a
+active, an error while deciding whether the command is outward or while judging it denies (U7: a timeout must not let an
+unverified release out; a timeout while classifying an ordinary push denies it too, a local call that rarely fails), and a
 remote that cannot be asked (the tag lookup) keeps a deny standing. ``SHIPWRIGHT_RELEASE_GUARD=off`` lifts it.
 Cooperative enforcement against a forgetful model, not an adversarial boundary.
 """

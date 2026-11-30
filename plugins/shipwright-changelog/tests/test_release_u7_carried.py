@@ -183,3 +183,23 @@ def test_the_closing_verify_fails_when_origins_tag_and_the_local_tag_differ(tmp_
     fake = Fake(**{**GOOD, "verify-remote-tag": {"stdout": f"{'d' * 40}\trefs/tags/v{VERSION}\n"}, "verify-merged": {"exit": 0}})
     check = verify_with(tmp_path, plugin_root, fake, state)["pr_state"]
     assert check["ok"] is False and "differ" in check["detail"], check  # before U7: judged by the local tag alone
+
+
+@pytest.mark.parametrize(("missing_exit", "reason"), [(1, "merge_commit_not_on_base"), (128, "merge_state_unknown")])
+def test_a_merge_commit_the_fetched_base_does_not_bring_is_not_on_the_base(tmp_path, plugin_root, missing_exit, reason):
+    """Code review (U7): a merge commit the fetched base did not bring is the terminal not-on-base answer (cat-file exit 1); doubt
+    review: a git failure of that same call (128) stays the retryable merge_state_unknown."""
+    record = {"version": VERSION, "commit": HEAD}
+    view = {"state": "MERGED", "headRefOid": HEAD, "mergeCommit": {"oid": "c" * 40}, "baseRefName": "main"}
+
+    def git_answer(argv):
+        if argv[1:3] == ["rev-parse", "--verify"] and argv[-1] == "FETCH_HEAD^{commit}":
+            return {"stdout": "f" * 40 + "\n"}
+        if argv[1:3] == ["cat-file", "-e"]:
+            assert argv[3] == "c" * 40  # the plain object: a peel would turn "missing" into 128
+            return {"exit": missing_exit}
+        return {"stdout": ""}
+
+    got, more = release_publish.publish(rec_for(tmp_path, Fake(**{"push-git": git_answer})), record, tag=f"v{VERSION}",
+                                        base_branch="main", view=view)
+    assert got == reason, (got, more)

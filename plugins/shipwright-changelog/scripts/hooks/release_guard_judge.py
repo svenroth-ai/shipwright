@@ -51,6 +51,8 @@ def pairs(git: Git, action: Action, *, version: str, trunk_push: bool, trunks: t
         out.append(("HEAD", commit_of(git, "HEAD")))
         out += [(src, commit_of(git, src)) for src, dst in action.branch_sources if names_a_trunk(dst, trunks)]
         out += trunk_branches(git, action, trunks=trunks, remote=remote)
+        if action.whole_tags:  # `git push --atomic origin main refs/tags/vX`: a stale vX would go out beside a verified HEAD (doubt, U7)
+            out.append((f"the tag {tag}", tagged))
     elif not action.tag_sources or action.whole_tags or action.refs or action.all_refs:
         out.append((f"the tag {tag}", tagged))
     out += [(src, commit_of(git, src)) for src in action.tag_sources]

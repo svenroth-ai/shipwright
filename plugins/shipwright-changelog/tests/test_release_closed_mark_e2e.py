@@ -50,7 +50,8 @@ def test_a_reopened_pr_clears_the_mark_at_push_tag_and_the_release_resumes(make_
 def test_a_release_finished_by_hand_stands_the_mark_down_at_the_next_prepare(make_project):
     s, driver, dispatch = _closed(make_project)
     commit = release_commit.read_state(s.repo)["commit"]
-    s.git("push", "-q", "origin", f"refs/tags/{TAG}")  # a person reopened, merged and pushed the release tag by hand
+    s.git("push", "-q", "origin", f"{commit}:refs/heads/main")  # a person reopened and merged the PR (a fast-forward of main) ...
+    s.git("push", "-q", "origin", f"refs/tags/{TAG}")  # ... and pushed the release tag by hand
     assert _on_origin(s) == commit
     code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
     assert out.get("reason") != "abandoned_release_needs_cleanup", out  # before U7: stopped for good
@@ -61,5 +62,13 @@ def test_a_same_named_tag_on_another_commit_keeps_the_stop(make_project):
     s, driver, dispatch = _closed(make_project)
     commit = release_commit.read_state(s.repo)["commit"]
     s.git("push", "-q", "origin", f"{commit}~1:refs/tags/{TAG}")  # origin's tag names the commit before the release
+    code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
+    assert code == 1 and out["reason"] == "abandoned_release_needs_cleanup", out
+
+
+def test_a_release_tag_pushed_without_the_merge_keeps_the_stop(make_project):
+    """Doubt review (U7): a tag on origin is not a merge; the unmerged release is still in the checkout."""
+    s, driver, dispatch = _closed(make_project)
+    s.git("push", "-q", "origin", f"refs/tags/{TAG}")
     code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])
     assert code == 1 and out["reason"] == "abandoned_release_needs_cleanup", out
