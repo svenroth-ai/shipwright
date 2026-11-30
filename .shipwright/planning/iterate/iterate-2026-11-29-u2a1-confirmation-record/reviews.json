@@ -227,14 +227,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-30T23:13:03.690092+00:00",
+      "completed_at": "2026-11-30T23:33:49.756719+00:00",
       "disposition": null,
       "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
+      "reviewed_commit": "b997c268864d0da8a51a9bc6c57dcca187b1954c"
     },
     "doubt": {
       "review_type": "doubt",
@@ -297,14 +297,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-30T23:13:06.083025+00:00",
+      "completed_at": "2026-11-30T23:33:50.414846+00:00",
       "disposition": null,
       "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
+      "reviewed_commit": "b997c268864d0da8a51a9bc6c57dcca187b1954c"
     },
     "external_code": {
       "review_type": "external_code",
@@ -428,14 +428,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-30T23:13:02.355903+00:00",
+      "completed_at": "2026-11-30T23:33:46.907620+00:00",
       "disposition": null,
       "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
+      "reviewed_commit": "b997c268864d0da8a51a9bc6c57dcca187b1954c"
     },
     "plan_internal": {
       "review_type": "plan_internal",
