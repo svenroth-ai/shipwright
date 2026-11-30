@@ -7,7 +7,7 @@ this map, runs one group, and merges the JUnit reports of a root split into file
 Rules this module enforces (every one is a refusal, never a silent default):
 
 * every discovered test root is in exactly one group, and the map names no other root;
-* a sharded group holds exactly one root and no tasks but PRE_TASKS (a shard is a slice of ONE root);
+* a sharded group holds exactly one root and no tasks (a shard is a slice of ONE root);
 * group ids are plain labels (they become job names and env values, never shell code);
 * the map carries no pytest arguments at all: CI stays serial inside each pytest process
   (`tests/test_f0_ci_parity.py::test_ci_stays_SERIAL`), so there is nothing to configure.
@@ -25,8 +25,8 @@ from pathlib import Path
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
 LABEL = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
-#: Non-root work a group may carry (closed: an unknown name is a typo); PRE_TASKS run BEFORE its roots.
-TASKS, PRE_TASKS = ("events-replay-gate", "slow-lane", "warm-release-scenarios"), ("warm-release-scenarios",)
+#: Non-root work a group may carry. Closed: an unknown name is a typo, not a no-op.
+TASKS = ("events-replay-gate", "slow-lane")
 _GROUP_KEYS = {"roots", "shards", "scanners", "tasks", "_comment"}
 _TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "known_broken", "_comment"}
 #: A known-broken reason must name the triage card that owes the fix.
@@ -96,9 +96,9 @@ def parse(raw: object) -> CiGroups:
             raise CiGroupsError(f"{where}.tasks must be a list drawn from {list(TASKS)}")
         if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
             raise CiGroupsError(f"{where}.shards must be a positive integer")
-        if shards > 1 and (len(roots) != 1 or set(tasks) - set(PRE_TASKS)):
-            raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks but {list(PRE_TASKS)}")
-        if not roots and not set(tasks) - set(PRE_TASKS):
+        if shards > 1 and (len(roots) != 1 or tasks):
+            raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks")
+        if not roots and not tasks:
             raise CiGroupsError(f"{where}: an empty group runs nothing")
         groups.append(Group(gid, tuple(roots), shards, bool(spec.get("scanners", False)), tuple(tasks)))
     if not groups:

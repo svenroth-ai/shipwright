@@ -93,35 +93,3 @@ def test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session(monkeypatch)
     assert cmd[cmd.index("-m") + 1] == "slow or not slow"
     assert all(f in cmd for f in whole) and other in cmd and gate_slow not in cmd  # the file covers it
     assert cmd.count("--deselect") == len(broken)
-
-
-@pytest.mark.covers("FR-01.17/AC08")
-def test_a_sharded_group_may_carry_only_a_pre_task():
-    one = {"roots": ["a/tests"], "shards": 2}
-    assert cg.parse({"groups": {"g": {**one, "tasks": ["warm-release-scenarios"]}}}).group("g").shards == 2
-    with pytest.raises(cg.CiGroupsError, match="sharded group"):
-        cg.parse({"groups": {"g": {**one, "tasks": ["events-replay-gate"]}}})
-    with pytest.raises(cg.CiGroupsError, match="empty group"):  # a pre-task alone runs no test
-        cg.parse({"groups": {"g": {"roots": [], "tasks": ["warm-release-scenarios"]}}})
-    import scripts.tools.ci_test_groups as runner
-    assert set(runner.PRE) == set(cg.PRE_TASKS), "every pre-task has its own command"
-
-
-@pytest.mark.parametrize("warm_rc", [0, 1])
-@pytest.mark.covers("FR-01.17/AC08")
-def test_a_pre_task_runs_before_the_roots_and_its_failure_fails_the_leg(tmp_path, monkeypatch, warm_rc):
-    import argparse
-
-    import scripts.tools.ci_test_groups as runner
-
-    group = cg.Group("cl", ("a/tests",), shards=2, tasks=("warm-release-scenarios",))
-    cfg = cg.CiGroups((group,))
-    monkeypatch.setattr(runner, "load_checked", lambda root: (cfg, ["a/tests"]))
-    order = []
-    monkeypatch.setattr(runner, "_exec", lambda cmd, cwd, env_extra=None: order.append(Path(cmd[-1]).name) or warm_rc)
-    monkeypatch.setattr(runner, "run_root", lambda *a: order.append(a[2]) or 0)
-    args = argparse.Namespace(project_root=tmp_path, group="cl", shard=2, plan=tmp_path / "p.json", cov_dir=tmp_path)
-    assert runner.cmd_run(args) == warm_rc
-    assert order == ["warm_release_scenarios.py", "a/tests"]
-    sentinel = json.loads(cg.leg_sentinel(tmp_path, "cl", 2, 2).read_text(encoding="utf-8"))
-    assert sentinel["failed"] == (["warm-release-scenarios"] if warm_rc else [])

@@ -5201,10 +5201,7 @@ from test root to CI job (`shared/scripts/lib/ci_groups.py` parses it; the CLI
 the known-broken list). ci.yml never names a root itself. Each group lists its `roots`; a
 group with one long root may split it into `shards` (whole test files, balanced by test count,
 deterministic); `scanners: true` marks the one leg that installs Semgrep/Trivy/Gitleaks; `tasks`
-adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`), both after the
-roots, or `warm-release-scenarios`, which runs BEFORE them (the only task a sharded group may carry:
-it fills the uv cache the changelog release scenarios read offline, which their frozen `warm_uv`
-fixture does not, trg-15f0cc94). The map's
+adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`). The map's
 `_comment` carries the measured per-root durations it was balanced with; they are advisory,
 nothing checks them.
 

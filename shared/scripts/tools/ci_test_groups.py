@@ -44,7 +44,6 @@ import ci_test_groups_gather as gatherer  # noqa: E402
 UV = ("uv", "run", "--with", "pytest", "--with", "pytest-mock")
 SHARED_EXTRA = ("--with", "diff-cover==10.3.0")  # one shared/scripts/tools test drives real diff-cover
 REPLAY = ("uv", "run", "--with", "pytest", "python", "shared/scripts/tools/events_replay_gate.py", "--jobs", "2")
-PRE = {"warm-release-scenarios": (sys.executable, str(_SHARED / "testkit" / "warm_release_scenarios.py"))}
 _SERIAL_ONLY = {"-n", "--numprocesses", "--dist", "pytest-xdist", "xdist"}
 
 
@@ -220,11 +219,11 @@ def cmd_run(args) -> int:
     group = cfg.group(args.group)
     if not 1 <= args.shard <= group.shards:
         raise cg.CiGroupsError(f"shard {args.shard} is outside 1..{group.shards} of {group.id}")
-    failed, lanes = [t for t in group.tasks if t in cg.PRE_TASKS and _exec(list(PRE[t]), root)], []
+    failed, lanes = [], []
     for rel_root in group.roots:
         if run_root(root, group, rel_root, args.shard, args.plan, args.cov_dir):
             failed.append(rel_root)
-    for task in (t for t in group.tasks if t not in cg.PRE_TASKS):
+    for task in group.tasks:
         if task == "events-replay-gate":
             code = _exec(list(REPLAY), root)
         else:

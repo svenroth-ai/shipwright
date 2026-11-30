@@ -208,7 +208,11 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   (`ci_groups.PRE_TASKS`, run BEFORE the roots, its failure fails the leg; the only task a sharded group may carry)
   runs it in both changelog legs (`test_warm_release_scenarios.py`, `test_ci_test_groups_guards.py::
   test_a_pre_task_runs_before_the_roots_and_its_failure_fails_the_leg`, `::test_a_sharded_group_may_carry_only_a_pre_task`).
-  The fixture fix itself is `trg-15f0cc94` (operator-approved delta; then the pre-task can go). (3) The `integration` leg failed with every test
+  The fixture fix itself is `trg-15f0cc94` (operator-approved delta; then the pre-task can go).
+  **Superseded:** PR #1145 (merged to main first) fixed `warm_uv` itself with an approved delta (same three probes in
+  the scenario env). After merging main, the stopgap is REMOVED (pre-task, `PRE_TASKS`, the script, its tests,
+  config and docs entries) and `trg-15f0cc94` is closed as fixed by #1145; the changelog legs' CI run without the
+  pre-task is the proof. (3) The `integration` leg failed with every test
   green: the D2V gate (`shared/tests/conftest.py` `pytest_sessionfinish`) fails a session that ran its slow METHOD 1
   without METHODs 2-4, which are fast tests in another file. A `-m slow` lane always splits them. New
   `suite.ci_groups.lane_whole_files` lets a slow lane run named files WHOLE in its one session (parsed strictly:
@@ -246,8 +250,6 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   | B21 (AC3) | addopts marker read as pytest reads it; unreadable config shapes fail the plan | tested | `test_ci_markers.py::test_addopts_marker_reads_what_pytest_would` (4), `::test_a_config_shape_the_parser_cannot_read_fails_closed` (4), `::test_a_marker_expression_outside_the_grammar_is_refused` - pass |
   | B22 (AC3) | ratchet refuses new/changed lane_exempt, dropped or changed slow_lane; deselect may not sweep a longer test id | tested | `test_ci_test_groups_gather.py::test_a_lane_may_not_be_dropped_or_exempted_past_the_base` (3), `test_ci_test_groups.py::test_a_known_broken_entry_may_not_sweep_a_longer_test_name` - pass |
   | B23 (AC3) | a slow lane runs named gate files WHOLE in its one session (D2V); lane_whole_files parsed strictly | tested | `test_ci_test_groups_guards.py::test_lane_whole_files_is_parsed_strictly` (4), `::test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session`; real shared lane locally: 28 passed, rc 0 |
-  | B24 (AC3) | a pre-task runs before the roots, fails the leg on failure; a sharded group carries pre-tasks only | tested | `::test_a_pre_task_runs_before_the_roots_and_its_failure_fails_the_leg` (2), `::test_a_sharded_group_may_carry_only_a_pre_task` |
-  | B25 (AC3) | the release-scenario warm-up runs online in the scenario env, every resolving step shape, first failure named | tested | `shared/tests/test_warm_release_scenarios.py` (3); cold-cache run of both changelog legs |
   | B19 (integration) | runner + gather compose end to end on real pytest (plan, 2 real shards, merge) | tested | local smoke `.shipwright/runs/iterate-2026-11-29-ci-parallel-groups/` + the PR's Actions run |
 - **Confidence-pattern check:** asymptote depth - every refusal path has its own test; coverage breadth - four test roots
   re-run; integration composition - B19 (real shards merged) plus the PR's own 8-leg run, which is the only proof of
