@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -173,3 +174,114 @@ def test_only_a_folder_holding_nothing_but_a_real_gh_is_dropped_from_path(tmp_pa
     shim = tmp_path / "shims"
     path = os.pathsep.join([str(gh_only), str(with_git)])
     assert rs._path_with_shims(path, shim).split(os.pathsep) == [str(shim), str(with_git)]
+
+
+# --- copy_scratch: one template per shape, a copy per test (iterate-2026-11-30-changelog-template-repo) ---
+
+@pytest.fixture
+def template(tmp_path: Path) -> rs.Scratch:
+    return rs.build_scratch(tmp_path / "tpl", events_layout="drops")
+
+
+def _shape(s: rs.Scratch) -> dict:
+    """What a test can observe of a scratch, with its own directory written as ``<root>``."""
+    def rel(text: str) -> str:
+        for spelling in (str(s.root), s.root.as_posix()):
+            text = text.replace(spelling, "<root>")
+        return text
+
+    return {
+        "subjects": s.git("log", "--format=%s", "--all"),
+        "branch": s.git("rev-parse", "--abbrev-ref", "HEAD"),
+        "tags": s.git("tag"),
+        "files": s.git("ls-files"),
+        "status": s.git("status", "--porcelain", "--ignored"),
+        "remote_refs": sorted(line.split("\t")[1] for line in s.git("ls-remote", s.origin.as_posix()).splitlines()),
+        "hooks": rel(s.git("config", "core.hooksPath")),
+        "pushurl": rel(s.git("remote", "get-url", "--push", "origin")),
+        "env": {name: rel(value) for name, value in s.env.items()},
+    }
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_pushes_into_its_own_origin_and_leaves_the_template_alone(template, tmp_path):
+    before = template.git("ls-remote", template.origin.as_posix())
+    copy = rs.copy_scratch(template, tmp_path / "c1")
+    (copy.repo / "new.txt").write_text("x\n", encoding="utf-8")
+    copy.git("add", "new.txt")
+    copy.git("commit", "-q", "-m", "feat: only in the copy")
+    copy.git("push", "-q", "origin", "HEAD:refs/heads/feat/copy")
+    copy.git("tag", "v9.9.9")
+    copy.git("push", "-q", "origin", "v9.9.9")
+    assert "refs/heads/feat/copy" in copy.git("ls-remote", copy.origin.as_posix())
+    assert template.git("ls-remote", template.origin.as_posix()) == before
+    assert template.git("log", "-1", "--format=%s") == "chore: record phase state" and template.git("tag") == "v0.1.0"
+    assert template.git("status", "--porcelain") == ""
+
+
+@pytest.mark.covers_none("tooling")
+def test_two_copies_of_one_template_do_not_see_each_other(template, tmp_path):
+    a, b = rs.copy_scratch(template, tmp_path / "a"), rs.copy_scratch(template, tmp_path / "b")
+    a.git("push", "-q", "origin", "HEAD:refs/heads/only-a")
+    assert "only-a" not in b.git("ls-remote", b.origin.as_posix())
+    assert a.stub_state != b.stub_state and a.env["HOME"] != b.env["HOME"]
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_names_only_its_own_directory_in_git_config_and_environment(template, tmp_path):
+    copy = rs.copy_scratch(template, tmp_path / "c1")
+    assert Path(copy.git("config", "core.hooksPath")) == copy.stub_state / "no-hooks"
+    assert copy.git("remote", "get-url", "--push", "origin") == copy.origin.as_posix()
+    assert copy.git("remote", "get-url", "origin") == rs.FAKE_ORIGIN_URL
+    config = (copy.repo / ".git" / "config").read_text(encoding="utf-8")
+    assert str(template.root) not in config and template.root.as_posix() not in config
+    assert not [name for name, value in copy.env.items() if str(template.root) in value or template.root.as_posix() in value]
+    assert copy.env["SHIPWRIGHT_GH_STUB_STATE"] == str(copy.stub_state)
+
+
+@pytest.mark.covers_none("tooling")
+@pytest.mark.parametrize("shape", [{}, {"events_layout": "drops"}, {"tagged": False, "default_branch": "master"}],
+                         ids=["default", "drops", "untagged-master"])
+def test_a_copy_matches_a_fresh_build_of_the_same_shape(tmp_path, shape):
+    fresh = rs.build_scratch(tmp_path / "fresh", **shape)
+    copy = rs.copy_scratch(rs.build_scratch(tmp_path / "tpl", **shape), tmp_path / "copy")
+    assert _shape(copy) == _shape(fresh)
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_has_a_fresh_index_and_a_clean_tree(template, tmp_path):
+    copy = rs.copy_scratch(template, tmp_path / "c1")
+    assert copy.run(["git", "diff-index", "--quiet", "HEAD"]).returncode == 0
+    assert copy.git("status", "--porcelain") == ""
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_refuses_a_template_path_left_anywhere_in_it(template, tmp_path):
+    (template.stub_state / "state.json").write_text('{"cwd": "%s"}' % template.root.as_posix(), encoding="utf-8")
+    with pytest.raises(rs.CopyLeak, match="stub/state.json"):
+        rs.copy_scratch(template, tmp_path / "c1")
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_refuses_a_link_that_points_back_into_the_template(template, tmp_path):
+    try:
+        (template.stub_state / "shared").symlink_to(template.stub_state / "home", target_is_directory=True)
+    except OSError as exc:  # test-hygiene: allow-silent-skip — a Windows account without the symlink privilege; Linux CI always creates it
+        pytest.skip(f"cannot create a symlink here: {exc}")
+    with pytest.raises(rs.CopyLeak, match="stub/shared"):
+        rs.copy_scratch(template, tmp_path / "c1")
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_of_a_dirty_template_is_refused(template, tmp_path):
+    (template.repo / "shipwright_run_config.json").write_text("{}\n", encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError) as refused:
+        rs.copy_scratch(template, tmp_path / "c1")
+    assert "needs update" in refused.value.stdout
+
+
+@pytest.mark.covers_none("tooling")
+def test_a_copy_refuses_a_target_that_already_exists(template, tmp_path):
+    (tmp_path / "c1").mkdir()
+    with pytest.raises(FileExistsError):
+        rs.copy_scratch(template, tmp_path / "c1")

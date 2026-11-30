@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC5 implemented and evidenced; AC6 local numbers measured, CI numbers follow from the PR's changelog legs."},
+  {"name": "Error Handling", "verdict": "pass", "note": "copy_scratch fails loudly (FileExistsError, CopyLeak); a failed template build is not cached; warm_uv reports a failed probe (CI raises, local skips as before)."},
+  {"name": "Security Basics", "verdict": "pass", "note": "Test-only; the scratch env stays built from the allowlist (build_env, assert_no_secrets); no secrets."},
+  {"name": "Test Quality", "verdict": "pass", "note": "9 new outcome tests incl. isolation and refusal paths; golden traces are the end-to-end equivalence proof."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "Changelog root -n 8: 508 s -> 467 s wall, 3400 -> 3154 test-seconds; the guard scan reads ~270 small files per copy."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "copy_scratch next to build_scratch; files under 300 lines; new test file beside test_release_scratch.py."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "Template->copy round trip probed (path grep, equivalence test); warm_uv->offline steps probed on an empty cache."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff: no findings."}
+]}

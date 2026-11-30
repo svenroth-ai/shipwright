@@ -238,3 +238,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The autonomous release merge picks its method, pins the head, stops when the base moved](iterate-2026-11-28-u4-autonomous-merge-method.md)
 - [A pipeline phase can wait for an outside event (the release pull request merge)](iterate-2026-11-28-u5-pipeline-waits-for-merge.md)
 - [A driven release waits for its PR merge, then closes (close-phase runs twice)](iterate-2026-11-28-u6-changelog-pipeline-waits.md)
+- [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
