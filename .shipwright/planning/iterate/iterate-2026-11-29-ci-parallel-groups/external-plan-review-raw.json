@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** The plan proves that shards partition a collection, but it does not prove that the gating and slow lanes partition the tests. The argv parity test preserves old flags, and the plan does not specify how those flags combine with `slow_lane`. A test marked both `slow` and `cross_plugin` could run twice or be omitted, depending on how the selectors are composed.  \n   **Suggestion** Derive complementary gating and slow selections from the same marker expression for each affected root. Compare the collected node IDs across the gating, slow, and report-only lanes against the full eligible collection. Include an overlapping-marker case and require every `known_broken` ID to resolve to a collected test in the slow selection.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding** Slow-lane reports are outside the JUnit plan, so the proposed report checks do not verify that the required slow tests ran. The integration leg\u2019s sentinel establishes leg completion, but it does not establish that each slow invocation produced evidence. The plan also leaves coverage data from the required slow lane unspecified.  \n   **Suggestion** Require a separate JUnit report for each configured gating slow invocation and verify it during gather while keeping it outside the traceability manifest. Specify how required slow-lane coverage enters the expected coverage set and keep report-only results out of the gating inputs.\n\n3. **Category** security \u00b7 **Severity** medium  \n   **Finding** Checking that a `known_broken` entry names an existing test and cites a triage card still lets a PR move a newly failing slow test out of the required lane. Once the slow lane gates merges, the fact that these tests were previously ungated no longer limits that bypass.  \n   **Suggestion** Freeze the initial nine exceptions and enforce a shrink-only comparison against the base revision for ordinary PRs. Require explicit approval through the repository\u2019s existing review controls for any later expansion.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The grouping includes `preview`, which recorded zero seconds in all three baselines, but the plan does not define whether its current invocation legitimately collects no tests or how that result is represented in JUnit and coverage. An unconditional expected coverage file could fail the gather job for a valid empty root. A broad empty-root exemption could hide a collection regression elsewhere.  \n   **Suggestion** Check the existing `preview` invocation and preserve its behavior explicitly. If empty collection is intentional, scope the exception to that root and test its expected JUnit and coverage artifacts alongside a failure case for an unexpectedly empty shard.\n\nSerial file sharding and fail-closed aggregation are a sound fit for this change. Before merging, make the lane partition and slow-lane evidence verifiable, constrain additions to the quarantine list, and confirm the `preview` behavior in the measured PR run.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review: ci-parallel-groups\n\n- **Category: edge-case / Severity: medium**\n  **Finding:** Sharding is greedy-by-test-count on the collection at plan time, but collection is computed in the `test-plan` job while the shards execute in matrix legs \u2014 if a PR between plan and run changes the tree (rare on push, but possible on reruns of stale SHAs or rebase races), the digest check fails the merge, which is correct but means the whole 8-leg run is wasted.\n  **Suggestion:** Fine to keep as-is (fail-closed is right), but have the merge step emit a distinct \"collection drifted\" failure message so an operator re-runs rather than debugs. One line, cheap.\n\n- **Category: risk / Severity: medium**\n  **Finding:** AC4 requires aggregators to fail on `skipped`, but matrix legs can be skipped legitimately by `concurrency` cancellation (per AC7, non-main pushes cancel in progress). A cancelled leg leaves the aggregator red on runs that were intentionally superseded \u2014 this pollutes branch protection reporting and rerun history, and differs from the old `Tests (shared)` behavior.\n  **Suggestion:** Confirm this is intended fail-closed semantics and that the aggregate failure mode for cancellation is acceptable; if the ruleset doesn't require the aggregators (spec says only `Python (lint + test)` is required), this is cosmetic \u2014 but verify `Python (lint + test)` itself can't be left in a cancelled/skipped limbo that blocks merges.\n\n- **Category: dependency / Severity: medium**\n  **Finding:** The new artifact topology (per-leg JUnit shards, `.cov-data` per shard, leg sentinels) depends on `actions/upload-artifact` / `download-artifact` steps existing per leg, but the file list only mentions ci.yml abstractly and no retention/name-collision considerations are stated. Same-name artifacts across legs overwrite unless uniquely named \u2014 a classic silent-data-loss failure.\n  **Suggestion:** Pin the artifact naming scheme (`<leg>-junit`, `<leg>-cov`) in a test alongside the sentinel test, and confirm the gather job's merge step downloads before the existing `Verify test-root JUnit coverage (gate)` runs.\n\n- **Category: risk / Severity: low**\n  **Finding:** The spec moves the events replay gate into the scanner leg (AC3 wording says slow lane; the review findings and grouping table say scanner group). If both are true it runs twice; if neither, it runs nowhere.\n  **Suggestion:** Reconcile the AC text with the grouping table \u2014 one canonical home for the replay gate, asserted by the argv-parity test.\n\n- **Category: edge-case / Severity: low**\n  **Finding:** 8 parallel legs will hit runner availability differently than 2; queue wait isn't in the 10-minute estimate. Single PR measurement (AC8, already disclosed) may look fine while a stack of PRs queues.\n  **Suggestion:** Acceptable to disclose, as done; just note queue time in the PR-body measurement so the ~10 min claim isn't over-read.\n\nThe design is unusually well-hardened \u2014 serial shards with digest-verified exact cover, fail-closed aggregators, known_broken restricted to the previously-ungated lane, and both internal reviews already closed the substantive issues I'd otherwise raise. Remaining findings are refinements, not blockers.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-29-ci-parallel-groups",
+    "at": "2026-11-29T22:39:30.278119+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

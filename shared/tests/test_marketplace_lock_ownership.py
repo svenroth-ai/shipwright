@@ -31,6 +31,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.covers("FR-01.24/AC03")
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UPDATE_SH = REPO_ROOT / "scripts" / "update-marketplace.sh"
 _SRC = UPDATE_SH.read_text(encoding="utf-8")

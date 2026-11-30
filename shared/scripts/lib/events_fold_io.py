@@ -119,6 +119,61 @@ def blob(root: Path | str, rev: str, path: str) -> bytes | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
+_BATCH_HEADER = re.compile(rb"[0-9a-f]{40}(?:[0-9a-f]{24})? (blob|tree|commit|tag) (\d+)")
+
+
+def _askable(path: str) -> bool:
+    """Can ``path`` (or the revision) go over the batch protocol (one line of UTF-8)?"""
+    if "\n" in path or "\r" in path:
+        return False
+    try:
+        path.encode("utf-8")
+    except UnicodeEncodeError:  # a surrogate-escaped (non-UTF-8) file name on POSIX
+        return False
+    return True
+
+
+def blobs(root: Path | str, rev: str, paths: list[str]) -> dict[str, bytes | None]:
+    """:func:`blob` for many paths in ONE ``git cat-file --batch`` process (one spawn per file cost a fold of
+    a few hundred drops a minute on Windows). Same answers: a path missing at ``rev``, or not a blob there,
+    maps to ``None``. The single reader :func:`blob` answers instead for a path or ``rev`` the protocol cannot
+    carry (a line break, not valid UTF-8) and for every path the batch did not answer: the process failed,
+    timed out or could not start (e.g. not a repository), or a record ended early, lacked its newline or had a
+    shape this reader does not know. Never a different answer than :func:`blob`, only fewer processes."""
+    unique = list(dict.fromkeys(paths))
+    batchable = [p for p in unique if _askable(p)] if _askable(rev) else []
+    out: dict[str, bytes | None] = {}
+    if batchable:
+        request = "".join(f"{rev}:{p}\n" for p in batchable).encode("utf-8")
+        try:
+            proc = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=request,
+                                  capture_output=True, timeout=120)
+            data = proc.stdout if proc.returncode == 0 else b""
+        except (OSError, subprocess.TimeoutExpired):  # the single reader answers each path, as before
+            data = b""
+        pos = 0
+        for path in batchable:
+            end = data.find(b"\n", pos)
+            if end < 0:
+                break
+            line, pos = data[pos:end], end + 1
+            found = _BATCH_HEADER.fullmatch(line)
+            if found:  # "<sha> <type> <size>", then <size> bytes and a newline
+                size = int(found.group(2))
+                if pos + size >= len(data) or data[pos + size:pos + size + 1] != b"\n":
+                    break  # truncated record: it and everything after it go to the single reader
+                out[path] = data[pos:pos + size] if found.group(1) == b"blob" else None
+                pos += size + 1
+            elif line.endswith((b" missing", b" ambiguous")):  # "<request> missing": nothing follows
+                out[path] = None
+            else:  # not a record this reader knows: leave it and the rest to the single reader
+                break
+    for path in unique:
+        if path not in out:
+            out[path] = blob(root, rev, path)
+    return out
+
+
 def tree_names(root: Path | str, rev: str, folder: str) -> set[str] | None:
     """File names directly under ``folder`` at ``rev`` (empty set: none; ``None``: the probe failed)."""
     if git(root, "rev-parse", "--verify", "-q", f"{rev}^{{commit}}", check=False).returncode:

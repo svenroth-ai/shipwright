@@ -448,26 +448,26 @@ def test_participant_absent_from_completed_generation_must_rearm(tmp_path: Path)
     assert isinstance(successor, Path) and successor != done
 
 
-def test_waiter_follows_successor_token_until_its_done(tmp_path: Path):
+@pytest.mark.covers("FR-01.24/AC03")  # a repair a live run still holds is waited for
+def test_waiter_follows_successor_token_until_its_done(tmp_path: Path, monkeypatch):
     old_done = _claim(tmp_path, "token-snapshot", token="d" * 32)
     assert isinstance(old_done, Path) and healer._complete_session(old_done)
     old = time.time() - healer._CLAIM_TTL_SECONDS - 1
     os.utime(old_done, (old, old))
     new_done = _claim(tmp_path, "token-snapshot", token="e" * 32)
     assert isinstance(new_done, Path)
-    returned = threading.Event()
-    result: list[object] = []
-
-    def wait() -> None:
-        result.append(_claim(tmp_path, "token-snapshot", wait_seconds=1.0))
-        returned.set()
-
-    thread = threading.Thread(target=wait)
+    returned, polls, result = threading.Event(), threading.Semaphore(0), []
+    clock = types.SimpleNamespace(time=time.time, monotonic=lambda: 0.0,  # trg-26425439: frozen
+                                  sleep=lambda s: (polls.release(), time.sleep(s)))
+    monkeypatch.setattr(healer, "time", clock)
+    thread = threading.Thread(target=lambda: (result.append(_claim(
+        tmp_path, "token-snapshot", wait_seconds=1.0)), returned.set()), daemon=True)
     thread.start()
-    time.sleep(0.05)
+    for _ in range(3):  # three polls while the successor owner runs: still waiting
+        assert polls.acquire(timeout=120), "waiter never polled"
     assert not returned.is_set(), "waiter returned while successor owner ran"
     assert healer._complete_session(new_done)
-    thread.join(timeout=2)
+    assert returned.wait(timeout=120), "waiter never saw the successor complete"
     assert result == [False]
 
 

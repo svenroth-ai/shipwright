@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes to the heavy-slot helper and health probe \u2014 those are small and pay for themselves \u2014 but the diff-selection machinery should exist in a much smaller shape: a static directory map (Option C), not a transitive import resolver (Option A).\n\n2. **The smallest thing that would do.** A fixed directory\u2192unit map in `shipwright_test_config.json` (changed file under a plugin's dir \u2192 that plugin's unit; anything under `shared/` or unmapped \u2192 all units), the skip-recording, the `--full` escape hatch, the heavy-slot lease, and the one-line health probe. Drop the import/name-based transitive fan-out entirely.\n\n3. **What it costs to keep.** Option A's selection rules become a standing correctness obligation: every new import, rename, or test-reorganization must be reasoned against \"will selection still reach this unit?\", forever. Option C's map is a ~20-line lookup a maintainer updates only when a new top-level directory appears. The slot lease costs a shared lock convention three runners must honor (a new heavy runner added later must remember it \u2014 the only ownership caveat here). The health probe is self-maintaining.\n\n4. **What it forecloses.** Option A's resolver hard-codes a heuristic (\"files that name or import the changed file\") that will ossify \u2014 future contributors will pattern code around what the selector sees rather than what is correct. It also makes it harder to later adopt real coverage-based selection (Option B), because the import heuristic will look authoritative while being neither sound nor complete. Option C is honest about being a coarse cache: CI runs everything, so local under-selection is never a correctness failure, only a slower PR.\n\n5. **Findings**\n\n- Category: simpler-alternative\n  Severity: high\n  Finding: Option A builds a transitive static dependency resolver for a problem CI already fully covers; the resolver must be kept sound against all future code motion, which is the expensive kind of standing mechanism. The cited motivating case (a one-file plugin change running `shared/tests` for 20 min) is fully solved by Option C's directory map.\n  Suggestion: Take Option C: static directory\u2192unit map, `shared/` or unknown \u2192 all units, `--full`/env override, skipped units recorded. Measure the residual wall time; if `shared/` changes dominate real iterates, revisit then \u2014 do not pre-build the resolver.\n\n- Category: proportionality\n  Severity: medium\n  Finding: AC61's \"resume re-runs every unit changed inputs can reach, with the same selection logic\" doubles the surface: two call sites must agree on selection forever, and PR #1143's actual failure (fix broke guards in a green unit) would be caught by the simplest possible rule \u2014 re-run any unit touched since the saved run \u2014 without the diff machinery at all.\n  Suggestion: Make resume conservative and selection-free: re-run in full any unit whose own files (or `shared/`) changed since the saved result; skipped-units stay skipped only when nothing reachable by the coarse map changed.\n\n- Category: ownership\n  Severity: low\n  Finding: The heavy-test-slot convention only works if every future heavy runner opts in; nothing structural enforces that, so it will silently regress.\n  Suggestion: Put the slot acquisition inside the shared test-launch helper the three runners already use (they should call one entry point, not each hold the lease), so a new runner inherits it by construction.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, F0 should select local test roots by diff and share its existing host slots with heavy runners, but it should use a fixed dependency map.\n\n**Smallest thing that would do.** Use option C with the operator\u2019s required fan-outs in `shipwright_test_config.json`. Apply the same rules to the merge-base diff and the changes since the saved run. Run everything when the rules cannot establish which roots are affected, and record omitted roots as skipped. The three heavy runners should acquire F0\u2019s existing host lease before starting their test timers. Keep the process-start timing as a warning in F0\u2019s output.\n\n**What it costs to keep.** Maintainers must update the map when test roots or cross-root dependencies change, and wire new heavy local runners into the existing lease helper.\n\n**What it forecloses.** Selective runs for cross-root changes whose reach the map cannot establish. Those changes pay for a full local run.\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: Option A makes file-name and import inference a permanent dependency of the local gate. Every new way tests reference shared code can change which roots F0 runs.  \nSuggestion: Use explicit directory rules and the required fan-outs for known dependencies, with a full run for anything the map cannot classify confidently. CI already runs every root.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-30-f0-diff-selection",
+    "at": "2026-11-30T06:48:05.274835+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

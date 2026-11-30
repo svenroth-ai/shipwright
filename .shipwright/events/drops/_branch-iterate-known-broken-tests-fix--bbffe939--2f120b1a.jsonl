@@ -1,0 +1,1 @@
+{"v":1,"id":"evt-6fdb969b2c2d4ca4","ts":"2026-11-30T09:21:50.015108+00:00","type":"grade_snapshot","session":"a2525529-1bd7-41ff-80d4-eb47b7df4dd3","grade":"A","score":93.7,"dirty":true,"lineage":"branch","branch":"iterate/known-broken-tests-fix","base":"9c64ff58581d9b4094ceb16181903a5ee03eeba3","run":"_branch-iterate-known-broken-tests-fix"}

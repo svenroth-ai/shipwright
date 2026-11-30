@@ -1,0 +1,9 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "PASS on AC1-AC5; AC6 open by design (the numbers need this PR's own CI run): the local -n 8 numbers can go in now, the slow_git comment in shipwright_test_config.json is not yet edited and must carry the local and CI numbers before merge. AC1 copies via copy_scratch(_template(...)) keyed by basetemp, UTC date, scaffolded and resolved build_scratch args; the e2e re-exporters need no change. AC2 env rebuilt by build_env, hooksPath/pushurl re-pointed via the shared _root_bound_git_config, CopyLeak guard on env and files. AC3 equivalence test over 3 shapes plus index refresh. AC4 deltas for conftest.py, release_scratch.py, promise.lock.json; no trace touched. AC5 parent uv cache dir created, four probes in the scenario env. Scope matches Out of Scope.",
+  "ac_verdicts": [
+    {"ac": "item-1", "verdict": "matches", "diff_location": "shared/testkit/release_scratch.py:364", "reason": "Every change is test infrastructure: shared/testkit, the golden conftest, a new shared test, and golden freeze bookkeeping. No plugin script, skill or config a user or operator runs changes behaviour.", "weakens": false}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 this is a small additive mechanism (a parser and an advisory group) that solves a real problem the project has, and option A is the right shape.\n\n2. **The smallest thing that would do.** Option A essentially *is* the smallest thing: two pure functions that read text files on demand, plus seven advisory checks in an existing audit run. No new state, no new credentials, no new process. The parser also consolidates an existing test-local copy rather than adding a second one \u2014 that is a net reduction in standing surface.\n\n3. **What it costs to keep.** The parser must track the intent.md format and schema (it replaces a duplicate reference implementation, so this obligation already existed in worse form); group P's seven checks must be kept correct as the spec/campaign format evolves; the maintainers named in the brief own it.\n\n4. **What it forecloses.** none identified \u2014 it is read-only, advisory, and additive; it makes stricter gates later cheaper, not harder.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The FR-row type gains two additive fields for the Scenario-paths cross-check, which widens the shared row shape for an advisory-only benefit; if those fields exist purely to feed group P, computing them locally in the check would be smaller.\n- Suggestion: Confirm the two FR-row fields are needed by anything besides group P; if not, derive them inside the check from the paths table instead of extending the row type.\n\nOn the options: B defers a gate whose advisory, silent-if-absent design already carries no risk; C would overload group I's unrelated subject matter and make future changes reason about mixed concerns. A is correct.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Take option C and put the intent cross-checks in advisory group I. The project needs the checks, and the existing group provides the reporting and enforcement behavior they require.\n\n**Smallest implementation.** Promote the reference intent parser to shared code, parse the Scenario paths table, and report traceability failures, counts, and longest sentence in group I\u2019s existing advisory detail. Return `not applicable` when `intent.md` is absent and apply no size threshold.\n\n**Ongoing cost.** Intent-format maintainers must keep the parsers and cross-checks aligned with the intent schema and spec tables. Group I\u2019s maintainers also own how those results appear in its advisory output.\n\n**What it forecloses.** `none identified`\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A dedicated group adds a permanent catalog entry and reporting surface for checks that share group I\u2019s trigger and advisory behavior.  \nSuggestion: Add the intent cross-checks as a named advisory detail within group I.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-28-u1b-parser-gate-p",
+    "at": "2026-11-28T22:16:52.725941+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "reject"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": true,
+    "comparable": true,
+    "requires_resolution": true,
+    "reason": "reviewers contradict each other: glm=approve, openai=reject"
+  }
+}

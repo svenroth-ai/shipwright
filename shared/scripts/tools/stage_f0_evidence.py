@@ -15,7 +15,9 @@ Refuses to stage unless the retained run is COMPLETE and GREEN:
     the retained run's side-manifest, and vice versa (a stale retained run —
     e.g. one from before a new plugin's tests/ existed — must not silently
     stage as if it covered the live suite);
-  * every entry's `outcome` is `"pass"` — a fully-reported but red run must
+  * every entry's `outcome` is `"pass"`, or `"skipped"` for a unit the
+    diff-driven selection did not run and the manifest's `unit_selection` names
+    (staged as `selection_local`, never as a pass) — a fully-reported but red run must
     never stage as complete evidence (a red root's JUnit report is real
     evidence of a FAILURE, not evidence the suite is safe to certify from);
   * every entry has a retained report.
@@ -53,7 +55,7 @@ if str(_SHARED_ROOT) not in sys.path:
 # CLI invocation (`uv run shared/scripts/tools/stage_f0_evidence.py ...`) is
 # not a pytest collection, which is the only context that adds one for free.
 from scripts.lib import evidence_drop  # noqa: E402
-from scripts.tools.suite_retention import retention_root  # noqa: E402
+from scripts.tools.suite_retention import SKIPPED, retention_root  # noqa: E402
 from scripts.tools.suite_units import discover_units  # noqa: E402
 
 EXIT_OK = 0
@@ -162,6 +164,14 @@ def validated_junit_reports(root: Path, run_id: str) -> tuple[Path, list[tuple[s
             "does not cover the live suite."
         )
 
+    skipped = published_skipped(run_dir)  # diff-driven selection: skipped, never passed
+    stray = sorted(e["unit_id"] for e in units
+                   if (e["outcome"] == SKIPPED) != (e["unit_id"] in skipped))
+    if stray:
+        raise StageError(
+            f"{stray}: a 'skipped' outcome and the manifest's unit_selection disagree; "
+            "refusing to stage evidence that cannot say which units ran.")
+    units = [e for e in units if e["outcome"] != SKIPPED]
     not_green = sorted(e["unit_id"] for e in units if e["outcome"] != "pass")
     if not_green:
         raise StageError(
@@ -178,6 +188,18 @@ def validated_junit_reports(root: Path, run_id: str) -> tuple[Path, list[tuple[s
     return run_dir, [(e["base"], run_dir / e["report_path"]) for e in units]
 
 
+def published_skipped(run_dir: Path) -> dict[str, str]:
+    """unit -> why the diff-driven selection (``suite_selection``) skipped it in this run;
+    empty for a full run. Unreadable = empty: ``load_and_validate_manifest`` ran first."""
+    try:
+        data = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    sel = data.get("unit_selection") if isinstance(data, dict) else None
+    skipped = sel.get("skipped") if isinstance(sel, dict) else None
+    return dict(skipped) if isinstance(skipped, dict) else {}
+
+
 def published_resumed(run_dir: Path) -> dict | None:
     """The manifest's ``resumed`` block when the retained run was a RESUME (some unit
     reused or re-run on its red tests only), else None. Unreadable = None: the manifest
@@ -188,6 +210,18 @@ def published_resumed(run_dir: Path) -> dict | None:
         return None
     resumed = data.get("resumed") if isinstance(data, dict) else None
     return resumed if isinstance(resumed, dict) else None
+
+
+def published_diff_gated(run_dir: Path) -> list | None:
+    """The markers this run deselected locally (``suite_gating``), else None: staged
+    evidence must say it is not a full run, as a resume does."""
+    try:
+        data = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    gated = data.get("diff_gated_markers") if isinstance(data, dict) else None
+    skipped = [d for d in gated or () if isinstance(d, dict) and d.get("skipped")]
+    return skipped or None
 
 
 def with_unit_bases(run_dir: Path, resumed: dict) -> dict:
@@ -217,10 +251,14 @@ def main(argv: list[str] | None = None) -> int:
     resumed = published_resumed(run_dir)
     if resumed:
         resumed = with_unit_bases(run_dir, resumed)
+    gated = published_diff_gated(run_dir)  # a not-full run, labelled like a resume
+    skipped = published_skipped(run_dir)  # units this run did not run at all
     try:
         prov = evidence_drop.stage_reports(
             root, run_id=args.run_id, head_commit=args.head_commit, junit_reports=junit_reports,
-            provenance_extra={"resumed_local": resumed} if resumed else None,
+            provenance_extra=({"resumed_local": resumed} if resumed else {})
+            | ({"diff_gated_local": gated} if gated else {})
+            | ({"selection_local": {"skipped_units": skipped}} if skipped else {}) or None,
         )
     except evidence_drop.ReportsOlderThanCodeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -230,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
         "run_id": prov.get("run_id"),
         "source_run_dir": str(run_dir),
         "resumed": resumed is not None,
+        "diff_gated": [d.get("marker") for d in gated or ()],
+        "skipped_units": sorted(skipped),
     }, indent=2))
     return EXIT_OK
 

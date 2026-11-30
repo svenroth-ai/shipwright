@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- Category: bug\n- Severity: high\n- File:line \u2014 `shared/scripts/tools/ci_test_groups.py:163`\n- Finding: The slow lane reads `pytest --collect-only -qq` output as test node IDs. At effective verbosity `-2`, pytest prints counts by file, so the known-broken IDs are reported missing and the integration leg fails before running the slow tests. The unit test replaces collection output with hand-written node IDs, masking the failure. [pytest terminal reporter](https://docs.pytest.org/en/stable/_modules/_pytest/terminal.html)\n- Suggestion: Read node IDs from pytest\u2019s collected items and add a subprocess test that exercises the real collection and deselection path.\n\n- Category: spec\n- Severity: high\n- File:line \u2014 `shared/scripts/tools/ci_test_groups.py:159`\n- Finding: AC3 can silently lose a slow lane. The runner iterates only the configured `slow_lane` entries, and the complement test checks only the entries present. Removing `shared/scripts/tests` from the map leaves its normal run filtering out `slow` and `cross_plugin` tests while the matrix, guard, and gather can all pass.\n- Suggestion: Derive which roots require a complementary lane from their normal selection and require the configured lane keys to match. Add a test that removes one required entry and verifies planning fails.\n\n- Category: spec\n- Severity: medium\n- File:line \u2014 `shared/scripts/tools/check_ci_gate_coverage.py:145`\n- Finding: AC6 requires `ci.yml` to invoke the group runner before mapped roots count as covered. The guard accepts a substring in any workflow\u2019s run body, including a shell comment. It can therefore report mapped roots as covered after the executable invocation in `ci.yml` is removed.\n- Suggestion: Require an executable runner invocation in `ci.yml` and test both a commented-out invocation and an invocation found only in another workflow.\n\n- Category: spec\n- Severity: medium\n- File:line \u2014 `shipwright_test_config.json:12`\n- Finding: AC8 requires the PR\u2019s measured wall time in both the PR body and the config comment. The comment records the baseline and points to the PR for the new result. The supplied material does not establish whether the PR body contains that measurement.\n- Suggestion: After a successful PR run, record its run ID and measured wall time alongside the baseline in both places.\n\n**Overall assessment \u2014 ship-with-fixes.** The matrix design is viable, but the slow-lane collection path can block the required check, and the guards can miss a dropped lane.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n**1. Category: bug \u2014 Severity: high**\n- File: `shared/scripts/tools/ci_test_groups.py`, `run_slow_lane` (`_collect_text(project_root, rel_root, marker, \"-qq\")` and the `missing` comparison)\n- Finding: The known-broken membership check compares **node ids** (`shared/tests/test_x.py::test_y`) against the output of `--collect-only -qq`. But pytest at verbosity \u2264 -2 (`-qq` and quieter) prints **per-file count lines** (`path/test_x.py: 5`), not node ids \u2014 the module's own `_COUNT_LINE` regex documents exactly this format. So `listed` will contain `file.py: N` lines, no node id will ever match, `missing` will be non-empty for every root that has `known_broken` entries, and `run_slow_lane` raises `CiGroupsError` \u2192 the integration leg fails \u2192 both aggregators and the required check go red on **every** CI run. The check needs `-q` (node-id listing), not `-qq`.\n- Suggestion: Use `verbosity=\"-q\"` for the membership check (keep `-qqq` for the count parse used by sharding), or compare file paths instead of node ids.\n\n**2. Category: test \u2014 Severity: medium**\n- File: `shared/scripts/tools/tests/test_ci_test_groups.py` (`test_known_broken_deselects_only_in_the_slow_lane_never_in_a_normal_run`, `test_the_slow_lane_refuses_a_known_broken_id_it_did_not_collect`)\n- Finding: Both tests monkeypatch `_collect_text` (one with node-id text, one with `\"\"`), so they pass regardless of what real `pytest --collect-only -qq` emits \u2014 which is precisely why finding #1 survives the suite. No test runs the membership check against real pytest collect output.\n- Suggestion: Add one test that runs the actual collect command (or captures its real output once as a fixture) and asserts node ids are found at the chosen verbosity.\n\n**3. Category: regression / edge-case \u2014 Severity: medium**\n- File: `shared/scripts/tools/ci_test_groups.py` (`run_root` coverage labels) vs. the untouched `combine_coverage.py`\n- Finding: The old code wrote one `.coverage.shared` (three shared roots appending) and `.coverage.integration`; the new code writes `.coverage.shared-tests[.shard-K-of-N]`, `.coverage.shared-scripts-tests`, `.coverage.integration-tests`, etc. `combine_coverage.py` is **not in the diff**, and nothing shown proves it globs and correctly folds the new non-plugin labels and shard suffixes (the only asserted property is plugin-label resolution via `resolve_plugin_label`). If combine skips or mis-parses the new names, shared/integration coverage silently vanishes from `coverage.xml` while `Coverage data set (gate)` still passes (the files exist).\n- Suggestion: Either extend `combine_coverage.py` in this diff or add a test that runs the real combine over a synthetic set containing `shared-tests.shard-1-of-3`-style files and asserts the sources survive into `coverage.xml`.\n\n**4. Category: spec \u2014 Severity: low**\n- File: `shipwright_test_config.json` `_comment` (\"After: see the PR of iterate-\u2026\"), ci.yml header comment\n- Finding: AC8 requires the new (post-change) wall time in the PR body and the config comment; the diff only carries the \"before\" numbers and a forward reference. This can't be measured pre-merge, but it must be filled in before the iterate closes or AC8 is unmet.\n- Suggestion: Track it as an explicit merge-blocking follow-up; nothing in the diff (test or gate) enforces it, which is acceptable only because the spec says the comment is advisory.\n\n**5. Category: edge-case \u2014 Severity: low**\n- File: `shared/scripts/tools/check_ci_gate_coverage.py`, `grouped_roots` (`from lib import ci_groups`)\n- Finding: This relies on `shared/scripts` (or the tools dir) already being on `sys.path` in that module. The diff doesn't show that file's import preamble; if it previously only imported via a different mechanism, the CI-gate guard itself could crash. Worth a quick verify \u2014 the existing guard tests would catch it if they run the module, but the failure mode is a broken required gate, so confirm rather than assume.\n- Suggestion: Verify `check_ci_gate_coverage.py` has the standard `_SHARED` path bootstrap; if not, add it or import as `scripts.lib.ci_groups` like the sibling tools do.\n\n## Notes on what is solid\n\nThe core topology is correct and well-tested: fail-closed aggregators (including a behavioral bash/jq test over synthetic `needs`), matrix-from-map with refusal at plan time, the shrink-only ratchet with a real git-backed test, sentinel + digest + exact-cover shard merging with all four refusal paths parametrized, xdist-flag rejection, and the map grammar enforced strictly. AC1\u2013AC7 and AC9 are implemented; the known-broken job is correctly firewalled from both gating and evidence. Security posture is fine (env-only matrix interpolation, label regex, `shell=False`).\n\nOverall: the design is sound, but finding #1 will break every CI run the moment a root with `known_broken` entries runs its slow lane \u2014 fix the `-qq` verbosity and add the real-output test before merging; ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-29-ci-parallel-groups",
+    "at": "2026-11-29T22:51:03.187719+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

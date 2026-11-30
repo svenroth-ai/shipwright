@@ -19,6 +19,14 @@ use the lock. That is semantically safe: both run once at project
 creation / onboarding, never in parallel with iterate/phase appends.
 This test does not cover them; the audit trail for this decision lives
 in the v0.3.2 iterate plan.
+
+Why the racing iterate writers share ONE run id: ``append_iterate_entry.py``
+installs the project's ``shipwright_test_results.json`` as the run's immutable
+evidence and refuses a results file naming another run. A project tree holds
+one current results file, so two *different* runs can never append to one
+tree at once - parallel iterates each append in their own worktree. What can
+race on one tree is a re-run of the same finalization (F5c is re-runnable) and
+the phase-history writer, and that is what these tests contend (trg-3a4aaf03).
 """
 from __future__ import annotations
 
@@ -34,6 +42,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 APPEND_ITERATE = ROOT / "shared" / "scripts" / "tools" / "append_iterate_entry.py"
 APPEND_PHASE = ROOT / "shared" / "scripts" / "tools" / "append_phase_history.py"
+
+
+def _seed_results(project_root: Path, run_id: str) -> bytes:
+    """The current-run results file the append tool installs as evidence."""
+    raw = (json.dumps({"iterate_latest": {"run_id": run_id}}, indent=2) + "\n").encode()
+    (project_root / "shipwright_test_results.json").write_bytes(raw)
+    return raw
 
 
 def _seed_project(project_root: Path) -> None:
@@ -62,11 +77,13 @@ def _uv_subprocess(cmd: list[str]) -> subprocess.CompletedProcess:
 
 
 @pytest.mark.slow
+@pytest.mark.covers("FR-01.11")
 def test_iterate_and_phase_appends_are_serialized(tmp_path: Path) -> None:
     """Two concurrent writers produce a consistent config + one entry each."""
     project_root = tmp_path / "project"
     project_root.mkdir()
     _seed_project(project_root)
+    raw = _seed_results(project_root, "iterate-2026-04-24-concurrent-writer")
 
     iterate_cmd = [
         sys.executable,
@@ -137,57 +154,66 @@ def test_iterate_and_phase_appends_are_serialized(tmp_path: Path) -> None:
     assert entry_path.exists(), "iterate entry file missing"
     entry = json.loads(entry_path.read_text("utf-8"))
     assert entry["run_id"] == "iterate-2026-04-24-concurrent-writer"
+    # Its evidence: the seeded results file's exact bytes, installed by this one writer.
+    evidence = entry_path.with_name("iterate-2026-04-24-concurrent-writer.test-results.json")
+    assert evidence.read_bytes() == raw
+    assert json.loads(iterate_result.stdout)["test_results_created"] is True
 
     # Migration flipped the iterate-side state.
     assert config.get("_iterate_migration_state") == "complete"
 
 
+RERUN_ID = "iterate-2026-04-24-rerun"
+
+
+def _iterate_cmd(project_root: Path, run_id: str) -> list[str]:
+    return [
+        sys.executable, str(APPEND_ITERATE),
+        "--project-root", str(project_root),
+        "--run-id", run_id,
+        "--entry-json", json.dumps({"type": "bug", "complexity": "small",
+                                    "branch": "iterate/rerun", "tests_passed": True}),
+    ]
+
+
+def _phase_cmd(project_root: Path, run_id: str) -> list[str]:
+    return [
+        sys.executable, str(APPEND_PHASE),
+        "--project-root", str(project_root),
+        "--phase", "iterate",
+        "--run-id", run_id,
+        "--entry-json", json.dumps({"status": "completed"}),
+    ]
+
+
 @pytest.mark.slow
+@pytest.mark.covers("FR-01.11")
 def test_many_iterate_writers_dont_corrupt_config(tmp_path: Path) -> None:
-    """Four concurrent iterate appenders → no duplicate files, no torn JSON."""
+    """Three re-runs of one iterate's append racing three phase appends: no torn
+    JSON, no lost phase entry, one iterate entry, its evidence installed exactly once."""
     project_root = tmp_path / "project"
     project_root.mkdir()
     _seed_project(project_root)
+    raw = _seed_results(project_root, RERUN_ID)
 
-    def iterate_cmd(slug: str) -> list[str]:
-        return [
-            sys.executable,
-            str(APPEND_ITERATE),
-            "--project-root",
-            str(project_root),
-            "--run-id",
-            f"iterate-2026-04-24-{slug}",
-            "--entry-json",
-            json.dumps(
-                {
-                    "type": "bug",
-                    "complexity": "small",
-                    "branch": f"iterate/{slug}",
-                    "tests_passed": True,
-                }
-            ),
-        ]
+    phase_ids = ["phase-2026-04-24-alpha", "phase-2026-04-24-bravo", "phase-2026-04-24-charlie"]
+    cmds = [_iterate_cmd(project_root, RERUN_ID) for _ in range(3)]
+    cmds += [_phase_cmd(project_root, rid) for rid in phase_ids]
+    with ThreadPoolExecutor(max_workers=len(cmds)) as pool:
+        results = list(pool.map(_uv_subprocess, cmds))
 
-    slugs = ["alpha", "bravo", "charlie", "delta"]
-    with ThreadPoolExecutor(max_workers=len(slugs)) as pool:
-        results = list(pool.map(_uv_subprocess, [iterate_cmd(s) for s in slugs]))
+    for r, cmd in zip(results, cmds):
+        assert r.returncode == 0, f"{cmd[1]} failed:\nSTDOUT:{r.stdout}\nSTDERR:{r.stderr}"
 
-    for r, slug in zip(results, slugs):
-        assert r.returncode == 0, (
-            f"append failed for {slug}:\nSTDOUT:{r.stdout}\nSTDERR:{r.stderr}"
-        )
-
-    # All four entry files landed distinctly.
-    entry_dir = project_root / ".shipwright" / "agent_docs" / "iterates"
-    files = sorted(p.name for p in entry_dir.iterdir() if p.name.endswith(".json"))
-    assert files == [f"iterate-2026-04-24-{s}.json" for s in slugs], (
-        f"unexpected entry files: {files}"
-    )
-
-    # Config ended up valid + state flipped to complete exactly once.
-    config = json.loads(
-        (project_root / "shipwright_run_config.json").read_text("utf-8")
-    )
+    config = json.loads((project_root / "shipwright_run_config.json").read_text("utf-8"))
     assert config.get("_iterate_migration_state") == "complete"
-    # Legacy array stays empty (documented backward-compat shim).
-    assert config.get("iterate_history") == []
+    assert config.get("iterate_history") == []  # legacy array stays empty (backward-compat shim)
+    bucket = config.get("phase_history", {}).get("iterate", [])
+    assert sorted(e.get("run_id") for e in bucket) == phase_ids, f"lost or doubled phase entry: {bucket}"
+
+    entry_dir = project_root / ".shipwright" / "agent_docs" / "iterates"
+    assert sorted(p.name for p in entry_dir.iterdir()) == [
+        f"{RERUN_ID}.json", f"{RERUN_ID}.test-results.json"]
+    assert (entry_dir / f"{RERUN_ID}.test-results.json").read_bytes() == raw
+    created = [json.loads(r.stdout)["test_results_created"] for r in results[:3]]
+    assert created.count(True) == 1, f"evidence must be created by exactly one writer: {created}"

@@ -1,0 +1,1 @@
+The changelog golden uv warm-up now fills the uv cache the offline release steps read (audit, compliance project, release page), so a release scenario passes on a host with an empty uv cache (trg-15f0cc94).

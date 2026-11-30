@@ -26,19 +26,22 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  tests-shared:
-    name: Tests (shared)
-    # CI-duration iterate 2/3: the 8-minute shared/ test tier runs in parallel with `tests-main`. It stays
-    # internally SERIAL (no in-process parallelism; the three roots run one pytest process each) and its JUnit +
-    # coverage data travel to `python-checks` by artifact. Plugins, integration and the replay gate are in `tests-main`; lint and
-    # every gate step stay in `python-checks`. Sharding this job further is iterate 3/3.
+  # ------------------------------------------------------------------ test groups
+  # iterate-2026-11-29-ci-parallel-groups: every test root runs in one leg of a matrix built
+  # from ONE map, `suite.ci_groups` in the root suite test config (never hand-written here).
+  # Each leg runs its roots one SERIAL pytest process per root (CI never uses xdist - it is the
+  # independent check of F0's parallel runs), the two longest roots split into file shards.
+  # Measured wall time of this workflow: before 21.6 / 19.8 / 21.8 min (main runs 46264842245,
+  # 46232332630, 46214824399); after: see the PR of that iterate and the map's _comment.
+  # How to add a test root: docs/hooks-and-pipeline.md "CI test groups".
+  test-plan:
+    name: Plan test groups
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Diff-coverage roadmap Phase 1: the "Diff coverage" step compares the
-          # working tree against origin/main, so it needs the merge-base. The
-          # default depth-1 checkout has no history — fetch it all.
           fetch-depth: 0
 
       - name: Install uv
@@ -55,105 +58,29 @@ jobs:
       - name: Install root dependencies
         run: uv sync
 
-      # Every job regenerates the same deterministic plan (absolute junit paths under the
-      # workspace, identical on every runner) instead of passing it around.
-      - name: Plan test-root JUnit outputs
-        # AC4: every test-root pytest step below writes its own --junit-xml
-        # to a path resolved from ONE upfront plan.json, using the SAME
-        # base convention F0's retention (AC2) uses via
-        # shared/scripts/lib/suite_root_plan.py — never a hand-maintained
-        # root-to-path table duplicated across this file. Needs pytest
-        # importable: it loads conftest.py's discover_test_roots, which
-        # itself does `import pytest` — a dev-only optional dependency, so
-        # `--with pytest` here, same as the test steps below.
-        run: uv run --with pytest shared/scripts/tools/ci_junit_plan.py plan --out .ci-junit
-
-      - name: Prepare coverage data dir
-        # This job starts on a clean runner; the serial job used to create the directory in its
-        # plugin step and the shared tier relied on it existing.
-        shell: bash
-        run: rm -rf .cov-data && mkdir -p .cov-data
-
-      - name: Run shared tests
+      - name: Build the test matrix from suite.ci_groups
+        # Refuses (non-zero) when a discovered test root is in no group, in two, or the map
+        # names a root that does not exist - a new plugin can never silently fall out of CI.
+        id: matrix
         shell: bash
         run: |
-          set -e
-          # The shared/ suites historically NEVER ran in CI — only
-          # plugins/*/tests/ + integration-tests/ did — which is how regressions
-          # under shared/ rotted unseen (iterate-2026-05-31-ci-shared-tests).
-          #
-          # They must run as SEPARATE per-dir invocations: shared/tests/ and
-          # shared/scripts/tests/ are each their own top-level `tests` package
-          # (each carries __init__.py + a conftest.py), so collecting more than
-          # one in ONE pytest process collides on the duplicate top-level
-          # package name (ModuleNotFoundError / ImportPathMismatchError on
-          # `tests.conftest`). One process per dir = one `tests` package = no
-          # collision. Same pattern as the per-plugin loop above. The root
-          # pyproject.toml supplies `-m 'not slow'` + pythonpath, so no extra
-          # flags are needed here.
-          # `not cross_plugin`: tests importing another plugin's lib/tools
-          # collide on the shared `tests`/`lib` namespace from a shared/tests
-          # session and hard-fail in CI by design (ADR-044 / test_hygiene
-          # .import_or_fail_in_ci) — they run under their owning plugin's
-          # session via the per-plugin loop above. A command-line `-m` replaces
-          # the pyproject `-m 'not slow'`, so restate `not slow` here.
-          #
-          # Diff-coverage roadmap Phase 2: measure the shared/ tier into its own
-          # per-tier data file (.cov-data/.coverage.shared). Run from the repo
-          # root, so coverage records repo-relative `shared/...` paths (no remap
-          # needed at combine time). --cov-append accumulates across the three
-          # separate pytest processes; --cov-config pins the root pyproject
-          # (relative_files + test omit). The stale-state clear + the combined
-          # `coverage xml` now live in the plugin-tests and Combine steps
-          # respectively. Coverage is additive and never gates this step;
-          # --cov-report= silences the per-run terminal table.
-          # --with diff-cover: the diff-coverage GATE fail-path integration test
-          # (shared/scripts/tools/tests/test_measure_diff_coverage_gate.py, Phase-4
-          # hardening) drives the real diff-cover against a synthetic repo to prove
-          # the gate bites. Pinned so a release can't change flags/exit codes; the
-          # test HARD-FAILS in CI if diff-cover is absent (silent-skip discipline).
-          export COVERAGE_FILE="$PWD/.cov-data/.coverage.shared"
-          for dir in shared/tests shared/scripts/tests shared/scripts/tools/tests; do
-            echo "--- Running tests in $dir ---"
-            # AC4: this root's planned --junit-xml (see the Plan step above).
-            junit_out=$(jq -r --arg r "$dir" '.[] | select(.rel_root==$r) | .junit_out' .ci-junit/plan.json)
-            uv run --with pytest --with pytest-mock --with pytest-cov \
-              --with "diff-cover==10.3.0" \
-              pytest "$dir" -v -m "not slow and not cross_plugin" --junit-xml="$junit_out" \
-              --cov=shared --cov-append --cov-config="$PWD/pyproject.toml" --cov-report=
-          done
+          set -euo pipefail
+          matrix=$(uv run --with pytest shared/scripts/tools/ci_test_groups.py matrix)
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-      - name: Upload test-root evidence (JUnit + coverage data)
-        # Hand-off to `python-checks`. `.ci-junit/` and `.cov-data/` are HIDDEN paths, which
-        # upload-artifact skips by default - hence include-hidden-files. One multi-path upload keeps
-        # the workspace as the archive root so both prefixes survive. error on an empty upload: a
-        # green job that handed over nothing must not look like a pass. if: always() so a red job
-        # still leaves its reports for the gather job to diagnose.
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ci-tests-shared
-          path: |
-            .ci-junit/
-            .cov-data/
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  tests-main:
-    name: Tests (plugins + integration + replay)
-    # Runs in parallel with `tests-shared`. Everything that executes tests lives in a test job, so the
-    # gather job `python-checks` (which `needs` both) only lints, collects and gates: a job with `needs`
-    # does not start before they finish, so tests left in it would run AFTER the shared tier, not beside it.
-    # The scanners are installed here because the shipwright-security plugin's smoke tests need them on PATH.
+  test-groups:
+    name: Test group (${{ matrix.title }})
+    needs: [test-plan]
     runs-on: ubuntu-latest
+    strategy:
+      # Every leg reports: one red leg must not cancel the others' evidence.
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.test-plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Diff-coverage roadmap Phase 1: the "Diff coverage" step compares the
-          # working tree against origin/main, so it needs the merge-base. The
-          # default depth-1 checkout has no history — fetch it all.
+          # Diff-coverage roadmap Phase 1 + tests that read git history need the full clone.
           fetch-depth: 0
 
       - name: Install uv
@@ -170,14 +97,14 @@ jobs:
       - name: Install root dependencies
         run: uv sync
 
-      # OSS security scanners — the shipwright-security plugin's
-      # test_oss_backend_smoke.py smoke tests hard-fail in CI when these
-      # binaries are absent (ADR-044). The plugin-test loop below runs every
-      # plugin's suite, so CI needs the scanners on PATH. Mirrors security.yml.
+      # OSS security scanners - only in the leg the map marks `scanners` (the
+      # shipwright-security plugin's smoke tests hard-fail in CI without them, ADR-044).
       - name: Install Semgrep
+        if: matrix.scanners
         run: pip install semgrep
 
       - name: Install Trivy
+        if: matrix.scanners
         run: |
           wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo gpg --dearmor -o /usr/share/keyrings/trivy.gpg
           echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
@@ -185,6 +112,7 @@ jobs:
           sudo apt-get install -y trivy
 
       - name: Install Gitleaks
+        if: matrix.scanners
         shell: bash
         run: |
           # Download to disk + verify SHA256 before extracting (supply-chain
@@ -203,91 +131,39 @@ jobs:
           gitleaks version
 
       - name: Plan test-root JUnit outputs
-        # AC4: every test-root pytest step below writes its own --junit-xml
-        # to a path resolved from ONE upfront plan.json, using the SAME
-        # base convention F0's retention (AC2) uses via
-        # shared/scripts/lib/suite_root_plan.py — never a hand-maintained
-        # root-to-path table duplicated across this file. Needs pytest
-        # importable: it loads conftest.py's discover_test_roots, which
-        # itself does `import pytest` — a dev-only optional dependency, so
-        # `--with pytest` here, same as the test steps below.
+        # AC4: every test root writes its --junit-xml to a path resolved from ONE
+        # upfront plan.json, the same base convention F0's retention uses
+        # (shared/scripts/lib/suite_root_plan.py). Deterministic, so every job
+        # regenerates the identical plan instead of passing it around. Needs pytest
+        # importable: it loads conftest.py's discover_test_roots.
         run: uv run --with pytest shared/scripts/tools/ci_junit_plan.py plan --out .ci-junit
 
-      - name: Run plugin tests
+      - name: Prepare coverage data dir
         shell: bash
-        run: |
-          set -e
-          # Diff-coverage roadmap Phase 2: this is the FIRST coverage-producing
-          # tier, so clear stale coverage state once here (a later per-tier `rm`
-          # would wipe earlier tiers' data). Each plugin's scripts/ source is
-          # measured into its own .cov-data/.coverage.<name> file; combine_coverage
-          # folds them into one repo-relative coverage.xml after all tiers run.
-          rm -rf .cov-data coverage.xml
-          mkdir -p .cov-data
-          ROOT="$PWD"
-          for plugin in plugins/*/; do
-            if [ -f "$plugin/pyproject.toml" ] && [ -d "$plugin/tests" ]; then
-              name=$(basename "$plugin")
-              echo "--- Running tests in $plugin ---"
-              # AC4: this root's planned --junit-xml, read from the Plan step's
-              # plan.json (absolute path, so it survives the `cd` below).
-              junit_out=$(jq -r --arg r "plugins/$name/tests" \
-                '.[] | select(.rel_root==$r) | .junit_out' .ci-junit/plan.json)
-              # Plugins declare pytest as an optional `dev` extra (or not at
-              # all), so a plain `uv sync` does not install it. `uv run --with`
-              # provisions pytest + pytest-mock on top of the plugin's own env.
-              if [ -d "$plugin/scripts" ]; then
-                # Plugin suites run `cd "$plugin"` in their own uv env, so
-                # coverage records plugin-CWD-relative `scripts/...` paths.
-                # --cov-config pins the root pyproject so relative_files is
-                # honoured (coverage does NOT search parent dirs for config);
-                # combine_coverage.py later remaps `scripts/...` ->
-                # `plugins/<name>/scripts/...`. Additive; never gates this step.
-                (cd "$plugin" && COVERAGE_FILE="$ROOT/.cov-data/.coverage.$name" \
-                  uv run --with pytest --with pytest-mock --with pytest-cov \
-                  pytest tests/ -v --junit-xml="$junit_out" \
-                  --cov=scripts --cov-config="$ROOT/pyproject.toml" --cov-report=)
-              else
-                # No scripts/ dir (e.g. shipwright-preview) — run tests, no cov.
-                (cd "$plugin" && uv run --with pytest --with pytest-mock pytest tests/ -v --junit-xml="$junit_out")
-              fi
-            fi
-          done
+        run: rm -rf .cov-data coverage.xml && mkdir -p .cov-data
 
-      - name: Run integration tests
-        # Diff-coverage roadmap Phase 2: integration-tests exercise the shared/
-        # cross-plugin machinery from the repo root (repo-relative `shared/...`
-        # paths -> no remap). Measured into its own per-tier data file so it
-        # contributes to the combined coverage.xml below. Must run BEFORE the
-        # Combine step. Coverage additive; never gates.
-        shell: bash
-        run: |
-          if [ -d integration-tests ]; then
-            # AC4: this root's planned --junit-xml (see the Plan step above).
-            junit_out=$(jq -r --arg r "integration-tests" '.[] | select(.rel_root==$r) | .junit_out' .ci-junit/plan.json)
-            COVERAGE_FILE="$PWD/.cov-data/.coverage.integration" \
-              uv run --with pytest --with pytest-mock --with pytest-cov \
-              pytest integration-tests/ -v --junit-xml="$junit_out" \
-              --cov=shared --cov-config="$PWD/pyproject.toml" --cov-report=
-          fi
-
-      - name: Events replay gate (drops layout, ratcheted)
-        # Campaign events-drop-files S0: replays every event-related test file of
-        # every test root (one pytest process per root) under the TEST-ONLY drops
-        # layout override and fails on any failure outside the committed known set
-        # (events_replay_known_failing.json, split by owning unit, may only
-        # shrink) or when the stated wall-clock budget in that file is exceeded.
-        # The override is set by the tool itself, never by this workflow.
+      - name: Run test group
+        # One serial pytest process per root (the repo-root conftest refuses more), each
+        # with the flags the old per-root loops used; coverage per root (per shard) into
+        # .cov-data/, JUnit to the planned path (shards to .ci-junit/shards/), then the
+        # group's tasks (events replay gate / slow lane). Values reach the shell via env.
         shell: bash
         timeout-minutes: 45
-        run: uv run --with pytest python shared/scripts/tools/events_replay_gate.py --jobs 2
+        env:
+          GROUP: ${{ matrix.group }}
+          SHARD: ${{ matrix.shard }}
+        run: uv run --with pytest shared/scripts/tools/ci_test_groups.py run --group "$GROUP" --shard "$SHARD" --plan .ci-junit/plan.json --cov-dir .cov-data
 
       - name: Upload test-root evidence (JUnit + coverage data)
-        # Hand-off to `python-checks`, same shape as `tests-shared` (hidden dirs, error on empty, always()).
+        # Hand-off to `python-checks`. `.ci-junit/` and `.cov-data/` are HIDDEN paths, which
+        # upload-artifact skips by default - hence include-hidden-files. One artifact per leg
+        # (unique name), so nothing overwrites another leg's files. error on an empty upload:
+        # a green leg that handed over nothing must not look like a pass. always() so a red
+        # leg still leaves its reports for the gather job to diagnose.
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-tests-main
+          name: ci-tests-${{ matrix.group }}-${{ matrix.shard }}
           path: |
             .ci-junit/
             .cov-data/
@@ -296,13 +172,55 @@ jobs:
           overwrite: true
           retention-days: 7
 
+  # The two check names CI had before the matrix, kept as aggregators so anything that waits on
+  # them by name keeps working (rulesets cannot change here). Neither runs a test: each only
+  # turns the plan + matrix results into ONE answer, fail-closed - a skipped or cancelled matrix
+  # is never green.
+  tests-shared:
+    name: Tests (shared)
+    needs: [test-plan, test-groups]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every test group finished green (fail-closed on needs)
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if ! echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null; then
+            echo "::error::a test group did not finish green - read the Test group legs' own logs"
+            exit 1
+          fi
+
+  tests-main:
+    name: Tests (plugins + integration + replay)
+    needs: [test-plan, test-groups]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every test group finished green (fail-closed on needs)
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if ! echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null; then
+            echo "::error::a test group did not finish green - read the Test group legs' own logs"
+            exit 1
+          fi
+
   python-checks:
     # Type-checking is a deliberate won't-do for this repo (see dismissed
     # triage trg-84f204ba), so the job name does not claim it.
     name: Python (lint + test)
     runs-on: ubuntu-latest
-    needs: [tests-shared, tests-main]
+    needs: [test-plan, test-groups]
     # always(): see the `Test jobs finished green` step. The job still runs on every PR and push.
+    # It needs the plan + matrix jobs directly (not the aggregators), so a skipped matrix reaches
+    # the required check as a non-success result and fails it.
     if: always()
     steps:
       - uses: actions/checkout@v7
@@ -347,7 +265,7 @@ jobs:
 
       - name: Test jobs finished green (fail-closed on needs)
         # `python-checks` is the ONE required check. A job whose `needs` failed is SKIPPED, and GitHub
-        # counts a skipped required check as passing - so without this step a red `tests-shared` would
+        # counts a skipped required check as passing - so without this step a red test group would
         # leave the required check green. if: always() on the JOB (never !cancelled()) keeps even a
         # cancelled run from leaving it skipped; this step needs its own always() because steps default
         # to success(). Every result must be exactly `success` (failure, cancelled and skipped all
@@ -366,16 +284,24 @@ jobs:
           fi
 
       - name: Download test-job evidence (JUnit + coverage data)
-        # Restores both test jobs' `.ci-junit/` and `.cov-data/` into this job's workspace (which holds
-        # only its own regenerated `.ci-junit/plan.json`). merge-multiple + path: . keeps the prefixes
-        # the archives carry. The one file both artifacts contain, `.ci-junit/plan.json`, is
-        # deterministic and byte-identical, so last-writer-wins is harmless; every other file is disjoint.
+        # Restores every test-group leg's `.ci-junit/` and `.cov-data/` into this job's workspace
+        # (which holds only its own regenerated `.ci-junit/plan.json`). merge-multiple + path: . keeps
+        # the prefixes the archives carry. The one file all artifacts contain, `.ci-junit/plan.json`,
+        # is deterministic and byte-identical, so last-writer-wins is harmless; every other file is
+        # disjoint (per-root / per-shard / per-leg names).
         if: always()
         uses: actions/download-artifact@v8
         with:
           pattern: ci-tests-*
           merge-multiple: true
           path: .
+
+      - name: Gather test-group reports (every leg, every shard)
+        # Fails when any matrix leg left no sentinel or lost a slow-lane report, and folds each
+        # sharded root's shard reports into its ONE planned JUnit file after proving the shards
+        # partitioned one identical collection exactly once - so `Verify test-root JUnit coverage
+        # (gate)` and the manifest steps below see one report per root, as before.
+        run: uv run --with pytest shared/scripts/tools/ci_test_groups.py gather --plan .ci-junit/plan.json
 
       - name: Coverage data set (gate)
         # The JUnit hand-off is verified further down (ci_junit_plan.py verify), but nothing else notices
@@ -472,6 +398,16 @@ jobs:
           git show "$base:shared/scripts/tools/check_repair_safety.py" > "$gate/tools/check_repair_safety.py"
           uv run python "$gate/tools/check_repair_safety.py" \
             --project-root . --base "$base"
+
+      - name: CI test lanes only shrink (gate)
+        # Each root's normal run deselects some tests (slow, cross_plugin); suite.ci_groups.slow_lane
+        # runs them. A change may not drop a slow_lane root or change its expression, nor add a
+        # lane_exempt root - each would let tests run nowhere. Compared against the PR base, or on a
+        # push against the commit the push replaced (a base without the map, or a brand-new ref, is
+        # the bootstrap). A deliberate lane change needs the repository owner to merge past it.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: uv run shared/scripts/tools/ci_test_groups.py check-lanes --base-sha "$BASE_SHA"
 
       - name: Run CI-gate guard
         # Fails if a test dir is silently uncovered, a quality gate goes loose

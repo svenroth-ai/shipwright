@@ -1,0 +1,1 @@
+Every heavy local test run (events replay, full-suite evidence, behaviour snapshot) waits for a share of the same processor pool as F0 before its time limits start, and F0 warns with a reboot hint when starting a program has become very slow.

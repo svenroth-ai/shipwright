@@ -102,7 +102,9 @@ _GATE_JOBS = {"ci.yml": "python-checks", "security.yml": "scan", "codeql.yml": "
 #: Jobs that run verification tools but are NOT the required check itself: they must be as
 #: unconditional as the gate job. ci.yml's shared tier runs in `tests-shared` since
 #: iterate-2026-11-06-ci-parallel-jobs, so a step-level `if:` there would skip real tests.
-_EXTRA_GATE_JOBS = {"ci.yml": ("tests-shared", "tests-main")}
+#: Since iterate-2026-11-29-ci-parallel-groups every test root runs in a `test-groups` matrix
+#: leg planned by `test-plan`; `tests-shared`/`tests-main` only aggregate and run `always()`.
+_EXTRA_GATE_JOBS = {"ci.yml": ("test-plan", "test-groups")}
 
 #: The one job-level `if:` a gate job may carry. `python-checks` gathers `tests-shared` and a
 #: job whose `needs` failed is SKIPPED - which GitHub counts as a passing required check - so it
@@ -125,10 +127,20 @@ _GATE_STEP_MARKERS = {
 }
 
 
-def _gate_steps(job: dict, markers: tuple[str, ...]) -> list[dict]:
+#: The only steps that may carry an `if:` in a ci.yml gate job: the scanner installs, and only
+#: in the matrix leg the map marks `scanners` (provisioning, not an invocation).
+_SCANNER_INSTALLS = {"Install Semgrep", "Install Trivy", "Install Gitleaks"}
+
+
+def _gate_steps(job: dict, markers: tuple[str, ...], workflow: str = "") -> list[dict]:
     out = []
     for step in job.get("steps") or []:
         if not isinstance(step, dict):
+            continue
+        if workflow == "ci.yml" and step.get("name") in _SCANNER_INSTALLS \
+                and step.get("if") == "matrix.scanners":
+            # Provisioning, not an invocation: the scanner installs run only in the matrix leg
+            # the map marks `scanners`; a leg missing them hard-fails its smoke tests (ADR-044).
             continue
         haystack = "\n".join(
             str(step.get(key, "")) for key in ("run", "uses")
@@ -177,7 +189,7 @@ def test_no_gate_carrying_step_is_conditioned_out(workflow: str) -> None:
     jobs = doc.get("jobs") or {}
     gate_steps = []
     for job_id in (_GATE_JOBS[workflow], *_EXTRA_GATE_JOBS.get(workflow, ())):
-        gate_steps += _gate_steps(jobs[job_id], _GATE_STEP_MARKERS[workflow])
+        gate_steps += _gate_steps(jobs[job_id], _GATE_STEP_MARKERS[workflow], workflow)
     assert gate_steps, f"{workflow}: found no step matching {_GATE_STEP_MARKERS[workflow]}"
     for step in gate_steps:
         assert step.get("if") is None, (

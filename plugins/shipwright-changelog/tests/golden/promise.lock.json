@@ -4,121 +4,121 @@
       "acs": [
         "FR-01.09/AC02"
       ],
-      "hash": "95a0804c0bb546476730fcaebf2bd7a4bccf19c3d1b1bb95bbac9c928c1a4944"
+      "hash": "ffa6420d9aa2aa289ed3f02b6a2c713c528fd1af0766d71dfce050f08868f9b4"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac03_commits_but_nothing_recorded_is_refused_and_writes_nothing": {
       "acs": [
         "FR-01.09/AC03"
       ],
-      "hash": "2008dd0f106b9b948221d83f83d0c6e37b89821f1877bbac9ec316c124805843"
+      "hash": "52d19f1a6a98643cf0bf5e50c53105246a5c6e3b71925b3532eb95c50945eb8c"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac03_nothing_since_the_last_release_says_so_and_stops": {
       "acs": [
         "FR-01.09/AC03"
       ],
-      "hash": "1f03714322b28a2abf02b47515c0b0a5581fc3f82f85c028fb654b6361fc0214"
+      "hash": "c087c83acc3696babccd7327bf99fd7dcdf6bc1b3ee36670cddeff6354fbee84"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac05_decision_numbers_are_given_once_at_release_in_one_continuing_run": {
       "acs": [
         "FR-01.09/AC05"
       ],
-      "hash": "adee71c200be408c4c7bbbe4cac4657dd3404dfc86212c6633a93642ac6d155f"
+      "hash": "4e3efe08c3e8e0386e78617b1a45b28bd65be98bbe42c454dceea0610cb56398"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac06_the_new_section_goes_above_the_latest_release_and_older_text_stays": {
       "acs": [
         "FR-01.09/AC06"
       ],
-      "hash": "99a1d1f11079e02305b4a38646abb3e7d5c1fa46bf6c64db7edd26c37f372e61"
+      "hash": "8428dff9964e5926a8bc1d86328d0fbc0475c77fb7a2e03c8011fd1ac614e64e"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac07_two_sections_for_one_version_stop_the_write_and_change_nothing": {
       "acs": [
         "FR-01.09/AC07"
       ],
-      "hash": "b94aebedd23c9939c22579f681a727de2e5ae912abd82cbe6a854df7f519b0ab"
+      "hash": "01884a1aede4523cd61a5f0f1e0d3531253016eda8e914a0b62d85df6fc0ccbc"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac07_writing_a_version_again_replaces_its_section_and_it_appears_once": {
       "acs": [
         "FR-01.09/AC07"
       ],
-      "hash": "097a7eda46e69a5892fb6f0df3ab036dc29292c0fad33ecd556ffdf261cbf5ca"
+      "hash": "8ef52ff415d0d08c69e3568e5584ead777661a82dddb43535d595d95922d7d9f"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac08_a_section_that_disagrees_with_the_pending_entries_stops_the_write_and_says_so": {
       "acs": [
         "FR-01.09/AC08"
       ],
-      "hash": "543f0dd17b07e4a43801244fc4de8024b944564786d7d8ee124c2d37ad00c02c"
+      "hash": "68638d2dd3d9c3dba9d761914c75156ee4f5cb1042e20c3107496c41c9037f40"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac08_a_withdrawn_marking_is_never_erased_and_the_refusal_names_it": {
       "acs": [
         "FR-01.09/AC08"
       ],
-      "hash": "8aed5a2ad1b37eec5a0b5fbb73fa95d53f2112368dde42fc002568eb0201aca1"
+      "hash": "281e9d97a776f3571569607bfe2c6b7e97f4f41dde217943cfc0ea1d9494e730"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac09_entries_written_the_old_way_are_named_back_not_folded_and_not_lost": {
       "acs": [
         "FR-01.09/AC09"
       ],
-      "hash": "f75ab33f0f9a1ec6f275f9a07e6b3f36eda4c52745204ea3246d8569023c56bc"
+      "hash": "8a448bcbc01cc53f20f8300fab759ef116194d41f2f586f465638e93e9e1d01f"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac10_the_aggregation_dry_run_shows_the_release_text_and_changes_nothing_on_disk": {
       "acs": [
         "FR-01.09/AC10"
       ],
-      "hash": "decf4a9b61f7ac2234095a97fe4ef320cf5fdd6a2d494803f6f4a68c1f26c47e"
+      "hash": "4b52ad765c00daef330a3348aa99cfabeb49ecad7ec68ac1d7dcaf554b214d8b"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_aggregate.py::test_ac11_preparing_the_release_text_publishes_nothing_aggregation_half": {
       "acs": [
         "FR-01.09/AC11"
       ],
-      "hash": "0d3c89482a155050079f28c162a77dac410e8ca0e78a345d5427974e3cd5963d"
+      "hash": "69a9d91332e5b07fdf6ea9482b2722ff9af3e38dfc552f73bee170c84050bf4d"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac01_a_release_run_leaves_a_readable_note_a_version_tag_and_an_open_request": {
       "acs": [
         "FR-01.09/AC01"
       ],
-      "hash": "f2a9db6c002c5ba8318dddcb481939cf4d10e174564ec8e0dbb0569d58b088e9"
+      "hash": "e629c816b0da2c8b9c38162345e64e1987a9dfa8f149974807ee6ce5ef3c6e47"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac04_the_proposed_version_follows_the_break_feature_fix_rule": {
       "acs": [
         "FR-01.09/AC04"
       ],
-      "hash": "1c0670fd8858a4002eb5d3d2d6ea781b345cebec1816aed0a838612f6aad9097"
+      "hash": "1b7b859ee07244eb51cbbca8c9b0fd647b1ef0e9c8d253c7f61579896ea4ea70"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac12_every_declared_manifest_carries_the_version_in_the_release_commit_before_the_tag": {
       "acs": [
         "FR-01.09/AC12"
       ],
-      "hash": "9988d5932cd5ca731357d0491e75c8fcea0d510d47edbe1464ac46e5532160ca"
+      "hash": "ec33fc7a2f2704d915be5bd10e60c422f8453c246e7291c292a10693fb03debe"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac13_a_version_written_in_several_places_of_one_manifest_is_written_in_all_together": {
       "acs": [
         "FR-01.09/AC13"
       ],
-      "hash": "da7fc2f4dfd5092e90f506faecfaa991d6e9a814f9674a7bf15cae48eacd90e5"
+      "hash": "cfc522ea8f82a2de0de5c63fef20adb16d7a830fa4e630b0fd136d162b13572f"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac14_a_summary_that_fails_the_shape_check_is_never_published": {
       "acs": [
         "FR-01.09/AC14"
       ],
-      "hash": "c05afb32e37df06543b0d95a40cda33961dc73f5eba161efbd803371b37c2574"
+      "hash": "2d0dba127d25f14d81d4c85b3ad06b7596f6ae7e459881108709f459bdc71e26"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac14_the_release_page_has_a_checked_summary_and_title_and_link_built_from_facts": {
       "acs": [
         "FR-01.09/AC14"
       ],
-      "hash": "c0d56ca43c05c795399ba0efdc67a1b232a36a6cffeb3c48281dc240fbbca3ae"
+      "hash": "b21f46d66b4a86dc02ca4c38b6053898a33c5929aaaa465b7f35703e0c2e5d66"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac15_a_release_page_that_cannot_be_created_does_not_undo_the_release_and_is_reported": {
       "acs": [
         "FR-01.09/AC15"
       ],
-      "hash": "e4af5dadd1cd866ce5723daaaac46f0ffabe99d0e12f25c8454ec4199e5f55f6"
+      "hash": "bdf09d79659afcec32d2e10df2812ba8bfe770ee909e4a8f5f1a1589a37f5657"
     },
     "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac15_an_earlier_version_gets_no_page_retroactively": {
       "acs": [
         "FR-01.09/AC15"
       ],
-      "hash": "023263ab4f40ae0de1763af868783ae9ce1059760d63596b1ff2b712e487fde8"
+      "hash": "dbe7b681e48d72a6e685feeb85d0752b93aa06f4d972156aeebdaf2103db1cf6"
     }
   },
   "version": 1

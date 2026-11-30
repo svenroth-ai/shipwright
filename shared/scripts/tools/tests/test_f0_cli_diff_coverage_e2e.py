@@ -81,7 +81,14 @@ _RUNNER_FILES = (
     "scripts/tools/suite_coverage.py",
     "scripts/tools/suite_coverage_rules.py",
     "scripts/tools/suite_diagnostics.py",
+    # diff-gated markers: run_test_suite imports suite_gating at module load
+    "scripts/tools/suite_gating.py",
+    "scripts/tools/suite_gating_paths.py",
     "scripts/tools/suite_gate_runtime.py",
+    # diff-driven unit selection + host health (iterate-2026-11-30-f0-diff-selection)
+    "scripts/tools/suite_selection.py", "scripts/tools/suite_selection_refs.py",
+    "scripts/tools/suite_selection_ac.py",
+    "scripts/tools/suite_host_health.py",
     "scripts/tools/suite_worktree_diff.py",
     "scripts/tools/suite_report.py",
     "scripts/tools/suite_host_resources.py",

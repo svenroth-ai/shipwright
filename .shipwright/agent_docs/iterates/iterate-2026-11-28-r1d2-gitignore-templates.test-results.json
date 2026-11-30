@@ -1,0 +1,149 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-11-28-r1d2-gitignore-templates",
+    "date": "2026-11-28",
+    "unit": {
+      "status": "passed",
+      "passed": 27720,
+      "total": 27720
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 691,
+      "total": 691
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest -q -p no:cacheprovider shared/tests/test_shipwright_paths_config_gitignore.py shared/tests/test_gitignore_template_congruent.py shared/tests/test_gitignore_selfheal.py",
+      "exit_code": 0,
+      "tests_run": 35,
+      "evidence_path": ".shipwright/runs/iterate-2026-11-28-r1d2-gitignore-templates/surface_verification.json",
+      "timestamp": "2026-11-28T22:24:02.757Z"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC1 the canonical template keeps every moved file trackable; junk, locks, tmp, runtime stay ignored",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_the_canonical_template_keeps_every_moved_file_trackable PASSED"
+        },
+        {
+          "behavior": "AC1 a pre-R1d-2 block merged by the canon works too",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_a_pre_r1d2_block_merged_by_the_canon_works_too PASSED"
+        },
+        {
+          "behavior": "AC2 this repo's .gitignore keeps every moved file trackable",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_this_repos_gitignore_keeps_every_moved_file_trackable PASSED"
+        },
+        {
+          "behavior": "AC3 a wildcard rule after the block is healed by exact name, idempotent",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_a_wildcard_rule_after_the_block_is_healed_by_exact_name PASSED"
+        },
+        {
+          "behavior": "AC3 a rule naming the file is only reported",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_a_rule_naming_the_file_is_the_projects_choice_and_only_reported PASSED"
+        },
+        {
+          "behavior": "AC3 an ignored .shipwright folder is reported, no dead lines",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_an_ignored_shipwright_folder_is_reported_never_patched_with_dead_lines PASSED"
+        },
+        {
+          "behavior": "AC3 nested ignore files count; global excludes and inherited GIT_DIR do not leak; git unavailable changes nothing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_a_nested_ignore_file_counts PASSED"
+        },
+        {
+          "behavior": "AC3 the self-heal waits for the migrated layout",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_the_self_heal_waits_for_the_migrated_layout PASSED"
+        },
+        {
+          "behavior": "AC3 setup warns with the hidden paths",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_setup_warns_with_the_hidden_paths PASSED"
+        },
+        {
+          "behavior": "AC4 the inline-suppression baseline is a sensitive path in both places",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_the_inline_suppression_baseline_is_a_sensitive_path_in_both_places PASSED"
+        },
+        {
+          "behavior": "AC5 A4 reads a moved config and fails an unreadable one",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py::test_a4_reads_a_moved_config_and_fails_on_an_unreadable_one PASSED"
+        },
+        {
+          "behavior": "AC5 A4 fails a declared config missing in both places",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py::test_a_declared_config_missing_in_both_places_fails PASSED"
+        },
+        {
+          "behavior": "AC5 A4 reads a config with a byte-order mark",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_audit_a4_moved_config.py::test_a_config_saved_with_a_byte_order_mark_is_read PASSED"
+        },
+        {
+          "behavior": "integration: the self-heal commits into a real git repo and git itself judges every ignore rule",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_shipwright_paths_config_gitignore.py::test_the_self_heal_appends_the_reinclude_and_reports_what_it_cannot_fix PASSED"
+        },
+        {
+          "behavior": "unmigrated repo behaves as before",
+          "disposition": "tested",
+          "evidence": "full F0 suite GREEN (28411 tests collected)"
+        }
+      ],
+      "counts": {
+        "testable": 15,
+        "tested": 15,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 5,
+        "covered_acs": 5
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

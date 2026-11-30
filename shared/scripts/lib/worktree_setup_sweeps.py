@@ -67,6 +67,9 @@ def run_canon_and_outbox_sweeps(
                 f"{label} self-heal {heal.status}" + (f": {heal.reason}" if heal.reason else "")
             )
 
+    if gi.config_hidden:  # R1d-2: a deliberate rule or an excluded parent hides moved config files
+        warnings.append("gitignore hides Shipwright config files (a rule naming the file, or an ignored parent folder; check by hand): " + ", ".join(gi.config_hidden))
+
     sweep = sweep_outbox_to_branch(main_root, worktree_path, default_branch=default_branch)
     for note_text in sweep_warnings(sweep):
         note(note_text)

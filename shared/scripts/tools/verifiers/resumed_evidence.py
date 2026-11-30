@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .common import CheckResult, Severity
 
-_NAME = "F0 evidence is resumed-local (reused results)"
+_NAME = "F0 evidence is resumed-local (reused results) or diff-selected (skipped units)"
 FAILED_ONLY = "failed-only"
 
 
@@ -42,15 +42,20 @@ def _check(project_root: Path, run_id: str) -> CheckResult:
     if not evidence_drop.evidence_is_fresh(project_root, run_id):
         return CheckResult(_NAME, True, "skipped (no staged evidence for this run)",
                            severity=Severity.SKIPPED.value)
-    marker = (evidence_drop.read_provenance(project_root) or {}).get("resumed_local")
-    if not isinstance(marker, dict):
-        return CheckResult(_NAME, True, "full run - nothing reused")
-    units = marker.get("units")
-    units = units if isinstance(units, dict) else {}
-    named = "; ".join(_describe(u, e) for u, e in sorted(units.items())) or "units not recorded"
-    return CheckResult(
-        _NAME, False,
-        f"F0 evidence for {run_id} is RESUMED, not a full run: {named}. Reused testcases passed "
-        "on an older tree (tagged `reused` in the evidence index); CI's full run is the net.",
-        severity=Severity.WARNING.value, strict_exempt=True,
-    )
+    prov = evidence_drop.read_provenance(project_root) or {}
+    marker, selection = prov.get("resumed_local"), prov.get("selection_local")
+    skipped = selection.get("skipped_units") if isinstance(selection, dict) else None
+    parts = []
+    if isinstance(marker, dict):
+        units = marker.get("units")
+        units = units if isinstance(units, dict) else {}
+        named = "; ".join(_describe(u, e) for u, e in sorted(units.items())) or "units not recorded"
+        parts.append(f"F0 evidence for {run_id} is RESUMED, not a full run: {named}. Reused "
+                     "testcases passed on an older tree (tagged `reused` in the evidence index)")
+    if isinstance(skipped, dict) and skipped:  # iterate-2026-11-30-f0-diff-selection
+        parts.append(f"F0 for {run_id} SKIPPED {len(skipped)} unit(s) the change cannot reach "
+                     f"(diff-driven selection, not run and not passed): {', '.join(sorted(skipped))}")
+    if not parts:
+        return CheckResult(_NAME, True, "full run - nothing reused or skipped")
+    return CheckResult(_NAME, False, "; ".join(parts) + ". CI's full run is the net.",
+                       severity=Severity.WARNING.value, strict_exempt=True)

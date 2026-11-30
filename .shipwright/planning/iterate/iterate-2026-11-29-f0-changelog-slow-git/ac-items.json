@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.",
+      "files": [
+        "shared/scripts/tools/suite_units.py",
+        "shared/scripts/tools/run_test_suite.py",
+        "shipwright_test_config.json"
+      ]
+    }
+  ]
+}

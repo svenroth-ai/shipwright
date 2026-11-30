@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+import pytest
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPTS = _REPO_ROOT / "scripts"
+_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
@@ -37,10 +37,9 @@ def _seed_cache_plugin(
 
 def _setup(tmp_path: Path) -> tuple[Path, Path]:
     """Return (repo_root, cache_root) under tmp_path."""
-    repo = tmp_path / "repo"
-    cache = tmp_path / "cache"
-    repo.mkdir()
-    cache.mkdir()
+    repo, cache = tmp_path / "repo", tmp_path / "cache"
+    for d in (repo, cache):
+        d.mkdir()
     return repo, cache
 
 
@@ -87,6 +86,7 @@ class TestCheckSync:
         assert result["drifted_count"] == 1
         assert result["plugins"][0]["state"] == "not_in_cache"
 
+    @pytest.mark.covers("FR-01.24/AC05")
     def test_stale_cache_drift(self, tmp_path: Path):
         repo, cache = _setup(tmp_path)
         repo_files = {"skills/example/SKILL.md": "# Updated\nnew line\n"}
@@ -167,6 +167,7 @@ class TestCliMain:
         out = capsys.readouterr().out
         assert "ok" in out
 
+    @pytest.mark.covers("FR-01.24/AC06")
     def test_cli_exit_0_when_drift_default_fail_soft(self, tmp_path: Path, capsys):
         repo, cache = _setup(tmp_path)
         _seed_repo_plugin(repo, "shipwright-foo", {"SKILL.md": "# new\n"})
@@ -177,17 +178,15 @@ class TestCliMain:
         assert "WARN" in err
         assert "shipwright-foo" in err
 
+    @pytest.mark.covers("FR-01.24/AC06")
     def test_cli_exit_1_when_drift_strict(self, tmp_path: Path):
         repo, cache = _setup(tmp_path)
         _seed_repo_plugin(repo, "shipwright-foo", {"SKILL.md": "# new\n"})
         _seed_cache_plugin(cache, "shipwright-foo", "0.1.0", {"SKILL.md": "# old\n"})
-        rc = main([
-            "--repo-root", str(repo),
-            "--cache-root", str(cache),
-            "--strict",
-        ])
+        rc = main(["--repo-root", str(repo), "--cache-root", str(cache), "--strict"])
         assert rc == 1
 
+    @pytest.mark.covers("FR-01.24/AC06")
     def test_cli_exit_0_when_cache_root_absent(self, tmp_path: Path, capsys):
         repo = tmp_path / "repo"
         repo.mkdir()
@@ -297,6 +296,7 @@ class TestSymlinkSkip:
 class TestRepoOnlyFileCountsAsDrift:
     """Reviewer-flagged OpenAI-M1 — a file in repo but absent from cache IS drift."""
 
+    @pytest.mark.covers("FR-01.24/AC05")
     def test_repo_added_file_shows_as_drift(self, tmp_path: Path):
         repo, cache = _setup(tmp_path)
         _seed_repo_plugin(repo, "shipwright-foo", {

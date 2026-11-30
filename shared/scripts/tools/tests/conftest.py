@@ -33,3 +33,17 @@ from profile_test_isolation import isolate_user_profiles_dir  # noqa: E402,F401
 
 if _added:  # leave sys.path as found: shared/scripts holds a `tools` package that would shadow a plugin's
     _sys.path.remove(_isolation_dir)
+
+
+import pytest as _pytest  # noqa: E402
+
+
+@_pytest.fixture(autouse=True)
+def _not_inside_an_f0_slot(monkeypatch):
+    """F0 marks its unit processes as running on its own host slot; the lease and selection
+    tests here must see a plain shell. Under F0 its own switches never arrive at all
+    (``run_test_suite._exec`` strips every ``SHIPWRIGHT_F0_*`` for every root,
+    trg-0f36bed0); the two kept here only guard a pytest typed by hand in a shell that
+    still exports them."""
+    for name in ("SHIPWRIGHT_F0_LEASE_HELD", "SHIPWRIGHT_F0_FULL", "SHIPWRIGHT_F0_RESUME"):
+        monkeypatch.delenv(name, raising=False)

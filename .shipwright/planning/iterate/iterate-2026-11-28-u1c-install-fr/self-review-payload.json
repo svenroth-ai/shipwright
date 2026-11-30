@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"FR-01.23 minted with 15 criteria read off the four scripts; AC05-AC07 uncovered; AC01/AC02/AC14 partial. Spec-reviewer PASS after AC10/AC11 narrowing."},
+{"name":"Error Handling","verdict":"n/a","note":"No runtime code changed; only catalog text, test marks and count updates."},
+{"name":"Security Basics","verdict":"pass","note":"No code paths, secrets or inputs touched."},
+{"name":"Test Quality","verdict":"pass","note":"122 passed 1 skipped in shared roots, 24 integration; covers marks sit on tests that verify the AC."},
+{"name":"Performance Basics","verdict":"n/a","note":"Nothing executable changed."},
+{"name":"Naming & Structure","verdict":"pass","note":"Baselined test files stay at or under their current line counts; ruff clean."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Spec table row to parsers: three catalog-reader integration tests exercise the real file."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff: no findings."}]}

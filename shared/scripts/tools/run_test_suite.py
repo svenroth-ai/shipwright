@@ -53,6 +53,8 @@ from scripts.tools.suite_budget import (  # noqa: E402
     run_parallel as _run_parallel,
 )
 from scripts.tools.suite_diagnostics import write_attempt_evidence  # noqa: E402
+from scripts.tools import suite_gating as _gating, suite_selection as _selection  # noqa: E402
+from scripts.tools.suite_host_health import check as _host_health  # noqa: E402
 from scripts.tools.suite_process import (  # noqa: E402
     RC_CANCELLED as _RC_CANCELLED, read_output_tail as _read_output_tail,
     run_process as _run_process,
@@ -63,6 +65,7 @@ from scripts.tools.suite_coverage import (  # noqa: E402
     prepare_coverage, run_gate,
 )
 from scripts.tools.suite_gate_runtime import gate_green_suite  # noqa: E402
+from scripts.tools.suite_selection_ac import skip_hint  # noqa: E402
 from scripts.tools.suite_worktree_diff import source_fingerprint  # noqa: E402
 from scripts.tools.suite_race_triage import (  # noqa: E402
     emit_race_followups, resolve_commit,
@@ -80,24 +83,16 @@ from scripts.tools.suite_retry import (  # noqa: E402,F401  (re-export: one impo
     retry_red_units as _retry_red_units,
 )
 from scripts.tools.suite_host_resources import (  # noqa: E402
-    HostLeaseError, f0_cpu_lease, normalize_cpu_weight, uv_warmup_lease,
+    F0_LEASE_HELD, HostLeaseError, f0_cpu_lease, normalize_cpu_weight, selection_cpu_weight,
+    uv_warmup_lease,
 )
 from scripts.tools.suite_timing import (  # noqa: E402
     record_canonical_f0_active_span, record_canonical_f0_active_span_failed,
     record_f0_queue_span,
 )
 from scripts.tools.suite_units import (  # noqa: E402  (re-export: one import site)
-    INFRA,
-    PASS,
-    TEST_FAILURE,
-    UV_RUN,
-    SuiteConfig,
-    SuiteConfigError,
-    Unit,
-    discover_units,
-    ensure_xdist_available,
-    instrument_for_coverage,
-    load_suite_config,
+    INFRA, PASS, TEST_FAILURE, UV_RUN, SuiteConfig, SuiteConfigError, Unit, discover_units,
+    ensure_xdist_available, instrument_for_coverage, load_suite_config,
 )
 
 _RC_SPAWN_FAILED = 126
@@ -135,6 +130,8 @@ class SuiteResult:
     #: evaporated - the gate must not confuse the two.
     cov_files: tuple[str, ...] = ()
     resume: object | None = None  # this invocation's `suite_resume.ResumeContext`
+    gates: tuple = ()  # suite_gating.GateDecision per diff-gated marker
+    selection: object | None = None  # suite_selection.Selection (units skipped locally)
 
 
 def build_command(unit: Unit, xdist_workers: int | None, report: Path | None = None,
@@ -154,7 +151,7 @@ def build_command(unit: Unit, xdist_workers: int | None, report: Path | None = N
     # Coverage args go AFTER the markers: a CLI `-m` REPLACES the pyproject default,
     # so anything wedged between `-m` and its expression would silently rewrite the
     # shared tier's selection rather than add to it.
-    cmd += [*unit.markers, *unit.cov_args, *extra_args]
+    cmd += [*_gating.plugin_args(unit), *unit.markers, *unit.cov_args, *extra_args]
     if xdist_workers:
         cmd += ["-n", str(xdist_workers)]
     if report is not None:  # existence of this file PROVES pytest ran (see docstring)
@@ -204,6 +201,9 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
     unit must not discard the other units' results.
     """
     env = os.environ.copy()
+    for switch in [k for k in env if k.upper().startswith("SHIPWRIGHT_F0_")]:  # trg-0f36bed0:
+        env.pop(switch)  # none reaches a unit; its own lease marker + marks env are set below
+    env[F0_LEASE_HELD] = f"f0-unit:{xdist_workers or 1}"  # nested runners use this grant
     tmp_dir.mkdir(parents=True, exist_ok=True)
     for key in ("TMPDIR", "TEMP", "TMP"):  # units must not collide via shared temp state
         env[key] = str(tmp_dir)
@@ -212,6 +212,7 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
     env.pop("COVERAGE_FILE", None)
     if unit.cov_file:
         env["COVERAGE_FILE"] = unit.cov_file
+    _gating.apply_env(env, unit, project_root)  # diff-gated marker plugin (suite_gating)
     report = tmp_dir / "r.xml"
     log_path = tmp_dir / "attempt.log"
     started = time.monotonic()
@@ -290,13 +291,12 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
               budget_total: int | None = None, preflight: bool = True,
               heartbeat_seconds: float = 30.0, run_id: str | None = None,
               stream: TextIO | None = None, resume: bool = True,
-              resume_fallback: str | None = None) -> SuiteResult:
-    units = discover_units(project_root)
-    if not units:
-        raise SuiteConfigError(  # a suite that runs nothing must never report GREEN
-            f"no test units discovered under {project_root} - check --project-root.")
-    if config is None:
-        config = load_suite_config(project_root, [u.id for u in units])
+              resume_fallback: str | None = None, selected: tuple | None = None) -> SuiteResult:
+    if config is None:  # raises when nothing is discovered: an empty suite is never GREEN
+        config = resolve_suite_config(project_root)
+    # every_unit: the skipped ones are still recorded, as skipped (never passed).
+    every_unit, units, gates, selection = selected or _selection.select_units(
+        project_root, config, run_id=run_id, say=print_console)
     if preflight:
         ensure_xdist_available(config, project_root)
         warm_up(project_root)
@@ -311,6 +311,8 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
     # Every unit's OWN JUnit report on ANY outcome, so stage_f0_evidence.py (AC3) stages
     # the SAME run F0 performed, not a second pass. None (no run_id) = no retention.
     retention = Retention(project_root, run_id) if run_id else None
+    for unit in (u for u in every_unit if retention and u.id in selection.skipped):
+        retention.record_skipped(unit, selection.skipped[unit.id])
 
     def _xdist_workers(unit_id: str) -> int | None:
         requested = config.xdist.get(unit_id)
@@ -385,12 +387,14 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
         _persist_resume(resume_ctx, project_root, run_id, units, results, retention)
 
     if retention is not None:
-        retention.extra.update(_resume_extra(resume_ctx, run_id))
+        retention.extra.update(_resume_extra(resume_ctx, run_id), **_gating.manifest_extra(gates),
+                               **_selection.manifest_extra(selection))
         retention.publish()
     failed = [r for r in results if r.outcome != PASS or r.evidence_error]
     return SuiteResult(results, 1 if failed else 0, time.time() - started,
                        tuple(config.xdist),
-                       tuple(u.cov_file for u in units if u.cov_file), resume_ctx)
+                       tuple(u.cov_file for u in units if u.cov_file), resume_ctx, tuple(gates),
+                       selection)
 
 
 def unrecorded_races(result: SuiteResult) -> list[UnitResult]:
@@ -414,36 +418,30 @@ def _run_host_leased_suite(root: Path, run_id: str | None, resume_fallback: str 
     """Serialize uv setup, then hold the CPU grant through the F0 verdict."""
     source_before, fingerprint_error = source_fingerprint(root)
     config = resolve_suite_config(root)
+    # Select BEFORE the CPU lease: the grant is sized to the selected units (trg-399c2478).
+    selected = _selection.select_units(root, config, run_id=run_id, say=print_console)
     with uv_warmup_lease(root, run_id=run_id) as warmup_grant:
-        # Recorded immediately on grant, BEFORE ensure_xdist_available/warm_up
-        # run - those can take real time, and capturing "now" only after they
-        # finish (as the original code did) shifted the reported queue-wait
-        # window later than the real one by however long they took (doubt
-        # review). f0_cpu_lease's own call below was already correct.
+        # Recorded on grant, BEFORE the warm-up runs: later shifts the queue window (doubt review).
         record_f0_queue_span(root, run_id, waited_seconds=warmup_grant.waited_seconds,
                              weight=1, capacity=1, stage="warmup")
         ensure_xdist_available(config, root)
         warm_up(root)
-    with f0_cpu_lease(root, config, run_id=run_id) as grant:
+    with f0_cpu_lease(root, config, run_id=run_id, weight=selection_cpu_weight(
+            config, [u.id for u in selected[1]])) as grant:
         record_f0_queue_span(root, run_id, waited_seconds=grant.waited_seconds,
                              weight=grant.weight, capacity=grant.capacity, stage="cpu")
         active_start = datetime.now(timezone.utc)
         try:
-            result = run_suite(root, config, budget_total=grant.weight,
-                               preflight=False, run_id=run_id,
-                               resume=resume_fallback is None,
-                               resume_fallback=resume_fallback)
+            result = run_suite(root, config, budget_total=grant.weight, preflight=False,
+                               run_id=run_id, resume=resume_fallback is None,
+                               resume_fallback=resume_fallback, selected=selected)
         except BaseException:
-            # A real producer boundary that never returns is exactly the run
-            # where attribution matters most - record it incomplete rather
-            # than silently losing the span (external code review).
-            record_canonical_f0_active_span_failed(
-                root, run_id, active_start=active_start,
-                weight=grant.weight, capacity=grant.capacity)
+            # a run that never returns needs attribution most: record it incomplete
+            record_canonical_f0_active_span_failed(root, run_id, active_start=active_start,
+                                                   weight=grant.weight, capacity=grant.capacity)
             raise
-        record_canonical_f0_active_span(
-            root, run_id, active_start=active_start, result=result,
-            weight=grant.weight, capacity=grant.capacity)
+        record_canonical_f0_active_span(root, run_id, active_start=active_start, result=result,
+                                        weight=grant.weight, capacity=grant.capacity)
         yield result, source_before, fingerprint_error
 
 
@@ -475,7 +473,8 @@ def _finish_locked(root: Path, run_id: str | None, result: SuiteResult,
                 f"diff-coverage: FAILED - {fingerprint_error}."])
         else:
             gate = _gate_green_suite(root, result, source_before)
-    for line in gate.lines:
+    hint = gate.exit_code == GATE_FAILED and not fingerprint_error  # not a coverage miss
+    for line in [*gate.lines, *skip_hint(hint, result.selection)]:
         print_console(line)
     return final_exit_code(result.exit_code, report.failed, gate)
 
@@ -502,12 +501,17 @@ def main() -> int:
     ap.add_argument("--project-root", default=".", type=Path)
     ap.add_argument("--run-id", default=None,
                     help="stable diagnostic id; generated when omitted")
+    ap.add_argument("--full", action="store_true", help="run every unit and every "
+                    "diff-gated marker (same as SHIPWRIGHT_F0_FULL=1)")
     args = ap.parse_args()
+    if args.full:
+        os.environ[_selection.ENV_FULL] = "1"
     root = args.project_root.resolve()
     run_id = args.run_id or f"f0-{uuid4().hex}"
     if args.run_id is None:
         print(f"F0 invocation: run_id={run_id}")
     try:
+        _host_health(print_console)  # warns loudly on a sick host, never fails
         with coverage_run_lock(root):
             return _run_locked(root, run_id)
     except KeyboardInterrupt:

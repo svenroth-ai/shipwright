@@ -1,0 +1,29 @@
+{
+"items": [
+{
+"name": "Spec Compliance",
+"verdict": "pass",
+"note": "AC1-AC5 met: template and this repo keep every moved path trackable (git check-ignore), older blocks merged by the canon too; probe-driven heal for wildcard rules after the block, deliberate rules only reported; inline_suppressions sensitive in both places; A4 fails unreadable and declared-missing configs."
+},
+{
+"name": "Error Handling",
+"verdict": "pass",
+"note": "git unavailable or a failing probe changes nothing and reports the hidden paths; temp cleanup cannot raise; config_hidden carried on skip/error returns; A4 catches every ValueError and reads a BOM."
+},
+{
+"name": "Security Basics",
+"verdict": "pass",
+"note": "re-include narrowed to the resolver family so backups/unknown files stay ignored; the probe drops GIT_DIR-style variables and the operator's global config; the inline-suppression baseline now needs mandatory review."
+},
+{
+"name": "Code Quality",
+"verdict": "pass",
+"note": "one small module mirroring events_gitignore; grandfathered files did not grow; ruff clean."
+},
+{
+"name": "Test Coverage",
+"verdict": "pass",
+"note": "15+1 tests where git itself judges every rule; self-heal end to end on a real repo; A4 four cases; full F0 suite."
+}
+]
+}

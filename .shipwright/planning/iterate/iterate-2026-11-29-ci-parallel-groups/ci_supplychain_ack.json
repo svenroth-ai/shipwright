@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-29-ci-parallel-groups",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-11-29-ci-parallel-groups",
+    "paths_fingerprint": "99889d9df0b8208fde609cc3cd2af969258540fb3efb52c6a357fdd98afe7398",
+    "consistent_with": "iterate-2026-11-29-ci-parallel-groups",
+    "statement": "ci.yml now runs tests in an 8-leg matrix printed by a repo script from shipwright_test_config.json; no new third-party action, no new permission, no new secret, no new trigger. The matrix comes from the checked-out tree (same trust as the old loops); aggregators and the gather job fail closed on any non-success leg; the report-only known-broken job is continue-on-error and feeds no evidence.",
+    "ci_paths": [
+      ".github/workflows/ci.yml"
+    ],
+    "provenance": "worktree",
+    "provenance_ref": null
+  }
+}

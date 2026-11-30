@@ -1,0 +1,106 @@
+{
+  "run_id": "iterate-2026-11-30-changelog-template-repo",
+  "date": "2026-11-30T03:09:03.120812Z",
+  "event_at": "2026-11-29T21:35:25.308509+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/changelog-template-repo",
+  "spec": ".shipwright/planning/iterate/iterate-2026-11-30-changelog-template-repo.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-30-changelog-template-repo",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "A push from a copy lands in the copy's origin; the template stays unchanged",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_pushes_into_its_own_origin_and_leaves_the_template_alone PASSED"
+      },
+      {
+        "behavior": "Two copies of one template are independent",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_two_copies_of_one_template_do_not_see_each_other PASSED"
+      },
+      {
+        "behavior": "Copy's git config and environment name only the copy",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_names_only_its_own_directory_in_git_config_and_environment PASSED"
+      },
+      {
+        "behavior": "A copy equals a fresh build of the same shape (3 shapes)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_matches_a_fresh_build_of_the_same_shape[default,drops,untagged-master] PASSED"
+      },
+      {
+        "behavior": "A copy's index is fresh and its tree clean",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_has_a_fresh_index_and_a_clean_tree PASSED"
+      },
+      {
+        "behavior": "The copy refuses a template path left anywhere in it",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_template_path_left_anywhere_in_it PASSED"
+      },
+      {
+        "behavior": "The copy refuses an existing target",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_target_that_already_exists PASSED"
+      },
+      {
+        "behavior": "Golden scenarios and e2e tests behave identically on copies (traces byte-equal)",
+        "disposition": "tested",
+        "evidence": "changelog root -n 8: 936 passed, 2 skipped, 0 trace files changed; F0 shipwright-changelog unit PASS"
+      },
+      {
+        "behavior": "warm_uv fills the cache the offline steps read (cold cache)",
+        "disposition": "tested",
+        "evidence": "cold-cache probe test_s1_first_release[legacy]: before FAILED at evidence step, after PASSED"
+      },
+      {
+        "behavior": "The freeze holds with the approved deltas",
+        "disposition": "tested",
+        "evidence": "shared/testkit/golden_lock.py --check status ok; test_trace_freeze.py PASSED in F0"
+      },
+      {
+        "behavior": "The copy refuses a link that points back into the template",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_link_that_points_back_into_the_template PASSED"
+      },
+      {
+        "behavior": "A dirty template is refused instead of copied",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_scratch.py::test_a_copy_of_a_dirty_template_is_refused PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 12,
+      "tested": 12,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 6,
+      "covered_acs": 6
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-11-30T03:07:28.754Z",
+    "attempts": 0,
+    "justification": "Test-harness-only change: changelog golden conftest fixtures, the shared testkit scratch builder and their tests; no product code, CLI, API or UI changes. Verified by the changelog golden suite (traces byte-identical) and shared/tests copy tests.",
+    "reason_code": "test-only"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra"
+  ]
+}

@@ -1,7 +1,9 @@
 {
   "required_checks_advisory": [
     "Tests (shared)",
-    "Tests (plugins + integration + replay)"
+    "Tests (plugins + integration + replay)",
+    "Plan test groups",
+    "Test group (${{ matrix.title }})"
   ],
   "pipeline": [
     "project",

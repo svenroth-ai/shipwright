@@ -1,0 +1,1 @@
+{"v":1,"id":"evt-01acb937658441e1","ts":"2026-11-28T22:38:13.255934+00:00","type":"grade_snapshot","session":"c7be30c9-d0a8-4936-98b6-bb359d9e8446","grade":"A","score":97.1,"dirty":true,"lineage":"branch","branch":"iterate/campaign-U1c-install-fr","base":"e8d5320110a2b6c0e553e8dbad1f4c8c883b383b","run":"campaign-intent-pyramid--U1c"}

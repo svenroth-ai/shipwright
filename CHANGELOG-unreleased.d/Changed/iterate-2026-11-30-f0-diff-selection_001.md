@@ -1,0 +1,1 @@
+Local F0 runs only the test roots a change can reach and lists the rest as skipped (never as passed); an unknown diff, a repository-wide input or SHIPWRIGHT_F0_FULL=1 / --full runs everything, and CI still runs every test.

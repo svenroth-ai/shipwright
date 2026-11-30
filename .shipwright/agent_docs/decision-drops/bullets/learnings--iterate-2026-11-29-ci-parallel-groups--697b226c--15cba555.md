@@ -1,0 +1,1 @@
+- (2026-11-30) build - write every pytest.mark.covers tag as a string literal, never a module constant: the test manifest reads tags from the AST, so covers(AC) lands as an invalid tag and integration-tests/test_fold_map_e2e.py fails. [-> iterate-2026-11-29-ci-parallel-groups]

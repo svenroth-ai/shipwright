@@ -31,6 +31,7 @@ from typing import Any, Callable, NamedTuple, TextIO
 from scripts.tools.suite_failed_only import (
     failed_only_args, failed_only_count, merge_junit, testcase_count,
 )
+from scripts.tools.suite_gating import gate_env_vars
 from scripts.tools.suite_units import INFRA, PASS, TEST_FAILURE
 
 #: how a unit recovered on its retry - purely for an honest operator message
@@ -137,7 +138,8 @@ def retry_red_units(results: list, by_id: dict, ops: RetryOps, *, project_root: 
                 tmp_root / "m" / f"u{idx}")
         expected = 0 if keep_xdist else _expected_failed(res, dirs[0])
         repro_temp = Path(tempfile.gettempdir()) / "swf0-repro"  # short, like the real one
-        res.retry_cmd = ops.repro_fn(unit.cwd, ops.build_fn(unit, workers, basetemp=repro_temp))
+        res.retry_cmd = ops.repro_fn(unit.cwd, ops.build_fn(unit, workers, basetemp=repro_temp),
+                                     gate_env_vars(unit, project_root))
         weight = (ops.workers_fn(res.unit_id) if keep_xdist else 1) or 1
 
         def emit(*, event: str, **kw: Any) -> None:

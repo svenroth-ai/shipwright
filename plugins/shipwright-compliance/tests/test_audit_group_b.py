@@ -25,13 +25,12 @@ Group B — Config ↔ Config ↔ Event-log coherence:
 
 from __future__ import annotations
 
-import json
+import json, pytest
 import os
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
-
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 if str(PLUGIN_ROOT) not in sys.path:
@@ -731,13 +730,14 @@ def test_conventional_type_parsing():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.10")
 def test_registry_wires_b_alongside_a_c_d_f(tmp_path):
     from scripts.audit import audit_detector
     from scripts.audit._registry import register_all
     register_all()
     registered = set(audit_detector.registered_groups().keys())
     # Sub-Iterate C wired E + G; A.review wired H (bloat audit).
-    assert registered == {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
+    assert registered == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "P"}
 
 
 def test_group_b_findings_include_correct_sources(monkeypatch, tmp_path):

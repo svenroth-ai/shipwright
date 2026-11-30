@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "The recurring config ignore probe and auto-repair should be dropped. The canonical `.gitignore`, sensitive-path list, and A4 audit are the right places for the other changes.\n\n**Smallest change.** Keep the targeted exceptions in the canonical block and this repo\u2019s copy. Use the planned R2 migration precondition to check destination paths with Git and report any conflicts for the project maintainer to fix before moving files. Keep the sensitive-path and A4 updates as proposed.\n\n**Cost to keep.** The recurring repair makes iterate setup responsible for reconciling consumer ignore rules with the config layout and maintaining a second place where managed exceptions can appear.\n\n**What it forecloses.** An effective consumer rule after the managed block becomes harder to preserve if iterate setup can append an exception after it.\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The brief establishes a conflict in the shipped ignore rules, but gives no evidence that consumer rules after the managed block cause recurring failures that warrant automatic repair on every iterate.  \nSuggestion: Fix the shipped rules and handle consumer conflicts through the planned migration precondition.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 but most of this change extends mechanisms that already stand (the canonical template block, the iterate self-heal, the sensitive-path regex, audit A4); the only new standing piece is the probe module, and it is justified by a failure mode that is otherwise invisible and unrecoverable until someone notices a config file never got committed.\n\n2. **The smallest thing that would do.** The template re-include lines alone fix the common case (rules before the block). The genuinely new machinery is the git-check-ignore probe for post-block basename rules. A smaller sibling exists: append the same re-include lines after the last rule *unconditionally* during self-heal (they are file-name-anchored Shipwright paths, so appending them when nothing is hidden is a no-op semantically), and keep the probe only for the one case appending cannot fix \u2014 an excluded `.shipwright` parent \u2014 as a detection/report step. That drops the throwaway-repo + check-ignore dance from the common path to the diagnostic path.\n\n3. **What it costs to keep.** A new shared lib (`config_gitignore.py`) that must stay congruent with `events_gitignore.py`, must track the moving-file list from the resolver, must handle git-absent and platform quirks (the CR-on-stdin bug already found is the kind that recurs), and must be explained in docs alongside the template. Plus the template block itself now encodes more policy (which files are re-included, which re-ignored) that every future config-file addition must update.\n\n4. **What it forecloses.** Naming re-included files individually in the template means every new `shipwright_*` config file is a two-place change (template + this repo's block) forever; a future \"just add the file\" step can silently fall into ignore. That is a real but acceptable tax, and the drift test keeps the two congruent.\n\n5. **Findings:**\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: The probe (throwaway repo, `check-ignore -z` on every moving file, append-then-recheck) is the mechanism's most complex and most fragile standing part, but it is only needed to *decide* whether to append. The append itself is safe to do unconditionally because the appended lines name specific Shipwright config files.\n- Suggestion: Make the self-heal append the re-include lines unconditionally (idempotently) and use `git check-ignore` only as a post-condition check that reports `config_hidden` when something remains ignored (the excluded-parent case). Same behavior, smaller standing machinery, and the probe's failure no longer blocks the fix.\n\n- Category: proportionality\n- Severity: low\n- Finding: The sensitive-path and A4 changes are trivially small and clearly in proportion; nothing to cut there. Noting only that A4's new \"unverifiable\" failure class will be a standing behavior future config-format changes must keep in mind.\n\nNo other findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-28-r1d2-gitignore-templates",
+    "at": "2026-11-28T21:53:22.532729+00:00"
+  },
+  "verdicts": {
+    "openai": "reject",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": true,
+    "comparable": true,
+    "requires_resolution": true,
+    "reason": "reviewers contradict each other: glm=approve, openai=reject"
+  }
+}

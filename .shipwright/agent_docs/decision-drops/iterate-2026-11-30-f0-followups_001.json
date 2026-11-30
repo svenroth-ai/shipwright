@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-11-30-f0-followups",
+  "date": "2026-11-30",
+  "section": "Iterate - change: F0 selection follow-ups",
+  "title": "F0 runs the units holding the run's acceptance-criteria tests; lease sized to the selection",
+  "context": "After diff-driven selection (#1147) F0 still leased its full CPU share before selecting, and two gates that read only what F0 ran (diff coverage, F11 cross-layer) could fail on tests in skipped units with no hint. F0 switches leaked into unit processes, two Windows timing tests flaked, and a CI script parsed uploaded XML unsafely.",
+  "decision": "Select first, then lease the width the selected units need. Always run units holding tests tagged with the run's frozen acceptance criteria, and name skipped units with SHIPWRIGHT_F0_FULL=1 in both failure messages. Strip every SHIPWRIGHT_F0_* switch in _exec. Event-driven test waits. defusedxml with forbid_dtd for shard reports.",
+  "consequences": "F0 selection reads ac-record.jsonl and covers() tags; an unreadable record runs every unit. A smaller selection takes a smaller host lease. defusedxml is a root dependency. shared/tests stays one root (measured 1489 s; walker split would spare it in 2 of 86 replayed commits).",
+  "rationale": "Without the criteria rule, an iterate whose tests sit in an unreached unit stops at F11 and needs a manual full re-run; the rule only widens. A walker split costs a new root and CI group for about 2 percent of changes. defusedxml avoids a hand-rolled, encoding-bypassable text check.",
+  "rejected": "Only naming skipped units (still stops at F11); selecting by requirement (broad FRs select nearly everything); splitting walker guards into their own root; stdlib parse after a DTD text check; longer timeouts or retries for the flakes.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ""
+}

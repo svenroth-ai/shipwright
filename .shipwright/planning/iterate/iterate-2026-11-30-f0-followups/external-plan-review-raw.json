@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case, Severity: medium** \u2014 Card 1 moves selection *before* the CPU lease, but under `SHIPWRIGHT_F0_RESUME` the selection must be re-derived identically to the original run (diff may have changed, or the resume may run on a different checkout). If resume re-selects differently, the lease width and the set of \"skipped units\" named at the gate/F11 will disagree with the original run's evidence. Suggestion: for resume runs, reuse the staged `selection_local` (or `Shipwright.json`-recorded selection) rather than recomputing, or explicitly state that resume re-selects and the F11 comparison accounts for that.\n\n- **Category: edge-case, Severity: medium** \u2014 AC63's AC-tag matching (\"requirement token AND `ACnn` token in the same `test_*.py`, or the dotted id\") is textual. Tags embedded in docstrings, parametrized IDs, or a `pytest.mark` spread across decorators may be missed, silently reintroducing the exact \"reads uncovered locally\" bug this card exists to fix. Suggestion: the plan already tests both id forms and the negative case \u2014 add one probe against the *real* repo's AC record over recent history (like the Card 4 replay) to confirm the matcher catches the ACs actually in use; if any frozen AC selects zero units, that's a matcher bug, not a \"no tests\" result.\n\n- **Category: risk, Severity: low** \u2014 Card 2(b) appends `selection_skip_note` to the F11 hard-gap text. Anything that matches/asserts on the exact gap-text format (existing tests, or F11 evidence consumers diffing against a golden string) may break. Suggestion: grep tests and downstream consumers for exact-match assertions on gap text before changing the format; keep the note on its own line/field.\n\n- **Category: edge-case, Severity: low** \u2014 Card 5's \"event-driven waits\" can deadlock or hang if the event never fires (e.g., the queued run errors before signaling). Suggestion: keep a generous wall-clock timeout with the original failure message as a backstop, so a regression in the event path still fails with the old, diagnosable message rather than a silent hang \u2014 which on Windows is exactly how the original flakes presented.\n\n- **Category: dependency, Severity: low** \u2014 `defusedxml` is added only to the root `pyproject.toml` on the claim that every invocation is `uv run` from the repo root. If any wrapper script, Docker image, or developer venv invokes `ci_test_groups_gather.py` outside that environment, it now needs the dependency installed. Suggestion: verify no CI leg or container runs the gather step with its own pinned env; consider a guarded `import defusedxml` with a clear error message if missing (not a stdlib fallback \u2014 that would silently reintroduce the finding).\n\n- **Category: approach, Severity: low** \u2014 Card 6's dependency addition vs. the stdlib text-rejection alternative: defusedxml is the right call here (entity/billion-laughs coverage beyond naive `<!DOCTYPE` matching), and one small dep is proportionate. No change needed; noting for the record since a reviewer may flag the new dependency.\n\n## Overall assessment\n\nThe plan is well-reasoned, each card has a concrete mechanism and a test, and the one new dependency is justified. The main thing to nail down before implementation is resume determinism for the selection-before-lease reordering and verifying the AC-tag matcher against the repo's real AC record; both are addressable within the plan as written.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding** \u2014 AC62 checks that two serial units request two CPUs, but the plan does not show how the executor enforces the granted width. An xdist unit can exceed the lease on its own if its worker count exceeds `max_workers`. Mixed serial and xdist units can also exceed the lease if the scheduler counts each as a single slot.  \n   **Suggestion** \u2014 Use the same effective worker counts for lease sizing and scheduling. Verify that overlapping units stay within the lease, including a mixed selection and an xdist unit configured above the cap. Define what happens when a selection is empty before requesting a lease.\n\n2. **Category** approach \u00b7 **Severity** medium  \n   **Finding** \u2014 Finding a requirement token and an AC token anywhere in the same file can pair unrelated tags. For example, a file tagged `FR-01.11.AC62` and `FR-01.17.AC09` could be selected for `FR-01.11.AC09`. That undermines the exact selection intended to keep local runs small.  \n   **Suggestion** \u2014 Reuse the repository\u2019s tag parser if it preserves requirement\u2013AC associations. Otherwise, match the tokens within the same tag declaration and add a regression case with two unrelated pairs in one file.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding** \u2014 The proposed unreadable-record test makes a failed AC-record read look identical to a valid record with no matching ACs. A run can silently skip required units, defeating AC63 and obscuring the cause of missing F11 evidence.  \n   **Suggestion** \u2014 Preserve the existing behavior when there is no run ID. When a run with a frozen AC record cannot read it, surface a diagnostic and fall back to full selection. Test absent and malformed records separately from valid records with no matches.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** \u2014 The F11 hint depends on staged selection metadata. A same-run rerun with `SHIPWRIGHT_F0_FULL=1` can still report old skips if staging only writes `selection_local` for partial runs or reuses prior provenance. A test for another run\u2019s metadata would miss this case.  \n   **Suggestion** \u2014 Replace or clear the selection metadata whenever new evidence is staged. Verify that a partial run followed by a full rerun under the same run ID leaves F11 with no stale skip hint.\n\n5. **Category** security \u00b7 **Severity** medium  \n   **Finding** \u2014 Switching to `defusedxml` alone does not reject every DTD, and the proposed tests combine DTDs with entities or external references. Those tests do not isolate the bare-DTD case required by AC09.  \n   **Suggestion** \u2014 Pass `forbid_dtd=True` and explicitly forbid entities and external references at the parse call. Add a bare internal DTD case and verify that the gather command fails for the offending shard instead of silently dropping its report.\n\n6. **Category** risk \u00b7 **Severity** medium  \n   **Finding** \u2014 The plan says the Windows flakes were reproduced, but omits the synchronization points and Windows verification. An event can still leave the original race intact if it signals before the waiter is queued or before the successor token is published.  \n   **Suggestion** \u2014 Specify the state transition each event acknowledges and where the test signals it. Keep bounded waits for failure reporting, preserve the behavioral assertions, and run the two tests repeatedly on Windows.\n\nThe overall approach is sound. Before merging, verify that the executor honors the lease width, AC matching preserves tag associations, same-run reruns refresh provenance, and the XML parser enforces the full rejection policy.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-30-f0-followups",
+    "at": "2026-11-30T18:31:19.946691+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

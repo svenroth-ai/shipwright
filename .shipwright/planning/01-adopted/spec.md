@@ -32,6 +32,8 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.20 | Adopted | Context-Cost Meter | Should | Measure what a session actually costs, from the assistant's own record of what it sent and received, counted once per exchange no matter how many lines that exchange left behind — and break the total down by which pipeline phase spent it, shown as the session runs rather than only after it ends. Adds this real, priced figure as an alternative to a rough stand-in that only counted tool calls, usable at the same points that stand-in already warns at — the stand-in itself keeps running until a later change compares the two and switches over. Also checks, the way the existing pre-push checks do, whether the session's own auto-compaction setting and effort level are set sanely for its context window. | code | unit (inferred) |
 | FR-01.21 | Adopted | Codex Plugin Distribution | Should | Shipwright can be installed for Codex as a single, verifiably reproducible plugin bundle carrying every one of its skills, instead of the tool depending on a machine-specific cache directory that was only ever built for a different assistant. The environment variable a script reads to find its own plugin's files resolves the same way no matter which of the two assistants installed it. Its hooks also actually run under Codex, via a global config-layer sync — not just its skills. | other: campaign spec | unit, e2e (inferred) |
 | FR-01.22 | Adopted | Operator reminders | Should | The operator can ask Shipwright to remember something for a given day, together with why it matters, what was already decided, what is still open and the command to run, and can list, look at, finish or postpone it later. Reminders are kept in one place per repository no matter which working copy they are added from, are never created by anything but an explicit request, and are never stored if their text looks like it carries a secret, because they are meant to be shown and mailed in plain text. | other: campaign brief | unit (inferred) |
+| FR-01.23 | Adopted | Install with a built-in setup check | Must | Shipwright installs into Claude Code with one command: it checks the machine has what it needs, names everything that is missing, sets up a single `shipwright` command that starts Claude Code with every Shipwright plugin loaded from the cloned repository, and ends by checking its own setup. That setup check can be run on its own at any time and says plainly whether the machine is ready or what is still missing, without ever running anything it reads from the project's private settings file. An install from a clone is brought up to date with `git pull` (plus `uv sync`, as the guide says), and by running the installer again when plugins were added or removed. Claude Code only; installing for other assistants is a different function. | code | unit (inferred) |
+| FR-01.24 | Adopted | Update the marketplace install | Should | Someone who installed Shipwright through the Claude Code marketplace brings every installed plugin level with the published release in one command, safely even when two runs overlap or one is stopped halfway, and without forcing the maintainers' own Python version on the user. It does not touch an install from a clone, which is updated with `git pull`. The command can be run from any Shipwright checkout, including the marketplace's own copy. A drift check, meant for maintainers, tells whether what is installed still matches the source. | code | unit (inferred) |
 
 ## Quality Requirements
 
@@ -1169,6 +1171,33 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-11-18-test-infra-tag-class)
 - (E) [AC56] Given the compliance refresh of a finishing run fails before it reports anything (for example a first run that still has to build the compliance plugin environment), when the failure is logged, then the log shows the real error lines from the failed process instead of only the advisory warnings printed before it, and still shows the generator errors the refresh reported as data.
   (iterate-2026-11-19-infra-tag-catalog-seed)
+- (E) [AC57] Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-29-f0-changelog-slow-git)
+- (E) [AC58] Given a change in a repository that maps its test groups to the files they read, when the local pre-finish test gate runs, then it runs only the test groups the changed files can reach, says which groups it left out and why, and records them as left out rather than passed; when the changed files cannot be worked out, a repository-wide input changed, or the operator asks for the full run, every group runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC59] Given several heavy local test runs on one machine, when each one starts, then it first waits for a share of the machine's processors from the same pool the pre-finish test gate uses, and its time limits start only once that share is granted, so waiting in the queue never counts against a test's time limit.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC60] Given a machine on which starting a program has become far slower than normal, when the local pre-finish test gate starts, then it warns loudly with the measured start time and advises a reboot, and it still runs the tests.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC61] Given a red local pre-finish test run followed by a fix, when the gate runs again and reuses the earlier results, then every test group the files changed since the earlier run can reach runs again in full, so a fix that breaks a group that was green before is caught locally.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC62] Given a change for which the local pre-finish test gate runs only some test groups,
+  when the gate asks the machine-wide pool for processors, then it first works out which groups it
+  will run and asks only for as many processors as those groups can keep busy, never more than its
+  configured share, so a small selection leaves the rest of the pool to other runs on the same
+  machine.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC63] Given an ongoing change whose acceptance criteria were recorded before the build, when
+  the local pre-finish test gate selects test groups by the changed files, then it also runs every
+  test group holding a test tagged with one of those criteria; and when the changed-line coverage
+  check or the finishing check of required test layers still fails while groups were left out, the
+  failure names the left-out groups and says how to run every group.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC64] Given the operator starts the local pre-finish test gate with its own switches set,
+  such as the one that forces every test group or the one that turns off reusing earlier results,
+  when the gate starts the test processes, then none of those switches reaches the tests themselves,
+  so a test of the gate behaves the same whatever switches the operator used.
+  (iterate-2026-11-30-f0-followups)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
@@ -1504,6 +1533,15 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC07] Given a change that alters the checks themselves, when it is examined, then
   it earns the closest scrutiny available and cannot exempt itself from it —
   whoever unlocks a door is not the one who decides it may be unlocked.
+- (E) [AC08] Given a change proposed for merge, when the code host re-checks it, then
+  every test the project has runs there, including the slow ones a quick local run
+  may leave out, spread over several jobs that run side by side; a test folder that
+  belongs to no job, or to two, fails the check instead of being silently left out
+  or run twice.
+- (E) [AC09] Given the test reports that parallel test jobs on the code host upload, when the
+  collecting job merges them, then a report that declares a document type or entities is refused
+  with a clear error instead of being expanded or followed, so a tampered report can neither exhaust
+  the job nor read files.
 
 <a id="fr-0118"></a>
 ### FR-01.18 — /shipwright-grade
@@ -1692,6 +1730,47 @@ _Where the work detail lives_ at the end of this document.
   asked for, then it is versioned and fixed — the same fields on every item,
   empty where there is no value — and the repository states who reads it, so a
   change to it is made knowingly.
+
+<a id="fr-0123"></a>
+### FR-01.23 — Install with a built-in setup check
+
+- (E) [AC01] Given a machine on which Python can be started and, if uv is missing, uv can be downloaded, that lacks Claude Code, Python 3.11 or newer, or git, when the installer runs, then it names every tool that is missing — not only the first — and stops with a failure before it installs the project's dependencies or touches the shell profile.
+- (E) [AC02] Given uv (the tool that runs Shipwright's scripts) is not installed, when
+  the installer runs, then it installs uv and makes it available to the rest of
+  the same run, so the next step does not fail with "command not found".
+- (E) [AC03] Given a completed install from a clone, when the user types `shipwright`, then Claude Code starts with every Shipwright plugin of that clone loaded, also when the folder the repository was cloned into has spaces in its path.
+- (E) [AC04] Given an earlier Shipwright shortcut already sits in the user's shell
+  profile, when the installer runs again, then the old shortcut is replaced by
+  the current one so it cannot go out of date, the profile is backed up first,
+  and the profile is never overwritten with an empty result.
+- (E) [AC05] Given the installer has set everything up, when it ends, then it runs the
+  setup check and shows its result — even a red one does not abort the install —
+  and tells the user how to reload the shell and start Shipwright.
+- (E) [AC06] Given the setup check runs, when Claude Code, Python 3.11 or newer, uv and
+  git are present and every Shipwright plugin has its manifest, then it says
+  the machine is ready and succeeds; otherwise it names each problem, counts
+  them, and fails with that count so a script can act on the result.
+- (E) [AC07] Given something optional is missing — the GitHub command line, the JavaScript runtime, or
+  the keys for external review, deployment and migrations — when the setup
+  check runs, then it is shown as a warning or as skipped and never makes the
+  check fail.
+- (E) [AC08] Given the project has a private settings file with values that contain
+  spaces or shell syntax, when the setup check reads it, then it reads it as
+  plain data, never runs anything in it, and ignores names that are not valid
+  setting names.
+- (E) [AC09] Given the first Python on the machine is a placeholder that cannot run (as on
+  Windows without Python installed), when the setup check looks for Python, then
+  it skips the placeholder and uses the next one that works.
+
+<a id="fr-0124"></a>
+### FR-01.24 — Update the marketplace install
+
+- (E) [AC01] Given a plugin the marketplace lists is not yet installed, when the update runs, then it is installed rather than skipped, so every listed plugin that can be installed ends up available.
+- (E) [AC02] Given the local copy of the published plugins is behind the remote, when the update runs, then it is brought to the remote's current state before anything is copied, and left alone when it is already current; when only that freshness check cannot ask the remote, the check is skipped and the update carries on, while an update with no network at all still stops at its first fetch.
+- (E) [AC03] Given two updates run at the same moment, or one is stopped halfway, when they finish, then each installed plugin folder holds either its complete old or its complete new contents, never a half-copied mix, or, if a run is stopped in the middle of the swap, is briefly absent and restored by the next run; a lock or backup left behind by a run that died is recovered, and one held by a run that is still alive is left alone.
+- (E) [AC04] Given the project pins a Python version for its own maintainers, when the plugins are copied for users, then that pin is left out and is not counted as drift, so a user's own Python choice is never forced to the maintainers' version.
+- (E) [AC05] Given a maintainer runs the drift check and the installed plugins, the shared scripts or the cross-plugin copies differ from the source — a changed, missing or leftover file, when the check finishes, then it names what drifted and which of the three it read, so a green result never claims something that was not looked at.
+- (E) [AC06] Given a maintainer runs the drift check, when it finds drift, then it warns and still succeeds by default and fails only when asked to be strict, and on a machine with no installed copy it does nothing and succeeds, so a build server is never failed by it.
 
 ## Provenance
 

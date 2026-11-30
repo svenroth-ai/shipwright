@@ -143,6 +143,19 @@ caches whichever package loads first — `sys.path` order cannot fix it
 afterwards. Why, plus the two gaps the guard does not cover:
 `.shipwright/planning/iterate/iterate-2026-07-27-pytest-root-composition.md`.
 
+**CI runs every test, in parallel groups.** `suite.ci_groups` in the root test config
+maps each test root to exactly one CI job; a new root must be added there or CI refuses to
+plan. How to add one: `docs/hooks-and-pipeline.md` "CI test groups".
+
+**Locally, tests run when the change can reach them; CI runs everything.** F0
+(`run_test_suite.py`) runs only the test roots the merge-base diff can reach
+(`suite.selection`: own tree, `shared/**` fans out to the shared roots and every
+unit that imports or names it, repo-wide inputs run all) and records the rest as
+SKIPPED, never passed; unknown diff = full run, `SHIPWRIGHT_F0_FULL=1` / `--full`
+forces it. A resume re-runs every unit its fix can reach. Every heavy local test run
+takes a slot from F0's host pool before its timeouts start. Rules and limits:
+`docs/hooks-and-pipeline.md` "Diff-driven unit selection".
+
 ## Context
 - **Guide**: docs/guide.md (primary user-facing documentation)
 - **Hooks & Pipeline**: docs/hooks-and-pipeline.md (context loading, hooks registry, between-phase actions)

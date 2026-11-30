@@ -1,0 +1,5 @@
+{"stage":"code","verdict":"PASS","transcribed_from":"code-reviewer subagent report (opus)","review":[
+{"severity":"medium","category":"correctness","finding":"AC14 tagged only on shared-tree tests","disposition":"fixed: AC14 tags added on two plugin-drift tests; mirror tests in the baselined verdict file untagged, AC14 recorded partial"},
+{"severity":"low","category":"correctness","finding":"AC01 tag covers only the counts-all-missing half","disposition":"recorded as partial"},
+{"severity":"low","category":"correctness","finding":"AC05-AC07 uncovered list must be durable","disposition":"recorded in F5 ledger and ADR"},
+{"severity":"low","category":"readability","finding":"import pytest spacing","disposition":"left, bloat cap"}]}

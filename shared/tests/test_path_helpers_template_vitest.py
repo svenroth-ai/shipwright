@@ -12,10 +12,11 @@ works without ever running it. The shipwright-webui v0.8.5 bug is the
 canonical example of why "looks right in code review" is not enough for
 cross-platform path logic.
 
-Skipped gracefully when Node (`npx`) is not on PATH — CI machines without
-Node still get a green run, but local dev + GitHub Actions CI (where
-Node 22 is installed by the matrix template's setup-node step) exercise
-the real path.
+Without npm/npx on PATH it skips locally and FAILS under CI. This repo's
+ci.yml has no setup-node step: it runs in the shared/tests slow lane on the
+Node the ubuntu runner image ships, and installs vitest/typescript from the
+public registry. (Projects generated from the ci-*.yml templates install
+Node via setup-node instead.)
 """
 
 from __future__ import annotations
@@ -37,9 +38,14 @@ from test_hygiene import is_ci
 # raises _pytest.outcomes.Failed which pytest treats as a collection
 # error and reports as a failure with the message. The exit code is
 # non-zero and the test job fails — which is the intent.
-if shutil.which("npx") is None:
+# Resolved ONCE to an absolute executable and run without a shell: on Windows
+# `which` finds the npm.cmd / npx.cmd shim, on Linux the plain binary. A list
+# argv with shell=True ran a bare `npm` on Linux (the rest became shell args)
+# and printed usage - trg-105f596a.
+NPM, NPX = shutil.which("npm"), shutil.which("npx")
+if NPM is None or NPX is None:
     _msg = (
-        "npx not on PATH — Vitest template verification requires Node 22+. "
+        "npm/npx not on PATH — Vitest template verification requires Node 22+. "
         "Install in CI via actions/setup-node@v4 (see "
         "shared/templates/github-actions/ci-*.yml.template)."
     )
@@ -102,11 +108,12 @@ def vitest_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # Install dependencies. Use --silent to keep test output readable;
     # subprocess raises on non-zero exit so installation failures surface.
     install = subprocess.run(
-        ["npm", "install", "--silent", "--no-audit", "--no-fund"],
+        [NPM, "install", "--silent", "--no-audit", "--no-fund"],
         cwd=project,
         capture_output=True,
         text=True,
-        shell=True,  # Windows: npm.cmd shim resolves via shell PATH
+        encoding="utf-8",
+        errors="replace",
     )
     if install.returncode != 0:
         # AC-3: npm install failures are real errors. Local dev: skip so
@@ -126,14 +133,16 @@ def vitest_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.mark.slow  # subprocess + npm install — exclude from default fast runs
+@pytest.mark.covers("FR-01.02")
 def test_path_helpers_vitest_passes(vitest_project: Path) -> None:
     """Run the path-helpers.test.ts suite and assert exit 0 + tests > 0."""
     result = subprocess.run(
-        ["npx", "vitest", "run", "--reporter=json"],
+        [NPX, "vitest", "run", "--reporter=json"],
         cwd=vitest_project,
         capture_output=True,
         text=True,
-        shell=True,  # Windows: npx.cmd shim resolves via shell PATH
+        encoding="utf-8",
+        errors="replace",
         timeout=180,
     )
 

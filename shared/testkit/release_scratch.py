@@ -18,6 +18,11 @@ shim first; on Windows ``CreateProcess`` finds ``gh.exe`` through the PARENT's P
 reachable there, logged out and aimed at ``GH_HOST=gh.invalid``: a replay driver must route every ``gh``
 through the seam. :func:`assert_no_secrets` fails the build when any secret-shaped name
 is present, whether it came from the parent or from ``extra``.
+
+:func:`copy_scratch` copies a built scratch to a new directory and re-points everything bound to its root
+(the environment and :func:`_root_bound_git_config`): the changelog golden fixtures build one template per
+shape per pytest process and hand each test a copy. Anything new in :func:`build_scratch` that names the
+root must be re-pointed there too; :class:`CopyLeak` fails a copy that still names its template.
 """
 
 from __future__ import annotations
@@ -26,6 +31,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -54,6 +60,10 @@ _LAYOUTS = ("legacy", "drops")
 
 class EnvLeak(AssertionError):
     """A secret-shaped or forbidden variable is in a scenario environment."""
+
+
+class CopyLeak(AssertionError):
+    """A copied scratch still names its template's directory: it would read or write the template."""
 
 
 def assert_no_secrets(env: Mapping[str, str]) -> None:
@@ -186,6 +196,11 @@ class Scratch:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"prs": [], "releases": {}}
 
 
+def _root_bound_git_config(stub: Path, origin: Path) -> dict[str, str]:
+    """The git settings of the scratch repo that name its own directory: :func:`copy_scratch` re-points exactly these."""
+    return {"core.hooksPath": str(stub / "no-hooks"), "remote.origin.pushurl": origin.as_posix()}
+
+
 def build_scratch(root: Path, *, tagged: bool = True, default_branch: str = "main",
                   events_layout: str | None = None) -> Scratch:
     """Build the scratch project. ``tagged=False`` is a repo with no release yet (no ``v0.1.0``)."""
@@ -198,8 +213,9 @@ def build_scratch(root: Path, *, tagged: bool = True, default_branch: str = "mai
     subprocess.run(["git", "init", "--bare", "-q", "-b", default_branch, str(origin)], env=env, check=True,
                    capture_output=True, timeout=60)
     scratch.git("init", "-q", "-b", default_branch)
+    bound = _root_bound_git_config(stub, origin)
     for key, value in (("commit.gpgsign", "false"), ("tag.gpgsign", "false"), ("core.autocrlf", "false"),
-                       ("core.hooksPath", str(stub / "no-hooks"))):
+                       ("core.hooksPath", bound["core.hooksPath"])):
         scratch.git("config", key, value)
     with _isolated_user_config(stub / "home"):
         for phase, split in (("project", None), ("design", None), ("plan", "01-core"),
@@ -213,8 +229,49 @@ def build_scratch(root: Path, *, tagged: bool = True, default_branch: str = "mai
         scratch.git("add", "-A")
         scratch.git("commit", "-q", "-m", "chore: record phase state")
     scratch.git("remote", "add", "origin", FAKE_ORIGIN_URL)
-    scratch.git("config", "remote.origin.pushurl", origin.as_posix())
+    scratch.git("config", "remote.origin.pushurl", bound["remote.origin.pushurl"])
     scratch.git("push", "-q", "origin", default_branch)
     if tagged:
         scratch.git("push", "-q", "origin", "--tags")
     return scratch
+
+
+def copy_scratch(template: Scratch, root: Path) -> Scratch:
+    """A new scratch under ``root`` (which must not exist) with exactly the template's repository, remote and stub state.
+
+    The copy shares nothing with the template: its environment is built anew for its own stub directory (same events
+    layout), the root-bound git settings name the copy, and the index is refreshed (a copied file has a new stat).
+    :class:`CopyLeak` when the template's directory is still named in the environment or in any file outside the git
+    object stores. Commit, tag and phase timestamps and commit SHAs are the template's (from its build, shared by every
+    copy of it): the golden traces normalise both, a step that compared them with the clock would see the difference."""
+    shutil.copytree(template.root, root, symlinks=True)
+    repo, origin, stub = root / "repo", root / "origin.git", root / "stub"
+    layout = template.env.get("SHIPWRIGHT_EVENTS_LAYOUT") if template.env.get("SHIPWRIGHT_EVENTS_LAYOUT_TEST") == "1" else None
+    scratch = Scratch(root=root, repo=repo, origin=origin, stub_state=stub, env=build_env(stub, events_layout=layout))
+    for key, value in _root_bound_git_config(stub, origin).items():
+        scratch.git("config", key, value)
+    scratch.git("update-index", "--refresh")  # fails on a template whose tracked files are not clean
+    _refuse_template_paths(template.root, scratch)
+    return scratch
+
+
+_OBJECT_STORES = (("repo", ".git", "objects"), ("origin.git", "objects"))
+
+
+def _refuse_template_paths(template_root: Path, copy: Scratch) -> None:
+    """Every spelling a tool writes a path in: native, posix, and JSON/git-config escaped (``C:\\\\Users``); and every
+    link (copied as a link) must stay inside the copy."""
+    needles = {spelling for root in (template_root, template_root.resolve())
+               for spelling in (str(root), root.as_posix(), json.dumps(str(root))[1:-1])}
+    hits = [f"env {name}" for name, value in copy.env.items() if any(n in value for n in needles)]
+    inside = copy.root.resolve()
+    for path in sorted(copy.root.rglob("*")):
+        rel = path.relative_to(copy.root)
+        if path.is_symlink():
+            target = (path.parent / os.readlink(path)).resolve()
+            hits += [] if target == inside or inside in target.parents else [f"{rel.as_posix()} -> {target}"]
+        elif path.is_file() and not any(rel.parts[:len(store)] == store for store in _OBJECT_STORES):
+            data = path.read_bytes()
+            hits += [rel.as_posix()] if any(n.encode("utf-8") in data for n in needles) else []
+    if hits:
+        raise CopyLeak(f"the copy at {copy.root} still names its template {template_root}: {', '.join(hits)}")

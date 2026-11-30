@@ -55,6 +55,7 @@ from lib.iterate_entry import find_entry_by_run_id  # noqa: E402
 
 from ._layer_coverage_ac import changed_criteria_ids  # noqa: E402
 from ._layer_coverage_core import CrossLayerVerdict, evaluate_cross_layer  # noqa: E402
+from ._layer_coverage_evidence import selection_skip_note  # noqa: E402
 from ._layer_coverage_regen import _merge_base, regenerate_base_head  # noqa: E402
 from ._layer_coverage_removal import RemovalVerdict, evaluate_removal  # noqa: E402
 from ._layer_coverage_scan_note import no_scan_note as _no_scan_note  # noqa: E402
@@ -225,12 +226,17 @@ def check_cross_layer_coverage(project_root: Path, run_id: str, commit_hash: str
             return _infra_result(name, complexity, ac_error)
         verdict = evaluate_cross_layer(base, head, ac_changed)
         note = _no_scan_note(head) if verdict.any_fail else ""
+        skip_note = selection_skip_note(project_root, run_id) if (
+            verdict.any_fail or verdict.advisory) else ""
     except Exception as exc:  # noqa: BLE001 — surface as ERROR at medium+, never a silent crash
         return _infra_result(name, complexity, f"regeneration error: {type(exc).__name__}")
-    return _cross_layer_result(name, verdict, note)
+    return _cross_layer_result(name, verdict, note, skip_note)
 
 
-def _cross_layer_result(name: str, verdict: CrossLayerVerdict, scan_note: str = "") -> CheckResult:
+def _cross_layer_result(name: str, verdict: CrossLayerVerdict, scan_note: str = "",
+                        skip_note: str = "") -> CheckResult:
+    """``skip_note``: units F0's selection skipped (trg-7fc66a2e), appended to any gap."""
+    tail = f"  NOTE: {skip_note}" if skip_note else ""
     if verdict.could_not_determine:
         return CheckResult(
             name, False,
@@ -253,7 +259,7 @@ def _cross_layer_result(name: str, verdict: CrossLayerVerdict, scan_note: str = 
         detail = (
             f"{len(verdict.hard)} required layer(s) of {len(verdict.changed_keys)} "
             f"behaviour-changed FR(s) have no executed-passing test: " + "; ".join(gaps)
-            + f"  →  {advice}"
+            + f"  →  {advice}" + tail
         )
         return CheckResult(name, False, detail)
     if verdict.advisory:
@@ -267,7 +273,7 @@ def _cross_layer_result(name: str, verdict: CrossLayerVerdict, scan_note: str = 
             name, False,
             f"{len(verdict.advisory)} required layer(s) of behaviour-changed FR(s) lack an "
             f"executed-passing test but are legacy/collision (advisory, not blocking): "
-            + "; ".join(gaps),
+            + "; ".join(gaps) + tail,
             severity=Severity.WARNING.value, strict_exempt=True,
         )
     return CheckResult(

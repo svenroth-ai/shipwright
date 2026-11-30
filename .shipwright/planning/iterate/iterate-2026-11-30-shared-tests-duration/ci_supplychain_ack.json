@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-shared-tests-duration",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-11-30-shared-tests-duration",
+    "paths_fingerprint": "c0e472b35572408c021f528a92152e33f2485683232794541f912e6a480359ba",
+    "consistent_with": "iterate-2026-11-29-ci-parallel-groups",
+    "statement": "windows-tests.yml becomes a plan job plus a Windows matrix built from suite.ci_groups.windows plus a fail-closed aggregator that downloads the legs' shard-record artifacts; same actions and pins as ci.yml (checkout@v7, upload-artifact@v7, download-artifact@v8 GitHub-owned mutable tags; setup-uv SHA-pinned), permissions contents:read, triggers and concurrency unchanged, no new secret or third-party action.",
+    "ci_paths": [
+      ".github/workflows/windows-tests.yml"
+    ],
+    "provenance": "worktree",
+    "provenance_ref": null
+  }
+}

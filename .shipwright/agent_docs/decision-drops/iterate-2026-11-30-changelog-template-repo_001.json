@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-11-30-changelog-template-repo",
+  "date": "2026-11-30",
+  "section": "Iterate — change: changelog golden tests copy a template scratch project",
+  "title": "Changelog golden tests copy a per-process template scratch project",
+  "context": "Every changelog golden test built its own scratch git project, and the golden warm_uv fixture left the uv offline cache empty on a cold host (trg-15f0cc94).",
+  "decision": "Build one template scratch project per shape per pytest process and give each test a fresh copy via release_scratch.copy_scratch, which re-points env and root-bound git config and refuses any leftover template path; warm_uv warms every uv environment the offline release steps use.",
+  "consequences": "Changelog root at -n 8: 508 s to 467 s wall, 3400 to 3154 test-seconds; traces unchanged; golden freeze got approved deltas and a promise re-hash only.",
+  "rationale": "A per-process cache is xdist-safe without locks, and a copy keeps every test isolated, unlike a shared mutable repo.",
+  "rejected": "A lock-guarded cross-worker template; sharing one scenario run between the golden harness and test_driver_cli; merging scenarios.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-11-30-changelog-template-repo.md"
+}

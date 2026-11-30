@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """Fail closed when a coverage data file did not reach the gather job.
 
-``ci.yml`` measures coverage in more than one job: the plugin and integration tiers in
-``tests-main`` and the ``shared/`` tier in ``tests-shared``; each job's ``.cov-data/`` travels
-to the gather job ``python-checks`` as an artifact. ``ci_junit_plan.py verify`` proves the JUnit reports
+``ci.yml`` measures coverage in every leg of its test-group matrix; each leg's ``.cov-data/``
+travels to the gather job ``python-checks`` as an artifact. ``ci_junit_plan.py verify`` proves the JUnit reports
 arrived; nothing proved the coverage data did. ``combine_coverage.py`` reports ``ok`` on
 whatever arrived and ``Diff coverage (gate)`` is skipped when no ``coverage.xml`` exists, so
 a dropped ``.coverage.<name>`` would leave that tier's changed lines ungated while the
 required check stays green.
 
-The expected set is derived from the repository the same way the CI test loop derives what
-it measures — never a hand-maintained list:
+The expected set is derived from the SAME map the CI test matrix runs from -
+``suite.ci_groups`` in shipwright_test_config.json, via ``lib.ci_groups.coverage_files`` -
+never a hand-maintained list (iterate-2026-11-29-ci-parallel-groups):
 
-* ``.coverage.shared`` — always (the three ``shared/`` roots append into it);
-* ``.coverage.integration`` — when ``integration-tests/`` exists;
-* ``.coverage.<name>`` — for every ``plugins/<name>/`` with ``pyproject.toml``, ``tests/``
-  AND ``scripts/`` (a plugin without ``scripts/`` runs its tests but is not measured).
+* ``.coverage.<plugin>`` for every plugin root whose plugin has ``scripts/`` (a plugin without
+  ``scripts/`` runs its tests but is not measured);
+* ``.coverage.<root path with / as ->`` for every other root (``shared-tests``,
+  ``integration-tests``, ...), all measuring ``shared/``;
+* a sharded root contributes one ``.coverage.<label>.shard-K-of-N`` per shard.
+
+It also refuses a plugin label that ``combine_coverage.resolve_plugin_label`` would not map
+back onto that plugin's ``scripts/``: such data would be combined as if already repo-relative,
+``coverage xml`` would find no sources, and the diff-coverage gate would be skipped green.
 
 Exit 0 = every expected file is present and non-empty. Exit 1 = at least one is missing.
 """
@@ -26,21 +31,33 @@ import argparse
 import sys
 from pathlib import Path
 
+_SHARED = Path(__file__).resolve().parents[2]
+if str(_SHARED) not in sys.path:
+    sys.path.insert(0, str(_SHARED))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scripts.lib import ci_groups as cg  # noqa: E402
+import combine_coverage as combine  # noqa: E402
+
 
 def expected_files(project_root: Path) -> list[str]:
-    names = [".coverage.shared"]
-    if (project_root / "integration-tests").is_dir():
-        names.append(".coverage.integration")
-    plugins = project_root / "plugins"
-    if plugins.is_dir():
-        for plugin in sorted(p for p in plugins.iterdir() if p.is_dir()):
-            if (
-                (plugin / "pyproject.toml").is_file()
-                and (plugin / "tests").is_dir()
-                and (plugin / "scripts").is_dir()
-            ):
-                names.append(f".coverage.{plugin.name}")
-    return names
+    return cg.coverage_files(cg.load(project_root), project_root)
+
+
+def unresolvable_plugin_labels(project_root: Path) -> list[str]:
+    """Plugin-root data files combine_coverage would NOT remap onto plugins/<name>/scripts/."""
+    cfg = cg.load(project_root)
+    bad = []
+    for g in cfg.groups:
+        for root in g.roots:
+            if not cg.is_plugin_root(root) or cg.cov_source(root, project_root) is None:
+                continue
+            plugin = root.split("/")[1]
+            for name in cg.coverage_files(cg.CiGroups((g,)), project_root):
+                label = name[len(".coverage."):]
+                if (label == plugin or label.startswith(plugin + ".")) and \
+                        combine.resolve_plugin_label(label, project_root) != plugin:
+                    bad.append(name)
+    return bad
 
 
 def missing_files(project_root: Path, data_dir: Path) -> list[str]:
@@ -59,7 +76,16 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     root = args.project_root.resolve()
     data_dir = (args.data_dir or root / ".cov-data").resolve()
-    expected = expected_files(root)
+    try:
+        expected = expected_files(root)
+    except cg.CiGroupsError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    unresolvable = unresolvable_plugin_labels(root)
+    if unresolvable:
+        print(f"ERROR: coverage file(s) {unresolvable} would not be remapped onto their plugin's "
+              "scripts/ by combine_coverage - the diff-coverage gate would skip them.", file=sys.stderr)
+        return 1
     missing = missing_files(root, data_dir)
     if missing:
         print(

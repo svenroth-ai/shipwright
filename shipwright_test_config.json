@@ -9,6 +9,151 @@
       "shipwright-changelog": 8
     },
     "max_workers": 11,
+    "ci_groups": {
+      "_comment": "Which CI job runs which test root (iterate-2026-11-29-ci-parallel-groups). ci.yml builds its test matrix from this map with shared/scripts/tools/ci_test_groups.py (never by hand in YAML): every discovered test root must be in exactly one group (guard: shared/scripts/tools/tests/test_ci_test_groups.py; the matrix step refuses the same). A NEW TEST ROOT goes into a group here, balanced by its measured time. 'shards' splits ONE long root into N file shards, each one serial pytest process (CI never uses xdist: test_f0_ci_parity.py::test_ci_stays_SERIAL). 'tasks': events-replay-gate (the ratcheted drops replay) and slow-lane (the tests each root's normal run deselects, per slow_lane). A slow_lane root may not be dropped or its expression changed, nor a lane_exempt root added, against the PR base (ci.yml 'CI test lanes only shrink (gate)'). A failing test is fixed, never listed: the former known_broken list is a retired key the map refuses (iterate-2026-11-30-known-broken-tests-fix). The measured durations below are advisory, nothing checks them. Measured serial pytest seconds on ubuntu-latest, main runs 46264842245 / 46232332630 / 46214824399 (2026-11-29): shared/tests 603/794/961, changelog 509/470/516, integration 211/191/212, events replay gate 203/187/~210, shared/scripts/tools/tests 43/51/62, test 54/48/54, compliance 43/37/42, run 29/26/29, security 22/21/24, adopt 20/18/22, deploy 21/20/21, design 14/13/14, shared/scripts/tests 6/8/11, build 10/9/10, iterate 10/8/10, plan 7/6/7, grade 5/5/5, project 2/2/3, preview 0. Wall time of ci.yml before this map: 21.6 / 19.8 / 21.8 min (same runs). After: 7.5 min (PR #1144, run 46330671314: 8 test legs in parallel, the longest changelog 1-of-2 at 5.9 min, then the gather job).",
+      "groups": {
+        "shared-tests": {"roots": ["shared/tests"], "shards": 3},
+        "changelog": {"roots": ["plugins/shipwright-changelog/tests"], "shards": 2},
+        "integration": {"roots": ["integration-tests"], "tasks": ["slow-lane"]},
+        "replay-and-scanners": {
+          "_comment": "The only group with the Semgrep/Trivy/Gitleaks installs: the shipwright-security smoke tests need them on PATH, and the events replay gate re-runs event-related files of every root, security included.",
+          "roots": ["plugins/shipwright-security/tests", "plugins/shipwright-compliance/tests", "plugins/shipwright-build/tests", "plugins/shipwright-iterate/tests", "plugins/shipwright-plan/tests", "plugins/shipwright-grade/tests", "plugins/shipwright-project/tests", "plugins/shipwright-preview/tests"],
+          "tasks": ["events-replay-gate"],
+          "scanners": true
+        },
+        "plugins-misc": {
+          "roots": ["plugins/shipwright-test/tests", "plugins/shipwright-run/tests", "plugins/shipwright-adopt/tests", "plugins/shipwright-deploy/tests", "plugins/shipwright-design/tests", "shared/scripts/tests", "shared/scripts/tools/tests"]
+        }
+      },
+      "slow_lane": {
+        "shared/tests": "slow or cross_plugin",
+        "shared/scripts/tests": "slow or cross_plugin",
+        "shared/scripts/tools/tests": "slow or cross_plugin",
+        "integration-tests": "slow"
+      },
+      "lane_exempt": {
+        "plugins/shipwright-grade/tests": {
+          "deselects": "not empirical",
+          "runs_in": "its 'empirical' tests grade real third-party repositories over the network and run in their own workflow, .github/workflows/grade-empirical.yml"
+        }
+      },
+      "lane_whole_files": {
+        "_comment": "Files the slow lane runs WHOLE, in its one session, because a gate spans markers. The D2V gate (shared/tests/conftest.py pytest_sessionfinish) fails a session that ran its slow METHOD 1 without METHODs 2-4, which are fast tests in the e2e file; so both files run together here (their fast tests also run in the normal run - twice by design).",
+        "shared/tests": ["shared/tests/test_d2v_empirical_gate.py", "shared/tests/test_d2v_empirical_gate_e2e.py"]
+      },
+      "windows": {
+        "_comment": "windows-tests.yml's matrix (iterate-2026-11-30-shared-tests-duration): every test root under shared/ in exactly one Windows group (rules + guard: shared/scripts/lib/ci_groups_windows.py; legs: shared/scripts/tools/ci_test_groups_windows.py). A NEW shared root goes into a group here or the Windows matrix refuses to plan. Each leg runs its roots' normal selection; shared/tests keeps its 4 in-process workers per leg (the runner's cores) and is split into file shards. Legs: 5 (+1 Linux plan job) - with ci.yml's 9 jobs that is 15 concurrent jobs per PR that touches shared/, under the 20-job limit of GitHub's free plan. Before (main run 46362941698, one job): 32.7 min wall - shared/tests 22.6 min at -n 4, shared/scripts/tests 0.6 min (+3.3 min until the process exited), shared/scripts/tools/tests ~5.6 min. After: see the PR of that iterate.",
+        "groups": {
+          "shared-tests": {"roots": ["shared/tests"], "shards": 3},
+          "shared-scripts": {"roots": ["shared/scripts/tests"]},
+          "shared-tools": {"roots": ["shared/scripts/tools/tests"]}
+        }
+      }
+    },
+    "selection": {
+      "_comment": "Diff-driven unit selection (iterate-2026-11-30-f0-diff-selection). Operator principle 2026-11-29: tests run when they make sense for the change; CI is the full net and runs every test root on every PR, so local F0 runs only the units (test roots) the merge-base diff can reach and records the rest as SKIPPED, never as passed. Per changed file: a run_all_paths match, this config or a file of the selector itself -> every unit; a file inside a unit's own tree -> that unit (plugins/<p>/** without a unit -> every unit); plugins/<p>/** -> also plugin_dependents, and a non-Python plugin file (prompt, reference, hooks.json) also plugin_doc_units (repo-wide guards walk plugins/**); shared/** outside the test roots -> also shared_units; every unit that names the file, directly or through shared code that imports or names it (a plugin file's own name needs the plugin or 'plugins' named in that file or a file beside it) -> that unit too; a file nothing claims -> unclaimed_units (the repo-wide guards live there), unless it is a per-run artifact under inert_paths (still run by every unit that names it). Unknown diff, git or read failure -> every unit. SHIPWRIGHT_F0_FULL=1 or run_test_suite.py --full forces the full run. The resume re-runs in full every unit the files changed since its saved run can reach, by the same rules. Mechanism: shared/scripts/tools/suite_selection.py + suite_selection_refs.py; guards: shared/scripts/tools/tests/test_suite_selection*.py.",
+      "run_all_paths": ["pyproject.toml", "uv.lock", "conftest.py", ".python-version", "shipwright_*.json", ".github/**", "shared/testkit/**", "shared/scripts/pytest_plugins/**", ".gitignore", ".gitattributes"],
+      "plugin_dependents": ["integration-tests"],
+      "plugin_doc_units": ["shared/tests"],
+      "shared_units": ["shared/tests", "shared/scripts/tests", "shared/scripts/tools/tests", "integration-tests"],
+      "unclaimed_units": ["shared/tests", "shared/scripts/tests", "shared/scripts/tools/tests", "integration-tests"],
+      "inert_paths": [".shipwright/planning/iterate/**", "CHANGELOG-unreleased.d/**", ".shipwright/agent_docs/iterates/**"]
+    },
+    "diff_gated_markers": {
+      "_comment": "Operator principle 2026-11-29: tests run when they make sense for the change, not blindly. Per marker: the units it applies to, the repo paths whose change could break the marked tests (trigger_paths) and, optionally, the test files the runner marks itself (mark_files). Local F0 deselects the marker only when the merge-base diff touches no trigger path, and runs everything when the diff cannot be computed. CI loads none of this and runs every test on every PR. Mechanism: shared/scripts/tools/suite_gating.py; guards: shared/scripts/tools/tests/test_suite_gating*.py and test_slow_git_marker_coverage.py.",
+      "slow_git": {
+        "_comment": "Measured 2026-11-29 (iterate-2026-11-29-f0-changelog-slow-git), changelog unit alone at -n 8 on a fleet-loaded host (87 python processes): full 903 tests 74.8 min wall (4486 s; 96 golden diffs from contention, the same tests pass alone and on CI); 770 marked slow_git tests carry 28480 of 28481 test-seconds; gated (133 tests) 11 s wall (0.2 min). So a non-changelog diff no longer waits on this unit in local F0 (CI's serial changelog job is 7.7 min and unchanged). Build+scaffold of one golden scratch repo: median 19 s, copying a built one 0.1 s. Triggers include files the slow tests READ (the adopted spec.md, docs/guide.md, gate_catalog.json, the gitignore template), so a diff touching those still runs slow_git: the 11 s is the best case, for a diff outside every trigger. Template repo (iterate-2026-11-30-changelog-template-repo): golden fixtures copy one template per shape per pytest process instead of building per test; changelog root at -n 8 on an idle 24-core host, same tree before/after: 508 s -> 467 s wall, 3400 -> 3154 test-seconds (golden 2482 -> 2281), 28 template builds across 8 workers. CI serial changelog leg before (main 8684c434): 369 s, 367 test-seconds (golden 268); after (PR #1145 run 46345721418): 487 s, 484 test-seconds (golden 346) on a runner that was slower across the board (untouched legs: integration 160 -> 207 s, compliance 30 -> 41 s), so the serial CI leg shows no measurable change from one sample; the gain is local and parallel.",
+        "units": [
+          "shipwright-changelog"
+        ],
+        "mark_files": [
+          "plugins/shipwright-changelog/tests/golden/test_*.py",
+          "plugins/shipwright-changelog/tests/test_git_utils.py",
+          "plugins/shipwright-changelog/tests/test_integration.py",
+          "plugins/shipwright-changelog/tests/test_release_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_event_real_git.py",
+          "plugins/shipwright-changelog/tests/test_release_gates_and_notes.py",
+          "plugins/shipwright-changelog/tests/test_release_guard.py",
+          "plugins/shipwright-changelog/tests/test_release_guard_fix_round.py",
+          "plugins/shipwright-changelog/tests/test_release_guard_inproc.py",
+          "plugins/shipwright-changelog/tests/test_release_guard_review_fixes.py",
+          "plugins/shipwright-changelog/tests/test_release_guard_stop3.py",
+          "plugins/shipwright-changelog/tests/test_release_merge_proof.py",
+          "plugins/shipwright-changelog/tests/test_release_merge_proof_e2e.py",
+          "plugins/shipwright-changelog/tests/test_release_merge_ready.py",
+          "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py",
+          "plugins/shipwright-changelog/tests/test_release_p3_fixes.py",
+          "plugins/shipwright-changelog/tests/test_release_p4_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_p4_real_git.py",
+          "plugins/shipwright-changelog/tests/test_release_p4_review_fixes.py",
+          "plugins/shipwright-changelog/tests/test_release_p4_round2.py",
+          "plugins/shipwright-changelog/tests/test_release_p5.py",
+          "plugins/shipwright-changelog/tests/test_release_p5_prose.py",
+          "plugins/shipwright-changelog/tests/test_release_p8a.py",
+          "plugins/shipwright-changelog/tests/test_release_p8a_fix.py",
+          "plugins/shipwright-changelog/tests/test_release_p8b.py",
+          "plugins/shipwright-changelog/tests/test_release_p8b_round1.py",
+          "plugins/shipwright-changelog/tests/test_release_p8b_round2.py",
+          "plugins/shipwright-changelog/tests/test_release_paths_and_boundary.py",
+          "plugins/shipwright-changelog/tests/test_release_pipeline_waits_e2e.py",
+          "plugins/shipwright-changelog/tests/test_release_resume.py",
+          "plugins/shipwright-changelog/tests/test_release_u6_inprocess.py",
+          "plugins/shipwright-changelog/tests/test_release_publish.py",
+          "plugins/shipwright-changelog/tests/test_release_push_merge_e2e.py",
+          "plugins/shipwright-changelog/tests/test_release_push_rule.py",
+          "plugins/shipwright-changelog/tests/test_release_stop3_commit.py",
+          "plugins/shipwright-changelog/tests/test_release_sync_five_formats.py",
+          "plugins/shipwright-changelog/tests/test_setup_changelog_version_suggestion.py",
+          "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py"
+        ],
+        "trigger_paths": [
+          "plugins/shipwright-changelog/**",
+          "shared/testkit/**",
+          "shared/scripts/pytest_plugins/**",
+          "shared/scripts/tools/suite_gating.py",
+          "shared/scripts/tools/suite_gating_paths.py",
+          "conftest.py",
+          ".python-version",
+          "plugins/shipwright-run/scripts/lib/orchestrator.py",
+          "plugins/shipwright-run/scripts/lib/orchestrator_pkg/**",
+          "shared/templates/hooks/run_if_cache_ready.py",
+          "shared/scripts/changelog_sections.py",
+          "shared/scripts/release_seams.py",
+          "shared/scripts/repo_identity.py",
+          "shared/scripts/lib/derived_snapshots.py",
+          "shared/scripts/lib/project_root.py",
+          "shared/scripts/lib/shipwright_paths.py",
+          "shared/scripts/tools/aggregate_changelog.py",
+          "shared/scripts/tools/aggregate_decisions.py",
+          "shared/scripts/tools/append_changelog_entry.py",
+          "shared/scripts/tools/append_phase_history.py",
+          "shared/scripts/tools/audit_compliance_lifecycle.py",
+          "shared/scripts/tools/extract_changelog_section.py",
+          "shared/scripts/tools/fold_events_for_release.py",
+          "shared/scripts/tools/generate_session_handoff.py",
+          "shared/scripts/tools/get_phase_context.py",
+          "shared/scripts/tools/publish_release_notes.py",
+          "shared/scripts/tools/record_event.py",
+          "shared/scripts/tools/refresh_compliance_docs.py",
+          "shared/scripts/tools/resolve_gate_policy.py",
+          "shared/scripts/tools/stage_event_drops.py",
+          "shared/scripts/tools/sync_release_manifests.py",
+          "shared/scripts/tools/update_build_dashboard.py",
+          "shared/scripts/tools/write_changelog_drop.py",
+          "shared/scripts/tools/write_decision_drop.py",
+          "shared/scripts/tools/verifiers/changelog_checks.py",
+          "shared/config/gate_catalog.json",
+          "shared/scripts/lib/gate_policy.py",
+          "shared/config/infra_test_paths.json",
+          ".shipwright/planning/01-adopted/spec.md",
+          "shared/templates/shipwright-gitignore.template",
+          "docs/guide.md",
+          "shared/tests/test_promise_hash.py",
+          "shared/tests/test_promise_hash_hardening.py",
+          "shared/tests/test_golden_driver_freeze.py"
+        ]
+      }
+    },
     "_comment": "F0 suite runner (shared/scripts/tools/run_test_suite.py). Units are DISCOVERED like ci.yml and run as parallel processes; this block only carries measured overrides. 'xdist' is a per-unit OPT-IN allowlist for pytest-xdist fan-out INSIDE a unit. shared/tests retains its proven fan-out. shipwright-changelog fans out to 8 since its golden scenarios (real git runs, ~18 s each) outgrew the 1800 s unit timeout serially (three F0 timeouts in iterate-2026-11-27-r1b-path-joins; 808 passed under -n 4 in 24 min alone, still over 1800 s under fleet load, hence 8). integration-tests is deliberately serial inside its outer unit because its cache-fanout tests already spawn up to twelve subprocesses; nesting xdist under outer fleet load produced 17 failures although the root passed alone. shipwright-compliance is also deliberately absent because it is not xdist-safe. NEVER replace this allowlist with a global '-n auto'. 'max_workers' requests a per-run weight, is clamped to cpu_count-2, and is 11 so two sibling F0 runs fit concurrently on the measured 22-capacity host. The outer pool and inner xdist workers draw only from the granted budget."
   }
 }

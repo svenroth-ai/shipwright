@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-29-ci-parallel-groups",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T22:50:57.252933+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Sharding is greedy-by-test-count on the collection at plan time, but collection is computed in the `test-plan` job while the shards execute in matrix legs — if a PR between plan and run changes the tree (rare on push, but possible on reruns of stale SHAs or rebase races), the digest check fails the merge, which is correct but means the whole 8-leg run is wasted.",
+          "suggestion": "Fine to keep as-is (fail-closed is right), but have the merge step emit a distinct \"collection drifted\" failure message so an operator re-runs rather than debugs. One line, cheap.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "AC4 requires aggregators to fail on `skipped`, but matrix legs can be skipped legitimately by `concurrency` cancellation (per AC7, non-main pushes cancel in progress). A cancelled leg leaves the aggregator red on runs that were intentionally superseded — this pollutes branch protection reporting and rerun history, and differs from the old `Tests (shared)` behavior.",
+          "suggestion": "Confirm this is intended fail-closed semantics and that the aggregate failure mode for cancellation is acceptable; if the ruleset doesn't require the aggregators (spec says only `Python (lint + test)` is required), this is cosmetic — but verify `Python (lint + test)` itself can't be left in a cancelled/skipped limbo that blocks merges.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency /",
+          "file": null,
+          "line": null,
+          "finding": "The new artifact topology (per-leg JUnit shards, `.cov-data` per shard, leg sentinels) depends on `actions/upload-artifact` / `download-artifact` steps existing per leg, but the file list only mentions ci.yml abstractly and no retention/name-collision considerations are stated. Same-name artifacts across legs overwrite unless uniquely named — a classic silent-data-loss failure.",
+          "suggestion": "Pin the artifact naming scheme (`<leg>-junit`, `<leg>-cov`) in a test alongside the sentinel test, and confirm the gather job's merge step downloads before the existing `Verify test-root JUnit coverage (gate)` runs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "The spec moves the events replay gate into the scanner leg (AC3 wording says slow lane; the review findings and grouping table say scanner group). If both are true it runs twice; if neither, it runs nowhere.",
+          "suggestion": "Reconcile the AC text with the grouping table — one canonical home for the replay gate, asserted by the argv-parity test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "8 parallel legs will hit runner availability differently than 2; queue wait isn't in the 10-minute estimate. Single PR measurement (AC8, already disclosed) may look fine while a stack of PRs queues.",
+          "suggestion": "Acceptable to disclose, as done; just note queue time in the PR-body measurement so the ~10 min claim isn't over-read.  The design is unusually well-hardened — serial shards with digest-verified exact cover, fail-closed aggregators, known_broken restricted to the previously-ungated lane, and both internal reviews already closed the substantive issues I'd otherwise raise. Remaining findings are refinements, not blockers.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T22:40:26.728111+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review: ci-parallel-groups\n\n- **Category: edge-case / Severity: medium**\n  **Finding:** Sharding is greedy-by-test-count on the collection at plan time, but collection is computed in the `test-plan` job while the shards execute in matrix legs — if a PR between plan and run changes the tree (rare on push, but possible on reruns of stale SHAs or rebase races), the digest check fails the merge, which is correct but means the whole 8-leg run is wasted.\n  **Suggestion:** Fine to keep as-is (fail-closed is right), but have the merge step emit a distinct \"collection drifted\" failure message so an operator re-runs rather than debugs. One line, cheap.\n\n- **Category: risk / Severity: medium**\n  **Finding:** AC4 requires aggregators to fail on `skipped`, but matrix legs can be skipped legitimately by `concurrency` cancellation (per AC7, non-main pushes cancel in progress). A cancelled leg leaves the aggregator red on runs that were intentionally superseded — this pollutes branch protection reporting and rerun history, and differs from the old `Tests (shared)` behavior.\n  **Suggestion:** Confirm this is intended fail-closed semantics and that the aggregate failure mode for cancellation is acceptable; if the ruleset doesn't require the aggregators (spec says only `Python (lint + test)` is required), this is cosmetic — but verify `Python (lint + test)` itself can't be left in a cancelled/skipped limbo that blocks merges.\n\n- **Category: dependency / Severity: medium**\n  **Finding:** The new artifact topology (per-leg JUnit shards, `.cov-data` per shard, leg sentinels) depends on `actions/upload-artifact` / `download-artifact` steps existing per leg, but the file list only mentions ci.yml abstractly and no retention/name-collision considerations are stated. Same-name artifacts across legs overwrite unless uniquely named — a classic silent-data-loss failure.\n  **Suggestion:** Pin the artifact naming scheme (`<leg>-junit`, `<leg>-cov`) in a test alongside the sentinel […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding** The plan proves that shards partition a collection, but it does not prove that the gating and slow lanes partition the tests. The argv parity test preserves old flags, and the plan does not specify how those flags combine with `slow_lane`. A test marked both `slow` and `cross_plugin` could run twice or be omitted, depending on how the selectors are composed.  \n   **Suggestion** Derive complementary gating and slow selections from the same marker expression for each affected root. Compare the collected node IDs across the gating, slow, and report-only lanes against the full eligible collection. Include an overlapping-marker case and require every `known_broken` ID to resolve to a collected test in the slow selection.\n\n2. **Category** risk · **Severity** high  \n   **Finding** Slow-lane reports are outside the JUnit plan, so the proposed report checks do not verify that the required slow tests ran. The integration leg’s sentinel establishes leg completion, but it does not establish that each slow invocation produced evidence. The plan also leaves coverage data from the required slow lane unspecified.  \n   **Suggestion** Require a separate JUnit report for each configured gating slow invocation and verify it during gather while keeping it outside the traceability manifest. Specify how required slow-lane coverage enters the expected coverage set and keep report-only results out of the gating inputs.\n\n3. **Category** security · **Severity** medium  \n   **Finding** Checking that a `known_broken` entry names an existing test and cites a triage card still lets a PR move a newly failing slow test out of the required lane. Once the slow lane gates merges, the fact that these tests were previously ungated no longer limits that bypass.  \n   **Suggestion** Freeze the initial nine exceptions and enforce a shrink-only comparison against the base revision for ordinary PRs. Require explicit approval through t […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "architecture",
+          "file": "shared/scripts/tools/check_ci_gate_coverage.py",
+          "line": 35,
+          "finding": "Rule bloat-baseline-discipline: the file is 310 lines (limit 300) and has no shipwright_bloat_baseline.json entry. It was already over the limit and unlisted on the base (309); this diff adds one line (the mapped_roots_if_run import).",
+          "suggestion": "Remove one line so it is back at 309, or add a baseline entry recording the inherited crossing at its current size.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ci_test_groups_gather.py",
+          "line": 2091,
+          "finding": "The 'may only shrink' ratchet compares slow_lane roots but not their marker expressions; narrowing a lane would silently stop running tests.",
+          "suggestion": "Add 'slow_lane expressions changed' plus one parametrized test case.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/tests/test_ci_test_groups.py",
+          "line": 216,
+          "finding": "Unused local import scripts.tools.ci_junit_plan with an obsolete-looking comment.",
+          "suggestion": "Drop the import.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/tests/test_ci_test_groups.py",
+          "line": 204,
+          "finding": "The '[..]' exception for parametrized variants has no test of its own.",
+          "suggestion": "Add a case with only the exact id and its '[param]' variant, assert no raise.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T23:04:47.630888+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "271228909f7f6ff5412a359036673b073b967046"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "shared/scripts/lib/ci_groups.py",
+          "line": 1567,
+          "finding": "Claim under doubt: C1/C5: every test runs in a gating lane; a PR cannot quietly widen what CI skips — check_roots only requires a slow_lane key (or lane_exempt reason) for a root whose normal run deselects; never verifies the lane expression complements the gating marker. Adding 'and not network' to root pyproject addopts (or 'and not foo' to suite_root_plan.py:69 or grade addopts) leaves network/foo tests in neither lane; check-known-broken compares only keys+values, and a NEW slow_lane entry for a new root is unchecked.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/ci_test_groups.py",
+          "line": 58,
+          "finding": "Claim under doubt: C1: which roots deselect is derived, not trusted — gating_marker reads only a string addopts -m in <cwd>/pyproject.toml: misses list-form addopts, pytest.ini/tox.ini/setup.cfg, -k/--ignore/--deselect in addopts, and takes the first -m where pytest uses the last.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/ci_test_groups.py",
+          "line": 201,
+          "finding": "Claim under doubt: C2: nothing green when a leg ran nothing — run_slow_lane treats exit 5 as no report expected, so a lane that selects nothing (typo or renamed marker) passes silently.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".github/workflows/ci.yml",
+          "line": 280,
+          "finding": "Claim under doubt: C3: serial, one root per process, matrix values never reach a shell unquoted — argv lists with shell=False; GROUP/SHARD via env; ids validated; xdist flags refused.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/check_ci_coverage_data_set.py",
+          "line": 738,
+          "finding": "Claim under doubt: C4: every root's coverage, including shards, reaches the diff-coverage gate — Expected set derived from the map; plugin shard labels resolve; only a stale docstring at combine_coverage.py:37.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/ci_groups.py",
+          "line": 1677,
+          "finding": "Claim under doubt: C5: base comparison on PR and push — workflow_dispatch gives empty BASE_SHA -> bootstrap pass; force-push may leave event.before unreachable -> red main (fail-closed). Neither is a merge path.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/check_ci_gate_coverage.py",
+          "line": 801,
+          "finding": "Claim under doubt: C6: CI-gate guard still flags an unreferenced test dir — Mapped roots count only if ci.yml runs the runner on an uncommented line; dirs outside every mapped root still flagged.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T23:10:57.101550+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "271228909f7f6ff5412a359036673b073b967046"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": "shared/scripts/tools/ci_test_groups.py`, `run_slow_lane` (`_collect_text(project_root, rel_root, marker, \"-qq\")` and the `missing` comparison)",
+          "line": null,
+          "finding": "The known-broken membership check compares node ids (`shared/tests/test_x.py::test_y`) against the output of `--collect-only -qq`. But pytest at verbosity ≤ -2 (`-qq` and quieter) prints per-file count lines (`path/test_x.py: 5`), not node ids — the module's own `_COUNT_LINE` regex documents exactly this format. So `listed` will contain `file.py: N` lines, no node id will ever match, `missing` will be non-empty for every root that has `known_broken` entries, and `run_slow_lane` raises `CiGroupsError` → the integration leg fails → both aggregators and the required check go red on every CI run. The check needs `-q` (node-id listing), not `-qq`.",
+          "suggestion": "Use `verbosity=\"-q\"` for the membership check (keep `-qqq` for the count parse used by sharding), or compare file paths instead of node ids.  2. Category: test — Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "shared/scripts/tools/tests/test_ci_test_groups.py` (`test_known_broken_deselects_only_in_the_slow_lane_never_in_a_normal_run`, `test_the_slow_lane_refuses_a_known_broken_id_it_did_not_collect`)",
+          "line": null,
+          "finding": "Both tests monkeypatch `_collect_text` (one with node-id text, one with `\"\"`), so they pass regardless of what real `pytest --collect-only -qq` emits — which is precisely why finding #1 survives the suite. No test runs the membership check against real pytest collect output.",
+          "suggestion": "Add one test that runs the actual collect command (or captures its real output once as a fixture) and asserts node ids are found at the chosen verbosity.  3. Category: regression / edge-case — Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "shared/scripts/tools/ci_test_groups.py` (`run_root` coverage labels) vs. the untouched `combine_coverage.py",
+          "line": null,
+          "finding": "The old code wrote one `.coverage.shared` (three shared roots appending) and `.coverage.integration`; the new code writes `.coverage.shared-tests[.shard-K-of-N]`, `.coverage.shared-scripts-tests`, `.coverage.integration-tests`, etc. `combine_coverage.py` is not in the diff, and nothing shown proves it globs and correctly folds the new non-plugin labels and shard suffixes (the only asserted property is plugin-label resolution via `resolve_plugin_label`). If combine skips or mis-parses the new names, shared/integration coverage silently vanishes from `coverage.xml` while `Coverage data set (gate)` still passes (the files exist).",
+          "suggestion": "Either extend `combine_coverage.py` in this diff or add a test that runs the real combine over a synthetic set containing `shared-tests.shard-1-of-3`-style files and asserts the sources survive into `coverage.xml`.  4. Category: spec — Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "shipwright_test_config.json` `_comment` (\"After: see the PR of iterate-…\"), ci.yml header comment",
+          "line": null,
+          "finding": "AC8 requires the new (post-change) wall time in the PR body and the config comment; the diff only carries the \"before\" numbers and a forward reference. This can't be measured pre-merge, but it must be filled in before the iterate closes or AC8 is unmet.",
+          "suggestion": "Track it as an explicit merge-blocking follow-up; nothing in the diff (test or gate) enforces it, which is acceptable only because the spec says the comment is advisory.  5. Category: edge-case — Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "shared/scripts/tools/check_ci_gate_coverage.py`, `grouped_roots` (`from lib import ci_groups`)",
+          "line": null,
+          "finding": "This relies on `shared/scripts` (or the tools dir) already being on `sys.path` in that module. The diff doesn't show that file's import preamble; if it previously only imported via a different mechanism, the CI-gate guard itself could crash. Worth a quick verify — the existing guard tests would catch it if they run the module, but the failure mode is a broken required gate, so confirm rather than assume.",
+          "suggestion": "Verify `check_ci_gate_coverage.py` has the standard `_SHARED` path bootstrap; if not, add it or import as `scripts.lib.ci_groups` like the sibling tools do.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `shared/scripts/tools/ci_test_groups.py",
+          "line": 163,
+          "finding": "The slow lane reads `pytest --collect-only -qq` output as test node IDs. At effective verbosity `-2`, pytest prints counts by file, so the known-broken IDs are reported missing and the integration leg fails before running the slow tests. The unit test replaces collection output with hand-written node IDs, masking the failure. [pytest terminal reporter](https://docs.pytest.org/en/stable/_modules/_pytest/terminal.html)",
+          "suggestion": "Read node IDs from pytest’s collected items and add a subprocess test that exercises the real collection and deselection path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/ci_test_groups.py",
+          "line": 159,
+          "finding": "AC3 can silently lose a slow lane. The runner iterates only the configured `slow_lane` entries, and the complement test checks only the entries present. Removing `shared/scripts/tests` from the map leaves its normal run filtering out `slow` and `cross_plugin` tests while the matrix, guard, and gather can all pass.",
+          "suggestion": "Derive which roots require a complementary lane from their normal selection and require the configured lane keys to match. Add a test that removes one required entry and verifies planning fails.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/check_ci_gate_coverage.py",
+          "line": 145,
+          "finding": "AC6 requires `ci.yml` to invoke the group runner before mapped roots count as covered. The guard accepts a substring in any workflow’s run body, including a shell comment. It can therefore report mapped roots as covered after the executable invocation in `ci.yml` is removed.",
+          "suggestion": "Require an executable runner invocation in `ci.yml` and test both a commented-out invocation and an invocation found only in another workflow.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shipwright_test_config.json",
+          "line": 12,
+          "finding": "AC8 requires the PR’s measured wall time in both the PR body and the config comment. The comment records the baseline and points to the PR for the new result. The supplied material does not establish whether the PR body contains that measurement.",
+          "suggestion": "After a successful PR run, record its run ID and measured wall time alongside the baseline in both places.  Overall assessment — ship-with-fixes. The matrix design is viable, but the slow-lane collection path can block the required check, and the guards can miss a dropped lane.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T22:54:39.985126+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Category: bug — Severity: high**\n- File: `shared/scripts/tools/ci_test_groups.py`, `run_slow_lane` (`_collect_text(project_root, rel_root, marker, \"-qq\")` and the `missing` comparison)\n- Finding: The known-broken membership check compares **node ids** (`shared/tests/test_x.py::test_y`) against the output of `--collect-only -qq`. But pytest at verbosity ≤ -2 (`-qq` and quieter) prints **per-file count lines** (`path/test_x.py: 5`), not node ids — the module's own `_COUNT_LINE` regex documents exactly this format. So `listed` will contain `file.py: N` lines, no node id will ever match, `missing` will be non-empty for every root that has `known_broken` entries, and `run_slow_lane` raises `CiGroupsError` → the integration leg fails → both aggregators and the required check go red on **every** CI run. The check needs `-q` (node-id listing), not `-qq`.\n- Suggestion: Use `verbosity=\"-q\"` for the membership check (keep `-qqq` for the count parse used by sharding), or compare file paths instead of node ids.\n\n**2. Category: test — Severity: medium**\n- File: `shared/scripts/tools/tests/test_ci_test_groups.py` (`test_known_broken_deselects_only_in_the_slow_lane_never_in_a_normal_run`, `test_the_slow_lane_refuses_a_known_broken_id_it_did_not_collect`)\n- Finding: Both tests monkeypatch `_collect_text` (one with node-id text, one with `\"\"`), so they pass regardless of what real `pytest --collect-only -qq` emits — which is precisely why finding #1 survives the suite. No test runs the membership check against real pytest collect output.\n- Suggestion: Add one test that runs the actual collect command (or captures its real output once as a fixture) and asserts node ids are found at the chosen verbosity.\n\n**3. Category: regression / edge-case — Severity: medium**\n- File: `shared/scripts/tools/ci_test_groups.py` (`run_root` coverage labels) vs. the untouched `combine_coverage.py`\n- Finding: The old code wrote one `.coverage.shared` (three shared roots appe […truncated]\n\n[openai] - Category: bug\n- Severity: high\n- File:line — `shared/scripts/tools/ci_test_groups.py:163`\n- Finding: The slow lane reads `pytest --collect-only -qq` output as test node IDs. At effective verbosity `-2`, pytest prints counts by file, so the known-broken IDs are reported missing and the integration leg fails before running the slow tests. The unit test replaces collection output with hand-written node IDs, masking the failure. [pytest terminal reporter](https://docs.pytest.org/en/stable/_modules/_pytest/terminal.html)\n- Suggestion: Read node IDs from pytest’s collected items and add a subprocess test that exercises the real collection and deselection path.\n\n- Category: spec\n- Severity: high\n- File:line — `shared/scripts/tools/ci_test_groups.py:159`\n- Finding: AC3 can silently lose a slow lane. The runner iterates only the configured `slow_lane` entries, and the complement test checks only the entries present. Removing `shared/scripts/tests` from the map leaves its normal run filtering out `slow` and `cross_plugin` tests while the matrix, guard, and gather can all pass.\n- Suggestion: Derive which roots require a complementary lane from their normal selection and require the configured lane keys to match. Add a test that removes one required entry and verifies planning fails.\n\n- Category: spec\n- Severity: medium\n- File:line — `shared/scripts/tools/check_ci_gate_coverage.py:145`\n- Finding: AC6 requires `ci.yml` to invoke the group runner before mapped roots count as covered. The guard accepts a substring in any workflow’s run body, including a shell comment. It can therefore report mapped roots as covered after the executable invocation in `ci.yml` is removed.\n- Suggestion: Require an executable runner invocation in `ci.yml` and test both a commented-out invocation and an invocation found only in another workflow.\n\n- Category: spec\n- Severity: medium\n- File:line — `shipwright_test_config.json:12`\n- Finding: AC8 requires the PR’s measured wall time in both  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T22:53:12.546521+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "271228909f7f6ff5412a359036673b073b967046"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T22:39:21.255227+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T22:35:22.498158+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

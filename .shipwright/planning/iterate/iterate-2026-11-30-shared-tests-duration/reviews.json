@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-shared-tests-duration",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T13:41:20.131423+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T13:37:49.029880+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: risk · Severity: medium** — **Paths-guard cache invalidation in-process.** The cache is keyed by repo + mtime + size, but tests that write, rewrite, or `copytree` files into the tree *within the same process* (exactly what `copy_scratch` and several shared/tests fixtures do) can produce stale findings if mtime resolution is coarse (many filesystems have 1s or 2s mtime granularity) or if a file is replaced with same-size content within the same second. The paths guard is a *guard* — a stale cache means it can silently pass on a file it should flag, weakening a test. Suggestion: only enable the cache when running under the guard's normal single-tree mode (not within pytest fixtures that mutate the tree), or key by content hash for files under a size threshold, or document and assert the cache is bypassed when a mutation hook is detected. At minimum add a test that writes a violating file mid-process and confirms the guard still flags it.\n\n- **Category: approach · Severity: medium** — **Spec-impact classification says \"none / test-infrastructure only,\" but item 1 modifies product code** (`events_fold_io.blobs` in the fold path used by real release folds). The NONE justification (\"every test still runs... answers unchanged\") may hold, but a reviewer of the classify step should see a MODIFY on `events_fold_io`. This is a bookkeeping gap, not a code gap — reclassify or add an explicit MODIFY note so the change's classification record stays truthful.\n\n- **Category: edge-case · Severity: low** — **Fold batch fallback completeness.** The fallback covers \"any path the batch did not answer,\" but be sure that includes the case where the batch process itself exits mid-stream (SIGPIPE / broken pipe) — the fallback must then cover *all* paths, not just the one being read when the pipe died. The equivalence tests cover content cases; add one that kills/truncates the batch process and asserts the plan still produces identical results (slow-fal […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** medium  \n   **Finding** Recovering from a truncated `git cat-file --batch` response requires distinguishing a complete record from a partial one. A short read inside a blob can otherwise reach the fold planner as valid content. The listed equivalence probes cover normal Git responses, while the fallback also needs to handle transport failures.  \n   **Suggestion** Accept a record only after validating its header, advertised byte count, and trailing delimiter. Add a regression test with a complete record followed by a truncated record and verify that the latter and all remaining requests use `blob()`.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** The Windows validator checks that each configured root appears in one group, but `shared/scripts/tests` and `shared/scripts/tools/tests` are both under `shared/scripts`. If the scripts leg invokes pytest on that parent directory, the tools tests can run twice even though root ownership passes validation. The reported scripts-leg test count alone cannot establish parity.  \n   **Suggestion** Compare the union of collected node IDs across all five legs against the old Windows invocation and check that each node ID appears exactly once. Use the same check to confirm that the three `shared/tests` shards cover the full selection.\n\n3. **Category** security · **Severity** medium  \n   **Finding** The Windows matrix comes from repository configuration and feeds workflow execution. Rejecting tasks, scanners, and unknown keys leaves an important boundary unspecified. A group name or other matrix string interpolated directly into a `run:` script becomes shell source.  \n   **Suggestion** Constrain matrix values to their expected types and formats, pass dynamic arguments through environment variables, and quote them in PowerShell. Keep `runs-on` fixed in the workflow.\n\n4. **Category** approach · **Severity** medium  \n   **Finding** The 3,428-second local baseline includes  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ci_test_groups_windows.py",
+          "line": null,
+          "finding": "A sharded leg passed ~400 file paths on the command line, nearing Windows' 32,767-char limit.",
+          "suggestion": "Pass the shard's files through a pytest @argsfile.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/_shipwright_paths_scan.py",
+          "line": null,
+          "finding": "Cache test proved only size-based invalidation.",
+          "suggestion": "Same-size edit in the test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ci_test_groups_windows.py",
+          "line": null,
+          "finding": "A malformed shard record raised a traceback.",
+          "suggestion": "Report it as a named problem.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/events_fold_io.py",
+          "line": null,
+          "finding": "Over-long docstring line.",
+          "suggestion": "Wrap.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": ".github/workflows/windows-tests.yml",
+          "line": 20,
+          "finding": "Stale header comment.",
+          "suggestion": "Update.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "(diff)",
+          "line": null,
+          "finding": "Four concerns in one change.",
+          "suggestion": "Split commits.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T13:59:33.192399+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "02aa9912e6f042647ab2a08167e553c73596f264",
+      "reviewer_notes": "All five risk areas verified correct by the reviewer (blobs equivalence, one-pass canon lint, workflow artifact wiring, caches, template fixtures under xdist)."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/tests/_shipwright_paths_scan.py",
+          "line": null,
+          "finding": "Claim under doubt: the per-process scan cache never hides an edit — mtime+size key depends on timestamp tick granularity; the proof test set utime before the write, so it was flaky (false red).",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "test strength",
+          "file": "shared/tests/test_golden_trace.py",
+          "line": null,
+          "finding": "Claim under doubt: no assertion weakened — two template copies share SHAs and dates, so the event-drop trace equality no longer spanned two independent histories.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "unverified live behaviour",
+          "file": "shared/scripts/tools/ci_test_groups_windows.py",
+          "line": null,
+          "finding": "Claim under doubt: @argsfile hand-off under -n 4 on windows-latest — not exercised live with xdist on a runner; fail-closed either way.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T14:07:30.192384+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "02aa9912e6f042647ab2a08167e553c73596f264"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/events_fold_io.py (blobs, header parsing)",
+          "line": null,
+          "finding": "A \"missing\" record's header echoes the full request line. If a batchable path itself contains the text ` blob <digits>` (e.g. a path segment literally ` blob 5`), `data[pos:end].split(b\" \")` yields `[\"rev:x\", b\"blob\", b\"5\"]` — `len==3` and `header[2].isdigit()` is true, so the parser treats the missing record as a present blob and stores `data[pos:pos+5]` as its content. The subsequent misalignment breaks the parse (later paths fall back to `blob`), but the one misparsed path keeps a wrong, non-`None` answer — a divergence from `blob()` the spec promises \"by construction\".",
+          "suggestion": "Verify the token before the size is a 40-hex sha (or that the header's first field is not the echoed `rev:`-prefixed request) before treating a record as present; otherwise route that path to the single reader.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/tests/_shipwright_paths_scan.py (`_tracked` cache key)",
+          "line": null,
+          "finding": "In a linked worktree (this repo's own `.worktrees/` convention), `REPO/.git` is a file, so the index stamp is `None` and the `git ls-files` result is cached for the whole process with no invalidation — an index-changing operation inside the process would not be seen. Benign for a single pytest run (the repo doesn't change mid-run), but the comment claims \"index stamp\" invalidation that silently doesn't exist in worktrees.",
+          "suggestion": "Locate the real index via `git rev-parse --git-path index` (or `--git-common-dir`) for the stamp, or document the worktree caveat in the cache comment.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/lib/events_fold.py:33 (import line)",
+          "line": null,
+          "finding": "blob` was dropped from the `events_fold_io` import while `blobs` was added. If any other function in that file (e.g. `apply_fold` or a helper not shown in the diff) still calls `blob(...)`, this is a `NameError` at runtime. The diff only shows the two call sites that were converted, so this needs a grep before merge.",
+          "suggestion": "Confirm no remaining `blob(` references in `events_fold.py`, or keep `blob` in the import.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_ci_test_groups_windows.py (`test_a_red_root_makes_its_leg_red`)",
+          "line": null,
+          "finding": "The test replaces `build_pytest` and `_exec`, so it only proves the exit-code plumbing (`_exec` result → exit 1), not that the real command is executed or that a real failing pytest makes the leg red. Acceptable for a wiring unit test, but the workflow's live green leg (the documented 736-passed run) is the only end-to-end evidence — as the spec itself discloses.",
+          "suggestion": "No change required; consider asserting `failed == [single.roots...]` content in the print to strengthen it slightly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/tests/test_artifact_path_canon.py:168` and `shared/tests/test_artifact_path_canon.py",
+          "line": 189,
+          "finding": "The one-pass AST scan can silently drop findings. For a division expression with two different active migration targets, the `elif` suppresses the left-hand target whenever the right-hand target matches. Likewise, the f-string scan stops at the first matching literal segment across all targets. The old per-migration scan reported both targets in either case.",
+          "suggestion": "Evaluate both operands independently for distinct targets while preserving the canonical-chain exemption. In f-strings, record the first matching segment per target and add regression cases with two targets in one expression.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/lib/events_fold_io.py",
+          "line": 145,
+          "finding": "The new 120-second timeout applies to the entire batch. If a large fold exceeds that budget, `TimeoutExpired` escapes before the single-reader fallback can run. The old implementation could complete the same fold as long as each individual read finished within its own timeout.",
+          "suggestion": "Catch `subprocess.TimeoutExpired` and route unanswered paths through `blob`. Add a test that raises the exception from the batch subprocess and checks the returned results.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/events_fold_io.py",
+          "line": 144,
+          "finding": "A valid Git ref containing non-UTF-8 bytes on POSIX can reach Python as a surrogate-escaped string. The batch checks whether paths can be UTF-8 encoded but checks only for line breaks in `rev`. Encoding the request then raises `UnicodeEncodeError`, while the previous subprocess argument could round-trip the ref bytes.",
+          "suggestion": "Apply `_askable` to `rev` too, and add a POSIX equivalence test with a ref containing a non-UTF-8 byte.  Overall assessment: Ship-with-fixes. Restore the lint findings and the fold reader’s fallback behavior before merging.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T13:52:01.557043+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/events_fold_io.py (blobs, header parsing)\n  Finding: A \"missing\" record's header echoes the full request line. If a batchable path itself contains the text ` blob <digits>` (e.g. a path segment literally ` blob 5`), `data[pos:end].split(b\" \")` yields `[\"rev:x\", b\"blob\", b\"5\"]` — `len==3` and `header[2].isdigit()` is true, so the parser treats the *missing* record as a present blob and stores `data[pos:pos+5]` as its content. The subsequent misalignment breaks the parse (later paths fall back to `blob`), but the one misparsed path keeps a wrong, non-`None` answer — a divergence from `blob()` the spec promises \"by construction\".\n  Suggestion: Verify the token before the size is a 40-hex sha (or that the header's first field is not the echoed `rev:`-prefixed request) before treating a record as present; otherwise route that path to the single reader.\n\n- Category: edge-case\n  Severity: low\n  File: shared/tests/_shipwright_paths_scan.py (`_tracked` cache key)\n  Finding: In a linked worktree (this repo's own `.worktrees/` convention), `REPO/.git` is a file, so the index stamp is `None` and the `git ls-files` result is cached for the whole process with no invalidation — an index-changing operation inside the process would not be seen. Benign for a single pytest run (the repo doesn't change mid-run), but the comment claims \"index stamp\" invalidation that silently doesn't exist in worktrees.\n  Suggestion: Locate the real index via `git rev-parse --git-path index` (or `--git-common-dir`) for the stamp, or document the worktree caveat in the cache comment.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/lib/events_fold.py:33 (import line)\n  Finding: `blob` was dropped from the `events_fold_io` import while `blobs` was added. If any other function in that file (e.g. `apply_fold` or a helper not shown in the diff) still calls `blob(...)`, this is a `NameError` at runtime. Th […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `shared/tests/test_artifact_path_canon.py:168` and `shared/tests/test_artifact_path_canon.py:189`  \n  **Finding:** The one-pass AST scan can silently drop findings. For a division expression with two different active migration targets, the `elif` suppresses the left-hand target whenever the right-hand target matches. Likewise, the f-string scan stops at the first matching literal segment across all targets. The old per-migration scan reported both targets in either case.  \n  **Suggestion:** Evaluate both operands independently for distinct targets while preserving the canonical-chain exemption. In f-strings, record the first matching segment per target and add regression cases with two targets in one expression.\n\n- **Category:** regression  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/lib/events_fold_io.py:145`  \n  **Finding:** The new 120-second timeout applies to the entire batch. If a large fold exceeds that budget, `TimeoutExpired` escapes before the single-reader fallback can run. The old implementation could complete the same fold as long as each individual read finished within its own timeout.  \n  **Suggestion:** Catch `subprocess.TimeoutExpired` and route unanswered paths through `blob`. Add a test that raises the exception from the batch subprocess and checks the returned results.\n\n- **Category:** edge-case  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/lib/events_fold_io.py:144`  \n  **Finding:** A valid Git ref containing non-UTF-8 bytes on POSIX can reach Python as a surrogate-escaped string. The batch checks whether paths can be UTF-8 encoded but checks only for line breaks in `rev`. Encoding the request then raises `UnicodeEncodeError`, while the previous subprocess argument could round-trip the ref bytes.  \n  **Suggestion:** Apply `_askable` to `rev` too, and add a POSIX equivalence test with a ref containing a non-UTF-8 byte.\n\n**Overall assessment: […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T13:43:33.706126+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "02aa9912e6f042647ab2a08167e553c73596f264"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T13:37:46.413964+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T13:24:16.993671+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -75,11 +75,42 @@ def test_added_removed_or_renamed_test_files_run_the_unit_in_full(repo, unit, tm
     assert "test files were added, removed, renamed or edited" in ctx.notes["p"]
 
 
-def test_a_source_edit_is_NOT_a_refusal_by_operator_decision(repo, unit, tmp_path):
-    _saved(repo, unit, tmp_path)
+@pytest.mark.covers("FR-01.11/AC61")
+@pytest.mark.parametrize("outcome", [TEST_FAILURE, PASS])
+def test_a_source_edit_the_unit_can_reach_runs_it_in_full_red_or_green(repo, unit, tmp_path,
+                                                                        outcome):
+    """PR #1143: a late fix broke a green unit and the resume reused its result."""
+    _saved(repo, unit, tmp_path, outcome=outcome,
+           lastfailed=RED if outcome == TEST_FAILURE else None)
     (repo / "plugins" / "p" / "scripts" / "m.py").write_text("x = 2\n")
     ctx = _prepare(repo, unit)
-    assert "p" in ctx.plans and ctx.changed == ["plugins/p/scripts/m.py"]
+    assert "p" not in ctx.plans and ctx.changed == ["plugins/p/scripts/m.py"]
+    assert "its inputs changed since the saved run" in ctx.notes["p"]
+    assert "plugins/p/scripts/m.py" in ctx.notes["p"]
+
+
+@pytest.mark.covers("FR-01.11/AC61")
+def test_a_forced_full_run_reuses_nothing(repo, unit, tmp_path, monkeypatch):
+    _saved(repo, unit, tmp_path, outcome=PASS, lastfailed=None)
+    monkeypatch.setenv("SHIPWRIGHT_F0_FULL", "1")
+    ctx = _prepare(repo, unit)
+    assert not ctx.plans and "SHIPWRIGHT_F0_FULL=1" in ctx.overall
+
+
+@pytest.mark.covers("FR-01.11/AC61")
+def test_a_unit_the_saved_run_skipped_has_nothing_to_reuse(repo, unit, tmp_path):
+    _saved(repo, unit, tmp_path, outcome="skipped", lastfailed=None)
+    ctx = _prepare(repo, unit)
+    assert "p" not in ctx.plans and ctx.label("p").startswith("full run (")
+
+
+@pytest.mark.covers("FR-01.11/AC61")
+def test_a_change_the_unit_cannot_reach_keeps_the_resume(repo, unit, tmp_path):
+    _saved(repo, unit, tmp_path)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "unrelated.md").write_text("nobody names this\n")
+    ctx = _prepare(repo, unit)
+    assert ctx.plans["p"].mode == rs.FAILED_ONLY and ctx.changed == ["docs/unrelated.md"]
 
 
 def test_a_moved_merge_base_refuses_everything(repo, unit, tmp_path):

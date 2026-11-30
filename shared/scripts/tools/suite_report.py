@@ -79,13 +79,16 @@ def clean(text: object, cap: int | None = None) -> str:
     return printable if cap is None else printable[:cap]
 
 
-def reproduce_command(cwd: str, argv: list[str]) -> str:
+def reproduce_command(cwd: str, argv: list[str], env: dict[str, str] | None = None) -> str:
     """Render an argv the operator can paste, quoted for a POSIX shell.
 
     The runner executes units with `cwd=project_root/unit.cwd`, so a plugin unit
-    needs its directory or the command reproduces nothing.
+    needs its directory or the command reproduces nothing. `env`: variables the argv
+    cannot run without (a diff-gated unit's plugin map, `suite_gating.gate_env_vars`).
     """
     joined = shlex.join(argv)
+    if env:
+        joined = shlex.join(["env", *(f"{k}={v}" for k, v in sorted(env.items()))]) + " " + joined
     return joined if cwd in ("", ".") else f"cd {shlex.quote(cwd)} && {joined}"
 
 
@@ -229,7 +232,12 @@ def render_run_report(result) -> list[str]:
         if getattr(res, "evidence_error", None):
             lines.append(f"  FAULT: diagnostic evidence could not be retained for "
                          f"{res.unit_id}: {clean(res.evidence_error, 300)}")
-    lines.append(f"\nF0 suite: {len(result.results)} units in "
+    lines += ["\n" + g.line() for g in getattr(result, "gates", ())]  # what F0 deselected, why
+    selection = getattr(result, "selection", None)  # which units F0 skipped, why
+    lines += ["\n" + "\n".join(selection.lines())] if selection is not None else []
+    skipped = len(selection.skipped) if selection is not None else 0
+    lines.append(f"\nF0 suite: {len(result.results)} units"
+                 f"{f' ({skipped} skipped locally, NOT passed)' if skipped else ''} in "
                  f"{result.seconds / 60:.1f} min "
                  f"-> {'GREEN' if result.exit_code == 0 else 'RED'}")
     return lines

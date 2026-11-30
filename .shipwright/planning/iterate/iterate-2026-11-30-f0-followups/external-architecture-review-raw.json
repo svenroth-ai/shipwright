@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Mostly yes \u2014 lease-after-selection, the message notes, switch stripping, flake fixes and defusedxml are proportionate; the AC-tag-based selection rule (Card 2a) is the one piece I would question as a new standing rule.\n\n2. **The smallest thing that would do** \u2014 Option B: move selection before the lease, name skipped units plus `SHIPWRIGHT_F0_FULL=1` in the two messages, strip both switches in `_exec`, fix the two tests event-driven, `defusedxml`. The AC-driven selection rule (Option A over B) is the increment to drop or prove.\n\n3. **What it costs to keep** \u2014 the AC selection rule is a permanent coupling between the frozen `ac-record.jsonl` schema (field names, `items[].ac`, `restores_ac`) and the selector; any future change to the record format or to test tagging conventions now breaks test selection silently. Everything else is one-time or already-owned surface.\n\n4. **What it forecloses** \u2014 once units are selected by AC tags, test authors must keep tags in sync with the record or runs silently narrow; renaming the record format becomes a two-site change.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: AC-tag-driven selection is a second selection rule maintained forever to prevent a failure mode (local diff-coverage/F11 miss on a skipped unit) that is already recoverable by one full re-run \u2014 and the message hint in Option B already tells the operator exactly that. The brief itself notes the gate failure is explainable; it does not establish that these misses are frequent or costly.\n- Suggestion: ship Option B first. The skip-hint messages already make the failure one-command-recoverable. If the misses prove frequent in practice, add the AC selection rule then \u2014 the index already reads every file, so it can be added later without rework.\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: Option E (reject DTD/entity prologs, parse with stdlib) meets AC09 with zero permanent additions; defusedxml is small, but it is a new root-environment dependency that must be kept compatible forever to avoid one scanner finding on one script.\n- Suggestion: acceptable either way given the \"fix, don't suppress\" rule; defusedxml is fine. If the dependency policy ever tightens, E is the fallback, not a reason to block now.\n\n- Category: existence\n- Severity: low\n- Finding: Card 4's measured closure (no split, numbers recorded) and Card 5's root-cause flake fixes add no standing mechanism \u2014 correct and proportionate.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "I would take **option A** because it addresses the observed failures within the existing F0 and CI workflows.\n\n**Smallest change.** Use the frozen AC record and existing test tags to add roots at criterion granularity, then size the CPU lease to the resulting selection. Use the existing skipped-root metadata to point both failure messages to `SHIPWRIGHT_F0_FULL=1`. Strip both switches at subprocess launch, keep `shared/tests` intact, synchronize the two flaky tests on events, and use `defusedxml` for uploaded reports.\n\n**Ongoing cost.** Changes to AC records or test tags must preserve their meaning to the selector. The failure messages depend on the existing skipped-root metadata, and the root environment gains one dependency to maintain. The walker split would add a permanent test root to spare `shared/tests` in only 2 of 86 replayed code changes.\n\n**What it forecloses.** Changing the AC record or test-tag format independently becomes harder because both now inform local test selection.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-30-f0-followups",
+    "at": "2026-11-30T18:31:44.452697+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}
