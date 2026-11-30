@@ -48,14 +48,6 @@ LOOSE_GATE_ALLOWLIST: list[AllowEntry] = [
         "by-design",
     ),
     AllowEntry(
-        "ci.yml", "Run known-broken tests (report only)",
-        "Tracked debt: runs only the tests listed under suite.ci_groups.known_broken "
-        "(each names its triage card, trg-c6eec31c / trg-3a4aaf03) so a fix shows up; "
-        "those tests are already known to fail. The list may only shrink (ci.yml "
-        "'Known-broken list only shrinks (gate)'); entry and job go with the last fix.",
-        "tracked-debt",
-    ),
-    AllowEntry(
         "security.yml", "Generate SARIF outputs",
         "By design: SARIF rendering is non-gating; the critical-gate decides.",
         "by-design",

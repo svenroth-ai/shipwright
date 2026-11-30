@@ -1,0 +1,91 @@
+{
+  "run_id": "iterate-2026-11-30-known-broken-tests-fix",
+  "date": "2026-11-30T09:21:30.568646Z",
+  "event_at": "2026-11-30T03:09:16.893553+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/known-broken-tests-fix",
+  "spec": ".shipwright/planning/iterate/2026-11-30-known-broken-tests-fix.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-30-known-broken-tests-fix",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "adopt writers land under .shipwright/ only (moved from shared/tests)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_writes_canonical.py (3) PASSED"
+      },
+      {
+        "behavior": "compliance reads canonical planning; all six generators target .shipwright/compliance",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_compliance_canonical_layout.py (7) PASSED"
+      },
+      {
+        "behavior": "run_config writers serialize on the lock (holder test + phase-bucket lost-update check)",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_lock_serialization_subprocess.py::test_an_appender_waits_for_the_run_config_lock PASSED; shared/tests/test_run_config_concurrent_writers.py::test_many_iterate_writers_dont_corrupt_config PASSED"
+      },
+      {
+        "behavior": "concurrent appends leave valid config, one entry, evidence installed once with exact bytes",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_run_config_concurrent_writers.py (2) PASSED; integration-tests/test_lock_serialization_subprocess.py (2 race tests) PASSED"
+      },
+      {
+        "behavior": "vitest path-helper test runs npm/npx without a shell",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_path_helpers_template_vitest.py::test_path_helpers_vitest_passes PASSED (Windows); Linux leg in CI slow lane"
+      },
+      {
+        "behavior": "map refuses known_broken; a base map carrying it is read past",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_the_map_is_parsed_strictly PASSED; test_ci_test_groups_gather.py::test_the_retired_known_broken_list_is_refused_now_but_read_past_in_a_base PASSED"
+      },
+      {
+        "behavior": "slow lane deselects nothing",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_sharded_normal_runs_cover_the_root_and_the_slow_lane_deselects_nothing PASSED; test_ci_test_groups_guards.py::test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session PASSED"
+      },
+      {
+        "behavior": "lane ratchet kept, renamed check-lanes",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_gather.py::test_a_lane_may_not_be_dropped_or_exempted_past_the_base (3) PASSED"
+      },
+      {
+        "behavior": "no ci.yml test step is report-only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ci_test_group_jobs.py::test_no_test_in_ci_runs_report_only PASSED"
+      }
+    ],
+    "counts": {
+      "behaviors": 9,
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --with pytest --with pytest-mock pytest -q -p no:cacheprovider shared/scripts/tools/tests/test_ci_test_groups.py shared/scripts/tools/tests/test_ci_test_groups_gather.py shared/scripts/tools/tests/test_ci_test_groups_guards.py",
+    "exit_code": 0,
+    "tests_run": 51,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\known-broken-tests-fix\\.shipwright\\runs\\iterate-2026-11-30-known-broken-tests-fix\\surface_verification.log",
+    "timestamp": "2026-11-30T09:20:09.388Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_ci_supplychain",
+    "touches_io_boundary"
+  ]
+}

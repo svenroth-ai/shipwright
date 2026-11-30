@@ -1,4 +1,4 @@
-"""CI test groups, gather side: shard merging, leg sentinels, and the shrink-only known-broken list.
+"""CI test groups, gather side: shard merging, leg sentinels, and the shrink-only test lanes.
 
 iterate-2026-11-29-ci-parallel-groups (FR-01.17/AC08); the map/runner side lives in
 test_ci_test_groups.py.
@@ -83,26 +83,27 @@ def _git(repo: Path, *args: str) -> str:
 
 
 @pytest.mark.covers("FR-01.17/AC08")
-def test_the_known_broken_list_may_only_shrink(tmp_path):
+def test_the_retired_known_broken_list_is_refused_now_but_read_past_in_a_base(tmp_path):
+    """The map no longer takes `known_broken` (a failing test is fixed, never listed) - yet the lane
+    ratchet must still read a base revision that carried one, or the PR removing it could not pass."""
     repo = tmp_path
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@example.invalid")
     _git(repo, "config", "user.name", "t")
     conf = repo / "shipwright_test_config.json"
 
-    def write(broken):
-        conf.write_text(json.dumps({"suite": {"ci_groups": {**_cfg(), "known_broken": broken}}}))
+    def write(extra):
+        conf.write_text(json.dumps({"suite": {"ci_groups": {**_cfg(), **extra}}}))
 
-    write({"a/tests/t.py::x": "trg-0123abcd"})
+    write({"known_broken": {"a/tests/t.py::x": "trg-0123abcd"}})
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "base")
     base = _git(repo, "rev-parse", "HEAD")
+    with pytest.raises(cg.CiGroupsError, match="no longer takes"):
+        cg.load(repo)
     write({})
-    assert gatherer.check_known_broken(repo, cg.load(repo), base)[0] == 0, "shrinking is fine"
-    write({"a/tests/t.py::x": "trg-0123abcd", "a/tests/t.py::y": "trg-0123abcd"})
-    rc, msg = gatherer.check_known_broken(repo, cg.load(repo), base)
-    assert rc == 1 and "a/tests/t.py::y" in msg
-    assert gatherer.check_known_broken(repo, cg.load(repo), "0" * 40)[0] == 0, "a new ref is the bootstrap"
+    assert gatherer.check_lanes(repo, cg.load(repo), base)[0] == 0, "removing the list passes"
+    assert gatherer.check_lanes(repo, cg.load(repo), "0" * 40)[0] == 0, "a new ref is the bootstrap"
 
 
 @pytest.mark.covers("FR-01.17/AC08")
@@ -125,5 +126,5 @@ def test_a_lane_may_not_be_dropped_or_exempted_past_the_base(tmp_path, change, n
     if not head["slow_lane"] or "lane_exempt" in change:  # the head drops the root's lane
         head = {**head, "slow_lane": {}, "groups": {"g": {"roots": ["a/tests"]}}}
     conf.write_text(json.dumps({"suite": {"ci_groups": head}}))
-    rc, msg = gatherer.check_known_broken(tmp_path, cg.load(tmp_path), sha)
+    rc, msg = gatherer.check_lanes(tmp_path, cg.load(tmp_path), sha)
     assert rc == 1 and needle in msg

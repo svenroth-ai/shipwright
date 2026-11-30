@@ -3,8 +3,7 @@
     "Tests (shared)",
     "Tests (plugins + integration + replay)",
     "Plan test groups",
-    "Test group (${{ matrix.title }})",
-    "Known-broken tests (non-required, report only)"
+    "Test group (${{ matrix.title }})"
   ],
   "pipeline": [
     "project",

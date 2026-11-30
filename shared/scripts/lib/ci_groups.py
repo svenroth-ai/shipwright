@@ -28,9 +28,10 @@ LABEL = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 #: Non-root work a group may carry. Closed: an unknown name is a typo, not a no-op.
 TASKS = ("events-replay-gate", "slow-lane")
 _GROUP_KEYS = {"roots", "shards", "scanners", "tasks", "_comment"}
-_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "known_broken", "_comment"}
-#: A known-broken reason must name the triage card that owes the fix.
-TRIAGE_ID = re.compile(r"\btrg-[0-9a-f]{8}\b")
+_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "_comment"}
+#: Retired keys: refused in the current map, ignored in a BASE revision's (the lane ratchet reads
+#: it). `known_broken` listed failing tests until the last was fixed: a failing test is fixed, never listed.
+RETIRED_KEYS = frozenset({"known_broken"})
 #: `path/to/test_x.py: 12` - pytest's per-file count at verbosity -2 (`--collect-only -qq`, addopts dropped).
 _COUNT_LINE = re.compile(r"^(\S[^:]*\.py): (\d+)$")
 
@@ -52,7 +53,6 @@ class Group:
 class CiGroups:
     groups: tuple[Group, ...]
     slow_lane: dict[str, str] = field(default_factory=dict)
-    known_broken: dict[str, str] = field(default_factory=dict)
     #: root -> why the tests its normal run deselects run elsewhere (never in this workflow)
     lane_exempt: dict[str, dict] = field(default_factory=dict)
     #: root -> test files its slow lane runs WHOLE, in the one lane session (a gate spanning markers)
@@ -77,6 +77,9 @@ def _obj(value: object, where: str) -> dict:
 def parse(raw: object) -> CiGroups:
     """Validate the `suite.ci_groups` value (structure only; roots are checked separately)."""
     top = _obj(raw, "suite.ci_groups")
+    retired = sorted(set(top) & RETIRED_KEYS)
+    if retired:
+        raise CiGroupsError(f"suite.ci_groups no longer takes {retired}: fix a failing test, never list it")
     unknown = sorted(set(top) - _TOP_KEYS)
     if unknown:
         raise CiGroupsError(f"unknown key(s) in suite.ci_groups: {unknown}")
@@ -113,18 +116,13 @@ def parse(raw: object) -> CiGroups:
         raise CiGroupsError("suite.ci_groups.lane_exempt maps a root to {deselects: <its -m>, runs_in: <where>}")
     if set(exempt) & set(lane):
         raise CiGroupsError(f"roots both in slow_lane and lane_exempt: {sorted(set(exempt) & set(lane))}")
-    broken = {k: v for k, v in _obj(top.get("known_broken", {}), "suite.ci_groups.known_broken").items()
-              if k != "_comment"}
-    for node, reason in broken.items():
-        if "::" not in node or not isinstance(reason, str) or not TRIAGE_ID.search(reason):
-            raise CiGroupsError(f"known_broken[{node!r}] must be a node id with a reason naming its trg- card")
     if any(t == "slow-lane" for g in groups for t in g.tasks) != bool(lane):
         raise CiGroupsError("a slow_lane needs exactly the group that carries the 'slow-lane' task, and vice versa")
     whole = {k: v for k, v in _obj(top.get("lane_whole_files", {}), "lane_whole_files").items() if k != "_comment"}
     if not all(k in lane and isinstance(v, list) and v and all(isinstance(f, str) and f.startswith(k + "/")
                and f.endswith(".py") for f in v) for k, v in whole.items()):
         raise CiGroupsError("suite.ci_groups.lane_whole_files maps a slow_lane root to test files under it")
-    return CiGroups(tuple(groups), lane, broken, exempt, {k: tuple(v) for k, v in whole.items()})
+    return CiGroups(tuple(groups), lane, exempt, {k: tuple(v) for k, v in whole.items()})
 
 
 def load(project_root: Path) -> CiGroups:
@@ -163,9 +161,6 @@ def check_roots(cfg: CiGroups, roots: list[str], gating: dict[str, str | None] |
         problems.append(f"suite.ci_groups names {root}, which is not a discovered test root")
     for root in sorted((set(cfg.slow_lane) | set(cfg.lane_exempt)) - set(roots)):
         problems.append(f"suite.ci_groups.slow_lane/lane_exempt names {root}, which is not a discovered test root")
-    for node in sorted(cfg.known_broken):
-        if root_of_node(node, roots) is None:
-            problems.append(f"known_broken {node} lies under no discovered test root")
     return problems
 
 
@@ -181,11 +176,6 @@ def mapped_roots_if_run(project_root: Path, steps) -> list[str]:
         return []
     return list(load(project_root).root_to_group())
 
-
-def root_of_node(node: str, roots: list[str]) -> str | None:
-    path = node.split("::", 1)[0]
-    hits = [r for r in roots if path.startswith(r + "/")]
-    return max(hits, key=len) if hits else None
 
 
 def matrix(cfg: CiGroups) -> list[dict]:
@@ -266,7 +256,8 @@ def ci_groups_at(project_root: Path, sha: str) -> CiGroups | None:
     suite = (json.loads(proc.stdout) or {}).get("suite") or {}
     if "ci_groups" not in suite:
         return None
-    return parse(suite["ci_groups"])
+    raw = suite["ci_groups"]  # an older base may still carry a retired key: read past it
+    return parse({k: v for k, v in raw.items() if k not in RETIRED_KEYS} if isinstance(raw, dict) else raw)
 
 
 def parse_collect_counts(text: str) -> dict[str, int]:
