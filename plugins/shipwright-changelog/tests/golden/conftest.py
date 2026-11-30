@@ -72,17 +72,10 @@ _DEAD_PROXY = "http://127.0.0.1:9"
 
 
 def _provision_uv(tmp: Path) -> str | None:
-    """One online resolve fills uv's cache; the scenarios then run with ``UV_OFFLINE=1`` (as ``test_release_offline_proof``).
-
-    The probes run in the SCENARIO's own environment (``release_scratch.build_env``) and in the same command shape as
-    the release flow: that environment drops ``VIRTUAL_ENV`` and the parent's interpreter, so uv picks its Python
-    afresh, and a wheel cached for the parent's Python is not the one an offline scenario asks for. Warming from the
-    parent environment only worked while an earlier online test happened to fill the cache (a serial run in file
-    order); a test-file shard that starts with the scenarios found it cold (iterate-2026-11-29-ci-parallel-groups)."""
-    tools = REPO_ROOT / "shared" / "scripts" / "tools"
-    probes = (["uv", "run", "--with", "pyyaml", str(tools / "audit_compliance_lifecycle.py"), "--help"],
-              ["uv", "run", str(tools / "publish_release_notes.py"), "--help"])
-    env = {k: v for k, v in release_scratch.build_env(tmp / "stub").items() if k != "UV_OFFLINE"}
+    """One online resolve fills uv's cache; the scenarios then run with ``UV_OFFLINE=1`` (as ``test_release_offline_proof``)."""
+    probes = (["uv", "run", "--with", "pyyaml", "python", "-c", "import yaml"],
+              ["uv", "run", str(REPO_ROOT / "shared" / "scripts" / "tools" / "publish_release_notes.py"), "--help"])
+    env = {k: v for k, v in os.environ.items() if k != "UV_OFFLINE"}
     for cmd in probes:
         try:
             done = subprocess.run(cmd, env=env, cwd=str(tmp), capture_output=True, text=True, timeout=300)

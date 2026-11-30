@@ -2,13 +2,12 @@
 
 ci.yml runs its tests as a matrix of grouped jobs. WHICH test root runs in WHICH job is
 decided here, once, never by hand in YAML: `tools/ci_test_groups.py` prints the matrix from
-this map, runs one group, and merges the JUnit reports of a root split into file shards.
-The map is a clean root -> group relation on purpose, so F0 can read it too.
+this map, runs one group, and merges the JUnit reports of a root split into file shards (F0 can read it too).
 
 Rules this module enforces (every one is a refusal, never a silent default):
 
 * every discovered test root is in exactly one group, and the map names no other root;
-* a sharded group holds exactly one root and no tasks (a shard is a slice of ONE root);
+* a sharded group holds exactly one root and no tasks but PRE_TASKS (a shard is a slice of ONE root);
 * group ids are plain labels (they become job names and env values, never shell code);
 * the map carries no pytest arguments at all: CI stays serial inside each pytest process
   (`tests/test_f0_ci_parity.py::test_ci_stays_SERIAL`), so there is nothing to configure.
@@ -26,10 +25,10 @@ from pathlib import Path
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
 LABEL = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
-#: Non-root work a group may carry. Closed: an unknown name is a typo, not a no-op.
-TASKS = ("events-replay-gate", "slow-lane")
+#: Non-root work a group may carry (closed: an unknown name is a typo); PRE_TASKS run BEFORE its roots.
+TASKS, PRE_TASKS = ("events-replay-gate", "slow-lane", "warm-release-scenarios"), ("warm-release-scenarios",)
 _GROUP_KEYS = {"roots", "shards", "scanners", "tasks", "_comment"}
-_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "known_broken", "_comment"}
+_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "known_broken", "_comment"}
 #: A known-broken reason must name the triage card that owes the fix.
 TRIAGE_ID = re.compile(r"\btrg-[0-9a-f]{8}\b")
 #: `path/to/test_x.py: 12` - pytest's per-file count at verbosity -2 (`--collect-only -qq`, addopts dropped).
@@ -56,6 +55,8 @@ class CiGroups:
     known_broken: dict[str, str] = field(default_factory=dict)
     #: root -> why the tests its normal run deselects run elsewhere (never in this workflow)
     lane_exempt: dict[str, dict] = field(default_factory=dict)
+    #: root -> test files its slow lane runs WHOLE, in the one lane session (a gate spanning markers)
+    lane_whole_files: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def group(self, gid: str) -> Group:
         for g in self.groups:
@@ -95,9 +96,9 @@ def parse(raw: object) -> CiGroups:
             raise CiGroupsError(f"{where}.tasks must be a list drawn from {list(TASKS)}")
         if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
             raise CiGroupsError(f"{where}.shards must be a positive integer")
-        if shards > 1 and (len(roots) != 1 or tasks):
-            raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks")
-        if not roots and not tasks:
+        if shards > 1 and (len(roots) != 1 or set(tasks) - set(PRE_TASKS)):
+            raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks but {list(PRE_TASKS)}")
+        if not roots and not set(tasks) - set(PRE_TASKS):
             raise CiGroupsError(f"{where}: an empty group runs nothing")
         groups.append(Group(gid, tuple(roots), shards, bool(spec.get("scanners", False)), tuple(tasks)))
     if not groups:
@@ -119,7 +120,11 @@ def parse(raw: object) -> CiGroups:
             raise CiGroupsError(f"known_broken[{node!r}] must be a node id with a reason naming its trg- card")
     if any(t == "slow-lane" for g in groups for t in g.tasks) != bool(lane):
         raise CiGroupsError("a slow_lane needs exactly the group that carries the 'slow-lane' task, and vice versa")
-    return CiGroups(tuple(groups), lane, broken, exempt)
+    whole = {k: v for k, v in _obj(top.get("lane_whole_files", {}), "lane_whole_files").items() if k != "_comment"}
+    if not all(k in lane and isinstance(v, list) and v and all(isinstance(f, str) and f.startswith(k + "/")
+               and f.endswith(".py") for f in v) for k, v in whole.items()):
+        raise CiGroupsError("suite.ci_groups.lane_whole_files maps a slow_lane root to test files under it")
+    return CiGroups(tuple(groups), lane, broken, exempt, {k: tuple(v) for k, v in whole.items()})
 
 
 def load(project_root: Path) -> CiGroups:

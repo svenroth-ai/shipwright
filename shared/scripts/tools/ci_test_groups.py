@@ -44,6 +44,7 @@ import ci_test_groups_gather as gatherer  # noqa: E402
 UV = ("uv", "run", "--with", "pytest", "--with", "pytest-mock")
 SHARED_EXTRA = ("--with", "diff-cover==10.3.0")  # one shared/scripts/tools test drives real diff-cover
 REPLAY = ("uv", "run", "--with", "pytest", "python", "shared/scripts/tools/events_replay_gate.py", "--jobs", "2")
+PRE = {"warm-release-scenarios": (sys.executable, str(_SHARED / "testkit" / "warm_release_scenarios.py"))}
 _SERIAL_ONLY = {"-n", "--numprocesses", "--dist", "pytest-xdist", "xdist"}
 
 
@@ -176,8 +177,9 @@ def run_slow_lane(project_root: Path, cfg: cg.CiGroups, roots: list[str]) -> tup
     rc, reports = 0, []
     for rel_root, marker in sorted(cfg.slow_lane.items()):
         cwd = plan_root(project_root, project_root / rel_root, project_root, 0).cwd
-        broken = _broken_under(cfg, rel_root, roots)
-        if broken:
+        broken, whole = _broken_under(cfg, rel_root, roots), cfg.lane_whole_files.get(rel_root, ())
+        listed: set[str] = set()
+        if broken or whole:
             listed = {ln.strip() for ln in _collect_text(project_root, rel_root, marker, "-q").splitlines()
                       if "::" in ln}
             missing = [n for n in broken if _in_cwd(n, cwd, project_root) not in listed]
@@ -190,8 +192,13 @@ def run_slow_lane(project_root: Path, cfg: cg.CiGroups, roots: list[str]) -> tup
             if swept:
                 raise cg.CiGroupsError(f"known_broken entries would also deselect {swept} in {rel_root} "
                                        "(pytest --deselect matches by prefix) - rename the test or list it")
+        targets, lane_marker = [], marker
+        if whole:  # a gate whose tests span markers needs them in ONE session: those files run whole, here
+            files = [_in_cwd(f, cwd, project_root) for f in whole]
+            targets = sorted({*files, *(n for n in listed if n.split("::", 1)[0] not in files)})
+            lane_marker = "slow or not slow"  # the targets ARE the selection (and override the addopts -m)
         junit = project_root / cg.LANE_DIR / f"slow-{cg.coverage_label(rel_root)}.xml"
-        cmd, cwd = build_pytest(project_root, rel_root, [], marker=marker, junit=str(junit), cov_file=None,
+        cmd, cwd = build_pytest(project_root, rel_root, targets, marker=lane_marker, junit=str(junit), cov_file=None,
                                 deselect=[_in_cwd(n, cwd, project_root) for n in broken], extra=("-v",))
         code = _exec(cmd, cwd)
         if code == 5:  # nothing selected under this root: no report to expect
@@ -213,11 +220,11 @@ def cmd_run(args) -> int:
     group = cfg.group(args.group)
     if not 1 <= args.shard <= group.shards:
         raise cg.CiGroupsError(f"shard {args.shard} is outside 1..{group.shards} of {group.id}")
-    failed, lanes = [], []
+    failed, lanes = [t for t in group.tasks if t in cg.PRE_TASKS and _exec(list(PRE[t]), root)], []
     for rel_root in group.roots:
         if run_root(root, group, rel_root, args.shard, args.plan, args.cov_dir):
             failed.append(rel_root)
-    for task in group.tasks:
+    for task in (t for t in group.tasks if t not in cg.PRE_TASKS):
         if task == "events-replay-gate":
             code = _exec(list(REPLAY), root)
         else:

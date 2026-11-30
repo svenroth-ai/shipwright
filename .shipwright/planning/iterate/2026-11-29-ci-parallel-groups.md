@@ -37,7 +37,7 @@ plan 7 / 6 / 7; grade 5 / 5 / 5; project 2 / 2 / 3; preview 0. Gather job `Pytho
   CI matrix is printed from it by `shared/scripts/tools/ci_test_groups.py matrix` (stdlib only), never hand-written in YAML.
 - [x] AC2: A guard test fails when a discovered test root is in no group, in two groups, or when the map names a root
   that does not exist; `ci_test_groups.py matrix` refuses the same states, so CI fails at planning time too.
-- [x] AC3: ci.yml runs one matrix job (`Test group (...)`, 8 legs) from that map; the shared `slow`/`cross_plugin`
+- [x] AC3: ci.yml runs one matrix job (`Test group (...)`, 6 to 8 legs; 8 at merge) from that map; the shared `slow`/`cross_plugin`
   tests and integration `slow` tests run in a gating slow lane (in the `integration` leg; the events replay gate runs
   only in the `replay-and-scanners` leg); tests known to be broken are listed by node id with a reason naming a triage
   card, deselected from the slow lane only, and run in a separate non-required, report-only job; the list may only
@@ -196,6 +196,25 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   `UV_CACHE_DIR`; fixed at the root: the warm-up now runs in `release_scratch.build_env` with the release audit's
   real command shape. (2) The new slow lane surfaced a tenth host-broken test (`test_path_helpers_vitest_passes`:
   npm install fails, the test jobs set up no Node) - listed in `known_broken` with `trg-105f596a`.
+- **The second and third CI runs revised (1) and found a third thing.** (1, revised) The warm-up fix alone still failed
+  in CI: the evidence step also runs in the shipwright-compliance project env (`finalize_iterate._update_compliance`),
+  which a fresh checkout does not have offline. A third warm-up probe fixed it locally (cold cache: 2 passed; control
+  with the old conftest: the same `('evidence', 1)` failure). But F0 then failed `test_trace_freeze.py`: the golden
+  `conftest.py` is a FROZEN file, and changing it needs an approved delta that names an operator decision. An agent
+  does not write that approver line. One leg is no way out either: the golden tests sort first, so a cold single
+  leg failed the same way (local cold run); on main the OTHER roots of the one serial job had filled the cache. So
+  the conftest stays as on main and the warm-up moved out of the frozen tree: `shared/testkit/warm_release_scenarios.py`
+  runs the three probes in `release_scratch.build_env`, and the new group pre-task `warm-release-scenarios`
+  (`ci_groups.PRE_TASKS`, run BEFORE the roots, its failure fails the leg; the only task a sharded group may carry)
+  runs it in both changelog legs (`test_warm_release_scenarios.py`, `test_ci_test_groups_guards.py::
+  test_a_pre_task_runs_before_the_roots_and_its_failure_fails_the_leg`, `::test_a_sharded_group_may_carry_only_a_pre_task`).
+  The fixture fix itself is `trg-15f0cc94` (operator-approved delta; then the pre-task can go). (3) The `integration` leg failed with every test
+  green: the D2V gate (`shared/tests/conftest.py` `pytest_sessionfinish`) fails a session that ran its slow METHOD 1
+  without METHODs 2-4, which are fast tests in another file. A `-m slow` lane always splits them. New
+  `suite.ci_groups.lane_whole_files` lets a slow lane run named files WHOLE in its one session (parsed strictly:
+  slow-lane root, files under it); the shared lane runs both D2V files that way (local real run: 28 passed, rc 0;
+  `test_ci_test_groups_guards.py::test_lane_whole_files_is_parsed_strictly`,
+  `::test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session`).
 
 ## Confidence Calibration
 - **Boundaries touched:** the four rows above.
@@ -226,6 +245,9 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   | B20 (AC3) | each slow lane is the exact complement of its root's normal run, checked at every plan; lane_exempt names exactly the deselected -m | tested | `test_ci_markers.py::test_complements_is_an_exact_truth_table_check` (6), `::test_the_plan_refuses_a_lane_that_stopped_complementing_its_root` - pass |
   | B21 (AC3) | addopts marker read as pytest reads it; unreadable config shapes fail the plan | tested | `test_ci_markers.py::test_addopts_marker_reads_what_pytest_would` (4), `::test_a_config_shape_the_parser_cannot_read_fails_closed` (4), `::test_a_marker_expression_outside_the_grammar_is_refused` - pass |
   | B22 (AC3) | ratchet refuses new/changed lane_exempt, dropped or changed slow_lane; deselect may not sweep a longer test id | tested | `test_ci_test_groups_gather.py::test_a_lane_may_not_be_dropped_or_exempted_past_the_base` (3), `test_ci_test_groups.py::test_a_known_broken_entry_may_not_sweep_a_longer_test_name` - pass |
+  | B23 (AC3) | a slow lane runs named gate files WHOLE in its one session (D2V); lane_whole_files parsed strictly | tested | `test_ci_test_groups_guards.py::test_lane_whole_files_is_parsed_strictly` (4), `::test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session`; real shared lane locally: 28 passed, rc 0 |
+  | B24 (AC3) | a pre-task runs before the roots, fails the leg on failure; a sharded group carries pre-tasks only | tested | `::test_a_pre_task_runs_before_the_roots_and_its_failure_fails_the_leg` (2), `::test_a_sharded_group_may_carry_only_a_pre_task` |
+  | B25 (AC3) | the release-scenario warm-up runs online in the scenario env, every resolving step shape, first failure named | tested | `shared/tests/test_warm_release_scenarios.py` (3); cold-cache run of both changelog legs |
   | B19 (integration) | runner + gather compose end to end on real pytest (plan, 2 real shards, merge) | tested | local smoke `.shipwright/runs/iterate-2026-11-29-ci-parallel-groups/` + the PR's Actions run |
 - **Confidence-pattern check:** asymptote depth - every refusal path has its own test; coverage breadth - four test roots
   re-run; integration composition - B19 (real shards merged) plus the PR's own 8-leg run, which is the only proof of

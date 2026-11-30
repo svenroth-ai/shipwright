@@ -5201,7 +5201,10 @@ from test root to CI job (`shared/scripts/lib/ci_groups.py` parses it; the CLI
 the known-broken list). ci.yml never names a root itself. Each group lists its `roots`; a
 group with one long root may split it into `shards` (whole test files, balanced by test count,
 deterministic); `scanners: true` marks the one leg that installs Semgrep/Trivy/Gitleaks; `tasks`
-adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`). The map's
+adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`), both after the
+roots, or `warm-release-scenarios`, which runs BEFORE them (the only task a sharded group may carry:
+it fills the uv cache the changelog release scenarios read offline, which their frozen `warm_uv`
+fixture does not, trg-15f0cc94). The map's
 `_comment` carries the measured per-root durations it was balanced with; they are advisory,
 nothing checks them.
 
@@ -5218,7 +5221,10 @@ addopts) fails the plan. Otherwise `Plan test groups` refuses. Tests known to fa
 card); the slow lane alone deselects them, the non-required `Known-broken tests (non-required,
 report only)` job runs them so a fix shows up, and `Known-broken list only shrinks (gate)` stops a
 change from adding to the list, dropping a `slow_lane` root or adding a `lane_exempt` one. List and
-job go away with the last fix.
+job go away with the last fix. A gate whose tests span markers needs them in one pytest session:
+`lane_whole_files` names files a root's slow lane runs WHOLE (today the two D2V gate files in
+`shared/tests`, whose session hook fails a run of the slow METHOD 1 without the fast METHODs 2-4);
+their fast tests then run twice, by design.
 
 **Fail-closed hand-off.** Every leg leaves a sentinel in `.ci-junit/legs/`; `Gather test-group
 reports (every leg, every shard)` in `python-checks` fails when a leg left none or lost a slow-lane
