@@ -212,39 +212,6 @@ jobs:
             exit 1
           fi
 
-  known-broken-tests:
-    # NON-required and report-only: runs the tests listed under suite.ci_groups.known_broken
-    # (each names its triage card) so a fix shows up as a green step, and prints each as a
-    # warning. Nothing `needs` this job and it uploads nothing, so it can neither block a merge
-    # nor feed evidence to the gather job. The list may only shrink (`Known-broken list only
-    # shrinks (gate)` below); the job goes away with the last fix.
-    name: Known-broken tests (non-required, report only)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Install uv
-        # Third-party action pinned to a full commit SHA (supply-chain
-        # hardening): a mutable tag like @v3 can be repointed by the upstream
-        # owner. The trailing comment records the human-readable tag.
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
-        with:
-          enable-cache: true
-
-      - name: Install Python
-        run: uv python install 3.11
-
-      - name: Install root dependencies
-        run: uv sync
-
-      - name: Run known-broken tests (report only)
-        # By design non-gating (allowlisted in lib/ci_gate_allowlist.py): these tests are
-        # known to fail and are tracked by their triage cards.
-        continue-on-error: true
-        run: uv run --with pytest shared/scripts/tools/ci_test_groups.py known-broken
-
   python-checks:
     # Type-checking is a deliberate won't-do for this repo (see dismissed
     # triage trg-84f204ba), so the job name does not claim it.
@@ -432,14 +399,15 @@ jobs:
           uv run python "$gate/tools/check_repair_safety.py" \
             --project-root . --base "$base"
 
-      - name: Known-broken list only shrinks (gate)
-        # suite.ci_groups.known_broken exempts tests from the gating slow lane, so a change may
-        # remove entries but never add one (nor drop a slow_lane root or add a lane_exempt one). Compared against the PR base, or on a push against the
-        # commit the push replaced (a base without the map, or a brand-new ref, is the bootstrap).
-        # Adding one needs the repository owner to merge past this gate deliberately.
+      - name: CI test lanes only shrink (gate)
+        # Each root's normal run deselects some tests (slow, cross_plugin); suite.ci_groups.slow_lane
+        # runs them. A change may not drop a slow_lane root or change its expression, nor add a
+        # lane_exempt root - each would let tests run nowhere. Compared against the PR base, or on a
+        # push against the commit the push replaced (a base without the map, or a brand-new ref, is
+        # the bootstrap). A deliberate lane change needs the repository owner to merge past it.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: uv run shared/scripts/tools/ci_test_groups.py check-known-broken --base-sha "$BASE_SHA"
+        run: uv run shared/scripts/tools/ci_test_groups.py check-lanes --base-sha "$BASE_SHA"
 
       - name: Run CI-gate guard
         # Fails if a test dir is silently uncovered, a quality gate goes loose

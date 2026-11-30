@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "I reviewed the diff against the spec (fix all ten tests, retire the list/job/gate, keep the lane ratchet, read past the retired key in a base revision).\n\nChecks I performed:\n\n- **Retired-key handling:** `parse` refuses `known_broken` (even empty) via `RETIRED_KEYS` before the unknown-key check, and `ci_groups_at` strips it only for base revisions \u2014 matches the spec exactly. Construction sites of `CiGroups` in tests use the new field order (groups, slow_lane, lane_exempt, lane_whole_files) correctly.\n- **Lane ratchet kept:** `check-lanes` still fails on dropped/changed `slow_lane` roots and new `lane_exempt` roots; `test_a_lane_may_not_be_dropped_or_exempted_past_the_base` covers it, including the read-past-base path against a real base map.\n- **Race redesign:** both race tests now seed one results file, pin exact evidence bytes, and assert exactly one racer has `test_results_created: true` while all racers exit 0 \u2014 these would catch both a torn evidence install and a double-create, so they validate behavior, not just invocation. Ordering of `results[:3]` (iterate writers first) matches `pool.map` order \u2014 correct.\n- **vitest fix:** `shutil.which` resolved once, no `shell=True`, utf-8 with `errors=\"replace\"` (avoids decode crash on odd npm output). The module-level None check still fails collection on CI, preserving the original intent.\n- **Retirement breadth:** ci.yml job, subcommands, allowlist entry, advisory check names, docs, and the six test files all updated consistently; the two duplicate `_runs_tests` detectors were updated in lockstep. `verify_local.py` still mirrors the renamed gate.\n- **Dead code note (low, non-blocking):** `shared/scripts/tools/ci_test_groups.py` in `run_slow_lane` still collects `listed` via `_collect_text` when `whole` is set, but the set is now unused (it only fed the removed known-broken guards). Harmless; a follow-up could drop that collection call, which costs a pytest collect on every lane run.\n\nNo spec deviations beyond the documented deliberate one (keeping the lane-ratchet half of the gate, renamed \u2014 which the brief's own text endorses). No correctness, security, or regression issues found; the one remaining open point (Linux leg of the vitest test) is acknowledged in the record and only CI can run it.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** \u2014 spec  \n  **Severity** \u2014 medium  \n  **File:line** \u2014 `shared/tests/test_run_config_concurrent_writers.py:86`  \n  **Finding** \u2014 `test_iterate_and_phase_appends_are_serialized` seeds matching results but discards the expected bytes and never checks the installed evidence. The test can pass if the iterate entry is written successfully and its evidence is missing or corrupted, leaving the specification\u2019s per-test evidence requirement incomplete.  \n  **Suggestion** \u2014 Retain the seeded bytes, compare them with the installed evidence, and assert that the sole iterate writer reports `test_results_created: true`.\n\n- **Category** \u2014 test  \n  **Severity** \u2014 medium  \n  **File:line** \u2014 `integration-tests/test_lock_serialization_subprocess.py:107`  \n  **Finding** \u2014 The subprocess tests can pass with the run-config lock removed. Every racer submits the same run ID and payload, so competing writers can leave identical final state. The evidence assertion verifies atomic evidence creation, which can succeed independently of run-config serialization.  \n  **Suggestion** \u2014 Add a deterministic check that an appender waits while another process holds the run-config lock, then completes after release. Keep the concurrent evidence assertions.\n\n**Overall assessment \u2014 ship-with-fixes.** The CI retirement and historical-map compatibility match the specification. The concurrency tests need the checks above, and the Linux Vitest run remains unverified in the supplied evidence.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-30-known-broken-tests-fix",
+    "at": "2026-11-30T06:53:46.932260+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

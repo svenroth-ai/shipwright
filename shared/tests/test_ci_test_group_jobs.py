@@ -1,7 +1,7 @@
 """The test-group matrix's satellite jobs in ci.yml (iterate-2026-11-29-ci-parallel-groups).
 
 `Tests (shared)` / `Tests (plugins + integration + replay)` keep the old check names as
-fail-closed aggregators over the plan + matrix; `Known-broken tests` is report-only. The
+fail-closed aggregators over the plan + matrix; no test step is report-only. The
 matrix and gather job themselves are pinned in test_ci_parallel_jobs.py.
 """
 
@@ -19,7 +19,7 @@ import pytest
 yaml = pytest.importorskip("yaml")
 
 CI = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
-SHARED, MAIN, PLAN, GROUPS, BROKEN = "tests-shared", "tests-main", "test-plan", "test-groups", "known-broken-tests"
+SHARED, MAIN, PLAN, GROUPS = "tests-shared", "tests-main", "test-plan", "test-groups"
 AGG_STEP = "Every test group finished green (fail-closed on needs)"
 GATHER = "python-checks"
 
@@ -47,8 +47,7 @@ def _runs_tests(job: dict) -> bool:
     """Same detector as test_ci_parallel_jobs.py: by command, `--with pytest[-x]` is provisioning."""
     for st in job.get("steps", []):
         body = re.sub(r"--with[ =]\"?pytest[\w-]*\"?", "", str(st.get("run", "")))
-        if "pytest" in body or "events_replay_gate" in body or "ci_test_groups.py run" in body \
-                or "ci_test_groups.py known-broken" in body:
+        if "pytest" in body or "events_replay_gate" in body or "ci_test_groups.py run" in body:
             return True
     return False
 
@@ -89,15 +88,15 @@ def test_an_aggregator_fails_on_any_non_success_leg(result):
 
 
 @pytest.mark.covers("FR-01.17/AC08")
-def test_the_known_broken_job_can_neither_block_nor_feed_evidence():
-    """Report-only: nothing needs it, it uploads nothing, and its one test step is the only
-    continue-on-error step (allow-listed in lib/ci_gate_allowlist.py)."""
+def test_no_test_in_ci_runs_report_only():
+    """The report-only known-broken job went with its last listed test
+    (iterate-2026-11-30-known-broken-tests-fix): every step that runs tests gates."""
     for job_id, job in _jobs().items():
-        assert BROKEN not in (job.get("needs") or []), job_id
-    steps = _steps(BROKEN)
-    assert not any("upload-artifact" in str(s.get("uses", "")) for s in steps)
-    loose = [s["name"] for s in steps if s.get("continue-on-error")]
-    assert loose == ["Run known-broken tests (report only)"]
+        if _runs_tests(job):
+            assert not job.get("continue-on-error"), job_id
+        for st in job.get("steps", []):
+            if _runs_tests({"steps": [st]}):
+                assert not st.get("continue-on-error"), (job_id, st.get("name"))
 
 
 # ---------------------------------------------------------------- AC7 setup
@@ -141,7 +140,7 @@ def test_the_plugin_loop_and_the_coverage_set_tool_select_plugins_the_same_way()
 
 @pytest.mark.covers("FR-01.17/AC02")
 def test_the_test_jobs_have_no_needs_so_they_start_together():
-    assert not _jobs()[PLAN].get("needs") and not _jobs()[BROKEN].get("needs")
+    assert not _jobs()[PLAN].get("needs")
     assert _jobs()[GROUPS]["needs"] == [PLAN], "every leg starts together, right after the plan"
 
 
@@ -162,5 +161,5 @@ def test_all_jobs_share_one_pinned_setup_sequence():
         assert checkout["with"]["fetch-depth"] == 0
         return [checkout["uses"]] + [s["uses"] if "uses" in s else s["run"] for s in steps[1:4]]
 
-    assert setup(PLAN) == setup(GROUPS) == setup(BROKEN) == setup(GATHER)
+    assert setup(PLAN) == setup(GROUPS) == setup(GATHER)
     assert "uv python install 3.11" in setup(GATHER)

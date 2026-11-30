@@ -80,16 +80,14 @@ def test_a_gate_spanning_markers_runs_whole_in_the_one_lane_session(monkeypatch)
     cfg = cg.load(repo)
     whole = cfg.lane_whole_files["shared/tests"]
     assert all((repo / f).is_file() for f in whole) and any("d2v" in f for f in whole)
-    broken = [n for n in cfg.known_broken if n.startswith("shared/tests/")]
     other = "shared/tests/test_list_iterate_branches.py::TestIntegration"
     gate_slow = f"{whole[0]}::test_concurrency_stress_200_trials"
-    monkeypatch.setattr(runner, "_collect_text", lambda *a: "\n".join([*broken, other, gate_slow]))
+    monkeypatch.setattr(runner, "_collect_text", lambda *a: "\n".join([other, gate_slow]))
     calls = []
     monkeypatch.setattr(runner, "_exec", lambda cmd, cwd, env_extra=None: calls.append(list(cmd)) or 0)
-    lane = cg.CiGroups(cfg.groups, {"shared/tests": cfg.slow_lane["shared/tests"]}, cfg.known_broken,
-                       {}, cfg.lane_whole_files)
-    assert runner.run_slow_lane(repo, lane, runner.discover(repo))[0] == 0
+    lane = cg.CiGroups(cfg.groups, {"shared/tests": cfg.slow_lane["shared/tests"]}, {}, cfg.lane_whole_files)
+    assert runner.run_slow_lane(repo, lane)[0] == 0
     (cmd,) = calls
     assert cmd[cmd.index("-m") + 1] == "slow or not slow"
     assert all(f in cmd for f in whole) and other in cmd and gate_slow not in cmd  # the file covers it
-    assert cmd.count("--deselect") == len(broken)
+    assert "--deselect" not in cmd

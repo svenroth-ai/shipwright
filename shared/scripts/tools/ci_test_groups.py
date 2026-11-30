@@ -13,9 +13,8 @@ discovery they share with the repo-root conftest imports pytest):
   gather        in the gather job: every matrix leg left its sentinel and its lane reports, and
                 each sharded root's shard reports are folded into its ONE planned report after
                 proving the shards partitioned one identical collection exactly once.
-  known-broken  run the listed known-broken tests and report them (never gating; see ci.yml).
-  check-known-broken --base-sha SHA
-                the known-broken list may only shrink against the PR base.
+  check-lanes --base-sha SHA
+                no slow_lane root dropped or changed, no lane_exempt root added, against the PR base.
 
 CI stays serial inside every pytest process (test_ci_stays_SERIAL): `build_pytest` refuses
 an in-process worker flag, and the map cannot carry pytest arguments at all.
@@ -79,7 +78,7 @@ def load_checked(project_root: Path) -> tuple[cg.CiGroups, list[str]]:
 
 
 def build_pytest(project_root: Path, rel_root: str, targets: list[str], *, marker: str | None,
-                 junit: str | None, cov_file: str | None, deselect: list[str] = (),
+                 junit: str | None, cov_file: str | None,
                  extra: tuple = ()) -> tuple[list[str], Path]:
     """argv + cwd for one serial pytest process over ONE root (never a shell string)."""
     plan = plan_root(project_root, project_root / rel_root, project_root, 0)
@@ -91,8 +90,6 @@ def build_pytest(project_root: Path, rel_root: str, targets: list[str], *, marke
     cmd += ["pytest", *(targets or [plan.pytest_arg]), *extra]
     if marker:
         cmd += ["-m", marker]
-    for node in deselect:
-        cmd += ["--deselect", node]
     if junit:
         cmd += [f"--junit-xml={junit}"]
     if cov_file:
@@ -143,7 +140,7 @@ def _collect(project_root: Path, rel_root: str, marker: str | None) -> dict[str,
 
 def run_root(project_root: Path, group: cg.Group, rel_root: str, shard: int, plan_path: Path,
              cov_dir: Path) -> int:
-    """A root's GATING run: its normal selection, never a known_broken deselect."""
+    """A root's GATING run: its normal selection."""
     plan = plan_root(project_root, project_root / rel_root, project_root, 0)
     junit = gatherer.junit_out(plan_path, rel_root)
     cov = (str(cov_dir.resolve() / f".coverage.{cg.coverage_label(rel_root)}")
@@ -165,40 +162,23 @@ def run_root(project_root: Path, group: cg.Group, rel_root: str, shard: int, pla
     return _exec(cmd, cwd, {"COVERAGE_FILE": cov} if cov else None)
 
 
-def _broken_under(cfg: cg.CiGroups, rel_root: str, roots: list[str]) -> list[str]:
-    return [n for n in sorted(cfg.known_broken) if cg.root_of_node(n, roots) == rel_root]
-
-
-def run_slow_lane(project_root: Path, cfg: cg.CiGroups, roots: list[str]) -> tuple[int, list[str]]:
-    """The tests each lane root's normal selection deselects, minus the known-broken ones (the
-    ONLY place that list deselects anything). Not coverage-measured and outside the JUnit plan:
-    its reports go to `.ci-junit/lanes/` and are never staged as manifest evidence."""
+def run_slow_lane(project_root: Path, cfg: cg.CiGroups) -> tuple[int, list[str]]:
+    """The tests each lane root's normal selection deselects. Not coverage-measured and outside
+    the JUnit plan: its reports go to `.ci-junit/lanes/` and are never staged as manifest evidence."""
     rc, reports = 0, []
     for rel_root, marker in sorted(cfg.slow_lane.items()):
         cwd = plan_root(project_root, project_root / rel_root, project_root, 0).cwd
-        broken, whole = _broken_under(cfg, rel_root, roots), cfg.lane_whole_files.get(rel_root, ())
-        listed: set[str] = set()
-        if broken or whole:
-            listed = {ln.strip() for ln in _collect_text(project_root, rel_root, marker, "-q").splitlines()
-                      if "::" in ln}
-            missing = [n for n in broken if _in_cwd(n, cwd, project_root) not in listed]
-            if missing:
-                raise cg.CiGroupsError(f"known_broken id(s) {missing} are not in the slow lane of {rel_root} "
-                                       "(the list only exempts slow-lane tests)")
-            # --deselect matches by PREFIX: an entry must not also drop another test whose id extends it
-            swept = sorted(x for n in broken for x in listed if x != (b := _in_cwd(n, cwd, project_root))
-                           and x.startswith(b) and not x.startswith(b + "["))
-            if swept:
-                raise cg.CiGroupsError(f"known_broken entries would also deselect {swept} in {rel_root} "
-                                       "(pytest --deselect matches by prefix) - rename the test or list it")
+        whole = cfg.lane_whole_files.get(rel_root, ())
         targets, lane_marker = [], marker
         if whole:  # a gate whose tests span markers needs them in ONE session: those files run whole, here
+            listed = {ln.strip() for ln in _collect_text(project_root, rel_root, marker, "-q").splitlines()
+                      if "::" in ln}
             files = [_in_cwd(f, cwd, project_root) for f in whole]
             targets = sorted({*files, *(n for n in listed if n.split("::", 1)[0] not in files)})
             lane_marker = "slow or not slow"  # the targets ARE the selection (and override the addopts -m)
         junit = project_root / cg.LANE_DIR / f"slow-{cg.coverage_label(rel_root)}.xml"
         cmd, cwd = build_pytest(project_root, rel_root, targets, marker=lane_marker, junit=str(junit), cov_file=None,
-                                deselect=[_in_cwd(n, cwd, project_root) for n in broken], extra=("-v",))
+                                extra=("-v",))
         code = _exec(cmd, cwd)
         if code == 5:  # nothing selected under this root: no report to expect
             continue
@@ -215,7 +195,7 @@ def cmd_matrix(args) -> int:
 
 def cmd_run(args) -> int:
     root = args.project_root
-    cfg, roots = load_checked(root)
+    cfg, _ = load_checked(root)
     group = cfg.group(args.group)
     if not 1 <= args.shard <= group.shards:
         raise cg.CiGroupsError(f"shard {args.shard} is outside 1..{group.shards} of {group.id}")
@@ -227,7 +207,7 @@ def cmd_run(args) -> int:
         if task == "events-replay-gate":
             code = _exec(list(REPLAY), root)
         else:
-            code, lanes = run_slow_lane(root, cfg, roots)
+            code, lanes = run_slow_lane(root, cfg)
         if code:
             failed.append(task)
     sentinel = cg.leg_sentinel(root, group.id, args.shard, group.shards)
@@ -246,23 +226,8 @@ def cmd_gather(args) -> int:
     return 0
 
 
-def cmd_known_broken(args) -> int:
-    root = args.project_root
-    cfg, roots = load_checked(root)
-    rc = 0
-    for rel_root in sorted({cg.root_of_node(n, roots) for n in cfg.known_broken}):
-        cwd = plan_root(root, root / rel_root, root, 0).cwd
-        targets = [_in_cwd(n, cwd, root) for n in _broken_under(cfg, rel_root, roots)]
-        cmd, cwd = build_pytest(root, rel_root, targets, marker="slow or not slow", junit=None,
-                                cov_file=None, extra=("-v",))
-        rc = _exec(cmd, cwd) or rc
-    for node, reason in sorted(cfg.known_broken.items()):
-        print(f"::warning title=known-broken test (not gating)::{node} - {reason}")
-    return rc
-
-
-def cmd_check_known_broken(args) -> int:
-    rc, msg = gatherer.check_known_broken(args.project_root, cg.load(args.project_root), args.base_sha)
+def cmd_check_lanes(args) -> int:
+    rc, msg = gatherer.check_lanes(args.project_root, cg.load(args.project_root), args.base_sha)
     print(msg, file=sys.stderr if rc else sys.stdout)
     return rc
 
@@ -281,10 +246,9 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("gather")
     g.add_argument("--plan", type=Path, required=True)
     g.set_defaults(func=cmd_gather)
-    sub.add_parser("known-broken").set_defaults(func=cmd_known_broken)
-    k = sub.add_parser("check-known-broken")
+    k = sub.add_parser("check-lanes")
     k.add_argument("--base-sha", required=True)
-    k.set_defaults(func=cmd_check_known_broken)
+    k.set_defaults(func=cmd_check_lanes)
     args = ap.parse_args(argv)
     try:
         return args.func(args)

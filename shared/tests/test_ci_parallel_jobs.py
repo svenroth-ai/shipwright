@@ -40,7 +40,6 @@ SHARED = "tests-shared"
 MAIN = "tests-main"
 PLAN = "test-plan"
 GROUPS = "test-groups"
-BROKEN = "known-broken-tests"
 NEEDS_STEP = "Test jobs finished green (fail-closed on needs)"
 
 
@@ -75,8 +74,7 @@ def _runs_tests(job: dict) -> bool:
     `--with pytest[-plugin]` is dependency provisioning (the plan step has it), not a test run."""
     for st in job.get("steps", []):
         body = re.sub(r"--with[ =]\"?pytest[\w-]*\"?", "", str(st.get("run", "")))
-        if "pytest" in body or "events_replay_gate" in body or "ci_test_groups.py run" in body \
-                or "ci_test_groups.py known-broken" in body:
+        if "pytest" in body or "events_replay_gate" in body or "ci_test_groups.py run" in body:
             return True
     return False
 
@@ -116,8 +114,6 @@ def test_every_job_that_runs_tests_is_a_designated_test_job_and_is_gathered():
     for job_id, job in _jobs().items():
         if not _runs_tests(job):
             continue
-        if job_id == BROKEN:
-            continue  # report-only by design: test_the_known_broken_job_can_neither_block_nor_feed_evidence
         assert job_id in _TEST_JOBS, f"job {job_id!r} runs tests but is not one of {_TEST_JOBS}"
         assert job_id in needs, f"job {job_id!r} runs tests but python-checks does not `need` it"
 
@@ -261,6 +257,5 @@ def test_the_new_check_is_declared_advisory_not_required():
     cfg = json.loads((REPO_ROOT / "shipwright_run_config.json").read_text(encoding="utf-8"))
     advisory = cfg.get("required_checks_advisory") or []
     assert "Tests (shared)" in advisory and "Tests (plugins + integration + replay)" in advisory
-    for name in ("Plan test groups", "Test group (${{ matrix.title }})",
-                 "Known-broken tests (non-required, report only)"):
+    for name in ("Plan test groups", "Test group (${{ matrix.title }})"):
         assert name in advisory, name

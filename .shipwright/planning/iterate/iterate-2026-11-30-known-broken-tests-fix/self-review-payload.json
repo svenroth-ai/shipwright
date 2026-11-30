@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "All ten known_broken node ids fixed (5 moved to adopt/compliance roots, 4 race tests seed a matching results file, vitest without shell). List, report-only job, allowlist entry and advisory check name removed. Deliberate deviation: the gate step's lane half (slow_lane/lane_exempt ratchet) kept and renamed - removing it was not asked for and would drop a guard."},
+ {"name": "Error Handling", "verdict": "pass", "note": "A map carrying the retired key fails loudly (CiGroupsError, exit 2) instead of being silently ignored; a base map carrying it is read past so the ratchet still works across the transition."},
+ {"name": "Security Basics", "verdict": "pass", "note": "shell=True removed from the vitest subprocess calls (absolute executables, argv list). CI change removes a job and renames a gate; no action pins or permissions changed; supply-chain ack recorded."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Race tests now also pin that evidence is created exactly once with the seeded bytes. Moved compliance test had a dead fixture (no FR-table header) that would have passed vacuously on the negative assertion - fixed so both assertions bite. Generators test now covers all six modules."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One fewer CI job per run; the slow lane no longer collects for a deselect check."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "check-known-broken -> check-lanes / check_lanes; tests renamed for what they now prove; ci_groups.py held at 300 lines."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "ci_groups map (current + base revision) probed against the real origin/main map; results-file evidence read exercised by real subprocess appends."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff: no findings."}
+]}
