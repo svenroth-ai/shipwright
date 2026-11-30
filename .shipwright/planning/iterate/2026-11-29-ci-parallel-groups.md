@@ -50,7 +50,7 @@ plan 7 / 6 / 7; grade 5 / 5 / 5; project 2 / 2 / 3; preview 0. Gather job `Pytho
   and `Coverage data set (gate)` derives its expected file set from the same group map.
 - [x] AC6: The CI-gate guard counts a test dir as covered only when ci.yml invokes the group runner AND the map covers it.
 - [x] AC7: `concurrency` keeps `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}` and the per-commit group on main.
-- [ ] AC8: The PR's own CI run is measured; old vs new wall time is in the PR body and in the config comment.
+- [x] AC8: The PR's own CI run is measured; old vs new wall time is in the PR body and in the config comment (21.6 / 19.8 / 21.8 min before, 7.5 min on run 46330671314).
 - [x] AC9: `docs/hooks-and-pipeline.md` (CI section) and `CLAUDE.md` (Testing) describe the groups and how to add a root.
 
 **Pre-build AC record (Step 2a):** one `add` on FR-01.17 (frozen in
