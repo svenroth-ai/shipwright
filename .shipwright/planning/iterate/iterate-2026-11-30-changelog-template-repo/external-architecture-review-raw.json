@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a per-process template cache with per-test copies is a genuinely small standing mechanism living entirely inside existing testkit code, and it removes a real, measured ~19% cost.\n\n2. **The smallest thing that would do.** What is proposed: cache one built repo per shape per pytest process (xdist basetemp scoping gives this for free), copy per test, re-point root-bound config in the copy. No new service, credential, gate, or data location \u2014 the template lives under the same tmp_path machinery that already exists and self-cleans. The alternative that would be *simpler in code* \u2014 B's shared cross-worker template \u2014 buys only one extra build per worker and costs a lock plus cross-process coordination; A is right. C was correctly excluded (couples two harnesses' failure modes permanently).\n\n3. **What it costs to keep.** Future changes to `build_scratch` must remember that a copied repo, not a fresh one, is what tests run against: any new root-bound setting needs re-pointing in `copy_scratch` (the AC2 guard mitigates but does not eliminate this \u2014 the guard only catches git-config keys, not environment or on-disk state bound to the template root). Anyone debugging a scratch repo must now know it's a copy. That's a real but contained obligation inside testkit, not a mechanism the whole project must reason about.\n\n4. **What it forecloses.** Largely none. It slightly raises the cost of shape-creating changes (each new shape means one more template build per process) \u2014 fine. It does not block the later removal of the CI warm-up pre-task.\n\n5. **The `warm_uv` fix (AC5)** is not a new mechanism at all \u2014 it makes an existing session fixture actually correct. Keep it; do not let it be split off, since the \"passes only by accident\" cold-cache failure is the sharper of the two problems.\n\n- Category: proportionality\n- Severity: low\n- Finding: the \"at most once per shape per process\" cache is per-xdist-worker, so with `-n 8` the fleet still pays 8 \u00d7 (number of shapes) \u00d7 19 s upfront; the saving is large but not the naive 22,791 s \u2192 near-zero reading the problem statement can suggest.\n- Suggestion: none needed \u2014 the per-worker copy is the price of the non-negotiable independence constraint, and it is worth paying; just report the real numbers in AC6 so nobody later \"optimizes\" toward a shared mutable repo.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. Yes. Choose option A because the measured cost of rebuilding scratch repositories justifies reusing them within each pytest worker.\n2. **Smallest sufficient change.** Build one template per requested shape per pytest process, give each test an independent copy, and extend the existing `warm_uv` fixture to cover the offline scenario dependencies.\n3. **Ongoing cost.** The shared test kit must keep copies equivalent to fresh builds as scratch setup changes, including rebinding paths to each copy. The fixture must keep its warm-up coverage aligned with the environments the offline steps resolve.\n4. **What it forecloses.** none identified\n5. **Findings.** No findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-30-changelog-template-repo",
+    "at": "2026-11-30T02:19:10.882839+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

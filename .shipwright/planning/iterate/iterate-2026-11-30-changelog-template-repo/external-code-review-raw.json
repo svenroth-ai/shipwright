@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-changelog/tests/golden/conftest.py:77`  \n  **Finding:** AC6 is incomplete. The diff implements the fixture change but contains no update to the `slow_git` comment in `shipwright_test_config.json`. The supplied evidence gives local pass counts and template build counts, but it omits the before-and-after wall time and test-seconds for the local `-n 8` runs and CI changelog legs. The PR body was unavailable for verification.  \n  **Suggestion:** Record both metrics for the local and CI baseline and changed runs in the `slow_git` comment and the PR body.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `shared/testkit/release_scratch.py:246`  \n  **Finding:** `copy_scratch` preserves symlinks verbatim, while its guard checks regular-file contents and skips symlink targets. If a scratch template contains a stub directory symlink pointing to an absolute path under the template, the copy retains that link and passes the guard. A write through the copied link then changes the template, violating AC2. The new guard test exercises a path embedded in JSON and misses this case.  \n  **Suggestion:** Inspect symlink targets without following them and reject links that resolve outside the copied root, or rebase template-internal links to the copy. Add a regression test with an absolute directory symlink.\n\n**Overall assessment: ship-with-fixes.** The template-per-shape approach fits the specification. Close the symlink isolation gap and record the required timing evidence before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "### Findings\n\n- **Category: spec** \u2014 **Severity: medium**\n  File: whole diff (expected: `shipwright_test_config.json`)\n  AC6 requires the wall-time/test-seconds numbers to be recorded in the `slow_git` comment of `shipwright_test_config.json` and in the PR body. Neither `shipwright_test_config.json` nor any measurement artifact appears in the diff. If the numbers were committed in a separate change, this review can't verify it; as presented, AC6 is unimplemented.\n  Suggestion: include the `slow_git` comment update (or a pointer to the exact commit) in this PR, or attach the before/after numbers to the PR body explicitly.\n\n- **Category: spec** \u2014 **Severity: low**\n  File: whole diff\n  The pre-build AC record (\"one `exempt` item \u2026 frozen in `ac-record.jsonl`\") is not part of the diff. Same caveat as AC6 \u2014 verify it exists in the branch before merge.\n  Suggestion: confirm the `ac-record.jsonl` entry is committed alongside this change.\n\n- **Category: bug** \u2014 **Severity: low**\n  File: `shared/testkit/release_scratch.py` \u2014 `copy_scratch` (`scratch.run([\"git\", \"update-index\", \"-q\", \"--refresh\"])`)\n  The result of `update-index` is not checked. If it fails (e.g., a stray `index.lock` from the copy, or a filesystem oddity), the copy proceeds with a stale index and `git diff-index --quiet HEAD`-style assertions inside scenario steps could produce confusing, non-deterministic failures instead of a clear error. The AC3 property \"clean working tree\" is silently unenforced at this point.\n  Suggestion: pass `check=True`-style handling (or assert `returncode == 0`) for the refresh call.\n\n- **Category: edge-case** \u2014 **Severity: low**\n  File: `plugins/shipwright-changelog/tests/golden/conftest.py` \u2014 `_provision_uv`\n  If `uv cache dir` returns a non-zero exit or empty stdout, the code proceeds to run the probes without creating the parent cache dir \u2014 exactly the cold-runner condition the fix targets. In that case `build_env` (per the docstring) will not forward `UV_CACHE_DIR`, each probe warms a throwaway cache inside the scratch home, and the offline scenarios can still fail on a genuinely cold host. The failure is only detectable if the probes themselves error, which they may not (they'd succeed against their per-home cache).\n  Suggestion: treat a failed `uv cache dir` as a hard error (return the failure message and let the fixture fail loudly) rather than silently continuing with an unwarmable environment.\n\n- **Category: edge-case** \u2014 **Severity: low**\n  File: `shared/testkit/release_scratch.py` \u2014 `_refuse_template_paths`\n  The guard skips any file under a path containing `objects`, which is correct for packfiles, but it also skips e.g. `repo/.git/objects.info`-adjacent files or a future file named `objects` as a non-directory segment \u2014 the check `\"objects\" not in rel.parts` skips any path with such a component regardless of whether it's actually the object store. Low practical risk today, but the guard's stated purpose (\"catch a future root-bound setting\") would silently not fire for a file placed there.\n  Suggestion: restrict the skip to `rel.parts[:2] == (\".git\", \"objects\")` (or `parts[:-1]`-style object-store detection) rather than any `objects` component.\n\n### Test-quality assessment\n\nThe new tests are genuinely behavioral: the push-isolation test asserts both the copy's remote gains the ref and the template's remote/log/tree are byte-identical before/after; the shape-equivalence test compares a copy against a fresh build across three shapes including env, tags, and remote refs; the guard tests inject a leak and assert the refusal. These would fail on a broken implementation. One caveat: `_shape` normalizes only `str(root)` and `root.as_posix()` spellings, not the JSON-escaped spelling the guard itself matches \u2014 acceptable since env values don't carry escaped spellings, but worth knowing the equivalence test is slightly weaker than the guard.\n\n### Regression assessment\n\nThe `make_scratch`/`make_project` fixture signatures are preserved (no new fixture names), so the re-exporting e2e modules are unaffected. The one behavioral change callers could notice: `make_project` no longer scaffolds per test, so commit SHAs and phase run ids are now shared across all copies of a shape within a process \u2014 this is explicitly disclosed in the spec and traces normalize SHAs, so no committed trace impact (confirmed by the unchanged `promise.lock.json` AC hashes being re-approved via deltas).\n\n### Overall assessment\n\nThe core implementation (template cache, copy isolation, widened leak guard, index refresh, warm_uv fix) is solid and well-tested; the remaining gaps are spec bookkeeping (AC6 measurements, AC record) not visible in the diff plus two low-severity robustness issues. Ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-30-changelog-template-repo",
+    "at": "2026-11-30T02:32:59.117567+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
