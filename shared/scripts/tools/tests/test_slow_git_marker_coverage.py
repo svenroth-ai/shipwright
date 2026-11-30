@@ -132,7 +132,7 @@ def named_dependencies() -> set[str]:
     own = {p.stem for p in PLUGIN.rglob("*.py")}
     found: set[Path] = set()
     for src in PLUGIN.rglob("*.py"):
-        if "__pycache__" in src.parts:
+        if "__pycache__" in src.parts or ".venv" in src.parts:  # a local uv venv in the plugin dir is not changelog code
             continue
         text = src.read_text(encoding="utf-8")
         for name in re.findall(r"[\"'/]([A-Za-z_0-9]+\.py)\b", text):
