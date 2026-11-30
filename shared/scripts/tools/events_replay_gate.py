@@ -19,8 +19,9 @@ A test that fails under ``drops`` is re-run under ``legacy``; if it fails there 
 is a baseline failure of the platform, not a drops finding, and is excluded (this makes
 a set recorded on one OS valid on another).
 
-Each known entry carries the unit that owes the fix: ``S2``/``S3`` = product READER
-items, ``S4`` = WRITER / finalization items (``unit`` is editable by hand).
+Each known entry carries the unit that owes the fix: ``S2``/``S3`` = product READER items,
+``S4`` = WRITER / finalization items (``unit`` is editable by hand). Locally it takes a
+host slot per job first (``heavy_test_slot``), so its timeouts never count the wait.
 
 Usage::
 
@@ -47,6 +48,7 @@ _SHARED_ROOT = Path(__file__).resolve().parents[2]
 if str(_SHARED_ROOT) not in sys.path:
     sys.path.insert(0, str(_SHARED_ROOT))
 from scripts.lib.suite_root_plan import RootPlan, plan_all_roots  # noqa: E402
+from scripts.tools.suite_host_resources import heavy_test_slot  # noqa: E402
 
 KNOWN_PATH = Path(__file__).with_name("events_replay_known_failing.json")
 DROPS_ENV = {"SHIPWRIGHT_EVENTS_LAYOUT": "drops", "SHIPWRIGHT_EVENTS_LAYOUT_TEST": "1"}
@@ -253,8 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", type=Path, default=_SHARED_ROOT.parent)
     ap.add_argument("--root", action="append", default=[], help="only roots whose path contains this")
     ap.add_argument("--jobs", type=int, default=1, help="roots run in parallel (separate processes)")
-    ap.add_argument("--timeout", type=int, default=2400,
-                    help="per pytest process, seconds (below the CI step limit of 45 min)")
+    ap.add_argument("--timeout", type=int, default=2400, help="per pytest process, s (< CI step's 45 min)")
     ap.add_argument("--list", action="store_true", help="print the selected files and exit")
     ap.add_argument("--strict-stale", action="store_true",
                     help="fail when a known entry now passes (always on under GITHUB_ACTIONS)")
@@ -276,8 +277,9 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f"FAIL: override canary -- {problem}")
         return 1
-    started = time.monotonic()
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+    with heavy_test_slot(repo, purpose="events-replay", weight=max(1, args.jobs)) as slot, \
+            ThreadPoolExecutor(max_workers=max(1, min(args.jobs, slot.weight))) as pool:
+        started = time.monotonic()  # after the grant: the queue never counts against --budget
         results = list(pool.map(lambda p: run_root(p, args.timeout), plans))
     elapsed = round(time.monotonic() - started, 1)
     failing = sorted({n for r in results for n in r["drops_failed"]})
@@ -340,13 +342,11 @@ def main(argv: list[str] | None = None) -> int:
     if new:
         rc = 1
         print(f"FAIL: {len(new)} NEW drops-layout failure(s) not in the known set:")
-        for n in new:
-            print(f"  - {n}")
+        print("\n".join(f"  - {n}" for n in new))
     if stale:
         print(f"{'FAIL' if strict_stale else 'NOTE'}: {len(stale)} known entr(y/ies) now pass; "
               f"run `events_replay_gate.py tighten` and commit the smaller set:")
-        for n in stale[:50]:
-            print(f"  - {n}")
+        print("\n".join(f"  - {n}" for n in stale[:50]))
         rc = rc or (1 if strict_stale else 0)
     if budget and elapsed > budget:
         rc = 1

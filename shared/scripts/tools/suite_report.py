@@ -233,7 +233,11 @@ def render_run_report(result) -> list[str]:
             lines.append(f"  FAULT: diagnostic evidence could not be retained for "
                          f"{res.unit_id}: {clean(res.evidence_error, 300)}")
     lines += ["\n" + g.line() for g in getattr(result, "gates", ())]  # what F0 deselected, why
-    lines.append(f"\nF0 suite: {len(result.results)} units in "
+    selection = getattr(result, "selection", None)  # which units F0 skipped, why
+    lines += ["\n" + "\n".join(selection.lines())] if selection is not None else []
+    skipped = len(selection.skipped) if selection is not None else 0
+    lines.append(f"\nF0 suite: {len(result.results)} units"
+                 f"{f' ({skipped} skipped locally, NOT passed)' if skipped else ''} in "
                  f"{result.seconds / 60:.1f} min "
                  f"-> {'GREEN' if result.exit_code == 0 else 'RED'}")
     return lines

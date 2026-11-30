@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-f0-diff-selection",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T07:00:33.609632+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The reference index can miss a consumer even when indexing succeeds. The plan already identifies readers that discover files through globs. A changed file under `shared/` can trigger the static shared fan-out while a plugin that discovers that file at runtime is skipped. The same gap can preserve a stale GREEN result on resume.",
+          "suggestion": "Add explicit directory fan-outs in `suite.selection` for known discovery-based consumers. Run all units for shared paths whose consumers cannot be established. Exercise the same directory-driven dependency in fresh and resumed runs.  2. Category edge-case · Severity high",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan leaves marker decisions on resume underspecified. A file changed after the saved run can correctly invalidate a GREEN unit while the unit’s diff-gated tests remain deselected if marker decisions still use the original diff. That would leave AC61 only partially implemented.",
+          "suggestion": "Open every diff-gated marker for units invalidated on resume, consistent with the requirement to rerun them in full. Extend the real-pytest resume probe with a marked test that was gated out in the saved run and must execute after a later edit.  3. Category dependency · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The existing repository-scoped lease cannot enforce AC59’s host-wide limit across independent clones or target projects on the same host. A runner that cannot resolve the lease repository may also proceed without a slot under the documented fail-open behavior.",
+          "suggestion": "Resolve the lock directory independently of the tested checkout so F0 and all three heavy runners share the same pool. Verify contention between two separate clones. If repository scope is intentional, reconcile it explicitly with AC59 before shipping.  4. Category risk · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Honest `skipped` records do not settle how downstream coverage and layer gates should decide whether F0 is green. The deferred work addresses messaging, while the plan leaves unclear whether a gate can distinguish missing evidence caused by selection from evidence that was collected and failed.",
+          "suggestion": "Test a selective run where an existing gate needs evidence from an omitted unit. Include that unit in the selection when its evidence is required, or surface incomplete evidence as a distinct gate result. Verify that a full run preserves the existing gate behavior.  The selective-run approach is proportionate, and full CI provides a useful backstop. Before shipping, close the silent local skips, verify marker execution on resume, and align lease scope and evidence handling with the acceptance criteria.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T06:59:44.350988+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**1. Category: risk — Severity: medium**\nThe fail-open `heavy_test_slot` for heavy runners outside F0 contradicts AC59's wording (\"every heavy test run takes a slot before its first test process\"). The rationale (lease errors mean coordination is impossible, not host busy) is sound, but the AC as written in the spec will fail an honest audit whenever the warn-and-proceed path fires. Either amend AC59's language to record the fail-open condition explicitly, or track fail-open occurrences in evidence so the deviation is visible rather than silent.\n\n**2. Category: edge-case — Severity: medium**\nThe nested-lease no-op (`SHIPWRIGHT_F0_LEASE_HELD` → skip slot acquisition) bypasses coordination *between sibling heavy runners running inside F0 units*. If F0 runs units in parallel and two units each invoke a heavy runner, both proceed unthrottled — the exact host-overload problem (gap #2) reappears one level down. Confirm F0's unit pool already caps concurrent unit processes such that nested heavy runs can't exceed host capacity; if not, the no-op should still decrement/track against the parent's grant.\n\n**3. Category: dependency — Severity: medium**\nAC61 supersedes the 2026-10-02 operator decision, but nothing in the file list updates that decision record (wherever it lives — operator briefs/planning docs). If the old decision is written down anywhere it's read from, a future resume could cite it again. Add the supersession note as an explicit file/step, not just a mention in the spec diff.\n\n**4. Category: edge-case — Severity: low**\nTimeout-after-grant means wall time under contention is unbounded in principle (slot wait + per-process timeout). The plan defers \"no global timeout raised\" per the brief, which is the operator's call, but the measurement step (6) should also record *slot wait times* under normal fleet load, so the next degradation incident has a baseline distinguishing \"host slow\" from \"queued too long.\"\n\n**5. Category: approac […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding:** The reference index can miss a consumer even when indexing succeeds. The plan already identifies readers that discover files through globs. A changed file under `shared/` can trigger the static shared fan-out while a plugin that discovers that file at runtime is skipped. The same gap can preserve a stale GREEN result on resume.  \n   **Suggestion:** Add explicit directory fan-outs in `suite.selection` for known discovery-based consumers. Run all units for shared paths whose consumers cannot be established. Exercise the same directory-driven dependency in fresh and resumed runs.\n\n2. **Category** edge-case · **Severity** high  \n   **Finding:** The plan leaves marker decisions on resume underspecified. A file changed after the saved run can correctly invalidate a GREEN unit while the unit’s diff-gated tests remain deselected if marker decisions still use the original diff. That would leave AC61 only partially implemented.  \n   **Suggestion:** Open every diff-gated marker for units invalidated on resume, consistent with the requirement to rerun them in full. Extend the real-pytest resume probe with a marked test that was gated out in the saved run and must execute after a later edit.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding:** The existing repository-scoped lease cannot enforce AC59’s host-wide limit across independent clones or target projects on the same host. A runner that cannot resolve the lease repository may also proceed without a slot under the documented fail-open behavior.  \n   **Suggestion:** Resolve the lock directory independently of the tested checkout so F0 and all three heavy runners share the same pool. Verify contention between two separate clones. If repository scope is intentional, reconcile it explicitly with AC59 before shipping.\n\n4. **Category** risk · **Severity** medium  \n   **Finding:** Honest `skipped` records do not settle how downstream coverag […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_selection.py",
+          "line": 906,
+          "finding": "A diff can select zero units, and F0 then reports GREEN after running no tests (only inert_paths changed and no unit names them): select() returns {}, resolve_selection returns selected={}, run_suite runs nothing and exits 0; stage_f0_evidence stages an evidence drop with no JUnit report. Breaks the 'a suite that runs nothing must never report GREEN' invariant.",
+          "suggestion": "When chosen is empty fall back to rules.unclaimed_units (or a full run), or treat zero selected units as non-GREEN; add a wiring test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_selection.py",
+          "line": 859,
+          "finding": "A non-Python file under plugins/<p>/ (SKILL.md, references/*.md, hooks.json, agents/*.md) selects only its own unit plus integration-tests; shared/tests holds repo-wide guards that walk plugins/** without naming any single file (13 files match a plugins/** glob walker). Plugin prompt and hook edits are the most frequent iterate change.",
+          "suggestion": "Add a config-driven floor for plugin non-code files (e.g. plugin_doc_units incl. shared/tests); real-map guard: editing references/F0.md selects shared/tests.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_selection_refs.py",
+          "line": 1062,
+          "finding": "A dot-prefixed file name never matches any reference: names_of('.gitignore') = {'.gitignore'} but both tokenizers drop the leading dot. .gitignore/.gitattributes changes fall to unclaimed_units only, yet are repo-wide git inputs.",
+          "suggestion": "Accept an optional leading '.' in _SEGMENT/_FILENAME; add a unit test; add .gitignore and .gitattributes to run_all_paths.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_host_resources.py",
+          "line": 551,
+          "finding": "Nesting one heavy runner inside another can deadlock: heavy_test_slot does not set F0_LEASE_HELD for its own children and the lease waits FIFO with no timeout; a nested run_test_suite asking for the whole capacity on a small host never gets the grant.",
+          "suggestion": "Export F0_LEASE_HELD while the slot is held (restore on exit); test a nested heavy_test_slot does not call host_resource_lease.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_selection_refs.py",
+          "line": 1165,
+          "finding": "Companion inheritance covers only files in the same folder; a conftest.py in tests/ does not give the companion to tests/subdir/.",
+          "suggestion": "Inherit companions from every ancestor folder up to the unit root, or document the limit.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/suite_gating.py",
+          "line": 258,
+          "finding": "Dead code: suite_gating.resolve() no longer has a production caller; only test_suite_gating.py exercises it.",
+          "suggestion": "Delete it and retarget the two tests at suite_selection.resolve.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/tests/test_suite_selection_wiring.py",
+          "line": 1828,
+          "finding": "The heavy-runner test is a source-text index check; the F0 timeout test only shows the fake received timeout=5 and ran in sequence.",
+          "suggestion": "Monkeypatch heavy_test_slot plus the first process call and assert call order; for F0 assert budget.acquire returned before _run_process.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/tools/suite_host_resources.py",
+          "line": 551,
+          "finding": "SHIPWRIGHT_F0_LEASE_HELD is an unauthenticated bypass: any non-empty exported value turns every heavy_test_slot into a no-op silently.",
+          "suggestion": "Bind the marker to the holder or print one stderr line when the inside-f0 path is taken outside a unit process.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/scripts/tools/suite_resume.py",
+          "line": 154,
+          "finding": "On a resume, _reached_units rebuilds the reference index (about 8 s) that run_suite already built in the same invocation.",
+          "suggestion": "Build the RefIndex once and reuse it via index_fn.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T07:22:28.280077+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Checked and correct: resume ordering in _plan_all; prepare_resume fails open; resolve_selection catches all exceptions; skipped units never enter results; stage_f0_evidence keeps unit-set equality and refuses an unaccounted skip; --full stripped from unit env. No architecture-rule violations."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "concurrency",
+          "file": "shared/scripts/tools/suite_host_resources.py; shared/scripts/tools/run_test_suite.py:_run_host_leased_suite",
+          "line": null,
+          "finding": "Claim under doubt: a heavy runner nested in another one, or F0 run from inside a heavy slot, never re-queues on the pool it already holds — F0_LEASE_HELD is only checked by heavy_test_slot. F0's own lease (f0_cpu_lease) ignores it and always calls host_resource_lease with no timeout. behavior_snapshot holds 1 slot and its --test-cmd runs run_test_suite.py on the same repo; F0 asks for min(max_workers, cpu_count-2) = the whole capacity on a host with 13 or fewer cores, so it hangs forever.",
+          "suggestion": "Make f0_cpu_lease honour F0_LEASE_HELD; add a test with an outer slot held.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "docs/hooks-and-pipeline.md; .github/workflows/ci.yml",
+          "line": null,
+          "finding": "Claim under doubt: CI runs everything, so a unit skipped locally is never left untested — Every ci.yml job runs on ubuntu-latest; local F0 on Windows was the only place each unit ran on Windows (cp1252, separators, file locking). A unit the selection misses is now tested on Windows by neither.",
+          "suggestion": "Record it as an accepted residual risk or add a periodic full-run backstop.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "shared/scripts/tools/suite_selection.py; shipwright_test_config.json",
+          "line": null,
+          "finding": "Claim under doubt: the only accepted under-selection is a directory walker; plugin_doc_units covers the repo-wide guards — plugin_doc_units applies only to non-.py files. Several shared/tests guards walk plugin PYTHON files (test_shipwright_paths_basenames.py rglob('*.py') under plugins/*/scripts, and others). A plugin .py change selects only the plugin + integration-tests. Also: (a) a data file read through a shared helper reaches shared_units only; (b) plugin-internal importers are not followed.",
+          "suggestion": "Treat unit files that glob plugins/**/*.py as readers of all plugin files, or list these classes as accepted residual risk.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": "shared/scripts/tools/suite_resume.py; suite_selection.affected_units",
+          "line": null,
+          "finding": "Claim under doubt: the resume re-runs every unit the fix can reach — A fix round whose only changes are under inert_paths reaches no unit; --full forces the selection but not the resume.",
+          "suggestion": "For the resume treat inert-path changes as unclaimed, and make --full imply resume off.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "blast-radius",
+          "file": "shared/scripts/tools/suite_resume.py:_reached_units",
+          "line": null,
+          "finding": "Claim under doubt: repositories without suite.selection are unaffected — The resume always builds the index (cost on large adopted repos); a top-level plugins/ dir with no unit makes every unit reached (resume disabled); the closure follows only shared/ and scripts/, so the doc claim is overstated for adopted code (still stricter than before). Host probe adds 10 process starts.",
+          "suggestion": "Narrow the doc claim; confirm the index cost or skip it when rules are None.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/tools/tests/test_suite_selection_wiring.py",
+          "line": null,
+          "finding": "Claim under doubt: every heavy runner's slot is proven to work — All tests neutralise the real lease path (CI=true, inherited F0_LEASE_HELD, mocked lease); only a source-order string test.",
+          "suggestion": "One test with a real host_resource_lease on a tmp lease root driving heavy_test_slot end to end.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T07:32:52.228553+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/events_replay_gate.py:280-285 (approx, `started = time.monotonic()` before the `heavy_test_slot` block)",
+          "line": null,
+          "finding": "started` is captured before the slot is granted, so the queue wait for the host slot is included in `elapsed`. The existing `if budget and elapsed > budget: rc = 1` check then fails the gate for wall-time the tests never consumed — on a busy host with sibling F0 runs, a legitimate replay can spuriously FAIL (or, once a `--budget` is passed locally, fail purely from queue wait). This contradicts AC59's \"the wait never counts\" principle in the exact runner this diff modified for AC59.",
+          "suggestion": "Move `started = time.monotonic()` inside the `with heavy_test_slot(...)` block, after the grant.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/suite_resume.py:149-160 (`_reached_units`) and :178 (`reached = _reached_units(...)` in `_plan_all`)",
+          "line": null,
+          "finding": "The docstring says \"Raises on any doubt, and `prepare_resume` then runs every unit in full\", but `_plan_all` calls `_reached_units` with no visible try/except, and `_reached_units` itself calls `discover_units(root)` and `load_suite_config(root, ...)` outside the fail-open `resolve_selection` (which only catches exceptions raised inside it — i.e. from `build_index`/`select`). A `SuiteConfigError`/`Unit` discovery error raised there propagates out of `_plan_all` and, if the caller doesn't wrap it, crashes the fix-round F0 instead of failing open to a full run.",
+          "suggestion": "Wrap the `_reached_units` call in `_plan_all` (or the whole body of `_reached_units`) in `try/except Exception -> return {u.id: \"reached-units failed\" for u in units}`, so any doubt widens to a full run as documented.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/suite_gating.py:258-265 (deleted `resolve`)",
+          "line": null,
+          "finding": "suite_gating.resolve` was a public, documented entry point (\"One call per F0 invocation\") and is now removed, with the tests rewritten to `suite_selection.resolve`. Any caller outside this diff (campaign runner helpers, docs-referenced one-liners, plugin code) that imports or calls `suite_gating.resolve` now fails with `AttributeError`. The diff only shows the in-tree test updates, so out-of-diff callers cannot be verified.",
+          "suggestion": "Either grep the repo/plugins for `suite_gating.resolve` and confirm zero remaining callers, or keep a thin deprecated shim delegating to `suite_selection.resolve`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/suite_host_resources.py:83-101 (`heavy_test_slot` fail-open path)",
+          "line": null,
+          "finding": "On the `HostLeaseError` fail-open path the grant is `LeaseGrant(weight, capacity, \"unleased\", 0.0)` — fine — but the function still sets `os.environ[F0_LEASE_HELD = purpose]`, meaning any nested heavy runner inside this uncoordinated run silently rides \"on\" a slot that was never actually held. If the outer run is unleased because coordination is broken while a sibling F0 still holds real capacity, the inner no-op compounds the oversubscription the slot was meant to prevent. This is a disclosed-by-decision corner (\"coordination impossible\"), so low severity, but the env var is set even when nothing was granted, which reads more confident than the reality.",
+          "suggestion": "Consider not setting `F0_LEASE_HELD` on the unleased path (so nested runners at least try the pool), or document the choice in the warning text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/suite_selection.py:196-200 (`resolve`, `changed` computed only when `config.gates or config.selection is not None`)",
+          "line": null,
+          "finding": "When a repo has gates but no `suite.selection`, `changed_paths` runs and `gating.decide` uses it — correct. But when a repo has `selection` and gates and `--full` is set, `changed` stays `None` and the gate decisions are synthesized with reason \"forces the full run\" — correct. No bug here; verified only to note the asymmetric case: `selection` present, gates absent, `--full` unset → diff computed, `gating.decide((), ...)` — confirm `decide` with an empty gate tuple returns `[]` and does not log/announce a spurious \"everything runs\" gate line. Not visible in the diff; if `decide` prints on fail-open with no gates, an empty-diff repo would get a confusing marker line.",
+          "suggestion": "Confirm `gating.decide(())` returns `[]` silently; add a one-line test if not already covered.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "AC61 can miss a unit when a fix reverts its only changed file to the merge-base version. Suppose a saved red run covered edits in plugins A and B. If the fix reverts A and leaves B changed, the current merge-base diff can omit A. F0 filters A out before the resume planner can see that A changed since the saved run. The resume tests only exercise units that survive the initial selection.",
+          "suggestion": "Compute resume reachability against all discovered units and union it with the merge-base selection before filtering. Add an end-to-end test that reverts A to the merge base while B remains changed and verifies that A runs in full.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "A nested F0 receives its configured CPU weight even when its parent reserved just one slot. For example, a behavior snapshot holding one slot can launch an F0 that budgets 11 workers while sibling worktrees consume the rest of the pool. The nested-lease test checks that F0 avoids waiting, but never checks how much capacity it uses.",
+          "suggestion": "Pass the parent’s granted capacity to the child and cap nested F0 and replay concurrency to that capacity. Test that a child requesting four slots under a one-slot grant runs with one.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": null,
+          "line": null,
+          "finding": "Replay starts its elapsed-time clock before acquiring the lease. Its later budget check can therefore fail a successful replay solely because another worktree held the pool. The per-process timeout starts after the grant, so the source-order test misses this failure.",
+          "suggestion": "Start the budget clock after the lease is granted and report queue time separately. Test that a simulated lease wait longer than the replay budget does not fail a replay that finishes within budget.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The reference index silently truncates files at 2 MB. If a plugin test’s sole reference to a changed shared module appears after that boundary, the selector can skip the entire plugin unit even though it consumes the module. The partial read never triggers the full-run fallback.",
+          "suggestion": "Read indexed files in full or detect truncation and fall back to all units. Add a test with the only dependency reference beyond the cutoff.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "AC60 requires a warning above a 0.25 s median process start. With Git at 0.03 s and Python at 0.4 s, F0 reports `ok` because Python has a separate 1.0 s threshold. A new test explicitly asserts that behavior.",
+          "suggestion": "Apply the specified threshold to both probes or obtain an explicit amendment to AC60 for the Python threshold.  Overall assessment: ship-with-fixes. The resume omission and nested CPU over-allocation undermine two core acceptance criteria. This assessment is based on static review of the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T07:44:29.647554+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/tools/events_replay_gate.py:280-285 (approx, `started = time.monotonic()` before the `heavy_test_slot` block)\n  Finding: `started` is captured **before** the slot is granted, so the queue wait for the host slot is included in `elapsed`. The existing `if budget and elapsed > budget: rc = 1` check then fails the gate for wall-time the tests never consumed — on a busy host with sibling F0 runs, a legitimate replay can spuriously FAIL (or, once a `--budget` is passed locally, fail purely from queue wait). This contradicts AC59's \"the wait never counts\" principle in the exact runner this diff modified for AC59.\n  Suggestion: Move `started = time.monotonic()` inside the `with heavy_test_slot(...)` block, after the grant.\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/tools/suite_resume.py:149-160 (`_reached_units`) and :178 (`reached = _reached_units(...)` in `_plan_all`)\n  Finding: The docstring says \"Raises on any doubt, and `prepare_resume` then runs every unit in full\", but `_plan_all` calls `_reached_units` with no visible try/except, and `_reached_units` itself calls `discover_units(root)` and `load_suite_config(root, ...)` **outside** the fail-open `resolve_selection` (which only catches exceptions raised inside it — i.e. from `build_index`/`select`). A `SuiteConfigError`/`Unit` discovery error raised there propagates out of `_plan_all` and, if the caller doesn't wrap it, crashes the fix-round F0 instead of failing open to a full run.\n  Suggestion: Wrap the `_reached_units` call in `_plan_all` (or the whole body of `_reached_units`) in `try/except Exception -> return {u.id: \"reached-units failed\" for u in units}`, so any doubt widens to a full run as documented.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/suite_gating.py:258-265 (deleted `resolve`)\n  Finding: `suite_gating.resolve` was a public, documented entry point (\"One call per F0 invocation […truncated]\n\n[openai] - **Category: spec | Severity: high | File: `shared/scripts/tools/run_test_suite.py:299`**\n  **Finding:** AC61 can miss a unit when a fix reverts its only changed file to the merge-base version. Suppose a saved red run covered edits in plugins A and B. If the fix reverts A and leaves B changed, the current merge-base diff can omit A. F0 filters A out before the resume planner can see that A changed since the saved run. The resume tests only exercise units that survive the initial selection.\n  **Suggestion:** Compute resume reachability against all discovered units and union it with the merge-base selection before filtering. Add an end-to-end test that reverts A to the merge base while B remains changed and verifies that A runs in full.\n\n- **Category: bug | Severity: high | File: `shared/scripts/tools/suite_host_resources.py:72`**\n  **Finding:** A nested F0 receives its configured CPU weight even when its parent reserved just one slot. For example, a behavior snapshot holding one slot can launch an F0 that budgets 11 workers while sibling worktrees consume the rest of the pool. The nested-lease test checks that F0 avoids waiting, but never checks how much capacity it uses.\n  **Suggestion:** Pass the parent’s granted capacity to the child and cap nested F0 and replay concurrency to that capacity. Test that a child requesting four slots under a one-slot grant runs with one.\n\n- **Category: regression | Severity: medium | File: `shared/scripts/tools/events_replay_gate.py:280`**\n  **Finding:** Replay starts its elapsed-time clock before acquiring the lease. Its later budget check can therefore fail a successful replay solely because another worktree held the pool. The per-process timeout starts after the grant, so the source-order test misses this failure.\n  **Suggestion:** Start the budget clock after the lease is granted and report queue time separately. Test that a simulated lease wait longer than the replay budget does not fail a replay that finishes with […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T07:05:45.703665+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:59:06.909928+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:49:23.039758+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

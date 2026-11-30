@@ -1173,6 +1173,14 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-11-19-infra-tag-catalog-seed)
 - (E) [AC57] Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.
   (iterate-2026-11-29-f0-changelog-slow-git)
+- (E) [AC58] Given a change in a repository that maps its test groups to the files they read, when the local pre-finish test gate runs, then it runs only the test groups the changed files can reach, says which groups it left out and why, and records them as left out rather than passed; when the changed files cannot be worked out, a repository-wide input changed, or the operator asks for the full run, every group runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC59] Given several heavy local test runs on one machine, when each one starts, then it first waits for a share of the machine's processors from the same pool the pre-finish test gate uses, and its time limits start only once that share is granted, so waiting in the queue never counts against a test's time limit.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC60] Given a machine on which starting a program has become far slower than normal, when the local pre-finish test gate starts, then it warns loudly with the measured start time and advises a reboot, and it still runs the tests.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC61] Given a red local pre-finish test run followed by a fix, when the gate runs again and reuses the earlier results, then every test group the files changed since the earlier run can reach runs again in full, so a fix that breaks a group that was green before is caught locally.
+  (iterate-2026-11-30-f0-diff-selection)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview

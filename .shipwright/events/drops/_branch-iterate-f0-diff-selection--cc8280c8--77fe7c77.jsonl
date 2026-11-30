@@ -1,0 +1,1 @@
+{"v":1,"id":"evt-87b6006044db406e","ts":"2026-11-30T10:16:16.792602+00:00","type":"grade_snapshot","session":"08554cbf-2ff7-4caf-83ba-e1a3834635ba","grade":"A","score":93.7,"dirty":true,"lineage":"branch","branch":"iterate/f0-diff-selection","base":"9c64ff58581d9b4094ceb16181903a5ee03eeba3","run":"_branch-iterate-f0-diff-selection"}

@@ -18,6 +18,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _SUBJECT = REPO_ROOT / "scripts" / "run_full_suite_evidence.py"
 
@@ -32,6 +33,10 @@ def _load_subject(name: str = "_full_suite_evidence_probe"):
 
 rfse = _load_subject()
 
+
+@pytest.fixture(autouse=True)
+def _no_host_slot(monkeypatch):  # main's git-backed host slot -> CI no-op (`run` is faked)
+    monkeypatch.setenv("CI", "true")
 
 # --- pure planning: root list AND base mapping derived, not hand-maintained (E-E) --
 

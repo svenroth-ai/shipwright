@@ -32,12 +32,10 @@ import configparser
 import json
 import os
 import re
-import subprocess  # nosec B404 - fixed argv, shell=False
-import sys
 import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from scripts.tools.suite_units import SuiteConfigError, _sp
 from scripts.tools.suite_gating_paths import (  # noqa: F401  (re-export: one import site)
@@ -255,15 +253,3 @@ def plugin_args(unit) -> list[str]:
     return ["-p", PLUGIN_MODULE] if getattr(unit, "gate_payload", "") else []
 
 
-def resolve(units, gates, project_root: Path, runner: Callable[..., Any] = subprocess.run,
-            say: Callable[[str], None] | None = None):
-    """One call per F0 invocation: compute, decide, apply, announce. No gates -> no git."""
-    if not gates:
-        return list(units), []
-    changed, why, base = changed_paths(project_root, runner=runner)
-    decisions = decide(gates, changed, why, base)
-    for d in decisions:
-        if say is not None:
-            say(d.line())
-    sys.stdout.flush()  # seen at the start even when stdout is a file, not at exit
-    return apply_gates(units, gates, decisions, project_root), decisions

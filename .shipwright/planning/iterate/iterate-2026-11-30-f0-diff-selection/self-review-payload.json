@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "AC58-AC61 implemented and tested; the operator brief's fan-outs are the static rules in suite.selection; CI untouched; no timeout raised, no test deleted."},
+  {"name": "Error Handling", "verdict": "pass", "note": "Selection fails open to every unit on an unknown/empty diff, git or read failure, missing rules; a malformed selection block is refused at load (exit 2 like every suite config error); host health never fails F0; a lease error outside F0 warns and runs."},
+  {"name": "Security Basics", "verdict": "pass", "note": "Fixed argv, shell=False; files read capped at 2 MB; only widening overrides exist; skipped units can never be staged as passed (staging refuses an unaccounted skip)."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Rules, fallbacks and real-map guards (test_suite_selection), wiring through a real git repo and run_suite (test_suite_selection_wiring), host health, resume red+green incident shape, real-pytest resume probe updated; all tagged FR-01.11/AC58-61."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "Reference index about 8 s per F0; one git diff per invocation feeds selection and markers; F0 wall time before/after measured (spec Confidence Calibration)."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "Three new modules under 300 lines next to suite_gating; run_test_suite.py shrank (529 -> 521) and events_replay_gate.py stayed at its 358 baseline."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "Manifest unit_selection/skipped -> stage_f0_evidence round trip tested; selection_local provenance -> F11 verifier; config -> parse_rules validated against discovered units."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --files over the six new/changed test files: no findings."}
+]}

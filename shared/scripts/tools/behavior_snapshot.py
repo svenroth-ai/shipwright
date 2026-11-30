@@ -246,11 +246,8 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     try:
         snap = read_snapshot(args.project_root, args.run_id)
     except FileNotFoundError:
-        print(
-            f"behavior_snapshot: no snapshot for run_id={args.run_id!r} — run "
-            f"'snapshot' before the edit.",
-            file=sys.stderr,
-        )
+        print(f"behavior_snapshot: no snapshot for run_id={args.run_id!r} — run "
+              f"'snapshot' before the edit.", file=sys.stderr)
         return 2
     # Always replay the snapshot's exact effective command (base + targets) so
     # the before/after comparison is symmetric. A scoped `--target` snapshot vs.
@@ -292,7 +289,11 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--test-cmd", default="" if name == "verify" else f"{sys.executable} -m pytest")
         sp.add_argument("--target", nargs="*", default=[])
     args = parser.parse_args(argv)
-    return _cmd_snapshot(args) if args.command == "snapshot" else _cmd_verify(args)
+    # Both commands run the whole suite: one slot from F0's host pool before any test starts.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from scripts.tools.suite_host_resources import heavy_test_slot  # noqa: PLC0415
+    with heavy_test_slot(Path(args.project_root), purpose=f"behavior-{args.command}", run_id=args.run_id):
+        return _cmd_snapshot(args) if args.command == "snapshot" else _cmd_verify(args)
 
 
 if __name__ == "__main__":

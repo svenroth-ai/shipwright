@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**1. Category: risk \u2014 Severity: medium**\nThe fail-open `heavy_test_slot` for heavy runners outside F0 contradicts AC59's wording (\"every heavy test run takes a slot before its first test process\"). The rationale (lease errors mean coordination is impossible, not host busy) is sound, but the AC as written in the spec will fail an honest audit whenever the warn-and-proceed path fires. Either amend AC59's language to record the fail-open condition explicitly, or track fail-open occurrences in evidence so the deviation is visible rather than silent.\n\n**2. Category: edge-case \u2014 Severity: medium**\nThe nested-lease no-op (`SHIPWRIGHT_F0_LEASE_HELD` \u2192 skip slot acquisition) bypasses coordination *between sibling heavy runners running inside F0 units*. If F0 runs units in parallel and two units each invoke a heavy runner, both proceed unthrottled \u2014 the exact host-overload problem (gap #2) reappears one level down. Confirm F0's unit pool already caps concurrent unit processes such that nested heavy runs can't exceed host capacity; if not, the no-op should still decrement/track against the parent's grant.\n\n**3. Category: dependency \u2014 Severity: medium**\nAC61 supersedes the 2026-10-02 operator decision, but nothing in the file list updates that decision record (wherever it lives \u2014 operator briefs/planning docs). If the old decision is written down anywhere it's read from, a future resume could cite it again. Add the supersession note as an explicit file/step, not just a mention in the spec diff.\n\n**4. Category: edge-case \u2014 Severity: low**\nTimeout-after-grant means wall time under contention is unbounded in principle (slot wait + per-process timeout). The plan defers \"no global timeout raised\" per the brief, which is the operator's call, but the measurement step (6) should also record *slot wait times* under normal fleet load, so the next degradation incident has a baseline distinguishing \"host slow\" from \"queued too long.\"\n\n**5. Category: approach \u2014 Severity: low**\nOption A vs C is genuinely contested (internal reviewer A, both external C). The plan's reasoning is sound and every reference-layer failure degrades to full, so the risk is bounded. But the success criterion should be concrete: if the measurement in step 6 shows a typical iterate still selects >~8 units, the added complexity of the reference layer buys little and option C (or the static floor alone) becomes the honest answer. State that tripwire in the plan.\n\n**6. Category: edge-case \u2014 Severity: low**\n`inert_paths` skipping the unclaimed fan-out for `iterate/**` artifacts: verify that a unit whose *inputs* include iterate artifacts (e.g., changelog/compliance units reading spec files) still names them and runs \u2014 the plan asserts this (\"units that name them still run\"), but the real-map guard `test_every_real_unit_is_reachable` should be measured *with* an iterate-artifact-only diff, since that's the most common real diff shape.\n\n**7. Category: security \u2014 Severity: low**\nNo injection or auth surface introduced (selection is read-only over git and file contents; `--full` only widens; nothing narrows). The `_exec` env stripping of `SHIPWRIGHT_F0_FULL` is correct. No concerns.\n\n## Overall Assessment\n\nThis is a carefully de-risked plan: every failure of the new selection layer fails open to the full run, prior review findings are individually dispositioned with real guards, and CI remains the safety net. The findings above are refinements \u2014 the AC59 wording mismatch and the nested-slot coordination gap are the only ones I'd want addressed before merge.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding:** The reference index can miss a consumer even when indexing succeeds. The plan already identifies readers that discover files through globs. A changed file under `shared/` can trigger the static shared fan-out while a plugin that discovers that file at runtime is skipped. The same gap can preserve a stale GREEN result on resume.  \n   **Suggestion:** Add explicit directory fan-outs in `suite.selection` for known discovery-based consumers. Run all units for shared paths whose consumers cannot be established. Exercise the same directory-driven dependency in fresh and resumed runs.\n\n2. **Category** edge-case \u00b7 **Severity** high  \n   **Finding:** The plan leaves marker decisions on resume underspecified. A file changed after the saved run can correctly invalidate a GREEN unit while the unit\u2019s diff-gated tests remain deselected if marker decisions still use the original diff. That would leave AC61 only partially implemented.  \n   **Suggestion:** Open every diff-gated marker for units invalidated on resume, consistent with the requirement to rerun them in full. Extend the real-pytest resume probe with a marked test that was gated out in the saved run and must execute after a later edit.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding:** The existing repository-scoped lease cannot enforce AC59\u2019s host-wide limit across independent clones or target projects on the same host. A runner that cannot resolve the lease repository may also proceed without a slot under the documented fail-open behavior.  \n   **Suggestion:** Resolve the lock directory independently of the tested checkout so F0 and all three heavy runners share the same pool. Verify contention between two separate clones. If repository scope is intentional, reconcile it explicitly with AC59 before shipping.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding:** Honest `skipped` records do not settle how downstream coverage and layer gates should decide whether F0 is green. The deferred work addresses messaging, while the plan leaves unclear whether a gate can distinguish missing evidence caused by selection from evidence that was collected and failed.  \n   **Suggestion:** Test a selective run where an existing gate needs evidence from an omitted unit. Include that unit in the selection when its evidence is required, or surface incomplete evidence as a distinct gate result. Verify that a full run preserves the existing gate behavior.\n\nThe selective-run approach is proportionate, and full CI provides a useful backstop. Before shipping, close the silent local skips, verify marker execution on resume, and align lease scope and evidence handling with the acceptance criteria.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-30-f0-diff-selection",
+    "at": "2026-11-30T06:59:08.273213+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

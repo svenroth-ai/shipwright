@@ -43,6 +43,8 @@ from scripts.tools.suite_units import Unit, cov_label  # noqa: E402
 SCHEMA_VERSION = 1
 #: Published run directories kept on local disk; older ones are pruned on publish.
 RETAINED_RUNS = 5
+#: Manifest outcome of a unit the diff-driven selection skipped (never "pass").
+SKIPPED = "skipped"
 
 
 def _key(value: str, length: int) -> str:
@@ -96,6 +98,16 @@ class Retention:
                 entry["report_path"] = f"reports/{cov_label(unit.id)}.xml"
             self._units[unit.id] = entry
         except OSError as exc:
+            warnings.warn(f"F0 retention: could not record {unit.id!r}: {exc}", stacklevel=2)
+
+    def record_skipped(self, unit: Unit, reason: str) -> None:
+        """A unit the diff-driven selection did not run (``suite_selection``): recorded
+        as ``skipped`` with no report, never as a pass."""
+        try:
+            self._units[unit.id] = {"base": unit_base(self.project_root, unit),
+                                    "report_path": None, "outcome": SKIPPED,
+                                    "skip_reason": reason}
+        except (OSError, ValueError) as exc:
             warnings.warn(f"F0 retention: could not record {unit.id!r}: {exc}", stacklevel=2)
 
     def pending_report(self, unit_id: str) -> Path | None:
