@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-11-30-known-broken-tests-fix",
+  "date": "2026-11-30",
+  "section": "Iterate — change: known-broken CI tests fixed, list retired",
+  "title": "A failing test is fixed, never listed: known_broken retired, lane ratchet kept",
+  "context": "suite.ci_groups.known_broken deselected ten failing tests from CI's slow lane and a report-only job ran them, so FR-01.17 AC08 (every test runs on the host) did not hold. All ten are fixed in this run.",
+  "decision": "Remove the list, its report-only job, deselect path and subcommand. Make known_broken a retired key: parse() refuses it, ci_groups_at() reads past it in a base revision. Keep the gate step's slow_lane/lane_exempt ratchet, renamed 'CI test lanes only shrink (gate)' (check-lanes).",
+  "consequences": "A failing test can no longer be parked: it is fixed or the PR is red. Re-adding the list needs a code change, not a config edit. The vitest template test now gates the shared/tests slow lane on the runner's own Node.",
+  "rationale": "Removing the whole gate step as briefed would also have dropped the lane ratchet, which guards against tests silently running nowhere; the brief did not ask for that.",
+  "rejected": "Removing the entire shrink-gate step (drops the lane ratchet). Keeping an empty known_broken list (invites regrowth). Racing several run ids against one tree (the evidence rule refuses it by design).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

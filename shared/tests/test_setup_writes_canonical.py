@@ -9,11 +9,12 @@ These are the safety net that catches any code path which accidentally
 writes to the legacy location — even if other tests pass with mocked
 or fixture-driven paths.
 
-Plugins covered:
+Plugins covered (adopt and compliance moved to their own plugin roots,
+whose `lib`/`scripts` a shared/tests session cannot import - ADR-044,
+trg-c6eec31c: plugins/shipwright-adopt/tests/test_adopt_writes_canonical.py,
+plugins/shipwright-compliance/tests/test_compliance_canonical_layout.py):
 - shipwright-design: setup-design-session.py reads planning specs
-- shipwright-adopt: artifact_writer + config_writer write splits + config
 - shipwright-iterate: campaign_init writes campaign artifacts
-- shipwright-compliance: data_collector reads requirements
 - shipwright-run: phase_validators reads plan/design/section state
 """
 from __future__ import annotations
@@ -56,61 +57,6 @@ def _assert_canonical_planning_exists(project_root: Path) -> None:
     assert canonical.is_dir(), (
         f"Canonical `.shipwright/planning/` was NOT created under {project_root}. "
         f"Migration regression: writer did not honor the new path."
-    )
-
-
-# ---------------------------------------------------------------------------
-# shipwright-adopt — artifact_writer.write_split_spec
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.cross_plugin
-def test_adopt_artifact_writer_writes_under_dot_shipwright(tmp_path: Path) -> None:
-    _add_plugin_to_path("shipwright-adopt")
-    try:
-        from artifact_writer import write_spec  # type: ignore
-    except (ImportError, ModuleNotFoundError) as exc:
-        import_or_fail_in_ci("shipwright-adopt", exc)
-
-    spec_path = write_spec(
-        tmp_path,
-        project_name="contract-test",
-        split_name="01-adopted",
-        product_description="Sample project for migration safety net.",
-        features=[
-            {"id": "FR-01.01", "name": "auth", "priority": "Must"},
-        ],
-        qr_items=["NFR-01: 99% uptime"],
-        constraints=["Python 3.11+"],
-    )
-
-    _assert_no_legacy_planning(tmp_path)
-    _assert_canonical_planning_exists(tmp_path)
-    assert spec_path == tmp_path / ".shipwright" / "planning" / "01-adopted" / "spec.md"
-    assert spec_path.is_file()
-
-
-@pytest.mark.cross_plugin
-def test_adopt_config_writer_emits_canonical_planning_dir(tmp_path: Path) -> None:
-    _add_plugin_to_path("shipwright-adopt")
-    try:
-        from config_writer import write_project_config  # type: ignore
-    except (ImportError, ModuleNotFoundError) as exc:
-        import_or_fail_in_ci("shipwright-adopt", exc)
-
-    config_path = write_project_config(
-        tmp_path,
-        scope="full_app",
-        profile="custom",
-        split_name="01-adopted",
-        fr_count=3,
-        qr_count=2,
-    )
-    import json
-    config = json.loads(config_path.read_text(encoding="utf-8"))
-    assert config["planning_dir"] == ".shipwright/planning", (
-        f"Adopt config_writer must emit `.shipwright/planning` as planning_dir; "
-        f"got {config['planning_dir']!r}"
     )
 
 
@@ -214,40 +160,6 @@ def test_design_setup_session_writes_canonical_designs(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# shipwright-compliance — data_collector.collect_requirements
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.cross_plugin
-def test_compliance_collect_requirements_reads_canonical(tmp_path: Path) -> None:
-    _add_plugin_to_path("shipwright-compliance")
-    try:
-        from data_collector import collect_requirements  # type: ignore
-    except (ImportError, ModuleNotFoundError) as exc:
-        import_or_fail_in_ci("shipwright-compliance", exc)
-
-    canonical = tmp_path / ".shipwright" / "planning" / "01-auth"
-    canonical.mkdir(parents=True)
-    (canonical / "spec.md").write_text(
-        "| FR-01.01 | login required | Must |\n", encoding="utf-8"
-    )
-
-    legacy = tmp_path / "planning" / "01-stale"
-    legacy.mkdir(parents=True)
-    (legacy / "spec.md").write_text(
-        "| FR-99.99 | should be ignored | Must |\n", encoding="utf-8"
-    )
-
-    reqs = collect_requirements(tmp_path)
-    fr_ids = {r.id for r in reqs}
-    assert "FR-01.01" in fr_ids
-    assert "FR-99.99" not in fr_ids, (
-        "Compliance data_collector picked up a legacy planning/ FR — should read "
-        "only from .shipwright/planning/."
-    )
-
-
-# ---------------------------------------------------------------------------
 # shipwright-run — phase_validators._validate_project (spec.md lookup)
 # ---------------------------------------------------------------------------
 
@@ -322,60 +234,6 @@ def test_no_legacy_designs_path_construction_in_plugin_source(plugin: str) -> No
     )
 
 
-# ---------------------------------------------------------------------------
-# shipwright-adopt — write_agent_docs writes under .shipwright/agent_docs
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.cross_plugin
-def test_adopt_write_agent_docs_writes_under_dot_shipwright(tmp_path: Path) -> None:
-    """End-to-end contract: invoke write_agent_docs and verify it writes
-    only under .shipwright/agent_docs/ — no legacy top-level dir, no double
-    prefix carry-over (.shipwright/.shipwright or agent_docs/agent_docs).
-    """
-    _add_plugin_to_path("shipwright-adopt")
-    try:
-        from artifact_writer import write_agent_docs  # type: ignore
-    except (ImportError, ModuleNotFoundError) as exc:
-        import_or_fail_in_ci("shipwright-adopt", exc)
-
-    paths = write_agent_docs(
-        tmp_path,
-        project_name="canon-test", profile="vite-hono", scope="full_app",
-        stack={"runtime": {}, "frontend": {}, "backend": {}, "database": {}, "auth": {}},
-        layers=[], loc_by_layer={},
-        architecture_diagram="```\n(diag)\n```",
-        data_flow_description="flow",
-        conventions={"linter": "eslint", "formatter": "prettier"},
-        conventions_prose="conventions prose",
-        features_count=0, commits_total=0, contributors_total=0,
-        nested_excluded=[], commit_sha=None, retroactive_adrs=[],
-    )
-
-    canonical = tmp_path / ".shipwright" / "agent_docs"
-    assert canonical.is_dir(), (
-        f"Canonical `.shipwright/agent_docs/` was NOT created under {tmp_path}."
-    )
-    for fname in ("architecture.md", "conventions.md", "decision_log.md", "build_dashboard.md"):
-        assert (canonical / fname).is_file(), f"missing canonical {fname}"
-    # Legacy must NOT exist.
-    assert not (tmp_path / "agent_docs").exists(), (
-        "Legacy top-level `agent_docs/` directory was created"
-    )
-    # No double-prefix carry-over.
-    assert not (tmp_path / ".shipwright" / ".shipwright").exists(), (
-        "Double `.shipwright/.shipwright/` prefix detected — C carry-over bug"
-    )
-    assert not (canonical / "agent_docs").exists(), (
-        "Double `agent_docs/agent_docs/` suffix detected — path-construction bug"
-    )
-    # Returned paths are all under canonical.
-    for p in paths:
-        assert canonical in p.parents, (
-            f"write_agent_docs returned a path outside `.shipwright/agent_docs/`: {p}"
-        )
-
-
 @pytest.mark.parametrize("plugin", [
     "shipwright-adopt", "shipwright-build", "shipwright-iterate",
     "shipwright-compliance", "shipwright-project", "shipwright-run",
@@ -405,49 +263,6 @@ def test_no_legacy_agent_docs_path_construction_in_plugin_source(plugin: str) ->
 # ---------------------------------------------------------------------------
 # Sub-Iterate C contract tests for compliance migration
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.cross_plugin
-def test_compliance_generators_write_under_dot_shipwright(tmp_path: Path) -> None:
-    """All shipwright-compliance generators must write under
-    .shipwright/compliance/, never compliance/ at project root."""
-    # Replaces pytest.importorskip — that decorator can't carry the
-    # CI-discipline gate. Manually attempt the import + delegate to
-    # import_or_fail_in_ci which respects the CI=truthy convention.
-    try:
-        import scripts.lib.compliance_report  # type: ignore  # noqa: F401
-    except (ImportError, ModuleNotFoundError) as exc:
-        import_or_fail_in_ci("shipwright-compliance", exc)
-    _add_plugin_to_path("shipwright-compliance")
-
-    project_root = tmp_path / "proj"
-    project_root.mkdir()
-    # Minimal fixtures so generators have something to write
-    (project_root / "shipwright_run_config.json").write_text(
-        '{"profile": "test", "scope": "minimal"}', encoding="utf-8"
-    )
-
-    try:
-        from scripts.lib.compliance_report import COMPLIANCE_DIR  # type: ignore
-    except ImportError as exc:
-        import_or_fail_in_ci("shipwright-compliance", exc)
-
-    canonical = project_root / COMPLIANCE_DIR
-    legacy = project_root / "compliance"
-
-    # Module-level constants must equal the manifest canonical
-    assert COMPLIANCE_DIR == ".shipwright/compliance"
-
-    # Legacy MUST NOT exist after any test fixture setup.
-    assert not legacy.exists(), (
-        "Legacy `compliance/` directory present at fixture-setup time; the "
-        "migration must enforce that no test path can create it."
-    )
-
-    # Confirm the canonical layout is what the generators target.
-    canonical.mkdir(parents=True, exist_ok=True)
-    assert canonical.is_dir()
-    assert not legacy.exists()
 
 
 @pytest.mark.parametrize("plugin", [

@@ -77,15 +77,14 @@ def gather(project_root: Path, cfg: cg.CiGroups, plan_path: Path) -> list[str]:
     return lines
 
 
-def check_known_broken(project_root: Path, cfg: cg.CiGroups, base_sha: str) -> tuple[int, str]:
-    """What runs nowhere-gating may only shrink against the base: no new known_broken entry, no
-    new lane_exempt root, no slow_lane root dropped or its expression changed (each would let a
-    change skip tests; a deliberate lane change is the repository owner's call)."""
+def check_lanes(project_root: Path, cfg: cg.CiGroups, base_sha: str) -> tuple[int, str]:
+    """What runs nowhere-gating may only shrink against the base: no new lane_exempt root, no
+    slow_lane root dropped or its expression changed (each would let a change skip tests; a
+    deliberate lane change is the repository owner's call)."""
     base = cg.ci_groups_at(project_root, base_sha)
     if base is None:
-        return 0, "base revision has no suite.ci_groups map - the first list is the bootstrap"
-    grown = {"known_broken entries added": sorted(set(cfg.known_broken) - set(base.known_broken)),
-             "lane_exempt roots added or changed": sorted(r for r in cfg.lane_exempt
+        return 0, "base revision has no suite.ci_groups map - the first map is the bootstrap"
+    grown = {"lane_exempt roots added or changed": sorted(r for r in cfg.lane_exempt
                                                           if cfg.lane_exempt[r] != base.lane_exempt.get(r)),
              "slow_lane roots removed": sorted(set(base.slow_lane) - set(cfg.slow_lane)),
              "slow_lane expressions changed": sorted(r for r in base.slow_lane
@@ -94,5 +93,4 @@ def check_known_broken(project_root: Path, cfg: cg.CiGroups, base_sha: str) -> t
     if grown:
         return 1, (f"ERROR: the tests CI skips may only shrink; this change has {grown}. Fix the tests "
                    "instead, or have the repository owner merge it past this gate deliberately.")
-    return 0, (f"known_broken: {len(cfg.known_broken)} entries, base had {len(base.known_broken)}; "
-               "no lane dropped or exempted")
+    return 0, "no lane dropped, changed or exempted against the base"

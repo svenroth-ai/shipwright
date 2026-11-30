@@ -5198,7 +5198,7 @@ Two derivation landmines it is built around:
 **Where they are defined.** `suite.ci_groups` in `shipwright_test_config.json` is the ONE map
 from test root to CI job (`shared/scripts/lib/ci_groups.py` parses it; the CLI
 `shared/scripts/tools/ci_test_groups.py` prints the matrix, runs a leg, gathers, and checks
-the known-broken list). ci.yml never names a root itself. Each group lists its `roots`; a
+the lanes against the PR base). ci.yml never names a root itself. Each group lists its `roots`; a
 group with one long root may split it into `shards` (whole test files, balanced by test count,
 deterministic); `scanners: true` marks the one leg that installs Semgrep/Trivy/Gitleaks; `tasks`
 adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`). The map's
@@ -5214,11 +5214,11 @@ a `slow_lane` entry that is the exact complement of that selection (checked as a
 every plan, `shared/scripts/lib/ci_markers.py`), or a `lane_exempt` entry naming exactly that `-m`
 and where those tests run instead (today only shipwright-grade's `empirical` tests, in
 `grade-empirical.yml`); a config the planner cannot read (`pytest.ini`, `-k`/`--ignore` in
-addopts) fails the plan. Otherwise `Plan test groups` refuses. Tests known to fail are listed in `known_broken` (node id, reason naming its triage
-card); the slow lane alone deselects them, the non-required `Known-broken tests (non-required,
-report only)` job runs them so a fix shows up, and `Known-broken list only shrinks (gate)` stops a
-change from adding to the list, dropping a `slow_lane` root or adding a `lane_exempt` one. List and
-job go away with the last fix. A gate whose tests span markers needs them in one pytest session:
+addopts) fails the plan. Otherwise `Plan test groups` refuses. `CI test lanes only shrink (gate)`
+stops a change from dropping a `slow_lane` root, changing its expression, or adding a
+`lane_exempt` root, measured against the PR base. A failing test is fixed, never listed: the
+former `known_broken` list (and its report-only job) went with its last fix
+(iterate-2026-11-30-known-broken-tests-fix), and the map refuses that key now. A gate whose tests span markers needs them in one pytest session:
 `lane_whole_files` names files a root's slow lane runs WHOLE (today the two D2V gate files in
 `shared/tests`, whose session hook fails a run of the slow METHOD 1 without the fast METHODs 2-4);
 their fast tests then run twice, by design.

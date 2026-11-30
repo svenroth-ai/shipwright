@@ -60,7 +60,7 @@ def test_the_matrix_command_refuses_an_unmapped_root(tmp_path, monkeypatch, caps
     ({"groups": {"g": {"roots": ["a/tests"], "args": ["-n", "4"]}}}, "not configurable"),
     ({"groups": {"g": {"roots": ["a/tests", "b/tests"], "shards": 2}}}, "exactly one root"),
     ({"groups": {"g": {}}}, "runs nothing"),
-    ({"groups": {"g": {"roots": ["a/tests"]}}, "known_broken": {"a/tests/t.py::x": "flaky"}}, "trg-"),
+    ({"groups": {"g": {"roots": ["a/tests"]}}, "known_broken": {}}, "no longer takes"),  # retired, even empty
     ({"groups": {"g": {"roots": ["a/tests"]}}, "slow_lane": {"a/tests": "slow"}}, "slow-lane"),
     ({"groups": {"g": {"roots": ["a/tests"]}}, "extra": 1}, "unknown key"),
 ])
@@ -120,21 +120,8 @@ def test_every_root_that_deselects_tests_has_a_lane_or_a_reason():
     assert gating["integration-tests"] == "not slow", "read from the repo-root addopts"
     assert cg.check_roots(cfg, roots, gating) == []
     dropped = cg.CiGroups(cfg.groups, {k: v for k, v in cfg.slow_lane.items() if k != "shared/scripts/tests"},
-                          cfg.known_broken, cfg.lane_exempt)
+                          cfg.lane_exempt)
     assert any("shared/scripts/tests" in p and "run nowhere" in p for p in cg.check_roots(dropped, roots, gating))
-
-
-@pytest.mark.covers("FR-01.17/AC08")
-def test_known_broken_names_real_tests_in_a_slow_lane_with_a_triage_card():
-    cfg = cg.load(_REPO_ROOT)
-    roots = runner.discover(_REPO_ROOT)
-    for node, reason in cfg.known_broken.items():
-        path, _, name = node.partition("::")
-        assert (_REPO_ROOT / path).is_file(), node
-        assert re.search(rf"def {re.escape(name.split('[')[0].split('::')[-1])}\(",
-                         (_REPO_ROOT / path).read_text(encoding="utf-8")), node
-        assert cg.root_of_node(node, roots) in cfg.slow_lane, f"{node}: only slow-lane tests may be listed"
-        assert cg.TRIAGE_ID.search(reason), node
 
 
 def _fake_exec(calls):
@@ -145,7 +132,7 @@ def _fake_exec(calls):
 
 
 @pytest.mark.covers("FR-01.17/AC08")
-def test_known_broken_deselects_only_in_the_slow_lane_never_in_a_normal_run(tmp_path, monkeypatch):
+def test_sharded_normal_runs_cover_the_root_and_the_slow_lane_deselects_nothing(tmp_path, monkeypatch):
     cfg = cg.load(_REPO_ROOT)
     calls = []
     monkeypatch.setattr(runner, "_exec", _fake_exec(calls))
@@ -168,47 +155,17 @@ def test_known_broken_deselects_only_in_the_slow_lane_never_in_a_normal_run(tmp_
         assert cg.shard_record(tmp_path, "shared/tests", k, 3).is_file()
     assert sorted(t for targets, _ in built for t in targets) == [
         "shared/tests/test_a.py", "shared/tests/test_b.py", "shared/tests/test_c.py"]
-    assert all(not kw.get("deselect") for _, kw in built), "a normal run never deselects known_broken"
     assert all(cg.SHARD_DIR in Path(kw["junit"]).as_posix() for _, kw in built)
     assert [Path(kw["cov_file"]).name for _, kw in built] == [
         f".coverage.shared-tests.shard-{k}-of-3" for k in (1, 2, 3)]
     monkeypatch.setattr(runner, "build_pytest", real_build)
     calls.clear()
-    broken = [n for n in cfg.known_broken if n.startswith("shared/tests/")]
-    listed = "\n".join(f"{n}" for n in broken)
-    monkeypatch.setattr(runner, "_collect_text", lambda *a: listed)
-    rc, reports = runner.run_slow_lane(_REPO_ROOT, cg.CiGroups(cfg.groups, {"shared/tests": "slow or cross_plugin"},
-                                                               cfg.known_broken), runner.discover(_REPO_ROOT))
+    rc, reports = runner.run_slow_lane(_REPO_ROOT, cg.CiGroups(cfg.groups, {"shared/tests": "slow or cross_plugin"}))
     (cmd, cwd, env), = calls
     assert rc == 0 and reports == ["/".join((cg.LANE_DIR, "slow-shared-tests.xml"))]
-    assert cmd.count("--deselect") == len(broken) and "--cov" not in " ".join(cmd)
+    assert "--deselect" not in cmd, "the slow lane runs every test its root's normal run leaves out"
+    assert "--cov" not in " ".join(cmd)
     assert cmd[cmd.index("-m") + 1] == "slow or cross_plugin"
-
-
-@pytest.mark.covers("FR-01.17/AC08")
-def test_the_slow_lane_refuses_a_known_broken_id_it_did_not_collect(monkeypatch):
-    cfg = cg.load(_REPO_ROOT)
-    monkeypatch.setattr(runner, "_collect_text", lambda *a: "")
-    monkeypatch.setattr(runner, "_exec", _fake_exec([]))
-    lane = cg.CiGroups(cfg.groups, {"shared/tests": "slow or cross_plugin"}, cfg.known_broken)
-    with pytest.raises(cg.CiGroupsError, match="not in the slow lane"):
-        runner.run_slow_lane(_REPO_ROOT, lane, runner.discover(_REPO_ROOT))
-
-
-@pytest.mark.covers("FR-01.17/AC08")
-def test_a_known_broken_entry_may_not_sweep_a_longer_test_name(monkeypatch):
-    """pytest --deselect matches by prefix: `test_x` would also drop `test_x_extra` - refused."""
-    cfg = cg.load(_REPO_ROOT)
-    broken = [n for n in cfg.known_broken if n.startswith("integration-tests/")][:1]
-    listed = "\n".join([broken[0], broken[0] + "_extra", broken[0] + "[param]"])
-    monkeypatch.setattr(runner, "_collect_text", lambda *a: listed)
-    monkeypatch.setattr(runner, "_exec", _fake_exec([]))
-    lane = cg.CiGroups(cfg.groups, {"integration-tests": "slow"}, {broken[0]: cfg.known_broken[broken[0]]})
-    with pytest.raises(cg.CiGroupsError, match=re.escape(broken[0] + "_extra")):
-        runner.run_slow_lane(_REPO_ROOT, lane, runner.discover(_REPO_ROOT))
-    # parametrized variants of the SAME test are what the entry means to deselect: allowed
-    monkeypatch.setattr(runner, "_collect_text", lambda *a: "\n".join([broken[0], broken[0] + "[param]"]))
-    assert runner.run_slow_lane(_REPO_ROOT, lane, runner.discover(_REPO_ROOT))[0] == 0
 
 
 @pytest.mark.covers("FR-01.17/AC08")
@@ -273,8 +230,10 @@ def test_real_collection_lists_node_ids_whatever_the_addopts_say():
     -qq means per-file counts. Real pytest, the real integration-tests slow lane."""
     ids = {ln.strip() for ln in runner._collect_text(_REPO_ROOT, "integration-tests", "slow", "-q").splitlines()
            if "::" in ln}
-    broken = [n for n in cg.load(_REPO_ROOT).known_broken if n.startswith("integration-tests/")]
-    assert broken and set(broken) <= ids
+    # the race tests this iterate made pass (they were the old known-broken list) run in the slow lane
+    race = {f"integration-tests/test_lock_serialization_subprocess.py::{t}" for t in (
+        "test_four_parallel_appends_against_legacy_array", "test_parallel_appends_on_clean_project")}
+    assert race <= ids
     counts = runner._collect(_REPO_ROOT, "integration-tests", "slow")
     assert counts and all(path.endswith(".py") for path in counts)
 

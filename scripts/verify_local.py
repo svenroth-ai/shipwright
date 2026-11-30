@@ -128,10 +128,10 @@ CI_ONLY_GATES = {
         "file layout to mirror — plan.json is written fresh by an earlier ci.yml step "
         "and the paths it names only exist inside this job's own workspace."
     ),
-    "Known-broken list only shrinks (gate)": (
-        "Compares suite.ci_groups.known_broken against the revision this change is measured "
-        "from - the PR base, or the commit a push replaced - which only the CI event knows. "
-        "A local tree can run it by hand (`ci_test_groups.py check-known-broken --base-sha "
+    "CI test lanes only shrink (gate)": (
+        "Compares suite.ci_groups.slow_lane / lane_exempt against the revision this change is "
+        "measured from - the PR base, or the commit a push replaced - which only the CI event knows. "
+        "A local tree can run it by hand (`ci_test_groups.py check-lanes --base-sha "
         "origin/main`), but which base is right is the event's call, not this wrapper's."
     ),
     "Keystone AC gate (gate)": (

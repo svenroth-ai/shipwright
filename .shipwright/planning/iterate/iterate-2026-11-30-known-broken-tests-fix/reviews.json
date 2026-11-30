@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-known-broken-tests-fix",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:53:23.654197+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:53:24.137108+00:00",
+      "disposition": "small complexity: the plan-stage reviews apply at medium+ (phase matrix)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "shared/scripts/lib/ci_groups.py",
+          "line": 180,
+          "finding": "root_of_node() lost its last callers in this diff (check_roots known_broken loop, _broken_under, cmd_known_broken, the deleted triage-card test); only the definition remains.",
+          "suggestion": "Delete root_of_node in this same diff.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/ci_test_groups.py",
+          "line": 172,
+          "finding": "run_slow_lane has two back-to-back `if whole:` blocks; the first only fills `listed`, pre-declared as set() and read only in the second.",
+          "suggestion": "Fold the collection into the single `if whole:` block.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "integration-tests/test_lock_serialization_subprocess.py",
+          "line": 304,
+          "finding": "The lock test accepts any ERROR on stderr, so it does not prove the failure was the lock; it also does not check the evidence file stayed uninstalled.",
+          "suggestion": "Assert 'could not acquire' in stderr and that the evidence file does not exist while the lock is held.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "integration-tests/test_lock_serialization_subprocess.py",
+          "line": 307,
+          "finding": "holder.communicate(timeout=30) in finally raises TimeoutExpired without killing the holder, hiding the original error.",
+          "suggestion": "On TimeoutExpired kill the holder, communicate, re-raise.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_ci_test_group_jobs.py",
+          "line": 91,
+          "finding": "test_no_test_in_ci_runs_report_only checks continue-on-error only on steps; a job-level continue-on-error would also make tests report-only.",
+          "suggestion": "Also assert not job.get('continue-on-error') for every job that runs tests.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/ci_groups.py",
+          "line": 125,
+          "finding": "Missing space after comma in the edited CiGroups(...) return.",
+          "suggestion": "exempt, {k: tuple(v) ...}",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T06:57:32.768077+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "No architecture-rule violations. Race-test evidence-once assertion is deterministic (create-no-replace under file_lock). Retired-key handling correct on both paths. vitest: shutil.which returns npm.CMD/npx.CMD on Windows and CreateProcess runs .cmd without shell; fixed literal args, no batch-injection class. No live references to removed pieces remain except the dead root_of_node."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/tests/test_path_helpers_template_vitest.py",
+          "line": null,
+          "finding": "Claim under doubt: the ten former known-broken tests pass in their normal CI legs on ubuntu (vitest in particular) — test_path_helpers_vitest_passes now gates the shared/tests slow lane with an unpinned network npm install (vitest ^3 / typescript ^5), no setup-node step, Node from the runner image; registry outage, a breaking minor or an image Node change would fail every PR. Linux pass unproven.",
+          "suggestion": "Quote this PR's slow-lane run showing the test PASSED on ubuntu; then pin versions + setup-node, or rebut in writing.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "integration-tests/test_lock_serialization_subprocess.py",
+          "line": null,
+          "finding": "Claim under doubt: the race tests cannot pass vacuously — The same-run evidence-once assertion holds even without the run_config lock (create-no-replace); serialization is actually proven by the phase-bucket assertion and the holder test.",
+          "suggestion": "Acknowledge in writing / rephrase ledger row B3.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_path_helpers_template_vitest.py",
+          "line": null,
+          "finding": "Claim under doubt: the vitest test's documented contract matches CI — Module docstring still says it skips gracefully without Node and that CI installs Node 22 via setup-node; here it hard-fails in CI and ci.yml has no setup-node.",
+          "suggestion": "Correct the docstring.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T07:02:02.662453+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:55:07.176763+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] I reviewed the diff against the spec (fix all ten tests, retire the list/job/gate, keep the lane ratchet, read past the retired key in a base revision).\n\nChecks I performed:\n\n- **Retired-key handling:** `parse` refuses `known_broken` (even empty) via `RETIRED_KEYS` before the unknown-key check, and `ci_groups_at` strips it only for base revisions — matches the spec exactly. Construction sites of `CiGroups` in tests use the new field order (groups, slow_lane, lane_exempt, lane_whole_files) correctly.\n- **Lane ratchet kept:** `check-lanes` still fails on dropped/changed `slow_lane` roots and new `lane_exempt` roots; `test_a_lane_may_not_be_dropped_or_exempted_past_the_base` covers it, including the read-past-base path against a real base map.\n- **Race redesign:** both race tests now seed one results file, pin exact evidence bytes, and assert exactly one racer has `test_results_created: true` while all racers exit 0 — these would catch both a torn evidence install and a double-create, so they validate behavior, not just invocation. Ordering of `results[:3]` (iterate writers first) matches `pool.map` order — correct.\n- **vitest fix:** `shutil.which` resolved once, no `shell=True`, utf-8 with `errors=\"replace\"` (avoids decode crash on odd npm output). The module-level None check still fails collection on CI, preserving the original intent.\n- **Retirement breadth:** ci.yml job, subcommands, allowlist entry, advisory check names, docs, and the six test files all updated consistently; the two duplicate `_runs_tests` detectors were updated in lockstep. `verify_local.py` still mirrors the renamed gate.\n- **Dead code note (low, non-blocking):** `shared/scripts/tools/ci_test_groups.py` in `run_slow_lane` still collects `listed` via `_collect_text` when `whole` is set, but the set is now unused (it only fed the removed known-broken guards). Harmless; a follow-up could drop that collection call, which costs a pytest collect on every lane run.\n\nNo spec deviations beyo […truncated]\n\n[openai] - **Category** — spec  \n  **Severity** — medium  \n  **File:line** — `shared/tests/test_run_config_concurrent_writers.py:86`  \n  **Finding** — `test_iterate_and_phase_appends_are_serialized` seeds matching results but discards the expected bytes and never checks the installed evidence. The test can pass if the iterate entry is written successfully and its evidence is missing or corrupted, leaving the specification’s per-test evidence requirement incomplete.  \n  **Suggestion** — Retain the seeded bytes, compare them with the installed evidence, and assert that the sole iterate writer reports `test_results_created: true`.\n\n- **Category** — test  \n  **Severity** — medium  \n  **File:line** — `integration-tests/test_lock_serialization_subprocess.py:107`  \n  **Finding** — The subprocess tests can pass with the run-config lock removed. Every racer submits the same run ID and payload, so competing writers can leave identical final state. The evidence assertion verifies atomic evidence creation, which can succeed independently of run-config serialization.  \n  **Suggestion** — Add a deterministic check that an appender waits while another process holds the run-config lock, then completes after release. Keep the concurrent evidence assertions.\n\n**Overall assessment — ship-with-fixes.** The CI retirement and historical-map compatibility match the specification. The concurrency tests need the checks above, and the Linux Vitest run remains unverified in the supplied evidence.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:54:42.974478+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:53:24.296178+00:00",
+      "disposition": "small complexity: the plan-stage reviews apply at medium+ (phase matrix)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T06:53:24.485814+00:00",
+      "disposition": "small complexity: the plan-stage reviews apply at medium+ (phase matrix)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
