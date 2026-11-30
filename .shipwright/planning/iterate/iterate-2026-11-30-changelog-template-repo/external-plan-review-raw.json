@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 Medium**  \n   **Finding.** AC1 covers four release end-to-end suites that re-export the fixtures, but the verification command runs only the changelog and shared test roots. A fixture dependency on a new session fixture or plugin could work in the changelog root and fail when another suite collects it.  \n   **Suggestion.** Run the four release end-to-end suites from their normal test roots. Keep template lookup behind the existing fixture entry points so re-exporting suites can continue to use them.\n\n2. **Risk \u00b7 Medium**  \n   **Finding.** AC5 requires warming the cache the offline steps actually use. Calling `build_env` for the probes establishes that only if the warm-up and scenario resolve the same cache directory. In particular, if the cache falls back to a scratch-specific `HOME`, the warm-up can succeed while the copied repo still starts cold. The existing CI pre-task could also mask an incomplete probe list.  \n   **Suggestion.** Verify that the warm-up and scenario use the same resolved `UV_CACHE_DIR` across scratch roots. Run the before-and-after cold-cache check with a fresh cache for each run and with the CI pre-task bypassed. Check that the baseline fails at the evidence step and the changed run completes offline.\n\n3. **Edge-case \u00b7 Low**  \n   **Finding.** A raw `kwargs` key can treat omitted defaults and explicitly supplied defaults as different shapes. That would allow multiple builds for the same effective shape and violate AC1 even if the golden tests pass.  \n   **Suggestion.** Key the cache on the resolved `tagged`, `default_branch`, `events_layout`, and scaffolded values. Scope the cache to the pytest session so worker and session isolation follow the fixture lifecycle.\n\n4. **Dependency \u00b7 Medium**  \n   **Finding.** The work breakdown puts the CI measurements only in the PR body, while AC6 also requires them in the `slow_git` comment. It also leaves the CI baseline source unspecified.  \n   **Suggestion.** Identify the baseline CI run and comparable changelog legs before implementation. Once the changed CI run completes, record both sets of measurements in both required locations.\n\nPer-worker templates are a sound, proportionate approach. The repository isolation tests cover the main copy risk. The plan needs explicit verification of the re-exporting suites and cold-cache behavior, plus a CI measurement step that satisfies AC6.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 A plain directory copy of a git repo carries over the template's `.git/index` with absolute paths in some state and, more importantly, the template's file mtimes/inodes. If any scenario runs `git status`-adjacent commands or a trace embeds index-dependent output, a copy can differ from a fresh build (where git would rebuild index freshness from real mtimes). Mitigation: after copy, run `git status` / `git reset --mixed` (or touch files per copy order) in the copy, and make the AC3 equivalence test compare `git status --porcelain` and `git log` output, not just refs/files.\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 The template cache key `(basetemp, scaffolded, kwargs)` doesn't pin the git identity/commit *timestamps*. If `build_scratch` stamps commits with wall-clock time (not fixed dates), AC3's \"same commit subjects ... in the same order\" passes but hashes differ between template and a hypothetical fresh build \u2014 that's fine for existing traces, but confirm traces don't embed commit dates or hashes. If they do, templates must use fixed dates. Verify before step 6, since a mismatch only shows up as a full trace re-record.\n- **Category: risk** \u2014 **Severity: low** \u2014 `copy_scratch` using `shutil.copytree` with symlinks/hooks: if `build_scratch` installs a hooks dir or gh stub with symlinks into the root, default copy semantics may break relative links. Pin `symlinks=` explicitly and assert in the isolation test that the copy's hook path resolves inside the copy.\n- **Category: edge-case** \u2014 **Severity: low** \u2014 The AC2 drift guard only covers git config. `build_env` is equally root-bound (HOME, gh stub state, shims) and future edits there could leak the template root into copy envs. Add a symmetric guard in `build_env`/`copy_scratch` that raises if the template root appears in any generated env value, or at least a test asserting env contains no template path.\n- **Category: dependency** \u2014 **Severity: low** \u2014 AC5 makes `warm_uv` warm more environments, which increases session-startup online work and means a network hiccup now fails *more* of the suite at session scope. Consider that the existing `warm_release_scenarios.py` pre-task (explicitly kept) may partially overlap; just note in the PR that removing it later requires the new warm_uv to cover everything it covered.\n- **Category: edge-case** \u2014 **Severity: low** \u2014 Parallel mutation risk: the template is built once and only read thereafter, but nothing enforces \"read-only\". A scenario that (accidentally) mutates its scratch will now corrupt the *template's* siblings? No \u2014 copies are separate dirs, so mutation is contained. However, a scenario that mutates its copy is indistinguishable from before. Fine; but a test that mutates its copy and then re-copies within the same test via `make_scratch` would get a fresh template copy \u2014 same as before. No action needed; noting I checked this.\n- **Category: approach** \u2014 **Severity: low** \u2014 Per-worker template builds cost up to 4\u00d78 builds locally (~150s of the 22,791s saved) \u2014 negligible; the rejected shared-lock alternative is correctly rejected. Approach is sound and proportionate.\n\n## Overall Assessment\n\nSound, well-scoped plan with a sensible per-worker template cache and a correct rejection of the shared-lock alternative. The two things to nail down before implementation are copy-vs-fresh-build git index equivalence (mtimes/porcelain output) and whether commit timestamps are deterministic \u2014 both determine whether the \"no trace re-record\" promise survives.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-30-changelog-template-repo",
+    "at": "2026-11-30T02:18:54.650486+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

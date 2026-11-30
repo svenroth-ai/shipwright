@@ -97,5 +97,32 @@
     "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U6 S13's trace moves only by the wait: a close-phase step after record-event (the waiting pass, with its 'gh pr view <url> --json state' ask), the person's 'gh pr merge --merge' in the stub log, the PR 'merged' and origin main on the merge commit; both drivers reach it",
     "date": "2026-11-28",
     "source": "D113(7); FINDINGS D113; brief unit U6"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/conftest.py",
+    "field": "sha256",
+    "before": "40fd5d89e85eede907aabd16609713b1b52084ab1e45fb25117f72e403d9671a",
+    "after": "777a9d63b00581f48d9704a3008b6b1d389e4b2340cbcdba6bf9a2f5b425d633",
+    "approver": "operator decision 2026-11-29 (Sven, chat): approved changing the changelog golden test files for the template-repo speed-up and the warm_uv fix",
+    "date": "2026-11-30",
+    "source": "operator decision 2026-11-29 (Sven): changelog test template repo + warm_uv fix, iterate changelog-template-repo"
+  },
+  {
+    "scenario": "shared/testkit/release_scratch.py",
+    "field": "sha256",
+    "before": "2f52ec0af4ed6c7f932ba2e58232611dff2beef6585cc1a12689eb9feab8bc83",
+    "after": "e1945a812a373e538fbf993959ecb9cdbc8e0e83a4df311fa7e9315a49f47e5b",
+    "approver": "operator decision 2026-11-29 (Sven, chat): approved changing the changelog golden test files for the template-repo speed-up and the warm_uv fix",
+    "date": "2026-11-30",
+    "source": "operator decision 2026-11-29 (Sven): changelog test template repo + warm_uv fix, iterate changelog-template-repo"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/promise.lock.json",
+    "field": "sha256",
+    "before": "ed41d48abee1e98a2ae8977ba4b9afbc8e0fba3bf9edfd6526df44f91bc9353c",
+    "after": "6b8ba08bb42bb02d0560e4d766ea2af3f16fd0177cb9fb2a938d17cc7a4e4e06",
+    "approver": "operator decision 2026-11-29 (Sven, chat): approved changing the changelog golden test files for the template-repo speed-up and the warm_uv fix",
+    "date": "2026-11-30",
+    "source": "operator decision 2026-11-29 (Sven): changelog test template repo + warm_uv fix, iterate changelog-template-repo"
   }
 ]
