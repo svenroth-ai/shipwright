@@ -23,10 +23,11 @@ Trust rules, each one a refusal rather than a guess:
 - **A resume token, not a cache**: state is only kept while some unit is red. A fully
   green run deletes it, so a later F0 on a later tree can never be answered from here.
 
-Source edits between the two runs are EXPECTED (that is the point: the fix) and are not
-a refusal - operator decision 2026-10-02, CI re-runs the full suite on every PR and is
-the safety net. The per-file hashes are what let the resume say WHAT changed and drop
-the stale coverage of exactly those files.
+Source edits between the two runs are EXPECTED (that is the point: the fix). They are
+not a refusal of the whole resume, but every unit they can reach runs in full
+(`suite_resume._reached_units`, iterate-2026-11-30-f0-diff-selection). The per-file
+hashes are what let the resume say WHAT changed, pick those units, and drop the stale
+coverage of exactly those files.
 
 ASCII-only operator strings (a cp1252 console raises UnicodeEncodeError, #244).
 """

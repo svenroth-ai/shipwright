@@ -1,4 +1,5 @@
-"""F0 cross-invocation resume against REAL pytest and a REAL git checkout.
+"""F0 cross-invocation resume against REAL pytest and a REAL git checkout (a unit the fix
+reaches runs in full since iterate-2026-11-30-f0-diff-selection).
 
 The unit tests fake `_exec`; this one proves the assumptions they bake in: a red run
 leaves state, the NEXT `run_suite` (after the "fix") re-runs only the red test via `--lf`
@@ -146,7 +147,11 @@ def _latest_manifest(root: Path) -> tuple[dict, Path]:
     return json.loads((runs[-1] / "manifest.json").read_text(encoding="utf-8")), runs[-1]
 
 
-def test_a_fix_round_reruns_only_the_red_test_and_reuses_the_green_unit(tmp_path, monkeypatch):
+@pytest.mark.covers("FR-01.11/AC61")
+def test_a_fix_round_reruns_the_unit_the_fix_reaches_and_reuses_the_green_unit(tmp_path,
+                                                                                monkeypatch):
+    """The fix edits beta's own code, so beta runs in FULL (its other tests could break -
+    PR #1143); alpha, which the fix cannot reach, is reused."""
     root = _project(tmp_path)
     first = _run(root, tmp_path, monkeypatch)
     assert first.exit_code == 1
@@ -160,7 +165,7 @@ def test_a_fix_round_reruns_only_the_red_test_and_reuses_the_green_unit(tmp_path
     assert second.exit_code == 0
     units = _by_unit(second)
     assert units["shipwright-alpha"].resume == "reused-green"
-    assert units["shipwright-beta"].resume == "failed-only"
+    assert units["shipwright-beta"].resume.startswith("full run (its inputs changed")
     assert (units["shipwright-beta"].outcome, units["shipwright-beta"].race) == ("pass", False)
     after = _executed(tmp_path)
     assert after.count("green1") == before.count("green1") == 1, after   # NOT re-run
@@ -168,14 +173,11 @@ def test_a_fix_round_reruns_only_the_red_test_and_reuses_the_green_unit(tmp_path
 
     manifest, run_dir = _latest_manifest(root)
     resumed = manifest["resumed"]["units"]
-    assert resumed["shipwright-alpha"] == {"mode": "reused-green", "rerun_tests": []}
-    assert resumed["shipwright-beta"]["mode"] == "failed-only"
-    assert [t.rsplit("::", 1)[-1] for t in resumed["shipwright-beta"]["rerun_tests"]] == [
-        "test_needs_fix"]
+    assert resumed == {"shipwright-alpha": {"mode": "reused-green", "rerun_tests": []}}
     assert len(manifest["resumed"]["prior_invocations"]) == 1
     suite = ET.parse(run_dir / "reports" / "shipwright-beta.xml").getroot().find("testsuite")
-    assert (suite.get("tests"), suite.get("failures")) == ("2", "0")  # the WHOLE unit, merged
-    assert after.count("ok_b") == before.count("ok_b") == 1, after   # the green sibling stood in
+    assert (suite.get("tests"), suite.get("failures")) == ("2", "0")  # the WHOLE unit
+    assert after.count("ok_b") == before.count("ok_b") + 1, after   # its sibling re-ran too
     alpha = ET.parse(run_dir / "reports" / "shipwright-alpha.xml").getroot().find("testsuite")
     assert (alpha.get("tests"), alpha.get("failures")) == ("2", "0")
     assert {u["outcome"] for u in manifest["units"]} == {"pass"}

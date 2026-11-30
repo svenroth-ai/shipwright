@@ -63,6 +63,7 @@ def _race(unit_id="shared/tests"):
 def _run(monkeypatch, root, *results, exit_code=0, argv=()):
     """Drive main() with a stubbed suite; returns (rc, captured stdout)."""
     result = SuiteResult(list(results), exit_code, 12.0, _XDIST)
+    monkeypatch.setenv("SHIPWRIGHT_F0_HOST_CHECK", "0")  # the host's own speed is not under test
     monkeypatch.setattr(mod, "_run_host_leased_suite",
                         lambda root, *a, **k: _leased(root, result))
     monkeypatch.setattr(mod, "source_fingerprint", lambda *a, **k: ("stable", ""))

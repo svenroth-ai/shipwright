@@ -277,17 +277,26 @@ def test_apply_allows_addopts_without_a_marker_expression(tmp_path):
     assert gated.markers == ("-m", "not slow_git") and gated.gate_payload == ""
 
 
-def test_resolve_without_gates_makes_no_git_call(tmp_path):
+def test_resolve_without_gates_or_selection_makes_no_git_call(tmp_path, monkeypatch):
+    # F0's ONE resolve (suite_selection) feeds both the gates and the unit selection
+    from scripts.tools import suite_selection as sel
+    from scripts.tools.suite_units import SuiteConfig
+    monkeypatch.delenv(sel.ENV_FULL, raising=False)
+
     def boom(*a, **k):
         raise AssertionError("git must not run")
     units = [Unit(id="a", cwd=".", target="a")]
-    assert mod.resolve(units, (), tmp_path, runner=boom) == (units, [])
+    run, decisions, selection = sel.resolve(units, SuiteConfig(), tmp_path, runner=boom)
+    assert run == units and decisions == [] and selection.full
 
 
-def test_resolve_announces_each_decision(repo):
+def test_resolve_announces_each_decision(repo, monkeypatch):
+    from scripts.tools import suite_selection as sel
+    from scripts.tools.suite_units import SuiteConfig
+    monkeypatch.delenv(sel.ENV_FULL, raising=False)
     said = []
     units = [Unit(id="shipwright-alpha", cwd=".", target="t")]
-    _, decisions = mod.resolve(units, [GATE], repo, say=said.append)
-    assert decisions[0].skipped and said == [decisions[0].line()]
+    _, decisions, _ = sel.resolve(units, SuiteConfig(gates=(GATE,)), repo, say=said.append)
+    assert decisions[0].skipped and said[0] == decisions[0].line()
     assert mod.manifest_extra(decisions)["diff_gated_markers"][0]["skipped"] is True
     assert mod.manifest_extra([]) == {}

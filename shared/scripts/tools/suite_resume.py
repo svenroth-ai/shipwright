@@ -6,11 +6,12 @@ A unit that was red last time is re-run on its red tests only (`--lf` against th
 `suite_resume_state` owns what is persisted and when it is refused; `suite_resume_cov`
 owns the coverage restore. This module owns the per-unit decision and its execution.
 
-OPERATOR DECISION 2026-10-02 (binding, not reopened in review): a resume is allowed even
-when the fix changed NON-test source files. CI runs the full suite on every PR, so a
-regression sitting in a reused result surfaces as a red CI run, never on `main`. The
-residual risk is therefore accepted by the operator and disclosed on every resumed run
-(`render_block`); it is not a scope cut.
+A resume still serves the fix round, but only for units the fix cannot reach
+(iterate-2026-11-30-f0-diff-selection, superseding the 2026-10-02 decision that let a
+resume reuse a result whatever the fix touched: in PR #1143 a late fix broke two guards
+in `shared/tests` and the resume reused its green result; CI caught it). Every unit the
+files changed since the saved run can reach - by the same rules the diff-driven unit
+selection applies (`suite_selection`) - runs in FULL, red or green.
 
 What is NEVER traded away: a unit runs IN FULL whenever the saved state does not provably
 describe it (no state, torn state, test files added/removed/renamed, rc 5 / short re-run /
@@ -51,6 +52,7 @@ REUSE_GREEN = "reused-green"
 FAILED_ONLY = "failed-only"
 #: `SHIPWRIGHT_F0_RESUME=0` turns the whole feature off for one invocation
 ENV_OFF = "SHIPWRIGHT_F0_RESUME"
+_ENV_FULL = "SHIPWRIGHT_F0_FULL"  # --full: a full run reuses nothing either
 
 
 @dataclass(frozen=True)
@@ -131,8 +133,8 @@ def prepare_resume(project_root: Path, units, run_id: str | None, *, enabled: bo
     root = Path(project_root).resolve()
     try:
         ctx.snapshot = tree_snapshot(root, runner, base_ref)
-        if os.environ.get(ENV_OFF) == "0" or not enabled:
-            ctx.overall = fallback or f"resume is switched off ({ENV_OFF}=0)"
+        if os.environ.get(ENV_OFF) == "0" or os.environ.get(_ENV_FULL) == "1" or not enabled:
+            ctx.overall = fallback or f"resume is switched off ({ENV_OFF}=0 or {_ENV_FULL}=1)"
         elif ctx.snapshot is None:
             ctx.overall = ("the tree could not be snapshotted (not a git checkout, or no "
                            f"merge base with {base_ref})")
@@ -142,6 +144,21 @@ def prepare_resume(project_root: Path, units, run_id: str | None, *, enabled: bo
         ctx.plans.clear()
         ctx.overall = f"resume failed closed: {type(exc).__name__}: {exc}"
     return ctx
+
+
+def _reached_units(root: Path, units, changed: list[str]) -> dict[str, str]:
+    """unit -> why the files changed since the saved run can reach it: the SAME rules the
+    diff-driven unit selection applies to the merge-base diff (`suite_selection`). Raises on
+    any doubt, and `prepare_resume` then runs every unit in full."""
+    if not changed:
+        return {}
+    from scripts.tools.suite_selection import affected_units  # lazy: heavy, only on resume
+    from scripts.tools.suite_units import _sp, discover_units, load_suite_config
+    every = discover_units(root)  # the whole map: a skipped unit's tree is still its own
+    every += [u for u in units if u.id not in {e.id for e in every}]
+    rules = (load_suite_config(root, [u.id for u in every]).selection
+             if _sp.path("test_config", root).is_file() else None)  # none: default rules
+    return affected_units(every, rules, root, changed)
 
 
 def _plan_all(ctx: ResumeContext, root: Path, units, snapshot: TreeSnapshot,
@@ -158,8 +175,11 @@ def _plan_all(ctx: ResumeContext, root: Path, units, snapshot: TreeSnapshot,
         return
     ctx.chain = (*state.manifest["chain"], state.manifest["invocation"])
     ctx.changed = changed_files(state.tree, snapshot.files)
+    reached = _reached_units(root, units, ctx.changed)
     for unit in units:
-        plan = _plan_unit(unit, state, snapshot)
+        plan = _plan_unit(unit, state, snapshot)  # its own, more specific refusals first
+        if not isinstance(plan, str) and unit.id in reached:
+            plan = f"its inputs changed since the saved run - {reached[unit.id]}"
         if isinstance(plan, str):
             ctx.notes[unit.id] = plan
         elif unit.cov_file and not restore_coverage(

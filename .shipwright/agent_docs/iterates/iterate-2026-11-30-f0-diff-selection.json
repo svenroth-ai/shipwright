@@ -1,0 +1,90 @@
+{
+  "run_id": "iterate-2026-11-30-f0-diff-selection",
+  "date": "2026-11-30T10:16:03.422011Z",
+  "event_at": "2026-11-30T03:09:16.893553+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/f0-diff-selection",
+  "spec": ".shipwright/planning/iterate/iterate-2026-11-30-f0-diff-selection.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-30-f0-diff-selection",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a plugin-only change selects its own unit plus integration-tests and the plugin walkers; shared code fans out to the shared roots and every unit that imports or names it",
+        "disposition": "tested",
+        "evidence": "test_suite_selection.py (real-map guards: hosting.py -> deploy + integration + the shared/tests walkers, atomic_write -> all) PASSED"
+      },
+      {
+        "behavior": "unknown diff, git failure, a repo-wide input, a selector file, a deleted module or --full / SHIPWRIGHT_F0_FULL=1 runs every unit",
+        "disposition": "tested",
+        "evidence": "test_suite_selection.py::test_a_selector_bug_widens*, ::*gitignore*, ::*deleted*; test_suite_selection_wiring.py force switch PASSED"
+      },
+      {
+        "behavior": "zero selected units never yields a GREEN run of nothing (falls back to unclaimed_units)",
+        "disposition": "tested",
+        "evidence": "test_suite_selection.py inert-path resolve fallback test PASSED"
+      },
+      {
+        "behavior": "skipped units are printed with a reason, recorded as skipped in the retained manifest, never staged as passed; an unaccounted skip is refused",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "test_suite_selection_wiring.py skipped recorded/staged/refused tests PASSED (real run_suite + stage_f0_evidence)"
+      },
+      {
+        "behavior": "every heavy local runner takes the f0-cpu slot before its first test process; CI and a held slot are no-ops; a nested slot or F0 is capped at the parent's grant and never re-queues",
+        "disposition": "tested",
+        "evidence": "test_suite_selection_wiring.py::test_heavy_runs_draw_on_the_f0_pool_and_ci_is_a_no_op, ::test_f0_started_under_a_held_slot_never_queues_on_it, ::test_every_heavy_local_runner_takes_the_slot_before_its_tests PASSED"
+      },
+      {
+        "behavior": "a unit timeout starts after the budget slot is granted",
+        "disposition": "tested",
+        "evidence": "test_suite_selection_wiring.py unit timeout after budget test PASSED"
+      },
+      {
+        "behavior": "a slow process start prints the consider-a-reboot warning and F0 continues",
+        "disposition": "tested",
+        "evidence": "test_suite_host_health.py PASSED"
+      },
+      {
+        "behavior": "a resume re-runs in full every unit the files changed since the saved run can reach; --full turns the resume off; a saved skipped unit runs in full",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "test_suite_resume.py AC61 tests; test_f0_resume_real_pytest.py (real pytest units) PASSED"
+      },
+      {
+        "behavior": "the reference index refuses a file too large to read whole (selection then runs every unit)",
+        "disposition": "tested",
+        "evidence": "test_suite_selection.py::test_a_file_too_large_to_index_whole_is_never_half_read PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/suite_host_resources.py --probe --project-root . --run-id iterate-2026-11-30-f0-diff-selection",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\f0-diff-selection\\.shipwright\\runs\\iterate-2026-11-30-f0-diff-selection\\surface_verification.log",
+    "timestamp": "2026-11-30T10:14:48.505Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_io_boundary"
+  ]
+}
