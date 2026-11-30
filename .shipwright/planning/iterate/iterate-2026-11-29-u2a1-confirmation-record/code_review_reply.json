@@ -1,0 +1,17 @@
+{
+  "section": "U2a1-confirmation-record",
+  "review": [
+    {"severity": "medium", "category": "correctness", "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py", "line": 154, "finding": "Guard false positives on read/commit commands (quotes, '>' inside quotes, open( in a read, commit message naming the dir). FIXED: quote-aware segmenting, redirect target must be the dir, write verb must be the command word."},
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 467, "finding": "A header starting 'Intent' makes any question a confirmation question, even without intent.md. FIXED: hook does nothing when intent.md does not exist."},
+    {"severity": "medium", "category": "performance", "file": "plugins/shipwright-iterate/hooks/hooks.json", "line": 37, "finding": "One more uv spawn per Write/Edit/Bash call. ACCEPTED, cost named in the hooks registry row."},
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py", "line": 739, "finding": "Unresolvable merge-base skipped the append-only check silently. FIXED: reported as cannot verify when record files exist."},
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 394, "finding": "Diff question with OLD and NEW verbatim lines can never verify. FIXED in the builder contract: only the on-disk version is a verbatim line, OLD is shown in another shape; test added."},
+    {"severity": "low", "category": "security", "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py", "line": 732, "finding": "Nested record file overwrote a dict entry by basename. FIXED: keyed by relative path, nested file is a problem."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 545, "finding": "Torn tail: append onto a partial line. FIXED: refuse to append."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py", "line": 212, "finding": "TypeError from a bad stamp lost the record; stamp without PostToolUse. FIXED: dwell read is optional; stamp only with intent.md."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 526, "finding": "Stale-lock break race. FIXED: atomic rename away then unlink."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 336, "finding": "Digest regex too loose / case. FIXED: digest is the last word of the Stand line, lower-cased."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py", "line": 220, "finding": "Slug is only the folder name; same folder name on two branches collides. ACCEPTED, limit documented."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py", "line": 761, "finding": "git failure reading intent.md reads as no intent. FIXED: ls-tree decides absent vs unreadable."}
+  ]
+}
