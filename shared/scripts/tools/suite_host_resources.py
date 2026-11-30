@@ -21,7 +21,7 @@ from scripts.tools.suite_units import SuiteConfig
 
 __all__ = [
     "HostLeaseError", "cpu_budget", "f0_cpu_lease", "hardware_cpu_budget", "heavy_test_slot",
-    "lease_cpu_weight", "normalize_cpu_weight", "uv_warmup_lease",
+    "lease_cpu_weight", "normalize_cpu_weight", "selection_cpu_weight", "uv_warmup_lease",
 ]
 
 
@@ -44,6 +44,14 @@ def lease_cpu_weight(config: SuiteConfig) -> int:
     return normalize_cpu_weight(config.max_workers)
 
 
+def selection_cpu_weight(config: SuiteConfig, unit_ids) -> int:
+    """The CPUs the SELECTED units can keep busy at once - one per unit, an xdist unit its
+    workers - never more than the configured width (trg-399c2478: a run that selects two
+    units must not hold half the host pool while sibling F0 runs queue behind it)."""
+    demand = sum(config.xdist.get(unit_id) or 1 for unit_id in unit_ids)
+    return min(max(1, demand), lease_cpu_weight(config))
+
+
 def cpu_budget(config: SuiteConfig | None) -> int:
     """Same normalization, tolerant of a missing config (relocated from
     run_test_suite.py — ADR-123's extraction pattern, this file's own)."""
@@ -63,19 +71,23 @@ def uv_warmup_lease(root: Path, *, run_id: str | None) -> Iterator[LeaseGrant]:
 
 
 @contextmanager
-def f0_cpu_lease(root: Path, config: SuiteConfig, *,
-                 run_id: str | None) -> Iterator[LeaseGrant]:
+def f0_cpu_lease(root: Path, config: SuiteConfig, *, run_id: str | None,
+                 weight: int | None = None) -> Iterator[LeaseGrant]:
+    """``weight`` = what this run needs (``selection_cpu_weight``); None = the configured
+    width. Never more than the configured width either way."""
     capacity = hardware_cpu_budget()
+    want = lease_cpu_weight(config) if weight is None else min(
+        normalize_cpu_weight(weight), lease_cpu_weight(config))
     if os.environ.get(F0_LEASE_HELD):  # F0 started under a held slot: never wait on itself
         held = held_weight()
         print(f"F0 host lease: running on the slot held by {os.environ[F0_LEASE_HELD]!r} "
               f"({F0_LEASE_HELD}), at most {held} CPU(s) - not queueing on the pool it "
               "holds", file=sys.stderr)
-        yield LeaseGrant(min(lease_cpu_weight(config), held), capacity, "inside-held-slot", 0.0)
+        yield LeaseGrant(min(want, held), capacity, "inside-held-slot", 0.0)
         return
     with host_resource_lease(
             root, resource="f0-cpu", capacity=capacity,
-            weight=lease_cpu_weight(config), owner=_owner(root),
+            weight=want, owner=_owner(root),
             run_id=run_id) as grant:
         yield grant
 

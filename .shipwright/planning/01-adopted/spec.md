@@ -1181,6 +1181,23 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-11-30-f0-diff-selection)
 - (E) [AC61] Given a red local pre-finish test run followed by a fix, when the gate runs again and reuses the earlier results, then every test group the files changed since the earlier run can reach runs again in full, so a fix that breaks a group that was green before is caught locally.
   (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC62] Given a change for which the local pre-finish test gate runs only some test groups,
+  when the gate asks the machine-wide pool for processors, then it first works out which groups it
+  will run and asks only for as many processors as those groups can keep busy, never more than its
+  configured share, so a small selection leaves the rest of the pool to other runs on the same
+  machine.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC63] Given an ongoing change whose acceptance criteria were recorded before the build, when
+  the local pre-finish test gate selects test groups by the changed files, then it also runs every
+  test group holding a test tagged with one of those criteria; and when the changed-line coverage
+  check or the finishing check of required test layers still fails while groups were left out, the
+  failure names the left-out groups and says how to run every group.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC64] Given the operator starts the local pre-finish test gate with its own switches set,
+  such as the one that forces every test group or the one that turns off reusing earlier results,
+  when the gate starts the test processes, then none of those switches reaches the tests themselves,
+  so a test of the gate behaves the same whatever switches the operator used.
+  (iterate-2026-11-30-f0-followups)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
@@ -1521,6 +1538,10 @@ _Where the work detail lives_ at the end of this document.
   may leave out, spread over several jobs that run side by side; a test folder that
   belongs to no job, or to two, fails the check instead of being silently left out
   or run twice.
+- (E) [AC09] Given the test reports that parallel test jobs on the code host upload, when the
+  collecting job merges them, then a report that declares a document type or entities is refused
+  with a clear error instead of being expanded or followed, so a tampered report can neither exhaust
+  the job nor read files.
 
 <a id="fr-0118"></a>
 ### FR-01.18 — /shipwright-grade

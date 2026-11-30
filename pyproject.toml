@@ -13,6 +13,9 @@ dependencies = [
     "openai>=2.30.0",
     "jsonschema>=4.18",
     "pyyaml>=6.0",
+    # Hardened XML parsing for CI shard reports (shared/scripts/tools/ci_test_groups_gather.py,
+    # trg-befa96e1): refuses DTDs and entities instead of expanding them.
+    "defusedxml>=0.7.1",
 ]
 
 [project.optional-dependencies]

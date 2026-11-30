@@ -18,7 +18,9 @@ evidence. The rules, applied per changed file, are read from ``suite.selection``
    -> also ``shared_units``;
 4. every unit that names the file, directly or through the shared code that names it
    (``suite_selection_refs``) - this is how a shared change reaches the plugins that use it;
-5. a file no rule claims -> ``unclaimed_units`` (repo-wide guards live there).
+5. a file no rule claims -> ``unclaimed_units`` (repo-wide guards live there);
+6. per run: every unit holding a test tagged with one of the run's frozen acceptance
+   criteria (``suite_selection_ac``) - the F11 layer gate needs those tests executed.
 
 Fail open: no ``origin/main``, no merge base, any git or read failure, a malformed rule
 -> every unit runs, and the reason is printed. ``SHIPWRIGHT_F0_FULL=1`` (or
@@ -38,6 +40,7 @@ from typing import Any, Callable
 from scripts.tools.suite_units import SHARED_TEST_DIRS, INTEGRATION_DIR, SuiteConfigError, _sp
 from scripts.tools.suite_gating_paths import changed_paths, first_match
 from scripts.tools.suite_selection_refs import names_of
+from scripts.tools.suite_selection_ac import ac_units
 
 ENV_FULL = "SHIPWRIGHT_F0_FULL"
 _KEYS = {"run_all_paths", "plugin_dependents", "plugin_doc_units", "shared_units",
@@ -45,6 +48,7 @@ _KEYS = {"run_all_paths", "plugin_dependents", "plugin_doc_units", "shared_units
 #: The selector judges itself: a change to any of these runs everything.
 SELF_PATHS = ("shared/scripts/tools/suite_selection.py",
               "shared/scripts/tools/suite_selection_refs.py",
+              "shared/scripts/tools/suite_selection_ac.py",
               "shared/scripts/tools/suite_gating_paths.py",
               "shared/scripts/tools/suite_gating.py",
               "shared/scripts/tools/suite_worktree_diff.py",
@@ -188,8 +192,9 @@ def resolve_selection(units, rules: SelectionRules | None, project_root: Path,
                       changed: frozenset[str] | None, why_unknown: str = "",
                       base: str | None = None, *, env: dict | None = None,
                       index_fn: Callable[..., Any] | None = None,
-                      allow_empty: bool = False) -> Selection:
-    """Never raises: any doubt is a full run with the reason."""
+                      allow_empty: bool = False, run_id: str | None = None) -> Selection:
+    """Never raises: any doubt is a full run with the reason. ``run_id``: the units
+    holding tests of that iterate's frozen acceptance criteria run too (rule 6)."""
     ids = [u.id for u in units]
     env = os.environ if env is None else env
 
@@ -209,15 +214,18 @@ def resolve_selection(units, rules: SelectionRules | None, project_root: Path,
         index = index_fn(project_root, _unit_dirs(units), CODE_PREFIXES,
                          (*SHARED_TEST_DIRS, INTEGRATION_DIR))
         chosen = select(units, rules, changed, index)
+        by_ac = ac_units(project_root, run_id, index)  # rule 6: added AFTER the fallback
     except Exception as exc:  # noqa: BLE001 - a selector bug must widen, never crash F0
         return _full(f"selection failed ({type(exc).__name__}: {exc}) - fail safe")
-    if not chosen and allow_empty:  # the resume: "no unit reached" is an answer
+    if not chosen and allow_empty and not by_ac:  # the resume: "no unit reached" is an answer
         return Selection(False, "no unit reached", {}, {u: "not reached" for u in ids}, base)
-    if not chosen:  # only per-run artifacts nobody names: never an empty GREEN suite
+    if not chosen and not allow_empty:  # only per-run artifacts: never an empty GREEN suite
         chosen = {u: f"only per-run artifacts changed ({len(changed)} file(s)) - the "
                      f"unclaimed-file units still run" for u in rules.unclaimed_units}
-        if not chosen:
+        if not chosen:  # decided by the diff alone: rule 6 never narrows this full run
             return _full("the change selects no unit - nothing to select by")
+    for uid, why in by_ac.items():
+        chosen.setdefault(uid, why)
     if len(chosen) == len(ids):
         return Selection(True, f"the change reaches every unit ({len(changed)} changed "
                                f"file(s))", chosen, {}, base)
@@ -249,11 +257,24 @@ def affected_units(units, rules: SelectionRules | None, project_root: Path,
                              **kwargs).selected
 
 
+def select_units(project_root: Path, config, *, run_id: str | None = None,
+                 say: Callable[[str], None] | None = None):
+    """Discover + ``resolve``: (every unit, units to run, gate decisions, selection).
+    F0 calls it BEFORE its CPU lease, so the grant can follow the selection."""
+    from scripts.tools.suite_units import discover_units
+    units = discover_units(project_root)
+    if not units:  # a suite that runs nothing must never report GREEN
+        raise SuiteConfigError(
+            f"no test units discovered under {project_root} - check --project-root.")
+    return (units, *resolve(units, config, project_root, say=say, run_id=run_id))
+
+
 def resolve(units, config, project_root: Path, *, say: Callable[[str], None] | None = None,
-            runner: Callable[..., Any] = subprocess.run):
+            runner: Callable[..., Any] = subprocess.run, run_id: str | None = None):
     """One call per F0 invocation: ONE merge-base diff feeds both the unit selection and
     the diff-gated markers (``suite_gating``). Returns (units to run, gate decisions,
-    selection). No rules and no gates -> no git at all."""
+    selection). No rules and no gates -> no git at all. ``run_id`` names the iterate
+    whose frozen acceptance criteria pull in their tests' units (``suite_selection_ac``)."""
     from scripts.tools import suite_gating as gating  # lazy: suite_gating imports suite_units
     root = Path(project_root)
     full = os.environ.get(ENV_FULL) == "1"
@@ -266,7 +287,8 @@ def resolve(units, config, project_root: Path, *, say: Callable[[str], None] | N
                      for g in config.gates]
     else:
         decisions = gating.decide(config.gates, changed, why, base)
-    selection = resolve_selection(units, config.selection, root, changed, why, base)
+    selection = resolve_selection(units, config.selection, root, changed, why, base,
+                                  run_id=run_id)
     for line in [d.line() for d in decisions] + selection.lines():
         if say is not None:
             say(line)

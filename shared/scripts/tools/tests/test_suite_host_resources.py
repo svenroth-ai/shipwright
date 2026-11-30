@@ -87,6 +87,10 @@ def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path
                       ("enter", "cpu", "probe-run"), ("exit", "cpu")]
 
 
+#: (every unit, units to run, gate decisions, selection): tmp_path holds no unit
+SELECTED = ([], [], (), None)
+
+@pytest.mark.covers("FR-01.11/AC62")
 def test_fingerprint_precedes_uv_and_cpu_covers_suite(monkeypatch, tmp_path):
     events = []
 
@@ -107,15 +111,19 @@ def test_fingerprint_precedes_uv_and_cpu_covers_suite(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "warm_up", lambda *_: events.append(("warm",)))
     monkeypatch.setattr(mod, "source_fingerprint",
                         lambda *_: events.append(("fingerprint",)) or ("sha", None))
+    monkeypatch.setattr(mod._selection, "select_units",  # before the leases (trg-399c2478)
+                        lambda *_a, **_k: events.append(("select",)) or SELECTED)
     monkeypatch.setattr(mod, "run_suite",
                         lambda *_a, **kw: events.append(("suite", kw)) or "result")
     with mod._run_host_leased_suite(tmp_path, "run-1") as leased:
         assert leased == ("result", "sha", None)
     assert [event[0] for event in events] == [
-        "fingerprint", "enter", "xdist", "warm", "exit", "enter", "suite", "exit"]
-    assert events[6][1]["budget_total"] == 3 and not events[6][1]["preflight"]
+        "fingerprint", "select", "enter", "xdist", "warm", "exit", "enter", "suite", "exit"]
+    assert events[7][1]["budget_total"] == 3 and not events[7][1]["preflight"]
+    assert events[7][1]["selected"] is SELECTED  # the one selection feeds the suite
 
 
+@pytest.mark.covers("FR-01.11/AC62")
 def test_run_suite_exception_still_records_an_incomplete_canonical_f0_active_span(
         monkeypatch, tmp_path):
     """External code review: a `run_suite()` that raises must not silently
@@ -133,6 +141,7 @@ def test_run_suite_exception_still_records_an_incomplete_canonical_f0_active_spa
     monkeypatch.setattr(mod, "ensure_xdist_available", lambda *_args: None)
     monkeypatch.setattr(mod, "warm_up", lambda *_args: None)
     monkeypatch.setattr(mod, "source_fingerprint", lambda *_args: ("sha", None))
+    monkeypatch.setattr(mod._selection, "select_units", lambda *_a, **_k: SELECTED)
 
     def _boom(*_a, **_k):
         raise RuntimeError("suite blew up")
@@ -148,6 +157,7 @@ def test_run_suite_exception_still_records_an_incomplete_canonical_f0_active_spa
     assert active_spans[0]["outcome"] == "incomplete"
 
 
+@pytest.mark.covers("FR-01.11/AC62")
 def test_source_change_during_uv_warmup_stops_final_verdict(monkeypatch, tmp_path):
     state = {"fingerprint": "before"}
 
@@ -163,6 +173,7 @@ def test_source_change_during_uv_warmup_stops_final_verdict(monkeypatch, tmp_pat
         mod, "warm_up", lambda *_args: state.update(fingerprint="after"))
     monkeypatch.setattr(
         mod, "source_fingerprint", lambda *_args: (state["fingerprint"], None))
+    monkeypatch.setattr(mod._selection, "select_units", lambda *_a, **_k: SELECTED)
     monkeypatch.setattr(
         mod, "run_suite", lambda *_a, **_k: mod.SuiteResult(
             [mod.UnitResult("u", mod.PASS, 0, .01)], 0, .01))

@@ -1,0 +1,1 @@
+- **iterate-2026-11-30-f0-followups** (2026-11-30): Convention — F0 also runs every test root holding a test tagged with the run's frozen acceptance criteria (ac-record.jsonl + covers tags; only widens), leases CPU after selecting, and strips every SHIPWRIGHT_F0_* switch from unit processes. → decision_log (ADR via Run-ID: iterate-2026-11-30-f0-followups)

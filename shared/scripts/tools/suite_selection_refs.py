@@ -97,7 +97,14 @@ def tokens_of(text: str, rel: str = "") -> frozenset[str]:
         out = {m.rstrip(".-") for m in _FILENAME.findall(text)}  # keep a leading dot
         out |= {seg for seg in re.findall(r"[\"'/]([A-Za-z0-9_][A-Za-z0-9_\-]*)", text)}
     out.discard("")
+    # Requirement tags as ONE token (``FR-01.11/AC62``, dotted form normalised): the
+    # pieces above split at the slash, and two tags in one file must not pair up.
+    out.update(f"{fr}/{ac}" for fr, ac in _REQ_TAG.findall(text))
     return frozenset(out)
+
+
+#: ``FR-01.11/AC62`` or ``FR-01.11.AC62`` anywhere in a file (a covers() tag).
+_REQ_TAG = re.compile(r"\b(FR-\d+(?:\.\d+)*)[./](AC\d+)\b")
 
 
 def names_of(rel: str) -> frozenset[str]:
@@ -118,6 +125,8 @@ class RefIndex:
 
     unit_files: dict[str, list[frozenset[str]]] = field(default_factory=dict)
     shared_code: dict[str, frozenset[str]] = field(default_factory=dict)
+    #: own tokens of each unit's ``test_*.py`` files (the requirement tags they carry)
+    test_files: dict[str, list[frozenset[str]]] = field(default_factory=dict)
     _by_token: dict[str, set[str]] = field(default_factory=dict)
 
     def index_shared(self) -> None:
@@ -211,8 +220,10 @@ def build_index(root: Path, unit_dirs: dict[str, str], shared_code_prefix: tuple
         if toks is None:
             continue
         if owner is not None:
-            folder = rel.rsplit("/", 1)[0]
+            folder, name = rel.rsplit("/", 1) if "/" in rel else ("", rel)
             unit_rows.append((owner, folder, toks))
+            if name.startswith("test_") and name.endswith(".py"):
+                index.test_files.setdefault(owner, []).append(toks)
             beside.setdefault(folder, set()).update(_companions(toks))
         if in_shared_code:
             index.shared_code[rel] = toks

@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-f0-followups",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T18:38:29.127012+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openai,glm",
+      "completed_at": "2026-11-30T18:37:51.995354+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case, Severity: medium** — Card 1 moves selection *before* the CPU lease, but under `SHIPWRIGHT_F0_RESUME` the selection must be re-derived identically to the original run (diff may have changed, or the resume may run on a different checkout). If resume re-selects differently, the lease width and the set of \"skipped units\" named at the gate/F11 will disagree with the original run's evidence. Suggestion: for resume runs, reuse the staged `selection_local` (or `Shipwright.json`-recorded selection) rather than recomputing, or explicitly state that resume re-selects and the F11 comparison accounts for that.\n\n- **Category: edge-case, Severity: medium** — AC63's AC-tag matching (\"requirement token AND `ACnn` token in the same `test_*.py`, or the dotted id\") is textual. Tags embedded in docstrings, parametrized IDs, or a `pytest.mark` spread across decorators may be missed, silently reintroducing the exact \"reads uncovered locally\" bug this card exists to fix. Suggestion: the plan already tests both id forms and the negative case — add one probe against the *real* repo's AC record over recent history (like the Card 4 replay) to confirm the matcher catches the ACs actually in use; if any frozen AC selects zero units, that's a matcher bug, not a \"no tests\" result.\n\n- **Category: risk, Severity: low** — Card 2(b) appends `selection_skip_note` to the F11 hard-gap text. Anything that matches/asserts on the exact gap-text format (existing tests, or F11 evidence consumers diffing against a golden string) may break. Suggestion: grep tests and downstream consumers for exact-match assertions on gap text before changing the format; keep the note on its own line/field.\n\n- **Category: edge-case, Severity: low** — Card 5's \"event-driven waits\" can deadlock or hang if the event never fires (e.g., the queued run errors before signaling). Suggestion: keep a generous wall-clock timeout with the original failure message as a backstop, so a regress […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** — AC62 checks that two serial units request two CPUs, but the plan does not show how the executor enforces the granted width. An xdist unit can exceed the lease on its own if its worker count exceeds `max_workers`. Mixed serial and xdist units can also exceed the lease if the scheduler counts each as a single slot.  \n   **Suggestion** — Use the same effective worker counts for lease sizing and scheduling. Verify that overlapping units stay within the lease, including a mixed selection and an xdist unit configured above the cap. Define what happens when a selection is empty before requesting a lease.\n\n2. **Category** approach · **Severity** medium  \n   **Finding** — Finding a requirement token and an AC token anywhere in the same file can pair unrelated tags. For example, a file tagged `FR-01.11.AC62` and `FR-01.17.AC09` could be selected for `FR-01.11.AC09`. That undermines the exact selection intended to keep local runs small.  \n   **Suggestion** — Reuse the repository’s tag parser if it preserves requirement–AC associations. Otherwise, match the tokens within the same tag declaration and add a regression case with two unrelated pairs in one file.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** — The proposed unreadable-record test makes a failed AC-record read look identical to a valid record with no matching ACs. A run can silently skip required units, defeating AC63 and obscuring the cause of missing F11 evidence.  \n   **Suggestion** — Preserve the existing behavior when there is no run ID. When a run with a frozen AC record cannot read it, surface a diagnostic and fall back to full selection. Test absent and malformed records separately from valid records with no matches.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding** — The F11 hint depends on staged selection metadata. A same-run rerun with `SHIPWRIGHT_F0_FULL=1` can still report old skips if staging only wri […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/run_test_suite.py",
+          "line": 476,
+          "finding": "AC63 diff-coverage hint had no wiring test through _finish_locked",
+          "suggestion": "add a wiring test incl. the passing case",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_selection.py",
+          "line": 217,
+          "finding": "AC units merged before the unclaimed fallback: an inert-only diff with a record narrowed to AC units",
+          "suggestion": "fallback first, then add AC units",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/run_test_suite.py",
+          "line": 476,
+          "finding": "skip hint printed on a source-drift gate failure",
+          "suggestion": "exclude fingerprint_error",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/tools/suite_selection_ac.py",
+          "line": 73,
+          "finding": "run_id denylist lets C:x through on Windows",
+          "suggestion": "allowlist regex",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/tools/suite_selection_ac.py",
+          "line": 69,
+          "finding": "docstring overstated parity with lib.ac_record",
+          "suggestion": "correct docstring",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/tests/test_host_resource_lease_process.py",
+          "line": 68,
+          "finding": "unused stderr parameter of _start",
+          "suggestion": "drop it",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 5308,
+          "finding": "docs said only FULL/RESUME are stripped",
+          "suggestion": "every SHIPWRIGHT_F0_* then marker + marks set",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T18:47:11.177577+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "49e7f9de624b89c15836461fb50fc0c56b8a9c3f"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/suite_selection.py",
+          "line": 222,
+          "finding": "Claim under doubt: the selection only ever widens — With no unclaimed_units configured, an inert-only diff plus a matching AC record selected only the AC units instead of the full-run fallback.",
+          "suggestion": "Decide the full-run fallback from the diff alone before merging AC units; test with unclaimed_units absent.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/tools/tests/test_suite_selection_ac.py",
+          "line": 133,
+          "finding": "Claim under doubt: the real-record boundary test is a stable pin — The test read another finished run's per-run record, which may be deleted later.",
+          "suggestion": "Write the record with lib.ac_record.append_record into tmp_path.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T18:55:39.287511+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "49e7f9de624b89c15836461fb50fc0c56b8a9c3f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression,",
+          "file": "shared/scripts/tools/run_test_suite.py` (`_exec`, the strip loop)",
+          "line": null,
+          "finding": "The strip now removes every `SHIPWRIGHT_F0_` variable from the child env, but the visible hunk re-sets only `F0_LEASE_HELD`. Per `docs/hooks-and-pipeline.md`, the runner hands the diff-gated marker plugin its expanded file list via `SHIPWRIGHT_F0_MARKS` — if that variable is populated into `os.environ` (or the unit env) anywhere before `_exec` copies the environment, the new strip deletes it and the `shipwright_f0_marks` plugin silently receives no files, breaking diff-gated marker deselection. The comment (\"the two it means are set below\") asserts both are re-set after the strip, but the diff does not show that.",
+          "suggestion": "Confirm `_exec` re-populates `SHIPWRIGHT_F0_MARKS` after the strip loop (or that it is injected into the child env outside the copy), and add a regression test asserting the marks variable still reaches the unit process.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug,",
+          "file": "shared/scripts/tools/verifiers/_layer_coverage_evidence.py` (`selection_skip_note`)",
+          "line": null,
+          "finding": "The new function references `evidence_drop.read_provenance`, but the diff adds no import for `evidence_drop` in this module's hunk; if the module's existing imports don't already include it, the function raises `NameError`, contradicting its \"Never raises\" contract. (The new test would catch this, so likely fine — verify.)",
+          "suggestion": "Confirm the top-of-module imports include `evidence_drop`; if the docstring promises \"never raises\", also wrap the provenance read (a corrupt `_provenance.json` would raise through `json.loads`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression,",
+          "file": "shared/scripts/tools/run_test_suite.py` (`run_suite`, `config is None` branch)",
+          "line": null,
+          "finding": "The old path did `discover_units` → `load_suite_config(project_root, [u.id for u in units])` — the config was loaded with the discovered unit ids (potentially used to validate `xdist`/selection unit keys). The new path calls `resolve_suite_config(project_root)` with no unit ids, then `select_units`. If `load_suite_config`'s unit-id argument drives validation, a mis-keyed `suite.xdist` entry that previously failed loudly may now be silently ignored for direct `run_suite` callers that don't pass `selected`.",
+          "suggestion": "Verify `resolve_suite_config` performs the same unit-id validation, or pass the discovered ids through `select_units`' config load.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case,",
+          "file": "shared/scripts/tools/tests/test_host_resource_lease_process.py` (`_start`)",
+          "line": null,
+          "finding": "err_path = lease_root.parent / f\"{run_id}.{resource}.err\"` is overwritten with mode `\"w\"` per start; two probes in one test with the same `(run_id, resource)` would truncate each other's stderr, and a caller passing an explicit `stderr=` stream still gets an `err_path` that `_wait_for` reads (empty) — currently no call site hits either case, but it's a latent trap.",
+          "suggestion": "Include a counter/uuid in the err-file name or assert `stderr is None` when `err_path` will be waited on.  Everything else checks out well: the AC-record handling (last-line freeze, unreadable-record fail-open, path-escape refusal) matches the spec; `forbid_dtd=True` plus both hostile prolog tests cover AC09; the token-level `_REQ_TAG` fix genuinely prevents tag cross-pairing and is tested with two tags in one file; the lease-width math caps at `max_workers` and at the held slot; the rewritten flaky tests keep their original behavioral assertions while removing timing races; and the conftest/`_exec` change for AC64 has a real env-capture test, not just a call-through. The tests are behavioral, not smoke.  Overall: ship-with-fixes — the implementation is sound and spec-complete; the one item to verify before merge is that `SHIPWRIGHT_F0_MARKS` survives the new prefix strip in `_exec`.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "pyproject.toml",
+          "line": 18,
+          "finding": "The diff adds `defusedxml` to the root dependencies but omits the `uv.lock` update required by the specification. `uv run --locked` will reject the stale lock, and a frozen environment will lack the new dependency.",
+          "suggestion": "Regenerate and include `uv.lock`, then verify the gather command from the locked root environment.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/tools/suite_selection_refs.py",
+          "line": 102,
+          "finding": "AC63 can miss a valid tag because the selector looks for a contiguous ID in raw source. Python accepts `pytest.mark.covers(\"FR-09.01/\" \"AC02\")` and passes the complete ID to pytest, but the selector misses it and can skip the unit when the diff leaves it out.",
+          "suggestion": "Extract tags from parsed Python string constants so adjacent literals are resolved. Add a selection test where the tagged unit is otherwise skipped.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/suite_selection_ac.py",
+          "line": 57,
+          "finding": "The fail-open behavior validates that `items` is a list, then silently ignores malformed entries. A current freeze with `{\"items\": [{\"id\": \"FR-01.11.AC63\"}]}` produces zero criteria and can skip the required unit. The specification calls for a full run when the record format cannot be read.",
+          "suggestion": "Validate current-freeze items against the producer’s schema and raise `AcRecordError` for malformed entries. Test this separately from a valid freeze whose criteria have no matching tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_layer_coverage_selection_note.py",
+          "line": 49,
+          "finding": "The F11 test injects the note directly into `_cross_layer_result`. Both new F11 tests would still pass if `check_cross_layer_coverage` stopped reading the staged provenance or forwarding the note.",
+          "suggestion": "Exercise `check_cross_layer_coverage` with staged selection provenance and a hard gap, then assert that its returned failure names the skipped units and the full-run switch.  Ship-with-fixes. Include the lockfile and close the AC-selection failure paths before merging. This review was based on the supplied diff because local command execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openai,glm",
+      "completed_at": "2026-11-30T18:41:11.549436+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: regression, Severity: medium\n  File: `shared/scripts/tools/run_test_suite.py` (`_exec`, the strip loop)\n  Finding: The strip now removes **every** `SHIPWRIGHT_F0_*` variable from the child env, but the visible hunk re-sets only `F0_LEASE_HELD`. Per `docs/hooks-and-pipeline.md`, the runner hands the diff-gated marker plugin its expanded file list via `SHIPWRIGHT_F0_MARKS` — if that variable is populated into `os.environ` (or the unit env) anywhere before `_exec` copies the environment, the new strip deletes it and the `shipwright_f0_marks` plugin silently receives no files, breaking diff-gated marker deselection. The comment (\"the two it means are set below\") asserts both are re-set after the strip, but the diff does not show that.\n  Suggestion: Confirm `_exec` re-populates `SHIPWRIGHT_F0_MARKS` after the strip loop (or that it is injected into the child env outside the copy), and add a regression test asserting the marks variable still reaches the unit process.\n\n- Category: bug, Severity: low\n  File: `shared/scripts/tools/verifiers/_layer_coverage_evidence.py` (`selection_skip_note`)\n  Finding: The new function references `evidence_drop.read_provenance`, but the diff adds no import for `evidence_drop` in this module's hunk; if the module's existing imports don't already include it, the function raises `NameError`, contradicting its \"Never raises\" contract. (The new test would catch this, so likely fine — verify.)\n  Suggestion: Confirm the top-of-module imports include `evidence_drop`; if the docstring promises \"never raises\", also wrap the provenance read (a corrupt `_provenance.json` would raise through `json.loads`).\n\n- Category: regression, Severity: low\n  File: `shared/scripts/tools/run_test_suite.py` (`run_suite`, `config is None` branch)\n  Finding: The old path did `discover_units` → `load_suite_config(project_root, [u.id for u in units])` — the config was loaded with the discovered unit ids (potentially used to validate `xd […truncated]\n\n[openai] - Category: spec\n- Severity: medium\n- File: `pyproject.toml:18`\n- Finding: The diff adds `defusedxml` to the root dependencies but omits the `uv.lock` update required by the specification. `uv run --locked` will reject the stale lock, and a frozen environment will lack the new dependency.\n- Suggestion: Regenerate and include `uv.lock`, then verify the gather command from the locked root environment.\n\n- Category: spec\n- Severity: medium\n- File: `shared/scripts/tools/suite_selection_refs.py:102`\n- Finding: AC63 can miss a valid tag because the selector looks for a contiguous ID in raw source. Python accepts `pytest.mark.covers(\"FR-09.01/\" \"AC02\")` and passes the complete ID to pytest, but the selector misses it and can skip the unit when the diff leaves it out.\n- Suggestion: Extract tags from parsed Python string constants so adjacent literals are resolved. Add a selection test where the tagged unit is otherwise skipped.\n\n- Category: bug\n- Severity: medium\n- File: `shared/scripts/tools/suite_selection_ac.py:57`\n- Finding: The fail-open behavior validates that `items` is a list, then silently ignores malformed entries. A current freeze with `{\"items\": [{\"id\": \"FR-01.11.AC63\"}]}` produces zero criteria and can skip the required unit. The specification calls for a full run when the record format cannot be read.\n- Suggestion: Validate current-freeze items against the producer’s schema and raise `AcRecordError` for malformed entries. Test this separately from a valid freeze whose criteria have no matching tests.\n\n- Category: test\n- Severity: low\n- File: `shared/tests/test_layer_coverage_selection_note.py:49`\n- Finding: The F11 test injects the note directly into `_cross_layer_result`. Both new F11 tests would still pass if `check_cross_layer_coverage` stopped reading the staged provenance or forwarding the note.\n- Suggestion: Exercise `check_cross_layer_coverage` with staged selection provenance and a hard gap, then assert that its returned failure names the s […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T18:41:05.669974+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "49e7f9de624b89c15836461fb50fc0c56b8a9c3f"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T18:38:07.182942+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T18:38:07.353820+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

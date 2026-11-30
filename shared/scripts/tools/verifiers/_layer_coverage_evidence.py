@@ -108,4 +108,20 @@ def fresh_evidence(project_root: Path, run_id: str, commit_hash: str, evio) -> d
     return results if isinstance(results, dict) else {}
 
 
-__all__ = ["fresh_evidence"]
+def selection_skip_note(project_root: Path, run_id: str) -> str:
+    """Name the test units F0's diff-driven selection skipped in THIS run (recorded by
+    ``stage_f0_evidence`` as ``selection_local``): their tests never ran, so a layer whose
+    tests live there reads MISSING locally although CI runs them (trg-7fc66a2e). Never
+    raises; '' when nothing was skipped or the provenance is not this run's."""
+    prov = evidence_drop.read_provenance(project_root) or {}
+    sel = prov.get("selection_local") if prov.get("run_id") == run_id else None
+    skipped = sel.get("skipped_units") if isinstance(sel, dict) else None
+    if not isinstance(skipped, (dict, list)) or not skipped:
+        return ""
+    return (f"F0 skipped {len(skipped)} test unit(s) by its diff-driven selection, so their "
+            f"tests did not run in this evidence: {', '.join(sorted(map(str, skipped)))}. If a "
+            "missing layer's tests live there, re-run F0 with SHIPWRIGHT_F0_FULL=1 (or "
+            "run_test_suite.py --full) and stage its evidence again")
+
+
+__all__ = ["fresh_evidence", "selection_skip_note"]

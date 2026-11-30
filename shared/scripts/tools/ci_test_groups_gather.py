@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-import xml.etree.ElementTree as ET  # nosec B405 - parses our own pytest JUnit output
+import xml.etree.ElementTree as ET  # nosec B405 - BUILDS the merged report; never parses
 from pathlib import Path
 
 _SHARED = Path(__file__).resolve().parents[2]
@@ -37,9 +37,18 @@ def merge_root(project_root: Path, rel_root: str, n: int, out: str) -> int:
                                "drifted between legs) - re-run the workflow")
     if sorted(f for r, _ in records for f in r["files"]) != records[0][0]["all"]:
         raise cg.CiGroupsError(f"the shards of {rel_root} do not cover its files exactly once")
+    # Parsing goes through defusedxml (trg-befa96e1): a shard report is an artifact another
+    # job uploaded - input, not our own output. A DOCTYPE (forbid_dtd), an entity or an
+    # external reference is refused, never expanded or fetched; pytest's JUnit has none.
+    # Imported here so only the gather step needs it (root pyproject dependency).
+    from defusedxml import DefusedXmlException
+    from defusedxml.ElementTree import ParseError, parse as _safe_parse
     merged, seen = ET.Element("testsuites"), set()
     for _, xml in records:
-        top = ET.parse(xml).getroot()  # nosec B314 - our own pytest output
+        try:
+            top = _safe_parse(xml, forbid_dtd=True).getroot()
+        except (DefusedXmlException, ParseError) as exc:
+            raise cg.CiGroupsError(f"{xml.name} is not a plain JUnit report ({exc}) - refused") from exc
         cases = 0
         for suite in ([top] if top.tag == "testsuite" else list(top.iter("testsuite"))):
             for case in suite.iter("testcase"):
