@@ -40,6 +40,14 @@
       "lane_whole_files": {
         "_comment": "Files the slow lane runs WHOLE, in its one session, because a gate spans markers. The D2V gate (shared/tests/conftest.py pytest_sessionfinish) fails a session that ran its slow METHOD 1 without METHODs 2-4, which are fast tests in the e2e file; so both files run together here (their fast tests also run in the normal run - twice by design).",
         "shared/tests": ["shared/tests/test_d2v_empirical_gate.py", "shared/tests/test_d2v_empirical_gate_e2e.py"]
+      },
+      "windows": {
+        "_comment": "windows-tests.yml's matrix (iterate-2026-11-30-shared-tests-duration): every test root under shared/ in exactly one Windows group (rules + guard: shared/scripts/lib/ci_groups_windows.py; legs: shared/scripts/tools/ci_test_groups_windows.py). A NEW shared root goes into a group here or the Windows matrix refuses to plan. Each leg runs its roots' normal selection; shared/tests keeps its 4 in-process workers per leg (the runner's cores) and is split into file shards. Legs: 5 (+1 Linux plan job) - with ci.yml's 9 jobs that is 15 concurrent jobs per PR that touches shared/, under the 20-job limit of GitHub's free plan. Before (main run 46362941698, one job): 32.7 min wall - shared/tests 22.6 min at -n 4, shared/scripts/tests 0.6 min (+3.3 min until the process exited), shared/scripts/tools/tests ~5.6 min. After: see the PR of that iterate.",
+        "groups": {
+          "shared-tests": {"roots": ["shared/tests"], "shards": 3},
+          "shared-scripts": {"roots": ["shared/scripts/tests"]},
+          "shared-tools": {"roots": ["shared/scripts/tools/tests"]}
+        }
       }
     },
     "diff_gated_markers": {

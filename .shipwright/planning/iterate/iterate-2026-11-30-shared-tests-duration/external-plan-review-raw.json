@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: risk \u00b7 Severity: medium** \u2014 **Paths-guard cache invalidation in-process.** The cache is keyed by repo + mtime + size, but tests that write, rewrite, or `copytree` files into the tree *within the same process* (exactly what `copy_scratch` and several shared/tests fixtures do) can produce stale findings if mtime resolution is coarse (many filesystems have 1s or 2s mtime granularity) or if a file is replaced with same-size content within the same second. The paths guard is a *guard* \u2014 a stale cache means it can silently pass on a file it should flag, weakening a test. Suggestion: only enable the cache when running under the guard's normal single-tree mode (not within pytest fixtures that mutate the tree), or key by content hash for files under a size threshold, or document and assert the cache is bypassed when a mutation hook is detected. At minimum add a test that writes a violating file mid-process and confirms the guard still flags it.\n\n- **Category: approach \u00b7 Severity: medium** \u2014 **Spec-impact classification says \"none / test-infrastructure only,\" but item 1 modifies product code** (`events_fold_io.blobs` in the fold path used by real release folds). The NONE justification (\"every test still runs... answers unchanged\") may hold, but a reviewer of the classify step should see a MODIFY on `events_fold_io`. This is a bookkeeping gap, not a code gap \u2014 reclassify or add an explicit MODIFY note so the change's classification record stays truthful.\n\n- **Category: edge-case \u00b7 Severity: low** \u2014 **Fold batch fallback completeness.** The fallback covers \"any path the batch did not answer,\" but be sure that includes the case where the batch process itself exits mid-stream (SIGPIPE / broken pipe) \u2014 the fallback must then cover *all* paths, not just the one being read when the pipe died. The equivalence tests cover content cases; add one that kills/truncates the batch process and asserts the plan still produces identical results (slow-fallback path, correct answers).\n\n- **Category: risk \u00b7 Severity: low** \u2014 **Windows shard balance.** 3 shards at `-n 4` is derived from the current profile; test files drift, and one heavy file (e.g. test_golden_trace at 197 worker-s) landing in one shard could recreate a 20-min leg. The matrix is computed from the config file, so consider sorting files into shards by measured duration rather than lexicographically, or at least record a check that no single shard dominates. Low because the aggregator is fail-closed and this is a wall-clock concern, not correctness.\n\n- **Category: edge-case \u00b7 Severity: low** \u2014 **Scratch copy and tests that mutate the scratch.** The template-copy pattern assumes tests don't mutate the copied scratch in ways that leak state into the *template*. Confirm `copy_scratch` is a true copy (not hardlinks/symlinks) and that no test writes back through a shared path (e.g. a `.git` that's symlinked for speed). PR #1145 presumably settled this; one explicit test or note that the template is never written to would close it.\n\n- **Category: security \u00b7 Severity: low** \u2014 **`fromJSON(matrix)` from the plan job.** The matrix job's stdout becomes workflow input. Keep permissions/concurrency unchanged as stated (fine), but ensure `ci_test_groups_windows.py matrix` output is strictly validated JSON with no attacker-influenced strings beyond file paths that GitHub Actions already trusts \u2014 since the matrix comes from a committed config parsed by committed code, exposure is minimal; just don't echo anything unescaped into the job.\n\n- **Category: dependency \u00b7 Severity: low** \u2014 **Canon lint sibling manifest-allowlist test \"updated to new signatures.\"** That's the right probe-based approach, but make sure the emptied-allowlist equivalence probe runs in CI, not just locally in step 4 \u2014 otherwise a future glob-regex regression (e.g. normcase behavior differences on Windows vs Linux for the translated regex) goes undetected on the Windows legs.\n\n**Overall assessment:** This is a well-profiled, probe-verified plan attacking the measured bottleneck with proportionate changes; the fold batching benefits the product too. The main things to nail down before merge are the paths-guard cache staleness under in-process tree mutation and honest reclassification of the product-code change.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** Recovering from a truncated `git cat-file --batch` response requires distinguishing a complete record from a partial one. A short read inside a blob can otherwise reach the fold planner as valid content. The listed equivalence probes cover normal Git responses, while the fallback also needs to handle transport failures.  \n   **Suggestion** Accept a record only after validating its header, advertised byte count, and trailing delimiter. Add a regression test with a complete record followed by a truncated record and verify that the latter and all remaining requests use `blob()`.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The Windows validator checks that each configured root appears in one group, but `shared/scripts/tests` and `shared/scripts/tools/tests` are both under `shared/scripts`. If the scripts leg invokes pytest on that parent directory, the tools tests can run twice even though root ownership passes validation. The reported scripts-leg test count alone cannot establish parity.  \n   **Suggestion** Compare the union of collected node IDs across all five legs against the old Windows invocation and check that each node ID appears exactly once. Use the same check to confirm that the three `shared/tests` shards cover the full selection.\n\n3. **Category** security \u00b7 **Severity** medium  \n   **Finding** The Windows matrix comes from repository configuration and feeds workflow execution. Rejecting tasks, scanners, and unknown keys leaves an important boundary unspecified. A group name or other matrix string interpolated directly into a `run:` script becomes shell source.  \n   **Suggestion** Constrain matrix values to their expected types and formats, pass dynamic arguments through environment variables, and quote them in PowerShell. Keep `runs-on` fixed in the workflow.\n\n4. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The 3,428-second local baseline includes contention from a second eight-worker F0 run. Comparing it with an idle after-run could substantially overstate the improvement, especially for the Git subprocess changes. The five-leg layout also makes the longest Windows leg and queue delay more relevant than summed worker time.  \n   **Suggestion** Repeat the local before and after runs with the same selection and worker count on a quiescent host. On the PR, record Windows queue-to-aggregator wall time and the longest leg, and verify that the aggregator reports failure when planning or a leg fails.\n\nThe optimizations target the measured bottlenecks and keep the change focused. Before merging, verify batch failure recovery and exactly-once Windows test coverage, then use comparable wall-clock measurements to judge progress toward the 30-minute target.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-30-shared-tests-duration",
+    "at": "2026-11-30T13:24:06.004000+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

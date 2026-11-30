@@ -20,9 +20,16 @@ import release_scratch as rs  # noqa: E402
 _CREATE_RELEASE = _REPO_ROOT / "shared" / "scripts" / "tools" / "create_github_release.py"
 
 
+@pytest.fixture(scope="module")
+def _template(tmp_path_factory) -> rs.Scratch:
+    """Built once per module and process; every test gets its own copy (``copy_scratch``, proven equal to a fresh
+    build by test_release_scratch.py): a build is ~15 git processes, a copy three (iterate-2026-11-30-shared-tests-duration)."""
+    return rs.build_scratch(tmp_path_factory.mktemp("tpl") / "s")
+
+
 @pytest.fixture
-def scratch(tmp_path: Path) -> rs.Scratch:
-    return rs.build_scratch(tmp_path / "s")
+def scratch(_template: rs.Scratch, tmp_path: Path) -> rs.Scratch:
+    return rs.copy_scratch(_template, tmp_path / "s")
 
 
 def gh(s: rs.Scratch, *args: str) -> subprocess.CompletedProcess:

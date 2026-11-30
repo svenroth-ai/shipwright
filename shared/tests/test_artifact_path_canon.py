@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import os
 import re
 import subprocess
 from functools import lru_cache
@@ -60,52 +61,37 @@ def _git_tracked_files() -> list[str]:
     (where ``subprocess`` startup is comparatively expensive).
     """
     try:
-        out = subprocess.run(
-            ["git", "ls-files"],
-            cwd=_REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
+        out = subprocess.run(["git", "ls-files"], cwd=_REPO_ROOT, check=True, capture_output=True, text=True,
+                             encoding="utf-8")
     except (FileNotFoundError, subprocess.CalledProcessError):
         return []
     # ``git ls-files`` emits POSIX paths even on Windows.
     return [line.strip() for line in out.stdout.splitlines() if line.strip()]
 
 
-_LINT_EXTENSIONS = {
-    ".py", ".md", ".json", ".yaml", ".yml", ".toml", ".sh",
-}
+_LINT_EXTENSIONS = {".py", ".md", ".json", ".yaml", ".yml", ".toml", ".sh"}
 _LINT_BASENAMES = {".gitignore"}
 
 
-def _eligible_files(migration: dict) -> Iterable[tuple[str, Path]]:
-    """Yield ``(rel_path, abs_path)`` for files this migration should scan."""
-    allowlist = ALLOWLIST.get(migration["name"], [])
-    for rel in _git_tracked_files():
-        path = _REPO_ROOT / rel
-        if not path.is_file():
-            continue
-        if path.suffix not in _LINT_EXTENSIONS and path.name not in _LINT_BASENAMES:
-            continue
-        if _path_matches_any(rel, allowlist):
-            continue
-        yield rel, path
-
-
 def _path_matches_any(rel_path: str, patterns: Iterable[str]) -> bool:
-    """True when *rel_path* matches any glob in *patterns* (POSIX form)."""
-    for pat in patterns:
-        # Normalize Windows-style separators in the pattern itself.
-        pat_posix = pat.replace("\\", "/")
-        if fnmatch.fnmatch(rel_path, pat_posix):
-            return True
-        # Also try matching against the basename — some allowlist entries
-        # use just a filename glob (e.g. ``project_paths_refactor_evaluated.md``).
-        if fnmatch.fnmatch(Path(rel_path).name, pat_posix):
-            return True
-    return False
+    """True when *rel_path* matches any glob in *patterns* (POSIX form).
+
+    Also matched against the basename — some allowlist entries use just a filename glob (e.g.
+    ``project_paths_refactor_evaluated.md``). Exactly ``fnmatch.fnmatch`` per pattern, but every pattern of the
+    list is compiled into ONE regex once: the per-pattern calls were half the canon lint's time."""
+    rx = _glob_regex(tuple(patterns))
+    if rx is None:
+        return False
+    return bool(rx.match(os.path.normcase(rel_path)) or rx.match(os.path.normcase(Path(rel_path).name)))
+
+
+@lru_cache(maxsize=None)
+def _glob_regex(patterns: tuple[str, ...]) -> re.Pattern | None:
+    """``fnmatch.fnmatch(name, pat)`` is ``fnmatchcase(normcase(name), normcase(pat))``: one alternation of the
+    translated, normcased patterns (Windows-style separators in a pattern normalized to POSIX first, as before)."""
+    if not patterns:
+        return None
+    return re.compile("|".join(fnmatch.translate(os.path.normcase(p.replace("\\", "/"))) for p in patterns))
 
 
 # ---------------------------------------------------------------------------
@@ -113,25 +99,16 @@ def _path_matches_any(rel_path: str, patterns: Iterable[str]) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _text_violations(rel: str, path: Path, patterns: list[re.Pattern]) -> list[dict]:
+def _text_violations(rel: str, text: str, patterns: list[re.Pattern]) -> list[dict]:
     """Return one finding per regex match outside an inline-marker line."""
     findings: list[dict] = []
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return findings
     for lineno, line in enumerate(text.splitlines(), start=1):
         if INLINE_MARKER in line:
             continue
         for pat in patterns:
             if pat.search(line):
-                findings.append({
-                    "file": rel,
-                    "line": lineno,
-                    "mode": "text-regex",
-                    "pattern": pat.pattern,
-                    "snippet": line.strip()[:120],
-                })
+                findings.append({"file": rel, "line": lineno, "mode": "text-regex", "pattern": pat.pattern,
+                                 "snippet": line.strip()[:120]})
                 break  # one finding per line is enough
     return findings
 
@@ -147,12 +124,13 @@ _PATH_BUILDER_NAMES = {"Path", "PurePath", "PosixPath", "WindowsPath"}
 class _AstFinder(ast.NodeVisitor):
     """Collect every string-literal usage that *looks like* a path segment."""
 
-    def __init__(self, target: str):
-        self.target = target
-        self.findings: list[tuple[int, str]] = []
+    def __init__(self, targets: set[str]):
+        self.targets = targets
+        #: (target, line, context) - one walk answers every migration's target
+        self.findings: list[tuple[str, int, str]] = []
 
     def _is_target(self, node: ast.AST) -> bool:
-        return isinstance(node, ast.Constant) and node.value == self.target
+        return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in self.targets
 
     def visit_Call(self, node: ast.Call) -> None:
         # Path("planning"), pathlib.Path("planning"), os.path.join(..., "planning", ...)
@@ -169,11 +147,11 @@ class _AstFinder(ast.NodeVisitor):
         if is_path_call or is_join:
             for arg in node.args:
                 if self._is_target(arg):
-                    self.findings.append((node.lineno, "Path/join argument"))
+                    self.findings.append((arg.value, node.lineno, "Path/join argument"))
         # default= in argparse add_argument(...)
         for kw in node.keywords:
             if kw.arg == "default" and self._is_target(kw.value):
-                self.findings.append((node.lineno, "argparse/function default"))
+                self.findings.append((kw.value.value, node.lineno, "argparse/function default"))
         self.generic_visit(node)
 
     def visit_BinOp(self, node: ast.BinOp) -> None:
@@ -181,14 +159,14 @@ class _AstFinder(ast.NodeVisitor):
         # Skip the canonical migrated form: <expr> / ".shipwright" / "planning"
         # (the legacy-target string is the right operand BUT the LHS is
         # itself a `<expr> / ".shipwright"` chain).
+        # Per target exactly as one migration's own scan judged it: the left operand counts only for a target the
+        # right operand is not (two different targets in one division are two findings).
         if isinstance(node.op, ast.Div):
-            if self._is_target(node.right):
-                if self._is_post_shipwright_chain(node.left):
-                    pass  # canonical form, not a violation
-                else:
-                    self.findings.append((node.lineno, "Path '/' operator"))
-            elif self._is_target(node.left):
-                self.findings.append((node.lineno, "Path '/' operator"))
+            right = node.right.value if self._is_target(node.right) else None
+            if right is not None and not self._is_post_shipwright_chain(node.left):
+                self.findings.append((right, node.lineno, "Path '/' operator"))
+            if self._is_target(node.left) and node.left.value != right:
+                self.findings.append((node.left.value, node.lineno, "Path '/' operator"))
         self.generic_visit(node)
 
     def _is_post_shipwright_chain(self, node: ast.AST) -> bool:
@@ -203,41 +181,72 @@ class _AstFinder(ast.NodeVisitor):
         # f-strings — match only if the target appears as the FIRST segment
         # (legacy path root), not as an inner segment of an already-migrated
         # path like ``.shipwright/planning/...``.
+        seen: set[str] = set()  # the first matching segment PER target, as one migration's own scan stopped
         for v in node.values:
             if isinstance(v, ast.Constant) and isinstance(v.value, str):
                 segments = re.split(r"[/\\]", v.value)
-                if segments and segments[0] == self.target:
-                    self.findings.append((node.lineno, "f-string path segment"))
-                    break
+                if segments and segments[0] in self.targets and segments[0] not in seen:
+                    seen.add(segments[0])
+                    self.findings.append((segments[0], node.lineno, "f-string path segment"))
         self.generic_visit(node)
 
 
-def _ast_violations(rel: str, path: Path, target: str) -> list[dict]:
-    if path.suffix != ".py":
-        return []
+def _ast_violations(rel: str, text: str, targets: set[str]) -> dict[str, list[dict]]:
+    """target -> findings, from ONE parse and walk of the file (every migration's target at once)."""
     try:
-        text = path.read_text(encoding="utf-8")
         tree = ast.parse(text, filename=rel)
-    except (OSError, UnicodeDecodeError, SyntaxError):
-        return []
-    finder = _AstFinder(target)
+    except SyntaxError:
+        return {}
+    finder = _AstFinder(targets)
     finder.visit(tree)
 
     # Filter out lines bearing the inline marker.
     lines = text.splitlines()
-    findings: list[dict] = []
-    for lineno, context in finder.findings:
+    findings: dict[str, list[dict]] = {}
+    for target, lineno, context in finder.findings:
         line = lines[lineno - 1] if 0 < lineno <= len(lines) else ""
         if INLINE_MARKER in line:
             continue
-        findings.append({
-            "file": rel,
-            "line": lineno,
-            "mode": "ast",
-            "pattern": context,
-            "snippet": line.strip()[:120],
-        })
+        findings.setdefault(target, []).append(
+            {"file": rel, "line": lineno, "mode": "ast", "pattern": context, "snippet": line.strip()[:120]})
     return findings
+
+
+# ---------------------------------------------------------------------------
+# One pass for every migration
+# ---------------------------------------------------------------------------
+
+
+_ACTIVE = [m for m in ARTIFACT_MIGRATIONS if m["status"] in ("in_progress", "migrated")]
+
+
+@lru_cache(maxsize=1)
+def _findings_by_migration() -> dict[str, list[dict]]:
+    """Every active migration's findings from ONE read (and, for ``.py``, one parse) of each tracked file.
+
+    Each migration used to re-read and re-parse the whole repository - four full walks, the slowest test file of
+    the suite on Linux CI (iterate-2026-11-30-shared-tests-duration). Same per-migration answer: a file is scanned
+    for a migration unless that migration's allowlist covers it, and an unreadable file yields nothing."""
+    out: dict[str, list[dict]] = {m["name"]: [] for m in _ACTIVE}
+    patterns = {m["name"]: [re.compile(p) for p in m["old_path_patterns"]] for m in _ACTIVE}
+    for rel in _git_tracked_files():
+        path = _REPO_ROOT / rel
+        if path.suffix not in _LINT_EXTENSIONS and path.name not in _LINT_BASENAMES:
+            continue
+        if not path.is_file():
+            continue
+        due = [m for m in _ACTIVE if not _path_matches_any(rel, ALLOWLIST.get(m["name"], []))]
+        if not due:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        ast_hits = _ast_violations(rel, text, {m["ast_check_string"] for m in due}) if path.suffix == ".py" else {}
+        for m in due:
+            out[m["name"]].extend(_text_violations(rel, text, patterns[m["name"]]))
+            out[m["name"]].extend(ast_hits.get(m["ast_check_string"], []))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -245,23 +254,14 @@ def _ast_violations(rel: str, path: Path, target: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "migration",
-    [m for m in ARTIFACT_MIGRATIONS if m["status"] in ("in_progress", "migrated")],
-    ids=lambda m: f"{m['name']}-{m['status']}",
-)
+@pytest.mark.covers("FR-01.11")  # the artifact-path guard family, like test_shipwright_paths_guard.py
+@pytest.mark.parametrize("migration", _ACTIVE, ids=lambda m: f"{m['name']}-{m['status']}")
 def test_no_legacy_artifact_paths(migration: dict) -> None:
     """No legacy-path string literals outside the allowlist."""
     if not _git_tracked_files():
         pytest.skip("git ls-files unavailable — running outside a git checkout")  # test-hygiene: allow-silent-skip (non-git-checkout affordance; CI is always a git checkout, so this never fires there)
 
-    patterns = [re.compile(p) for p in migration["old_path_patterns"]]
-    target = migration["ast_check_string"]
-    all_findings: list[dict] = []
-    for rel, path in _eligible_files(migration):
-        all_findings.extend(_text_violations(rel, path, patterns))
-        all_findings.extend(_ast_violations(rel, path, target))
-
+    all_findings = _findings_by_migration()[migration["name"]]
     if not all_findings:
         return
 

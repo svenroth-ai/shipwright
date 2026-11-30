@@ -28,7 +28,7 @@ LABEL = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 #: Non-root work a group may carry. Closed: an unknown name is a typo, not a no-op.
 TASKS = ("events-replay-gate", "slow-lane")
 _GROUP_KEYS = {"roots", "shards", "scanners", "tasks", "_comment"}
-_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "_comment"}
+_TOP_KEYS = {"groups", "slow_lane", "lane_exempt", "lane_whole_files", "windows", "_comment"}  # windows: lib/ci_groups_windows.py
 #: Retired keys: refused in the current map, ignored in a BASE revision's (the lane ratchet reads
 #: it). `known_broken` listed failing tests until the last was fixed: a failing test is fixed, never listed.
 RETIRED_KEYS = frozenset({"known_broken"})
@@ -83,29 +83,36 @@ def parse(raw: object) -> CiGroups:
     unknown = sorted(set(top) - _TOP_KEYS)
     if unknown:
         raise CiGroupsError(f"unknown key(s) in suite.ci_groups: {unknown}")
-    groups: list[Group] = []
-    for gid, spec in _obj(top.get("groups"), "suite.ci_groups.groups").items():
-        where = f"suite.ci_groups.groups[{gid!r}]"
-        if not LABEL.fullmatch(gid):
-            raise CiGroupsError(f"{where}: id must match {LABEL.pattern}")
-        spec = _obj(spec, where)
-        bad = sorted(set(spec) - _GROUP_KEYS)
-        if bad:
-            raise CiGroupsError(f"{where}: unknown key(s) {bad} (pytest arguments are not configurable: CI stays serial)")
-        roots, tasks, shards = spec.get("roots", []), spec.get("tasks", []), spec.get("shards", 1)
-        if not isinstance(roots, list) or not all(isinstance(r, str) and r for r in roots):
-            raise CiGroupsError(f"{where}.roots must be a list of repo-relative test roots")
-        if not isinstance(tasks, list) or any(t not in TASKS for t in tasks):
-            raise CiGroupsError(f"{where}.tasks must be a list drawn from {list(TASKS)}")
-        if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
-            raise CiGroupsError(f"{where}.shards must be a positive integer")
-        if shards > 1 and (len(roots) != 1 or tasks):
-            raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks")
-        if not roots and not tasks:
-            raise CiGroupsError(f"{where}: an empty group runs nothing")
-        groups.append(Group(gid, tuple(roots), shards, bool(spec.get("scanners", False)), tuple(tasks)))
+    groups = [parse_group(gid, spec, f"suite.ci_groups.groups[{gid!r}]")
+              for gid, spec in _obj(top.get("groups"), "suite.ci_groups.groups").items()]
     if not groups:
         raise CiGroupsError("suite.ci_groups.groups is empty")
+    return _parse_lanes(top, groups)
+
+
+def parse_group(gid: str, spec: object, where: str) -> Group:
+    """One group of the map: the ci.yml groups here, the Windows ones in ``ci_groups_windows``."""
+    if not LABEL.fullmatch(gid):
+        raise CiGroupsError(f"{where}: id must match {LABEL.pattern}")
+    spec = _obj(spec, where)
+    bad = sorted(set(spec) - _GROUP_KEYS)
+    if bad:
+        raise CiGroupsError(f"{where}: unknown key(s) {bad} (pytest arguments are not configurable: CI stays serial)")
+    roots, tasks, shards = spec.get("roots", []), spec.get("tasks", []), spec.get("shards", 1)
+    if not isinstance(roots, list) or not all(isinstance(r, str) and r for r in roots):
+        raise CiGroupsError(f"{where}.roots must be a list of repo-relative test roots")
+    if not isinstance(tasks, list) or any(t not in TASKS for t in tasks):
+        raise CiGroupsError(f"{where}.tasks must be a list drawn from {list(TASKS)}")
+    if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
+        raise CiGroupsError(f"{where}.shards must be a positive integer")
+    if shards > 1 and (len(roots) != 1 or tasks):
+        raise CiGroupsError(f"{where}: a sharded group holds exactly one root and no tasks")
+    if not roots and not tasks:
+        raise CiGroupsError(f"{where}: an empty group runs nothing")
+    return Group(gid, tuple(roots), shards, bool(spec.get("scanners", False)), tuple(tasks))
+
+
+def _parse_lanes(top: dict, groups: list[Group]) -> CiGroups:
     lane = {k: v for k, v in _obj(top.get("slow_lane", {}), "suite.ci_groups.slow_lane").items()}
     if not all(isinstance(v, str) and v.strip() for v in lane.values()):
         raise CiGroupsError("suite.ci_groups.slow_lane maps a root to a non-empty marker expression")

@@ -19,9 +19,26 @@ import release_scratch as rs  # noqa: E402
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
+@pytest.fixture(scope="module")
+def _template(tmp_path_factory) -> rs.Scratch:
+    """Built once per module and process; every test gets its own copy (``copy_scratch``, proven equal to a fresh
+    build by test_release_scratch.py): a build is ~15 git processes, a copy three (iterate-2026-11-30-shared-tests-duration).
+    One test reads the template itself, so teardown proves nothing wrote to it (a write would leak into later copies)."""
+    tpl = rs.build_scratch(tmp_path_factory.mktemp("tpl") / "s")
+    before = _files(tpl.root)
+    yield tpl
+    assert _files(tpl.root) == before, "a test wrote to the shared release-scratch template"
+
+
+def _files(root: Path) -> dict[str, tuple[int, int]]:
+    """Every file under ``root`` -> (size, mtime); git's own stat cache (``index``) refreshes on a read."""
+    return {str(f.relative_to(root)): (f.stat().st_size, f.stat().st_mtime_ns)
+            for f in root.rglob("*") if f.is_file() and f.name != "index"}
+
+
 @pytest.fixture
-def scratch(tmp_path: Path) -> rs.Scratch:
-    return rs.build_scratch(tmp_path / "s")
+def scratch(_template: rs.Scratch, tmp_path: Path) -> rs.Scratch:
+    return rs.copy_scratch(_template, tmp_path / "s")
 
 
 def commit(s: rs.Scratch, name: str, text: str, message: str) -> None:
@@ -47,16 +64,17 @@ def test_normalize_maps_every_path_form_to_its_label(tmp_path):
     assert gt.normalize_text(f"{repo}\\sub\\n.md", paths={"repo": repo}) == "<repo>/sub/n.md"  # one separator on every OS
 
 
-def test_two_scratches_in_different_directories_give_the_same_trace(tmp_path):
-    a, b = rs.build_scratch(tmp_path / "a" / "deep"), rs.build_scratch(tmp_path / "b")
+def test_two_scratches_in_different_directories_give_the_same_trace(_template, tmp_path):
+    a, b = _template, rs.build_scratch(tmp_path / "a" / "deep")  # two real builds, in two directories (collect only reads)
     assert gt.dumps(gt.collect(a, files=["CHANGELOG.md"])) == gt.dumps(gt.collect(b, files=["CHANGELOG.md"]))
 
 
-def test_two_runs_that_commit_an_event_drop_give_the_same_trace(tmp_path):
+def test_two_runs_that_commit_an_event_drop_give_the_same_trace(_template, tmp_path):
     """An event drop's name carries the worktree hash and a random nonce (stop 3: the release commit now carries one, FINDINGS D23)."""
     traces = []
     for run, (wt8, nonce) in enumerate((("bef998da", "3419e11e"), ("94d0a278", "8842a30b"))):
-        s = rs.build_scratch(tmp_path / f"r{run}")
+        # one copy, one fresh build: the equality spans two independent histories (their SHAs and dates differ)
+        s = rs.copy_scratch(_template, tmp_path / "r0") if run == 0 else rs.build_scratch(tmp_path / "r1")
         commit(s, f".shipwright/events/drops/_main--{wt8}--{nonce}.jsonl", '{"type":"grade_snapshot"}\n', "chore(release): v0.2.0")
         traces.append(gt.dumps(gt.collect(s)))
     assert traces[0] == traces[1] and "_main--<wt8>--<nonce>.jsonl" in traces[0]
@@ -204,11 +222,10 @@ def test_a_commit_amended_after_it_was_tagged_changes_the_trace(scratch):
     assert gt.collect(scratch)["all_commits"] != before["all_commits"]
 
 
-def test_an_extra_commit_on_a_branch_merged_and_deleted_still_changes_the_trace(scratch):
-    prefix = json.loads(scratch.env["SHIPWRIGHT_TEST_GH_ARGV_PREFIX"])
-
+def test_an_extra_commit_on_a_branch_merged_and_deleted_still_changes_the_trace(_template, tmp_path):
     def run(extra: bool):
-        s = rs.build_scratch(scratch.root.parent / f"m{int(extra)}")
+        s = rs.copy_scratch(_template, tmp_path / f"m{int(extra)}")
+        prefix = json.loads(s.env["SHIPWRIGHT_TEST_GH_ARGV_PREFIX"])
         s.git("checkout", "-q", "-b", "release/x")
         commit(s, "a.txt", "a", "chore(release): v0.2.0")
         if extra:

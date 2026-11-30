@@ -30,7 +30,7 @@ from pathlib import Path
 
 from .atomic_write import durable_atomic_write
 from .events_fold_io import (
-    KEEP_NAME, Parsed, blob, content_hash, dump_line, event_hash, name_problem, parse_bytes, same_bytes, sort_key, tree_names,
+    KEEP_NAME, Parsed, blobs, content_hash, dump_line, event_hash, name_problem, parse_bytes, same_bytes, sort_key, tree_names,
 )
 from .events_layout import events_lock_path
 from .events_log import ARCHIVE_DIR, DROPS_DIR, QUARANTINE_DIR, event_files
@@ -106,7 +106,9 @@ def plan_fold(root: Path | str, *, mode: str = "fold", base_ref: str = "HEAD", n
     root, plan = Path(root), FoldPlan(mode)
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=max_age_days)
     merged = tree_names(root, base_ref, DROPS_DIR) if mode == "fold" else set()
-    for path in _drop_paths(root):
+    drops = _drop_paths(root)  # every base blob a fold compares, read in one git process
+    at_base = blobs(root, base_ref, [f"{DROPS_DIR}/{p.name}" for p in drops if p.name in merged]) if merged else {}
+    for path in drops:
         def skip(reason: str, _p: Path = path) -> None:
             plan.skipped.append({"file": _p.name, "reason": reason})
 
@@ -126,7 +128,7 @@ def plan_fold(root: Path | str, *, mode: str = "fold", base_ref: str = "HEAD", n
         if mode == "fold":
             if merged is None:
                 skip("base ref unreadable -- cannot tell whether the drop is merged")
-            elif path.name not in merged or not same_bytes(blob(root, base_ref, f"{DROPS_DIR}/{path.name}") or b"missing", data):
+            elif path.name not in merged or not same_bytes(at_base.get(f"{DROPS_DIR}/{path.name}") or b"missing", data):
                 skip("not on the base ref unchanged (not merged yet, or modified)")
             elif any(instant(r.get("ts")) > cutoff or not isinstance(r.get("ts"), str) for r in parsed.records):
                 skip(f"has events newer than {max_age_days} days (or without a ts)")
@@ -229,8 +231,10 @@ def apply_fold(root: Path | str, plan: FoldPlan, *, allow_conflicts: bool = Fals
 def plan_quarantine(root: Path | str, *, base_ref: str = "HEAD") -> list[Selected]:
     """Drops with zero recoverable records that were non-ok at ``base_ref`` and are unchanged since."""
     root, out = Path(root), []
-    for path in _drop_paths(root):
-        base = blob(root, base_ref, f"{DROPS_DIR}/{path.name}")
+    drops = _drop_paths(root)
+    at_base = blobs(root, base_ref, [f"{DROPS_DIR}/{p.name}" for p in drops])
+    for path in drops:
+        base = at_base[f"{DROPS_DIR}/{path.name}"]
         if base is None or name_problem(DROPS_DIR, path.name):
             continue
         parsed = parse_bytes(base)

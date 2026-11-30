@@ -1,0 +1,1 @@
+Windows CI runs the shared test roots as parallel legs from the CI group map (suite.ci_groups.windows), with a fail-closed verdict that also proves every shard file ran exactly once; the event-log fold reads all base files in one git process; the slowest shared tests copy a template scratch repo and walk the repository once.

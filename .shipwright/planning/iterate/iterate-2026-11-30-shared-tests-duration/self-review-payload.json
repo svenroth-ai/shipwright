@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "All five spec items built; no test deleted, no assertion weakened, no timeout raised; ci.yml untouched; Windows triggers/permissions/concurrency unchanged."},
+  {"name": "Error Handling", "verdict": "pass", "note": "blobs falls back to the single reader on batch failure, truncation, non-UTF-8 path or multi-line rev; matrix/run/check-shards exit 2 on map errors, 1 on red root or broken cover."},
+  {"name": "Security Basics", "verdict": "pass", "note": "Matrix values reach the shell via env only; argv lists, no shell strings; same action pins; permissions contents:read; supply-chain ack recorded."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Equivalence tests against the old reader, cover-check negative cases (missing, doubled, unrun, different digest), cache-edit test, template teardown guard, workers pin; equivalence probe of the canon lint against the old implementation."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "The point of the change: per-drop git spawns -> 1, scratch build -> copy, 4 repo walks -> 1, per-test re-walks -> cache."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "Windows rules in their own lib/CLI beside ci_groups (both at the bloat cap), reusing parse_group/matrix/partition/collection_digest."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "config->parser, matrix stdout->fromJSON, git batch protocol->blobs; each has a round-trip test."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No new skips; ruff clean."}
+]}

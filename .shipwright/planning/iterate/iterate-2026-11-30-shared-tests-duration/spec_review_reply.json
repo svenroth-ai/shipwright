@@ -1,0 +1,6 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "findings": [
+  {"severity": "info", "location": ".github/workflows/windows-tests.yml:195", "note": "Leg step timeout-minutes 45 where the old job had none (GitHub default 360): a lowered limit, not a raised one."},
+  {"severity": "info", "location": "shared/tests/test_golden_trace.py", "note": "Two tests use template copies; the two-directory test still compares a real build (the template) with a fresh build; assertions intact."},
+  {"severity": "info", "location": "shared/tests/test_artifact_path_canon_manifest_allowlist.py", "note": "Reads each file directly, so an unreadable file now errors instead of yielding no findings: stricter, not weaker."},
+  {"severity": "info", "location": "spec Before / after", "note": "Marked to be filled at F0 / PR time; expected."}
+], "summary": "PASS. All five What-changed items implemented as specified; operator hard constraints hold (no test deleted or weakened, no timeout raised, ci.yml untouched, windows-tests.yml on/permissions/concurrency unchanged and check name kept as fail-closed aggregator, every shared root still runs on Windows with its normal selection)."}

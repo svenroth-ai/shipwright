@@ -196,6 +196,7 @@ def test_sample_shape_still_occurs_in_the_generated_manifest() -> None:
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_exemptions_the_fix_emptied_are_not_needed() -> None:
     """Per-entry proof for the exemptions this fix retired, measured with BOTH
     of the gate's legs.
@@ -214,9 +215,12 @@ def test_exemptions_the_fix_emptied_are_not_needed() -> None:
         assert rel in tracked, f"{rel} is no longer tracked — re-derive this list"
         path = _REPO_ROOT / rel
         findings = []
+        text = path.read_text(encoding="utf-8")  # the gate's scanners take the text (one read, one parse per file)
+        ast_hits = (_ast_violations(rel, text, {m["ast_check_string"] for m, _ in _compiled()})
+                    if path.suffix == ".py" else {})
         for m, patterns in _compiled():
-            findings += _text_violations(rel, path, patterns)
-            findings += _ast_violations(rel, path, m["ast_check_string"])
+            findings += _text_violations(rel, text, patterns)
+            findings += ast_hits.get(m["ast_check_string"], [])
         assert not findings, (
             f"{rel} still yields {len(findings)} finding(s) "
             f"({sorted({f['mode'] for f in findings})}) — its exemption was "
@@ -263,3 +267,15 @@ def test_retained_exemptions_stay_allowlisted_and_retired_ones_stay_out() -> Non
                 "measures zero findings; if that changed, record the new basis "
                 "rather than restoring a rationale the root-cause fix removed."
             )
+
+
+@pytest.mark.covers("FR-01.11")  # the artifact-path guard family, like test_shipwright_paths_guard.py
+def test_one_walk_for_every_target_finds_what_one_walk_per_target_found():
+    """The lint walks each file once for all migrations: two DIFFERENT targets in one division or one f-string
+    are two findings, exactly as two per-migration walks reported them (iterate-2026-11-30-shared-tests-duration)."""
+    text = 'a = "alpha" / "beta"\nb = "gamma" / "gamma"\nc = f"alpha/{x}beta/{y}alpha/z"\nd = root / ".shipwright" / "beta"\n'
+    both = _ast_violations("m.py", text, {"alpha", "beta", "gamma"})
+    single = {t: _ast_violations("m.py", text, {t}).get(t, []) for t in ("alpha", "beta", "gamma")}
+    assert both == {t: hits for t, hits in single.items() if hits}
+    assert [f["line"] for f in both["alpha"]] == [1, 3] and [f["line"] for f in both["beta"]] == [1, 3]
+    assert [f["line"] for f in both["gamma"]] == [2]
