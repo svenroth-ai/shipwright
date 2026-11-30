@@ -142,223 +142,169 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 12,
+      "findings_count": 9,
       "findings": [
         {
           "severity": "medium",
-          "category": "correctness",
+          "category": null,
           "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
-          "line": 154,
-          "finding": "Guard false positives on read/commit commands (quotes, '>' inside quotes, open( in a read, commit message naming the dir). FIXED: quote-aware segmenting, redirect target must be the dir, write verb must be the command word.",
-          "suggestion": null,
+          "line": null,
+          "finding": "git write rule reads words[1]; `git -C <path> checkout/restore/reset ... intent-confirmations.d` bypasses the guard",
+          "suggestion": "fix in repair round",
           "source": "code-reviewer"
         },
         {
           "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_confirmation.py",
-          "line": 467,
-          "finding": "A header starting 'Intent' makes any question a confirmation question, even without intent.md. FIXED: hook does nothing when intent.md does not exist.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "performance",
-          "file": "plugins/shipwright-iterate/hooks/hooks.json",
-          "line": 37,
-          "finding": "One more uv spawn per Write/Edit/Bash call. ACCEPTED, cost named in the hooks registry row.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
-          "line": 739,
-          "finding": "Unresolvable merge-base skipped the append-only check silently. FIXED: reported as cannot verify when record files exist.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_confirmation.py",
-          "line": 394,
-          "finding": "Diff question with OLD and NEW verbatim lines can never verify. FIXED in the builder contract: only the on-disk version is a verbatim line, OLD is shown in another shape; test added.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "security",
-          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
-          "line": 732,
-          "finding": "Nested record file overwrote a dict entry by basename. FIXED: keyed by relative path, nested file is a problem.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_confirmation.py",
-          "line": 545,
-          "finding": "Torn tail: append onto a partial line. FIXED: refuse to append.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
-          "line": 212,
-          "finding": "TypeError from a bad stamp lost the record; stamp without PostToolUse. FIXED: dwell read is optional; stamp only with intent.md.",
-          "suggestion": null,
+          "line": null,
+          "finding": "record written to session-cwd tree, not run-pointer worktree; fails closed but may make confirmation unusable in default flow",
+          "suggestion": "follow-up U2a2/U2b",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "shared/scripts/lib/intent_confirmation.py",
-          "line": 526,
-          "finding": "Stale-lock break race. FIXED: atomic rename away then unlink.",
-          "suggestion": null,
+          "line": null,
+          "finding": "stale-lock break races",
+          "suggestion": "follow-up",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "shared/scripts/lib/intent_confirmation.py",
-          "line": 336,
-          "finding": "Digest regex too loose / case. FIXED: digest is the last word of the Stand line, lower-cased.",
-          "suggestion": null,
+          "line": null,
+          "finding": "torn tail silently stops appends",
+          "suggestion": "follow-up",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
-          "line": 220,
-          "finding": "Slug is only the folder name; same folder name on two branches collides. ACCEPTED, limit documented.",
-          "suggestion": null,
+          "line": null,
+          "finding": "heredoc/cp/unstage false positives",
+          "suggestion": "follow-up",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
-          "line": 761,
-          "finding": "git failure reading intent.md reads as no intent. FIXED: ls-tree decides absent vs unreadable.",
-          "suggestion": null,
+          "line": null,
+          "finding": "one git show per record file, cost grows",
+          "suggestion": "follow-up",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/intent_confirmation.py",
+          "line": null,
+          "finding": "forgery-visibility wording overstated (scripted forgery via library undetectable)",
+          "suggestion": "fix in repair round",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "dwell_seconds stops at first unparseable id line; naive timestamp read as local",
+          "suggestion": "follow-up",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "uv treated as interpreter: false deny when args mention write token + folder; heredoc-fed interpreter write passes",
+          "suggestion": "follow-up",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-29T14:14:08.956849+00:00",
+      "completed_at": "2026-11-30T23:13:03.690092+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 9,
+      "findings_count": 6,
       "findings": [
         {
-          "severity": "high",
-          "category": "reversibility / committed vs working tree",
-          "file": null,
+          "severity": "medium",
+          "category": null,
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
           "line": null,
-          "finding": "A reject can be dropped without forging (staging order; git reset/revert never naming the folder). ADDRESSED: F11 now compares the working tree with the commit (a record left out is red). Git history rewrites stay a documented limit.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "high",
-          "category": "boundary and contract",
-          "file": null,
-          "line": null,
-          "finding": "A match in any preview, including an option the human did not pick, verified the record; question text and descriptions never checked. FIXED: only the chosen option's preview (else the question-level one) counts as shown; question text, labels, descriptions and other previews may not contradict the file.",
-          "suggestion": null,
+          "finding": "Claim under doubt: uncommitted reject dropped when branch touches neither intent.md nor a record (drift check after scope skip) — uncommitted reject dropped when branch touches neither intent.md nor a record (drift check after scope skip)",
+          "suggestion": "fix: drift before scope skip",
           "source": "doubt-reviewer"
         },
         {
           "severity": "medium",
-          "category": "meaning of the answer",
-          "file": null,
+          "category": null,
+          "file": "shared/scripts/lib/intent_confirmation.py",
           "line": null,
-          "finding": "Question meaning is not bound (multi-select asking what to remove). DEFERRED to the U2a2 code-built question; named in the register note.",
-          "suggestion": null,
+          "finding": "Claim under doubt: accept binds the picked label, not the question's meaning; single-select and many-elements too — accept binds the picked label, not the question's meaning; single-select and many-elements too",
+          "suggestion": "cheap shape guard now (labels in LABELS, reject offered); full binding U2a2; no element cap (operator: no upper limits)",
           "source": "doubt-reviewer"
         },
         {
           "severity": "medium",
-          "category": "who answered",
-          "file": null,
+          "category": null,
+          "file": "plugins/shipwright-iterate/hooks/hooks.json",
           "line": null,
-          "finding": "Programmatic answers look like human ones. PARTLY: permission_mode recorded; limit named in the register note.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "reversibility",
-          "file": null,
-          "line": null,
-          "finding": "A broken record file stays red forever; same-folder-name collision. ACCEPTED, documented; quarantine path is a follow-up.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "git / CRLF",
-          "file": null,
-          "line": null,
-          "finding": "autocrlf breaks the chain. FIXED: -text gitattributes rule (repo and template), CRLF-safe append.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "which tree",
-          "file": null,
-          "line": null,
-          "finding": "Root from payload cwd, not the run pointer. ACCEPTED, documented.",
-          "suggestion": null,
+          "finding": "Claim under doubt: first PreToolUse hook on AskUserQuestion, untested blast radius — first PreToolUse hook on AskUserQuestion, untested blast radius",
+          "suggestion": "fix: drop AskUserQuestion from PreToolUse; dwell_s null",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "contract",
-          "file": null,
+          "category": null,
+          "file": "shared/scripts/tools/verifiers/_finalization_claims.py",
           "line": null,
-          "finding": "F11 accepted a digest-only record the hook cannot write. FIXED: red while previews are in the payload.",
-          "suggestion": null,
+          "finding": "Claim under doubt: rule runs only in F11, not CI/verify_local — rule runs only in F11, not CI/verify_local",
+          "suggestion": "follow-up",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "concurrency",
-          "file": null,
+          "category": null,
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
           "line": null,
-          "finding": "Duplicate question texts in one call. FIXED: unverified. Clock skew documented.",
-          "suggestion": null,
+          "finding": "Claim under doubt: unselected assumption element stuck red — unselected assumption element stuck red",
+          "suggestion": "fix: red only if confirmed",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": null,
+          "finding": "Claim under doubt: relative spellings covered — ../intent-confirmations.d from a .shipwright subfolder and writes with cwd inside the folder still pass (pre-existing)",
+          "suggestion": "follow-up",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-29T14:16:22.018168+00:00",
+      "completed_at": "2026-11-30T23:13:06.083025+00:00",
       "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
     },
     "external_code": {
       "review_type": "external_code",
@@ -482,14 +428,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-11-29T13:46:37.614628+00:00",
+      "completed_at": "2026-11-30T23:13:02.355903+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7d7acefa9fc68021409ad2de21607901234d3d86"
+      "reviewed_commit": "70d8ffb1bf5feafebf2a0ca9e2799a71099e5d26"
     },
     "plan_internal": {
       "review_type": "plan_internal",
