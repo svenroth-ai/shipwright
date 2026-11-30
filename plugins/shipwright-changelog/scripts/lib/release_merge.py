@@ -90,7 +90,9 @@ def merge_ready(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int,
                       "a person merges the PR")
     origin = rec.run("merge-ready-origin", ["git", "remote", "get-url", "--push", "origin"]).stdout.strip()  # the URL the base is fetched from
     theirs = _origin_repo(origin)
-    ours = (found.group(1).split(":")[0].lower(), found.group(2).lower(), found.group(3).lower())
+    if theirs is None and origin and _host_is_a_stub(plugin_root):  # a test host: its bare remote on disk stands for the fetch URL's repo
+        theirs = _origin_repo(rec.run("merge-ready-origin-fetch", ["git", "remote", "get-url", "origin"]).stdout.strip())
+    ours =(found.group(1).split(":")[0].lower(), found.group(2).lower(), found.group(3).lower())
     if theirs != ours:
         shown = release_publish.USERINFO.sub("***@", origin)[:120] or "(none)"
         kind = "a fork layout, a renamed repository or a host alias" if theirs else "origin is no hosted repository URL, e.g. a local path"
@@ -141,6 +143,16 @@ def _origin_repo(url: str) -> tuple[str, str, str] | None:
     if not found:
         return None
     return ((found.group(1) or found.group(2)).lower(), found.group(3).lower(), found.group(4).lower())
+
+
+def _host_is_a_stub(plugin_root: Path) -> bool:
+    """``gh`` runs through the test seam (a stub host, never the real ``gh``: the seam refuses a prefix that leads with ``gh``).
+    Then no hosted repository exists to be confused with a fork, and a push URL that is a path is the harness's bare remote.
+    Without the seam, or with an unusable one, a path push URL keeps being refused."""
+    try:
+        return release_paths.gh(plugin_root)[:1] != ["gh"]
+    except release_paths.GhUnavailable:
+        return False
 
 
 def _restart(base: str, version: str, method: str) -> str:

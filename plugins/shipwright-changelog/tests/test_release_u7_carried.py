@@ -66,6 +66,30 @@ def test_merge_ready_refuses_a_pr_in_another_repository_than_origin(tmp_path, pl
     assert "merge-pr-view" not in runner.keys() and "merge-settings" not in runner.keys()
 
 
+@pytest.mark.parametrize(("fetch_url", "accepted"), [(ORIGIN, True), ("https://github.com/fork-owner/r.git", False), ("", False)])
+def test_a_path_push_url_behind_a_stub_host_is_identified_by_the_fetch_url(tmp_path, plugin_root, monkeypatch, fetch_url, accepted):
+    """F0.5 (U7): with gh driven through the test seam the harness pushes to a bare remote on disk; its fetch URL names the repo.
+    Without the seam a path push URL stays refused (the parametrized refusal above)."""
+    monkeypatch.setenv("SHIPWRIGHT_TEST_GH_ARGV_PREFIX", json.dumps(["python", "gh_stub.py"]))
+    autonomous(tmp_path)
+    runner = merge_fake(SQUASH_ONLY, **{"merge-ready-origin": {"stdout": "C:/scratch/origin.git\n"},
+                                        "merge-ready-origin-fetch": {"stdout": fetch_url + "\n"}})
+    code, out = merge_ask(tmp_path, plugin_root, runner)
+    if accepted:
+        assert code == 0 and out["argv"][3] == MR_PR, out
+    else:
+        assert code == 1 and out["reason"] == "pr_repo_not_origin", out
+
+
+def test_a_hosted_push_url_is_never_replaced_by_the_fetch_url_behind_a_stub_host(tmp_path, plugin_root, monkeypatch):
+    monkeypatch.setenv("SHIPWRIGHT_TEST_GH_ARGV_PREFIX", json.dumps(["python", "gh_stub.py"]))
+    autonomous(tmp_path)
+    runner = merge_fake(**{"merge-ready-origin": {"stdout": "https://github.com/fork-owner/r.git\n"},
+                           "merge-ready-origin-fetch": {"stdout": ORIGIN + "\n"}})
+    code, out = merge_ask(tmp_path, plugin_root, runner)
+    assert code == 1 and out["reason"] == "pr_repo_not_origin" and "merge-ready-origin-fetch" not in runner.keys(), out
+
+
 @pytest.mark.parametrize("origin", [ORIGIN, "https://GitHub.com/O/R", "git@github.com:o/r.git", "ssh://git@github.com/o/r.git",
                                     "https://x-access-token:t0k@github.com/o/r.git"])
 def test_merge_ready_accepts_origin_in_any_form_and_names_the_pr_in_the_line(tmp_path, plugin_root, origin):
