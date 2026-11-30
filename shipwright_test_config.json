@@ -46,7 +46,8 @@
         "shared/tests/test_run_config_concurrent_writers.py::test_iterate_and_phase_appends_are_serialized": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
         "shared/tests/test_run_config_concurrent_writers.py::test_many_iterate_writers_dont_corrupt_config": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
         "integration-tests/test_lock_serialization_subprocess.py::test_four_parallel_appends_against_legacy_array": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
-        "integration-tests/test_lock_serialization_subprocess.py::test_parallel_appends_on_clean_project": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03"
+        "integration-tests/test_lock_serialization_subprocess.py::test_parallel_appends_on_clean_project": "several run ids append against one test-results file, which the per-run evidence rule refuses - trg-3a4aaf03",
+        "shared/tests/test_path_helpers_template_vitest.py::test_path_helpers_vitest_passes": "npm install fails on the CI test jobs, which set up no Node toolchain - trg-105f596a"
       }
     },
     "diff_gated_markers": {

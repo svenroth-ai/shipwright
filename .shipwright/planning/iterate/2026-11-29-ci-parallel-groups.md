@@ -189,6 +189,13 @@ that belongs to no job, or to two, fails the check instead of being silently lef
   order (`"slow cross_plugin"`, flagged by the local preflight) into a `MarkerError` instead of a `SyntaxError`
   (`test_ci_markers.py::test_valid_tokens_in_an_invalid_order_are_a_marker_error_not_a_crash`,
   `::test_the_parser_keeps_pytests_precedence`).
+- **The PR's first CI run (#1144) found two things no local run could:** (1) both changelog shards failed in their
+  release scenarios. The golden `warm_uv` fixture warmed uv's cache from the PARENT environment, while the
+  scenarios run offline in a filtered one (no `VIRTUAL_ENV`), so uv picked another interpreter and found no wheel.
+  The serial run hid it because an earlier online test filled the cache. Reproduced locally with an empty
+  `UV_CACHE_DIR`; fixed at the root: the warm-up now runs in `release_scratch.build_env` with the release audit's
+  real command shape. (2) The new slow lane surfaced a tenth host-broken test (`test_path_helpers_vitest_passes`:
+  npm install fails, the test jobs set up no Node) - listed in `known_broken` with `trg-105f596a`.
 
 ## Confidence Calibration
 - **Boundaries touched:** the four rows above.
