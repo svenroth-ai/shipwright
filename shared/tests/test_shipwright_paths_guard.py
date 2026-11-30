@@ -16,6 +16,7 @@ class-8 persisted-provenance regexes are the only product code that may name the
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -151,6 +152,21 @@ def test_a_plain_join_in_a_fallback_file_is_not_allowed(tmp_path, monkeypatch):
     monkeypatch.setattr(scan, "production_py", lambda: [allowed])
     found = _violations()
     assert len(found) == 1 and "[rel-join]" in found[0] and ":3:" in found[0], found
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_per_process_scan_cache_never_hides_an_edit(tmp_path, monkeypatch):
+    """The cache saves re-walking the repo per guard test; a file changed between two scans is scanned again."""
+    rel = "pkg/mod.py"
+    (tmp_path / "pkg").mkdir()
+    bad = 'def f(root):\n    return root / "shipwright_run_config.json"\n'
+    (tmp_path / rel).write_text("#" * (len(bad) - 1) + "\n", encoding="utf-8")
+    monkeypatch.setattr(scan, "REPO", tmp_path)
+    assert scan.scan_python(rel) == []
+    stamp = (tmp_path / rel).stat()
+    (tmp_path / rel).write_text(bad, encoding="utf-8")  # same size and, pinned below, same mtime: only content differs
+    os.utime(tmp_path / rel, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    assert scan.scan_python(rel), "an edited file must not keep its cached (clean) findings"
 
 
 @pytest.mark.covers("FR-01.11")

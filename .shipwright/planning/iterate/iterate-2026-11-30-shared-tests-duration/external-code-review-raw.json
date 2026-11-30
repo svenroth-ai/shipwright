@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/events_fold_io.py (blobs, header parsing)\n  Finding: A \"missing\" record's header echoes the full request line. If a batchable path itself contains the text ` blob <digits>` (e.g. a path segment literally ` blob 5`), `data[pos:end].split(b\" \")` yields `[\"rev:x\", b\"blob\", b\"5\"]` \u2014 `len==3` and `header[2].isdigit()` is true, so the parser treats the *missing* record as a present blob and stores `data[pos:pos+5]` as its content. The subsequent misalignment breaks the parse (later paths fall back to `blob`), but the one misparsed path keeps a wrong, non-`None` answer \u2014 a divergence from `blob()` the spec promises \"by construction\".\n  Suggestion: Verify the token before the size is a 40-hex sha (or that the header's first field is not the echoed `rev:`-prefixed request) before treating a record as present; otherwise route that path to the single reader.\n\n- Category: edge-case\n  Severity: low\n  File: shared/tests/_shipwright_paths_scan.py (`_tracked` cache key)\n  Finding: In a linked worktree (this repo's own `.worktrees/` convention), `REPO/.git` is a file, so the index stamp is `None` and the `git ls-files` result is cached for the whole process with no invalidation \u2014 an index-changing operation inside the process would not be seen. Benign for a single pytest run (the repo doesn't change mid-run), but the comment claims \"index stamp\" invalidation that silently doesn't exist in worktrees.\n  Suggestion: Locate the real index via `git rev-parse --git-path index` (or `--git-common-dir`) for the stamp, or document the worktree caveat in the cache comment.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/lib/events_fold.py:33 (import line)\n  Finding: `blob` was dropped from the `events_fold_io` import while `blobs` was added. If any other function in that file (e.g. `apply_fold` or a helper not shown in the diff) still calls `blob(...)`, this is a `NameError` at runtime. The diff only shows the two call sites that were converted, so this needs a grep before merge.\n  Suggestion: Confirm no remaining `blob(` references in `events_fold.py`, or keep `blob` in the import.\n\n- Category: test\n  Severity: low\n  File: shared/scripts/tools/tests/test_ci_test_groups_windows.py (`test_a_red_root_makes_its_leg_red`)\n  Finding: The test replaces `build_pytest` and `_exec`, so it only proves the exit-code plumbing (`_exec` result \u2192 exit 1), not that the real command is executed or that a real failing pytest makes the leg red. Acceptable for a wiring unit test, but the workflow's live green leg (the documented 736-passed run) is the only end-to-end evidence \u2014 as the spec itself discloses.\n  Suggestion: No change required; consider asserting `failed == [single.roots...]` content in the print to strengthen it slightly.\n\n## Verified as sound\n\n- `blobs` fallback semantics: truncated record / missing newline / non-zero exit / non-UTF-8 path / newline in rev / non-askable path all route to the single reader \u2014 and there are tests for each (`test_events_fold_batch.py`), including the truncation probes at \u22121/\u22122/\u22125 bytes.\n- `plan_fold` / `plan_quarantine` answer-equivalence: the `at_base.get(...) or b\"missing\"` preserves the old \"unreadable base\" skip path; the `merged is None` branch is unchanged and ordered first.\n- Canon one-pass rewrite: allowlist per-migration gating (`due`) preserves the old per-migration skip semantics; the glob\u2192regex alternation reproduces `fnmatch` exactly (`normcase` + `translate` + `match`, with the old `\\\\`\u2192`/` pattern normalization kept), and the parameterized test still reads the real repo with the emptied-allowlist probe recorded.\n- Paths-guard cache: keyed on repo (monkeypatched `REPO` in tests is honored via `str(REPO)` at call time), index stamp, and per-file mtime/size; the new edit test proves rescan.\n- Windows layout: fail-closed aggregator (`needs` all-success check, `!cancelled()`), shard-record exact-cover proof (`check-shards` catches missing shard, divergent collection, double/zero-run files \u2014 each mutation tested), `fail-fast: false`, worker pin `{shared/tests: 4}` tested against the config, and `ci.yml` isolation asserted by test.\n- Spec-disclosed limitations (paths-filter omission of the config file, repeated leg setup, config-only PRs) match what the code does.\n\n## Overall assessment\n\nThe change implements the spec faithfully with unusually strong equivalence testing; the findings above are exotic edge cases and a cheap pre-merge grep, none blocking. Ship-with-fixes at most \u2014 the sha-check in the batch parser is the only one I'd actually ask for.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `shared/tests/test_artifact_path_canon.py:168` and `shared/tests/test_artifact_path_canon.py:189`  \n  **Finding:** The one-pass AST scan can silently drop findings. For a division expression with two different active migration targets, the `elif` suppresses the left-hand target whenever the right-hand target matches. Likewise, the f-string scan stops at the first matching literal segment across all targets. The old per-migration scan reported both targets in either case.  \n  **Suggestion:** Evaluate both operands independently for distinct targets while preserving the canonical-chain exemption. In f-strings, record the first matching segment per target and add regression cases with two targets in one expression.\n\n- **Category:** regression  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/lib/events_fold_io.py:145`  \n  **Finding:** The new 120-second timeout applies to the entire batch. If a large fold exceeds that budget, `TimeoutExpired` escapes before the single-reader fallback can run. The old implementation could complete the same fold as long as each individual read finished within its own timeout.  \n  **Suggestion:** Catch `subprocess.TimeoutExpired` and route unanswered paths through `blob`. Add a test that raises the exception from the batch subprocess and checks the returned results.\n\n- **Category:** edge-case  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/lib/events_fold_io.py:144`  \n  **Finding:** A valid Git ref containing non-UTF-8 bytes on POSIX can reach Python as a surrogate-escaped string. The batch checks whether paths can be UTF-8 encoded but checks only for line breaks in `rev`. Encoding the request then raises `UnicodeEncodeError`, while the previous subprocess argument could round-trip the ref bytes.  \n  **Suggestion:** Apply `_askable` to `rev` too, and add a POSIX equivalence test with a ref containing a non-UTF-8 byte.\n\n**Overall assessment:** Ship-with-fixes. Restore the lint findings and the fold reader\u2019s fallback behavior before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-30-shared-tests-duration",
+    "at": "2026-11-30T13:42:08.437142+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

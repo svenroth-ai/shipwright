@@ -17,10 +17,11 @@ name: Windows Tests
 on:
   pull_request:
     branches: [main]
-    # CI-duration iterate 1/3: this job is the longest in the repo (27-30 min
-    # vs ~20 min for ci.yml) and is NOT a Required Check, so it only earns its
-    # runner time on a PR that can change what it tests. It runs the three
-    # shared/ test roots, so the filter is shared/** + scripts/** (the bash and
+    # CI-duration iterate 1/3: this job was the longest in the repo (27-30 min,
+    # one job; a matrix of legs since iterate-2026-11-30-shared-tests-duration)
+    # and is NOT a Required Check, so it only earns its runner time on a PR that
+    # can change what it tests. It runs the three shared/ test roots, so the
+    # filter is shared/** + scripts/** (the bash and
     # path-sensitive scripts those tests drive) + the root files that shape the
     # environment (pyproject.toml, uv.lock, conftest.py, .gitattributes,
     # .python-version) + this workflow. A plugins/**-only (or docs/**-only) PR is
@@ -53,9 +54,52 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  shared-tests-windows:
-    name: Shared tests (Windows)
+  # iterate-2026-11-30-shared-tests-duration: this was ONE job looping over the three shared roots
+  # (32.7 min on main run 46362941698, the CI critical path). It is now a matrix built from the
+  # `windows` block of the same map ci.yml's matrix comes from (`suite.ci_groups` in the root suite
+  # test config, never hand-written here): shared/tests split into file shards, each still at -n 4,
+  # and the two smaller roots in legs of their own. Legs: see that block's _comment (concurrency).
+  windows-plan:
+    name: Plan Windows test legs
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        # GitHub-owned action, mutable tag by decision (mirrors ci.yml).
+
+      - name: Install uv
+        # Third-party action pinned to a full commit SHA (supply-chain
+        # hardening), identical pin to ci.yml's "Install uv" step.
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.11
+
+      - name: Install root dependencies
+        run: uv sync
+
+      - name: Build the Windows matrix from suite.ci_groups.windows
+        # Refuses (non-zero) when a shared test root is in no Windows group, in two, or the
+        # block names a root that is not one - a new shared root can never skip Windows.
+        id: matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          matrix=$(uv run --with pytest shared/scripts/tools/ci_test_groups_windows.py matrix)
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  shared-tests-windows-legs:
+    name: Shared tests (Windows) (${{ matrix.title }})
+    needs: [windows-plan]
     runs-on: windows-latest
+    strategy:
+      # Every leg reports: one red leg must not cancel the others' evidence.
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.windows-plan.outputs.matrix) }}
     defaults:
       run:
         # windows-latest defaults non-bash steps to PowerShell; pin every
@@ -108,7 +152,7 @@ jobs:
 
       - name: Verify bash now resolves to Git Bash, not the WSL launcher
         # Fails fast (seconds) instead of discovering a broken shim removal
-        # only after the ~20-minute test suite finishes.
+        # only after the test leg finishes.
         shell: pwsh
         run: |
           $resolved = (Get-Command bash -ErrorAction Stop).Source
@@ -131,80 +175,84 @@ jobs:
       - name: Install root dependencies
         run: uv sync
 
-      - name: Run shared tests
+      - name: LOCALAPPDATA ACL diagnostic (informational)
+        # Never gates the leg's verdict on its own reading. The owner-check fix
+        # (trg-eed74a42) is proven by the unit tests; this line observes the
+        # SEPARATE, pre-existing ACE-danger half of the same function against
+        # the runner's real LOCALAPPDATA tree, which no local test exercises.
+        # A disagreement here is the "ACL fix insufficient" branch of that
+        # iterate's Root Cause falsifier, not evidence against the owner fix.
+        run: |
+          uv run python -c "import sys; sys.path.insert(0, 'shared'); from pathlib import Path; from scripts.lib import _windows_acl; private, reason = _windows_acl.path_acl_is_private(Path(sys.argv[1])); print(f'LOCALAPPDATA ACL diagnostic: private={private} reason={reason!r}')" "$LOCALAPPDATA"
+
+      - name: Run Windows test leg
+        # One pytest process per root of the leg's group (the repo-root conftest refuses more),
+        # with the root's normal selection (-m "not slow and not cross_plugin" for the shared
+        # roots) and, for shared/tests, -n 4 (its suite.xdist entry capped at this runner's 4
+        # cores). A sharded root runs its shard's files only: the same deterministic split as
+        # ci.yml's shards. pytest-cov / coverage / diff-cover are provisioned because
+        # shared/scripts/tools/tests tests the coverage TOOLING itself and hard-fails in CI
+        # without them (ADR-044 silent-skip discipline). Values reach the shell via env.
+        timeout-minutes: 45
+        env:
+          GROUP: ${{ matrix.group }}
+          SHARD: ${{ matrix.shard }}
+        run: uv run --with pytest shared/scripts/tools/ci_test_groups_windows.py run --group "$GROUP" --shard "$SHARD"
+
+      - name: Upload shard record
+        # A sharded root's leg partitions on its own runner and records what it collected and ran
+        # (.ci-windows/, a hidden path, hence include-hidden-files). The aggregator proves from these
+        # that the shards covered one identical collection exactly once. A leg of an unsharded root
+        # writes none, hence ignore; a sharded leg that wrote none fails the aggregator's check.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-shards-${{ matrix.group }}-${{ matrix.shard }}
+          path: .ci-windows/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # The check name this workflow had before the matrix, kept as an aggregator: it runs no test,
+  # it only turns the plan + leg results into ONE answer, fail-closed - a skipped or failed leg is
+  # never green. !cancelled(): a run superseded by a newer push (cancel-in-progress) stays quiet
+  # instead of reporting red for a commit nobody waits on.
+  shared-tests-windows:
+    name: Shared tests (Windows)
+    needs: [windows-plan, shared-tests-windows-legs]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every Windows leg finished green (fail-closed on needs)
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          # Same three directories ci.yml's "Run shared tests" step covers,
-          # minus the actual --cov measurement flags (no diff-coverage GATE
-          # applies to this job). pytest-cov/coverage/diff-cover ARE still
-          # provisioned though: shared/scripts/tools/tests/test_combine_
-          # coverage.py and test_measure_diff_coverage_gate.py test the
-          # coverage TOOLING itself and hard-fail in CI (ADR-044
-          # silent-skip discipline) when those packages aren't importable
-          # -- found on this workflow's first live green-minus-8 run.
-          #
-          # shared/tests/ and shared/scripts/tests/ each define their own
-          # top-level `tests` package, so they must run as separate pytest
-          # processes (one dir per invocation) or collection collides on
-          # the duplicate package name.
-          #
-          # ONE `uv run --with ...` provisions the ephemeral environment for
-          # the whole step (previously resolved once per directory, three
-          # times over) -- the pytest calls run inside that single
-          # provisioned shell via `bash -c`. pytest-xdist is provisioned
-          # here too, for shared/tests below.
-          #
-          # shared/tests is the only unit in shipwright_test_config.json's
-          # suite.xdist allowlist, an F0/developer-machine measurement --
-          # ci.yml itself runs all three directories SERIALLY, so this is
-          # the first time shared/tests runs under xdist on ANY hosted
-          # runner (correction, Stage 3 doubt review: the comment here
-          # previously claimed Linux CI validation that does not exist).
-          # Mirrored as `-n 4` rather than that config's `8` -- sized to
-          # windows-latest's 4 cores, not the Linux runner's.
-          # shared/scripts/tests and shared/scripts/tools/tests stay
-          # serial: neither is in that allowlist and no measurement backs
-          # adding them here. If shared/tests flakes under -n 4 on this
-          # runner, the fix is dropping to -n 2, never re-deselecting the
-          # two tests fixed below -- that would be a different failure
-          # class entirely.
-          #
-          # The two Windows-only findings previously deselected here
-          # (trg-e82d8771, trg-d0f585b2; bundled and root-caused together
-          # as trg-eed74a42) both go through shared/scripts/lib/_windows_acl.py's
-          # owner check, which required an exact SID match against the
-          # current user -- but GitHub-hosted windows-latest provisions the
-          # runneradmin profile's LOCALAPPDATA tree with an owner of
-          # BUILTIN\Administrators, a trusted system principal the ACE check
-          # a few lines below already recognized, just not the earlier
-          # owner check. Fixed in this same change (see the iterate spec's
-          # Root Cause section for the full chain and its falsifier: if the
-          # cancellation test alone stays red after this fix, it is a
-          # second, independent defect and gets re-deselected on its own).
-          # No longer deselected.
-          #
-          # The bash -c body below must stay apostrophe-free -- it is
-          # itself single-quoted by the outer `uv run ... bash -c '...'`.
-          uv run --with pytest --with pytest-mock --with pytest-cov \
-            --with coverage --with "diff-cover==10.3.0" --with pytest-xdist \
-            bash -c '
-              set -euo pipefail
-              # Informational only -- never gates the step. The owner-check
-              # fix below is proven by the unit tests; this line observes
-              # the SEPARATE, pre-existing ACE-danger half of the same
-              # function against the runner real LOCALAPPDATA tree, which
-              # no local test exercises (the takeown /A regression test
-              # deliberately resets the DACL to isolate the owner branch).
-              # A disagreement here is the "ACL fix insufficient" branch of
-              # the iterate spec Root Cause falsifier, not evidence against
-              # the owner-check fix itself -- Stage 3 doubt review.
-              python -c "import sys; sys.path.insert(0, \"shared\"); from pathlib import Path; from scripts.lib import _windows_acl; private, reason = _windows_acl.path_acl_is_private(Path(sys.argv[1])); print(f\"LOCALAPPDATA ACL diagnostic: private={private} reason={reason!r}\")" "$LOCALAPPDATA"
-              for dir in shared/tests shared/scripts/tests shared/scripts/tools/tests; do
-                echo "--- Running tests in $dir (windows) ---"
-                xdist_args=()
-                if [ "$dir" = "shared/tests" ]; then
-                  xdist_args=(-n 4)
-                fi
-                pytest "$dir" -v -m "not slow and not cross_plugin" ${xdist_args[@]+"${xdist_args[@]}"}
-              done
-            '
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if ! echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null; then
+            echo "::error::a Windows test leg did not finish green - read the legs' own logs"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        # GitHub-owned action, mutable tag by decision (mirrors ci.yml).
+
+      - name: Install uv
+        # Third-party action pinned to a full commit SHA, identical pin to ci.yml's "Install uv" step.
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Download shard records
+        uses: actions/download-artifact@v8
+        with:
+          pattern: windows-shards-*
+          merge-multiple: true
+          path: .ci-windows
+
+      - name: Every sharded root was covered exactly once
+        # Each shard partitioned its own collection on its own runner; a runner that collected
+        # differently could leave a file in no shard or two while every leg stays green.
+        run: uv run --with pytest shared/scripts/tools/ci_test_groups_windows.py check-shards --dir .ci-windows

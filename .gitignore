@@ -132,6 +132,8 @@ Spec/
 # reports, and the regen helper script; never meant to be committed, and a
 # stray local run must not get swept in by `git add -A`.
 /.ci-junit/
+# windows-tests.yml shard records (ci_test_groups_windows.py run / check-shards)
+/.ci-windows/
 
 # Git worktrees (per Shipwright parallel-iterate convention — see /shipwright-iterate B1a)
 .worktrees/

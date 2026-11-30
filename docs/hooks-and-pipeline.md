@@ -5233,7 +5233,24 @@ manifest, coverage) still sees one report per root.
 total is lowest, or add a group if one exceeds the target). Until you do, `Plan test groups`
 refuses to plan and `test_every_discovered_test_root_is_in_exactly_one_group`
 (`shared/scripts/tools/tests/test_ci_test_groups.py`) fails — a root in no group, or in two,
-can never pass silently.
+can never pass silently. A root under `shared/` also goes into one group of the `windows` block
+(below).
+
+**The Windows job.** `windows-tests.yml` (not a required check; it runs on PRs touching `shared/**`,
+`scripts/**` and the root environment files, and on every push to main) runs the shared roots on a
+real Windows runner, where their Windows-only tests run. Its matrix comes from the `windows` block of
+the same map (`shared/scripts/lib/ci_groups_windows.py` checks it; the CLI
+`shared/scripts/tools/ci_test_groups_windows.py` prints the matrix and runs a leg): every discovered
+root under `shared/` in exactly one Windows group, roots and shards only. Each leg runs a root's normal
+selection; a root in the suite's `xdist` allowlist keeps its in-process workers there, capped at the
+runner's 4 cores (ci.yml stays serial and never runs a Windows leg). `Plan Windows test legs` refuses
+an unmapped or doubled shared root, and `Shared tests (Windows)` is the fail-closed verdict over all
+legs: every leg green, and (`check-shards`) the shard records of every sharded root, each leg having
+partitioned its own collection on its own runner, prove one identical collection covered exactly
+once. Its `paths` filter does not list `shipwright_test_config.json`, so a PR that only reshapes the
+`windows` block is first run on Windows on main (a missing or doubled root is still caught before merge
+by `test_ci_test_groups_windows.py` in ci.yml). The block's `_comment` records the leg count against GitHub's concurrent-job limit and the
+measured before/after (iterate-2026-11-30-shared-tests-duration).
 
 ---
 

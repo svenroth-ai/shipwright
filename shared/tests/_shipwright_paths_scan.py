@@ -1,9 +1,8 @@
 """Scanner behind ``test_shipwright_paths_guard.py`` (campaign root-files-into-config, R0b).
 
-Finds every way a module can name a root ``shipwright_*`` file WITHOUT going through
-``lib/shipwright_paths.py``, so the resolver stays the only place that knows where
-those files live. Pure functions over ``git ls-files``; the test file owns the
-allowlists and the assertions.
+Finds every way a module can name a root ``shipwright_*`` file WITHOUT going through ``lib/shipwright_paths.py``,
+so the resolver stays the only place that knows where those files live. Pure functions over ``git ls-files``; the
+test file owns the allowlists and the assertions.
 
 What counts as a reference (BRIEF 11.2 classes 1-4, 8 and 11.9 6c):
 
@@ -19,14 +18,15 @@ What counts as a reference (BRIEF 11.2 classes 1-4, 8 and 11.9 6c):
 - **R1b joins**: ``<x> / _sp.rel(...)`` (also ``name()``/``legacy_rel()``, ``joinpath``, ``os.path.join``,
   through a conditional fallback) - a root join bypasses ``path()``, where R1c's lookup lives; and
   module-level constants bound to ``rel()`` (frozen at import), held to a closed inventory.
-- **Carriers** (bash, YAML, JSON data, md, templates): a per-file COUNT of registry names,
-  held to a ratchet baseline; they cannot call a Python resolver, so they flip with the
-  plugin version in R3.
+- **Carriers** (bash, YAML, JSON data, md, templates): a per-file COUNT of registry names, held to a ratchet
+  baseline; they cannot call a Python resolver, so they flip with the plugin version in R3.
 """
 
 from __future__ import annotations
 
 import ast
+import functools
+import hashlib
 import json
 import re
 import subprocess
@@ -54,9 +54,21 @@ CARRIER_EXCLUDED_TOP = {"docs", ".shipwright", "integration-tests"}
 
 
 def tracked(*pathspec: str) -> list[str]:
-    out = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--", *pathspec],
+    dot_git = Path(REPO) / ".git"  # a linked worktree's .git is a file: "gitdir: <its own git dir>"
+    git_dir = Path(dot_git.read_text(encoding="utf-8").split(":", 1)[1].strip()) if dot_git.is_file() else dot_git
+    index = (git_dir if git_dir.is_absolute() else Path(REPO) / git_dir) / "index"
+    return list(_tracked(str(REPO), pathspec, _digest(index.read_bytes()) if index.is_file() else b""))
+
+
+# One ls-files / scan per repo + CONTENT (index or file bytes, never a timestamp) per process (iterate-2026-11-30-...).
+def _digest(data: bytes) -> bytes: return hashlib.blake2b(data, digest_size=16).digest()  # noqa: E704
+
+
+@functools.lru_cache(maxsize=None)
+def _tracked(repo: str, pathspec: tuple[str, ...], _index_digest: bytes) -> tuple[str, ...]:
+    out = subprocess.run(["git", "-C", repo, "ls-files", "-z", "--", *pathspec],
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    return [p for p in out.split("\0") if p]
+    return tuple(p for p in out.split("\0") if p)
 
 
 def is_test_path(rel: str) -> bool:
@@ -195,7 +207,12 @@ def rel_constants(tree: ast.Module) -> list[tuple[int, str]]:
 
 def scan_python(rel: str) -> list[tuple[str, int, str]]:
     """``(rule, line, text)`` violations in one production file."""
-    tree = ast.parse((REPO / rel).read_text(encoding="utf-8"))
+    return list(_scan_python(str(REPO), rel, _digest((REPO / rel).read_bytes())))
+
+
+@functools.lru_cache(maxsize=None)  # the findings only (small); the tree itself is not kept
+def _scan_python(repo: str, rel: str, _content_digest: bytes) -> tuple[tuple[str, int, str], ...]:
+    tree = ast.parse((Path(repo) / rel).read_text(encoding="utf-8"))
     skip = _docstring_ids(tree)
     out: list[tuple[str, int, str]] = [("rel-constant", line, name) for line, name in rel_constants(tree)]
     for n in ast.walk(tree):
@@ -239,7 +256,7 @@ def scan_python(rel: str) -> list[tuple[str, int, str]]:
                     # path() is a working-tree read beside the git one (R1c-2); it counts only as a git ARGUMENT
                     if _is_rel_call(c) and (c.func.attr != "path" or _in_git_call(n, c)):
                         out.append(("class8-uses-rel", c.lineno, f"{n.name}: reads git objects/status but calls rel(); use rel_at()"))
-    return out
+    return tuple(out)
 
 
 def carrier_files() -> list[str]:

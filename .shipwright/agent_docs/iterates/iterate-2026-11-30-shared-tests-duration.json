@@ -1,0 +1,149 @@
+{
+  "run_id": "iterate-2026-11-30-shared-tests-duration",
+  "date": "2026-11-30T16:38:51.125786Z",
+  "event_at": "2026-11-30T16:36:48.212701+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/shared-tests-duration",
+  "spec": ".shipwright/planning/iterate/2026-11-30-shared-tests-duration.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-30-shared-tests-duration",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "fold base blobs read in one git process, answers equal to blob()",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_batched_blob_reads_answer_exactly_like_one_read_per_file PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "blobs outside a repository answers None like blob()",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_outside_a_repository_every_answer_is_the_single_readers_none PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "fold/quarantine plans spawn no per-drop reader",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_a_plan_spawns_one_blob_reader_however_many_drops PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "truncated batch record falls back to the single reader",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_a_record_cut_short_and_every_one_after_it_go_to_the_single_reader PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "rev/path the batch cannot carry is asked one by one",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_a_revision_or_path_the_batch_protocol_cannot_carry_is_asked_one_by_one PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "batch timeout / spawn failure falls back",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_a_batch_that_times_out_or_cannot_start_leaves_every_answer_to_the_single_reader PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "missing path that reads like a header stays missing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_events_fold_batch.py::test_a_missing_path_that_reads_like_a_record_header_stays_missing PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "every shared root in exactly one Windows leg",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_every_shared_root_is_in_exactly_one_windows_leg_of_this_repo PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "Windows block parsed strictly",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_the_windows_block_is_parsed_strictly PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "matrix fans out shards into legs",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_the_windows_matrix_fans_out_the_shards_into_parallel_legs PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "matrix refuses an unmapped shared root",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_the_matrix_command_refuses_an_unmapped_shared_root PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "leg runs the root's normal selection and old workers",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_a_leg_runs_the_roots_normal_selection_with_its_old_workers PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "shard files reach pytest via @argsfile",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_a_shards_files_reach_pytest_through_a_file_never_the_command_line PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "aggregator proves exact shard cover",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_the_shards_of_a_leg_cover_the_root_exactly_once_and_the_aggregator_proves_it PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "malformed shard record is a named problem",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_a_shard_record_that_is_not_one_is_a_named_problem PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "only shared/tests runs with workers on Windows",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_only_shared_tests_runs_with_workers_on_windows PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "a red root makes its leg red",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_a_red_root_makes_its_leg_red PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "workflow wiring: plan, legs, fail-closed aggregator, check-shards",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_windows.py::test_the_workflow_takes_its_legs_from_the_map_and_keeps_one_verdict PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "one-pass canon lint equals per-migration walks",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_artifact_path_canon_manifest_allowlist.py::test_one_walk_for_every_target_finds_what_one_walk_per_target_found PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "paths-guard cache never hides an edit",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shipwright_paths_guard.py::test_the_per_process_scan_cache_never_hides_an_edit PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      },
+      {
+        "behavior": "release-scratch template never written by a test",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_golden_trace.py::_template teardown (every golden_trace test) PASSED (F0 iterate-2026-11-30-shared-tests-duration)"
+      }
+    ],
+    "counts": {
+      "testable": 21,
+      "tested": 21,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --with pytest shared/scripts/tools/ci_test_groups_windows.py matrix",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\shared-tests-duration\\.shipwright\\runs\\iterate-2026-11-30-shared-tests-duration\\surface_verification.log",
+    "timestamp": "2026-11-30T15:39:38.401Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_ci_supplychain"
+  ]
+}
