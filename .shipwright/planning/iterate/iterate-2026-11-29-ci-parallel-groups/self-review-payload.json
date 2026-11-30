@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC9 map to ci.yml matrix + aggregators, the suite.ci_groups map, the guard test, the slow lane and known-broken job, docs; measured wall time is filled in after the PR run (disclosed)."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Collection errors, missing sentinels, lost lane reports, shard digest drift, duplicate or zero test cases, unknown map keys and unreadable configs all raise CiGroupsError (exit 2) instead of passing."},
+ {"name": "Security Basics", "verdict": "pass", "note": "Matrix values reach the shell via env, never interpolated; argv lists with shell=False; known_broken may only shrink against the base; the report-only step is allow-listed and can neither block nor feed evidence."},
+ {"name": "Test Quality", "verdict": "pass", "note": "New test_ci_test_groups.py (34 tests) pins guard, strict parse, argv parity table, serial refusal, lane complement truth table, gather refusals and shrink-only on a real git repo; shape tests updated in four roots."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "Eight legs balanced by measured serial durations; the two longest roots split into deterministic file shards; scanners install only in one leg."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Pure parsing in lib/ci_groups.py, CLI in ci_test_groups.py, file-only gather in ci_test_groups_gather.py, each under 300 lines."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "CI supply chain (ci.yml), required-check names (kept as aggregators), coverage hand-off (derived from the same map), CI-gate guard and verify_local registry updated in the same diff."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "One test root per pytest process everywhere; ruff clean; touched roots re-run green locally."}
+]}

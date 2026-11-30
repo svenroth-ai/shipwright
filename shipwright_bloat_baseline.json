@@ -1159,6 +1159,14 @@
       "adr": null
     },
     {
+      "path": "shared/scripts/tools/check_ci_gate_coverage.py",
+      "limit": 300,
+      "current": 310,
+      "state": "grandfathered",
+      "adr": null,
+      "note": "Inherited crossing: 309 lines and unlisted on main (8684c434); iterate-2026-11-29-ci-parallel-groups added one import line (mapped_roots_if_run) and moved the runner detection itself into lib/ci_groups.py. Recorded at its current size, not raised."
+    },
+    {
       "path": "shared/scripts/tools/codex_hooks_sync.py",
       "limit": 300,
       "current": 366,

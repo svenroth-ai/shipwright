@@ -34,31 +34,66 @@ def ci_text() -> str:
     return _CI.read_text(encoding="utf-8")
 
 
-def test_ci_still_loops_plugins_on_pyproject_plus_tests(ci_text):
-    """The runner's plugin rule: plugins/*/ having pyproject.toml AND tests/."""
-    assert "for plugin in plugins/*/" in ci_text
-    assert '[ -f "$plugin/pyproject.toml" ]' in ci_text
-    assert '[ -d "$plugin/tests" ]' in ci_text
+# Since iterate-2026-11-29-ci-parallel-groups ci.yml carries no per-tier pytest loop: every
+# root runs through `ci_test_groups.py run`, one root per process, from the `suite.ci_groups`
+# map. Parity is therefore pinned on the map + the runner's argv, not on loop text.
+
+def _ci_groups():
+    from scripts.lib import ci_groups as cg
+
+    return cg, cg.load(_REPO_ROOT)
+
+
+def _runner():
+    import importlib.util
+
+    path = _REPO_ROOT / "shared" / "scripts" / "tools" / "ci_test_groups.py"
+    spec = importlib.util.spec_from_file_location("_parity_ci_test_groups", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_parity_ci_test_groups"] = mod  # register before exec (ADR-045)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.covers("FR-01.17/AC08")
+def test_every_f0_unit_is_a_root_of_one_ci_group(ci_text):
+    """Every F0 unit (plugins/*/ having pyproject.toml AND tests/, the shared dirs,
+    integration-tests) is a root of exactly one CI group, and ci.yml runs the groups."""
+    cg, cfg = _ci_groups()
+    mapped = cfg.root_to_group()
+    for unit in discover_units(_REPO_ROOT):
+        root = unit.target if unit.cwd == "." else f"{unit.cwd}/{unit.target}"
+        assert root in mapped, f"F0 unit {unit.id} ({root}) is in no CI test group"
+    assert "ci_test_groups.py run" in ci_text
+
 
 @pytest.mark.covers("FR-01.11/AC09")
 def test_ci_still_runs_the_same_shared_dirs(ci_text):
     """AC09: the shared build service runs the same units serially, as an
-    independent cross-check. Pin the EXECUTABLE line, not the file text: ci.yml
-    also names these dirs in long comments, so a substring-anywhere check would
-    still pass if the loop were deleted."""
-    assert f"for dir in {' '.join(SHARED_TEST_DIRS)}" in ci_text, \
-        "ci.yml no longer loops over exactly the shared test dirs — F0/CI selection drifted"
+    independent cross-check - each shared dir is a root of the CI map."""
+    cg, cfg = _ci_groups()
+    mapped = cfg.root_to_group()
+    assert all(d in mapped for d in SHARED_TEST_DIRS), \
+        "the CI map no longer runs exactly the shared test dirs - F0/CI selection drifted"
 
 
+@pytest.mark.covers("FR-01.17/AC08")
 def test_ci_still_runs_integration_tests(ci_text):
-    assert f"pytest {INTEGRATION_DIR}/" in ci_text, \
-        "ci.yml no longer runs the integration-tests step — F0/CI selection drifted"
+    cg, cfg = _ci_groups()
+    assert INTEGRATION_DIR in cfg.root_to_group(), \
+        "the CI map no longer runs integration-tests - F0/CI selection drifted"
 
 
+@pytest.mark.covers("FR-01.17/AC08")
 def test_ci_keeps_the_shared_marker_expression(ci_text):
-    """Same selection on both sides (AC3) — CI restates `not slow` because a CLI
-    -m replaces the pyproject default."""
-    assert 'not slow and not cross_plugin' in ci_text
+    """Same selection on both sides (AC3) - CI restates `not slow` because a CLI
+    -m replaces the pyproject default. Checked on the argv the runner really builds."""
+    runner = _runner()
+    for d in SHARED_TEST_DIRS:
+        argv, _ = runner.build_pytest(_REPO_ROOT, d, [], marker=runner.plan_root(
+            _REPO_ROOT, _REPO_ROOT / d, _REPO_ROOT, 0).marker_expr, junit=None, cov_file=None)
+        i = argv.index("-m")
+        assert argv[i + 1] == "not slow and not cross_plugin", (d, argv)
 
 
 def test_ci_stays_SERIAL(ci_text):

@@ -40,31 +40,18 @@ def _run(name: str, job: str = "python-checks") -> str:
     return _step(name, job).get("run", "")
 
 
-@pytest.mark.covers("FR-01.17/AC02")
-def test_plugin_step_measures_per_plugin_coverage():
-    run = _run("Run plugin tests", "tests-main")
-    assert "--cov=scripts" in run
-    assert "COVERAGE_FILE=" in run and ".cov-data/.coverage.$name" in run
-    # relative_files is honoured from the plugin dir only via the root config.
-    assert "--cov-config=" in run
-    # The single stale-state clear lives here (first coverage-producing tier).
-    assert "rm -rf .cov-data" in run
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_shared_step_writes_shared_tier_datafile():
-    # The shared tier runs in its own parallel job since iterate-2026-11-06-ci-parallel-jobs;
-    # its data file travels to python-checks by artifact.
-    run = _run("Run shared tests", "tests-shared")
-    assert ".cov-data/.coverage.shared" in run
-    assert "--cov=shared" in run and "--cov-append" in run
-
-
-@pytest.mark.covers("FR-01.17/AC02")
-def test_integration_step_measures_coverage():
-    run = _run("Run integration tests", "tests-main")
-    assert "--cov=shared" in run
-    assert ".cov-data/.coverage.integration" in run
+@pytest.mark.covers("FR-01.17/AC08")
+def test_every_tier_is_measured_by_the_group_runner():
+    """Since iterate-2026-11-29-ci-parallel-groups no ci.yml step carries a per-tier pytest loop:
+    every root runs through `ci_test_groups.py run`, which writes `.coverage.<label>[.shard-K-of-N]`
+    into .cov-data/ (plugin roots `--cov=scripts`, every other root `--cov=shared`, all with the
+    root pyproject as --cov-config). That argv is pinned flag-for-flag against the old loops in
+    shared/scripts/tools/tests/test_ci_test_groups.py; the expected file set is derived from the
+    same map by check_ci_coverage_data_set.py."""
+    run = _run("Run test group", "test-groups")
+    assert "ci_test_groups.py run" in run and "--cov-dir .cov-data" in run
+    prep = _run("Prepare coverage data dir", "test-groups")
+    assert "rm -rf .cov-data" in prep, "the single stale-state clear"
 
 
 def test_combine_step_invokes_the_tool():
@@ -114,7 +101,7 @@ def test_diff_coverage_step_is_hard_gate():
 def test_combine_runs_before_diff_after_all_tiers():
     names = [s.get("name") for s in _steps()]
     order = {n: i for i, n in enumerate(names) if n}
-    # Every tier is measured, THEN combined, THEN diff-covered. The shared tier is measured in
-    # `tests-shared`; python-checks must have downloaded its data before it combines.
+    # Every tier is measured, THEN combined, THEN diff-covered. Every tier is measured in a
+    # `test-groups` leg; python-checks must have downloaded its data before it combines.
     assert order["Download test-job evidence (JUnit + coverage data)"] < order["Combine coverage"]
     assert order["Combine coverage"] < order["Diff coverage (gate)"]

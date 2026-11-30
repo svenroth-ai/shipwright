@@ -1,0 +1,156 @@
+{
+  "run_id": "iterate-2026-11-29-ci-parallel-groups",
+  "date": "2026-11-29T23:48:09.889823Z",
+  "event_at": "2026-11-29T23:48:05.483478+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/ci-parallel-groups",
+  "spec": ".shipwright/planning/iterate/2026-11-29-ci-parallel-groups.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-29-ci-parallel-groups",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "B1 every discovered root in exactly one group; no/two/unknown roots reported",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_every_discovered_test_root_is_in_exactly_one_group PASSED"
+      },
+      {
+        "behavior": "B2 map parsed strictly",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_the_map_is_parsed_strictly PASSED"
+      },
+      {
+        "behavior": "B3 matrix fans out shards, one scanner leg, replay gate has one home",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_the_matrix_fans_out_shards_and_marks_the_scanner_leg PASSED"
+      },
+      {
+        "behavior": "B4 runner argv equals the old per-root loops",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_the_runner_builds_the_old_loops_argv PASSED"
+      },
+      {
+        "behavior": "B5 CI stays serial whatever reaches the argv",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_f0_ci_parity.py::test_ci_stays_SERIAL PASSED"
+      },
+      {
+        "behavior": "B6 slow lane is the exact complement of each root's normal run",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_each_slow_lane_is_the_exact_complement_of_its_roots_normal_run PASSED"
+      },
+      {
+        "behavior": "B7 known_broken deselected only in the slow lane, refused when not collected",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_the_slow_lane_refuses_a_known_broken_id_it_did_not_collect PASSED"
+      },
+      {
+        "behavior": "B8 known_broken list may only shrink",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_gather.py::test_the_known_broken_list_may_only_shrink PASSED"
+      },
+      {
+        "behavior": "B9 report-only job can neither block nor feed evidence",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ci_test_group_jobs.py::test_the_known_broken_job_can_neither_block_nor_feed_evidence PASSED"
+      },
+      {
+        "behavior": "B10 aggregators keep names and fail on any non-success leg",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ci_test_group_jobs.py::test_an_aggregator_fails_on_any_non_success_leg PASSED"
+      },
+      {
+        "behavior": "B11 shards merged into one report only after exact-cover and same-digest proof",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_gather.py::test_gather_refuses_a_shard_set_that_is_not_one_clean_run PASSED"
+      },
+      {
+        "behavior": "B12 gather fails on a missing leg sentinel or lost lane report",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_gather.py::test_gather_fails_when_a_leg_left_no_sentinel_or_lost_a_lane_report PASSED"
+      },
+      {
+        "behavior": "B13 a collection error fails instead of dropping files",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups.py::test_a_collection_error_fails_instead_of_dropping_files PASSED"
+      },
+      {
+        "behavior": "B14 coverage expected set derived from the map",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_check_ci_coverage_data_set.py PASSED (12 tests)"
+      },
+      {
+        "behavior": "B15 CI-gate guard counts a dir covered only via the runner and the map",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_ci_gate_coverage.py PASSED; verify_local CI-gate guard 18 dirs"
+      },
+      {
+        "behavior": "B16 concurrency cancel-in-progress unchanged on main",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ci_reruns_the_full_verification_on_pr.py PASSED"
+      },
+      {
+        "behavior": "B17 measured wall time in PR body and config comment",
+        "disposition": "untestable",
+        "reason_code": "requires-external-nondeterministic-service",
+        "reason": "GitHub Actions run timing is only measurable on the PR's own run; recorded in the PR body"
+      },
+      {
+        "behavior": "B18 docs describe the groups and how to add a root",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shipwright_paths_guard.py::test_carriers_do_not_grow PASSED (docs carriers scanned)"
+      },
+      {
+        "behavior": "B19 runner and gather compose end to end on real pytest",
+        "disposition": "tested",
+        "evidence": "local smoke: changelog leg as 2 real shards merged to 938 cases; plus the PR Actions run",
+        "category": "integration"
+      },
+      {
+        "behavior": "B20 plan refuses a lane that stopped complementing its root",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_markers.py::test_the_plan_refuses_a_lane_that_stopped_complementing_its_root PASSED"
+      },
+      {
+        "behavior": "B21 addopts marker read as pytest reads it; unreadable shapes fail",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_markers.py::test_a_config_shape_the_parser_cannot_read_fails_closed PASSED"
+      },
+      {
+        "behavior": "B22 ratchet refuses new lane_exempt and dropped slow_lane",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_ci_test_groups_gather.py::test_a_lane_may_not_be_dropped_or_exempted_past_the_base PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 21,
+      "tested": 21,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 9,
+      "covered_acs": 9
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory shared/scripts/tools --extra dev pytest -q -p no:cacheprovider tests/test_ci_test_groups.py tests/test_ci_test_groups_gather.py tests/test_ci_test_groups_guards.py tests/test_ci_markers.py",
+    "exit_code": 0,
+    "tests_run": 65,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\ci-parallel-groups\\.shipwright\\runs\\iterate-2026-11-29-ci-parallel-groups\\surface_verification.log",
+    "timestamp": "2026-11-29T23:47:02.947Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_ci_supplychain",
+    "cross_component"
+  ]
+}

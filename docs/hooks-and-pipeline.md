@@ -4821,16 +4821,18 @@ This complements `gh pr merge --merge --delete-branch` in `/shipwright-changelog
 `ci.yml`'s `Python (lint + test)` job is a Required Check, so every step in it
 blocks the merge.
 
-**Job topology (iterate-2026-11-06-ci-parallel-jobs).** The 8-minute `shared/` test tier
-runs in its own parallel job, `tests-shared` (`Tests (shared)`), and plugins + integration +
-the events replay gate (with the scanner installs the security plugin's smoke tests need) run
-in a second one, `tests-main`; neither is a Required Check (both are declared in
-`required_checks_advisory`) and both stay internally serial (no xdist, one pytest root per
-process). They start together because neither has `needs`. Their `.ci-junit/` and `.cov-data/`
-reach `python-checks` as the artifacts `ci-tests-shared` / `ci-tests-main` (both dirs are
-hidden, hence `include-hidden-files`). `python-checks` holds no tests on purpose: a job with
+**Job topology (iterate-2026-11-29-ci-parallel-groups, before that
+iterate-2026-11-06-ci-parallel-jobs).** Every test runs in a matrix job, `test-groups`
+(`Test group (<group>[ K-of-N])`), whose legs start together right after `test-plan`
+(`Plan test groups`) prints the matrix. Each leg stays internally serial (no xdist, one pytest
+root per process) and hands its `.ci-junit/` and `.cov-data/` to `python-checks` as the
+artifact `ci-tests-<group>-<shard>` (both dirs are hidden, hence `include-hidden-files`).
+`Tests (shared)` and `Tests (plugins + integration + replay)` (job ids `tests-shared` /
+`tests-main`) keep their old names as fail-closed aggregators over the plan and the matrix;
+they run no test. None of these is a Required Check (all are declared in
+`required_checks_advisory`). `python-checks` holds no tests on purpose: a job with
 `needs` starts only after they finish, so a test left in it would run after the parallel
-tiers instead of beside them. It lints, collects and gates, `needs: [tests-shared, tests-main]`
+legs instead of beside them. It lints, collects and gates, `needs: [test-plan, test-groups]`
 and runs **`if: always()`**: a job whose `needs` failed is *skipped*,
 and GitHub counts a skipped required check as passing, so the step
 `Test jobs finished green (fail-closed on needs)` turns every `needs` result other than
@@ -4847,7 +4849,7 @@ plus three more (also deliberately unmirrored) described just below the table:
 | `Contract surface (gate)` | `scripts/verify_contract_surface.py` | the bytes `grade.py --format json` and `analyze_codebase.py` actually emit still match the cross-repo contract this repo publishes |
 | `Sweep delivery surface (gate)` | `scripts/verify_sweep_delivery_surface.py` | an operator's triage dismiss survives the outbox sweep to origin instead of being quarantined away |
 | `Converted-skill prompt mechanics (gate)` | `shared/scripts/tools/check_prompt_mechanics.py` | a skill registered in `shared/config/converted_skills.json` has not taken mechanics back into its `SKILL.md`: no chained or multi-command fenced shell block (beyond the registry's capped `escapes`) and no shell command the registry does not list (second-pass C5) |
-| `Coverage data set (gate)` | `shared/scripts/tools/check_ci_coverage_data_set.py` | every `.cov-data/.coverage.*` file the test tiers produce (`shared`, `integration`, one per plugin that has `scripts/`) arrived in the gather job — the tiers are measured in the parallel test jobs and travel by artifact, and without this step a lost file would leave that tier's changed lines unmeasured while `Diff coverage (gate)` is skipped or passes |
+| `Coverage data set (gate)` | `shared/scripts/tools/check_ci_coverage_data_set.py` | every `.cov-data/.coverage.*` file the matrix legs produce (one per root, `.shard-K-of-N` per shard of a sharded root; a plugin without `scripts/` is not measured) arrived in the gather job, derived from the same `suite.ci_groups` map the matrix runs from, and every plugin label still resolves onto its plugin's `scripts/` in `combine_coverage` — without this step a lost file would leave that root's changed lines unmeasured while `Diff coverage (gate)` is skipped or passes |
 | `Verify test-root JUnit coverage (gate)` | `shared/scripts/tools/ci_junit_plan.py verify` | every one of the 18 test roots the earlier `Plan test-root JUnit outputs` step discovered actually produced its planned `--junit-xml` — a silently-dropped root would otherwise read as false structural drift (or a masked platform-selection difference) in the manifest-drift step that follows it |
 
 The first four are mirrored locally by `scripts/verify_local.py`, so a push
@@ -5190,6 +5192,48 @@ Two derivation landmines it is built around:
   workflow may leave a required context pending. Audit those separately.
 - `ADVISORY_CONTEXTS` is deliberately **empty**. Pre-silencing a check on day one
   is precisely how a gate becomes decorative.
+
+### CI test groups
+
+**Where they are defined.** `suite.ci_groups` in `shipwright_test_config.json` is the ONE map
+from test root to CI job (`shared/scripts/lib/ci_groups.py` parses it; the CLI
+`shared/scripts/tools/ci_test_groups.py` prints the matrix, runs a leg, gathers, and checks
+the known-broken list). ci.yml never names a root itself. Each group lists its `roots`; a
+group with one long root may split it into `shards` (whole test files, balanced by test count,
+deterministic); `scanners: true` marks the one leg that installs Semgrep/Trivy/Gitleaks; `tasks`
+adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`). The map's
+`_comment` carries the measured per-root durations it was balanced with; they are advisory,
+nothing checks them.
+
+**Every test runs.** Each root's normal run uses the same selection F0 uses. The slow lane
+(in the `integration` leg) runs the complement per root from `slow_lane`: the shared
+`slow`/`cross_plugin` tests and the integration `slow` tests, so CI runs every test, not only the
+quick ones. Which roots need a lane is derived, not trusted: a root whose normal run deselects
+anything (an explicit `-m`, or one in its own pytest `addopts`, read as pytest reads it) must have
+a `slow_lane` entry that is the exact complement of that selection (checked as a truth table at
+every plan, `shared/scripts/lib/ci_markers.py`), or a `lane_exempt` entry naming exactly that `-m`
+and where those tests run instead (today only shipwright-grade's `empirical` tests, in
+`grade-empirical.yml`); a config the planner cannot read (`pytest.ini`, `-k`/`--ignore` in
+addopts) fails the plan. Otherwise `Plan test groups` refuses. Tests known to fail are listed in `known_broken` (node id, reason naming its triage
+card); the slow lane alone deselects them, the non-required `Known-broken tests (non-required,
+report only)` job runs them so a fix shows up, and `Known-broken list only shrinks (gate)` stops a
+change from adding to the list, dropping a `slow_lane` root or adding a `lane_exempt` one. List and
+job go away with the last fix. A gate whose tests span markers needs them in one pytest session:
+`lane_whole_files` names files a root's slow lane runs WHOLE (today the two D2V gate files in
+`shared/tests`, whose session hook fails a run of the slow METHOD 1 without the fast METHODs 2-4);
+their fast tests then run twice, by design.
+
+**Fail-closed hand-off.** Every leg leaves a sentinel in `.ci-junit/legs/`; `Gather test-group
+reports (every leg, every shard)` in `python-checks` fails when a leg left none or lost a slow-lane
+report, and folds a sharded root's shard reports into its ONE planned report only after proving
+the shards partitioned one identical collection exactly once. Everything downstream (JUnit verify,
+manifest, coverage) still sees one report per root.
+
+**How to add a test root.** Add its path to one group's `roots` (pick the group whose measured
+total is lowest, or add a group if one exceeds the target). Until you do, `Plan test groups`
+refuses to plan and `test_every_discovered_test_root_is_in_exactly_one_group`
+(`shared/scripts/tools/tests/test_ci_test_groups.py`) fails — a root in no group, or in two,
+can never pass silently.
 
 ---
 

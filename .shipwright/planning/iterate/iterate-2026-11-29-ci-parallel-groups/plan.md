@@ -1,0 +1,5 @@
+Goal: Every pull request runs all tests on the code host in parallel grouped jobs, finishing in about ten minutes, with the group map kept in one config file.
+Reason: CI took about twenty minutes per pull request because every test root ran one after another, and the shared slow and cross-plugin tests ran nowhere at all.
+Reference: .shipwright/planning/iterate/2026-11-29-ci-parallel-groups.md
+AC item: {"confirmed": false, "decided_by": "code", "files": [".github/workflows/ci.yml", "shared/scripts/tools/ci_test_groups.py", "shipwright_test_config.json"], "kind": "add", "new_text": "Given a change proposed for merge, when the code host re-checks it, then every test the project has runs there, including the slow ones a quick local run may leave out, spread over several jobs that run side by side; a test folder that belongs to no job, or to two, fails the check instead of being silently left out or run twice.", "owner_fr": "FR-01.17"}
+AC decisions: [{"ac": "FR-01.17.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

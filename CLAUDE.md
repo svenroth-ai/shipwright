@@ -143,6 +143,10 @@ caches whichever package loads first — `sys.path` order cannot fix it
 afterwards. Why, plus the two gaps the guard does not cover:
 `.shipwright/planning/iterate/iterate-2026-07-27-pytest-root-composition.md`.
 
+**CI runs every test, in parallel groups.** `suite.ci_groups` in the root test config
+maps each test root to exactly one CI job; a new root must be added there or CI refuses to
+plan. How to add one: `docs/hooks-and-pipeline.md` "CI test groups".
+
 ## Context
 - **Guide**: docs/guide.md (primary user-facing documentation)
 - **Hooks & Pipeline**: docs/hooks-and-pipeline.md (context loading, hooks registry, between-phase actions)
