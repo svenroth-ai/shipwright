@@ -119,7 +119,7 @@ n/a (no UI).
 - **Verdicts:** glm=revise · openai=revise
 - **Smallest thing that would do (per reviewers):** option C - a static directory map (plugin -> its unit, `shared/` or unknown -> all), the skip record, `--full`, the heavy slot and the probe; drop the reference layer.
 - **Findings:** glm — the resolver is a standing correctness obligation (high); the resume could use a coarse rule (medium); the slot should live in one launch helper (low). openai — inference as a permanent dependency of the local gate (medium).
-- **Reconciliation:** kept option A. The internal architecture reviewer (fresh context, same brief) chose A; the operator brief asks for "`shared/` -> the shared roots plus every CONSUMING plugin", which needs to know who consumes a shared file; under C every `shared/` change (most iterates) is a full 25-30 minute run, which misses the 30-minute target. Every failure of the reference layer widens to C-or-more, never narrower, and CI runs everything. The three heavy runners share no launch helper today, so the slot is one call in each plus a source-order guard test. **Open decision for the operator:** A (as built) or C.
+- **Reconciliation:** kept option A. The internal architecture reviewer (fresh context, same brief) chose A; the operator brief asks for "`shared/` -> the shared roots plus every CONSUMING plugin", which needs to know who consumes a shared file; under C every `shared/` change (most iterates) is a full 25-30 minute run, which misses the 30-minute target. Every failure of the reference layer widens to C-or-more, never narrower, and CI runs everything. The three heavy runners share no launch helper today, so the slot is one call in each plus a source-order guard test. **Operator decision (2026-11-30, relayed by the coordinator after PR #1147 opened):** option A, as built. Option C stays the fallback if the tripwire in Confidence Calibration ever fires.
 
 ## Code Review (spec-reviewer -> code-reviewer -> doubt-reviewer, opus; external GPT + GLM)
 - **spec-reviewer:** pass (`spec_review_reply.json`).
@@ -140,3 +140,4 @@ See `iterate_latest.test_completeness` in this run's F5 record: 9 behaviors, all
 - F0 (`run_test_suite.py`, run id above): the diff reaches every unit (the selector's own files changed), 18 units in 46.6 min -> GREEN; diff-coverage PASS; AC ratchet clean.
 - F0.5: surface `cli` = `suite_host_resources.py --probe` exit 0; `scan_test_hygiene.py --diff` no findings.
 - Unit tests: 27903 passed / 115 skipped; integration 689 passed.
+- Integration with main after PR #1146 (known-broken tests fix): `ensure_current.py` merge commit, no conflicts in source; F0 re-run on the merged tree (resume re-runs every unit the merge reaches).
