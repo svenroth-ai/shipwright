@@ -57,6 +57,21 @@ def test_gather_refuses_a_shard_set_that_is_not_one_clean_run(tmp_path, second, 
         gatherer.merge_root(tmp_path, "r/tests", 2, out)
 
 
+@pytest.mark.parametrize("prolog", [
+    '<!DOCTYPE t [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;">]>',  # entity expansion (a bomb's shape)
+    '<!DOCTYPE t SYSTEM "file:///etc/passwd">',  # an external reference
+])
+@pytest.mark.covers("FR-01.17/AC09")
+def test_gather_refuses_a_shard_report_with_a_dtd_instead_of_expanding_it(tmp_path, prolog):
+    """trg-befa96e1: a shard report is an artifact another job uploaded; DTDs and entities
+    are refused (defusedxml), never expanded or fetched - pytest's JUnit has neither."""
+    out = _shard(tmp_path, 1, 1, ["a.py"], ["a.py"], ["t1"])
+    xml = cg.shard_junit(tmp_path, out, 1, 1)
+    xml.write_text(prolog + xml.read_text(encoding="utf-8"), encoding="utf-8")
+    with pytest.raises(cg.CiGroupsError, match="not a plain JUnit report"):
+        gatherer.merge_root(tmp_path, "r/tests", 1, out)
+
+
 @pytest.mark.covers("FR-01.17/AC08")
 def test_gather_fails_when_a_leg_left_no_sentinel_or_lost_a_lane_report(tmp_path):
     cfg = cg.parse({"groups": {"a": {"roots": ["a/tests"]}, "i": {"roots": ["i/tests"], "tasks": ["slow-lane"]}},

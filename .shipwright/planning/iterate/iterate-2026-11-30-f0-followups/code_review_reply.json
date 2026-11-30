@@ -1,0 +1,11 @@
+{"section": "iterate-2026-11-30-f0-followups", "verdict": "approve_with_minor_findings",
+ "summary": "All four ACs met; no high findings. All 7 findings fixed.",
+ "review": [
+  {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/run_test_suite.py", "line": 476, "finding": "AC63 diff-coverage hint had no wiring test through _finish_locked", "suggestion": "add a wiring test incl. the passing case", "disposition": "fixed: test_f0_prints_the_skip_hint_only_under_a_real_coverage_failure (3 cases)"},
+  {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/suite_selection.py", "line": 217, "finding": "AC units merged before the unclaimed fallback: an inert-only diff with a record narrowed to AC units", "suggestion": "fallback first, then add AC units", "disposition": "fixed + test_an_inert_only_diff_still_runs_the_unclaimed_units_when_a_record_exists"},
+  {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/run_test_suite.py", "line": 476, "finding": "skip hint printed on a source-drift gate failure", "suggestion": "exclude fingerprint_error", "disposition": "fixed (covered by the parametrized wiring test)"},
+  {"severity": "low", "category": "security", "file": "shared/scripts/tools/suite_selection_ac.py", "line": 73, "finding": "run_id denylist lets C:x through on Windows", "suggestion": "allowlist regex", "disposition": "fixed + C:x and a/b cases"},
+  {"severity": "low", "category": "architecture", "file": "shared/scripts/tools/suite_selection_ac.py", "line": 69, "finding": "docstring overstated parity with lib.ac_record", "suggestion": "correct docstring", "disposition": "fixed (stricter by design: doubt means a full run)"},
+  {"severity": "low", "category": "readability", "file": "shared/scripts/tools/tests/test_host_resource_lease_process.py", "line": 68, "finding": "unused stderr parameter of _start", "suggestion": "drop it", "disposition": "fixed"},
+  {"severity": "low", "category": "readability", "file": "docs/hooks-and-pipeline.md", "line": 5308, "finding": "docs said only FULL/RESUME are stripped", "suggestion": "every SHIPWRIGHT_F0_* then marker + marks set", "disposition": "fixed (docs + _exec comment)"}
+ ]}

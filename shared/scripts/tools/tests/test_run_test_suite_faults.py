@@ -230,14 +230,14 @@ def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, c
     assert "terminated and reaped" in capsys.readouterr().err
 
 
+@pytest.mark.covers("FR-01.11/AC62")
 def test_main_cancellation_releases_real_locks_and_next_run_resets_state(
         tmp_path, monkeypatch):
     root = _project(tmp_path)
     (root / "pyproject.toml").write_text("[tool.coverage.run]\n", encoding="utf-8")
     (root / "shipwright_test_config.json").write_text(
         '{"suite":{"max_workers":1,"xdist":{}}}\n', encoding="utf-8")
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True,
-                   capture_output=True)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
     monkeypatch.setattr(
         sys, "argv", ["run_test_suite.py", "--project-root", str(root),
                       "--run-id", "cancel-real-stack"])
@@ -260,8 +260,8 @@ def test_main_cancellation_releases_real_locks_and_next_run_resets_state(
                 lifecycle.append("coverage-exit")
 
     @contextmanager
-    def tracked_cpu_lease(project_root, config, *, run_id):
-        with real_cpu_lease(project_root, config, run_id=run_id) as grant:
+    def tracked_cpu_lease(project_root, config, *, run_id, weight=None):
+        with real_cpu_lease(project_root, config, run_id=run_id, weight=weight) as grant:
             lifecycle.append("cpu-enter")
             try:
                 yield grant

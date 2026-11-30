@@ -1,0 +1,127 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-11-30-f0-followups",
+    "date": "2026-11-30",
+    "unit": {
+      "status": "passed",
+      "passed": 27964,
+      "skipped": 115,
+      "total": 28079
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 689,
+      "skipped": 0,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run shared/scripts/tools/suite_host_resources.py --probe --project-root . --run-id iterate-2026-11-30-f0-followups",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\f0-followups\\.shipwright\\runs\\iterate-2026-11-30-f0-followups\\surface_verification.log",
+      "timestamp": "2026-11-30T20:31:09.500Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the CPU lease is requested after the selection, at the width of the selected units (serial units 1 each, xdist units their worker count, capped by the configured share and by a held parent slot)",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_suite_selection_ac.py::test_the_cpu_lease_is_requested_after_the_selection_at_its_width (real _run_host_leased_suite), ::test_the_selection_width_counts_xdist_workers_and_never_exceeds_the_config; test_suite_host_resources.py::test_fingerprint_precedes_uv_and_cpu_covers_suite PASSED"
+        },
+        {
+          "behavior": "units holding tests tagged with the run's frozen acceptance criteria run whatever the diff reaches; both id forms; an untagged criterion adds nothing",
+          "disposition": "tested",
+          "evidence": "test_suite_selection_ac.py::test_units_holding_tests_of_the_runs_criteria_run_whatever_the_diff_reaches (real git repo + select_units) PASSED"
+        },
+        {
+          "behavior": "no record adds nothing; an unreadable record runs every unit; only the current freeze counts; path-escaping run ids are refused",
+          "disposition": "tested",
+          "evidence": "test_suite_selection_ac.py::test_no_record_adds_nothing, ::test_an_unreadable_record_runs_every_unit_and_only_the_current_freeze_counts PASSED"
+        },
+        {
+          "behavior": "two tags in one test file never pair into a third criterion",
+          "disposition": "tested",
+          "evidence": "test_suite_selection_ac.py::test_two_tags_in_one_file_never_pair_up PASSED"
+        },
+        {
+          "behavior": "the selector reads an ac-record.jsonl written by the real producer (lib.ac_record.append_record, frozen then superseded)",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_suite_selection_ac.py::test_a_record_written_by_the_real_producer_is_read PASSED"
+        },
+        {
+          "behavior": "rule 6 never narrows: an inert-only diff with a record still runs the unclaimed units, or every unit when none are configured",
+          "disposition": "tested",
+          "evidence": "test_suite_selection_ac.py::test_an_inert_only_diff_still_runs_the_unclaimed_units_when_a_record_exists, ::test_without_unclaimed_units_an_inert_diff_with_a_record_still_runs_everything PASSED"
+        },
+        {
+          "behavior": "a failing diff-coverage gate names the skipped units and SHIPWRIGHT_F0_FULL=1; a passing gate, a source-drift failure or a full run adds nothing",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_suite_selection_ac.py::test_a_failed_gate_names_the_skipped_units_and_the_full_switch, ::test_f0_prints_the_skip_hint_only_under_a_real_coverage_failure (through _finish_locked, 3 cases) PASSED"
+        },
+        {
+          "behavior": "the F11 cross-layer gap names this run's skipped units and still fails; another run's provenance or none gives no note",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_layer_coverage_selection_note.py (3 tests incl. check_cross_layer_coverage wiring) PASSED"
+        },
+        {
+          "behavior": "no SHIPWRIGHT_F0_* switch reaches a unit's test process; the unit's own lease marker still does",
+          "disposition": "tested",
+          "evidence": "test_suite_selection_ac.py::test_f0s_own_switches_never_reach_a_units_test_process PASSED"
+        },
+        {
+          "behavior": "the CI gather refuses a shard report with a DTD, entity declaration or external reference",
+          "disposition": "tested",
+          "evidence": "test_ci_test_groups_gather.py::test_gather_refuses_a_shard_report_with_a_dtd_instead_of_expanding_it (2 cases) PASSED"
+        },
+        {
+          "behavior": "the host-lease FIFO and heartbeat process tests and the cache healer waiter test no longer depend on wall-clock budgets",
+          "disposition": "tested",
+          "evidence": "test_host_resource_lease_process.py (9) and test_ensure_shared_cache_fanout.py PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 11,
+        "tested": 11,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-11-30-f0-followups",
+    "commit": "49e7f9de624b89c15836461fb50fc0c56b8a9c3f",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

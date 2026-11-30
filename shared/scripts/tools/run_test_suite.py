@@ -65,6 +65,7 @@ from scripts.tools.suite_coverage import (  # noqa: E402
     prepare_coverage, run_gate,
 )
 from scripts.tools.suite_gate_runtime import gate_green_suite  # noqa: E402
+from scripts.tools.suite_selection_ac import skip_hint  # noqa: E402
 from scripts.tools.suite_worktree_diff import source_fingerprint  # noqa: E402
 from scripts.tools.suite_race_triage import (  # noqa: E402
     emit_race_followups, resolve_commit,
@@ -82,7 +83,8 @@ from scripts.tools.suite_retry import (  # noqa: E402,F401  (re-export: one impo
     retry_red_units as _retry_red_units,
 )
 from scripts.tools.suite_host_resources import (  # noqa: E402
-    F0_LEASE_HELD, HostLeaseError, f0_cpu_lease, normalize_cpu_weight, uv_warmup_lease,
+    F0_LEASE_HELD, HostLeaseError, f0_cpu_lease, normalize_cpu_weight, selection_cpu_weight,
+    uv_warmup_lease,
 )
 from scripts.tools.suite_timing import (  # noqa: E402
     record_canonical_f0_active_span, record_canonical_f0_active_span_failed,
@@ -199,7 +201,8 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
     unit must not discard the other units' results.
     """
     env = os.environ.copy()
-    env.pop(_selection.ENV_FULL, None)  # F0's own switch; a unit's tests must not inherit it
+    for switch in [k for k in env if k.upper().startswith("SHIPWRIGHT_F0_")]:  # trg-0f36bed0:
+        env.pop(switch)  # none reaches a unit; its own lease marker + marks env are set below
     env[F0_LEASE_HELD] = f"f0-unit:{xdist_workers or 1}"  # nested runners use this grant
     tmp_dir.mkdir(parents=True, exist_ok=True)
     for key in ("TMPDIR", "TEMP", "TMP"):  # units must not collide via shared temp state
@@ -288,15 +291,12 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
               budget_total: int | None = None, preflight: bool = True,
               heartbeat_seconds: float = 30.0, run_id: str | None = None,
               stream: TextIO | None = None, resume: bool = True,
-              resume_fallback: str | None = None) -> SuiteResult:
-    units = discover_units(project_root)
-    if not units:
-        raise SuiteConfigError(  # a suite that runs nothing must never report GREEN
-            f"no test units discovered under {project_root} - check --project-root.")
-    if config is None:
-        config = load_suite_config(project_root, [u.id for u in units])
-    every_unit = units  # the skipped ones are still recorded, as skipped (never passed)
-    units, gates, selection = _selection.resolve(units, config, project_root, say=print_console)
+              resume_fallback: str | None = None, selected: tuple | None = None) -> SuiteResult:
+    if config is None:  # raises when nothing is discovered: an empty suite is never GREEN
+        config = resolve_suite_config(project_root)
+    # every_unit: the skipped ones are still recorded, as skipped (never passed).
+    every_unit, units, gates, selection = selected or _selection.select_units(
+        project_root, config, run_id=run_id, say=print_console)
     if preflight:
         ensure_xdist_available(config, project_root)
         warm_up(project_root)
@@ -418,20 +418,23 @@ def _run_host_leased_suite(root: Path, run_id: str | None, resume_fallback: str 
     """Serialize uv setup, then hold the CPU grant through the F0 verdict."""
     source_before, fingerprint_error = source_fingerprint(root)
     config = resolve_suite_config(root)
+    # Select BEFORE the CPU lease: the grant is sized to the selected units (trg-399c2478).
+    selected = _selection.select_units(root, config, run_id=run_id, say=print_console)
     with uv_warmup_lease(root, run_id=run_id) as warmup_grant:
         # Recorded on grant, BEFORE the warm-up runs: later shifts the queue window (doubt review).
         record_f0_queue_span(root, run_id, waited_seconds=warmup_grant.waited_seconds,
                              weight=1, capacity=1, stage="warmup")
         ensure_xdist_available(config, root)
         warm_up(root)
-    with f0_cpu_lease(root, config, run_id=run_id) as grant:
+    with f0_cpu_lease(root, config, run_id=run_id, weight=selection_cpu_weight(
+            config, [u.id for u in selected[1]])) as grant:
         record_f0_queue_span(root, run_id, waited_seconds=grant.waited_seconds,
                              weight=grant.weight, capacity=grant.capacity, stage="cpu")
         active_start = datetime.now(timezone.utc)
         try:
             result = run_suite(root, config, budget_total=grant.weight, preflight=False,
                                run_id=run_id, resume=resume_fallback is None,
-                               resume_fallback=resume_fallback)
+                               resume_fallback=resume_fallback, selected=selected)
         except BaseException:
             # a run that never returns needs attribution most: record it incomplete
             record_canonical_f0_active_span_failed(root, run_id, active_start=active_start,
@@ -470,7 +473,8 @@ def _finish_locked(root: Path, run_id: str | None, result: SuiteResult,
                 f"diff-coverage: FAILED - {fingerprint_error}."])
         else:
             gate = _gate_green_suite(root, result, source_before)
-    for line in gate.lines:
+    hint = gate.exit_code == GATE_FAILED and not fingerprint_error  # not a coverage miss
+    for line in [*gate.lines, *skip_hint(hint, result.selection)]:
         print_console(line)
     return final_exit_code(result.exit_code, report.failed, gate)
 

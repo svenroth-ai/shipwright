@@ -8,9 +8,13 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
-from scripts.lib.host_resource_lease import host_resource_lease, repository_identity
+from scripts.lib.host_resource_lease import _mutex, host_resource_lease, repository_identity
+
+pytestmark = pytest.mark.covers("FR-01.11/AC59")  # the host lease every heavy runner queues on
 
 _SHARED = str(Path(__file__).resolve().parent.parent.parent.parent)
 _PROBE = r"""
@@ -63,44 +67,58 @@ def _worktrees(tmp_path: Path) -> tuple[Path, Path]:
 def _start(root: Path, lease_root: Path, *, weight: int, capacity: int,
            hold: float, run_id: str, marker: Path | None = None,
            heartbeat: float = 30.0, resource: str = "cpu",
-           release: Path | None = None, stderr=None) -> subprocess.Popen:
-    return subprocess.Popen(
-        [sys.executable, "-c", _PROBE, _SHARED, str(root), str(lease_root),
-         str(weight), str(capacity), str(hold), run_id,
-         str(marker) if marker else "-", str(heartbeat), resource,
-         str(release) if release else "-"],
-        stdout=subprocess.PIPE,
-        stderr=stderr if stderr is not None else subprocess.PIPE,
-        text=True, errors="replace")
+           release: Path | None = None) -> subprocess.Popen:
+    """stderr -> a FILE: heartbeats into an unread (4 KB on Windows) pipe block the probe."""
+    err_path = lease_root.parent / f"{run_id}.{resource}.err"
+    with err_path.open("w", encoding="utf-8") as err:
+        proc = subprocess.Popen(
+            [sys.executable, "-c", _PROBE, _SHARED, str(root), str(lease_root),
+             str(weight), str(capacity), str(hold), run_id,
+             str(marker) if marker else "-", str(heartbeat), resource,
+             str(release) if release else "-"],
+            stdout=subprocess.PIPE, stderr=err,
+            text=True, errors="replace")
+    proc.err_path = err_path
+    return proc
 
 
-def _wait_marker(path: Path, timeout: float = 8.0) -> dict:
-    deadline = time.monotonic() + timeout
+def _wait_for(proc: subprocess.Popen | None, done, what: str):
+    """Event wait (trg-26425439): ``done()`` as soon as truthy; a probe exiting first fails AT
+    ONCE with its stderr. 120 s only stops a hung test - no timing assumption of the test."""
+    deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
-        if path.exists():
-            try:
-                return json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                pass
+        found = done()
+        if found:
+            return found
+        if proc is not None and proc.poll() is not None and not done():
+            err = getattr(proc, "err_path", None)
+            raise AssertionError(f"probe exited {proc.returncode} before {what}: "
+                                 f"{err.read_text(encoding='utf-8') if err else ''}")
         time.sleep(.02)
-    raise AssertionError(f"timed out waiting for {path}")
+    raise AssertionError(f"hung waiting for {what}")
 
 
-def _wait_queue_entry(lease_root: Path, repo: Path, run_id: str,
-                      timeout: float = 8.0, resource: str = "cpu") -> dict:
-    state_path = lease_root / repository_identity(repo) / f"{resource}.state.json"
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            state = json.loads(state_path.read_text(encoding="utf-8"))
-            entry = next((item for item in state["entries"]
-                          if item["run_id"] == run_id), None)
-            if entry is not None:
-                return entry
-        except (OSError, KeyError, json.JSONDecodeError):
-            pass
-        time.sleep(.02)
-    raise AssertionError(f"timed out waiting for queued run {run_id}")
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _wait_marker(path: Path, proc: subprocess.Popen | None = None) -> dict:
+    return _wait_for(proc, lambda: path.exists() and _read_json(path), f"marker {path.name}")
+
+
+def _wait_queue_entry(proc: subprocess.Popen, lease_root: Path, repo: Path, run_id: str,
+                      resource: str = "cpu") -> dict:
+    """The probe's OWN 'waiting' line (its entry is in the state), then a read UNDER the mutex:
+    an unlocked read made the probe's os.replace fail on Windows (sharing violation)."""
+    _wait_for(proc, lambda: f"waiting: resource={resource} run_id={run_id} " in
+              proc.err_path.read_text(encoding="utf-8"), f"queued run {run_id}")
+    namespace = lease_root / repository_identity(repo)
+    with _mutex(namespace / f"{resource}.mutex.lock"):
+        state = json.loads((namespace / f"{resource}.state.json").read_text(encoding="utf-8"))
+    return next(item for item in state["entries"] if item["run_id"] == run_id)
 
 
 def _stop(*processes: subprocess.Popen) -> None:
@@ -141,10 +159,10 @@ def test_compatible_weights_overlap_across_sibling_worktrees(tmp_path):
                 run_id="run-one", marker=m1, release=release)
     p2 = None
     try:
-        _wait_marker(m1)
+        _wait_marker(m1, p1)
         p2 = _start(sibling, lease_root, weight=2, capacity=4, hold=.1,
                     run_id="run-two", marker=m2)
-        _wait_marker(m2)
+        _wait_marker(m2, p2)
         assert p1.poll() is None, "compatible lease acquired only after holder exited"
         release.touch()
     finally:
@@ -161,22 +179,22 @@ def test_uv_warmups_serialize_then_compatible_cpu_leases_overlap(tmp_path):
                     release=uv_release)
     uv_two = cpu_one = cpu_two = None
     try:
-        _wait_marker(marks[0])
+        _wait_marker(marks[0], uv_one)
         uv_two = _start(sibling, lease_root, weight=1, capacity=1, hold=.05,
                         run_id="uv-two", marker=marks[1], resource="uv-warmup")
-        waiting = _wait_queue_entry(lease_root, repo, "uv-two", resource="uv-warmup")
+        waiting = _wait_queue_entry(uv_two, lease_root, repo, "uv-two", resource="uv-warmup")
         assert waiting["status"] == "waiting"
         uv_release.touch()
-        _wait_marker(marks[1])
+        _wait_marker(marks[1], uv_two)
         uv_one.wait(timeout=5)
         uv_two.wait(timeout=5)
 
         cpu_one = _start(repo, lease_root, weight=1, capacity=2, hold=.4,
                          run_id="cpu-one", marker=marks[2], release=cpu_release)
-        _wait_marker(marks[2])
+        _wait_marker(marks[2], cpu_one)
         cpu_two = _start(sibling, lease_root, weight=1, capacity=2, hold=.05,
                          run_id="cpu-two", marker=marks[3])
-        _wait_marker(marks[3])
+        _wait_marker(marks[3], cpu_two)
         assert cpu_one.poll() is None
         cpu_release.touch()
     finally:
@@ -192,22 +210,22 @@ def test_fifo_head_cannot_be_bypassed_by_a_smaller_request(tmp_path):
                     run_id="holder", marker=marks[0], release=holder_release)
     head = small = None
     try:
-        _wait_marker(marks[0])
+        _wait_marker(marks[0], holder)
         head = _start(sibling, lease_root, weight=2, capacity=4, hold=.15,
                       run_id="head", marker=marks[1], heartbeat=.1,
                       release=head_release)
-        head_entry = _wait_queue_entry(lease_root, repo, "head")
+        head_entry = _wait_queue_entry(head, lease_root, repo, "head")
         assert head_entry["status"] == "waiting"
         small = _start(repo, lease_root, weight=1, capacity=4, hold=.05,
                        run_id="small", marker=marks[2], heartbeat=.1)
-        small_entry = _wait_queue_entry(lease_root, repo, "small")
+        small_entry = _wait_queue_entry(small, lease_root, repo, "small")
         assert head_entry["seq"] < small_entry["seq"]
         assert small_entry["status"] == "waiting"
         assert not marks[2].exists(), "later smaller request bypassed the FIFO head"
         holder_release.touch()
-        _wait_marker(marks[1])
+        _wait_marker(marks[1], head)
         head_release.touch()
-        _wait_marker(marks[2])
+        _wait_marker(marks[2], small)
     finally:
         _stop(*[p for p in (holder, head, small) if p])
 
@@ -219,7 +237,7 @@ def test_crashed_holder_releases_capacity_without_lock_file_deletion(tmp_path):
                     run_id="crash-owner", marker=held)
     waiter = None
     try:
-        _wait_marker(held)
+        _wait_marker(held, holder)
         ticket_dir = lease_root / repository_identity(repo) / "tickets"
         holder_tickets = list(ticket_dir.glob("*.owner.lock"))
         assert len(holder_tickets) == 1
@@ -230,7 +248,7 @@ def test_crashed_holder_releases_capacity_without_lock_file_deletion(tmp_path):
         assert not next_mark.exists(), "waiter acquired before the holder was killed"
         holder.kill()
         holder.wait(timeout=5)
-        _wait_marker(next_mark)
+        _wait_marker(next_mark, waiter)
         assert crashed_ticket.exists(), (
             "crash recovery must not require deleting the crashed holder ticket")
     finally:
@@ -250,7 +268,7 @@ def test_waiting_lease_ignores_a_closed_diagnostic_stream(tmp_path):
     holder = _start(repo, lease_root, weight=1, capacity=1, hold=.35,
                     run_id="holder", marker=held)
     try:
-        _wait_marker(held)
+        _wait_marker(held, holder)
         with host_resource_lease(
                 sibling, resource="cpu", capacity=1, weight=1,
                 owner="closed-stream", run_id="waiter", heartbeat_seconds=.05,
@@ -285,7 +303,7 @@ def test_dead_owner_is_reaped_before_capacity_change_is_adopted(tmp_path):
     proc = _start(repo, lease_root, weight=4, capacity=4, hold=.01,
                   run_id="new-capacity", marker=marker)
     try:
-        _wait_marker(marker)
+        _wait_marker(marker, proc)
         assert proc.wait(timeout=8) == 0
     finally:
         _stop(proc)
@@ -295,37 +313,17 @@ def test_wait_output_names_queue_owner_run_id_and_heartbeats(tmp_path):
     repo, sibling = _worktrees(tmp_path)
     lease_root, held = tmp_path / "leases", tmp_path / "held"
     release = tmp_path / "release"
-    diagnostics = tmp_path / "waiter.log"
     holder = _start(repo, lease_root, weight=1, capacity=1, hold=30,
                     run_id="blocking-run", marker=held, release=release)
     waiter = None
     try:
-        _wait_marker(held)
-        with diagnostics.open("w", encoding="utf-8") as stream:
-            waiter = _start(sibling, lease_root, weight=1, capacity=1, hold=.01,
-                            run_id="queued-run", heartbeat=.1, stderr=stream)
-            deadline = time.monotonic() + 30
-            err = ""
-            while time.monotonic() < deadline:
-                try:
-                    err = diagnostics.read_text(encoding="utf-8")
-                except OSError:
-                    pass
-                if "heartbeat:" in err:
-                    break
-                if waiter.poll() is not None:
-                    try:
-                        err = diagnostics.read_text(encoding="utf-8")
-                    except OSError:
-                        pass
-                    raise AssertionError(
-                        f"waiter exited {waiter.returncode} before heartbeat: {err}")
-                time.sleep(.02)
-            else:
-                raise AssertionError(f"timed out waiting for heartbeat: {err}")
-            release.touch()
-            waiter.wait(timeout=8)
-        assert waiter.returncode == 0
+        _wait_marker(held, holder)
+        waiter = _start(sibling, lease_root, weight=1, capacity=1, hold=.01,
+                        run_id="queued-run", heartbeat=.1)
+        err = _wait_for(waiter, lambda: (lambda t: "heartbeat:" in t and t)(
+            waiter.err_path.read_text(encoding="utf-8")), "a heartbeat")
+        release.touch()
+        assert waiter.wait(timeout=60) == 0
         assert "waiting:" in err and "heartbeat:" in err
         assert "queue_run_id=blocking-run" in err and "queue_owner=pid-" in err
     finally:

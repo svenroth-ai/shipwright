@@ -1,0 +1,20 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "concurrency (machine-wide f0-cpu lease sized from the selection, nested held slots), cross-process Windows test sync, F0 selection that must only widen, env stripping into unit processes, a new CI XML-parsing dependency",
+  "doubts": [
+    {"severity": "medium", "lens": "boundary & contract", "category": "correctness",
+     "claim_under_doubt": "the selection only ever widens",
+     "disproof_attempt": "With no unclaimed_units configured, an inert-only diff plus a matching AC record selected only the AC units instead of the full-run fallback.",
+     "file": "shared/scripts/tools/suite_selection.py", "line": 222,
+     "what_would_resolve_it": "Decide the full-run fallback from the diff alone before merging AC units; test with unclaimed_units absent.",
+     "disposition": "fixed: fallback decided before rule 6; test_without_unclaimed_units_an_inert_diff_with_a_record_still_runs_everything"},
+    {"severity": "low", "lens": "hidden coupling & blast radius", "category": "test-robustness",
+     "claim_under_doubt": "the real-record boundary test is a stable pin",
+     "disproof_attempt": "The test read another finished run's per-run record, which may be deleted later.",
+     "file": "shared/scripts/tools/tests/test_suite_selection_ac.py", "line": 133,
+     "what_would_resolve_it": "Write the record with lib.ac_record.append_record into tmp_path.",
+     "disposition": "fixed: test_a_record_written_by_the_real_producer_is_read (frozen + superseded lines)"}
+  ],
+  "summary": "Lease, env-strip, flaky-test and defusedxml claims held; both doubts fixed."
+}
