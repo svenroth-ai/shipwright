@@ -36,11 +36,15 @@ MIN_TMP_GB = 20
 
 def wsl(script: str, *, stream: bool = False) -> subprocess.CompletedProcess:
     """Run a bash script inside the default distro (script goes in on stdin)."""
-    argv = ["wsl.exe", "-e", "bash", "-s"]
-    kw = dict(input=script, text=True, encoding="utf-8", errors="replace")
+    argv = ["wsl.exe", "-e", "bash", "-l", "-s"]
+    # bytes on stdin: text mode would turn LF into CRLF on Windows and break bash
+    payload = "\n".join(script.splitlines()).encode("utf-8") + b"\n"
     if stream:
-        return subprocess.run(argv, **kw)  # noqa: S603
-    return subprocess.run(argv, capture_output=True, **kw)  # noqa: S603
+        r = subprocess.run(argv, input=payload)  # noqa: S603
+        return subprocess.CompletedProcess(argv, r.returncode, "", "")
+    r = subprocess.run(argv, input=payload, capture_output=True)  # noqa: S603
+    return subprocess.CompletedProcess(argv, r.returncode, r.stdout.decode("utf-8", "replace"),
+                                       r.stderr.decode("utf-8", "replace"))
 
 
 def wpath(p: Path) -> str:
@@ -88,7 +92,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True, type=Path, help="Windows worktree (or checkout) to certify")
     ap.add_argument("--run-id", required=True)
-    ap.add_argument("--weight", type=int, default=4, help="CPUs one slot takes for non-suite repos")
+    ap.add_argument("--weight", type=int, default=8, help="CPUs one slot takes for non-suite repos")
     ap.add_argument("--keep", action="store_true", help="keep the per-run WSL worktree")
     ap.add_argument("cmd", nargs="*", help="explicit test command (after --)")
     a = ap.parse_args()
@@ -197,7 +201,7 @@ if [ {1 if suite else 0} = 1 ] && [ -d "$M/.shipwright/runs/f0-evidence" ]; then
   mkdir -p "{dst_main}/.shipwright/runs"; cp -a "$M/.shipwright/runs/f0-evidence/." "{dst_main}/.shipwright/runs/f0-evidence/" && echo "MOVED .shipwright/runs/f0-evidence"
 fi
 cd "{wtl}" || exit 0
-git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|\.venv|__pycache__|\.pytest_cache|\.ruff_cache|\.cache)(/|$)'   | while IFS= read -r -d '' f; do mkdir -p "{dst_wt}/$(dirname "$f")"; cp -a "$f" "{dst_wt}/$f" && echo "MOVED $f"; done
+git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|[.]venv|__pycache__|[.]pytest_cache|[.]ruff_cache|[.]cache)(/|$)'   | while IFS= read -r -d '' f; do mkdir -p "{dst_wt}/$(dirname "$f")"; cp -a "$f" "{dst_wt}/$f" && echo "MOVED $f"; done
 """
     r = wsl(script)
     moved = [l[6:] for l in r.stdout.splitlines() if l.startswith("MOVED ")]
