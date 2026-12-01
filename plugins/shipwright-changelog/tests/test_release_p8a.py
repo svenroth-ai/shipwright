@@ -151,7 +151,7 @@ def test_skill_and_first_actions_state_the_same_merge_rule():
 def test_the_closing_verify_checks_the_stored_trunk_without_asking_again(tmp_path):
     fake = Fake(**{"verify-remote-url": {"stdout": "bare\n"}})
     reached, base, _ = release_verify.on_base(Recorder(fake, tmp_path), {"trunk": "master"}, "a" * 40)
-    assert (reached, base) == (True, "master") and "verify-base" not in fake.keys() and fake.argv("verify-fetch")[-1] == "master"
+    assert (reached, base) == (True, "master") and "verify-base" not in fake.keys() and fake.argv("verify-fetch")[-1] == "refs/heads/master"  # U7: a same-named tag cannot answer
 
 
 def test_neither_head_push_carries_the_release_tag(tmp_path, plugin_root):
