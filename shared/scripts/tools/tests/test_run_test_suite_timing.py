@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 import scripts.lib.iterate_timings_normalize as itn
@@ -83,6 +85,7 @@ def test_canonical_f0_active_span_recorded_from_the_real_result_shape(tmp_path):
     assert raw[0]["duration_ms"] == 324000
 
 
+@pytest.mark.covers("FR-01.11")
 def test_block_wait_and_overlap_do_not_create_extra_f0_attempts(tmp_path):
     activity = AttemptActivity()
     activity.waits.extend([(0, 3), (0, 6), (1, 5), (9, 10)])

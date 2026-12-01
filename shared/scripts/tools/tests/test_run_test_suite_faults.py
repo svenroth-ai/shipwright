@@ -164,7 +164,7 @@ def test_child_output_cannot_forge_the_structured_truncation_status(
     assert error is None and path == ".shipwright/runs/evidence.json"
     assert seen["truncated"] is False and seen["tail"] == child_output
 
-
+@pytest.mark.covers("FR-01.11/AC67")
 def test_cancelled_authoritative_retry_retains_evidence_then_interrupts(
         tmp_path, monkeypatch):
     root = _project(tmp_path)
@@ -219,7 +219,7 @@ def test_natural_child_exit_130_on_retry_remains_a_red_infra_result(
     assert failed.outcome == INFRA and failed.serial_rc == 130
     assert failed.cancelled is False and "child chose exit 130" in failed.output
 
-
+@pytest.mark.covers("FR-01.11")
 def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["run_test_suite.py", "--project-root", str(tmp_path),
                                       "--run-id", "cancel-main"])

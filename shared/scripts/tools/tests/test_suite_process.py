@@ -146,6 +146,7 @@ def test_attempt_log_failure_preserves_primary_error(tmp_path, monkeypatch, inte
         assert any("F0 attempt log:" in note for note in error.value.__notes__)
 
 
+@pytest.mark.covers("FR-01.11")
 def test_posix_group_cleanup_uses_term_then_kill(monkeypatch):
     signals = []
     monkeypatch.setattr(process_mod.signal, "SIGTERM", 15, raising=False)

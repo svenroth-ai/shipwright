@@ -53,6 +53,7 @@ def _project(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.covers("FR-01.11")
 def test_run_suite_reports_the_files_it_told_units_to_write(tmp_path, monkeypatch):
     """The one line joining "we instrument" to "we gate", asserted end to end.
 

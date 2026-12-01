@@ -66,6 +66,7 @@ def test_f0_adapters_request_only_the_two_declared_host_resources(monkeypatch, t
     assert all(item[1]["run_id"] == "run-1" for item in requests)
 
 
+@pytest.mark.covers("FR-01.11/AC59")
 def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path):
     events = []
 

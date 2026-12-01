@@ -161,6 +161,7 @@ def test_posix_private_file_owned_by_another_user_still_rejects(tmp_path, monkey
         locking._safe_file(path)
 
 
+@pytest.mark.covers("FR-01.11")
 def test_posix_fallback_uses_sticky_shared_root_and_private_child(tmp_path, monkeypatch):
     if os.name == "nt":
         pytest.skip("POSIX permission contract")
@@ -180,6 +181,7 @@ def test_posix_fallback_uses_sticky_shared_root_and_private_child(tmp_path, monk
 
 
 @pytest.mark.skipif(os.name == "nt", reason="native POSIX runtime-root proof")
+@pytest.mark.covers("FR-01.11")
 def test_posix_fallback_rejects_shared_temp_without_sticky_bit(tmp_path, monkeypatch):
     hostile = tmp_path / "shared-no-sticky"
     hostile.mkdir()
@@ -195,6 +197,7 @@ def test_posix_fallback_rejects_shared_temp_without_sticky_bit(tmp_path, monkeyp
 
 
 @pytest.mark.skipif(os.name == "nt", reason="native POSIX runtime-root proof")
+@pytest.mark.covers("FR-01.11")
 def test_posix_fallback_rejects_arbitrary_private_tmpdir(tmp_path, monkeypatch):
     approved = tmp_path / "approved"
     approved.mkdir()
