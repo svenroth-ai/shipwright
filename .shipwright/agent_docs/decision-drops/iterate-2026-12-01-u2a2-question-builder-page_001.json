@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-01-u2a2-question-builder-page",
+  "date": "2026-12-01",
+  "section": "Iterate - feature: intent question builder, read page, capability map",
+  "title": "Intent question builder, read page and capability map",
+  "context": "The U2a1 recorder verifies an answered intent question, but nothing produced the question; an agent-written question or page can show one text and commit another.",
+  "decision": "Code builds the group, pick-list and diff questions and the read page and map; output passes the recorder's own verification; format_intent is the canonical writer; the preview limit is a named, unmeasured conservative constant (3000).",
+  "consequences": "Questions and views stay in step with the recorder contract by test; the live preview limit and payload shape are verified at Stop 2; no Don't-understand label (Other is an edit).",
+  "rationale": "A recorder without a code-built producer proves nothing; the digest stays the recorder's doc_digest so the binding is one function; truncating a preview would break the verbatim-line rule.",
+  "rejected": "Agent-written questions with a later lint; one question per element without chunking; a help label added to the recorder registry; hashing file bytes for the displayed digest.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md"
+}

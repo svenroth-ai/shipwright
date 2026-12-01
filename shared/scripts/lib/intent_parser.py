@@ -126,6 +126,35 @@ def parse_intent(text: str) -> dict:
     return doc
 
 
+def format_element(element: dict) -> str:
+    """The one-line canonical form of an element: ``- ID[ name]: text [status]``."""
+    name = f" {element['name']}" if element.get("name") else ""
+    return f"- {element['id']}{name}: {element['text']} [{element['status']}]"
+
+
+def format_intent(doc: dict) -> str:
+    """The canonical text of a parsed intent document, the inverse of :func:`parse_intent`.
+
+    Canonical form: front matter with the product unquoted (quoted only when the product itself starts and
+    ends with the same quote mark, which the parser would otherwise strip), a blank line before every
+    heading and every section's elements, empty sections left out, one trailing newline. Every writer of
+    ``intent.md`` goes through this, so none hand-rolls the strict grammar. The result is re-parsed and a
+    document that does not survive the round trip raises ``ValueError`` instead of producing a file the
+    parser would read differently (a multi-line text, a status word inside a text, ...).
+    """
+    product = doc["product"]
+    if len(product) > 1 and product[0] == product[-1] and product[0] in "\"'":
+        product = f'"{product}"'
+    out = [f"---\nintent_version: {doc['intent_version']}\nproduct: {product}\n---\n"]
+    for heading, (key, _kind) in SECTIONS.items():
+        if doc[key]:
+            out.append(f"\n## {heading}\n\n" + "\n".join(format_element(el) for el in doc[key]) + "\n")
+    text = "".join(out)
+    if parse_intent(text) != doc:
+        raise ValueError("this document does not survive format -> parse unchanged (check texts for newlines or status words)")
+    return text
+
+
 def read_intent(project_root: Path | str) -> dict | None:
     """The parsed ``intent.md`` of a project, or ``None`` when it has none (no intent declared)."""
     path = Path(project_root) / INTENT_RELPATH
@@ -134,4 +163,4 @@ def read_intent(project_root: Path | str) -> dict | None:
     return parse_intent(path.read_text(encoding="utf-8"))
 
 
-__all__ = ["ELEMENT_RE", "INTENT_RELPATH", "SECTIONS", "parse_intent", "read_intent"]
+__all__ = ["ELEMENT_RE", "INTENT_RELPATH", "SECTIONS", "format_element", "format_intent", "parse_intent", "read_intent"]

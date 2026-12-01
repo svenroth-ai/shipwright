@@ -1,0 +1,123 @@
+"""Print the AskUserQuestion input for confirming ``intent.md`` elements (intent pyramid U2a2, brief section 4).
+
+    uv run shared/scripts/tools/intent_confirm_question.py all [--call N]
+    uv run shared/scripts/tools/intent_confirm_question.py intent|non_goals|capabilities|scenarios [--call N --plan HEX]
+    uv run shared/scripts/tools/intent_confirm_question.py --diff CAP-01 [--diff SCN-02 ...] \
+        (--old-file OLD_INTENT.md | --old-ref GIT_REF) [--info-json info.json]
+
+stdout is exactly one dialog's input (``{"questions": [...]}``, at most four questions): the agent passes it to
+AskUserQuestion unchanged. When the questions need more than one dialog, stderr says ``call 1 of 2`` and
+``--call 2`` prints the next. ``info.json`` maps an element id to ``{"included", "excluded", "moves"}``, the
+assistant-written information lines of a change question. Exit 0 ok, 1 refused (message on stderr).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+_SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
+from lib.intent_question import GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, split_calls  # noqa: E402
+from lib.intent_stand import stand_line  # noqa: E402
+
+
+def _git(root: Path, *argv: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *argv], capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
+
+
+def _old_from_ref(root: Path, ref: str) -> dict | None:
+    """The intent.md of ``ref``; ``None`` only when the ref is real and the file did not exist there (every element is new)."""
+    if ref.startswith("-") or _git(root, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").returncode != 0:
+        raise ValueError(f"--old-ref {ref!r} is not a commit of this repository")
+    listed = _git(root, "ls-tree", "--name-only", ref, "--", INTENT_RELPATH)
+    if listed.returncode != 0:
+        raise ValueError(f"git could not list {ref!r}")
+    if not listed.stdout.strip():
+        return None                      # a real commit without the file: every element is new
+    done = _git(root, "show", f"{ref}:{INTENT_RELPATH}")
+    if done.returncode != 0:
+        raise ValueError(f"git could not read {INTENT_RELPATH} at {ref!r}")
+    return parse_intent(done.stdout)
+
+
+def _read_info(path: str) -> dict:
+    info = json.loads(Path(path).read_text(encoding="utf-8"))
+    ok = isinstance(info, dict) and all(isinstance(v, dict) and all(isinstance(t, str) for t in v.values()) for v in info.values())
+    if not ok:
+        raise ValueError("--info-json must map an element id to an object of strings (included, excluded, moves)")
+    return info
+
+
+def plan_id(calls: list[dict]) -> str:
+    """Six hex characters over every question of every call: the same file gives the same plan."""
+    return hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:6]
+
+
+def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
+    path = root / INTENT_RELPATH
+    if not path.is_file():
+        raise ValueError(f"no intent declared: {INTENT_RELPATH} does not exist")
+    doc = parse_intent(path.read_text(encoding="utf-8"))
+    stand = stand_line(doc, root)
+    if args.diff and args.group:
+        raise ValueError("use a group or --diff, not both")
+    if args.diff:
+        if args.old_file:
+            old = parse_intent(Path(args.old_file).read_text(encoding="utf-8"))
+        elif args.old_ref:
+            old = _old_from_ref(root, args.old_ref)
+        else:
+            raise ValueError("--diff needs --old-file or --old-ref (the text before the change)")
+        info = _read_info(args.info_json) if args.info_json else None
+        return split_calls(diff_questions(old, doc, stand, args.diff, info))
+    if not args.group:
+        raise ValueError("name a group (all, " + ", ".join(GROUPS) + ") or use --diff ID")
+    groups = [g for g in GROUPS if doc[GROUPS[g]]] if args.group == "all" else [args.group]
+    return split_calls([q for g in groups for q in group_questions(doc, stand, g)])
+
+
+def main(argv: list[str] | None = None, out=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("group", nargs="?", choices=["all", *GROUPS])
+    ap.add_argument("--project-root", default=".")
+    ap.add_argument("--plan", help="the plan id printed with call 1; refuses a later call when the file changed in between")
+    ap.add_argument("--allow-oversize", action="store_true", help="send a preview over the limit anyway (it may be cut on screen)")
+    ap.add_argument("--diff", action="append", metavar="ID")
+    ap.add_argument("--old-file")
+    ap.add_argument("--old-ref")
+    ap.add_argument("--info-json")
+    ap.add_argument("--call", type=int, default=1)
+    args = ap.parse_args(argv)
+    try:
+        calls = build_calls(Path(args.project_root), args)
+        if not 1 <= args.call <= len(calls):
+            raise ValueError(f"there are {len(calls)} call(s); --call {args.call} does not exist")
+        plan = plan_id(calls)
+        if args.plan and args.plan != plan:
+            raise ValueError(f"intent.md changed since call 1 (plan {args.plan} is now {plan}): start again from call 1")
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        print(f"intent_confirm_question: {exc}", file=sys.stderr)
+        return 1
+    for q in calls[args.call - 1]["questions"]:
+        preview = q.get("preview") or q["options"][0].get("preview") or ""
+        if len(preview) > PREVIEW_MAX_CHARS:
+            if not args.allow_oversize:
+                print(f"intent_confirm_question: a preview is over the {PREVIEW_MAX_CHARS} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. Tell the person to read the page, then use --allow-oversize", file=sys.stderr)
+                return 1
+            print(f"intent_confirm_question: warning, a preview is over the limit ({q['header']}): one element or one change is too long to split; it is sent uncut, tell the person to read the page first", file=sys.stderr)
+    print(f"plan {plan}; call {args.call} of {len(calls)} (preview limit {PREVIEW_MAX_CHARS} chars, a named conservative constant)", file=sys.stderr)
+    text = json.dumps(calls[args.call - 1], ensure_ascii=False, indent=2) + "\n"
+    (out or sys.stdout.buffer).write(text.encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

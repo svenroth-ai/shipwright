@@ -1,0 +1,450 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-01-u2a2-question-builder-page",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T00:23:18.813649+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "intent_stand.py` derives Stand vN from \"the rank of the file state among the digests in the confirmation drop files.\" Before the first confirmation exists (fresh checkout, or intent.md edited without any drop file), N is undefined. Also, if a drop file's recorded digest is missing from the current intent.md history (history pruned, file rewritten), the rank computation can shift N retroactively or fail.",
+          "suggestion": "Define the behavior explicitly: N=0 (or \"Stand —\" / uncommitted) when no drop file matches, and specify what happens when intent.md's current digest has never been confirmed. State it in the ADR and test both cases.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The \"byte-for-byte fixture\" done-criterion depends on the canonical `format_intent(doc)` form, but the fixture is a file — the test must compare `format_intent(parse(fixture))` output, meaning the fixture must already be in canonical form. The mini-plan doesn't say who generates/validates the fixture, and the inherited U1b note says every later writer goes through `format_intent` — but the builder here also emits JSON (AskUserQuestion payload); a byte-for-byte comparison of the payload requires stable JSON key ordering and formatting rules that aren't specified.",
+          "suggestion": "Specify: fixtures are produced by `format_intent`, and payload JSON is serialized with a fixed key order (e.g. `json.dumps(..., sort_keys=True)`) so the byte comparison is meaningful and reproducible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"At most 4 questions per call\" plus \"the 7-CAP shipwright fits one question\" — the interaction between greedy chunking under PREVIEW_MAX_CHARS=3000 and the question cap isn't worked out. If a group's elements exceed 3000 chars of previews, does one group split into multiple questions (counted against the 4)? Does the CLI's `--call N` paginate? An intent with 8 large CAPs could exceed 4 questions in a call with no defined answer, leaving a dialog sequence incomplete or silently truncated.",
+          "suggestion": "Define the invariant: every element appears in exactly one question across all calls, and document the call/pagination protocol (`--call N` iterates deterministically). Add a test with a fixture large enough to force multiple calls.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Diff mode (`--diff id: OLD/NEW with newly included / newly excluded`) accepts `--old-file/--old-ref`, but there's no handling for the old source being unreadable, unparseable by the strict U1b grammar, or the diff id not present in either file. The builder presumably must diff parsed docs, and a non-round-tripping old file is realistic (older revisions predating canonical form).",
+          "suggestion": "Specify the failure mode: hard error with a clear message, not a partially built payload. Test one malformed old file.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The inherited U2a1 note says to \"decide whether a 'Don't understand, need help' label joins LABELS\" — the mini-plan doesn't record that decision, yet the builder's options must all be in LABELS or the recorder marks the question unverified. If the help label is added, that's a change to `intent_confirmation.py` (which is at its 300-line cap and must not grow).",
+          "suggestion": "Make the decision now in the plan: either the builder emits only registry labels, or the LABELS addition is a separate minimal edit (constant, not logic, so the cap note is arguably satisfied — but say so explicitly).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "hex6 digest has a nontrivial collision probability across many stands (birthday bound ~1 in ~10^5 at a few hundred revisions — unlikely but the digest is used for identity/rank). More practically: \"first 6 hex of sha256\" must specify hashing the exact canonical bytes `format_intent` produces (trailing newline, line endings), or digest and Stand N become ambiguous across machines.",
+          "suggestion": "Define the digest input precisely: sha256 of the canonical serialized document (UTF-8, LF, with trailing newline), and note that a 6-hex collision falls back to including more hex.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Module split (`intent_question.py`, `intent_stand.py`, `intent_page.py`, plus CLI tools) is reasonable, but `intent_stand.py` (a rank + digest helper) is thin enough it may be a single-use wrapper. Not a blocker given the \"don't grow intent_confirmation.py\" constraint.",
+          "suggestion": "If intent_stand ends up < ~30 lines, fold it into intent_question.py or the shared lib; revisit at implementation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The capability map reads test-traceability.json and Scenario paths — file locations/shape are assumed from U2a1 but not stated; if test-traceability.json is absent (older campaign), `--detail` should degrade, not crash.",
+          "suggestion": "Specify graceful degradation (omit test counts, render the rest) and test it.  Overall: the approach is sound and correctly inherits the prior reviews' constraints; the main gaps are underspecified behaviors (Stand N before first confirmation, question-cap vs chunking interaction, diff-with-bad-old-file) that would surface as bugs or ambiguous fixtures — address those in the plan before implementation.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-01T00:21:59.720829+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** `intent_stand.py` derives Stand vN from \"the rank of the file state among the digests in the confirmation drop files.\" Before the first confirmation exists (fresh checkout, or intent.md edited without any drop file), N is undefined. Also, if a drop file's recorded digest is missing from the current intent.md history (history pruned, file rewritten), the rank computation can shift N retroactively or fail.\n  **Suggestion:** Define the behavior explicitly: N=0 (or \"Stand —\" / uncommitted) when no drop file matches, and specify what happens when intent.md's current digest has never been confirmed. State it in the ADR and test both cases.\n\n- **Category: dependency — Severity: medium**\n  **Finding:** The \"byte-for-byte fixture\" done-criterion depends on the canonical `format_intent(doc)` form, but the fixture is a file — the test must compare `format_intent(parse(fixture))` output, meaning the fixture must already be in canonical form. The mini-plan doesn't say who generates/validates the fixture, and the inherited U1b note says every later writer goes through `format_intent` — but the builder here also *emits JSON* (AskUserQuestion payload); a byte-for-byte comparison of the payload requires stable JSON key ordering and formatting rules that aren't specified.\n  **Suggestion:** Specify: fixtures are produced by `format_intent`, and payload JSON is serialized with a fixed key order (e.g. `json.dumps(..., sort_keys=True)`) so the byte comparison is meaningful and reproducible.\n\n- **Category: risk — Severity: medium**\n  **Finding:** \"At most 4 questions per call\" plus \"the 7-CAP shipwright fits one question\" — the interaction between greedy chunking under PREVIEW_MAX_CHARS=3000 and the question cap isn't worked out. If a group's elements exceed 3000 chars of previews, does one group split into multiple questions (counted against the 4)? Does the CLI's `--call N` paginate? An intent w […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding.** The plan promises that every question passes the U2a1 recorder, but the described guard covers single-select questions with registered labels and a reject option. A non-goal picker returns a set of IDs, and an empty set may be a valid answer. The plan leaves that recording contract undefined.  \n   **Suggestion.** Define the multi-select contract explicitly, including an empty selection, and test that `build_records` verifies group and diff answers and preserves the selected non-goal IDs. Use the existing registered labels for single-select unless the registry is expanded as part of this change.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Deriving `Stand vN` from confirmation drop files makes the page and question depend on recording history. A new intent can be rendered before it has a drop file, and a multi-call confirmation can be partially recorded before the next dialog is built. The plan does not show how either case keeps the displayed stand stable.  \n   **Suggestion.** Define how an unrecorded stand receives its version and resolve it consistently for the page and every dialog. Test before recording, after the first dialog is recorded, and after completion. At record time, verify that the answer belongs to the intended document and dialog. Use the six-character digest for display and the full digest for that check.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** Greedy chunking handles multiple elements, but it cannot fit a single element or OLD/NEW diff that already exceeds the budget. `--call N` also leaves room to regenerate later dialogs from an edited file.  \n   **Suggestion.** Define an explicit error or continuation behavior for an oversized item, and make subsequent calls use the same document snapshot or reject a changed digest. Test an oversized diff, the seven-CAP one-question case, and a fixture that exceeds four questions. Keep the 3,000 […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": null,
+          "finding": "A pick-list shows a candidate only in label (cut) and description (cut at 200); a longer non-goal could be recorded verified though the person saw a shortened text. Ask such a group as single-select.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": null,
+          "finding": "even_chunks returns over-limit chunks when no split fits; fall back to single-select chunking; dead return line; CLI warning wording.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/tests/test_intent_question_page.py",
+          "line": null,
+          "finding": "The shipwright-data criteria are proven on fixtures only; record the deferral and that row means block in the ADR.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/lib/intent_page.py",
+          "line": null,
+          "finding": "Escaping is inconsistent: product, capability name, and the whole map are unescaped.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_page.py",
+          "line": null,
+          "finding": "An FR without a Name cell falls back to description text, which is AC-like text in the map.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_page.py",
+          "line": null,
+          "finding": "_read_tests groups requirements without an id under 'None'; a scenario path naming an unknown scenario is dropped silently; dict(ctx.paths) rebuilt per loop.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/intent_confirm_question.py",
+          "line": null,
+          "finding": "_old_from_ref reads any failed git show as file missing; a group and --diff together are silently resolved.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": null,
+          "finding": "Docstring overstates what Other free text records (an unverified edit). Help-label decision belongs in the ADR.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_intent_question_page.py",
+          "line": null,
+          "finding": "The diff CLI call's payload is never checked.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-01T00:31:02.725212+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "41223a832bfce7c34bc6bcaa670bc9c1d1054991",
+      "reviewer_notes": "No high findings; contract with intent_confirmation.py checked by reading; architecture rules: no violations."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": null,
+          "line": null,
+          "finding": "--call N prints the next dialog of the same question set",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "--multi on capabilities/scenarios is harmless",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "no payload is recorded verified for text the person did not see",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "the in-process tests prove the live payload verifies",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "every element line is recorded as shown or rejected",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "the diff question shows an honest NEW line",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "injection",
+          "file": null,
+          "line": null,
+          "finding": "the read page cannot be spoofed by element text",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "two runs are byte-identical",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-01T00:40:10.446544+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2a938401176a394ca9d9c877a338bb2091d5724c"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_page.py — `render_detail` (the `cap['text']`, `scenarios[s]['text']`, `s['text']` and `fr.title` interpolations)",
+          "line": null,
+          "finding": "render_page` escapes element text with `html.escape`, but `render_detail` interpolates capability text, scenario text and FR titles raw. An FR title or scenario line containing markup (`<`, `&`) renders differently (and inconsistently with the page) in the map.",
+          "suggestion": "Apply `html.escape(..., quote=False)` to the same fields in `render_detail`, or drop escaping in the page — pick one rule and state it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/intent_question.py — `diff_questions` (the unchanged-text guard)",
+          "line": null,
+          "finding": "The guard compares with status cleared, so an element whose only change is its status (e.g. assumption → confirmed) raises \"no change to confirm\". If status flips are meant to be confirmable via diff mode, they are silently refused.",
+          "suggestion": "Either include status in the change test, or document in the docstring that status-only flips are not diff-confirmable (and how they should be handled instead).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_question.py — `even_chunks",
+          "line": null,
+          "finding": "When no split down to 2-per-chunk fits the limit (e.g. two non-goal texts whose combined lines exceed `PREVIEW_MAX_CHARS`), the `or k == most` branch returns over-limit chunks with no signal at the library level; only the CLI prints a warning. `chunk_lines` has the same overflow but it is inherent there; here a 2-line split failing means no valid multi-select question exists at all.",
+          "suggestion": "Fine to accept, but have `even_chunks` (or `group_questions`) raise or flag this case explicitly rather than relying on the CLI's stderr warning, since the builder is also a library API.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "The inherited U2a1/U2a2 notes require the preview-limit constant and the test-cost rule to be stated \"in the ADR\". The diff states the conservative-constant rationale in the module docstring and test docstring but no ADR update is included.",
+          "suggestion": "Add the ADR entry (named conservative constant, in-process test cost) or confirm it lands in a companion commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_intent_question_page.py — `test_old_ref_must_be_a_real_commit...",
+          "line": null,
+          "finding": "The fake `_git` returncode expression (`0 if ok and (shown or argv[0] == \"rev-parse\") else 1`) is hard to reason about and encodes the fake's expectations into its own answers; a regression in `_old_from_ref`'s ref validation could pass if the fake drifts. It does cover both the `-` prefixed and nonexistent-ref cases, so this is a robustness note only.",
+          "suggestion": "Give the fake an explicit command→result table instead of a computed predicate.  I checked the likely hot spots and found them sound: `chunk_lines`' overhead reset on chunk boundaries is correct; the diff question's status-cleared comparison is symmetric; `stand_version` handles the recorded-digest-stays-vN case (tested); `intent_confirmation.py` was not grown; the git ref path guards `ref.startswith(\"-\")` and verifies with `--end-of-options`; diff option labels are exercised against the real recorder's `verified` verdict, so the LABELS concern from PR #1142 is empirically covered by the tests.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_stand.py",
+          "line": 51,
+          "finding": "The displayed digest comes from the recorder’s status-insensitive `doc_digest`, while the spec requires the first six hex characters of SHA-256 over canonical `intent.md`. Changing an element from `[assumption]` to `[confirmed]` changes the canonical file and leaves the displayed digest unchanged. The page test checks against the recorder’s digest, so it passes despite the mismatch.",
+          "suggestion": "Hash the UTF-8 bytes from `format_intent(doc)` for the displayed digest. Coordinate the question binding with the recorder so it still verifies the payload, and test the displayed value against an independently computed SHA-256.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/intent_confirm_question.py",
+          "line": 95,
+          "finding": "The CLI warns and emits an oversized preview. A single long group element, a multi-select chunk whose elements cannot fit together, or a diff whose OLD, NEW, and notes exceed the budget can all produce payloads above the limit. The oversized-element test explicitly requires this behavior.",
+          "suggestion": "Enforce the limit before emitting any payload. Repartition where possible and return an actionable error when the required verbatim content cannot fit. Cover this invariant in all three modes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_question.py",
+          "line": 124,
+          "finding": "A document with exactly one non-goal gets a single-select Accept/Reject question whose Accept description says it will be recorded as confirmed. The spec requires non-goals to be picked, so the semantics change when a list shrinks from two candidates to one.",
+          "suggestion": "Define a recorder-compatible singleton choice that records the candidate as kept or dropped. Test both outcomes against the recorder.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_page.py",
+          "line": 148,
+          "finding": "The capability map shows which scenarios cross each capability but omits their FR paths. A scenario that traverses three FRs across two capabilities appears under both headings without showing the sequence or identifying which FRs it traverses.",
+          "suggestion": "Render the ordered FR IDs from each scenario path alongside the scenario. Test a path that crosses multiple capabilities.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_intent_question_page.py",
+          "line": 103,
+          "finding": "The seven-capability check uses generated sentences, and the capability-map test uses a synthetic recipe project. Both can pass while the actual Shipwright intent requires multiple questions or its planning files produce an incomplete map. The spec explicitly calls for both checks on Shipwright.",
+          "suggestion": "Add in-process checks against the Shipwright planning inputs or a faithful snapshot. Assert that its seven CAPs fit in one bounded question and that the map contains each expected CAP and FR exactly once with AC text omitted.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_question.py",
+          "line": 34,
+          "finding": "The diff documents the unmeasured preview limit in Python but omits the requested ADR update. The ADR also has no test-cost entry in this change.",
+          "suggestion": "Record the conservative limit, its pending live verification, and the in-process test cost in the campaign ADR.  Overall assessment — ship-with-fixes. The digest and preview limit are release blockers. This was a static review of the supplied diff because workspace execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-01T00:34:41.839615+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Overall this is a careful, well-tested implementation: the recorder contract is verified through the real `build_records`, chunking is proven lossless and in order, byte-identity is tested, and the format/parse round-trip is in place beside the parser as required. The findings below are refinements, not blockers.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/intent_page.py — `render_detail` (the `cap['text']`, `scenarios[s]['text']`, `s['text']` and `fr.title` interpolations)\n  Finding: `render_page` escapes element text with `html.escape`, but `render_detail` interpolates capability text, scenario text and FR titles raw. An FR title or scenario line containing markup (`<`, `&`) renders differently (and inconsistently with the page) in the map.\n  Suggestion: Apply `html.escape(..., quote=False)` to the same fields in `render_detail`, or drop escaping in the page — pick one rule and state it.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/intent_question.py — `diff_questions` (the unchanged-text guard)\n  Finding: The guard compares with status cleared, so an element whose only change is its status (e.g. assumption → confirmed) raises \"no change to confirm\". If status flips are meant to be confirmable via diff mode, they are silently refused.\n  Suggestion: Either include status in the change test, or document in the docstring that status-only flips are not diff-confirmable (and how they should be handled instead).\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/intent_question.py — `even_chunks`\n  Finding: When no split down to 2-per-chunk fits the limit (e.g. two non-goal texts whose combined lines exceed `PREVIEW_MAX_CHARS`), the `or k == most` branch returns over-limit chunks with no signal at the library level; only the CLI prints a warning. `chunk_lines` has the same overflow but it is inherent there; here a 2-line split failing means no valid multi-select question exists at all.\n  Suggestion: Fine t […truncated]\n\n[openai] - Category: spec\n  - Severity: high\n  - File:line — `shared/scripts/lib/intent_stand.py:51`\n  - Finding: The displayed digest comes from the recorder’s status-insensitive `doc_digest`, while the spec requires the first six hex characters of SHA-256 over canonical `intent.md`. Changing an element from `[assumption]` to `[confirmed]` changes the canonical file and leaves the displayed digest unchanged. The page test checks against the recorder’s digest, so it passes despite the mismatch.\n  - Suggestion: Hash the UTF-8 bytes from `format_intent(doc)` for the displayed digest. Coordinate the question binding with the recorder so it still verifies the payload, and test the displayed value against an independently computed SHA-256.\n\n- Category: spec\n  - Severity: high\n  - File:line — `shared/scripts/tools/intent_confirm_question.py:95`\n  - Finding: The CLI warns and emits an oversized preview. A single long group element, a multi-select chunk whose elements cannot fit together, or a diff whose OLD, NEW, and notes exceed the budget can all produce payloads above the limit. The oversized-element test explicitly requires this behavior.\n  - Suggestion: Enforce the limit before emitting any payload. Repartition where possible and return an actionable error when the required verbatim content cannot fit. Cover this invariant in all three modes.\n\n- Category: spec\n  - Severity: medium\n  - File:line — `shared/scripts/lib/intent_question.py:124`\n  - Finding: A document with exactly one non-goal gets a single-select Accept/Reject question whose Accept description says it will be recorded as confirmed. The spec requires non-goals to be picked, so the semantics change when a list shrinks from two candidates to one.\n  - Suggestion: Define a recorder-compatible singleton choice that records the candidate as kept or dropped. Test both outcomes against the recorder.\n\n- Category: spec\n  - Severity: medium\n  - File:line — `shared/scripts/lib/intent_page.py:148`\n  - Finding: The  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T00:27:04.986541+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "41223a832bfce7c34bc6bcaa670bc9c1d1054991"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T00:22:00.827532+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T00:22:02.402087+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
