@@ -15,6 +15,9 @@ from pathlib import Path
 
 import pytest
 
+sys.path.append(str(Path(__file__).resolve().parent))   # the sibling guard module
+from _scripts_namespace_guard import restore_scripts_namespace  # noqa: E402,F401  (autouse: the hook leaks `scripts`)
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "shared" / "scripts" / "tools" / "audit_compliance_lifecycle.py"
 _spec = importlib.util.spec_from_file_location("lifecycle_skew_tool", TOOL)

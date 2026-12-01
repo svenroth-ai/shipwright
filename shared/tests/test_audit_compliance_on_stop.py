@@ -26,6 +26,9 @@ from pathlib import Path
 
 import pytest
 
+sys.path.append(str(Path(__file__).resolve().parent))   # the sibling guard module
+from _scripts_namespace_guard import restore_scripts_namespace  # noqa: E402,F401  (autouse: the hook leaks `scripts`)
+
 _WORKTREE = Path(__file__).resolve().parents[2]
 _SHARED_SCRIPTS = _WORKTREE / "shared" / "scripts"
 if str(_SHARED_SCRIPTS) not in sys.path:
