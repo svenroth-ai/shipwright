@@ -251,7 +251,7 @@ def test_all_with_a_later_call_needs_the_plan_too(tmp_path, capsys):
     assert "--plan" in capsys.readouterr().err
 
 
-def test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record(tmp_path, capsys):
+def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_mark(tmp_path, capsys):
     text = format_intent(make_doc(caps=["x" * (PREVIEW_MAX_CHARS + 10)]))
     huge = project(tmp_path, text)
     capsys.readouterr()
@@ -260,6 +260,8 @@ def test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record(tmp_
     out = io.BytesIO()
     assert question_cli.main(["capabilities", "--project-root", str(huge), "--allow-oversize"], out=out) == 0
     (q,) = json.loads(out.getvalue().decode("utf-8"))["questions"]
-    assert OVERSIZE_NOTE in q["question"] and all(OVERSIZE_NOTE in o["preview"] for o in q["options"])
+    assert q["header"] == "Intent: CAP!" and len(q["header"]) <= 12 and OVERSIZE_NOTE in q["question"]
+    assert all(o["preview"].split("\n")[2] == OVERSIZE_NOTE for o in q["options"])       # right after the Stand line: a cut panel keeps it
     (rec,) = records_for([q], text, {q["question"]: "Accept"})
     assert rec["verified"], rec["verify_note"]
+    assert rec["group"] == "cap!"                                                         # the mark reaches the record

@@ -16,7 +16,7 @@ Code builds what the person is asked and what they read first; the agent only pa
 
 - **Later dialogs are bound to the plan:** stderr prints a six-hex `plan` id over all questions; `--call N --plan ID` refuses when intent.md changed since call 1 (otherwise a deleted non-goal could shift the chunks and leave an element unasked). An over-limit preview exits 1 unless `--allow-oversize` (the panel may cut it and the record would still say verified).
 
-- **Orchestrator review round (3f-bis):** `--call` above 1 needs `--plan` in every mode; an element-less file says so instead of naming a call; an oversize preview is refused without teaching the flag, and when a human opts in, the question and its previews carry `OVERSIZE: may be cut on screen, read the page`, so the record carries it; `--old-file` adds the information line `OLD from a file supplied by the assistant, not from git history` (`--old-ref` does not); the read page escapes Markdown metacharacters as well as HTML.
+- **Orchestrator review round (3f-bis):** `--call` above 1 needs `--plan` in every mode; an element-less file says so instead of naming a call; an oversize preview is refused without teaching the flag, and when a human opts in, the header gets a `!` (`Intent: CAPs` becomes `Intent: CAP!`, within 12 characters), which the recorder keeps as the record's `group` (`cap!`), and the question text and the top of every preview (right after the Stand line) say `OVERSIZE: may be cut on screen, read the page`; `--old-file` adds the information line `OLD from a file supplied by the assistant, not from git history` (`--old-ref` does not); the read page escapes Markdown metacharacters as well as HTML.
 
 ## Honest limits
 
@@ -34,7 +34,7 @@ Internal arms (opus): architecture-internal revise (multi-select vs recorder: th
 
 ## Test cost (campaign rule)
 
-Two in-process files, `shared/tests/test_intent_question.py` and `shared/tests/test_intent_page.py` (plus one helper module): 33 tests (parametrised cases counted), about 0.6 s warm on Windows (3 s with `uv run` start-up); no subprocess, no real git, no new always-on suite (it runs when the shared root runs, selected by the diff). One real-process F0.5 smoke (the two CLIs once each against a fixture, 4 s, script not committed).
+Two in-process files, `shared/tests/test_intent_question.py` and `shared/tests/test_intent_page.py` (plus one helper module): 34 tests (parametrised cases counted), about 0.6 s warm on Windows (3 s with `uv run` start-up); no subprocess, no real git, no new always-on suite (it runs when the shared root runs, selected by the diff). One real-process F0.5 smoke (the two CLIs once each against a fixture, 4 s, script not committed).
 
 ## Self-Review
 

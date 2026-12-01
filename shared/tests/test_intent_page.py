@@ -94,6 +94,17 @@ def test_page_escapes_markup_and_markdown_in_element_text_and_names():
         assert literal in page, literal
 
 
+def test_status_scenario_path_cells_and_fr_tokens_are_escaped(tmp_path):
+    root = project(tmp_path)
+    spec = root / ".shipwright" / "planning" / "01-demo" / "spec.md"
+    spec.write_text(spec.read_text(encoding="utf-8") + "| SCN-77<i> | FR-01.03<b>, FR-01.04 |\n", encoding="utf-8", newline="\n")
+    doc = make_doc(caps=["Do it."])
+    doc["capabilities"][0]["status"] = "<u>x</u>"
+    assert "_(&lt;u&gt;x&lt;/u&gt;)_" in render_page(doc, "Stand v1 · abcdef", None)
+    out = render_detail(parse_intent(SAMPLE), "Stand v1 · abcdef", load_context(root))
+    assert "SCN-77&lt;i&gt; (path FR-01.03&lt;b&gt;, FR-01.04)" in out and "<i>" not in out and "<b>" not in out
+
+
 def test_map_marks_an_unnamed_fr_lists_an_unknown_scenario_path_and_escapes_everything(tmp_path):
     root = project(tmp_path)
     spec = root / ".shipwright" / "planning" / "01-demo" / "spec.md"

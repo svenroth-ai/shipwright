@@ -4,9 +4,9 @@
     "date": "2026-12-01",
     "unit": {
       "status": "passed",
-      "passed": 321,
+      "passed": 322,
       "skipped": 0,
-      "total": 321
+      "total": 322
     },
     "integration": {
       "status": "not_run",
@@ -66,17 +66,17 @@
         {
           "behavior": "CLI exit codes, --plan binding, --allow-oversize",
           "disposition": "tested",
-          "evidence": "shared/tests/test_intent_question.py::test_cli_runs_through_main_with_lf_bytes_and_clear_refusals / test_a_later_call_needs_the_plan_and_is_bound_to_it / test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record PASSED"
+          "evidence": "shared/tests/test_intent_question.py::test_cli_runs_through_main_with_lf_bytes_and_clear_refusals / test_a_later_call_needs_the_plan_and_is_bound_to_it / test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_mark PASSED"
         },
         {
           "behavior": "review round: --plan required from call 2, --no-pick-list, oversize note in the record, old-file source line, Markdown escaping, element-less file",
           "disposition": "tested",
-          "evidence": "shared/tests/test_intent_question.py::test_a_later_call_needs_the_plan_and_is_bound_to_it / test_all_with_a_later_call_needs_the_plan_too / test_no_pick_list_asks_the_non_goals_as_accept_reject / test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record / test_cli_diff_payload_names_a_file_source_and_group_with_diff_is_refused / test_a_file_without_elements_says_so_instead_of_naming_a_call; shared/tests/test_intent_page.py::test_page_escapes_markup_and_markdown_in_element_text_and_names PASSED"
+          "evidence": "shared/tests/test_intent_question.py::test_a_later_call_needs_the_plan_and_is_bound_to_it / test_all_with_a_later_call_needs_the_plan_too / test_no_pick_list_asks_the_non_goals_as_accept_reject / test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_mark / test_cli_diff_payload_names_a_file_source_and_group_with_diff_is_refused / test_a_file_without_elements_says_so_instead_of_naming_a_call; shared/tests/test_intent_page.py::test_page_escapes_markup_and_markdown_in_element_text_and_names / test_status_scenario_path_cells_and_fr_tokens_are_escaped PASSED"
         },
         {
           "behavior": "both CLIs as real processes against a fixture project",
           "disposition": "tested",
-          "evidence": "F0.5 cli surface: pytest of the 33 in-process tests exit 0 (staged junit); the two CLIs were also run once each as real processes against a fixture earlier (2 checks, exit 0)"
+          "evidence": "F0.5 cli surface: pytest of the 34 in-process tests exit 0 (staged junit); the two CLIs were also run once each as real processes against a fixture earlier (2 checks, exit 0)"
         },
         {
           "behavior": "live AskUserQuestion panel shows the question-level preview of a multi-select and the 3000-char limit",
@@ -96,9 +96,9 @@
       "surface": "cli",
       "runner": "uv run pytest shared/tests/test_intent_question.py shared/tests/test_intent_page.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "tests_run": 33,
+      "tests_run": 34,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2a2\\.shipwright\\runs\\iterate-2026-12-01-u2a2-question-builder-page\\surface_verification.log",
-      "timestamp": "2026-12-01T05:23:54.138Z",
+      "timestamp": "2026-12-01T05:49:45.213Z",
       "attempts": 1
     }
   },
@@ -110,7 +110,7 @@
   },
   "source_state": {
     "run_id": "iterate-2026-12-01-u2a2-question-builder-page",
-    "commit": "d9bb41a2e74c039fbfb598f869de910258f46c2e",
+    "commit": "b13d853ae31c145c36c7b84cd5c47d75f21e2690",
     "dirty": true,
     "base": null,
     "release": null

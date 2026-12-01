@@ -186,12 +186,22 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
 OVERSIZE_NOTE = "OVERSIZE: may be cut on screen, read the page"
 
 
+def _note_after_stand(preview: str) -> str:
+    """The preview with the note right after its Stand line, so a panel that cuts the end still shows it."""
+    title, stand, rest = (preview.split("\n", 2) + ["", ""])[:3]
+    return "\n".join([title, stand, OVERSIZE_NOTE, rest])
+
+
 def mark_oversize(question: dict) -> dict:
-    """A copy of a question whose previews and text say it may be cut on screen, so the record carries that fact."""
-    marked = {**question, "question": f"{question['question']}\n{OVERSIZE_NOTE}"}
+    """A copy of a question marked as possibly cut on screen. The mark reaches the record through the header: the recorder
+    keeps the header as the record's ``group`` (``Intent: CAPs`` becomes ``Intent: CAP!`` and the group ``cap!``; the
+    header stays within its 12 characters). The note also sits in the question text and right after the Stand line of
+    every preview, for the human."""
+    marked = {**question, "header": question["header"][:11] + "!",
+              "question": f"{question['question']}\n{OVERSIZE_NOTE}"}
     if isinstance(question.get("preview"), str):
-        marked["preview"] = f"{question['preview']}\n{OVERSIZE_NOTE}"
-    marked["options"] = [{**o, "preview": f"{o['preview']}\n{OVERSIZE_NOTE}"} if isinstance(o.get("preview"), str) else dict(o)
+        marked["preview"] = _note_after_stand(question["preview"])
+    marked["options"] = [{**o, "preview": _note_after_stand(o["preview"])} if isinstance(o.get("preview"), str) else dict(o)
                          for o in question["options"]]
     return marked
 

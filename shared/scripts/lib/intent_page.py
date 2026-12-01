@@ -100,7 +100,7 @@ def _read_tests(path: Path):
 
 
 def _marker(status: str) -> str:
-    return f"_({status})_"
+    return f"_({_esc(status)})_"
 
 
 def _fr_ids_by_cap(ctx: Context) -> dict[str | None, list[str]]:
@@ -124,7 +124,7 @@ def render_page(doc: dict, stand: str, ctx: Context | None = None) -> str:
             out.append(f"- **{el['id']}{name}** {_marker(el['status'])}: {_esc(el['text'])}")     # the marker sits before the text: text cannot fake it
             linked = by_cap.get(el["id"]) if key == "capabilities" else scn_paths.get(el["id"]) if key == "scenarios" else None
             if linked:
-                out.append("  " + _GREY.format(f"FRs (information): {', '.join(linked)}"))
+                out.append("  " + _GREY.format(_esc(f"FRs (information): {', '.join(linked)}")))
         out.append("")
     return "\n".join(out).rstrip("\n") + "\n"
 
@@ -155,7 +155,7 @@ def render_detail(doc: dict, stand: str, ctx: Context) -> str:
         mine = [fr for fr in ctx.frs if fr.cap == cid]
         crossing = [s for s, fr_ids in paths.items() if any(cap_of.get(f) == cid for f in fr_ids) and s in scenarios]
         out += [f"## {cid} {_esc(cap['name'])}", "", f"{_marker(cap['status'])} {_esc(cap['text'])}", ""]
-        out += ["Scenarios: " + "; ".join(f"{s} {_esc(scenarios[s]['text'])} (path {', '.join(paths[s])})" for s in sorted(crossing)) if crossing
+        out += ["Scenarios: " + "; ".join(f"{_esc(s)} {_esc(scenarios[s]['text'])} (path {_esc(', '.join(paths[s]))})" for s in sorted(crossing)) if crossing
                 else "Scenarios: none linked yet", ""]
         out += [fr_line(fr) for fr in mine] or ["(no FR assigned yet)"]
         out.append("")
@@ -166,8 +166,8 @@ def render_detail(doc: dict, stand: str, ctx: Context) -> str:
         out.append("")
     no_path = [s for sid, s in scenarios.items() if not paths.get(sid)]
     if no_path:
-        out += ["## Scenarios without a path", ""] + [f"{s['id']} {_esc(s['text'])}" for s in no_path] + [""]
-    unknown = [f"{sid} (path {', '.join(fr_ids)})" for sid, fr_ids in paths.items() if sid not in scenarios]
+        out += ["## Scenarios without a path", ""] + [f"{_esc(s['id'])} {_esc(s['text'])}" for s in no_path] + [""]
+    unknown = [f"{_esc(sid)} (path {_esc(', '.join(fr_ids))})" for sid, fr_ids in paths.items() if sid not in scenarios]
     if unknown:
         out += ["## Scenario paths naming a scenario intent.md does not have", ""] + unknown + [""]
     return "\n".join(out).rstrip("\n") + "\n"
