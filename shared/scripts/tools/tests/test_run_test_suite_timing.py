@@ -14,10 +14,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 import scripts.lib.iterate_timings_normalize as itn
 import scripts.tools.suite_timing as mod
+from scripts.tools.suite_attempts import AttemptActivity
 
 RUN = "iterate-2026-08-04-iterate-timing-attribution"
 
@@ -80,6 +83,22 @@ def test_canonical_f0_active_span_recorded_from_the_real_result_shape(tmp_path):
     assert len(raw) == 1
     assert raw[0]["name"] == "canonical_f0_active"
     assert raw[0]["duration_ms"] == 324000
+
+
+@pytest.mark.covers("FR-01.11")
+def test_block_wait_and_overlap_do_not_create_extra_f0_attempts(tmp_path):
+    activity = AttemptActivity()
+    activity.waits.extend([(0, 3), (0, 6), (1, 5), (9, 10)])
+    activity.active.extend([(3, 7), (6, 8), (10, 12)])
+    start = datetime(2026, 8, 4, 10, 18, 2, tzinfo=timezone.utc)
+    mod.record_f0_queue_span(tmp_path, RUN, waited_seconds=1, weight=1, capacity=1, stage="warmup")
+    mod.record_canonical_f0_active_span(tmp_path, RUN, active_start=start, result=SimpleNamespace(seconds=12),
+                                        weight=4, capacity=6, activity=activity)
+    raw = itn.read_raw_events(tmp_path, RUN)
+    assert [(row["name"], row["attempt"]) for row in raw] == [
+        ("f0_queue", 1), ("canonical_f0_active", 1)]
+    assert raw[1]["extra"] == {"weight": 4, "capacity": 6, "admission": "per-attempt",
+                                "admitted_wall_ms": 7000, "queue_only_wall_ms": 4000}
 
 
 def test_canonical_f0_active_span_never_raises_when_result_lacks_seconds(tmp_path):

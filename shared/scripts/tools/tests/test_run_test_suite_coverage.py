@@ -53,6 +53,7 @@ def _project(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.covers("FR-01.11")
 def test_run_suite_reports_the_files_it_told_units_to_write(tmp_path, monkeypatch):
     """The one line joining "we instrument" to "we gate", asserted end to end.
 
@@ -67,7 +68,9 @@ def test_run_suite_reports_the_files_it_told_units_to_write(tmp_path, monkeypatc
     expected = {u.id for u in discover_units(root)} - {"shipwright-beta"}
     assert len(result.cov_files) == len(expected), result.cov_files
     assert len(set(result.cov_files)) == len(result.cov_files), "shared data file"
-    assert all(Path(f).parent.name == ".cov-data" for f in result.cov_files)
+    data_dirs = {Path(f).parent for f in result.cov_files}
+    data_dir, = data_dirs
+    assert data_dir.parent == root / ".cov-data" and data_dir.name.startswith("f0-")
 
 
 def test_a_project_without_a_root_pyproject_measures_nothing(tmp_path, monkeypatch):

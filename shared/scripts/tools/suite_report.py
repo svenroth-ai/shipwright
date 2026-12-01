@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.tools.suite_retry import RETRY_FAILED_ONLY  # noqa: E402
+from scripts.tools.suite_shards import SHARED_ROOT, SPARSE_NOTICE  # noqa: E402
 from scripts.tools.suite_units import INFRA, PASS, TEST_FAILURE, UV_RUN  # noqa: E402
 
 TRUNCATION_MARKER = "FAULT: output tail truncated to the bounded diagnostic limit\n"
@@ -213,6 +214,8 @@ def render_run_report(result) -> list[str]:
         note = "  [passed on a retry - gate not stopped]" if res.race else ""
         if getattr(res, "retry_kind", None) == RETRY_FAILED_ONLY:  # only the red tests re-ran
             note += " [failed-only retry: the unit's other tests were not re-run]"
+        if res.unit_id == SHARED_ROOT and res.output.startswith(SPARSE_NOTICE + "\n"):
+            note += f"  [{SPARSE_NOTICE}]"
         lines.append(f"  {_TAGS[res.outcome]:5} {res.seconds:7.1f}s  "
                      f"{res.unit_id}{note}")
     for res in result.results:  # output for what failed AND for a retry (its evidence)

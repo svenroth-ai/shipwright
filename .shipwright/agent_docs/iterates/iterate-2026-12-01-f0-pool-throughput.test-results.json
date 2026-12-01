@@ -1,0 +1,110 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-01-f0-pool-throughput",
+    "date": "2026-12-01",
+    "unit": {
+      "status": "passed",
+      "passed": 28145,
+      "skipped": 108,
+      "total": 28253
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 688,
+      "skipped": 1,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "passed"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC65: Linux callers from different repositories share one weighted CPU budget and command timeouts start after admission.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "Final WSL F0: test_host_resource_fair_pool.py::test_independent_roots_backfill_then_release_capacity and test_suite_block_admission.py::test_each_attempt_acquires_before_launch_and_releases_before_report."
+        },
+        {
+          "behavior": "AC66: Small fitting requests can backfill and aged large requests eventually reserve capacity.",
+          "disposition": "tested",
+          "evidence": "Final WSL F0: test_host_resource_fair_pool.py::test_independent_roots_backfill_then_release_capacity and test_host_resource_policy.py; matched WSL three-run measurements in the iterate spec."
+        },
+        {
+          "behavior": "AC67: Completion and cancellation release before reporting, with dead callers holding capacity until owned workers stop.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "Final WSL F0: test_host_resource_session.py::test_controller_death_releases_only_after_the_owned_session_stops and test_suite_block_admission.py::test_real_f0_cancellation_unblocks_auxiliary_in_another_root."
+        },
+        {
+          "behavior": "AC68: Local whole-file shared test partitions match CI; only complete current parts can certify the root.",
+          "disposition": "tested",
+          "evidence": "Final WSL F0: test_suite_shards.py::test_real_serial_shards_match_ci_and_stage_one_report and ::test_only_complete_current_shards_yield_a_logical_report; the isolated split/unsplit diff coverage parity probe is recorded in the iterate spec."
+        },
+        {
+          "behavior": "A late coverage write from a retired execution cannot contribute to a successor's decision.",
+          "disposition": "tested",
+          "evidence": "Final WSL F0: test_f0_coverage_isolation.py::test_successor_excludes_a_late_write_in_the_retired_coverage_directory."
+        },
+        {
+          "behavior": "Infrastructure retries preserve split shape and a proven test failure uses a fresh whole-root verdict without masking repeated infrastructure failures.",
+          "disposition": "tested",
+          "evidence": "Final WSL F0: test_suite_shards.py::test_infra_retry_that_exposes_a_test_failure_gets_serial_verdict."
+        },
+        {
+          "behavior": "Sparse selection uses one serial attempt and requires current matching evidence; the verdict row identifies it after a successful retry.",
+          "disposition": "tested",
+          "evidence": "test_suite_shards.py::test_real_serial_shards_match_ci_and_stage_one_report[sparse], ::test_sparse_selection_refuses_invalid_evidence, ::test_sparse_retry_requires_and_reports_authoritative_evidence in final F0."
+        },
+        {
+          "behavior": "Process completion and cleanup errors preserve the original error and do not abandon reserved capacity.",
+          "disposition": "tested",
+          "evidence": "test_suite_process.py::test_attempt_log_failure_preserves_primary_error and ::test_finished_on_posix_without_waitid_closes_kqueue, test_host_resource_fair_pool.py::test_unproven_scope_preserves_only_its_share in final F0. Native macOS was not available; the kqueue API shape is simulated."
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run shared/scripts/tools/suite_host_resources.py --probe --project-root . --run-id iterate-2026-12-01-f0-pool-throughput",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-01-f0-pool-throughput/final-surface_verification.log",
+      "timestamp": "2026-12-01T19:44:02.808Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-01-f0-pool-throughput",
+    "commit": "b65121a0ee99b667aafe436810f38c4ef065e008",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -5,18 +5,23 @@ from __future__ import annotations
 import argparse
 import os
 import socket
+import subprocess  # nosec B404 - test commands use argv, not a shell
 import sys
+import tempfile
+import time
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.lib.host_resource_lease import (
     HostLeaseError,
+    LeaseCancelled,
     LeaseGrant,
     host_resource_lease,
 )
+from scripts.lib.host_resource_session import capable, manager_ready
 from scripts.tools.suite_units import SuiteConfig
 
 __all__ = [
@@ -92,6 +97,26 @@ def f0_cpu_lease(root: Path, config: SuiteConfig, *, run_id: str | None,
         yield grant
 
 
+def uses_block_pool() -> bool:
+    """Linux can bind admission to the real process session (including WSL2)."""
+    return sys.platform == "linux" and not _on_ci() and capable()
+
+
+def _require_manager() -> None:
+    if not manager_ready():
+        raise HostLeaseError("F0 requires the Linux systemd user manager on this host; "
+                             "start a login session with a user manager before retrying")
+
+
+def f0_block_slot(root: Path, *, weight: int, run_id: str | None, group: str,
+                  cancelled=None):
+    _require_manager()
+    return host_resource_lease(
+        root, resource="f0-cpu", capacity=hardware_cpu_budget(),
+        weight=normalize_cpu_weight(weight), owner=_owner(root), run_id=run_id,
+        host_wide=True, group=group, cancelled=cancelled)
+
+
 def _on_ci(env: dict | None = None) -> bool:
     return (env if env is not None else os.environ).get("CI", "").lower() in ("true", "1")
 
@@ -109,7 +134,7 @@ def held_weight(env: dict | None = None) -> int:
 
 @contextmanager
 def heavy_test_slot(root: Path, *, purpose: str, run_id: str | None = None,
-                    weight: int = 1, env: dict | None = None) -> Iterator[LeaseGrant]:
+                    weight: int = 1, env: dict | None = None, cancelled=None) -> Iterator[LeaseGrant]:
     """Every heavy local test run takes a slot from the SAME host pool as F0
     (``f0-cpu``, capacity ``cpu_count - 2``), so a full-suite evidence run, the events
     replay gate or a behaviour snapshot cannot pile on top of sibling F0 runs.
@@ -128,22 +153,85 @@ def heavy_test_slot(root: Path, *, purpose: str, run_id: str | None = None,
         return  # the parent already holds this pool: queueing on it again could never end
     capacity = hardware_cpu_budget()
     weight = normalize_cpu_weight(weight)
+    block_pool = uses_block_pool()
+    if block_pool:
+        _require_manager()
     with ExitStack() as stack:
         try:
             grant = stack.enter_context(host_resource_lease(
                 root, resource="f0-cpu", capacity=capacity, weight=weight,
-                owner=f"{_owner(root)}:{purpose}", run_id=run_id or f"{purpose}-{os.getpid()}"))
-        except HostLeaseError as exc:  # e.g. not a git checkout: run, but say so
+                owner=f"{_owner(root)}:{purpose}", run_id=run_id or f"{purpose}-{os.getpid()}",
+                **({"host_wide": True, "group": f"aux:{os.getpid()}:{purpose}"}
+                   if block_pool else {}), cancelled=cancelled))
+        except LeaseCancelled:
+            raise
+        except HostLeaseError as exc:
+            if block_pool:
+                raise  # a broken shared budget must not mint uncoordinated capacity
             print(f"WARNING: {purpose} runs WITHOUT a host slot - {exc}", file=sys.stderr)
             grant = LeaseGrant(weight, capacity, "unleased", 0.0)
-        if grant.ticket == "unleased":  # nothing is held: nested runners try the pool
-            yield grant
+        if grant.ticket == "unleased" or grant.track_scope is not None:
+            yield grant  # scoped callers pass the parent marker only to their contained child
             return
-        os.environ[F0_LEASE_HELD] = f"{purpose}:{grant.weight}"  # nested: never re-queue
+        os.environ[F0_LEASE_HELD] = f"{purpose}:{grant.weight}"  # legacy nested callers
         try:
             yield grant
         finally:
             os.environ.pop(F0_LEASE_HELD, None)
+
+
+def scoped_tests() -> bool:
+    return uses_block_pool() and not os.environ.get(F0_LEASE_HELD)
+
+
+@contextmanager
+def heavy_test_batch(root: Path, *, purpose: str, run_id: str | None = None, weight: int = 1):
+    """Keep legacy batch admission; scoped platforms admit each subprocess instead."""
+    if scoped_tests():
+        yield normalize_cpu_weight(weight)
+    else:
+        with heavy_test_slot(root, purpose=purpose, run_id=run_id, weight=weight) as grant:
+            yield grant.weight
+
+
+def run_scoped_test(argv, *, cwd, purpose, run_id=None, env=None, timeout=None,
+                    capture=False, encoding="utf-8", errors="replace", scoped=True,
+                    cancel=None, on_active=None):
+    """Supervise one command; without a scope the caller already owns batch admission."""
+    from scripts.tools.suite_process import run_process
+
+    child_env = dict(os.environ if env is None else env)
+    cancelled = cancel.is_set if cancel is not None else None
+    slot = (heavy_test_slot(Path(cwd), purpose=purpose, run_id=run_id, cancelled=cancelled)
+            if scoped else nullcontext())
+    with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        with slot as grant:
+            if cancelled is not None and cancelled():
+                raise LeaseCancelled("test command cancelled before launch")
+            scope_slot = None
+            if grant is not None:
+                if grant.track_scope is None:
+                    raise HostLeaseError("scoped test admission is no longer available")
+                child_env[F0_LEASE_HELD] = f"aux-test:{grant.weight}"
+                scope_slot = grant.ticket, grant.track_scope
+            started = time.monotonic()
+            result = run_process(argv, cwd=Path(cwd), env=child_env, log_path=None,
+                                 timeout=timeout, scope_slot=scope_slot, cancel_event=cancel,
+                                 streams=(stdout, stderr) if capture else None)
+            ended = time.monotonic()
+        if on_active is not None:
+            on_active((started, ended))
+        if result.cancelled:
+            raise LeaseCancelled("test command cancelled while running")
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(argv, timeout)
+        if not capture:
+            return subprocess.CompletedProcess(argv, result.returncode)
+        stdout.seek(0)
+        stderr.seek(0)
+        return subprocess.CompletedProcess(argv, result.returncode,
+                                           stdout.read().decode(encoding, errors),
+                                           stderr.read().decode(encoding, errors))
 
 
 def main() -> int:
@@ -156,8 +244,23 @@ def main() -> int:
     try:
         with uv_warmup_lease(root, run_id=args.run_id):
             pass
-        with f0_cpu_lease(root, SuiteConfig(max_workers=1), run_id=args.run_id):
-            pass
+        if scoped_tests():
+            from scripts.tools.suite_process import run_process
+
+            _require_manager()
+            # No inspection or recovery of unrelated live work during a surface probe.
+            with tempfile.TemporaryDirectory(prefix="swf0-probe-") as tmp:
+                with host_resource_lease(root, resource="f0-cpu", capacity=1, weight=1,
+                                         owner=_owner(root), run_id=args.run_id, host_wide=True,
+                                         lease_root=Path(tmp) / "leases") as grant:
+                    result = run_process([sys.executable, "-c", "pass"], cwd=root,
+                                         env=os.environ.copy(), log_path=None, timeout=10,
+                                         scope_slot=(grant.ticket, grant.track_scope))
+                    if result.returncode != 0:
+                        raise HostLeaseError(f"test scope probe exited {result.returncode}")
+        else:
+            with f0_cpu_lease(root, SuiteConfig(max_workers=1), run_id=args.run_id):
+                pass
     except HostLeaseError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

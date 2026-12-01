@@ -148,6 +148,14 @@ def _split_cmd(test_cmd: str) -> list[str]:
     return shlex.split(test_cmd, posix=(os.name != "nt"))
 
 
+def _run_test_command(project_root, argv):
+    from scripts.tools.suite_host_resources import run_scoped_test, scoped_tests
+
+    if scoped_tests():
+        return run_scoped_test(argv, cwd=project_root, purpose="behavior-snapshot", capture=True)
+    return subprocess.run(argv, cwd=str(project_root), capture_output=True, text=True)
+
+
 def collect_test_ids(project_root: str | os.PathLike, base: list[str], targets: list[str]) -> list[str]:
     """Collected pytest node ids (empty for a non-pytest runner).
 
@@ -158,10 +166,7 @@ def collect_test_ids(project_root: str | os.PathLike, base: list[str], targets: 
     :func:`compute_verdict`. No fixed count of ``-q`` works either, and ``-o
     addopts=`` would drop the project's own ``-m`` filters (see unit tests).
     """
-    proc = subprocess.run(
-        [*base, *targets, "--collect-only", "--verbosity=-1"],
-        cwd=str(project_root), capture_output=True, text=True,
-    )
+    proc = _run_test_command(project_root, [*base, *targets, "--collect-only", "--verbosity=-1"])
     return sorted(line.strip() for line in proc.stdout.splitlines() if "::" in line)
 
 
@@ -174,10 +179,7 @@ def run_test_suite(project_root: str | os.PathLike, base: list[str], targets: li
     only for the human summary and the count-drop signal — so a future change
     must not make the gate trust them in place of ``exit_code``.
     """
-    proc = subprocess.run(
-        [*base, *targets, "-q"],
-        cwd=str(project_root), capture_output=True, text=True,
-    )
+    proc = _run_test_command(project_root, [*base, *targets, "-q"])
     out = proc.stdout + proc.stderr
     passed = int(m.group(1)) if (m := _PASSED_RE.search(out)) else 0
     failed = int(m.group(1)) if (m := _FAILED_RE.search(out)) else 0
@@ -289,10 +291,9 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--test-cmd", default="" if name == "verify" else f"{sys.executable} -m pytest")
         sp.add_argument("--target", nargs="*", default=[])
     args = parser.parse_args(argv)
-    # Both commands run the whole suite: one slot from F0's host pool before any test starts.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from scripts.tools.suite_host_resources import heavy_test_slot  # noqa: PLC0415
-    with heavy_test_slot(Path(args.project_root), purpose=f"behavior-{args.command}", run_id=args.run_id):
+    from scripts.tools.suite_host_resources import heavy_test_batch
+    with heavy_test_batch(Path(args.project_root), purpose=f"behavior-{args.command}", run_id=args.run_id):
         return _cmd_snapshot(args) if args.command == "snapshot" else _cmd_verify(args)
 
 

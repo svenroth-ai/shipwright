@@ -256,6 +256,8 @@ node --version; python --version; uv --version; claude --version
 
 Claude Code itself runs natively under PowerShell; Git Bash is no longer required. If you prefer a Linux-style shell on Windows, WSL2 also works (use the Linux block below from inside the WSL distro).
 
+**Heavy local F0 runs on Windows:** use WSL2 with a Linux-native checkout when possible. The per-block pool requires cgroup v2 and a running systemd user manager. Native Windows remains useful for Windows-specific checks; it cannot share slots with WSL. Let older F0 runs finish before switching runner versions or moving heavy runs between Windows and WSL. See [F0 host resources](hooks-and-pipeline.md#f0-fresh-verification-gate--the-suite-runner-iterate-2026-07-14-f0-parallel-suite).
+
 **Running the Linux-only tests from Windows (WSL2).** Some test roots (for example the changelog golden traces) run in CI on Linux only, so run them once locally the same way before pushing: install Ubuntu with `wsl --install -d Ubuntu`, then inside it install `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`), clone the repository **into the Linux file system** (`~/shipwright`, not `/mnt/c/...`, which is many times slower) and run one test root per command from the repository root,: `uv run --with pytest --with pytest-mock pytest plugins/shipwright-changelog/tests/golden -q`. The first run builds the compliance plugin's virtual environment; if that first run shows red `evidence` or `producer_failed` steps, run `uv sync --project plugins/shipwright-compliance` once and re-run (it only builds the environment and writes nothing into any repository). Git Bash and WSL have separate `/tmp` folders; use `/mnt/c/...` paths to hand files across.
 
 **macOS:**

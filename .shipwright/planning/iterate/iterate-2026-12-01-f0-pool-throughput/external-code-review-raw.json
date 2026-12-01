@@ -1,0 +1,51 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 1,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "opus": {
+      "feedback": "I reviewed the diff against the spec and the four new acceptance criteria (AC65\u2013AC68). The overall design matches the spec. Admission is now per test attempt, the scope is drained before the share is returned, long waiters get priority after 30 seconds, `shared/tests` uses the CI file partition, and a genuine failure gets a fresh whole-root serial run. I found one likely platform-breaking defect and a few smaller ones. Nothing was run; this review is from the diff only.\n\n### Findings\n\n**1.**\n- **Category:** regression\n- **Severity:** high\n- **File:line:** `shared/scripts/tools/suite_process.py` \u2014 `_finished()`, the `with select.kqueue() as queue:` line\n- **Finding:** On macOS, where the code's own comment says `os.waitid` is missing, every check of whether a POSIX test attempt has finished goes through this branch. That includes the main supervision loop and the graceful-stop loop in `_stop_posix_group`. As far as I know, `select.kqueue` objects do not support the context-manager protocol; `epoll` does, but `kqueue` does not. I could not run it from this Windows host to confirm. If I'm right, every non-scoped POSIX unit attempt on macOS raises a `TypeError`, so F0 cannot run on macOS at all. The updated `test_posix_group_cleanup_uses_term_then_kill` fakes `os.waitid` with `raising=False`, so the kqueue branch is never tested.\n- **Suggestion:** Use `queue = select.kqueue()` with `try/finally: queue.close()`. Add a macOS-only test, or one that removes `os.waitid`, which runs the real `_finished(keep_pid=True)` against a child that has exited.\n\n**2.**\n- **Category:** edge-case\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/suite_command.py` \u2014 `cmd += [\"pytest\", *(unit.targets or (unit.target,)), \"-q\"]` (together with `suite_shards.execute_shards`)\n- **Finding:** If the partition produces an empty part, `replace(unit, targets=())` falls back to `unit.target`, so that part runs the entire `shared/tests` root. This happens when markers or diff gating leave fewer selected files than the configured shard count. `fold_reports` then rejects the extra files and returns rc 2 (an infrastructure fault). The infrastructure retry repeats the same split, so F0 can never go green for that selection. The fixture test only works around this by checking `if part.targets:`.\n- **Suggestion:** In `execute_shards`, drop empty parts before running anything, or set the count to `min(count, len(files))`. Alternatively make `build_command` fail loudly on an empty `targets`. Add a test with fewer selected files than shards.\n\n**3.**\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/host_resource_lease.py` \u2014 `_reap()`, the `raise HostLeaseError(f\"abandoned F0 scope {ticket} did not drain...\")` line\n- **Finding:** Suppose a dead owner's scope stays populated, for example a process stuck in uninterruptible I/O, or `systemctl` keeps returning 0 but the scope never empties. Every waiter in the pool then raises after 10 seconds. The pool is now shared by every repository under the account, so one stuck scope stops all F0 and heavy runs until someone fixes it by hand. That is the opposite of AC67's \"abandoned work cannot keep capacity forever.\" The `draining` timer is also reset on every call, so the error fires again on each new request.\n- **Suggestion:** Keep the stuck entry's weight reserved, but let other waiters keep running within the remaining capacity. Only report it as a diagnostic or heartbeat message rather than raising for all callers. At minimum, document this outcome as an explicit decision.\n\n**4.**\n- **Category:** bug\n- **Severity:** low\n- **File:line:** `shared/scripts/lib/host_resource_lease.py` \u2014 the release `finally:` block, the `empty_after_stop(own[\"scope\"], ticket)` line\n- **Finding:** `empty_after_stop` can raise `HostLeaseError` (stop refused, unreadable `cgroup.events`) while the `finally` block is running. That replaces whatever exception the body was already raising, such as a `KeyboardInterrupt` or the \"scope did not drain\" `OSError` from `run_process`. Operators then see a misleading root cause.\n- **Suggestion:** Catch `HostLeaseError` around that call, log it, and leave the entry for the reaper.\n\n**5.**\n- **Category:** test\n- **Severity:** low\n- **File:line:** `shared/scripts/tools/tests/test_host_resource_fair_pool.py` \u2014 `test_new_pool_refuses_a_live_legacy_cpu_request`\n- **Finding:** `refuse_live_legacy_cpu()` also scans the real `_posix_shared_temp_root()/shipwright-<uid>/host-leases-v1`, which the test does not patch. When this test runs inside a legacy F0 on macOS, or on Linux without `XDG_RUNTIME_DIR`, the runner's own live v1 lease makes the final `host_wide=True` grant raise. The test then fails because of its environment, not because of the code under test.\n- **Suggestion:** Monkeypatch `_posix_shared_temp_root` to a directory under `tmp_path`, as the locking tests already do.\n\n**6.**\n- **Category:** security / regression (needs checking)\n- **Severity:** low\n- **File:line:** `shared/scripts/lib/host_resource_lease.py` \u2014 `host_resource_lease()`, where `_safe_dir(base, \u2026)` and `_safe_dir(namespace, \u2026)` were removed\n- **Finding:** Only `tickets` is checked now. If `_safe_dir` does not check every path component from `trusted_parent` down, the `base` and namespace directories go unchecked. Under the sticky shared-`/tmp` fallback, another local user could pre-create a symlink or a writable directory there. This was protected before.\n- **Suggestion:** Confirm that `_safe_dir` checks every component, or restore the two explicit calls.\n\n**7.**\n- **Category:** regression (needs checking)\n- **Severity:** low\n- **File:line:** `scripts/run_full_suite_evidence.py` \u2014 the `run_root(plan, runner=scoped_runner)` line\n- **Finding:** The diff does not show `run_root` gaining a `runner` parameter. Also, `scoped_runner` calls `run_scoped_test` without `capture=True` or a `timeout`, so it returns `stdout=None`. If `run_root` reads the captured output or depends on a timeout, scoped Linux breaks or loses its timeout.\n- **Suggestion:** Confirm the signature and how output is used. Pass `capture=True` and the existing timeout if `run_root` needs them, and add a scoped-mode unit test for this script.\n\n**8.**\n- **Category:** test\n- **Severity:** low\n- **File:line:** `test_suite_selection_wiring.py::test_every_heavy_local_runner_takes_the_slot_before_its_tests`, and the e2e `_run_f0` setting `SHIPWRIGHT_F0_LEASE_HELD`\n- **Finding:** The wiring check only compares the text position of `with heavy_test_batch(`, and on scoped Linux that call admits nothing. The CLI end-to-end test forces the legacy nested path. Real per-command admission is therefore only tested where a user manager exists, and GitHub runners likely have none, so those tests skip in CI.\n- **Suggestion:** Add a mocked test that checks each heavy runner's commands go through `run_scoped_test` when `scoped_tests()` is true.\n\n### Overall assessment\n\nShip with fixes. The likely macOS failure in `_finished` and the empty-part fallback need fixing before merge. The remaining findings are robustness and test-isolation refinements.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "claude_cli",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": null,
+      "via": "openrouter",
+      "status": "degraded",
+      "reason": "provider returned an empty reply"
+    }
+  },
+  "partially_degraded": true,
+  "partially_degraded_legs": [
+    "glm"
+  ],
+  "missing_legs": [
+    "glm"
+  ],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-01-f0-pool-throughput",
+    "at": "2026-12-01T18:52:49.958437+00:00"
+  },
+  "verdicts": {
+    "opus": "revise",
+    "glm": "unavailable"
+  },
+  "statuses": {
+    "opus": "success",
+    "glm": "degraded"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": false,
+    "requires_resolution": true,
+    "reason": "only one reviewer answered \u2014 glm did not (glm=unavailable, opus=revise)"
+  }
+}

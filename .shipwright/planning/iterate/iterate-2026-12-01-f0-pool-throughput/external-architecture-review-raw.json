@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** A cross-repository fair-scheduling pool with block-lifetime grants is disproportionate machinery for a single-user dev machine where the measured pain is mostly run-tail reservation; the smallest thing that would do is option 2 \u2014 keep run-level admission, release the reservation as the run drains, and let short requests backfill gaps.\n\n2. **The smallest thing that would do.** Two changes to the existing repo-local pool: (a) shrink/return the grant at run tail and evidence assembly (the spec already knows the tail is where capacity is wasted), and (b) allow a small compatible request to consume unreserved headroom rather than wait behind the whole run. Both fit the existing mechanism; neither requires a new cross-process namespace, owner-lock liveness probes, fairness/aging rules, or migration fencing. Adopt the CI partition for the shared group only if the latency numbers still demand it after that \u2014 it is a second, separable change being bundled with the first.\n\n3. **What it costs to keep.** A cross-repo pool means: a private cross-process lease/liveness protocol that must be correct against sudden owner death forever; a fairness/aging/backfill policy that every future scheduling tweak must reason about; migration rules about cached old runners; and evidence composition across shards that every report change must preserve. That is a permanent distributed-systems obligation on one person's laptop.\n\n4. **What it forecloses.** The shared namespace makes simple per-repo reasoning about \"what is running locally\" harder; process-tree liveness probes couple the runner to OS-specific behavior (already forcing WSL2-only operation for heavy runs); sharded group results constrain any future change to report/coverage format.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: high\n- Finding: The measured complaint (one 4-hour wait) is plausibly dominated by tail reservation and head-of-line blocking, both addressable inside the existing repo-local pool; the brief jumps to a cross-repository scheduler without evidence the smaller fix fails.\n- Suggestion: Ship option 2 first (early release + gap backfill in the existing pool), measure the same latency probes, and revisit the shared pool only if short-run starvation persists.\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Reusing the CI partition in the local gate is orthogonal to scheduling and adds evidence-composition machinery; bundling it makes the scheduling change harder to evaluate.\n- Suggestion: Split it out; adopt the CI partition only if parity and the scheduling measurements both justify it, as the internal review itself hinted.\n\n- Category: ownership\n- Severity: medium\n- Finding: Correctness against dead owners and orphaned test trees requires native process probes that someone must maintain per-OS indefinitely \u2014 a standing liveness mechanism on a single-user machine.\n- Suggestion: If cross-process leasing is kept at all, confine it to repo-local (single launcher) scope where process ownership is already handled by existing subprocess containment.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "1. **Should this mechanism exist?** Some fix should exist, but a fair queue shared across repositories is not it yet. The evidence points to repository-local admission being too coarse, not to contention between repositories. Adopting the CI partition locally is a second mechanism bundled into this change, and it should be held back until it is justified separately.\n\n2. **The smallest thing that would do:** take option 2 and stop there for now.\n   - Keep the existing weighted pool, local to each repository.\n   - Release the run's reservation when its last test process exits, before the tail and evidence assembly. This is where capacity is being held without being used.\n   - Let a small request fill a gap when the pool has room, with a simple age cap so a waiting large request still gets its turn.\n   - Measure this against the 217 s quiet baseline under real load.\n   - Add a pool shared across repositories only if the measurements then show contention between repositories driving the wait.\n   - Adopt the CI partition locally only if the shared group's 118 s then turns out to be the blocking unit.\n\n3. **What it costs to keep (as proposed):**\n   - A private namespace of leases on the host that every runner version must agree on.\n   - Owner locks plus native checks on whether each process tree is still alive, which must stay correct on every operating system and runtime.\n   - A migration rule that old cached runners and the new pool must never run side by side. Nothing enforces this, and nobody will notice when it is broken.\n   - Local assembly of results from parts: per-part JUnit and coverage, rejecting stale or duplicate parts, and composing one result for the group. Any future change to the CI partition or the report format has to keep it working.\n\n4. **What it forecloses:**\n   - The local gate becomes tied to the CI file partition, so CI can no longer re-partition (or stop partitioning) without changing the local evidence path.\n   - Runners in different repositories become tied to one shared lease format, so a repository can no longer upgrade its runner on its own.\n\n5. **Findings**\n\n- Category: existence\n- Severity: high\n- Finding: Nothing presented shows contention between repositories causing the four-hour wait. The stated cause is run-level reservation held through the tail and evidence assembly, plus strict ordering, and both of those exist inside one repository. A host-wide lease namespace with liveness checks across repositories is permanent machinery bought for a cause that has not been shown.\n- Suggestion: Fix admission inside the existing repository-local pool first: release at test-process exit, and let small requests fill gaps with an age bound. Add host-wide admission only if measurements taken after that fix show repositories starving each other.\n\n- Category: proportionality\n- Severity: high\n- Finding: Bundling CI-partition adoption into this change adds a standing mechanism that composes evidence from parts locally, purely to make grants smaller. The internal review recommended measuring the scheduling change first, and the author kept partitioning unconditional anyway. The whole quiet run takes 217 s and the shared group 118 s, so shrinking blocks is unlikely to be what removes an hours-long wait.\n- Suggestion: Make partition adoption a separate, conditional follow-up, triggered only if measurements taken after the admission fix show the unsplit shared group as the dominant wait.\n\n- Category: ownership\n- Severity: medium\n- Finding: The rule that \"cached old runners and the new pool must not run side by side\" depends on someone remembering it. A mixed fleet would quietly double-book capacity, and nothing would flag it.\n- Suggestion: If a host pool is ever built, version the lease namespace so older runners refuse to start or fall back to safe local behaviour. Better still, avoid the need by staying repository-local.\n\n- Category: forecloses\n- Severity: medium\n- Finding: Reusing the CI file-assignment rule in the local gate means a CI partitioning change silently changes local evidence identity, so CI and the local gate can no longer change independently.\n- Suggestion: Keep running the shared group unsplit locally. If splitting is ever justified, split by a local rule that does not read CI configuration.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-01-f0-pool-throughput",
+    "at": "2026-12-01T11:47:09.307315+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "opus": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, opus=revise"
+  }
+}

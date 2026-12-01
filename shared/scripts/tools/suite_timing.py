@@ -118,7 +118,7 @@ def record_f0_queue_span(root: Path, run_id: str | None, *, waited_seconds: floa
 
 def record_canonical_f0_active_span_failed(root: Path, run_id: str | None, *,
                                            active_start: datetime, weight: int,
-                                           capacity: int) -> None:
+                                           capacity: int, activity=None) -> None:
     """``run_suite()`` raised before returning a result — still a real
     producer boundary, and exactly the run where attribution matters most.
     Persists "we were running for N seconds when it failed" as `incomplete`,
@@ -134,7 +134,8 @@ def record_canonical_f0_active_span_failed(root: Path, run_id: str | None, *,
             root, run_id, name="canonical_f0_active", parent="verification",
             start_utc=active_start.isoformat(), end_utc=end.isoformat(),
             duration_ms=duration_ms, outcome="incomplete",
-            extra={"weight": weight, "capacity": capacity},
+            extra={"weight": weight, "capacity": capacity,
+                   **(activity.timing_extra() if activity is not None else {})},
         )
     except Exception as exc:  # noqa: BLE001 - timing must never break F0
         print(f"[iterate_timings] canonical_f0_active (failed run) recording skipped: {exc}",
@@ -143,9 +144,11 @@ def record_canonical_f0_active_span_failed(root: Path, run_id: str | None, *,
 
 def record_canonical_f0_active_span(root: Path, run_id: str | None, *,
                                     active_start: datetime, result, weight: int,
-                                    capacity: int) -> None:
-    """canonical_f0_active is run_suite()'s own wall-clock - the active execution
-    time distinguishable from the f0_queue wait that may precede it.
+                                    capacity: int, activity=None) -> None:
+    """Record the suite wall clock, excluding any pre-suite queue span.
+
+    Block admission interleaves queueing and execution. Its extra fields report
+    granted time and queue-only time rather than inventing contiguous spans.
 
     ``result`` is taken as the raw ``run_suite()`` return value (not typed as
     ``SuiteResult`` - that would import back into ``run_test_suite.py`` and
@@ -163,7 +166,8 @@ def record_canonical_f0_active_span(root: Path, run_id: str | None, *,
             root, run_id, name="canonical_f0_active", parent="verification",
             start_utc=active_start.isoformat(), end_utc=parent_end.isoformat(),
             duration_ms=max(0, int(duration_seconds * 1000)),
-            extra={"weight": weight, "capacity": capacity},
+            extra={"weight": weight, "capacity": capacity,
+                   **(activity.timing_extra() if activity is not None else {})},
         )
     except Exception as exc:  # noqa: BLE001 - timing must never break F0
         print(f"[iterate_timings] canonical_f0_active recording skipped: {exc}",

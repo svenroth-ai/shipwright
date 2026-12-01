@@ -34,6 +34,9 @@ EXTRA_FIELD_TYPES: dict[str, tuple[type, ...]] = {
     "restart_reason": (str,),
     "unavailable_reason": (str,),
     "retry_shape": (str,),
+    "admission": (str,),
+    "admitted_wall_ms": (int,),
+    "queue_only_wall_ms": (int,),
     "conclusion": (str,),
     "reviewer": (str,),
     "stage": (str,),
@@ -58,6 +61,8 @@ _EXTRA_STR_PATTERN = re.compile(r"^[A-Za-z0-9 ._:/-]*$")
 # coverage against EXTRA_FIELD_TYPES (SSoT registry convention).
 _EXTRA_NUMERIC_BOUNDS: dict[str, tuple[float, float]] = {
     "waited_seconds": (0, 172800),   # 48h — well past the documented 34h outlier run
+    "admitted_wall_ms": (0, 172_800_000),
+    "queue_only_wall_ms": (0, 172_800_000),
     "polls": (0, 100_000),
     "checks_observed": (0, 1_000),
     "checks_passed": (0, 1_000),

@@ -13,7 +13,7 @@ and compares the failures against a committed, RATCHETED known set
 * a known entry that now passes ("stale")       -> reported; ``tighten`` removes it; it is a
   FAILURE under ``--strict-stale`` and always in CI (``GITHUB_ACTIONS``). The set may only SHRINK: ``init``
   refuses to run over a non-empty set and ``tighten`` can only delete.
-* wall-clock over ``budget_seconds``            -> gate FAILS (the stated time budget).
+* active wall-clock over ``budget_seconds``     -> gate FAILS (host-slot wait excluded).
 
 A test that fails under ``drops`` is re-run under ``legacy``; if it fails there too it
 is a baseline failure of the platform, not a drops finding, and is excluded (this makes
@@ -41,57 +41,24 @@ import re
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from pathlib import Path
 
 _SHARED_ROOT = Path(__file__).resolve().parents[2]
 if str(_SHARED_ROOT) not in sys.path:
     sys.path.insert(0, str(_SHARED_ROOT))
 from scripts.lib.suite_root_plan import RootPlan, plan_all_roots  # noqa: E402
-from scripts.tools.suite_host_resources import heavy_test_slot  # noqa: E402
+from scripts.tools.events_replay_selection import classify_unit, select_files  # noqa: E402
+from scripts.tools.suite_attempts import active_seconds, map_attempts  # noqa: E402
+from scripts.tools.suite_host_resources import (  # noqa: E402
+    HostLeaseError, LeaseCancelled, heavy_test_batch, run_scoped_test, scoped_tests,
+)
 
 KNOWN_PATH = Path(__file__).with_name("events_replay_known_failing.json")
 DROPS_ENV = {"SHIPWRIGHT_EVENTS_LAYOUT": "drops", "SHIPWRIGHT_EVENTS_LAYOUT_TEST": "1"}
 LEGACY_ENV = {"SHIPWRIGHT_EVENTS_LAYOUT": "legacy", "SHIPWRIGHT_EVENTS_LAYOUT_TEST": "1"}
 
-#: A test file is "event related" when its text mentions the event log or one of
-#: its writers/readers. Deliberately broad: a miss silently shrinks the gate.
-EVENT_RELATED = re.compile(
-    r"shipwright_events|record_event|events_log|events_layout|read_events|EVENT_FILE|"
-    r"ensure_current|finalize_iterate|events\.jsonl|append_event|latest_event_dt|"
-    r"finalized_run_ids|work_completed|phase_completed|event_context|attach_commit"
-)
-_UNIT_S4 = re.compile(
-    r"finalize|record_event|attach_commit|completion_writer|newline_integrity|iterate_entry|"
-    r"append_|commit_event_followup|event_seeder|phase_history|decision_drop|convert_configs|"
-    r"verif|tests_block|test_evidence|f11|seal")
-_UNIT_S2 = re.compile(r"ledger_anchor|reader|read_events|latest_event|record_boundary|events_log|position")
 _FAIL_LINE = re.compile(r"^(?:FAILED|ERROR) (.+?)(?: - .*)?$")
-
-
-def classify_unit(test_id: str) -> str:
-    """Initial owner of a known failure (hand-editable in the JSON afterwards)."""
-    low = test_id.lower()
-    if _UNIT_S4.search(low):
-        return "S4"
-    if _UNIT_S2.search(low):
-        return "S2"
-    return "S3"
-
-
-def select_files(plan: RootPlan) -> list[Path]:
-    """Event-related ``test_*.py`` files of one root (fixture trees are data)."""
-    out = []
-    for path in sorted(plan.root.rglob("test_*.py")):
-        rel = path.relative_to(plan.root).parts
-        if "fixtures" in rel or "node_modules" in rel or ".venv" in rel:
-            continue
-        try:
-            if EVENT_RELATED.search(path.read_text(encoding="utf-8", errors="replace")):
-                out.append(path)
-        except OSError:
-            continue
-    return out
 
 
 def _pytest_cmd(plan: RootPlan, args: list[str]) -> list[str]:
@@ -105,15 +72,15 @@ def _pytest_cmd(plan: RootPlan, args: list[str]) -> list[str]:
     return cmd + args
 
 
-def _run(plan: RootPlan, args: list[str], env_extra: dict[str, str], timeout: int) -> tuple[set[str], str]:
+def _run(plan: RootPlan, args: list[str], env_extra: dict[str, str], timeout: int, **supervision) -> tuple[set[str], str]:
     """Failure ids of one pytest process. FAIL-CLOSED: anything that is not a clean
     0/1 exit, or an exit 1 with no parseable failure, yields a ``<pytest-...>`` sentinel."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHIPWRIGHT_EVENTS_LAYOUT")}
     env.update(env_extra)
     env["PYTHONIOENCODING"] = "utf-8"
     try:
-        proc = subprocess.run(_pytest_cmd(plan, args), cwd=plan.cwd, env=env, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        proc = run_scoped_test(_pytest_cmd(plan, args), cwd=plan.cwd, purpose="events-replay",
+                               env=env, capture=True, timeout=timeout, **supervision)
     except subprocess.TimeoutExpired:
         return {f"{plan.pytest_arg}::<pytest-timeout>"}, ""
     failed: set[str] = set()
@@ -132,19 +99,21 @@ def _global_id(plan: RootPlan, node: str) -> str:
     return f"{plan.base}/{node}" if plan.base else node
 
 
-def run_root(plan: RootPlan, timeout: int) -> dict:
+def run_root(plan: RootPlan, timeout: int, *, intervals, **supervision) -> dict:
     files = select_files(plan)
     if not files:
         return {"root": plan.rel_root, "files": 0, "drops_failed": [], "baseline_failed": [], "seconds": 0.0}
     started = time.monotonic()
     rel = [f.relative_to(plan.cwd).as_posix() for f in files]
-    drops_failed, _ = _run(plan, rel, DROPS_ENV, timeout)
+    attempts = []
+    drops_failed, _ = _run(plan, rel, DROPS_ENV, timeout, on_active=attempts.append, **supervision)
     baseline: set[str] = set()
     if drops_failed:
         # Re-run only the failing tests with the layout forced back to legacy.
         runnable = sorted(n for n in drops_failed if "<pytest-" not in n and "::" in n)
         if runnable:
-            baseline, _ = _run(plan, runnable, LEGACY_ENV, timeout)
+            baseline, _ = _run(plan, runnable, LEGACY_ENV, timeout, on_active=attempts.append, **supervision)
+    intervals.extend(attempts)
     # The legacy re-run itself broke (sentinel): never read that as "no baseline
     # failures" -- surface it as a failure of this root. Collection errors (no `::`)
     # mean the selected tests never ran, so they are never excused as baseline.
@@ -277,11 +246,22 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f"FAIL: override canary -- {problem}")
         return 1
-    with heavy_test_slot(repo, purpose="events-replay", weight=max(1, args.jobs)) as slot, \
-            ThreadPoolExecutor(max_workers=max(1, min(args.jobs, slot.weight))) as pool:
-        started = time.monotonic()  # after the grant: the queue never counts against --budget
-        results = list(pool.map(lambda p: run_root(p, args.timeout), plans))
-    elapsed = round(time.monotonic() - started, 1)
+    cancel, intervals, scoped = Event(), [], scoped_tests()
+    try:
+        with heavy_test_batch(repo, purpose="events-replay", weight=max(1, args.jobs)) as width:
+            started = time.monotonic()
+            results = map_attempts(
+                lambda p: run_root(p, args.timeout, cancel=cancel, scoped=scoped, intervals=intervals),
+                plans, width=width, cancel=cancel)
+            wall = time.monotonic() - started
+    except (KeyboardInterrupt, LeaseCancelled):
+        print("events-replay: cancelled", file=sys.stderr)
+        return 130
+    except (HostLeaseError, OSError) as exc:
+        print(f"events-replay: could not supervise tests: {exc}", file=sys.stderr)
+        return 2
+    budget_elapsed = active_seconds(intervals) if scoped else wall
+    elapsed = round(wall, 1)
     failing = sorted({n for r in results for n in r["drops_failed"]})
     baseline = sorted({n for r in results for n in r["baseline_failed"]})
     selected = sum(r["files"] for r in results)
@@ -295,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL: the selection matched zero event-related test files -- a gate that ran nothing proves nothing")
         return 1
     if args.report:
-        args.report.write_text(json.dumps({"elapsed": elapsed, "results": results}, indent=2), encoding="utf-8")
+        args.report.write_text(json.dumps({"elapsed": elapsed, "budget_elapsed": round(budget_elapsed, 1),
+                                           "results": results}, indent=2), encoding="utf-8")
 
     doc = load_known()
     known = doc.get("known", {})
@@ -308,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
                   "(sentinels can never become known entries).", file=sys.stderr)
             return 2
         doc["known"] = {n: {"unit": classify_unit(n)} for n in failing}
-        doc["budget_seconds"] = int(elapsed * 2) + 60
+        doc["budget_seconds"] = int(budget_elapsed * 2) + 60
         save_known(doc)
         print(f"recorded {len(failing)} known failure(s); budget {doc['budget_seconds']}s")
         return 0
@@ -348,9 +329,9 @@ def main(argv: list[str] | None = None) -> int:
               f"run `events_replay_gate.py tighten` and commit the smaller set:")
         print("\n".join(f"  - {n}" for n in stale[:50]))
         rc = rc or (1 if strict_stale else 0)
-    if budget and elapsed > budget:
+    if budget and budget_elapsed > budget:
         rc = 1
-        print(f"FAIL: wall-clock {elapsed}s exceeds the stated budget of {budget}s")
+        print(f"FAIL: active wall-clock {budget_elapsed:.1f}s exceeds the stated budget of {budget}s")
     return rc
 
 

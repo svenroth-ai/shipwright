@@ -100,6 +100,18 @@ class Retention:
         except OSError as exc:
             warnings.warn(f"F0 retention: could not record {unit.id!r}: {exc}", stacklevel=2)
 
+    def record_failed_shards(self, unit: Unit, report: Path, phase: str) -> None:
+        """Keep red shard evidence outside the authoritative report manifest."""
+        if not report.is_file():
+            return
+        try:
+            dest = self._pending_dir / "attempts" / cov_label(unit.id) / f"{phase}.xml"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(report, dest)
+        except OSError as exc:
+            warnings.warn(f"F0 retention: could not archive failed shards for {unit.id!r}: {exc}",
+                          stacklevel=2)
+
     def record_skipped(self, unit: Unit, reason: str) -> None:
         """A unit the diff-driven selection did not run (``suite_selection``): recorded
         as ``skipped`` with no report, never as a pass."""
