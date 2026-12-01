@@ -138,13 +138,13 @@ def execute_shards(execute, unit, root, workers, tmp, timeout, cancel, *, count)
     if failing:
         # Preserve independently valid red reports even if a sibling had an infra fault.
         red = ET.Element("testsuites")
-        for path, count, rc in zip(reports, counts, codes, strict=True):
+        for index, (path, count, rc) in enumerate(zip(reports, counts, codes, strict=True), 1):
             if rc != 1:
                 continue
             try:
                 red.extend(fold_reports([path], None, [count], [1]))
-            except (OSError, ValueError):
-                continue
+            except (OSError, ValueError) as exc:
+                logs += f"\nInvalid red evidence for part {index}: {exc}"
         if len(red):
             ET.ElementTree(red).write(tmp / SHARD_FAILURE_REPORT, encoding="utf-8")
     if any(item[0] not in (0, 1) or not item[3] for item in outcomes):

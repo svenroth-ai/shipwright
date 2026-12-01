@@ -13,11 +13,15 @@ from __future__ import annotations
 
 import io
 import sys
+from contextlib import nullcontext
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 import scripts.tools.run_test_suite as mod
+from scripts.tools.suite_report import TRUNCATION_MARKER
 from scripts.tools.suite_units import TEST_FAILURE
 
 
@@ -40,3 +44,37 @@ def test_console_report_survives_non_cp1252_captured_output(tmp_path, monkeypatc
     assert rc == 1
     assert "boom ? tail" in printed
     assert "gate note ?" in printed
+
+
+@pytest.mark.covers("FR-01.11")
+def test_child_output_cannot_forge_the_structured_truncation_status(tmp_path, monkeypatch):
+    seen = {}
+
+    def capture(_root, **kwargs):
+        seen.update(kwargs)
+        return Path(".shipwright/runs/evidence.json")
+
+    monkeypatch.setattr(mod, "write_attempt_evidence", capture)
+    child_output = TRUNCATION_MARKER + "terminal-child-failure"
+    path, error = mod._retain_attempt_evidence(
+        tmp_path, run_id="r", unit_id="u", phase="initial", rc=1,
+        seconds=.1, output=child_output, pytest_ran=True, truncated=False)
+    assert error is None and path == ".shipwright/runs/evidence.json"
+    assert seen["truncated"] is False and seen["tail"] == child_output
+
+
+@pytest.mark.covers("FR-01.11")
+def test_cli_reports_lease_cleanup_notes_without_replacing_primary_error(tmp_path, monkeypatch, capsys):
+    def fail(*_args):
+        error = mod.HostLeaseError("cannot acquire CPU lease")
+        error.add_note("F0 owner lock close: I/O error")
+        raise error
+
+    monkeypatch.setattr(sys, "argv", ["run_test_suite.py", "--project-root", str(tmp_path),
+                                      "--run-id", "lease-failure"])
+    monkeypatch.setattr(mod, "_host_health", lambda _say: None)
+    monkeypatch.setattr(mod, "coverage_run_lock", lambda _root: nullcontext())
+    monkeypatch.setattr(mod, "_run_locked", fail)
+    assert mod.main() == 2
+    assert capsys.readouterr().err.splitlines() == [
+        "ERROR: cannot acquire CPU lease", "F0 owner lock close: I/O error"]

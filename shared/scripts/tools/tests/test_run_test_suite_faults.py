@@ -22,7 +22,6 @@ import scripts.tools.run_test_suite as mod
 from scripts.tools.run_test_suite import INFRA, TEST_FAILURE, classify, discover_units
 from scripts.tools.suite_host_resources import cpu_budget
 from scripts.tools.suite_process import ProcessResult
-from scripts.tools.suite_report import TRUNCATION_MARKER
 
 
 def _project(tmp_path: Path) -> Path:
@@ -96,16 +95,20 @@ def test_a_hung_unit_becomes_a_FAULT_instead_of_blocking_forever(tmp_path, monke
     assert classify(rc, ran) == INFRA and "timed out" in out
 
 
+@pytest.mark.covers("FR-01.11")
 def test_an_unlaunchable_unit_becomes_a_FAULT_not_a_traceback(tmp_path, monkeypatch):
-    """`uv` missing from PATH must not discard the other units' results."""
+    """Keep the primary launch error and any secondary cleanup diagnostic."""
     def _boom(cmd, **kw):
-        raise FileNotFoundError("uv")
+        error = FileNotFoundError("uv")
+        error.add_note("F0 lease cleanup: state write failed")
+        raise error
 
     monkeypatch.setattr(mod, "_run_process", _boom)
     root = _project(tmp_path)
     rc, out, _s, ran, _truncated, _cancelled = mod._exec(
         discover_units(root)[0], root, None, tmp_path / "t")
-    assert classify(rc, ran) == INFRA and "could not launch" in out
+    assert classify(rc, ran) == INFRA
+    assert out == "FAULT: could not launch unit: uv\nF0 lease cleanup: state write failed"
 
 
 def test_operator_interrupt_retains_the_tail_and_signals_cancellation(
@@ -147,22 +150,6 @@ def test_diagnostic_write_failure_is_returned_not_raised(tmp_path, monkeypatch):
         seconds=.1, output="failed", pytest_ran=True, truncated=False)
     assert path is None and "PermissionError" in error and "locked" in error
 
-
-def test_child_output_cannot_forge_the_structured_truncation_status(
-        tmp_path, monkeypatch):
-    seen = {}
-
-    def capture(_root, **kwargs):
-        seen.update(kwargs)
-        return Path(".shipwright/runs/evidence.json")
-
-    monkeypatch.setattr(mod, "write_attempt_evidence", capture)
-    child_output = TRUNCATION_MARKER + "terminal-child-failure"
-    path, error = mod._retain_attempt_evidence(
-        tmp_path, run_id="r", unit_id="u", phase="initial", rc=1,
-        seconds=.1, output=child_output, pytest_ran=True, truncated=False)
-    assert error is None and path == ".shipwright/runs/evidence.json"
-    assert seen["truncated"] is False and seen["tail"] == child_output
 
 @pytest.mark.covers("FR-01.11/AC67")
 def test_cancelled_authoritative_retry_retains_evidence_then_interrupts(
@@ -220,14 +207,23 @@ def test_natural_child_exit_130_on_retry_remains_a_red_infra_result(
     assert failed.cancelled is False and "child chose exit 130" in failed.output
 
 @pytest.mark.covers("FR-01.11")
-def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("note", [None, "F0 lease cleanup: cannot write état"])
+def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, capsys, note):
+    def interrupt(*_args):
+        error = KeyboardInterrupt()
+        if note is not None:
+            error.add_note(note)
+        raise error
+
     monkeypatch.setattr(sys, "argv", ["run_test_suite.py", "--project-root", str(tmp_path),
                                       "--run-id", "cancel-main"])
     monkeypatch.setattr(mod, "coverage_run_lock", lambda _root: nullcontext())
-    monkeypatch.setattr(
-        mod, "_run_locked", lambda *_a, **_k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    monkeypatch.setattr(mod, "_run_locked", interrupt)
     assert mod.main() == 130
-    assert capsys.readouterr().err.strip() == "F0 suite cancelled."
+    expected = ["F0 suite cancelled."]
+    if note is not None:
+        expected.append(r"F0 lease cleanup: cannot write \xe9tat")
+    assert capsys.readouterr().err.splitlines() == expected
 
 
 @pytest.mark.covers("FR-01.11/AC62")

@@ -65,7 +65,7 @@ def test_sparse_selection_refuses_invalid_evidence(tmp_path, fault):
     assert ("Invalid unsplit evidence" if counts else "Invalid shared test inventory") in log
 
 
-@pytest.mark.parametrize("fault", [None, "missing", "duplicate", "truncated", "short", "coverage", "red", "wrong-file", "test-failure"])
+@pytest.mark.parametrize("fault", [None, "missing", "duplicate", "truncated", "short", "coverage", "red", "wrong-file", "test-failure", "invalid-red-with-infra"])
 def test_only_complete_current_shards_yield_a_logical_report(tmp_path, fault):
     counts = _collection(tmp_path)
     unit = Unit("shared/tests", ".", "shared/tests", cov_file=str(tmp_path / ".coverage.shared"))
@@ -81,6 +81,8 @@ def test_only_complete_current_shards_yield_a_logical_report(tmp_path, fault):
         index = int(attempt.name.removeprefix("part"))
         if fault == "missing" and index == 0:
             return 0, "", .01, False, False, False
+        if fault == "invalid-red-with-infra" and index == 1:
+            return 4, "sibling failed to start", .01, False, False, False
         cases = [f'<testcase classname="{name}" name="{i}" file="{name}" />'
                  for name in part.targets for i in range(counts[name])]
         if fault == "short" and index == 0:
@@ -91,11 +93,12 @@ def test_only_complete_current_shards_yield_a_logical_report(tmp_path, fault):
             cases[0] = cases[0].replace(f'file="{part.targets[0]}"', 'file="shared/tests/not-assigned.py"')
         if fault in ("red", "test-failure") and not index:
             cases[0] = cases[0].replace(" />", "><failure /></testcase>")
-        close = "" if fault == "truncated" and not index else "</testsuite>"
+        close = "" if fault in ("truncated", "invalid-red-with-infra") and not index else "</testsuite>"
         (attempt / "r.xml").write_text("<testsuite>" + "".join(cases) + close, encoding="utf-8")
         if fault != "coverage" or index != 0:
             Path(part.cov_file).write_bytes(b"current-part")
-        return int(fault == "test-failure" and index == 0), "", .01, True, False, False
+        rc = int(fault in ("test-failure", "invalid-red-with-infra") and index == 0)
+        return rc, "", .01, True, False, False
 
     attempt = tmp_path / "attempt"
     result = execute_shards(run, unit, tmp_path, 2, attempt, 17, None, count=3)
@@ -103,6 +106,10 @@ def test_only_complete_current_shards_yield_a_logical_report(tmp_path, fault):
     expected_rc = {None: 0, "test-failure": 1}.get(fault, 2)
     assert (result[0], (attempt / "r.xml").exists()) == (expected_rc, expected_rc != 2)
     assert len(list(tmp_path.glob(".coverage.shared.part*"))) == (3 if expected_rc == 0 else 0)
+    if fault == "invalid-red-with-infra":
+        assert "sibling failed to start" in result[1]
+        assert "Invalid red evidence for part 1: unreadable shard JUnit report" in result[1]
+        assert not (attempt / "failed-shards.xml").exists()
 
 
 @pytest.mark.parametrize("case", ["normal", "deselect", "sparse", pytest.param("colon", marks=pytest.mark.skipif(

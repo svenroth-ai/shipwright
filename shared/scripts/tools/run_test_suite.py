@@ -212,8 +212,8 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
         return (_RC_CANCELLED, "\n".join(["FAULT: unit cancelled by operator", *getattr(exc, "__notes__", ()), tail]),
                 time.monotonic() - started, report.exists(), truncated, True)
     except OSError as exc:  # uv not on PATH, ENOMEM/EAGAIN on spawn, ...
-        return (_RC_SPAWN_FAILED, f"FAULT: could not launch unit: {exc}",
-                0.0, False, False, False)
+        out = "\n".join([f"FAULT: could not launch unit: {exc}", *getattr(exc, "__notes__", ())])
+        return _RC_SPAWN_FAILED, out, 0.0, False, False, False
     out = result.tail
     if result.timed_out:
         out = f"FAULT: unit timed out after {timeout}s\n" + out
@@ -517,10 +517,11 @@ def main() -> int:
         with coverage_run_lock(root):
             return _run_locked(root, run_id)
     except KeyboardInterrupt as exc:
-        print(ascii(str(exc))[1:-1] if str(exc) else "F0 suite cancelled.", file=sys.stderr)
+        lines = [str(exc) or "F0 suite cancelled.", *getattr(exc, "__notes__", ())]
+        print(*(ascii(line)[1:-1] for line in lines), sep="\n", file=sys.stderr)
         return _RC_CANCELLED
     except (SuiteConfigError, HostLeaseError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(f"ERROR: {exc}", *getattr(exc, "__notes__", ()), sep="\n", file=sys.stderr)
         return 2
 
 
