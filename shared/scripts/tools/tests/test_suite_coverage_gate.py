@@ -102,7 +102,7 @@ def test_prepare_clears_stale_state_and_returns_the_data_dir(tmp_path):
 
     data_dir = prepare_coverage(tmp_path)
 
-    assert data_dir == tmp_path / DATA_DIR
+    assert data_dir.parent == tmp_path / DATA_DIR and data_dir.name.startswith("f0-")
     assert data_dir.is_dir()
     assert list(data_dir.iterdir()) == []
     assert not (tmp_path / COVERAGE_XML).exists()

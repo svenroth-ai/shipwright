@@ -173,9 +173,10 @@ def test_cancelled_authoritative_retry_retains_evidence_then_interrupts(
         mod, "_run_parallel",
         lambda *_a, **_k: [mod.UnitResult(
             unit.id, TEST_FAILURE, 1, .1, "initial failure")])
-    monkeypatch.setattr(
-        mod, "_exec",
-        lambda *_a, **_k: (130, "cancel tail", .2, False, True, True))
+    interrupted = KeyboardInterrupt()
+    note = "F0 lease cleanup: scope still populated; capacity reserved"
+    interrupted.add_note(note)
+    monkeypatch.setattr(mod, "_run_process", lambda *_a, **_k: (_ for _ in ()).throw(interrupted))
     retained = []
 
     def _retain(*_args, **kwargs):
@@ -184,12 +185,11 @@ def test_cancelled_authoritative_retry_retains_evidence_then_interrupts(
 
     monkeypatch.setattr(mod, "_retain_attempt_evidence", _retain)
     stream = io.StringIO()
-    with pytest.raises(KeyboardInterrupt):
+    with pytest.raises(KeyboardInterrupt, match="capacity reserved"):
         mod.run_suite(root, mod.SuiteConfig(max_workers=1), budget_total=1,
                       preflight=False, run_id="cancel-retry", stream=stream)
     assert retained and retained[0]["phase"] == "cancelled-retry"
-    assert retained[0]["output"] == "cancel tail" and retained[0]["rc"] == 130
-    assert retained[0]["truncated"] is True
+    assert note in retained[0]["output"] and retained[0]["rc"] == 130
     complete = [line for line in stream.getvalue().splitlines()
                 if "event=complete" in line and "phase=serial-retry" in line]
     assert complete and "outcome=cancelled" in complete[-1]
@@ -227,7 +227,7 @@ def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, c
     monkeypatch.setattr(
         mod, "_run_locked", lambda *_a, **_k: (_ for _ in ()).throw(KeyboardInterrupt()))
     assert mod.main() == 130
-    assert "terminated and reaped" in capsys.readouterr().err
+    assert capsys.readouterr().err.strip() == "F0 suite cancelled."
 
 
 @pytest.mark.covers("FR-01.11/AC62")
@@ -269,6 +269,7 @@ def test_main_cancellation_releases_real_locks_and_next_run_resets_state(
                 lifecycle.append("cpu-exit")
 
     monkeypatch.setattr(mod, "coverage_run_lock", tracked_coverage_lock)
+    monkeypatch.setattr(mod, "uses_block_pool", lambda: False)
     monkeypatch.setattr(mod, "f0_cpu_lease", tracked_cpu_lease)
     calls = 0
 
@@ -293,7 +294,6 @@ def test_main_cancellation_releases_real_locks_and_next_run_resets_state(
         "coverage-enter", "cpu-enter", "cpu-exit", "coverage-exit",
         "coverage-enter", "cpu-enter", "cpu-exit", "coverage-exit",
     ]
-
 
 def test_cpu_budget_is_never_below_one(monkeypatch):
     monkeypatch.setattr(mod.os, "cpu_count", lambda: 1)

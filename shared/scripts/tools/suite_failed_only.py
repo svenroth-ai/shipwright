@@ -52,14 +52,15 @@ def _is_bad(case: ET.Element) -> bool:
 _MAX_XML_BYTES = 8 * 1024 * 1024
 
 
-def _parse(path: Path) -> ET.ElementTree | None:
+def read_junit(path: Path) -> ET.ElementTree | None:
     """The report as a tree, or None when absent/garbled/oversized/DTD-bearing.
 
     A DOCTYPE is refused outright (it is the only door to entity expansion and a
     pytest JUnit file never has one), so no XML-hardening dependency is needed.
     """
     try:
-        data = Path(path).read_bytes()
+        with Path(path).open("rb") as stream:
+            data = stream.read(_MAX_XML_BYTES + 1)
         if len(data) > _MAX_XML_BYTES:
             return None
         # Strict UTF-8 text, so the DTD check and the parser see the same characters
@@ -74,7 +75,7 @@ def _parse(path: Path) -> ET.ElementTree | None:
 
 def junit_failure_count(report: Path) -> int | None:
     """Testcases carrying a failure/error child (a test failing twice counts once)."""
-    tree = _parse(report)
+    tree = read_junit(report)
     if tree is None:
         return None
     return sum(_is_bad(c) for c in _testcases(tree.getroot()))
@@ -82,7 +83,7 @@ def junit_failure_count(report: Path) -> int | None:
 
 def testcase_count(report: Path) -> int | None:
     """All testcases in a JUnit report, or None when unreadable."""
-    tree = _parse(report)
+    tree = read_junit(report)
     return None if tree is None else len(_testcases(tree.getroot()))
 
 
@@ -93,7 +94,7 @@ def junit_has_error(report: Path) -> bool:
     LAST, which may not use the fixture: re-running that test alone never sets the fixture
     up, so a deterministic red would read green. Errors therefore never go narrow.
     """
-    tree = _parse(report)
+    tree = read_junit(report)
     return tree is None or any(c.find("error") is not None for c in _testcases(tree.getroot()))
 
 
@@ -126,11 +127,23 @@ def _key(case: ET.Element) -> tuple[str, str]:
 def same_tests(saved: Path, rerun: Path) -> bool:
     """The re-run executed exactly the saved report's red testcases, by identity - an equal
     COUNT of different tests (renamed, parametrized differently) is not a resume."""
-    old, new = _parse(saved), _parse(rerun)
+    old, new = read_junit(saved), read_junit(rerun)
     if old is None or new is None:
         return False
     red = {_key(c) for c in _testcases(old.getroot()) if _is_bad(c)}
     return bool(red) and red == {_key(c) for c in _testcases(new.getroot())}
+
+
+def reran_failed_tests(saved: Path, rerun: Path) -> bool:
+    """A whole-root recovery must include each previous failure, not just the same count."""
+    old, new = read_junit(saved), read_junit(rerun)
+    if old is None or new is None:
+        return False
+    def identity(case):
+        return (case.get("file", "").replace("\\", "/"), *_key(case))
+    red = {identity(c) for c in _testcases(old.getroot()) if _is_bad(c)}
+    executed = {identity(c) for c in _testcases(new.getroot()) if c.find("skipped") is None}
+    return bool(red) and red <= executed
 
 
 def merge_junit(base: Path, rerun: Path, out: Path) -> bool:
@@ -141,7 +154,7 @@ def merge_junit(base: Path, rerun: Path, out: Path) -> bool:
     entry has no counterpart by key once the module collects, which is why failures are
     dropped wholesale rather than matched. On a key collision the re-run wins.
     """
-    base_tree, new_tree = _parse(base), _parse(rerun)
+    base_tree, new_tree = read_junit(base), read_junit(rerun)
     if base_tree is None or new_tree is None:
         return False
     new_cases = _testcases(new_tree.getroot())

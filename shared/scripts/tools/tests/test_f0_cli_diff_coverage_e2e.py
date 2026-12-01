@@ -60,7 +60,11 @@ _RUNNER_FILES = (
     "scripts/lib/file_lock.py",
     "scripts/lib/file_lock_registry.py",
     "scripts/lib/git_base.py",
+    "scripts/lib/ci_groups.py",
     "scripts/lib/host_resource_lease.py",
+    "scripts/lib/host_resource_policy.py",
+    "scripts/lib/host_resource_session.py",
+    "scripts/lib/host_resource_state.py",
     "scripts/lib/iterate_entry.py",
     "scripts/lib/iterate_timings.py",
     "scripts/lib/iterate_timings_catalog.py",
@@ -78,6 +82,9 @@ _RUNNER_FILES = (
     "scripts/tools/run_test_suite.py",
     "scripts/tools/suite_budget.py",
     "scripts/tools/suite_console.py",
+    "scripts/tools/suite_attempts.py",
+    "scripts/tools/suite_command.py",
+    "scripts/tools/suite_shards.py",
     "scripts/tools/suite_coverage.py",
     "scripts/tools/suite_coverage_rules.py",
     "scripts/tools/suite_diagnostics.py",
@@ -94,6 +101,7 @@ _RUNNER_FILES = (
     "scripts/tools/suite_host_resources.py",
     "scripts/tools/suite_process.py",
     "scripts/tools/suite_process_child.py",
+    "scripts/tools/suite_windows_job.py",
     "scripts/tools/suite_race_triage.py",
     # AC2: run_test_suite.py now retains every unit's report via Retention.
     "scripts/tools/suite_retention.py",
@@ -181,7 +189,8 @@ def _run_f0(root: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [*UV_RUN, "--with", "pytest", str(root / "shared/scripts/tools/run_test_suite.py"),
          "--project-root", str(root)],
-        cwd=str(root), env=_GIT_ENV, capture_output=True, text=True, timeout=900)
+        cwd=str(root), env={**_GIT_ENV, "SHIPWRIGHT_F0_LEASE_HELD": "cli-fixture:1"},
+        capture_output=True, text=True, timeout=900)
 
 
 @pytest.fixture(scope="module")

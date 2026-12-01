@@ -207,8 +207,11 @@ def prepare_coverage(project_root: Path) -> Path:
             f"could not clear stale coverage state: {survivors}. A leftover report "
             "would be gated as if this run had produced it. Close any process "
             "holding these files (or delete them) and re-run.")
-    data_dir.mkdir(parents=True, exist_ok=True)
-    return data_dir
+    # An abandoned process can still finish writing after the worktree lock
+    # is released. Never give a successor the same coverage input directory.
+    owned = data_dir / f"f0-{uuid4().hex}"
+    owned.mkdir(parents=True)
+    return owned
 
 
 def run_gate(project_root: Path, *, expected: Sequence[str], suite_green: bool,
@@ -249,9 +252,13 @@ def run_gate(project_root: Path, *, expected: Sequence[str], suite_green: bool,
     # The candidate is owned by THIS invocation. Root coverage.xml is a public
     # artefact and another tool may write it concurrently; it is never trusted as
     # combine evidence or used as this run's diff-cover input.
-    candidate = (project_root / DATA_DIR / f"combined-{uuid4().hex}.xml").resolve()
+    parents = {Path(path).resolve().parent for path in expected}
+    if len(parents) != 1:
+        return GateResult(GATE_FAILED, ["diff-coverage: FAILED - inputs span multiple data directories."])
+    data_dir, = parents
+    candidate = data_dir / f"combined-{uuid4().hex}.xml"
     combine_rc, combine_out = _run(
-        combine_argv(output=str(candidate)), "coverage combine")
+        combine_argv(output=str(candidate), data_dir=str(data_dir)), "coverage combine")
     if combine_rc is None:
         return GateResult(GATE_FAILED, [f"diff-coverage: FAILED - {combine_out}"])
     try:

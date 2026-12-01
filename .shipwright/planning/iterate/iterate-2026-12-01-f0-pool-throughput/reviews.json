@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-01-f0-pool-throughput",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T15:42:54.962622+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 17,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The liveness model has a known uncovered gap: forced termination of the attempt supervisor itself. The plan acknowledges this as a \"known limitation\" but ships no mitigation. If the supervisor is SIGKILLed (OOM, user kill), its lease can be held until lease-TTL/timeout expiry — and no explicit lease-TTL/reclaim mechanism for that case is specified anywhere in the mini-plan.",
+          "suggestion": "Specify a lease-lease-expiry/reclaim path for supervisor death (e.g., stale-lease takeover keyed on PID liveness probes plus a heartbeat file with a bounded TTL), and include a TDD case for SIGKILL of the supervisor with a live descendant. This is the single highest-risk residue in the design.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "Shard count is hard-coded to \"exactly three whole-file parts\" for `shared/tests`. Three is a tuning artifact of today's budget and suite size; with the aging/barging policy it also interacts with the \"normalize oversized requests before enqueueing\" rule — nothing states how a part whose (weight × partition share) still exceeds the budget is handled.",
+          "suggestion": "Derive part count (or at least bound part weight) from the configured budget at planning time, or explicitly document why three is fixed and prove one part cannot exceed the budget. Add a TDD case for a part that doesn't fit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Resume identity across a partition change: the plan binds resume identity to \"partition and effective input,\" and falls back to repeating the full root if shard-derived resume is unproven. But it doesn't state the behavior when the CI partition (`ci_groups.py`) changes between an interrupted run and its resume — mid-run partition drift would silently re-run everything or, worse, mix parts from two partition versions if validation only checks the part list shape.",
+          "suggestion": "Record a partition fingerprint (collection inputs + partition version/hash) in each part's evidence and reject parts whose fingerprint doesn't match the resumed run, not just parts missing from the list.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "Migration hazard is documented but not enforced: \"cached old runners and the new pool must not run side by side.\" The new pool uses the same namespace as F0 callers; an old cached runner using run-level grants would over-subscribe the CPU with no detection, since old and new locks may use different file names.",
+          "suggestion": "Add a startup check or documented lock-tag so the new pool detects an old-style lease holder (or at least warns), or version the lease files and refuse to start when old-format live locks are present.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Aging + reserved-capacity rule can deadlock with the coverage lock interaction: a reserved large block waits for capacity, while the holders of that capacity wait on a per-worktree coverage lock held by the large run's earlier phase. The plan doesn't address lock ordering between the CPU pool and the coverage/warm-up locks.",
+          "suggestion": "Document lock acquisition order (CPU pool before/after coverage lock) and add a TDD or probe for interleaved coverage-lock and CPU-lease waiting to show no circular wait.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security |",
+          "file": null,
+          "line": null,
+          "finding": "Cross-repository shared namespace keyed on OS/user means one repository's runner can consume another's capacity. There's no per-caller identity or priority; a runaway test loop in repo A starves repo B indefinitely since aging guarantees a turn but not fairness of total time.",
+          "suggestion": "Acceptable for a single-user local pool, but document it explicitly and consider a simple per-caller ceiling in the helper if contention across repos proves real (defer until measured).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The measurement step compares three configurations at the same budget, but the baseline probe (`ac601975`) noted inherited Git config contamination on first WSL run. The plan relies on clean worktrees but doesn't state that environment isolation (git config, `PYTHONDONTWRITEBYTECODE`-style env hygiene, xdist port selection) is part of the comparison fixture — concurrent runs in the new pool could collide on pytest cache/xdist ports if any global state leaks.",
+          "suggestion": "Confirm the isolated-cache rule (already in step 4) is also applied to xdist ports and tmp dirs for concurrent sibling runners, and note it in the verification fixture.",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan ships three separate risky changes together: - a new cross-repository fair scheduler with aging; - a new attempt supervisor that must hold capacity safely if the controller dies; - sharded evidence composition with coverage and JUnit parity.  The plan does include a scheduling-only comparison, but as a measurement, not a delivery gate. If the sharding work slips or regresses, it blocks the fix for the real complaint: head-of-line blocking and capacity held for the whole run.",
+          "suggestion": "Deliver in two commits or stages with a hard gate between them. - Stage A: fair admission plus attempt-scoped grants, measured. - Stage B: CI-partition sharding.  Each stage should pass its own probes and F0/F0.5 runs. This also makes it possible to bisect regressions in the evidence pipeline.  2. Edge-case — High — Nested callers can deadlock under the aging reservation",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Picture this: 1. An F0 attempt holds a grant. 2. A test inside it calls `heavy_test_slot`, which uses the same namespace. 3. An older large request has aged, so newly released capacity is reserved for it.  The inner request now waits behind the reservation. The outer grant is never released, so the aged request never fits. The deadlock ends only at the process timeout. The plan lists \"retained parent lease behavior\" as a test, but never defines it.",
+          "suggestion": "Write down the reentrancy contract explicitly. For example: the supervisor exports a grant token or environment marker to children. A nested request with a valid parent token is either charged against the parent's grant or granted immediately without entering the queue. It must never wait in the fair queue. Add a multi-process test for exactly this case: an aged waiter plus a nested request.  3. Risk — High — Force-killing the supervisor still frees capacity while children run",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan accepts that killing the supervisor itself is unverified. If the lease depends on the supervisor's OS lock, then SIGKILL or an OOM kill of the supervisor drops the lock immediately. Its pytest/xdist tree keeps running, and the pool over-admits. Under memory pressure this is the most likely way for the supervisor to die, so it is not a rare corner case.",
+          "suggestion": "Make reclaiming a lease depend on the process tree being gone, not just the owner lock. - Record the child process-group ID (or the cgroup, if one is available) in the lease record. - Before reclaiming a dead owner's capacity, check that no member of that process group is still alive. Until then, treat the capacity as still held. - On Linux, also set `PR_SET_PDEATHSIG` on the direct child.  This closes the gap for descendants that stay in the container. The plan already, correctly, excludes descendants that leave it on purpose.  4. Approach — Medium — The fairness key is undefined",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The rule \"grant to the fitting run with the lowest currently allocated weight\" does not say what a \"run\" is. It could be the run ID, the repository, or the controller process. With sharding, one run has a collection grant and then three shard grants. If each shard counts as its own requester, a sharded run gets about three times the share of an unsplit one.",
+          "suggestion": "Key allocated weight by the logical run ID, which the supervisor and shards inherit. State that key in the helper's API. Add a test with one sharded run and one unsplit run arriving together.  5. Dependency — Medium — Changed-line coverage over combined shard data is untested",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The clean baseline had no changed lines, as the context itself notes. The coverage gate must combine three per-shard data files before running the changed-line or threshold check. Path mapping, source roots and `coverage combine` modes are typical places for silent drift.",
+          "suggestion": "Add a probe that uses a real non-empty diff touching `shared/` source. Assert that the combined shard coverage and the unsplit coverage produce identical changed-line results, not just matching totals.  6. Edge-case — Medium — Running old and new pools side by side is only documented",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "\"Do not run old and new pools simultaneously\" depends on users remembering it. Cached old runners in other repositories will keep using the old lease root, and the CPU will be silently oversubscribed.",
+          "suggestion": "Put a schema/version marker in the new namespace root. The new runner should detect old-namespace leases that are live (or a recent heartbeat from one) and print a diagnostic, or optionally refuse to run. Ideally, also make the new namespace visible as an occupant to the old pool. This makes the migration rule enforceable.  7. Edge-case — Low — Waiting is uncapped",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Taking wait time out of the test timeout is correct. But with fair admission, wall-clock time now has no upper bound at all, which is the four-hour symptom in a new form.",
+          "suggestion": "Log the queue position and the current holders at intervals. Consider an optional maximum wait that fails with an infrastructure classification, not a test failure.  8. Security — Low — Placement of the shared lease root",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "A per-user namespace shared across repositories, if it sits under `/tmp`, is open to symlink or pre-creation tricks by other local users.",
+          "suggestion": "Prefer `$XDG_RUNTIME_DIR`, or a per-user directory with mode 0700. Verify ownership and mode on open, and refuse to use the root if they are wrong.  9. Risk — Low — Shard-level fixture cost and overlap",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Session-scoped fixtures in `shared/tests` conftest will now run once per shard. Any shared external state they create (ports, temporary databases, fixed paths) can clash across shards in the same worktree. CI may hide this because it runs shards on separate machines.",
+          "suggestion": "Make the deterministic contention probe also run the three shards of one root at the same time in one worktree, and check for shared fixed paths or ports.  10. Reducibility — Low — Possible duplicate supervisor",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Step 3 says \"use the existing subprocess supervisor boundary rather than a second scheduler.\" The refinements then introduce a \"dedicated attempt supervisor.\" If this means a new process type alongside the existing supervisor, it duplicates process-tree handling.",
+          "suggestion": "Clarify that the attempt supervisor is the existing subprocess supervisor, extended with the lease hold and the liveness pipe, not a new layer.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-01T11:47:23.973067+00:00",
+      "disposition": "Both reviewers requested revisions. The mini-plan records the reconciliation, including process death, nested admission, migration, and shard evidence.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] # Review — iterate-2026-12-01-f0-pool-throughput\n\n## Findings\n\n- **Category: edge-case | Severity: high**\n  **Finding:** The liveness model has a known uncovered gap: forced termination of the attempt supervisor itself. The plan acknowledges this as a \"known limitation\" but ships no mitigation. If the supervisor is SIGKILLed (OOM, user kill), its lease can be held until lease-TTL/timeout expiry — and no explicit lease-TTL/reclaim mechanism for that case is specified anywhere in the mini-plan.\n  **Suggestion:** Specify a lease-lease-expiry/reclaim path for supervisor death (e.g., stale-lease takeover keyed on PID liveness probes plus a heartbeat file with a bounded TTL), and include a TDD case for SIGKILL of the supervisor with a live descendant. This is the single highest-risk residue in the design.\n\n- **Category: approach | Severity: medium**\n  **Finding:** Shard count is hard-coded to \"exactly three whole-file parts\" for `shared/tests`. Three is a tuning artifact of today's budget and suite size; with the aging/barging policy it also interacts with the \"normalize oversized requests before enqueueing\" rule — nothing states how a part whose (weight × partition share) still exceeds the budget is handled.\n  **Suggestion:** Derive part count (or at least bound part weight) from the configured budget at planning time, or explicitly document why three is fixed and prove one part cannot exceed the budget. Add a TDD case for a part that doesn't fit.\n\n- **Category: edge-case | Severity: medium**\n  **Finding:** Resume identity across a partition change: the plan binds resume identity to \"partition and effective input,\" and falls back to repeating the full root if shard-derived resume is unproven. But it doesn't state the behavior when the CI partition (`ci_groups.py`) changes between an interrupted run and its resume — mid-run partition drift would silently re-run everything or, worse, mix parts from two partition versions if validation only checks the part *lis […truncated]\n\n[opus] # Review: iterate-2026-12-01-f0-pool-throughput (fair F0 admission and shared test partitions)\n\nI reviewed the plan text only. I did not have access to `host_resource_lease.py`, `run_test_suite.py`, `suite_process.py` or `ci_groups.py`, so findings about existing behaviour are stated as assumptions to check.\n\n## Findings\n\n**1. Approach — Medium — Three hard changes bundled into one \"medium\" iteration**\n- **Finding:** The plan ships three separate risky changes together:\n  - a new cross-repository fair scheduler with aging;\n  - a new attempt supervisor that must hold capacity safely if the controller dies;\n  - sharded evidence composition with coverage and JUnit parity.\n\n  The plan does include a scheduling-only comparison, but as a measurement, not a delivery gate. If the sharding work slips or regresses, it blocks the fix for the real complaint: head-of-line blocking and capacity held for the whole run.\n- **Suggestion:** Deliver in two commits or stages with a hard gate between them.\n  - **Stage A:** fair admission plus attempt-scoped grants, measured.\n  - **Stage B:** CI-partition sharding.\n\n  Each stage should pass its own probes and F0/F0.5 runs. This also makes it possible to bisect regressions in the evidence pipeline.\n\n**2. Edge-case — High — Nested callers can deadlock under the aging reservation**\n- **Finding:** Picture this:\n  1. An F0 attempt holds a grant.\n  2. A test inside it calls `heavy_test_slot`, which uses the same namespace.\n  3. An older large request has aged, so newly released capacity is reserved for it.\n\n  The inner request now waits behind the reservation. The outer grant is never released, so the aged request never fits. The deadlock ends only at the process timeout. The plan lists \"retained parent lease behavior\" as a test, but never defines it.\n- **Suggestion:** Write down the reentrancy contract explicitly. For example: the supervisor exports a grant token or environment marker to children. A nested request with a valid par […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T19:28:34.935827+00:00",
+      "disposition": "Stage 2 post-external rechecks cleared sparse evidence, retry visibility and primary-error handling; scope accounting passed the targeted review.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b65121a0ee99b667aafe436810f38c4ef065e008",
+      "reviewer_notes": "The last Stage 2 finding is closed. Collection no longer clears pytest addopts (C:/01_Development/shipwright/.worktrees/f0-pool-throughput/shared/scripts/tools/suite_shards.py:93–97); collection and shard execution now honor the same configured deselection. The real pytest regression asserts a green split, the expected partition, and the staged JUnit counts after deselection (C:/01_Development/shipwright/.worktrees/f0-pool-throughput/shared/scripts/tools/tests/test_suite_shards.py:87–140). I verified the code and fixture by inspection; I did not edit files or run tests."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T19:37:33.939644+00:00",
+      "disposition": "Targeted recheck closed the cancellation diagnostic and same-count sparse retry cases.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b65121a0ee99b667aafe436810f38c4ef065e008"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "regression",
+          "file": "shared/scripts/tools/suite_process.py` — `_finished()`, the `with select.kqueue() as queue:` line",
+          "line": null,
+          "finding": "On macOS, where the code's own comment says `os.waitid` is missing, every check of whether a POSIX test attempt has finished goes through this branch. That includes the main supervision loop and the graceful-stop loop in `_stop_posix_group`. As far as I know, `select.kqueue` objects do not support the context-manager protocol; `epoll` does, but `kqueue` does not. I could not run it from this Windows host to confirm. If I'm right, every non-scoped POSIX unit attempt on macOS raises a `TypeError`, so F0 cannot run on macOS at all. The updated `test_posix_group_cleanup_uses_term_then_kill` fakes `os.waitid` with `raising=False`, so the kqueue branch is never tested.",
+          "suggestion": "Use `queue = select.kqueue()` with `try/finally: queue.close()`. Add a macOS-only test, or one that removes `os.waitid`, which runs the real `_finished(keep_pid=True)` against a child that has exited.  2.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/suite_command.py` — `cmd += [\"pytest\", (unit.targets or (unit.target,)), \"-q\"]` (together with `suite_shards.execute_shards`)",
+          "line": null,
+          "finding": "If the partition produces an empty part, `replace(unit, targets=())` falls back to `unit.target`, so that part runs the entire `shared/tests` root. This happens when markers or diff gating leave fewer selected files than the configured shard count. `fold_reports` then rejects the extra files and returns rc 2 (an infrastructure fault). The infrastructure retry repeats the same split, so F0 can never go green for that selection. The fixture test only works around this by checking `if part.targets:`.",
+          "suggestion": "In `execute_shards`, drop empty parts before running anything, or set the count to `min(count, len(files))`. Alternatively make `build_command` fail loudly on an empty `targets`. Add a test with fewer selected files than shards.  3.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/host_resource_lease.py` — `_reap()`, the `raise HostLeaseError(f\"abandoned F0 scope {ticket} did not drain...\")` line",
+          "line": null,
+          "finding": "Suppose a dead owner's scope stays populated, for example a process stuck in uninterruptible I/O, or `systemctl` keeps returning 0 but the scope never empties. Every waiter in the pool then raises after 10 seconds. The pool is now shared by every repository under the account, so one stuck scope stops all F0 and heavy runs until someone fixes it by hand. That is the opposite of AC67's \"abandoned work cannot keep capacity forever.\" The `draining` timer is also reset on every call, so the error fires again on each new request.",
+          "suggestion": "Keep the stuck entry's weight reserved, but let other waiters keep running within the remaining capacity. Only report it as a diagnostic or heartbeat message rather than raising for all callers. At minimum, document this outcome as an explicit decision.  4.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/host_resource_lease.py` — the release `finally:` block, the `empty_after_stop(own[\"scope\"], ticket)` line",
+          "line": null,
+          "finding": "empty_after_stop` can raise `HostLeaseError` (stop refused, unreadable `cgroup.events`) while the `finally` block is running. That replaces whatever exception the body was already raising, such as a `KeyboardInterrupt` or the \"scope did not drain\" `OSError` from `run_process`. Operators then see a misleading root cause.",
+          "suggestion": "Catch `HostLeaseError` around that call, log it, and leave the entry for the reaper.  5.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_host_resource_fair_pool.py` — `test_new_pool_refuses_a_live_legacy_cpu_request",
+          "line": null,
+          "finding": "refuse_live_legacy_cpu()` also scans the real `_posix_shared_temp_root()/shipwright-<uid>/host-leases-v1`, which the test does not patch. When this test runs inside a legacy F0 on macOS, or on Linux without `XDG_RUNTIME_DIR`, the runner's own live v1 lease makes the final `host_wide=True` grant raise. The test then fails because of its environment, not because of the code under test.",
+          "suggestion": "Monkeypatch `_posix_shared_temp_root` to a directory under `tmp_path`, as the locking tests already do.  6.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security / regression (needs checking)",
+          "file": "shared/scripts/lib/host_resource_lease.py` — `host_resource_lease()`, where `_safe_dir(base, …)` and `_safe_dir(namespace, …)` were removed",
+          "line": null,
+          "finding": "Only `tickets` is checked now. If `_safe_dir` does not check every path component from `trusted_parent` down, the `base` and namespace directories go unchecked. Under the sticky shared-`/tmp` fallback, another local user could pre-create a symlink or a writable directory there. This was protected before.",
+          "suggestion": "Confirm that `_safe_dir` checks every component, or restore the two explicit calls.  7.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression (needs checking)",
+          "file": "scripts/run_full_suite_evidence.py` — the `run_root(plan, runner=scoped_runner)` line",
+          "line": null,
+          "finding": "The diff does not show `run_root` gaining a `runner` parameter. Also, `scoped_runner` calls `run_scoped_test` without `capture=True` or a `timeout`, so it returns `stdout=None`. If `run_root` reads the captured output or depends on a timeout, scoped Linux breaks or loses its timeout.",
+          "suggestion": "Confirm the signature and how output is used. Pass `capture=True` and the existing timeout if `run_root` needs them, and add a scoped-mode unit test for this script.  8.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "test_suite_selection_wiring.py::test_every_heavy_local_runner_takes_the_slot_before_its_tests`, and the e2e `_run_f0` setting `SHIPWRIGHT_F0_LEASE_HELD",
+          "line": null,
+          "finding": "The wiring check only compares the text position of `with heavy_test_batch(`, and on scoped Linux that call admits nothing. The CLI end-to-end test forces the legacy nested path. Real per-command admission is therefore only tested where a user manager exists, and GitHub runners likely have none, so those tests skip in CI.",
+          "suggestion": "Add a mocked test that checks each heavy runner's commands go through `run_scoped_test` when `scoped_tests()` is true.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-01T19:17:42.451863+00:00",
+      "disposition": "Opus returned revise. GLM returned an empty reply; no approval inferred. The iterate spec records the disposition of each finding.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] <no review returned: provider returned an empty reply>\n\n[opus] I reviewed the diff against the spec and the four new acceptance criteria (AC65–AC68). The overall design matches the spec. Admission is now per test attempt, the scope is drained before the share is returned, long waiters get priority after 30 seconds, `shared/tests` uses the CI file partition, and a genuine failure gets a fresh whole-root serial run. I found one likely platform-breaking defect and a few smaller ones. Nothing was run; this review is from the diff only.\n\n### Findings\n\n**1.**\n- **Category:** regression\n- **Severity:** high\n- **File:line:** `shared/scripts/tools/suite_process.py` — `_finished()`, the `with select.kqueue() as queue:` line\n- **Finding:** On macOS, where the code's own comment says `os.waitid` is missing, every check of whether a POSIX test attempt has finished goes through this branch. That includes the main supervision loop and the graceful-stop loop in `_stop_posix_group`. As far as I know, `select.kqueue` objects do not support the context-manager protocol; `epoll` does, but `kqueue` does not. I could not run it from this Windows host to confirm. If I'm right, every non-scoped POSIX unit attempt on macOS raises a `TypeError`, so F0 cannot run on macOS at all. The updated `test_posix_group_cleanup_uses_term_then_kill` fakes `os.waitid` with `raising=False`, so the kqueue branch is never tested.\n- **Suggestion:** Use `queue = select.kqueue()` with `try/finally: queue.close()`. Add a macOS-only test, or one that removes `os.waitid`, which runs the real `_finished(keep_pid=True)` against a child that has exited.\n\n**2.**\n- **Category:** edge-case\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/suite_command.py` — `cmd += [\"pytest\", *(unit.targets or (unit.target,)), \"-q\"]` (together with `suite_shards.execute_shards`)\n- **Finding:** If the partition produces an empty part, `replace(unit, targets=())` falls back to `unit.target`, so that part runs the entire `shared/tests` root. This happens when markers or diff  […truncated]",
+      "verdicts": {
+        "opus": "revise",
+        "glm": "unavailable"
+      },
+      "contradiction_resolution": "Only Opus returned a verdict. Addressed confirmed findings, rejected factual misreads with source evidence, and required independent internal rechecks and fresh F0 rather than treating the missing GLM verdict as approval.",
+      "partial_legs": [
+        "glm"
+      ]
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T19:16:46.345084+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b65121a0ee99b667aafe436810f38c4ef065e008"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T11:44:46.226447+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-01T09:37:59.307235+00:00",
+      "disposition": "Findings and reconciliation in the iterate spec.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

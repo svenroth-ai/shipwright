@@ -206,13 +206,16 @@ def main(argv: list[str] | None = None) -> int:
     # tripping over an oversized/foreign junit.xml it cannot read).
     evidence_drop.clear_evidence_reports(repo_root)
 
-    # One host slot (the roots run one after another) from the pool F0 draws on, taken
-    # BEFORE any root starts: the wait for it never counts against a root's run time.
     if str(_REPO_ROOT / "shared") not in sys.path:
         sys.path.insert(0, str(_REPO_ROOT / "shared"))
-    from scripts.tools.suite_host_resources import heavy_test_slot  # noqa: PLC0415
-    with heavy_test_slot(repo_root, purpose="full-suite-evidence", run_id=args.run_id):
-        results = [run_root(plan) for plan in plans]
+    from scripts.tools.suite_host_resources import heavy_test_batch, run_scoped_test, scoped_tests
+
+    def scoped_runner(cmd, *, cwd):
+        return run_scoped_test(cmd, cwd=cwd, purpose="full-suite-evidence", run_id=args.run_id)
+
+    with heavy_test_batch(repo_root, purpose="full-suite-evidence", run_id=args.run_id):
+        results = [run_root(plan, runner=scoped_runner) if scoped_tests() else run_root(plan)
+                   for plan in plans]
 
     prov = stage_all(repo_root, results, run_id=args.run_id, head_commit=head_commit)
 

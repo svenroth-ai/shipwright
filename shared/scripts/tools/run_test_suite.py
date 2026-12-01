@@ -16,9 +16,7 @@ The safety net (why concurrency does not weaken the gate):
   EVAPORATES: `suite_race_triage` writes the unit into the tracked Triage Inbox, and a
   race that could not be recorded stops an otherwise-green run with rc 3 - a warning
   that dies with the session is how a race comes back when it is expensive.
-- **An infra fault is re-run once with the IDENTICAL shape** (xdist still on): a
-  deterministic fault (rc 5, usage error, unprovisionable xdist) still fails, but a
-  transient one (uv-cache races that 18 concurrent processes *create*) recovers.
+- **An infra fault is re-run once with the identical shape**, including xdist and shards.
 
 **Honest scope:** F0 is an *accelerated pre-gate*. The retries remove false STOPs; they do
 NOT prove serial equivalence for units that PASSED, so `ci.yml` stays SERIAL as the
@@ -35,16 +33,15 @@ import sys
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from functools import partial
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TextIO
 from uuid import uuid4
 
-# Resolve `shared/` so this file imports the sibling under the SAME dotted name the
-# tests use (scripts.tools.*) -> one module object, not two. Binding the generic
-# top-level `tools`/`lib` package here would re-create the ADR-045 collision class.
+# Keep one scripts.tools module identity for CLI and tests (ADR-045).
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.tools.suite_budget import (  # noqa: E402
@@ -59,7 +56,9 @@ from scripts.tools.suite_process import (  # noqa: E402
     RC_CANCELLED as _RC_CANCELLED, read_output_tail as _read_output_tail,
     run_process as _run_process,
 )
+from scripts.tools.suite_attempts import AttemptActivity  # noqa: E402
 from scripts.tools.suite_console import print_console  # noqa: E402
+from scripts.tools.suite_command import build_command  # noqa: E402
 from scripts.tools.suite_coverage import (  # noqa: E402
     GATE_FAILED, GATE_PASSED, GateResult, coverage_run_lock, final_exit_code,
     prepare_coverage, run_gate,
@@ -78,13 +77,15 @@ from scripts.tools.suite_resume import (  # noqa: E402
 from scripts.tools.suite_resume_report import (  # noqa: E402
     gate_refused_resume, manifest_extra as _resume_extra, render_block as _render_resume)
 from scripts.tools.suite_retention import Retention  # noqa: E402
+from scripts.tools.suite_shards import SHARED_ROOT, sharded_execution  # noqa: E402
 from scripts.tools.suite_retry import (  # noqa: E402,F401  (re-export: one import site)
     RETRY_FAILED_ONLY, RETRY_INFRA, RETRY_SERIAL, RetryOps,
     retry_red_units as _retry_red_units,
 )
+from scripts.lib.host_resource_lease import LeaseCancelled  # noqa: E402
 from scripts.tools.suite_host_resources import (  # noqa: E402
-    F0_LEASE_HELD, HostLeaseError, f0_cpu_lease, normalize_cpu_weight, selection_cpu_weight,
-    uv_warmup_lease,
+    F0_LEASE_HELD, HostLeaseError, f0_block_slot, f0_cpu_lease, hardware_cpu_budget,
+    normalize_cpu_weight, selection_cpu_weight, uses_block_pool, uv_warmup_lease,
 )
 from scripts.tools.suite_timing import (  # noqa: E402
     record_canonical_f0_active_span, record_canonical_f0_active_span_failed,
@@ -134,33 +135,6 @@ class SuiteResult:
     selection: object | None = None  # suite_selection.Selection (units skipped locally)
 
 
-def build_command(unit: Unit, xdist_workers: int | None, report: Path | None = None,
-                  basetemp: Path | None = None, cache_dir: Path | None = None,
-                  extra_args: tuple[str, ...] = ()) -> list[str]:
-    """argv only - never a shell string (config/paths must not reach a shell).
-
-    `cache_dir` keeps pytest's cache in the unit's own temp (`suite_failed_only`), never
-    the repo's `.pytest_cache`; without it the cache stays disabled, as always."""
-    cmd = [*UV_RUN, "--with", "pytest", "--with", "pytest-mock"]
-    for dep in unit.extra_deps:
-        cmd += ["--with", dep]
-    if xdist_workers:
-        cmd += ["--with", "pytest-xdist"]  # provisioned, not assumed (AC12)
-    cmd += ["pytest", unit.target, "-q"]
-    cmd += ["-o", f"cache_dir={cache_dir}"] if cache_dir else ["-p", "no:cacheprovider"]
-    # Coverage args go AFTER the markers: a CLI `-m` REPLACES the pyproject default,
-    # so anything wedged between `-m` and its expression would silently rewrite the
-    # shared tier's selection rather than add to it.
-    cmd += [*_gating.plugin_args(unit), *unit.markers, *unit.cov_args, *extra_args]
-    if xdist_workers:
-        cmd += ["-n", str(xdist_workers)]
-    if report is not None:  # existence of this file PROVES pytest ran (see docstring)
-        cmd += ["--junit-xml", str(report)]
-    if basetemp is not None:
-        cmd += ["--basetemp", str(basetemp)]
-    return cmd
-
-
 def classify(rc: int, pytest_ran: bool = False) -> str:
     """pytest: 0 ok / 1 tests failed / 2,3,4 infra / 5 nothing collected.
 
@@ -193,7 +167,8 @@ def warm_up(project_root: Path) -> None:
 def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Path,
           timeout: int | None = None,
           cancel_event: threading.Event | None = None,
-          cache_dir: Path | None = None, extra_args: tuple[str, ...] = (),
+          cache_dir: Path | None = None, extra_args: tuple[str, ...] = (), *,
+          admission=None,
           ) -> tuple[int, str, float, bool, bool, bool]:
     """Run one unit. Returns rc, output, seconds, pytest_ran, truncated, cancelled.
 
@@ -212,25 +187,29 @@ def _exec(unit: Unit, project_root: Path, xdist_workers: int | None, tmp_dir: Pa
     env.pop("COVERAGE_FILE", None)
     if unit.cov_file:
         env["COVERAGE_FILE"] = unit.cov_file
-    _gating.apply_env(env, unit, project_root)  # diff-gated marker plugin (suite_gating)
+    _gating.apply_env(env, unit, project_root)
+    if "--f0-inventory" in extra_args:
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(_gating.PLUGIN_DIR), env.get("PYTHONPATH"))))
     report = tmp_dir / "r.xml"
     log_path = tmp_dir / "attempt.log"
     started = time.monotonic()
     try:
-        result = _run_process(
-            # Short basetemp, a SUBdir (pytest wipes it): pytest-of-<user>/pytest-N/ +
-            # xdist's popen-gwN/ pushed fixture trees past MAX_PATH in the parallel attempt only.
-            build_command(unit, xdist_workers, report, tmp_dir / "t",
-                          cache_dir or tmp_dir / "c", extra_args),
-            cwd=project_root / unit.cwd, env=env,
-            log_path=log_path, timeout=timeout,
-            cancel_event=cancel_event,
-        )
-    except KeyboardInterrupt:
+        slot = admission(unit, xdist_workers or 1, cancel_event) if admission else nullcontext()
+        with slot as grant:
+            result = _run_process(
+                build_command(unit, xdist_workers, report, tmp_dir / "t",
+                              cache_dir or tmp_dir / "c", extra_args),
+                cwd=project_root / unit.cwd, env=env, log_path=log_path, timeout=timeout,
+                cancel_event=cancel_event,
+                **({"scope_slot": (grant.ticket, grant.track_scope)} if grant is not None else {}),
+            )
+    except LeaseCancelled:
+        return _RC_CANCELLED, "FAULT: unit cancelled while waiting for capacity", 0.0, False, False, True
+    except KeyboardInterrupt as exc:
         if cancel_event is not None:
             cancel_event.set()
         tail, truncated = _read_output_tail(log_path)
-        return (_RC_CANCELLED, "FAULT: unit cancelled by operator\n" + tail,
+        return (_RC_CANCELLED, "\n".join(["FAULT: unit cancelled by operator", *getattr(exc, "__notes__", ()), tail]),
                 time.monotonic() - started, report.exists(), truncated, True)
     except OSError as exc:  # uv not on PATH, ENOMEM/EAGAIN on spawn, ...
         return (_RC_SPAWN_FAILED, f"FAULT: could not launch unit: {exc}",
@@ -291,7 +270,8 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
               budget_total: int | None = None, preflight: bool = True,
               heartbeat_seconds: float = 30.0, run_id: str | None = None,
               stream: TextIO | None = None, resume: bool = True,
-              resume_fallback: str | None = None, selected: tuple | None = None) -> SuiteResult:
+              resume_fallback: str | None = None, selected: tuple | None = None,
+              admission=None) -> SuiteResult:
     if config is None:  # raises when nothing is discovered: an empty suite is never GREEN
         config = resolve_suite_config(project_root)
     # every_unit: the skipped ones are still recorded, as skipped (never passed).
@@ -301,12 +281,14 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
         ensure_xdist_available(config, project_root)
         warm_up(project_root)
     units = instrument_for_coverage(units, project_root, prepare_coverage(project_root))
-    # AFTER the coverage reset: a resumed unit's saved coverage is restored into its file.
-    resume_ctx = prepare_resume(project_root, units, run_id, enabled=resume, fallback=resume_fallback)
-    requested_budget = budget_total if budget_total is not None else config.max_workers
-    budget = _Budget(normalize_cpu_weight(requested_budget))
+    scoped = admission is not None or (os.environ.get(F0_LEASE_HELD) and uses_block_pool())
+    shards = config.shared_shards if scoped and config.xdist.get(SHARED_ROOT) else 1
+    resumable_units = [unit for unit in units if shards == 1 or unit.id != SHARED_ROOT]
+    resume_ctx = prepare_resume(project_root, resumable_units, run_id, enabled=resume, fallback=resume_fallback)
+    budget = _Budget(normalize_cpu_weight(budget_total if budget_total is not None else config.max_workers))
     cancel_event = threading.Event()
-    resume_ops = ResumeOps(_exec, _clear_failed_attempt_coverage, classify)
+    execute = sharded_execution(partial(_exec, admission=admission) if admission else _exec, shards)
+    resume_ops = ResumeOps(execute, _clear_failed_attempt_coverage, classify)
     started = time.time()
     # Every unit's OWN JUnit report on ANY outcome, so stage_f0_evidence.py (AC3) stages
     # the SAME run F0 performed, not a second pass. None (no run_id) = no retention.
@@ -316,6 +298,8 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
 
     def _xdist_workers(unit_id: str) -> int | None:
         requested = config.xdist.get(unit_id)
+        if requested and shards > 1 and unit_id == SHARED_ROOT:
+            requested = min(requested, shards)
         return min(requested, budget.total) if requested else None
 
     # ignore_cleanup_errors: a leaked temp handle (Windows) must never turn a GREEN suite
@@ -344,7 +328,7 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
                     budget.release(weight)
                     weight = 0  # nothing held while waiting (finally releases only a held slot)
                     weight = budget.acquire(workers or 1, cancel_event=cancel_event)
-                rc, out, secs, ran, truncated, cancelled = got or _exec(
+                rc, out, secs, ran, truncated, cancelled = got or execute(
                     unit, project_root, weight if workers else None,
                     tmp_root / "p" / f"u{idx}", config.timeout_seconds, cancel_event)
             finally:
@@ -372,19 +356,17 @@ def run_suite(project_root: Path, config: SuiteConfig | None = None, *,
             run_id=run_id, stream=stream, cancel_event=cancel_event,
         )
 
-        # Retries - AFTER the pool drains ("serially" is literally true), clean temp dir.
-        # TEST failure: re-run the red tests alone when the pytest cache provably describes
-        # the attempt, else the whole unit WITHOUT xdist (authoritative old-F0 shape).
-        # INFRA fault: IDENTICAL shape, so a deterministic fault still fails.
+        # Retry after the suite pool drains: preserve infra shape; verify genuine test failures alone.
         _retry_red_units(results, {u.id: u for u in units}, RetryOps(
-            exec_fn=_exec, retain_fn=_retain_attempt_evidence,
+            exec_fn=execute, retain_fn=_retain_attempt_evidence,
             clear_cov_fn=_clear_failed_attempt_coverage, build_fn=build_command,
             repro_fn=reproduce_command, emit_fn=_emit_unit_event,
-            heartbeat_fn=_heartbeat_while, classify_fn=classify, workers_fn=_xdist_workers),
+            heartbeat_fn=_heartbeat_while, classify_fn=classify, workers_fn=_xdist_workers,
+            sharded_unit=SHARED_ROOT if shards > 1 else None),
             project_root=project_root, tmp_root=tmp_root, timeout=config.timeout_seconds,
             cancel_event=cancel_event, stream=stream,
             heartbeat_seconds=heartbeat_seconds, run_id=run_id, retention=retention)
-        _persist_resume(resume_ctx, project_root, run_id, units, results, retention)
+        _persist_resume(resume_ctx, project_root, run_id, resumable_units, results, retention)
 
     if retention is not None:
         retention.extra.update(_resume_extra(resume_ctx, run_id), **_gating.manifest_extra(gates),
@@ -413,9 +395,24 @@ def _gate_green_suite(root: Path, result: SuiteResult,
     return gate_green_suite(root, result, source_before, fingerprint=source_fingerprint)
 
 
+def _block_admission(root: Path, run_id: str | None, activity: AttemptActivity):
+    group = uuid4().hex
+
+    @contextmanager
+    def acquire(unit, weight, cancel_event):
+        slot = f0_block_slot(root, weight=weight, run_id=run_id, group=group,
+                             cancelled=cancel_event.is_set if cancel_event else None)
+        with activity.track(slot) as grant:
+            _emit_unit_event(None, run_id=run_id, event="admitted", unit_id=unit.id,
+                             weight=grant.weight, seconds=grant.waited_seconds, phase="pooled-attempt")
+            yield grant
+
+    return acquire
+
+
 @contextmanager
 def _run_host_leased_suite(root: Path, run_id: str | None, resume_fallback: str | None = None):
-    """Serialize uv setup, then hold the CPU grant through the F0 verdict."""
+    """Serialize uv setup; Linux admits each attempt separately."""
     source_before, fingerprint_error = source_fingerprint(root)
     config = resolve_suite_config(root)
     # Select BEFORE the CPU lease: the grant is sized to the selected units (trg-399c2478).
@@ -426,22 +423,27 @@ def _run_host_leased_suite(root: Path, run_id: str | None, resume_fallback: str 
                              weight=1, capacity=1, stage="warmup")
         ensure_xdist_available(config, root)
         warm_up(root)
-    with f0_cpu_lease(root, config, run_id=run_id, weight=selection_cpu_weight(
-            config, [u.id for u in selected[1]])) as grant:
-        record_f0_queue_span(root, run_id, waited_seconds=grant.waited_seconds,
-                             weight=grant.weight, capacity=grant.capacity, stage="cpu")
+    width = selection_cpu_weight(config, [u.id for u in selected[1]])
+    block_pool = uses_block_pool() and not os.environ.get(F0_LEASE_HELD)
+    with (nullcontext() if block_pool else f0_cpu_lease(root, config, run_id=run_id, weight=width)) as grant:
+        weight, capacity = ((width, hardware_cpu_budget()) if grant is None
+                            else (grant.weight, grant.capacity))
+        if grant is not None:
+            record_f0_queue_span(root, run_id, waited_seconds=grant.waited_seconds,
+                                 weight=weight, capacity=capacity, stage="cpu")
+        activity = AttemptActivity() if block_pool else None
         active_start = datetime.now(timezone.utc)
         try:
-            result = run_suite(root, config, budget_total=grant.weight, preflight=False,
+            result = run_suite(root, config, budget_total=weight, preflight=False,
                                run_id=run_id, resume=resume_fallback is None,
-                               resume_fallback=resume_fallback, selected=selected)
+                               resume_fallback=resume_fallback, selected=selected,
+                               **({"admission": _block_admission(root, run_id, activity)} if activity else {}))
         except BaseException:
-            # a run that never returns needs attribution most: record it incomplete
             record_canonical_f0_active_span_failed(root, run_id, active_start=active_start,
-                                                   weight=grant.weight, capacity=grant.capacity)
+                                                   weight=weight, capacity=capacity, activity=activity)
             raise
         record_canonical_f0_active_span(root, run_id, active_start=active_start, result=result,
-                                        weight=grant.weight, capacity=grant.capacity)
+                                        weight=weight, capacity=capacity, activity=activity)
         yield result, source_before, fingerprint_error
 
 
@@ -514,9 +516,8 @@ def main() -> int:
         _host_health(print_console)  # warns loudly on a sick host, never fails
         with coverage_run_lock(root):
             return _run_locked(root, run_id)
-    except KeyboardInterrupt:
-        print("F0 suite cancelled: owned test processes were terminated and reaped.",
-              file=sys.stderr)
+    except KeyboardInterrupt as exc:
+        print(ascii(str(exc))[1:-1] if str(exc) else "F0 suite cancelled.", file=sys.stderr)
         return _RC_CANCELLED
     except (SuiteConfigError, HostLeaseError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

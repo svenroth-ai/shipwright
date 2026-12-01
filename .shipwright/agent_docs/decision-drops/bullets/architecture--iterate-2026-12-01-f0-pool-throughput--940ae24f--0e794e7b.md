@@ -1,0 +1,1 @@
+- **iterate-2026-12-01-f0-pool-throughput** (2026-12-01): Data-flow — Local Linux F0 admits each test command through one per-user pool and retains only reports and coverage owned by the verdict-producing execution. → decision_log (ADR via Run-ID: iterate-2026-12-01-f0-pool-throughput)

@@ -167,6 +167,7 @@ def test_posix_fallback_uses_sticky_shared_root_and_private_child(tmp_path, monk
     shared = tmp_path / "shared"
     shared.mkdir()
     shared.chmod(0o1777)
+    monkeypatch.setattr(lease, "user_runtime", lambda: tmp_path / "absent-runtime")
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     for name in ("TMPDIR", "TEMP", "TMP"):
         monkeypatch.delenv(name, raising=False)
@@ -183,6 +184,7 @@ def test_posix_fallback_rejects_shared_temp_without_sticky_bit(tmp_path, monkeyp
     hostile = tmp_path / "shared-no-sticky"
     hostile.mkdir()
     hostile.chmod(0o777)
+    monkeypatch.setattr(lease, "user_runtime", lambda: tmp_path / "absent-runtime")
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     for name in ("TMPDIR", "TEMP", "TMP"):
         monkeypatch.delenv(name, raising=False)
@@ -200,6 +202,7 @@ def test_posix_fallback_rejects_arbitrary_private_tmpdir(tmp_path, monkeypatch):
     arbitrary = tmp_path / "private"
     arbitrary.mkdir()
     arbitrary.chmod(0o700)
+    monkeypatch.setattr(lease, "user_runtime", lambda: tmp_path / "absent-runtime")
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setenv("TMPDIR", str(arbitrary))
     monkeypatch.setattr(lease, "_posix_shared_temp_root", lambda: approved)

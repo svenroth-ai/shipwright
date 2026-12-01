@@ -22,6 +22,7 @@ ASCII-only operator strings (a cp1252 console raises UnicodeEncodeError, #244).
 
 from __future__ import annotations
 
+import json
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -29,9 +30,10 @@ from pathlib import Path
 from typing import Any, Callable, NamedTuple, TextIO
 
 from scripts.tools.suite_failed_only import (
-    failed_only_args, failed_only_count, merge_junit, testcase_count,
+    failed_only_args, failed_only_count, junit_failure_count, merge_junit, reran_failed_tests, testcase_count,
 )
 from scripts.tools.suite_gating import gate_env_vars
+from scripts.tools.suite_shards import SHARD_FAILURE_REPORT, SPARSE_NOTICE, fold_reports, partition_shared
 from scripts.tools.suite_units import INFRA, PASS, TEST_FAILURE
 
 #: how a unit recovered on its retry - purely for an honest operator message
@@ -57,6 +59,7 @@ class RetryOps:
     heartbeat_fn: Callable[..., Any]
     classify_fn: Callable[..., str]
     workers_fn: Callable[[str], int | None]
+    sharded_unit: str | None = None
 
 
 class _Attempt(NamedTuple):
@@ -88,7 +91,8 @@ def _expected_failed(res, attempt_dir: Path) -> int:
 
 def _run_attempt(ops: RetryOps, unit, project_root: Path, dirs: tuple[Path, Path, Path],
                  *, workers: int | None, expected: int, timeout: int | None,
-                 cancel_event: threading.Event, emit: Callable[..., None]) -> _Attempt:
+                 cancel_event: threading.Event, emit: Callable[..., None],
+                 sparse_from: Path | None = None) -> _Attempt:
     """Execute the retry; a narrow try that cannot be trusted becomes the whole-unit run.
 
     Runs INSIDE the caller's heartbeat context so the (up to ~22 min) fallback is as
@@ -117,8 +121,18 @@ def _run_attempt(ops: RetryOps, unit, project_root: Path, dirs: tuple[Path, Path
         report.unlink(missing_ok=True)  # a stale narrow report must not pose as this run's
         extra = secs
         emit(event="start", phase="serial-retry", retry_kind=_WHOLE)
+    kwargs = {"extra_args": ("-o", "junit_family=xunit1")} if sparse_from else {}
     rc, out, secs, ran, trunc, cancelled = ops.exec_fn(
-        unit, project_root, workers, retry_dir, timeout, cancel_event)
+        unit, project_root, workers, retry_dir, timeout, cancel_event, **kwargs)
+    if sparse_from and rc == 0 and not cancelled:
+        try:
+            counts = json.loads((sparse_from / "collect" / "inventory.json").read_text(encoding="utf-8"))
+            partition_shared(counts, project_root, 1)
+            fold_reports([report], None, [counts], [0])
+            if not reran_failed_tests(sparse_from / "r.xml", report):
+                raise ValueError("retry did not execute every previously failing test")
+        except (OSError, ValueError) as exc:
+            rc, out, ran = 2, f"Invalid sparse serial retry evidence: {exc}\n{out}", False
     return _Attempt(rc, out, secs, ran, trunc, cancelled, report, False, extra)
 
 
@@ -136,10 +150,19 @@ def retry_red_units(results: list, by_id: dict, ops: RetryOps, *, project_root: 
         workers = ops.workers_fn(res.unit_id) if keep_xdist else None
         dirs = (tmp_root / "p" / f"u{idx}", tmp_root / "s" / f"u{idx}",
                 tmp_root / "m" / f"u{idx}")
-        expected = 0 if keep_xdist else _expected_failed(res, dirs[0])
+        sharded = unit.id == ops.sharded_unit
+        first_red = dirs[0] / SHARD_FAILURE_REPORT
+        if sharded and retention is not None:
+            retention.record_failed_shards(unit, first_red, "initial")
+        expected = 0 if keep_xdist or sharded else _expected_failed(res, dirs[0])
         repro_temp = Path(tempfile.gettempdir()) / "swf0-repro"  # short, like the real one
-        res.retry_cmd = ops.repro_fn(unit.cwd, ops.build_fn(unit, workers, basetemp=repro_temp),
-                                     gate_env_vars(unit, project_root))
+
+        def repro(width):
+            return ops.repro_fn(unit.cwd, ops.build_fn(unit, width, basetemp=repro_temp),
+                                gate_env_vars(unit, project_root))
+
+        res.retry_cmd = repro(workers)
+        verdict_dir = dirs[1]
         weight = (ops.workers_fn(res.unit_id) if keep_xdist else 1) or 1
 
         def emit(*, event: str, **kw: Any) -> None:
@@ -158,13 +181,47 @@ def retry_red_units(results: list, by_id: dict, ops: RetryOps, *, project_root: 
                 unit_id=res.unit_id, stream=stream):
             att = _run_attempt(ops, unit, project_root, dirs, workers=workers,
                                expected=expected, timeout=timeout,
-                               cancel_event=cancel_event, emit=emit)
+                               cancel_event=cancel_event, emit=emit,
+                               sparse_from=dirs[0] if sharded and not keep_xdist and res.output.startswith(SPARSE_NOTICE + "\n") else None)
+            red = dirs[1] / SHARD_FAILURE_REPORT
+            if sharded and retention is not None:
+                retention.record_failed_shards(unit, red, "infra-retry")
+            if (keep_xdist and sharded and not att.cancelled
+                    and (red.is_file() or first_red.is_file()
+                         or ops.classify_fn(att.rc, att.ran) == TEST_FAILURE)):
+                split_attempt = att
+                path, error = ops.retain_fn(
+                    project_root, run_id=run_id, unit_id=unit.id, phase="infra-retry-test-failure",
+                    rc=att.rc, seconds=att.secs, output=att.out, pytest_ran=att.ran,
+                    truncated=att.truncated)
+                res.evidence_path = path or res.evidence_path
+                res.evidence_error = res.evidence_error or error
+                res.output = att.out
+                res.seconds += att.secs
+                keep_xdist, weight, state = False, 1, _WHOLE
+                verdict_dir = dirs[2]
+                res.retry_cmd = repro(None)
+                ops.clear_cov_fn(unit)
+                emit(event="start", phase="serial-retry", retry_kind=state)
+                att = _run_attempt(ops, unit, project_root, (dirs[0], dirs[2], dirs[1]),
+                                   workers=None, expected=0, timeout=timeout,
+                                   cancel_event=cancel_event, emit=emit,
+                                   sparse_from=dirs[1] if split_attempt.out.startswith(SPARSE_NOTICE + "\n") else None)
+                if not att.cancelled and ops.classify_fn(split_attempt.rc, split_attempt.ran) == INFRA:
+                    att = att._replace(rc=split_attempt.rc, ran=False,
+                                       out=f"Repeated split infrastructure fault:\n{split_attempt.out}\n"
+                                           f"Diagnostic serial exit {att.rc}:\n{att.out}",
+                                       report=split_attempt.report)
+                    ops.clear_cov_fn(unit)
+            if (sharded and not keep_xdist and att.rc == 0
+                    and (not testcase_count(att.report) or junit_failure_count(att.report) != 0)):
+                att = att._replace(rc=2, ran=False, out="Missing or invalid serial JUnit evidence\n" + att.out)
         if expected and not att.narrow:
             state = _WHOLE
         outcome = ops.classify_fn(att.rc, att.ran)
         # Where the verdict-producing attempt's pytest cache lives: `suite_resume` reads the
         # red ids from it (a whole-unit retry wrote its OWN cache, the narrow one reused ours).
-        res.cache_dir = str((dirs[0] if att.narrow else dirs[1]) / "c")
+        res.cache_dir = str((dirs[0] if att.narrow else verdict_dir) / "c")
         res.serial_rc = att.rc
         if att.cancelled:
             res.retry_evidence_path, error = ops.retain_fn(
@@ -174,13 +231,18 @@ def retry_red_units(results: list, by_id: dict, ops: RetryOps, *, project_root: 
             res.evidence_error = res.evidence_error or error
             emit(event="complete", outcome="cancelled", seconds=att.secs,
                  phase="serial-retry", retry_kind=state)
-            raise KeyboardInterrupt
+            notes = [line for line in att.out.splitlines()
+                     if line.startswith(("F0 lease cleanup:", "F0 owner lock close:",
+                                         "F0 process cleanup:", "F0 attempt log:"))]
+            raise KeyboardInterrupt("; ".join(["F0 suite cancelled.", *notes]))
         # retry_kind + the extra wall-clock apply either way (doubt review).
         res.retry_kind = (RETRY_INFRA if keep_xdist
                           else RETRY_FAILED_ONLY if att.narrow else RETRY_SERIAL)
         res.seconds += att.secs + att.extra_secs
         if outcome == PASS:
             res.race = True  # keep the FIRST output: it is the evidence
+            if sharded and att.out.startswith(SPARSE_NOTICE + "\n") and not res.output.startswith(SPARSE_NOTICE + "\n"):
+                res.output = f"{SPARSE_NOTICE}\n{res.output}"
             res.outcome = PASS
         else:
             res.outcome, res.output = outcome, att.out

@@ -77,6 +77,7 @@ def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path
 
     monkeypatch.setattr(host_mod, "uv_warmup_lease",
                         lambda _root, run_id: _lease("uv", run_id))
+    monkeypatch.setattr(host_mod, "uses_block_pool", lambda: False)
     monkeypatch.setattr(host_mod, "f0_cpu_lease",
                         lambda _root, _config, run_id: _lease("cpu", run_id))
     monkeypatch.setattr(
@@ -85,6 +86,18 @@ def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path
     assert host_mod.main() == 0
     assert events == [("enter", "uv", "probe-run"), ("exit", "uv"),
                       ("enter", "cpu", "probe-run"), ("exit", "cpu")]
+
+
+@pytest.mark.covers("FR-01.11/AC65")
+def test_missing_linux_user_manager_does_not_open_legacy_pool(monkeypatch, tmp_path):
+    monkeypatch.setattr(host_mod, "uses_block_pool", lambda: True)
+    monkeypatch.setattr(host_mod, "manager_ready", lambda: False)
+    monkeypatch.setattr(host_mod, "host_resource_lease", lambda *a, **kw: pytest.fail("unexpected pool"))
+    with pytest.raises(host_mod.HostLeaseError, match="user manager"):
+        host_mod.f0_block_slot(tmp_path, weight=1, run_id="test", group="test")
+    with pytest.raises(host_mod.HostLeaseError, match="user manager"):
+        with host_mod.heavy_test_slot(tmp_path, purpose="test"):
+            pytest.fail("started without systemd user manager")
 
 
 #: (every unit, units to run, gate decisions, selection): tmp_path holds no unit
@@ -101,6 +114,7 @@ def test_fingerprint_precedes_uv_and_cpu_covers_suite(monkeypatch, tmp_path):
         events.append(("exit", kind))
 
     config = SuiteConfig(xdist={"shared/tests": 2}, max_workers=3)
+    monkeypatch.setattr(mod, "uses_block_pool", lambda: False)
     monkeypatch.setattr(mod, "resolve_suite_config", lambda _root: config)
     monkeypatch.setattr(mod, "uv_warmup_lease",
                         lambda *_a, **_k: _lease("uv-warmup", 1))
