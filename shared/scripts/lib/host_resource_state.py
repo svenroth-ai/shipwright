@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from scripts.lib._host_resource_locking import HostLeaseError, _probe_dead, _safe_file
 from scripts.lib.host_resource_session import empty_after_stop, valid_path
+from scripts.lib.shipwright_paths import lock_beside
 
 _VERSION = 1
 
@@ -76,7 +77,7 @@ def reap(state, tickets, own_ticket, probes, diagnose):
     unavailable = 0
     for entry in state["entries"]:
         ticket = entry["ticket"]
-        if ticket == own_ticket or not _probe_dead(tickets / f"{ticket}.owner.lock"):
+        if ticket == own_ticket or not _probe_dead(lock_beside(tickets / f"{ticket}.owner")):
             kept.append(entry)
         elif "scope" in entry:
             now = time.monotonic()

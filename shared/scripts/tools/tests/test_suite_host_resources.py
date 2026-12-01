@@ -97,8 +97,9 @@ def test_missing_linux_user_manager_does_not_open_legacy_pool(monkeypatch, tmp_p
     with pytest.raises(host_mod.HostLeaseError, match="user manager"):
         host_mod.f0_block_slot(tmp_path, weight=1, run_id="test", group="test")
     with pytest.raises(host_mod.HostLeaseError, match="user manager"):
-        with host_mod.heavy_test_slot(tmp_path, purpose="test"):
-            pytest.fail("started without systemd user manager")
+        # Exercise local admission, independent of the enclosing CI or F0 environment.
+        with host_mod.heavy_test_slot(tmp_path, purpose="test", env={}):
+            raise AssertionError("started without systemd user manager")
 
 
 #: (every unit, units to run, gate decisions, selection): tmp_path holds no unit
