@@ -1,0 +1,10 @@
+{"stage": "doubt", "gating": "advisory-must-address", "doubts": [
+ {"severity": "medium", "lens": "concurrency & ordering", "claim_under_doubt": "--call N prints the next dialog of the same question set", "finding": "--call recomputes from the current file; a change between calls can leave elements unasked without a signal."},
+ {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "--multi on capabilities/scenarios is harmless", "finding": "An unticked candidate that stays in the file is red in F11 (forces a deletion); only the non-goal wording says unticked is dropped; a CAP name is shown cut."},
+ {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "no payload is recorded verified for text the person did not see", "finding": "An over-limit element is emitted with only a stderr warning."},
+ {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "the in-process tests prove the live payload verifies", "finding": "No JSON round trip: the recorder compares previews by object identity."},
+ {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "every element line is recorded as shown or rejected", "finding": "splitlines vs split on exotic line separators in element text (fails closed)."},
+ {"severity": "low", "lens": "hidden coupling", "claim_under_doubt": "the diff question shows an honest NEW line", "finding": "NEW carries the on-disk status, possibly confirmed on changed text; belongs to the change flow."},
+ {"severity": "low", "lens": "injection", "claim_under_doubt": "the read page cannot be spoofed by element text", "finding": "Markdown in text can fake a status marker."},
+ {"severity": "low", "lens": "hidden coupling", "claim_under_doubt": "two runs are byte-identical", "finding": "Sort order of spec paths differs by platform; vN differs between trees (cosmetic)."}
+], "summary": "No path found where the builder's own payload is recorded verified for text never shown; three medium doubts to address."}

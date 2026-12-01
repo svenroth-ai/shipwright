@@ -241,3 +241,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [CI runs every test root in parallel groups from one map](iterate-2026-11-29-ci-parallel-groups.md)
 - [Recorded human confirmation of intent.md elements](iterate-2026-11-29-u2a1-confirmation-record-intent-confirmation-record.md)
 - [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
+- [Intent question builder, read page and capability map](iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)

@@ -1,0 +1,11 @@
+{"section": "U2a2-question-builder-page", "review": [
+ {"severity": "medium", "category": "correctness", "file": "shared/scripts/lib/intent_question.py", "finding": "A pick-list shows a candidate only in label (cut) and description (cut at 200); a longer non-goal could be recorded verified though the person saw a shortened text. Ask such a group as single-select."},
+ {"severity": "medium", "category": "correctness", "file": "shared/scripts/lib/intent_question.py", "finding": "even_chunks returns over-limit chunks when no split fits; fall back to single-select chunking; dead return line; CLI warning wording."},
+ {"severity": "medium", "category": "correctness", "file": "shared/tests/test_intent_question_page.py", "finding": "The shipwright-data criteria are proven on fixtures only; record the deferral and that row means block in the ADR."},
+ {"severity": "low", "category": "security", "file": "shared/scripts/lib/intent_page.py", "finding": "Escaping is inconsistent: product, capability name, and the whole map are unescaped."},
+ {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_page.py", "finding": "An FR without a Name cell falls back to description text, which is AC-like text in the map."},
+ {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_page.py", "finding": "_read_tests groups requirements without an id under 'None'; a scenario path naming an unknown scenario is dropped silently; dict(ctx.paths) rebuilt per loop."},
+ {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/intent_confirm_question.py", "finding": "_old_from_ref reads any failed git show as file missing; a group and --diff together are silently resolved."},
+ {"severity": "low", "category": "readability", "file": "shared/scripts/lib/intent_question.py", "finding": "Docstring overstates what Other free text records (an unverified edit). Help-label decision belongs in the ADR."},
+ {"severity": "low", "category": "readability", "file": "shared/tests/test_intent_question_page.py", "finding": "The diff CLI call's payload is never checked."}
+], "notes": "No high findings; contract with intent_confirmation.py checked by reading; architecture rules: no violations."}

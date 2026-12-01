@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Overall this is a careful, well-tested implementation: the recorder contract is verified through the real `build_records`, chunking is proven lossless and in order, byte-identity is tested, and the format/parse round-trip is in place beside the parser as required. The findings below are refinements, not blockers.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/intent_page.py \u2014 `render_detail` (the `cap['text']`, `scenarios[s]['text']`, `s['text']` and `fr.title` interpolations)\n  Finding: `render_page` escapes element text with `html.escape`, but `render_detail` interpolates capability text, scenario text and FR titles raw. An FR title or scenario line containing markup (`<`, `&`) renders differently (and inconsistently with the page) in the map.\n  Suggestion: Apply `html.escape(..., quote=False)` to the same fields in `render_detail`, or drop escaping in the page \u2014 pick one rule and state it.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/intent_question.py \u2014 `diff_questions` (the unchanged-text guard)\n  Finding: The guard compares with status cleared, so an element whose only change is its status (e.g. assumption \u2192 confirmed) raises \"no change to confirm\". If status flips are meant to be confirmable via diff mode, they are silently refused.\n  Suggestion: Either include status in the change test, or document in the docstring that status-only flips are not diff-confirmable (and how they should be handled instead).\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/intent_question.py \u2014 `even_chunks`\n  Finding: When no split down to 2-per-chunk fits the limit (e.g. two non-goal texts whose combined lines exceed `PREVIEW_MAX_CHARS`), the `or k == most` branch returns over-limit chunks with no signal at the library level; only the CLI prints a warning. `chunk_lines` has the same overflow but it is inherent there; here a 2-line split failing means no valid multi-select question exists at all.\n  Suggestion: Fine to accept, but have `even_chunks` (or `group_questions`) raise or flag this case explicitly rather than relying on the CLI's stderr warning, since the builder is also a library API.\n\n- Category: spec\n  Severity: low\n  Finding: The inherited U2a1/U2a2 notes require the preview-limit constant and the test-cost rule to be stated \"in the ADR\". The diff states the conservative-constant rationale in the module docstring and test docstring but no ADR update is included.\n  Suggestion: Add the ADR entry (named conservative constant, in-process test cost) or confirm it lands in a companion commit.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_intent_question_page.py \u2014 `test_old_ref_must_be_a_real_commit...`\n  Finding: The fake `_git` returncode expression (`0 if ok and (shown or argv[0] == \"rev-parse\") else 1`) is hard to reason about and encodes the fake's expectations into its own answers; a regression in `_old_from_ref`'s ref validation could pass if the fake drifts. It does cover both the `-` prefixed and nonexistent-ref cases, so this is a robustness note only.\n  Suggestion: Give the fake an explicit command\u2192result table instead of a computed predicate.\n\nI checked the likely hot spots and found them sound: `chunk_lines`' overhead reset on chunk boundaries is correct; the diff question's status-cleared comparison is symmetric; `stand_version` handles the recorded-digest-stays-vN case (tested); `intent_confirmation.py` was not grown; the git ref path guards `ref.startswith(\"-\")` and verifies with `--end-of-options`; diff option labels are exercised against the real recorder's `verified` verdict, so the LABELS concern from PR #1142 is empirically covered by the tests.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n  - Severity: high\n  - File:line \u2014 `shared/scripts/lib/intent_stand.py:51`\n  - Finding: The displayed digest comes from the recorder\u2019s status-insensitive `doc_digest`, while the spec requires the first six hex characters of SHA-256 over canonical `intent.md`. Changing an element from `[assumption]` to `[confirmed]` changes the canonical file and leaves the displayed digest unchanged. The page test checks against the recorder\u2019s digest, so it passes despite the mismatch.\n  - Suggestion: Hash the UTF-8 bytes from `format_intent(doc)` for the displayed digest. Coordinate the question binding with the recorder so it still verifies the payload, and test the displayed value against an independently computed SHA-256.\n\n- Category: spec\n  - Severity: high\n  - File:line \u2014 `shared/scripts/tools/intent_confirm_question.py:95`\n  - Finding: The CLI warns and emits an oversized preview. A single long group element, a multi-select chunk whose elements cannot fit together, or a diff whose OLD, NEW, and notes exceed the budget can all produce payloads above the limit. The oversized-element test explicitly requires this behavior.\n  - Suggestion: Enforce the limit before emitting any payload. Repartition where possible and return an actionable error when the required verbatim content cannot fit. Cover this invariant in all three modes.\n\n- Category: spec\n  - Severity: medium\n  - File:line \u2014 `shared/scripts/lib/intent_question.py:124`\n  - Finding: A document with exactly one non-goal gets a single-select Accept/Reject question whose Accept description says it will be recorded as confirmed. The spec requires non-goals to be picked, so the semantics change when a list shrinks from two candidates to one.\n  - Suggestion: Define a recorder-compatible singleton choice that records the candidate as kept or dropped. Test both outcomes against the recorder.\n\n- Category: spec\n  - Severity: medium\n  - File:line \u2014 `shared/scripts/lib/intent_page.py:148`\n  - Finding: The capability map shows which scenarios cross each capability but omits their FR paths. A scenario that traverses three FRs across two capabilities appears under both headings without showing the sequence or identifying which FRs it traverses.\n  - Suggestion: Render the ordered FR IDs from each scenario path alongside the scenario. Test a path that crosses multiple capabilities.\n\n- Category: test\n  - Severity: medium\n  - File:line \u2014 `shared/tests/test_intent_question_page.py:103`\n  - Finding: The seven-capability check uses generated sentences, and the capability-map test uses a synthetic recipe project. Both can pass while the actual Shipwright intent requires multiple questions or its planning files produce an incomplete map. The spec explicitly calls for both checks on Shipwright.\n  - Suggestion: Add in-process checks against the Shipwright planning inputs or a faithful snapshot. Assert that its seven CAPs fit in one bounded question and that the map contains each expected CAP and FR exactly once with AC text omitted.\n\n- Category: spec\n  - Severity: low\n  - File:line \u2014 `shared/scripts/lib/intent_question.py:34`\n  - Finding: The diff documents the unmeasured preview limit in Python but omits the requested ADR update. The ADR also has no test-cost entry in this change.\n  - Suggestion: Record the conservative limit, its pending live verification, and the in-process test cost in the campaign ADR.\n\nOverall assessment \u2014 **ship-with-fixes**. The digest and preview limit are release blockers. This was a static review of the supplied diff because workspace execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-01-u2a2-question-builder-page",
+    "at": "2026-12-01T00:24:43.484579+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
