@@ -32,9 +32,13 @@ _CAP_RE = re.compile(r"CAP-[0-9]+")
 _GREY = '<span style="color:#888">{}</span>'
 
 
+_MD_SPECIAL = re.compile(r"([\\`*_~\[\]])")
+
+
 def _esc(text: str) -> str:
-    """Every string taken from a file is escaped before it reaches a page that may be shown as HTML."""
-    return html.escape(text, quote=False)
+    """Every string taken from a file is escaped before it reaches a page shown as Markdown or HTML: markup
+    characters and the Markdown metacharacters (backslash, backtick, ``*``, ``_``, ``~``, brackets) render literally."""
+    return _MD_SPECIAL.sub(r"\\\1", html.escape(text, quote=False))
 
 
 @dataclass(frozen=True)
@@ -53,7 +57,7 @@ class Context:
     tests: tuple[tuple[str, tuple[tuple[str, int], ...]], ...] | None = None    # None = no traceability file
 
 
-def _title(name: str, text: str) -> str:
+def _title(name: str) -> str:
     raw = " ".join(name.split()) or "(no name)"       # never the description: that is where acceptance-criterion text lives
     return raw if len(raw) <= TITLE_MAX else raw[: TITLE_MAX - 1].rstrip() + "…"
 
@@ -71,7 +75,7 @@ def load_context(project_root: Path | str) -> Context:
         for row in read_fr_rows(content):
             if not row.removed and row.id not in frs:
                 found = _CAP_RE.search(row.capability_cell or "")
-                frs[row.id] = FrLine(row.id, _title(row.name, row.text), found.group(0) if found else None)
+                frs[row.id] = FrLine(row.id, _title(row.name), found.group(0) if found else None)
         rows.extend(parse_scenario_paths(content))
     paths = tuple((scn, tuple(fr_ids)) for scn, fr_ids in sorted(collect(rows).items()))
     return Context(tuple(sorted(frs.values(), key=lambda f: f.id)), paths, _read_tests(root / TRACEABILITY_REL))
@@ -81,8 +85,10 @@ def _read_tests(path: Path):
     if not path.is_file():
         return None
     try:
-        reqs = json.loads(path.read_text(encoding="utf-8")).get("requirements") or {}
+        reqs = json.loads(path.read_text(encoding="utf-8")).get("requirements")
     except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(reqs, dict):
         return None
     counts: dict[str, dict[str, int]] = {}
     for req in reqs.values():

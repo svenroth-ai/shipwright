@@ -154,8 +154,10 @@ def group_questions(doc: dict, stand: str, group: str, multi: bool | None = None
     return questions
 
 
-def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], info: dict[str, dict] | None = None) -> list[dict]:
-    """One OLD/NEW question per changed element id. ``info[id]`` may carry ``included``, ``excluded`` and ``moves``."""
+def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], info: dict[str, dict] | None = None,
+                   old_note: str | None = None) -> list[dict]:
+    """One OLD/NEW question per changed element id. ``info[id]`` may carry ``included``, ``excluded`` and ``moves``;
+    ``old_note`` names where the OLD text came from when it is not git history (shown as an information line)."""
     on_disk = {e["id"]: e for key in GROUPS.values() for e in doc[key]}
     before = {e["id"]: e for key in GROUPS.values() for e in (old_doc[key] if old_doc else [])}
     questions = []
@@ -169,6 +171,7 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
         body = [old_line, "NEW (the text in the file now):", format_element(on_disk[eid])]
         notes = [f"{label}: {_one_line(extra[key])}" for key, label in
                  (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+        notes += [old_note] if old_note else []
         if notes:
             body += ["", "Information, not part of your decision (written by the assistant):", *notes]
         questions.append({
@@ -180,10 +183,23 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
     return questions
 
 
+OVERSIZE_NOTE = "OVERSIZE: may be cut on screen, read the page"
+
+
+def mark_oversize(question: dict) -> dict:
+    """A copy of a question whose previews and text say it may be cut on screen, so the record carries that fact."""
+    marked = {**question, "question": f"{question['question']}\n{OVERSIZE_NOTE}"}
+    if isinstance(question.get("preview"), str):
+        marked["preview"] = f"{question['preview']}\n{OVERSIZE_NOTE}"
+    marked["options"] = [{**o, "preview": f"{o['preview']}\n{OVERSIZE_NOTE}"} if isinstance(o.get("preview"), str) else dict(o)
+                         for o in question["options"]]
+    return marked
+
+
 def split_calls(questions: list[dict]) -> list[dict]:
     """Spread questions over dialogs of at most four; each call is exactly one AskUserQuestion input."""
     return [{"questions": questions[i:i + MAX_QUESTIONS_PER_CALL]} for i in range(0, len(questions), MAX_QUESTIONS_PER_CALL)]
 
 
 __all__ = ["DIFF_HEADER", "GROUPS", "MAX_MULTI_OPTIONS", "MAX_QUESTIONS_PER_CALL", "PREVIEW_MAX_CHARS",
-           "chunk_lines", "diff_questions", "group_questions", "split_calls"]
+           "OVERSIZE_NOTE", "chunk_lines", "diff_questions", "group_questions", "mark_oversize", "split_calls"]

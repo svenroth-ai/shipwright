@@ -1,13 +1,12 @@
 """Print the AskUserQuestion input for confirming ``intent.md`` elements (intent pyramid U2a2, brief section 4).
 
-    uv run shared/scripts/tools/intent_confirm_question.py all [--call N]
-    uv run shared/scripts/tools/intent_confirm_question.py intent|non_goals|capabilities|scenarios [--call N --plan HEX]
+    uv run shared/scripts/tools/intent_confirm_question.py all|intent|non_goals|capabilities|scenarios [--no-pick-list] [--call N --plan HEX]
     uv run shared/scripts/tools/intent_confirm_question.py --diff CAP-01 [--diff SCN-02 ...] \
         (--old-file OLD_INTENT.md | --old-ref GIT_REF) [--info-json info.json]
 
 stdout is exactly one dialog's input (``{"questions": [...]}``, at most four questions): the agent passes it to
 AskUserQuestion unchanged. When the questions need more than one dialog, stderr says ``call 1 of 2`` and
-``--call 2`` prints the next. ``info.json`` maps an element id to ``{"included", "excluded", "moves"}``, the
+``--call 2 --plan HEX`` prints the next (``--plan`` is required from call 2 on). ``info.json`` maps an element id to ``{"included", "excluded", "moves"}``, the
 assistant-written information lines of a change question. Exit 0 ok, 1 refused (message on stderr).
 """
 
@@ -25,7 +24,8 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
-from lib.intent_question import GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, split_calls  # noqa: E402
+from lib.intent_question import (GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
+                                 split_calls)
 from lib.intent_stand import stand_line  # noqa: E402
 
 
@@ -70,18 +70,20 @@ def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
     if args.diff and args.group:
         raise ValueError("use a group or --diff, not both")
     if args.diff:
+        old_note = None
         if args.old_file:
             old = parse_intent(Path(args.old_file).read_text(encoding="utf-8"))
+            old_note = "OLD from a file supplied by the assistant, not from git history"
         elif args.old_ref:
             old = _old_from_ref(root, args.old_ref)
         else:
             raise ValueError("--diff needs --old-file or --old-ref (the text before the change)")
         info = _read_info(args.info_json) if args.info_json else None
-        return split_calls(diff_questions(old, doc, stand, args.diff, info))
+        return split_calls(diff_questions(old, doc, stand, args.diff, info, old_note))
     if not args.group:
         raise ValueError("name a group (all, " + ", ".join(GROUPS) + ") or use --diff ID")
     groups = [g for g in GROUPS if doc[GROUPS[g]]] if args.group == "all" else [args.group]
-    return split_calls([q for g in groups for q in group_questions(doc, stand, g)])
+    return split_calls([q for g in groups for q in group_questions(doc, stand, g, False if args.no_pick_list else None)])
 
 
 def main(argv: list[str] | None = None, out=None) -> int:
@@ -90,6 +92,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
     ap.add_argument("--project-root", default=".")
     ap.add_argument("--plan", help="the plan id printed with call 1; refuses a later call when the file changed in between")
     ap.add_argument("--allow-oversize", action="store_true", help="send a preview over the limit anyway (it may be cut on screen)")
+    ap.add_argument("--no-pick-list", action="store_true", help="ask the non-goals as Accept / Reject instead of a pick-list")
     ap.add_argument("--diff", action="append", metavar="ID")
     ap.add_argument("--old-file")
     ap.add_argument("--old-ref")
@@ -98,6 +101,10 @@ def main(argv: list[str] | None = None, out=None) -> int:
     args = ap.parse_args(argv)
     try:
         calls = build_calls(Path(args.project_root), args)
+        if not calls:
+            raise ValueError("the file has no elements to confirm")
+        if args.call > 1 and not args.plan:
+            raise ValueError("--plan HEX (printed with call 1) is required from call 2 on")
         if not 1 <= args.call <= len(calls):
             raise ValueError(f"there are {len(calls)} call(s); --call {args.call} does not exist")
         plan = plan_id(calls)
@@ -110,11 +117,14 @@ def main(argv: list[str] | None = None, out=None) -> int:
         preview = q.get("preview") or q["options"][0].get("preview") or ""
         if len(preview) > PREVIEW_MAX_CHARS:
             if not args.allow_oversize:
-                print(f"intent_confirm_question: a preview is over the {PREVIEW_MAX_CHARS} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. Tell the person to read the page, then use --allow-oversize", file=sys.stderr)
+                print(f"intent_confirm_question: a preview is over the {PREVIEW_MAX_CHARS} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. A human must opt in to send it: tell the person to read the page first", file=sys.stderr)
                 return 1
             print(f"intent_confirm_question: warning, a preview is over the limit ({q['header']}): one element or one change is too long to split; it is sent uncut, tell the person to read the page first", file=sys.stderr)
     print(f"plan {plan}; call {args.call} of {len(calls)} (preview limit {PREVIEW_MAX_CHARS} chars, a named conservative constant)", file=sys.stderr)
-    text = json.dumps(calls[args.call - 1], ensure_ascii=False, indent=2) + "\n"
+    call = calls[args.call - 1]
+    call = {"questions": [mark_oversize(q) if len(q.get("preview") or q["options"][0].get("preview") or "") > PREVIEW_MAX_CHARS else q
+                         for q in call["questions"]]}
+    text = json.dumps(call, ensure_ascii=False, indent=2) + "\n"
     (out or sys.stdout.buffer).write(text.encode("utf-8"))
     return 0
 

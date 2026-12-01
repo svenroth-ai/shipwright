@@ -1,0 +1,61 @@
+"""Shared fixtures of the U2a2 tests (``test_intent_question.py``, ``test_intent_page.py``): in-process, stdlib only."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+from lib import intent_confirmation as ic
+from lib.intent_question import group_questions
+
+_TOOLS = Path(__file__).resolve().parents[1] / "scripts" / "tools"
+SAMPLE = (Path(__file__).parent / "fixtures" / "intent" / "sample_intent.md").read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
+def load_cli(name: str):
+    spec = importlib.util.spec_from_file_location(f"{name}_under_test", _TOOLS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod          # register before exec (the loader rule)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def make_doc(caps=(), ngs=(), product="Demo") -> dict:
+    return {"intent_version": 1, "product": product,
+            "intent": [{"id": "INT-01", "text": "Ship software faster with control.", "status": "assumption"}],
+            "non_goals": [{"id": f"NG-{i:02d}", "text": t, "status": "assumption"} for i, t in enumerate(ngs, 1)],
+            "capabilities": [{"id": f"CAP-{i:02d}", "name": f"Cap{i}", "text": t, "status": "assumption"} for i, t in enumerate(caps, 1)],
+            "scenarios": [{"id": "SCN-01", "text": "A person describes an app and gets it deployed.", "status": "assumption"}]}
+
+
+def records_for(questions: list[dict], text: str, answers: dict[str, str]) -> list[dict]:
+    """The recorder's own verdict on a dialog: what the PostToolUse hook would write for these answers."""
+    questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
+    return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u", dwell_s=None)
+
+
+def all_questions(doc: dict) -> list[dict]:
+    stand = "Stand v1 · " + ic.short_digest(doc)
+    return [q for g in ("intent", "non_goals", "capabilities", "scenarios") if doc[g] or g == "intent"
+            for q in group_questions(doc, stand, g)]
+
+
+def project(tmp_path: Path, intent_text: str = SAMPLE) -> Path:
+    plan = tmp_path / ".shipwright" / "planning"
+    (plan / "01-demo").mkdir(parents=True)
+    (plan / "intent.md").write_text(intent_text, encoding="utf-8", newline="\n")
+    (plan / "01-demo" / "spec.md").write_text(
+        "## Functional Requirements\n\n"
+        "| ID | Area | Capability | Name | Priority | Description | Basis | Layers |\n|---|---|---|---|---|---|---|---|\n"
+        "| FR-01.01 | A | CAP-01 | Save a recipe | Must | SECRET-AC-TEXT: saves it. Then more. | code | unit |\n"
+        "| FR-01.02 | A | CAP-01 | List recipes | Must | Lists them. | code | unit |\n"
+        "| FR-01.03 | A | CAP-02 | Search by pantry | Must | Searches. | code | unit |\n"
+        "| FR-01.04 | A |  | Orphan thing | Must | Nobody owns it. | code | unit |\n"
+        "| FR-01.05 | A | CAP-09 | Ghost thing | Must | Names a missing capability. | code | unit |\n\n"
+        "## Scenario paths\n\n| SCN | FRs it passes |\n|---|---|\n| SCN-01 | FR-01.01, FR-01.02 |\n", encoding="utf-8", newline="\n")
+    (tmp_path / ".shipwright" / "compliance").mkdir(parents=True)
+    (tmp_path / ".shipwright" / "compliance" / "test-traceability.json").write_text(json.dumps({"requirements": {
+        "01::FR-01.01": {"id": "FR-01.01", "tests": {"unit": [{"id": "a"}, {"id": "b"}], "e2e": [{"id": "c"}]}}}}), encoding="utf-8")
+    return tmp_path

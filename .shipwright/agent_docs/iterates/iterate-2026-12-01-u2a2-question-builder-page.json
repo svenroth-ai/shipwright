@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-01-u2a2-question-builder-page",
-  "date": "2026-12-01T04:53:44.127271Z",
+  "date": "2026-12-01T05:25:26.763710Z",
   "event_at": "2026-12-01T04:39:35.220340+00:00",
   "type": "feature",
   "complexity": "medium",
@@ -16,42 +16,47 @@
         "behavior": "every builder question shape (group, pick-list, diff, chunked) is verified by the U2a1 recorder, after a JSON round trip",
         "disposition": "tested",
         "category": "integration",
-        "evidence": "shared/tests/test_intent_question_page.py::test_builder_output_matches_the_file_byte_for_byte_and_the_recorder_verifies_every_question / test_single_select_options_are_registry_labels_with_a_reject_and_no_recommendation PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_builder_output_matches_the_file_byte_for_byte_and_the_recorder_verifies_every_question / test_single_select_options_are_registry_labels_with_a_reject_and_no_recommendation PASSED"
       },
       {
         "behavior": "format_intent round trip with the U1b parser; refuses output that does not re-parse",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_format_is_the_inverse_of_parse_for_canonical_text_and_for_documents / test_format_refuses_a_document_the_parser_would_read_differently PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_format_is_the_inverse_of_parse_for_canonical_text_and_for_documents / test_format_refuses_a_document_the_parser_would_read_differently PASSED"
       },
       {
         "behavior": "7 CAPs fit one question; long groups split, never cut; an over-limit element gets its own question",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_seven_capabilities_fit_one_question_and_a_big_group_chunks_without_loss / test_one_element_over_the_limit_gets_its_own_question_uncut PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_seven_capabilities_fit_one_question_and_a_big_group_chunks_without_loss / test_one_element_over_the_limit_gets_its_own_question_uncut PASSED"
       },
       {
         "behavior": "pick-list only for non-goals, sizes 1/2/5/9/13, empty selection is valid",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_non_goals_are_picked_in_even_chunks_and_an_unticked_one_is_a_dropped_candidate / test_a_pick_list_never_has_a_single_option / test_only_non_goals_can_be_a_pick_list_and_a_malformed_info_file_is_refused PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_non_goals_are_picked_in_even_chunks_and_an_unticked_one_is_a_dropped_candidate / test_a_pick_list_never_has_a_single_option / test_only_non_goals_can_be_a_pick_list_and_a_malformed_info_file_is_refused PASSED"
       },
       {
         "behavior": "diff mode: OLD shown differently, NEW verbatim, unchanged text and bad ref refused",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_diff_question_shows_old_as_information_new_verbatim_and_verifies / test_diff_refuses_an_unchanged_element_and_asks_a_repeated_id_once / test_old_ref_must_be_a_real_commit_and_only_a_missing_file_means_every_element_is_new PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_diff_question_shows_old_as_information_new_verbatim_and_verifies / test_diff_refuses_an_unchanged_element_and_asks_a_repeated_id_once / test_old_ref_must_be_a_real_commit_and_only_a_missing_file_means_every_element_is_new PASSED"
       },
       {
         "behavior": "read page and capability map byte-identical over two runs, no AC text, escaped, unknown scenario listed",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_map_has_one_block_per_cap_one_line_per_fr_and_no_ac_text_and_is_byte_identical / test_page_escapes_markup_in_element_text / test_map_marks_an_unnamed_fr_lists_an_unknown_scenario_path_and_escapes_everything PASSED"
+        "evidence": "shared/tests/test_intent_page.py::test_map_has_one_block_per_cap_one_line_per_fr_and_no_ac_text_and_is_byte_identical / test_page_escapes_markup_and_markdown_in_element_text_and_names / test_map_marks_an_unnamed_fr_lists_an_unknown_scenario_path_and_escapes_everything PASSED"
       },
       {
         "behavior": "CLI exit codes, --plan binding, --allow-oversize",
         "disposition": "tested",
-        "evidence": "shared/tests/test_intent_question_page.py::test_clis_run_through_main_with_lf_bytes_and_clear_refusals / test_a_later_call_is_bound_to_the_plan_and_an_oversize_preview_needs_an_explicit_flag PASSED"
+        "evidence": "shared/tests/test_intent_question.py::test_cli_runs_through_main_with_lf_bytes_and_clear_refusals / test_a_later_call_needs_the_plan_and_is_bound_to_it / test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record PASSED"
+      },
+      {
+        "behavior": "review round: --plan required from call 2, --no-pick-list, oversize note in the record, old-file source line, Markdown escaping, element-less file",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question.py::test_a_later_call_needs_the_plan_and_is_bound_to_it / test_all_with_a_later_call_needs_the_plan_too / test_no_pick_list_asks_the_non_goals_as_accept_reject / test_an_oversize_preview_needs_an_opt_in_and_then_says_so_in_the_record / test_cli_diff_payload_names_a_file_source_and_group_with_diff_is_refused / test_a_file_without_elements_says_so_instead_of_naming_a_call; shared/tests/test_intent_page.py::test_page_escapes_markup_and_markdown_in_element_text_and_names PASSED"
       },
       {
         "behavior": "both CLIs as real processes against a fixture project",
         "disposition": "tested",
-        "evidence": "F0.5 cli surface: pytest of the 26 in-process tests exit 0 (staged junit); the two CLIs were also run once each as real processes against a fixture (smoke, 2 checks, exit 0)"
+        "evidence": "F0.5 cli surface: pytest of the 33 in-process tests exit 0 (staged junit); the two CLIs were also run once each as real processes against a fixture earlier (2 checks, exit 0)"
       },
       {
         "behavior": "live AskUserQuestion panel shows the question-level preview of a multi-select and the 3000-char limit",
@@ -61,19 +66,19 @@
       }
     ],
     "counts": {
-      "testable": 8,
-      "tested": 8,
+      "testable": 9,
+      "tested": 9,
       "untestable": 1,
       "untested_testable": 0
     }
   },
   "surface_verification": {
     "surface": "cli",
-    "runner": "uv run pytest shared/tests/test_intent_question_page.py -q -p no:cacheprovider",
+    "runner": "uv run pytest shared/tests/test_intent_question.py shared/tests/test_intent_page.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 26,
+    "tests_run": 33,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2a2\\.shipwright\\runs\\iterate-2026-12-01-u2a2-question-builder-page\\surface_verification.log",
-    "timestamp": "2026-12-01T04:52:50.517Z",
+    "timestamp": "2026-12-01T05:23:54.138Z",
     "attempts": 1
   },
   "declared_removals": [],
