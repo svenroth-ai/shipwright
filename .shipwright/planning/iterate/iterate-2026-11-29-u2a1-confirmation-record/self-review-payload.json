@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Every Done-when item has an in-process test; hook only in shipwright-iterate; dedupe by tool_use_id; P0 cannot verify; CAP hash covers name+text; docs and register updated. File name gained a worktree slug (documented)."},
+{"name":"Error Handling","verdict":"pass","note":"Hook is fail-open (any exception means no record/no deny); lock failure writes nothing; blind diff and unreadable base are red not clean."},
+{"name":"Security Basics","verdict":"pass","note":"Guard denies writes to the record folder; residual risk (copied writer + recomputed chain, guard is a pattern match) is named in the register; no secrets involved."},
+{"name":"Test Quality","verdict":"pass","note":"35 in-process cases, each falsifies one AC; no subprocess; two real bugs were caught by them (unverified-record elements, multi-select)."},
+{"name":"Performance Basics","verdict":"pass","note":"Hook is stdlib-only; guard exits before any lib import for non-matching tools; F11 check skipped unless intent.md or a record changes."},
+{"name":"Naming & Structure","verdict":"pass","note":"Lib split in two files under the 300-line cap; F11 check registered in CLAIM_CHECKS, not iterate_checks.py."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer (hook) to file to consumer (rule/F11) round-trip is exercised in-process by every confirm() then evaluate() test, including the Windows-style path and the drop-file chain."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff clean."}
+]}

@@ -92,6 +92,7 @@ def _measurable(root: Path) -> Path:
     return root
 
 
+@pytest.mark.covers("FR-01.11")
 def test_prepare_clears_stale_state_and_returns_the_data_dir(tmp_path):
     _measurable(tmp_path)
     stale_dir = tmp_path / DATA_DIR
@@ -99,10 +100,9 @@ def test_prepare_clears_stale_state_and_returns_the_data_dir(tmp_path):
     (stale_dir / ".coverage.old").write_text("junk", encoding="utf-8")
     (tmp_path / COVERAGE_XML).write_text("<coverage/>", encoding="utf-8")
     (tmp_path / ".coverage").write_text("junk", encoding="utf-8")
-
     data_dir = prepare_coverage(tmp_path)
 
-    assert data_dir == tmp_path / DATA_DIR
+    assert data_dir.parent == tmp_path / DATA_DIR and data_dir.name.startswith("f0-")
     assert data_dir.is_dir()
     assert list(data_dir.iterdir()) == []
     assert not (tmp_path / COVERAGE_XML).exists()

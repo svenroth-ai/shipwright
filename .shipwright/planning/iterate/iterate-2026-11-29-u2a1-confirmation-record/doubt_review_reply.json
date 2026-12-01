@@ -1,0 +1,15 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {"severity": "high", "lens": "reversibility / committed vs working tree", "disproof_attempt": "A reject can be dropped without forging (staging order; git reset/revert never naming the folder). ADDRESSED: F11 now compares the working tree with the commit (a record left out is red). Git history rewrites stay a documented limit."},
+    {"severity": "high", "lens": "boundary and contract", "disproof_attempt": "A match in any preview, including an option the human did not pick, verified the record; question text and descriptions never checked. FIXED: only the chosen option's preview (else the question-level one) counts as shown; question text, labels, descriptions and other previews may not contradict the file."},
+    {"severity": "medium", "lens": "meaning of the answer", "disproof_attempt": "Question meaning is not bound (multi-select asking what to remove). DEFERRED to the U2a2 code-built question; named in the register note."},
+    {"severity": "medium", "lens": "who answered", "disproof_attempt": "Programmatic answers look like human ones. PARTLY: permission_mode recorded; limit named in the register note."},
+    {"severity": "medium", "lens": "reversibility", "disproof_attempt": "A broken record file stays red forever; same-folder-name collision. ACCEPTED, documented; quarantine path is a follow-up."},
+    {"severity": "medium", "lens": "git / CRLF", "disproof_attempt": "autocrlf breaks the chain. FIXED: -text gitattributes rule (repo and template), CRLF-safe append."},
+    {"severity": "medium", "lens": "which tree", "disproof_attempt": "Root from payload cwd, not the run pointer. ACCEPTED, documented."},
+    {"severity": "low", "lens": "contract", "disproof_attempt": "F11 accepted a digest-only record the hook cannot write. FIXED: red while previews are in the payload."},
+    {"severity": "low", "lens": "concurrency", "disproof_attempt": "Duplicate question texts in one call. FIXED: unverified. Clock skew documented."}
+  ]
+}

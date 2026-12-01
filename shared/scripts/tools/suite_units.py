@@ -74,6 +74,7 @@ class Unit:
     #: Diff-gated marker map (JSON), set by `suite_gating.apply_gates` when this run
     #: deselects a marker the runner applies itself; empty = no plugin, no env.
     gate_payload: str = ""
+    targets: tuple[str, ...] = ()  # whole files assigned to this attempt; logical root stays target
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class SuiteConfig:
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
     gates: tuple = ()  # suite_gating.Gate entries (`suite.diff_gated_markers`)
     selection: object | None = None  # suite_selection.SelectionRules (`suite.selection`)
+    shared_shards: int = 1
 
 
 def discover_units(project_root: Path) -> list[Unit]:
@@ -226,8 +228,15 @@ def load_suite_config(project_root: Path, unit_ids) -> SuiteConfig:
     from scripts.tools.suite_gating import parse_gates  # lazy: suite_gating imports us
     gates = parse_gates(suite.get("diff_gated_markers"), known)  # GateConfigError IS-A SuiteConfigError
     from scripts.tools.suite_selection import parse_rules  # lazy: it imports us
+    from scripts.lib.ci_groups import CiGroupsError
+    from scripts.tools.suite_shards import configured_count
+    try:
+        shards = configured_count(suite)
+    except CiGroupsError as exc:
+        raise SuiteConfigError(f"invalid suite.ci_groups: {exc}") from exc
     return SuiteConfig(xdist=xdist, max_workers=max_workers, timeout_seconds=timeout_seconds,
-                       gates=gates, selection=parse_rules(suite.get("selection"), known))
+                       gates=gates, selection=parse_rules(suite.get("selection"), known),
+                       shared_shards=shards)
 
 
 def ensure_xdist_available(config: SuiteConfig, project_root: Path) -> None:

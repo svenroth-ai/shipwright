@@ -1,0 +1,6 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "The catalog and latest AC record (seq 5, superseding seq 4) agree.\nAC65 PASS — unchanged from the prior review.\nAC66 PASS — unchanged from the prior review.\nAC67 PASS — The corrected criterion at C:/01_Development/shipwright/.worktrees/f0-pool-throughput/.shipwright/planning/01-adopted/spec.md:1209 now matches the lease behavior: return the share once drain is verified; keep only the unproven scope's share reserved and, after the drain grace period, let fitting requests proceed without being blocked by requests too large for the remaining budget.\nAC68 PASS — The corrected criterion at C:/01_Development/shipwright/.worktrees/f0-pool-throughput/.shipwright/planning/01-adopted/spec.md:1210 now matches the shard behavior: use CI's count and partition rule when enough files are selected; require successful current evidence for every part; otherwise run a valid sparse selection fresh and unsplit, while refusing an empty or invalid selection.\nOverall PASS — both prior divergences are resolved. Read-only recheck; no tests run."
+}

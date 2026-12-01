@@ -33,7 +33,8 @@ def fake_run(monkeypatch):
     state = {"failing": [], "files": 3}
     monkeypatch.setattr(gate, "preflight", lambda repo: None)
     monkeypatch.setattr(gate, "_plans", lambda repo, only: [object()])
-    monkeypatch.setattr(gate, "run_root", lambda plan, timeout: {
+    monkeypatch.setattr(gate, "scoped_tests", lambda: False)
+    monkeypatch.setattr(gate, "run_root", lambda plan, timeout, **kw: {
         "root": "shared/tests", "files": state["files"], "seconds": 1.0,
         "drops_failed": list(state["failing"]), "baseline_failed": []})
     monkeypatch.setattr(gate, "base_known", lambda repo: ("absent", None))
@@ -105,6 +106,44 @@ def test_budget_overrun_fails(tmp_path, known_file, fake_run, monkeypatch):
     ticks = iter([0.0, 100.0, 100.0, 100.0])
     monkeypatch.setattr(gate.time, "monotonic", lambda: next(ticks, 100.0))
     assert _main(tmp_path) == 1
+
+
+def test_scoped_budget_counts_overlaps_once_and_excludes_idle_wait(tmp_path, known_file, fake_run, monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(gate, "scoped_tests", lambda: True)
+    monkeypatch.setattr(gate, "heavy_test_batch", lambda *a, **kw: nullcontext(2))
+    original = gate.run_root
+
+    def record(plan, timeout, *, intervals, **kw):
+        intervals.extend([(30, 33), (31, 34), (60, 61)])
+        return original(plan, timeout)
+
+    monkeypatch.setattr(gate, "run_root", record)
+    for budget, expected in [(5, 0), (4, 1)]:
+        _write(known_file, [], budget=budget)
+        assert _main(tmp_path) == expected
+
+
+def test_aborting_replay_cancels_other_root_before_joining(tmp_path, known_file, fake_run, monkeypatch):
+    from contextlib import nullcontext
+
+    started, stopped = gate.Event(), gate.Event()
+    monkeypatch.setattr(gate, "heavy_test_batch", lambda *a, **kw: nullcontext(2))
+    monkeypatch.setattr(gate, "_plans", lambda *a: [0, 1])
+
+    def run(plan, timeout, *, cancel, **kw):
+        if plan == 0:
+            started.set()
+            if cancel.wait(3):
+                stopped.set()
+            return {}
+        assert started.wait(3)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(gate, "run_root", run)
+    assert _main(tmp_path) == 130
+    assert stopped.is_set()
 
 
 def test_unreadable_known_file_is_an_error_not_empty(tmp_path, known_file, fake_run):
@@ -183,7 +222,7 @@ class _Plan:
 
 def test_run_is_fail_closed(monkeypatch):
     def fake(rc, out):
-        monkeypatch.setattr(gate.subprocess, "run", lambda *a, **k: _Proc(rc, out))
+        monkeypatch.setattr(gate, "run_scoped_test", lambda *a, **k: _Proc(rc, out))
         return gate._run(_Plan, [], {}, 10)[0]
     assert fake(0, "") == set()
     assert fake(1, "FAILED a.py::t - x") == {"a.py::t"}
@@ -192,7 +231,7 @@ def test_run_is_fail_closed(monkeypatch):
 
     def boom(*a, **k):
         raise gate.subprocess.TimeoutExpired("pytest", 1)
-    monkeypatch.setattr(gate.subprocess, "run", boom)
+    monkeypatch.setattr(gate, "run_scoped_test", boom)
     assert any("pytest-timeout" in n for n in gate._run(_Plan, [], {}, 1)[0])
 
 
@@ -203,9 +242,10 @@ def test_baseline_failures_never_hide_collection_errors_and_do_not_make_known_en
     monkeypatch.setattr(gate, "_plans", lambda repo, only: [_Plan])
     monkeypatch.setattr(gate, "base_known", lambda repo: ("absent", None))
     monkeypatch.setattr(gate, "select_files", lambda plan: [Path("a.py")])
+    monkeypatch.setattr(gate, "scoped_tests", lambda: False)
     calls = []
 
-    def fake_run(plan, args, env, timeout):
+    def fake_run(plan, args, env, timeout, **supervision):
         calls.append(env["SHIPWRIGHT_EVENTS_LAYOUT"])
         if env["SHIPWRIGHT_EVENTS_LAYOUT"] == "drops":
             return {"a.py::known", "b.py"}, ""      # `b.py` = collection error (no ::)

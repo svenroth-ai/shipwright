@@ -1,0 +1,121 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-11-29-u2a1-confirmation-record",
+    "date": "2026-11-29",
+    "unit": {
+      "status": "passed",
+      "passed": 49,
+      "skipped": 0,
+      "total": 49
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 1,
+      "skipped": 0,
+      "total": 1
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "hook-written record makes F11 green (producer file read by the consumer)",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_hook_record_is_verified_and_f11_is_green PASSED"
+        },
+        {
+          "behavior": "one question yields one record despite fan-out",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_one_question_one_record_despite_fan_out PASSED"
+        },
+        {
+          "behavior": "hand-written record, hash mismatch, CAP rename, broken chain, mismatching preview are red",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_hand_written_record_is_red / test_hash_mismatch_and_cap_rename_are_red / test_broken_chain_is_red / test_preview_that_does_not_match_the_file_is_unverified_and_red PASSED"
+        },
+        {
+          "behavior": "unparseable intent.md is cannot verify, never clean",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_unparseable_intent_is_cannot_verify_never_clean PASSED"
+        },
+        {
+          "behavior": "guard blocks Write/Edit/redirect/write verbs and lets reads and commit messages pass",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_guard_blocks_writes_to_the_confirmation_dir (15 cases) PASSED"
+        },
+        {
+          "behavior": "parallel sessions merge cleanly",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_two_sessions_in_parallel_merge_cleanly PASSED"
+        },
+        {
+          "behavior": "digest-only fallback accepted only with digest and chain, dormant otherwise",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_digest_only_fallback_is_weaker_but_accepted_when_digest_and_chain_hold / test_digest_only_record_is_red_while_previews_are_in_the_payload PASSED"
+        },
+        {
+          "behavior": "multi-select: unticked absent, ticked must be shown, prefix labels do not collide",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_multi_select_* / test_ticked_candidate_not_shown_in_the_preview_is_unverified PASSED"
+        },
+        {
+          "behavior": "an option the human did not pick cannot verify; question text cannot contradict the file",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_a_match_in_an_option_the_human_did_not_pick_does_not_verify PASSED"
+        },
+        {
+          "behavior": "F11 scope, append-only against base, record left out of the commit, outside git",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirmation.py::test_f11_* PASSED"
+        },
+        {
+          "behavior": "live AskUserQuestion payload as Claude Code delivers it",
+          "disposition": "untestable",
+          "reason_code": "requires-interactive-tty",
+          "reason": "a subagent cannot fire a hook or answer a dialog; the shape comes from recorded transcripts and the live check happens at the first real dialog (U2b Stop 2)"
+        }
+      ],
+      "counts": {
+        "testable": 10,
+        "tested": 10,
+        "untestable": 1,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_intent_confirmation.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 49,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2a1\\.shipwright\\runs\\iterate-2026-11-29-u2a1-confirmation-record\\surface_verification.log",
+      "timestamp": "2026-11-29T14:17:07.046Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

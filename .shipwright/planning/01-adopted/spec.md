@@ -1199,6 +1199,16 @@ _Where the work detail lives_ at the end of this document.
   so a test of the gate behaves the same whatever switches the operator used.
   (iterate-2026-11-30-f0-followups)
 
+- (E) [AC65] Given local Linux or WSL2 with systemd user services and cgroup v2, when heavy test runs from different repositories under the same account request capacity, then they share one processor budget and each test's time limit starts after admission.
+- (E) [AC66] Given longer runs are active in the shared Linux test pool, when a short run's next block fits, then it can start before the longer runs finish, without overtaking an older block indefinitely.
+- (E) [AC67] Given a local Linux test block that completed, was cancelled or was abandoned, when the shared pool verifies that its test processes stopped, then it returns the share without waiting for the suite or its reports. Until then only that block's share stays reserved; fitting requests can use the remaining budget without being held up by a request that can no longer fit.
+- (E) [AC68] Given parallel execution is enabled for the shared Linux test pool, when the local gate selects the shared test group with enough files, then it uses the same file assignment rule and number of parts as the build service. Each selected file runs once on a successful split, and every part must have a current successful result. If there are too few files, the gate reports an unsplit serial run; an empty or invalid selection cannot pass.
+
+Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
+pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
+manager stops new local test attempts instead of opening a second CPU pool.
+A nested run uses its parent's grant.
+
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
 

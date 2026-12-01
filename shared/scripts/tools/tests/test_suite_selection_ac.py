@@ -211,6 +211,7 @@ def test_the_cpu_lease_is_requested_after_the_selection_at_its_width(tmp_path, m
         seen.append(kw)
         yield host_mod.LeaseGrant(kw["weight"], kw["capacity"], "t", 0.0)
     monkeypatch.setattr(host_mod, "host_resource_lease", lease)
+    monkeypatch.setattr(run_mod, "uses_block_pool", lambda: False)
     monkeypatch.setattr(run_mod, "warm_up", lambda _root: None)
     monkeypatch.setattr(run_mod, "ensure_xdist_available", lambda *_a: None)
     monkeypatch.setattr(host_mod, "hardware_cpu_budget", lambda: 22)

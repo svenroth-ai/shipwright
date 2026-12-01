@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-01-f0-pool-throughput",
+  "date": "2026-12-01",
+  "section": "Iterate — change: local F0 throughput",
+  "title": "Admit local test blocks instead of reserving capacity for entire runs",
+  "context": "Whole-run leases left short F0 runs waiting while earlier runs held idle capacity and assembled reports.",
+  "decision": "Admit scoped Linux commands through one user-manager pool with bounded backfill. Use the CI file-partition rule for the enabled shared root and isolate evidence per execution.",
+  "consequences": "WSL2 with Linux-native storage is preferred locally; Windows and WSL do not coordinate. Drain older runners before switching. CI and its coverage threshold are unchanged.",
+  "rationale": "The measured fleet gave the shorter run its first slot in 16 seconds instead of 349; splitting was not faster than the fair unsplit pool in that trial.",
+  "rejected": "Whole-run leases retain capacity during idle work. xdist inside each file part made the measured fleet slower.",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ""
+}

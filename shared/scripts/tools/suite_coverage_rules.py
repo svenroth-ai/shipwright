@@ -89,14 +89,14 @@ def gate_argv(branch: str, *, diff_file: str,
     return argv
 
 
-def combine_argv(*, output: str = COVERAGE_XML) -> list[str]:
+def combine_argv(*, output: str = COVERAGE_XML, data_dir: str = DATA_DIR) -> list[str]:
     """ci.yml's Combine step, with F0's interpreter pin. Not a second combiner:
     `combine_coverage.py` remains the only implementation, because a plugin unit
     records `scripts/...` relative to its own CWD and only that tool knows which
     plugin to remap it onto."""
     return [
         *UV_RUN, "--with", "coverage", _COMBINER,
-        "--project-root", ".", "--data-dir", DATA_DIR, "--output", output,
+        "--project-root", ".", "--data-dir", data_dir, "--output", output,
     ]
 
 

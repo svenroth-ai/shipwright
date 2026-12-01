@@ -173,6 +173,7 @@ def test_a_slot_that_cannot_be_coordinated_warns_and_runs(monkeypatch, tmp_path,
         raise host_mod.HostLeaseError("not a git checkout")
         yield
     monkeypatch.setattr(host_mod, "host_resource_lease", lease)
+    monkeypatch.setattr(host_mod, "uses_block_pool", lambda: False)
     with host_mod.heavy_test_slot(tmp_path, purpose="behavior-snapshot", env={}) as g:
         assert g.ticket == "unleased"
         assert host_mod.F0_LEASE_HELD not in os.environ  # nothing held: nested runners queue
@@ -181,15 +182,15 @@ def test_a_slot_that_cannot_be_coordinated_warns_and_runs(monkeypatch, tmp_path,
 
 @pytest.mark.covers("FR-01.11/AC59")
 @pytest.mark.parametrize("path,first_test_call", [
-    ("shared/scripts/tools/events_replay_gate.py", "pool.map("),
-    ("scripts/run_full_suite_evidence.py", "run_root(plan) for plan"),
+    ("shared/scripts/tools/events_replay_gate.py", "results = map_attempts("),
+    ("scripts/run_full_suite_evidence.py", "results = [run_root("),
     ("shared/scripts/tools/behavior_snapshot.py", "_cmd_snapshot(args) if"),
 ])
 def test_every_heavy_local_runner_takes_the_slot_before_its_tests(path, first_test_call):
     """The slot is entered BEFORE the first test process starts, so its timeouts (which
     start at process start) never include the wait for the slot."""
     source = (Path(__file__).resolve().parents[4] / path).read_text(encoding="utf-8")
-    assert source.index("with heavy_test_slot(") < source.index(first_test_call), path
+    assert source.index("with heavy_test_batch(") < source.index(first_test_call), path
 
 
 @pytest.mark.covers("FR-01.11/AC59")

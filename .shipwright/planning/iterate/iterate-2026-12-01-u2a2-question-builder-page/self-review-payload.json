@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Builder (group, diff, multi-select), read page with Stand digest, --detail map, format_intent with round trip; builder output verified by the recorder's own build_records. Shipwright's own intent.md does not exist until U2b, so the live 7-CAP and 24-FR proof is a fixture plus a manual run on the real spec."},
+{"name":"Error Handling","verdict":"pass","note":"CLIs exit 1 with a message on a missing/unparseable file, a bad ref, a bad info file, a missing call; a ref is verified before git show so a typo is never shown as 'no earlier text'; format_intent refuses a document that does not round-trip."},
+{"name":"Security Basics","verdict":"pass","note":"No recommended option, options fixed by code; element text escaped on the page; --old-ref refuses option-looking refs; info lines cannot form an element line; no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"22 in-process cases, each falsifies one AC; the contract test runs builder output through the recorder; the odd chunk sizes (1, 5, 9, 13 candidates) found by review are covered."},
+{"name":"Performance Basics","verdict":"pass","note":"Pure functions over one small file; the map reads the spec tables and one JSON once."},
+{"name":"Naming & Structure","verdict":"pass","note":"Four new lib modules and two tools, each under 300 lines; intent_confirmation.py untouched."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer (builder) to consumer (recorder) round trip proven in-process for every question shape; parse(format(d)) == d and format(parse(t)) == t proven; payload shape and preview limit are unverified live (Stop 2)."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff clean."}
+]}

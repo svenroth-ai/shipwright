@@ -1,25 +1,21 @@
-"""Bounded-output process supervision for one F0 test-unit attempt.
-
-One dedicated reader drains combined output continuously into a fixed-size byte tail;
-the attempt-owned file receives only that tail, so a verbose or wedged child cannot
-fill its pipe, grow parent memory, or consume unbounded disk. Windows children enter a
-handshake launcher that is assigned to a kill-on-close Job Object before it can spawn
-the real command.  POSIX uses one process group.  Every return path reaps the direct
-child and tears down any descendants still owned by that attempt.
-"""
+"""F0 attempt supervision: bounded output and platform-specific process cleanup."""
 
 from __future__ import annotations
 
 import contextlib
-import ctypes
 import os
+import select
 import signal
 import subprocess  # nosec B404 - caller supplies validated argv, always shell=False
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+from scripts.lib.host_resource_session import empty_after_stop, manager_env, scope_argv, scope_for_process
+from scripts.tools.suite_windows_job import WindowsJob
 
 RC_TIMEOUT = 124
 RC_CANCELLED = 130
@@ -58,12 +54,30 @@ class _BoundedCapture:
             return bytes(self._tail), self._total > self.cap
 
 
-def _drain_output(pipe, capture: _BoundedCapture) -> None:
+def _drain_output(pipe, capture: _BoundedCapture, stop: threading.Event | None = None) -> None:
     try:
-        while chunk := pipe.read(16 * 1024):
-            capture.append(chunk)
+        if stop is None:
+            while chunk := pipe.read(16 * 1024):
+                capture.append(chunk)
+        else:
+            fd = pipe.fileno()
+            poller = select.poll()
+            poller.register(fd, select.POLLIN)
+            while not stop.is_set():
+                if poller.poll(int(_POLL_SECONDS * 1000)):
+                    chunk = os.read(fd, 16 * 1024)
+                    if not chunk:
+                        break
+                    capture.append(chunk)
     except OSError:
         pass
+
+
+def _capture_output(pipe, capture: _BoundedCapture, stop: threading.Event) -> None:
+    # The reader exclusively owns the stream, even when a descendant still holds
+    # its write end. The supervisor must never close a buffered read from another thread.
+    with pipe:
+        _drain_output(pipe, capture, stop if os.name != "nt" else None)
 
 
 def read_output_tail(path: Path, cap: int = DEFAULT_TAIL_BYTES) -> tuple[str, bool]:
@@ -80,119 +94,78 @@ def read_output_tail(path: Path, cap: int = DEFAULT_TAIL_BYTES) -> tuple[str, bo
     return raw.decode("utf-8", errors="replace"), size > cap
 
 
-class _IoCounters(ctypes.Structure):
-    _fields_ = [(name, ctypes.c_ulonglong) for name in (
-        "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
-        "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
-
-
-class _BasicLimit(ctypes.Structure):
-    _fields_ = [
-        ("PerProcessUserTimeLimit", ctypes.c_longlong),
-        ("PerJobUserTimeLimit", ctypes.c_longlong),
-        ("LimitFlags", ctypes.c_ulong),
-        ("MinimumWorkingSetSize", ctypes.c_size_t),
-        ("MaximumWorkingSetSize", ctypes.c_size_t),
-        ("ActiveProcessLimit", ctypes.c_ulong),
-        ("Affinity", ctypes.c_size_t),
-        ("PriorityClass", ctypes.c_ulong),
-        ("SchedulingClass", ctypes.c_ulong),
-    ]
-
-
-class _ExtendedLimit(ctypes.Structure):
-    _fields_ = [
-        ("BasicLimitInformation", _BasicLimit),
-        ("IoInfo", _IoCounters),
-        ("ProcessMemoryLimit", ctypes.c_size_t),
-        ("JobMemoryLimit", ctypes.c_size_t),
-        ("PeakProcessMemoryUsed", ctypes.c_size_t),
-        ("PeakJobMemoryUsed", ctypes.c_size_t),
-    ]
-
-
-class _WindowsJob:
-    """Minimal ctypes Job Object owner; close is the descendant kill boundary."""
-
-    _KILL_ON_CLOSE = 0x00002000
-    _EXTENDED_LIMIT_INFORMATION = 9
-
-    def __init__(self) -> None:
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.CreateJobObjectW.restype = ctypes.c_void_p
-        kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
-        kernel.SetInformationJobObject.argtypes = [
-            ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong]
-        kernel.SetInformationJobObject.restype = ctypes.c_int
-        kernel.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-        kernel.AssignProcessToJobObject.restype = ctypes.c_int
-        kernel.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-        kernel.TerminateJobObject.restype = ctypes.c_int
-        kernel.CloseHandle.argtypes = [ctypes.c_void_p]
-        kernel.CloseHandle.restype = ctypes.c_int
-        self._kernel = kernel
-        self._handle = kernel.CreateJobObjectW(None, None)
-        if not self._handle:
-            raise ctypes.WinError(ctypes.get_last_error())
-        info = _ExtendedLimit()
-        info.BasicLimitInformation.LimitFlags = self._KILL_ON_CLOSE
-        if not kernel.SetInformationJobObject(
-                self._handle, self._EXTENDED_LIMIT_INFORMATION,
-                ctypes.byref(info), ctypes.sizeof(info)):
-            self.close()
-            raise ctypes.WinError(ctypes.get_last_error())
-
-    def assign(self, process: subprocess.Popen) -> None:
-        if not self._kernel.AssignProcessToJobObject(
-                self._handle, ctypes.c_void_p(int(process._handle))):  # noqa: SLF001
-            raise ctypes.WinError(ctypes.get_last_error())
-
-    def terminate(self) -> None:
-        if self._handle:
-            self._kernel.TerminateJobObject(self._handle, 1)
-
-    def close(self) -> None:
-        if self._handle:
-            self._kernel.CloseHandle(self._handle)
-            self._handle = None
+def _finished(proc: subprocess.Popen, *, keep_pid: bool) -> bool:
+    if not keep_pid:
+        return proc.poll() is not None
+    # Never reap the leader before the last signal to its numeric group ID.
+    if hasattr(os, "waitid"):
+        return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+    # macOS Python 3.11 exposes process exit through kqueue, not waitid.
+    event = select.kevent(proc.pid, filter=select.KQ_FILTER_PROC,
+                          flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)
+    with contextlib.closing(select.kqueue()) as queue:
+        try:
+            return bool(queue.control([event], 1, 0))
+        except ProcessLookupError:
+            return True  # cannot attach to this already-exited, unreaped child
 
 
 def _stop_posix_group(proc: subprocess.Popen, *, gentle: bool) -> None:
+    if proc.returncode is not None:
+        return
     with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(proc.pid, signal.SIGTERM)
     if gentle:
         deadline = time.monotonic() + .5
-        while proc.poll() is None and time.monotonic() < deadline:
+        while not _finished(proc, keep_pid=True) and time.monotonic() < deadline:
             time.sleep(.02)
     with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(proc.pid, signal.SIGKILL)
 
 
 def run_process(
-    argv: list[str], *, cwd: Path, env: dict[str, str], log_path: Path,
+    argv: list[str], *, cwd: Path, env: dict[str, str], log_path: Path | None,
     timeout: int | float | None = None,
     cancel_event: threading.Event | None = None,
     tail_bytes: int = DEFAULT_TAIL_BYTES,
+    scope_slot: tuple[str, Callable[[str], None]] | None = None,
+    streams: tuple | None = None,
 ) -> ProcessResult:
-    """Run one argv and return only its deterministic, byte-capped output tail."""
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    """Run one argv; without a log path, leave the caller's output streams attached."""
+    if log_path is not None:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+    stdout, stderr = streams or ((subprocess.PIPE, subprocess.STDOUT) if log_path else (None, None))
     started = time.monotonic()
     proc: subprocess.Popen | None = None
-    job: _WindowsJob | None = None
+    job: WindowsJob | None = None
     reader: threading.Thread | None = None
+    stop_reader = threading.Event()
     capture = _BoundedCapture(tail_bytes)
     timed_out = cancelled = False
+    scope = primary = None
+    ticket = scope_slot[0] if scope_slot else None
     try:
-        if os.name == "nt":
-            launcher = Path(__file__).with_name("suite_process_child.py")
+        if os.name == "nt" or scope_slot is not None:
+            launcher = [sys.executable, str(Path(__file__).with_name("suite_process_child.py")), "--", *argv]
             proc = subprocess.Popen(  # nosec B603 - fixed launcher + validated argv
-                [sys.executable, str(launcher), "--", *argv], cwd=cwd, env=env,
-                shell=False, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
+                scope_argv(ticket, launcher) if ticket else launcher, cwd=cwd,
+                env=manager_env(env) if ticket else env, shell=False,
+                stdin=subprocess.PIPE, stdout=stdout, stderr=stderr,
+                start_new_session=os.name != "nt",
             )
             try:
-                job = _WindowsJob()
-                job.assign(proc)
+                if os.name == "nt":
+                    job = WindowsJob()
+                    job.assign(proc)
+                elif ticket and scope_slot:
+                    deadline = time.monotonic() + 10
+                    while scope is None and proc.poll() is None and time.monotonic() < deadline:
+                        scope = scope_for_process(proc.pid, ticket)
+                        if scope is None:
+                            time.sleep(.01)
+                    if scope is None:
+                        raise OSError("could not start the private Linux test scope")
+                    scope_slot[1](scope)
                 assert proc.stdin is not None
                 proc.stdin.write(b"1")
                 proc.stdin.close()
@@ -201,23 +174,20 @@ def run_process(
                     proc.kill()
                 with contextlib.suppress(OSError, subprocess.TimeoutExpired):
                     proc.wait(timeout=5)
-                if job:
-                    job.close()
-                raise
+                raise  # the outer finally closes any assigned Windows Job
         else:
             proc = subprocess.Popen(  # nosec B603 - validated argv, no shell
                 argv, cwd=cwd, env=env, shell=False, stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                start_new_session=True,
+                stdout=stdout, stderr=stderr, start_new_session=True,
             )
-        assert proc.stdout is not None
-        reader = threading.Thread(
-            target=_drain_output, args=(proc.stdout, capture),
-            name=f"f0-output-{proc.pid}", daemon=True)
-        reader.start()
+        if proc.stdout is not None:
+            reader = threading.Thread(
+                target=_capture_output, args=(proc.stdout, capture, stop_reader),
+                name=f"f0-output-{proc.pid}", daemon=True)
+            reader.start()
 
         deadline = None if timeout is None else started + max(0, float(timeout))
-        while proc.poll() is None:
+        while not _finished(proc, keep_pid=os.name != "nt" and scope_slot is None):
             if cancel_event is not None and cancel_event.is_set():
                 cancelled = True
                 break
@@ -226,48 +196,57 @@ def run_process(
                 break
             time.sleep(_POLL_SECONDS)
 
-        if timed_out or cancelled:
+        if scope and ticket:
+            deadline = time.monotonic() + 10
+            while not empty_after_stop(scope, ticket):
+                if time.monotonic() >= deadline:
+                    raise OSError("owned Linux test scope did not drain")
+                time.sleep(.05)
+        elif timed_out or cancelled:
             if job:
                 job.terminate()
             else:
                 _stop_posix_group(proc, gentle=True)
         elif job is None:
-            # The direct child may exit after orphaning a worker. The attempt owns
-            # the process group, so normal completion closes that lifecycle too.
-            _stop_posix_group(proc, gentle=False)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            proc.wait(timeout=5)
-        if proc.poll() is None:
-            if job:
-                job.terminate()
-            else:
-                _stop_posix_group(proc, gentle=False)
-            proc.wait(timeout=5)
-    except BaseException:
-        if proc is not None and proc.poll() is None:
-            if job:
-                job.terminate()
-            else:
-                _stop_posix_group(proc, gentle=False)
+            _stop_posix_group(proc, gentle=False)  # also stop orphaned workers on normal exit
+        proc.wait(timeout=5)
+    except BaseException as error:
+        primary = error
+        if proc is not None and proc.returncode is None:
+            try:
+                if job:
+                    job.terminate()
+                elif scope_slot is None:
+                    _stop_posix_group(proc, gentle=False)
+                elif scope and ticket:
+                    empty_after_stop(scope, ticket)  # the lease retains a populated scope
+            except (OSError, RuntimeError) as exc:
+                primary.add_note(f"F0 process cleanup: {exc}")
             with contextlib.suppress(OSError, subprocess.TimeoutExpired):
                 proc.wait(timeout=5)
         raise
     finally:
-        if job:
-            # KILL_ON_JOB_CLOSE catches descendants orphaned before the wrapper
-            # returned; close only after the direct launcher has been reaped.
+        if job:  # KILL_ON_JOB_CLOSE also catches orphaned descendants.
             job.close()
+        incomplete_output = False
         if reader:
             reader.join(timeout=5)
-        if proc is not None and proc.stdout is not None:
-            if reader is not None and reader.is_alive():
-                with contextlib.suppress(OSError):
-                    proc.stdout.close()
-                reader.join(timeout=1)
+            if reader.is_alive():
+                incomplete_output = True
+                stop_reader.set()
+                reader.join(timeout=.2)
+        elif proc is not None and proc.stdout is not None:
             with contextlib.suppress(OSError):
                 proc.stdout.close()
         raw, truncated = capture.snapshot()
-        log_path.write_bytes(raw)
+        truncated = truncated or incomplete_output
+        if log_path is not None:
+            try:
+                log_path.write_bytes(raw)
+            except OSError as exc:
+                if primary is None:
+                    raise
+                primary.add_note(f"F0 attempt log: {exc}")
     tail = raw.decode("utf-8", errors="replace")
     rc = (RC_CANCELLED if cancelled else RC_TIMEOUT if timed_out
           else int(proc.returncode if proc and proc.returncode is not None else 126))

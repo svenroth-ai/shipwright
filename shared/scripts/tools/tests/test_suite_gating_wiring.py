@@ -161,9 +161,11 @@ def test_plugin_refuses_a_missing_map_instead_of_marking_nothing(tmp_path):
     assert done.returncode == 4 and "SHIPWRIGHT_F0_MARKS" in done.stdout + done.stderr
 
 
+@pytest.mark.covers("FR-01.11/AC68")
 def test_the_plugin_directory_holds_only_the_plugin():
-    names = sorted(p.name for p in mod.PLUGIN_DIR.iterdir() if p.name != "__pycache__")
-    assert names == [f"{mod.PLUGIN_MODULE}.py"]
+    # Only these runner-owned modules may be exposed on pytest's import path.
+    names = {p.name for p in mod.PLUGIN_DIR.iterdir() if p.name != "__pycache__"}
+    assert names == {f"{mod.PLUGIN_MODULE}.py", "shipwright_f0_inventory.py"}
 
 
 def _staged_provenance(tmp_path, extra):
