@@ -110,184 +110,147 @@
       "findings": [
         {
           "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_question.py",
-          "line": null,
-          "finding": "A pick-list shows a candidate only in label (cut) and description (cut at 200); a longer non-goal could be recorded verified though the person saw a shortened text. Ask such a group as single-select.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_question.py",
-          "line": null,
-          "finding": "even_chunks returns over-limit chunks when no split fits; fall back to single-select chunking; dead return line; CLI warning wording.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
+          "category": "architecture",
           "file": "shared/tests/test_intent_question_page.py",
-          "line": null,
-          "finding": "The shipwright-data criteria are proven on fixtures only; record the deferral and that row means block in the ADR.",
-          "suggestion": null,
+          "line": 1,
+          "finding": "New test file is 352 lines with no bloat-baseline entry (300-line cap); clean split point exists.",
+          "suggestion": "Split into test_intent_question.py and test_intent_page.py.",
           "source": "code-reviewer"
         },
         {
-          "severity": "low",
-          "category": "security",
-          "file": "shared/scripts/lib/intent_page.py",
-          "line": null,
-          "finding": "Escaping is inconsistent: product, capability name, and the whole map are unescaped.",
-          "suggestion": null,
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/intent_confirm_question.py",
+          "line": 659,
+          "finding": "plan_id hashes full payloads including [status], so a status-only flip between call 1 and call 2 refuses call 2.",
+          "suggestion": "U2b: bind plan to doc_digest + chunk layout, or document flip-after-last-call; add a test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": 492,
+          "finding": "Non-goal pick-list relies on an unverified question-level preview field; no CLI fallback to Accept/Reject, and ADR names a non-existent --multi flag.",
+          "suggestion": "Add --no-pick-list (multi=False); fix ADR wording.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/lib/intent_page.py",
-          "line": null,
-          "finding": "An FR without a Name cell falls back to description text, which is AC-like text in the map.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_page.py",
-          "line": null,
-          "finding": "_read_tests groups requirements without an id under 'None'; a scenario path naming an unknown scenario is dropped silently; dict(ctx.paths) rebuilt per loop.",
-          "suggestion": null,
+          "line": 88,
+          "finding": "_read_tests crashes with AttributeError when requirements is a non-empty list.",
+          "suggestion": "isinstance(reqs, dict) guard + test.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/tools/intent_confirm_question.py",
-          "line": null,
-          "finding": "_old_from_ref reads any failed git show as file missing; a group and --diff together are silently resolved.",
-          "suggestion": null,
+          "line": 683,
+          "finding": "Empty intent.md gives a misleading '0 calls; --call 1 does not exist'.",
+          "suggestion": "Raise ValueError('the file has no elements to confirm').",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/scripts/lib/intent_question.py",
-          "line": null,
-          "finding": "Docstring overstates what Other free text records (an unverified edit). Help-label decision belongs in the ADR.",
-          "suggestion": null,
+          "file": "shared/scripts/lib/intent_page.py",
+          "line": 56,
+          "finding": "Unused text parameter of _title.",
+          "suggestion": "Drop it.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
           "file": "shared/tests/test_intent_question_page.py",
-          "line": null,
-          "finding": "The diff CLI call's payload is never checked.",
-          "suggestion": null,
+          "line": 276,
+          "finding": "Single-item loop and triple blank line.",
+          "suggestion": "Inline the pytest.raises; remove blank line.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": 97,
+          "finding": "mark_oversize docstring/test claim the record carries OVERSIZE; build_records keeps no preview text.",
+          "suggestion": "U2b follow-up: recorder note or reword.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4492,
+          "finding": "Parenthetical misplaced and oversize rule stated twice.",
+          "suggestion": "U2b follow-up: reorder and dedupe.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-01T00:31:02.725212+00:00",
+      "completed_at": "2026-12-01T06:30:37.416895+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "41223a832bfce7c34bc6bcaa670bc9c1d1054991",
-      "reviewer_notes": "No high findings; contract with intent_confirmation.py checked by reading; architecture rules: no violations."
+      "reviewed_commit": "7859e1d8cc52158d123f44167468f36c73eb2724"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 8,
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "medium",
-          "category": "concurrency & ordering",
-          "file": null,
-          "line": null,
-          "finding": "--call N prints the next dialog of the same question set",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "--multi on capabilities/scenarios is harmless",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "no payload is recorded verified for text the person did not see",
-          "suggestion": null,
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": 77,
+          "finding": "Claim under doubt: The OVERSIZE mark reaches the record with its group intact — Bare 'Intent' header becomes 'Intent!' so group is '!'.",
+          "suggestion": "U2b follow-up: named header form + parametrised test.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "the in-process tests prove the live payload verifies",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "every element line is recorded as shown or rejected",
-          "suggestion": null,
+          "file": "shared/scripts/lib/intent_page.py",
+          "line": 103,
+          "finding": "Claim under doubt: The page's status marker cannot be faked — Parentheses in a malformed status render as '(assumption) (confirmed)'.",
+          "suggestion": "U2b follow-up: render invalid status explicitly.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "hidden coupling",
-          "file": null,
-          "line": null,
-          "finding": "the diff question shows an honest NEW line",
-          "suggestion": null,
+          "file": "shared/tests/_scripts_namespace_guard.py",
+          "line": 1,
+          "finding": "Claim under doubt: _scripts_namespace_guard isolates the scripts leak — A module-level compliance import in another test pollutes at collection time.",
+          "suggestion": "Follow-up outside U2a2: load by path; narrow docstring.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "injection",
-          "file": null,
-          "line": null,
-          "finding": "the read page cannot be spoofed by element text",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": null,
-          "line": null,
-          "finding": "two runs are byte-identical",
-          "suggestion": null,
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/intent_confirm_question.py",
+          "line": 74,
+          "finding": "Claim under doubt: A diff question shows an honest OLD text — --old-file is agent-supplied; now labelled as such.",
+          "suggestion": "Resolved by source information line.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-01T00:40:10.446544+00:00",
+      "completed_at": "2026-12-01T06:30:39.401998+00:00",
       "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "2a938401176a394ca9d9c877a338bb2091d5724c"
+      "reviewed_commit": "7859e1d8cc52158d123f44167468f36c73eb2724"
     },
     "external_code": {
       "review_type": "external_code",
@@ -411,14 +374,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-01T00:27:04.986541+00:00",
+      "completed_at": "2026-12-01T06:30:33.858235+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "41223a832bfce7c34bc6bcaa670bc9c1d1054991"
+      "reviewed_commit": "7859e1d8cc52158d123f44167468f36c73eb2724"
     },
     "plan_internal": {
       "review_type": "plan_internal",
