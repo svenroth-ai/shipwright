@@ -129,6 +129,13 @@ def main() -> int:
     except RuntimeError:
         pass
     # --- handoff by git: exact commit + default branch, never file copies
+    # the suite's diff-coverage gate runs `git fetch origin main` itself: the mirror needs the SAME origin CI uses
+    try:
+        url = git(repo, "config", "--get", "remote.origin.url")
+    except RuntimeError:
+        url = ""
+    origin_cmd = (f"(git remote set-url origin {shlex.quote(url)} 2>/dev/null || git remote add origin {shlex.quote(url)}) "
+                  f"&& git fetch -q --no-tags origin {default}") if url else         f"git fetch -q --no-tags {shlex.quote(wpath(common))} '+refs/remotes/origin/{default}:refs/remotes/origin/{default}'"
     mirror, wt = f"{MIRROR_BASE}/{name}", f"{MIRROR_BASE}/{name}-runs/{a.run_id}"
     src = wpath(common)
     fetch_up = shlex.quote("git -c uploadpack.allowAnySHA1InWant=true upload-pack")
@@ -137,7 +144,7 @@ M="{mirror}"; mkdir -p "{MIRROR_BASE}/{name}-runs"; M=$(eval echo "$M"); W=$(eva
 [ -d "$M/.git" ] || git init -q "$M"
 cd "$M"; git config gc.auto 0
 git fetch -q --no-tags --upload-pack {fetch_up} {shlex.quote(src)} {sha} || exit 91
-git fetch -q --no-tags {shlex.quote(src)} '+refs/remotes/origin/{default}:refs/remotes/origin/{default}' || exit 92
+{origin_cmd} || exit 92
 git worktree prune; [ -d "$W" ] && git worktree remove --force "$W"
 git worktree add -q --detach "$W" {sha} || exit 93
 echo "WT=$W"
