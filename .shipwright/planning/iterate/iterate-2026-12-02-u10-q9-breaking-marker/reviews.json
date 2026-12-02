@@ -209,16 +209,41 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T06:51:00.041280+00:00",
-      "disposition": "blocker 1 (spawn limit): the spec-reviewer passed this unit twice (rounds 1 and 2, at 59b8173a1, same behaviour); the runner's spawn guard stops a third spawn after the work commits were squashed and test tags added; 3f-bis re-reviews at the squashed head",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T06:54:38.595233+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "59b8173a1184d8a69e0649f1327faea397637794",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/git_utils.py:174",
+          "reason": "A marked drop is counted by setup-changelog.py and raises 1.2.3 to 2.0.0; the aggregator lists it first and only under Breaking Changes.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:24",
+          "reason": "is_breaking reads only the file name; the same bullet without the marker keeps the patch bump.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:1",
+          "reason": "Unmarked drops count as not breaking and render byte-identical; one shared module is read by all three consumers and the boundary test runs each as its own script.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
