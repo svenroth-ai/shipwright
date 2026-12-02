@@ -97,29 +97,99 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 87,
+          "finding": "The check() docstring still lists \"an autonomous asker over a standalone state\" as an exempt case. After D176 only the asker's own re-run on the same branch, and the same version when named, is exempt. The docstring describes the old, wider bypass this fix removed.",
+          "suggestion": "Change it to \"an autonomous asker re-running its own standalone release (same branch, same version when named)\".",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/tests/test_release_u11.py",
+          "line": 331,
+          "finding": "The section header still reads \"the branch judged, and a forgotten --autonomous\". The forgotten-autonomous test under it was deleted in the fix commit, so the header is out of date.",
+          "suggestion": "Change the header to the tests now under it, e.g. \"review rounds: the branch judged, who set the switch, setup before origin\".",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 80,
+          "finding": "_own_rerun ignores the exit code of the `branch-now` git call and uses only its stdout. A failing rev-parse gives empty output and is refused, which is safe. But stdout `HEAD` from a detached checkout is compared as a branch name; it is refused only because no state stores the branch `HEAD`. This is a fail-closed corner, not a bypass.",
+          "suggestion": "Optionally require `.exit == 0` and `now != \"HEAD\"` so the intent is explicit.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T09:37:32.043297+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T10:05:35.722636+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1bf05713999208de829a7b698e8add13c980cf73",
+      "reviewer_notes": "Files reviewed: C:/01_Development/shipwright/.worktrees/campaign-dfp-changelog-followups--U11/plugins/shipwright-changelog/scripts/lib/release_concurrent.py, release_prepare.py and release_merge.py in the same lib folder, tests/test_release_concurrent.py, tests/test_release_u11.py, and the docs/hooks-and-pipeline.md U11 paragraph. I checked docs/guide.md and plugins/shipwright-changelog/skills for leftover advice to 're-invoke with --autonomous' and found none. release-workflow.md:24 ('a re-run of an unfinished release states it again') matches the new behaviour. The derived file shipwright_test_results.json still lists the deleted test 'A forgotten --autonomous on a re-run...'; it is a derived record and was ignored as instructed. Architecture rules block not re-checked this round: round 1 checked it with no violation, and the fix commit does not touch the block or the profile. No external LLM review was run."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": null,
+          "finding": "Claim under doubt: the docs describe the new concurrent-guard rule consistently — The U9 paragraph in docs/hooks-and-pipeline.md:1310 still says 'a standalone asker whose project autonomy is autonomous passes only over a standalone state (the setting is the project's, so it cannot tell an autonomous run from a person)'. That is the pre-U11 and pre-D176 rule. It contradicts the new sentence at line 1304 and the module docstring. The fix commit updated line 1304 only.",
+          "suggestion": "Rewrite that clause: the asker's own `--autonomous` passes only over its own standalone release (same branch, and same version when one is named). Any other running release needs `--take-over-release`.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": null,
+          "finding": "Claim under doubt: autonomy_source records who set the switch — A guided hand call that passed no flag also stores `autonomy_source='flag'`, because the value comes only from mode (release_prepare.py:154). merge-ready then prints ('guided', 'flag'), which reads as if a flag were passed. The field is also always equivalent to `mode`, so it is no provenance signal beyond what is already stored.",
+          "suggestion": "Either rename the value to 'call' or 'hand', or document that 'flag' means 'decided by the call (flag present or absent)'. Otherwise accept it as cosmetic.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": null,
+          "finding": "Claim under doubt: a detached checkout can never pass as another release's owner — commit-and-tag patches `branch` from `git rev-parse --abbrev-ref HEAD` (release_event.py:66, 75, 101). On a detached HEAD that is the literal 'HEAD'. A later standalone `--autonomous` caller on any other detached commit in the same checkout gets 'HEAD' from `branch-now`. The strings match, and if it names no version it replaces that state with no `took_over` record. This needs a release committed from a detached HEAD that is still waiting or running. That is very unlikely, but it is the one place where the branch comparison is not an identity check.",
+          "suggestion": "Treat now == 'HEAD' as not owning the state (return False), or use `git branch --show-current`, which gives '' on a detached HEAD, so `bool(now)` already refuses.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": null,
+          "finding": "Claim under doubt: removing the '--autonomous re-run' hint from the refusal leaves the operator a correct path for their own guided re-run of an autonomous release — D175(6): a guided re-run of the operator's own autonomous standalone release is refused. The refusal used to tell the operator to repeat `--autonomous`. It now offers only `--take-over-release`, which resolves the state with reuse=False and records a take-over of the operator's own release. release-workflow.md:24 ('a re-run of an unfinished release states it again') still documents the right path, so nothing is lost. The message now just points the operator at the heavier override.",
+          "suggestion": "Accept it (an agent must not be prompted toward the flag), or add a neutral pointer to references/release-workflow.md that does not name the flag.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T09:37:32.178059+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T10:07:26.341836+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1bf05713999208de829a7b698e8add13c980cf73"
     },
     "external_code": {
       "review_type": "external_code",
@@ -216,34 +286,34 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T09:37:21.342224+00:00",
+      "completed_at": "2026-12-02T10:10:41.266728+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "f994829cb662fed7d75473355851405df66014e6",
+      "reviewed_commit": "1bf05713999208de829a7b698e8add13c980cf73",
       "ac_verdicts": [
         {
           "ac": "item-1",
           "verdict": "matches",
-          "diff_location": "release_trunk_fresh.py",
-          "reason": "fetch then stop when behind, diverged, unreachable or uncomparable; notice for no origin or no such branch",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:174",
+          "reason": "On a trunk branch, prepare fetches origin/<trunk> and returns trunk_behind_origin, trunk_fetch_failed or trunk_compare_failed with exit 1 before gates, parse-commits or the run-state save, so nothing changes. Doubt: an origin with no such branch, or no origin at all, gives only a notice, which the claim allows since origin then has no commits the local trunk could lack.",
           "weakens": false
         },
         {
           "ac": "item-2",
           "verdict": "matches",
-          "diff_location": "release_sync.py",
-          "reason": "audit report bytes put back in a finally",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_sync.py:239",
+          "reason": "The audit report's bytes are saved before the evidence run and written back in a finally block, so sync leaves the file as it found it even when the evidence run fails. Only failure case: if the write-back itself fails (an OSError, ignored as best effort), the commit step reports the file as unrelated_changes, as it did before.",
           "weakens": false
         },
         {
           "ac": "item-3",
           "verdict": "matches",
-          "diff_location": "release_prepare.py",
-          "reason": "per-call --autonomous; pipeline reads its run config",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:52",
+          "reason": "A standalone release is 'autonomous' only with the per-call --autonomous (release.py:66, 106), otherwise 'guided', and never reads the project key. Pipeline mode takes the dispatching run's config value. merge-ready and verify read the stored state, so the merge decision follows the call.",
           "weakens": false
         }
       ]
