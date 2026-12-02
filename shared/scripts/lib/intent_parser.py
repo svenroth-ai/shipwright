@@ -116,7 +116,7 @@ def parse_intent(text: str) -> dict:
         eid, name, body, status = match.groups()
         if not eid.startswith(kind + "-"):
             raise ValueError(f"id of the wrong kind for section {section!r} (expects {kind}-nn): {line!r}")
-        if (hidden := hiding_markup(line)) is not None:
+        if (hidden := hiding_markup((name or "") + " " + body)) is not None:
             raise ValueError(f"{hidden} in an element line (it could hide text from the person who confirms it): {line!r}")
         if name and kind != "CAP":
             raise ValueError(f"only a capability carries a name: {line!r}")
