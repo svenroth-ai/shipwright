@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"D1, D2, D3 built with one config file; FR-01.01 routes in order and shuffled; the held-out routing item is NOT met and is stated in the ADR instead of tuned away."},
+{"name":"Error Handling","verdict":"pass","note":"I11 skips on a fault (tested), absent intent.md reports not applicable, FRs under 8 criteria are not assessed."},
+{"name":"Security Basics","verdict":"pass","note":"No external call, no eval, config read from the shipped file, fixtures are text."},
+{"name":"Test Quality","verdict":"pass","note":"22 in-process tests with real fixtures and real I10 evidence; measured floors, no mocks of the algorithm."},
+{"name":"Performance Basics","verdict":"pass","note":"Whole-catalog sweep under 0.4 s on all three real catalogs."},
+{"name":"Naming & Structure","verdict":"pass","note":"Libs under 300 lines, sibling module for the audit check; known small debts listed in the ADR."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Consumer of ac_catalog.load_catalog and I10 evidence exercised end to end in the audit test; config JSON read round trip tested."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff clean."}]}

@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u3a-drift-code",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:45:57.909777+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "D1 requires \"S5 change-point when ACs are contiguous, else leave-one-out centroid; choose by the shuffled fixture and record the choice in the ADR.\" The mini-plan defers this decision (\"S5 change point kept as the alternative\") but the choice gates whether FR-01.01-shuffled routes. If the chosen signal fails the shuffled fixture, the unit's done-criteria fail late. Also, using the shuffled fixture to choose is exactly the tuning the \"don't tune on held-out\" constraint worries about — the spec is fine (shuffle fixture is not held-out), but the ADR should state explicitly which fixtures were used for the choice vs which were held out, so a reviewer can verify the boundary.",
+          "suggestion": "Run the signal-selection experiment first as a spike; record the decision in the ADR before writing the D1 code paths, and drop the unchosen signal's code (don't ship both \"kept as alternative\" paths).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The S5 change-point signal is order-dependent by nature; the spec says the second signal must be \"order-free.\" Presumably S5 is only valid when ACs are contiguous (i.e., order carries signal), but this is a subtle spec tension the mini-plan doesn't resolve. If both signals are needed conjunctively (term burst AND second signal), and the second signal switches on contiguity, the shuffled fixture can only pass with the centroid variant.",
+          "suggestion": "In the ADR, state the invariance requirement explicitly: the chosen second signal must route both the in-order and shuffled FR-01.01 fixtures with the same thresholds. If S5 cannot satisfy that, eliminate it now rather than at implementation time.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "D3 dedup depends on I10's data shape via `group_i_clusters.splittable_full`, but I11 is advisory-only and \"never fails\" while I10 presumably can fail. If I10 doesn't run (disabled, or no clusters emitted), the dedup path has no I10 evidence — the plan doesn't say whether I11 then reports D1-only findings or suppresses them. Given the spec says \"one finding per FR with both evidences attached,\" silently suppressing when I10 is absent would lose real drift signal.",
+          "suggestion": "Define the fallback: if I10 evidence is missing, emit the D1 finding with D1 evidence only (flagged as \"I10 evidence unavailable\"), and pin this in a test with an I10-absent fixture.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Stdlib TF-IDF on a small corpus (FR-01.01's ~38 ACs vs a handful of FRs and CAP sentences) is degenerate: with ~10-15 documents, IDF variance is noisy, and single-document \"other FR\" classes make D2's per-AC fit scores unstable. The plan mentions no smoothing or minimum-corpus handling.",
+          "suggestion": "State in the ADR the TF-IDF variant (sublinear? smoothed IDF? cosine vs raw?) and add a guard for near-empty corpora (e.g., a repo with 2 FRs) — likely just \"not applicable\" below a minimum document count, consistent with the no-intent.md behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "ac_drift.json` as \"the one config file for every threshold\" — if the compliance plugin ships its own defaults or the audit check reads the config by absolute/relative path, a sweep run from a different project root will silently miss it. Also unclear whether the file lives in the repo (versioned, correct) or is generated.",
+          "suggestion": "Resolve the config relative to the project root passed to the audit runner, version it, and fail loud (skip with \"config missing\" note, not silent defaults) when absent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Fixtures copy text from webui and leadwright repos (\"do not edit those repos\"). Fine, but copies rot silently — when the real repos change, the held-out fixtures no longer measure real recall. This is inherent to the constraint, but should be dated/note in the ADR so the U3c precision measurement isn't confused by stale copies.",
+          "suggestion": "Record fixture source commit hashes in the fixture files or ADR.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Splitting D1/D3 into `ac_drift.py` and D2 into `ac_drift_fit.py` is reasonable, but \"precision/recall helper\" for a sweep-only report risks growing into a general metrics module. Keep it to a function returning (tp, fp, fn) counts.",
+          "suggestion": "No structural change needed; just resist a generic metrics lib.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan adds I11 to `group_i.py` without identifying the sweep-only execution gate. Advisory severity controls whether a finding fails the audit. If iterate also uses `group_i.py`, it could still run the detector and surface its findings before U3c approval.",
+          "suggestion": "Name the sweep entry point or mode gate in the plan. Verify that the ordinary audit path skips I11 and the sweep path emits its findings as advisory.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan says D1 routes the ordered and shuffled fixtures, but omits the rule that both signals must agree on each flagged AC and that the FR must meet both routing thresholds. It also selects leave-one-out without stating how the shuffled fixture supports that choice.",
+          "suggestion": "Document the second-signal decision in the ADR using the ordered and shuffled results. Test that only ACs flagged by both signals count, and that an FR below either six flagged ACs or 25% does not route.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "D2 has no defined source for identifying new or changed ACs. The plan also leaves open what happens when `intent.md` is absent, the expected state in Shipwright until U2b.",
+          "suggestion": "Specify the sweep baseline and how the sweep identifies changed ACs. Keep FR-to-FR scoring available when intent is missing, and report the CAP and non-goal comparisons as `not applicable`. Add a test through the sweep entry point for that case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "Reusing `splittable_full` can avoid recomputation, but it does not by itself prevent duplicate findings if I10 and I11 each emit a result. The plan also leaves the standalone I10 behavior implicit.",
+          "suggestion": "Merge at the point that owns audit output, keyed by FR identity. Test the emitted findings for I10-only, D1-only, and overlapping cases. For overlap, assert one finding with both evidence sets and preserve I10’s existing severity and failure behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "Pinning D2 precision and recall as floors does not establish how the held-out results will be measured without influencing threshold selection. Aggregate floors can also obscure a complete miss on one of the two seeded FRs.",
+          "suggestion": "Freeze the configuration before the first held-out run. Record TP, FP, and FN counts and precision and recall for each held-out fixture, state how zero denominators are handled, and verify that both seeded FRs route. Record the selected in-process tests and measured cost in the ADR.  The stdlib detector is a sound approach for this advisory change once the plan specifies the sweep gate, D2 inputs, and finding merge. Local read commands were blocked, so the campaign brief and current audit call sites could not be verified independently.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T07:42:25.822443+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: approach — Severity: medium**\n**Finding:** D1 requires \"S5 change-point when ACs are contiguous, else leave-one-out centroid; choose by the shuffled fixture and record the choice in the ADR.\" The mini-plan defers this decision (\"S5 change point kept as the alternative\") but the choice gates whether FR-01.01-shuffled routes. If the chosen signal fails the shuffled fixture, the unit's done-criteria fail late. Also, using the shuffled fixture to choose is exactly the tuning the \"don't tune on held-out\" constraint worries about — the spec is fine (shuffle fixture is not held-out), but the ADR should state explicitly which fixtures were used for the choice vs which were held out, so a reviewer can verify the boundary.\n**Suggestion:** Run the signal-selection experiment first as a spike; record the decision in the ADR before writing the D1 code paths, and drop the unchosen signal's code (don't ship both \"kept as alternative\" paths).\n\n**Category: approach — Severity: medium**\n**Finding:** The S5 change-point signal is order-dependent by nature; the spec says the second signal must be \"order-free.\" Presumably S5 is only valid when ACs are contiguous (i.e., order carries signal), but this is a subtle spec tension the mini-plan doesn't resolve. If both signals are needed conjunctively (term burst AND second signal), and the second signal switches on contiguity, the shuffled fixture can only pass with the centroid variant.\n**Suggestion:** In the ADR, state the invariance requirement explicitly: the chosen second signal must route both the in-order and shuffled FR-01.01 fixtures with the same thresholds. If S5 cannot satisfy that, eliminate it now rather than at implementation time.\n\n**Category: dependency — Severity: medium**\n**Finding:** D3 dedup depends on I10's data shape via `group_i_clusters.splittable_full`, but I11 is advisory-only and \"never fails\" while I10 presumably can fail. If I10 doesn't run (disabled, or no clusters e […truncated]\n\n[openai] 1. **Category:** risk · **Severity:** high  \n   **Finding:** The plan adds I11 to `group_i.py` without identifying the sweep-only execution gate. Advisory severity controls whether a finding fails the audit. If iterate also uses `group_i.py`, it could still run the detector and surface its findings before U3c approval.  \n   **Suggestion:** Name the sweep entry point or mode gate in the plan. Verify that the ordinary audit path skips I11 and the sweep path emits its findings as advisory.\n\n2. **Category:** approach · **Severity:** medium  \n   **Finding:** The plan says D1 routes the ordered and shuffled fixtures, but omits the rule that both signals must agree on each flagged AC and that the FR must meet both routing thresholds. It also selects leave-one-out without stating how the shuffled fixture supports that choice.  \n   **Suggestion:** Document the second-signal decision in the ADR using the ordered and shuffled results. Test that only ACs flagged by both signals count, and that an FR below either six flagged ACs or 25% does not route.\n\n3. **Category:** edge-case · **Severity:** medium  \n   **Finding:** D2 has no defined source for identifying new or changed ACs. The plan also leaves open what happens when `intent.md` is absent, the expected state in Shipwright until U2b.  \n   **Suggestion:** Specify the sweep baseline and how the sweep identifies changed ACs. Keep FR-to-FR scoring available when intent is missing, and report the CAP and non-goal comparisons as `not applicable`. Add a test through the sweep entry point for that case.\n\n4. **Category:** risk · **Severity:** medium  \n   **Finding:** Reusing `splittable_full` can avoid recomputation, but it does not by itself prevent duplicate findings if I10 and I11 each emit a result. The plan also leaves the standalone I10 behavior implicit.  \n   **Suggestion:** Merge at the point that owns audit output, keyed by FR identity. Test the emitted findings for I10-only, D1-only, and overlapping cases. For  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:15:33.659556+00:00",
+      "disposition": "The runner spawned the opus code reviewer (6 code / 5 doubt findings, fixes applied, replies kept in code_review_reply.json), but Stage 1 REJECTED on one operator-owned item (held-out seeds do not route), so no Stage 2/3 pass can be recorded completed; delegated to 3f-bis, which re-runs the cascade on the final code.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:15:35.195592+00:00",
+      "disposition": "The runner spawned the opus doubt reviewer (6 code / 5 doubt findings, fixes applied, replies kept in doubt_review_reply.json), but Stage 1 REJECTED on one operator-owned item (held-out seeds do not route), so no Stage 2/3 pass can be recorded completed; delegated to 3f-bis, which re-runs the cascade on the final code.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": ".shipwright/planning/adr/iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md` (held-out section) / `shared/scripts/tests/test_ac_drift.py` (`test_held_out_d1_recall_limit_is_recorded_not_hidden`)",
+          "line": null,
+          "finding": "The spec's done-when line is \"held-out seeds route\", and it is explicitly not met: D1 routes 0 of the four held-out seeded FRs (0/8, 4/8, 1/10, 1/8 flagged against a route bar of ≥6). The ADR documents this honestly and defers to the operator, but the unit as delivered does not satisfy its stated completion criterion. The shipped test pins the failure (`assert _routed(name) == []`), which is defensible as a measurement record but means the headline spec behavior is absent, not implemented.",
+          "suggestion": "This needs an explicit operator decision before U3c — either relax D1 (e.g. lower `route_min_flagged`/`burst_terms_min` with re-validation on clean fixtures) or formally amend the done-when line. Do not let the unit close silently.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/scripts/tests/test_ac_drift.py` — `test_held_out_d1_recall_limit_is_recorded_not_hidden",
+          "line": null,
+          "finding": "The test asserts the exact negative result as equality (`== []`), so a legitimate improvement (e.g. tuning S2 on the non-held-out fixtures to catch 8–10-criterion drift) fails the suite while a detector that routes nothing on held-out data keeps passing. The docstring acknowledges this, but equality-pinning a known deficiency couples the test to the weakness rather than to the spec's intent.",
+          "suggestion": "Assert the weaker invariant that the clean fixtures stay un-routed (that's the regression risk), and record the held-out numbers in the ADR/labels.json rather than as a hard `== []` assertion — or keep the pin but make its \"turns red on purpose\" status machine-checkable (e.g. `pytest.mark.xfail(strict=True)` inverted).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py` (`_intent_inputs`)",
+          "line": null,
+          "finding": "group_i_drift` calls `group_p._read_specs` and `group_p._assign` — private (underscore) members of a sibling audit module with no stable contract. If group_p is refactored (its own ADR notes it as \"at limit\", a split candidate), I11 silently degrades to \"not applicable\" for CAP/non-goal parts (the `except Exception` in `drift_report` turns it into a skip), with no test distinguishing a real missing-intent case from a broken private-API call.",
+          "suggestion": "Add a public wrapper in `group_p` (e.g. `intent_columns(project_root)`) or a test that pins the private-call contract; at minimum add a test asserting I11's CAP path actually engages on a repo with intent.md (currently only the plugin test's synthetic fixture covers it, via a hand-built intent file).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_drift.py` — `fr_of",
+          "line": null,
+          "finding": "fr_of` splits on the literal `.AC`; a criterion id in any other shape (e.g. `FR-01.01.AC` missing, or an id like `FR-01.01.AC05a` vs lowercase `ac`) yields a wrong FR key, and ids that don't contain `.AC` at all collapse into the full id as the \"FR\", producing a phantom FR analyzed by D1 with 1 criterion (silently skipped by `min_acs`, but its terms still pollute the corpus df). No test covers a malformed criterion id.",
+          "suggestion": "Either document/validate the expected id shape (skip or count criteria whose id doesn't match) or add a fixture test with one malformed id asserting it's reported, not silently absorbed into corpus statistics.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_drift.py` — `analyse_frs` / `_analyse_fr",
+          "line": null,
+          "finding": "The burst lift denominator `(corpus.df[t] - in_fr[t] + 0.5) / (corpus.n - n + 1)` can produce a very small or zero-ish denominator when the catalog is small and one FR holds most of the criteria (e.g. a fixture that is a single FR: `corpus.n - n == 0` → denominator `(df - in_fr + 0.5)/1`), inflating lift arbitrarily. With the shipped multi-FR fixtures this doesn't bite, but the function accepts any `acs` dict (as `test_d2_non_goal...` shows with a 2-criterion input) and behavior on degenerate catalogs is undefined.",
+          "suggestion": "Guard the lift computation (skip burst when `corpus.n - n <= 0` or clamp the outside rate) and state it in the config comment, so single-FR catalogs don't route on numeric artifacts.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tests/test_ac_drift.py` — `test_every_threshold_is_read_from_the_one_config_file",
+          "line": null,
+          "finding": "The test proves four `d1` thresholds are read from config, but no `d2` threshold is ever varied, and the `d2` keys themselves are never checked for presence/usage — a `d2` block that silently fell back to hardcoded constants in `ac_drift_fit` would pass the whole suite. (Reading `ac_drift_fit`, the values are read from config; the gap is that nothing pins it.)",
+          "suggestion": "Add one assertion that changing a `d2` threshold (e.g. `non_goal_min_terms=99`) empties the non-goal flags, mirroring the `d1` checks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "D1 routes none of the held-out webui or leadwright seeds. The ADR records the missed acceptance criterion, and the tests pass only while those fixtures produce zero routes.",
+          "suggestion": "Develop and freeze any detector changes using development fixtures. Then validate against fresh held-out cases and assert that the seeded FR in each repo routes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "An FR that triggers I10 and D1 still appears twice in the audit. I10 emits its original hit and I11 emits the same FR with both evidences. The integration test explicitly requires both appearances, so it misses the report-level deduplication requirement.",
+          "suggestion": "Emit each overlapping FR once with both evidences, preserve I10-only hits, and assert uniqueness across the full audit output.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "The sweep scores every AC without a way to select new or changed ACs. It also reduces D2 hits on unrouted FRs to a count, so an operator cannot identify a changed AC flagged by D2 alone. The held-out cases all take this path because D1 routes none of them.",
+          "suggestion": "Keep the full catalog as TF-IDF context, accept candidate AC IDs for the new or changed criteria, and expose each candidate hit with its evidence independently of D1 routing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The `min_acs` prefilter skips FRs with six or seven criteria, even if six flag and the FR exceeds the required 25% threshold.",
+          "suggestion": "Allow FRs with at least `route_min_flagged` criteria to be assessed, and test the six-criterion routing boundary.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "D2 builds candidate FR profiles only from FRs that have parsed ACs. An existing FR with a title and description but no ACs is silently excluded, even when its description is the best match for the criterion being checked.",
+          "suggestion": "Build comparison profiles from all catalog FRs, using the title and description alone when an FR has no parsed ACs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "A readable `intent.md` with non-goals but no capabilities, or a spec without a Capability column, disables non-goal checks. Non-goal term matching requires neither capability definitions nor FR-to-CAP assignments.",
+          "suggestion": "Pass parsed non-goals to D2 independently and report CAP and non-goal applicability separately.  Overall assessment: ship-with-fixes. The advisory implementation routes the known drift case, but it misses held-out routing, report-level deduplication, and actionable D2 output for unrouted FRs. The environment blocked access to the full campaign brief, so this review used the supplied specification and diff without running tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T07:50:31.508830+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: spec — Severity: high**\n  File: `.shipwright/planning/adr/iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md` (held-out section) / `shared/scripts/tests/test_ac_drift.py` (`test_held_out_d1_recall_limit_is_recorded_not_hidden`)\n  Finding: The spec's done-when line is \"held-out seeds route\", and it is explicitly not met: D1 routes 0 of the four held-out seeded FRs (0/8, 4/8, 1/10, 1/8 flagged against a route bar of ≥6). The ADR documents this honestly and defers to the operator, but the unit as delivered does not satisfy its stated completion criterion. The shipped test pins the *failure* (`assert _routed(name) == []`), which is defensible as a measurement record but means the headline spec behavior is absent, not implemented.\n  Suggestion: This needs an explicit operator decision before U3c — either relax D1 (e.g. lower `route_min_flagged`/`burst_terms_min` with re-validation on clean fixtures) or formally amend the done-when line. Do not let the unit close silently.\n\n- **Category: test — Severity: medium**\n  File: `shared/scripts/tests/test_ac_drift.py` — `test_held_out_d1_recall_limit_is_recorded_not_hidden`\n  Finding: The test asserts the exact negative result as equality (`== []`), so a *legitimate improvement* (e.g. tuning S2 on the non-held-out fixtures to catch 8–10-criterion drift) fails the suite while a detector that routes nothing on held-out data keeps passing. The docstring acknowledges this, but equality-pinning a known deficiency couples the test to the weakness rather than to the spec's intent.\n  Suggestion: Assert the weaker invariant that the clean fixtures stay un-routed (that's the regression risk), and record the held-out numbers in the ADR/labels.json rather than as a hard `== []` assertion — or keep the pin but make its \"turns red on purpose\" status machine-checkable (e.g. `pytest.mark.xfail(strict=True)` inverted).\n\n- **Category: regression — Severity: medium**\n  File: `plugins/shipwright-complian […truncated]\n\n[openai] - **Category:** spec | **Severity:** high | `shared/scripts/tests/test_ac_drift.py:88`  \n  **Finding:** D1 routes none of the held-out webui or leadwright seeds. The ADR records the missed acceptance criterion, and the tests pass only while those fixtures produce zero routes.  \n  **Suggestion:** Develop and freeze any detector changes using development fixtures. Then validate against fresh held-out cases and assert that the seeded FR in each repo routes.\n\n- **Category:** spec | **Severity:** medium | `plugins/shipwright-compliance/scripts/audit/group_i.py:285`  \n  **Finding:** An FR that triggers I10 and D1 still appears twice in the audit. I10 emits its original hit and I11 emits the same FR with both evidences. The integration test explicitly requires both appearances, so it misses the report-level deduplication requirement.  \n  **Suggestion:** Emit each overlapping FR once with both evidences, preserve I10-only hits, and assert uniqueness across the full audit output.\n\n- **Category:** spec | **Severity:** medium | `plugins/shipwright-compliance/scripts/audit/group_i_drift.py:69`  \n  **Finding:** The sweep scores every AC without a way to select new or changed ACs. It also reduces D2 hits on unrouted FRs to a count, so an operator cannot identify a changed AC flagged by D2 alone. The held-out cases all take this path because D1 routes none of them.  \n  **Suggestion:** Keep the full catalog as TF-IDF context, accept candidate AC IDs for the new or changed criteria, and expose each candidate hit with its evidence independently of D1 routing.\n\n- **Category:** edge-case | **Severity:** medium | `shared/scripts/lib/ac_drift.py:155`  \n  **Finding:** The `min_acs` prefilter skips FRs with six or seven criteria, even if six flag and the FR exceeds the required 25% threshold.  \n  **Suggestion:** Allow FRs with at least `route_min_flagged` criteria to be assessed, and test the six-criterion routing boundary.\n\n- **Category:** bug | **Severity:** medium | `shared […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:50:17.123523+00:00",
+      "disposition": "Stage-1 REJECTED twice on one citation only: spec Done-when item 'held-out seeds route' is not met (D1 routes none; thresholds must not be tuned on held-out). Operator decision, recorded in the ADR and result.json; every other item PASS after round 2 (min_acs fixed).",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "stage-1-rejected"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:44:50.036115+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:42:23.879265+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

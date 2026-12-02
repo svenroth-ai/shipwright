@@ -222,7 +222,7 @@ comes from B7 (commit-on-default-branch ↔ event match) and Group G
 
 All ten detective groups (A–I and P) are wired — the seven Plan-v7 groups
 (A–G), Group H (bloat-policy audit, Campaign A.review) and Group I
-(requirement hygiene vs `shared/fr-authoring.md`; I1–I3 and I6–I10 advisory (I10 = FR that can still be split),
+(requirement hygiene vs `shared/fr-authoring.md`; I1–I3 and I6–I11 advisory (I10 = FR that can still be split; I11 = FR whose criteria drift away from it, lexical drift check),
 I4/I5 fail) and Group P (intent pyramid: `intent.md` vs the FR Capability column and the `## Scenario paths` table; P1–P5 advisory, P6 counts only, "not applicable" without `intent.md`). The
 post-Plan-v7 A5 follow-up (CI security workflow integrity) is live. A5 ships in the Group A
 rollup via a composite registry handler that merges A2/A3/A4 (group_a)

@@ -1,0 +1,108 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-u3a-drift-code",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 18177,
+      "skipped": 288,
+      "total": 18465
+    },
+    "integration": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "passed"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "FR-01.01 routes in order and shuffled; the clean FRs FR-01.02..09 do not route",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_known_drift_routes_in_order_and_shuffled_and_clean_frs_do_not PASSED"
+        },
+        {
+          "behavior": "the second signal is chosen by the shuffled fixture: change point loses FR-01.01 shuffled, the centroid keeps it",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_the_shipped_second_signal_is_the_order_free_one_chosen_by_the_shuffled_fixture PASSED"
+        },
+        {
+          "behavior": "every threshold is read from the one config file; flagged criteria are the drift block with burst-term evidence",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_every_threshold_is_read_from_the_one_config_file / test_flagged_criteria_are_the_drift_block_with_evidence PASSED"
+        },
+        {
+          "behavior": "held-out seeds: D1 routes none (documented recall limit, not tuned); D2 per-criterion precision/recall floors on all four held-out sets and the known case",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_held_out_d1_recall_limit_is_recorded_not_hidden / test_d2_per_criterion_precision_recall_on_held_out_seeds / test_d2_per_criterion_precision_recall_is_reported_on_the_known_case PASSED"
+        },
+        {
+          "behavior": "inflections meet in one term; an FR with no name and no description is not assessed; D2 non-goal hit names the shared words; D2 without intent reports only the FR part",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_inflections_meet_in_one_term / test_an_fr_without_name_and_description_is_not_assessed_never_routed / test_d2_non_goal_hit_needs_shared_words_and_names_them / test_d2_without_intent_reports_only_the_fr_part PASSED"
+        },
+        {
+          "behavior": "D3: one entry per FR carrying D1, I10 and D2 evidence; in the audit an FR named by I10 and D1 is one I11 entry with I10 evidence; I10 absent -> D1 alone",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift.py::test_dedup_gives_one_finding_per_fr_with_every_evidence; plugins/shipwright-compliance/tests/test_audit_group_i_drift.py::test_i11_and_i10_on_one_fr_give_one_i11_finding_with_both_evidences / test_i11_routes_the_drifting_fr_once_and_no_clean_fr PASSED"
+        },
+        {
+          "behavior": "I11 is advisory and a fault anywhere in it skips only I11; no spec skips; intent.md and Capability column engage the CAP part",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_audit_group_i_drift.py::test_a_fault_inside_i11_skips_only_i11 / test_a_fault_after_the_analysis_still_skips_only_i11 / test_i11_is_skipped_without_requirements / test_i11_uses_cap_sentences_and_non_goals_when_intent_and_column_exist PASSED"
+        },
+        {
+          "behavior": "the audit entry point as a real process on the real repository: group I runs with I11 present and exits 0",
+          "disposition": "tested",
+          "evidence": "F0.5 cli surface: surface_verification.py ran run_audit.py --only I as a real process, exit 0"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run plugins/shipwright-compliance/scripts/audit/run_audit.py --project-root . --only I --format json",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U3a\\.shipwright\\runs\\iterate-2026-12-02-u3a-drift-code\\surface_verification.log",
+      "timestamp": "2026-12-02T07:58:31.519Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-02-u3a-drift-code",
+    "commit": "4ba2db0fc585f160c2c6ad93a2a967185dc094df",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

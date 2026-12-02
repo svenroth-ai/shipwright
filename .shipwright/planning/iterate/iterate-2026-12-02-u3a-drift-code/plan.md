@@ -1,0 +1,3 @@
+Goal: Find acceptance criteria that drift away from their requirement by wording alone, as an advisory audit check (I11) with D1 term burst plus an order-free signal, D2 per-criterion fit and D3 one entry per FR with I10 evidence.
+Reason: The existing split check cannot see a requirement that collected criteria about another subject (FR-01.01 holds about 25 on profiles and rules); the intent pyramid needs a cheap code layer before any AI reader (U3b).
+Reference: intent-pyramid campaign unit U3a, brief 2026-11-27-intent-pyramid section 5; ADR iterate-2026-12-02-u3a-drift-code-drift-check-in-code
