@@ -41,14 +41,8 @@ def _text():
 
 
 def _profiles(by_fr, vecs, anchors):
-    sums = {}
-    for fr, ids in by_fr.items():
-        total = dict(anchors[fr])
-        for i in ids:
-            for t, x in vecs[i].items():
-                total[t] = total.get(t, 0.0) + x
-        sums[fr] = total
-    return sums
+    vsum = _text().vsum
+    return {fr: vsum([anchors[fr]] + [vecs[i] for i in ids]) for fr, ids in by_fr.items()}
 
 
 def fit_report(acs, titles, fr_text=None, caps=None, fr_caps=None, non_goals=None, config=None) -> list[dict]:
@@ -71,7 +65,7 @@ def fit_report(acs, titles, fr_text=None, caps=None, fr_caps=None, non_goals=Non
         for i in ids:
             own = text.cosine(vecs[i], text.unit({t: x - vecs[i].get(t, 0.0) for t, x in sums[fr].items()}))
             kinds: dict[str, dict] = {}
-            best_fr, best = max(((g, text.cosine(vecs[i], v)) for g, v in others.items() if g != fr), key=lambda p: p[1], default=("", 0.0))
+            best_fr, best = max(((g, text.cosine(vecs[i], v)) for g, v in others.items() if g != fr), key=lambda p: (p[1], p[0]), default=("", 0.0))
             if best >= cfg["other_fr_min"] and best >= own * cfg["other_fr_margin"]:
                 kinds["other_fr"] = {"fr": best_fr, "fit": round(best, 3), "own_fit": round(own, 3)}
             if cap_vecs and fr_caps and fr in fr_caps:

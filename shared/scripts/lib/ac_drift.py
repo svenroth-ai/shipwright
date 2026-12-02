@@ -17,7 +17,8 @@ D1 (per FR), both of these must hold for a criterion to be flagged:
 An FR is routed when it has ``route_min_flagged`` flagged criteria and ``route_min_share`` of its criteria.
 
 D3 (:func:`merge_evidence`): one finding per FR, with every evidence attached (D1, I10, D2). Information, never a verdict.
-D2 (per criterion) lives in ``ac_drift_fit``. Stdlib only (loadable by the audit's sentinel loader, ADR-045); TF-IDF is plain
+D2 (per criterion) lives in ``ac_drift_fit``. Float sums are exact (``math.fsum``), so no result depends on the order of the criteria
+(except ``change_point``, which reads position by design). Stdlib only (loadable by the audit's sentinel loader, ADR-045); TF-IDF is plain
 log-tf times smoothed idf over the catalog's criteria.
 """
 
@@ -28,7 +29,7 @@ import math
 import re
 from pathlib import Path
 
-__all__ = ["Corpus", "analyse_frs", "cosine", "fr_of", "load_config", "merge_evidence", "routed", "terms"]
+__all__ = ["Corpus", "analyse_frs", "cosine", "fr_of", "load_config", "merge_evidence", "routed", "terms", "vsum"]
 
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "ac_drift.json"
 _STOP = frozenset(
@@ -82,22 +83,31 @@ class Corpus:
         return unit(raw)
 
 
+def vsum(vectors) -> dict[str, float]:
+    """Term-wise sum of vectors, exactly rounded (``math.fsum``), so the result does not depend on the order of the vectors."""
+    parts: dict[str, list[float]] = {}
+    for v in vectors:
+        for t, x in v.items():
+            parts.setdefault(t, []).append(x)
+    return {t: math.fsum(xs) for t, xs in parts.items()}
+
+
 def unit(v: dict[str, float]) -> dict[str, float]:
-    norm = math.sqrt(sum(x * x for x in v.values()))
+    norm = math.sqrt(math.fsum(x * x for x in v.values()))
     return {t: x / norm for t, x in v.items()} if norm else {}
 
 
 def cosine(a: dict[str, float], b: dict[str, float]) -> float:
     if len(b) < len(a):
         a, b = b, a
-    return sum(x * b.get(t, 0.0) for t, x in a.items())
+    return math.fsum(x * b.get(t, 0.0) for t, x in a.items())
 
 
 def _best_split(fits: list[float], cfg: dict) -> set[int]:
     """Indexes on the low-fit side of the best single split of the fit sequence (S5); empty when no split is clear."""
     seg, best, pick = cfg["change_point_min_segment"], 0.0, set()
     for k in range(seg, len(fits) - seg + 1):
-        left, right = sum(fits[:k]) / k, sum(fits[k:]) / (len(fits) - k)
+        left, right = math.fsum(fits[:k]) / k, math.fsum(fits[k:]) / (len(fits) - k)
         if abs(left - right) > best and abs(left - right) >= cfg["change_point_gap_min"]:
             best = abs(left - right)
             pick = set(range(k)) if left < right else set(range(k, len(fits)))
@@ -111,10 +121,7 @@ def _analyse_fr(fr, ids, doc_terms, vecs, anchor, corpus, cfg):
     for i in ids:
         for t in set(doc_terms[i]):
             in_fr[t] = in_fr.get(t, 0) + 1
-    total: dict[str, float] = {}
-    for i in ids:
-        for t, x in vecs[i].items():
-            total[t] = total.get(t, 0.0) + x
+    total = vsum(vecs[i] for i in ids)
     fits = [cosine(vecs[i], anchor["vec"]) for i in ids]
     split = _best_split(fits, cfg) if cfg["second_signal"] == "change_point" else set()
     flagged, evidence, themes = [], {}, {}

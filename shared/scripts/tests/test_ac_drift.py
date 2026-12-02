@@ -132,14 +132,15 @@ def test_d2_per_criterion_precision_recall_is_reported_on_the_known_case():
     flagged = {r["ac"] for r in report}
     whole = ac_drift_fit.precision_recall(flagged, positives)
     in_fr = ac_drift_fit.precision_recall({a for a in flagged if ac_drift.fr_of(a) == fr}, positives)
-    assert whole["precision"] >= 0.4 and whole["recall"] >= 0.4, whole  # measured 0.48 / 0.53 over the whole catalog
+    # Exact pin, no margin: measured 10 of 25 flagged are drift (0.40) and 10 of 19 drift criteria found (0.53); integer ratios, no float noise.
+    assert whole["precision"] >= 0.4 and whole["recall"] >= 0.4, whole
     assert in_fr["precision"] >= 0.6, in_fr
     assert all(r["kinds"] and set(r["evidence"]) == set(r["kinds"]) for r in report)
 
 
 @pytest.mark.parametrize("name", HELD_OUT)
 def test_d2_per_criterion_precision_recall_on_held_out_seeds(name):
-    """Floors under what was measured once on these seeds, over the WHOLE fixture catalog (precision 0.33-0.56, recall 0.40-0.75)."""
+    """Floors under what was measured once on these seeds, over the WHOLE fixture catalog (precision 0.33-0.73, recall 0.40-1.00)."""
     report, positives, fr = _d2(name)
     whole = ac_drift_fit.precision_recall({r["ac"] for r in report}, positives)
     in_fr = ac_drift_fit.precision_recall({r["ac"] for r in report if r["fr"] == fr}, positives)
@@ -149,7 +150,7 @@ def test_d2_per_criterion_precision_recall_on_held_out_seeds(name):
 
 def test_d2_without_intent_reports_only_the_fr_part():
     report, _positives, _fr = _d2("webui_themed", with_intent=False)
-    assert {k for r in report for k in r["kinds"]} <= {"other_fr"}
+    assert report and {k for r in report for k in r["kinds"]} == {"other_fr"}  # the FR part alone still reports, and only that kind
 
 
 def test_d2_non_goal_hit_needs_shared_words_and_names_them():
@@ -158,3 +159,24 @@ def test_d2_non_goal_hit_needs_shared_words_and_names_them():
     report = ac_drift_fit.fit_report(acs, {"FR-01.01": "Operators"}, None, non_goals=["The product does not give an operator a terminal or a command line."])
     hits = {r["ac"]: r["evidence"]["non_goal"]["terms"] for r in report if "non_goal" in r["kinds"]}
     assert set(hits) == {"FR-01.01.AC01"} and {"terminal", "command"} <= set(hits["FR-01.01.AC01"])
+
+
+def test_every_float_sum_is_order_free_so_a_shuffled_catalog_gives_identical_results():
+    acs, titles, fr_text = _load("shipwright_catalog")
+    shuffled, _t, _f = _load("shipwright_catalog", shuffle=11)
+    by_fr = lambda results: {r["fr"]: (sorted(r["flagged"]), r["evidence"]) for r in results}  # noqa: E731
+    assert by_fr(ac_drift.analyse_frs(acs, titles, fr_text)) == by_fr(ac_drift.analyse_frs(shuffled, titles, fr_text))
+    key = lambda report: sorted((r["ac"], tuple(r["kinds"]), str(r["evidence"])) for r in report)  # noqa: E731
+    assert key(ac_drift_fit.fit_report(acs, titles, fr_text)) == key(ac_drift_fit.fit_report(shuffled, titles, fr_text))
+
+
+def test_a_clean_fr_with_a_terse_name_still_routes_a_known_false_route_for_u3c():
+    """DEV fixture (not held-out): every criterion of FR-08.01 is on topic, but its name is "Alerts" and its description "Alerts.".
+
+    The delivery vocabulary is repeated and absent from the anchor, so 6 of 10 criteria are flagged and the FR routes. Thresholds are
+    NOT changed for this (U3c item: a thin name/description reads as drift). I11 adds a "name too thin" note only from `thin_anchor_share` (0.9) up.
+    """
+    acs, titles, fr_text = _load("terse_coherent")
+    route = {r["fr"]: r for r in ac_drift.analyse_frs(acs, titles, fr_text)}
+    assert route["FR-08.01"]["routed"] and len(route["FR-08.01"]["flagged"]) == 6
+    assert not route["FR-08.02"]["routed"] and not route["FR-08.03"]["routed"]

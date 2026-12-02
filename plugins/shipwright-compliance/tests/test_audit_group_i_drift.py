@@ -117,3 +117,59 @@ def test_a_fault_after_the_analysis_still_skips_only_i11(tmp_path, monkeypatch):
     monkeypatch.setattr(drift, "merge_evidence", lambda **_k: 1 / 0)
     findings = _by_id(group_i.run(tmp_path, None, None))
     assert len(findings) == 11 and findings["I11"].status == "skip" and {"I4", "I5"} <= set(findings)
+
+
+def _with_intent(root: Path, intent: str | None, capability_cell: str | None) -> None:
+    _project(root, bind_tests=False)
+    spec = root / ".shipwright/planning/01-adopted/spec.md"
+    if capability_cell is not None:
+        text = spec.read_text(encoding="utf-8").replace("| ID | Area |", "| ID | Area | Capability |").replace("|---|---|", "|---|---|---|", 1)
+        spec.write_text(text.replace("| Adopted |", f"| Adopted | {capability_cell} |"), encoding="utf-8")
+    if intent is not None:
+        _w(root, ".shipwright/planning/intent.md", intent)
+
+
+def _detail(root: Path) -> str:
+    return _by_id(group_i.run(root, None, None))["I11"].detail
+
+
+def test_a_capability_column_with_only_invalid_cells_is_partial_not_full(tmp_path):
+    _with_intent(tmp_path, INTENT, "not-a-capability")
+    detail = _detail(tmp_path)
+    assert "CAP fit not applicable" in detail and "no FR with one valid capability cell" in detail
+    assert "FR-01.01 (D1:" in detail and "other_cap" not in detail
+
+
+def test_intent_without_a_capability_column_is_partial(tmp_path):
+    _with_intent(tmp_path, INTENT, None)
+    detail = _detail(tmp_path)
+    assert "CAP fit not applicable" in detail and "non-goal fit applied" in detail and "FR-01.01 (D1:" in detail
+
+
+def test_an_intent_md_that_does_not_parse_is_unparsed(tmp_path):
+    _with_intent(tmp_path, "this is not an intent document\n", None)
+    detail = _detail(tmp_path)
+    assert "intent.md does not parse" in detail and "FR-01.01 (D1:" in detail
+
+
+def test_a_fault_reading_the_intent_inputs_keeps_the_d1_route(tmp_path, monkeypatch):
+    _with_intent(tmp_path, INTENT, "CAP-01")
+    from scripts.audit import group_p
+
+    def boom(*_a, **_k):
+        raise RuntimeError("seeded fault in the spec reader")
+
+    monkeypatch.setattr(group_p, "_read_specs", boom)
+    f = _by_id(group_i.run(tmp_path, None, None))["I11"]
+    assert f.status == "pass" and "FR-01.01 (D1:" in f.detail and "intent inputs could not be read" in f.detail
+
+
+def test_a_near_total_flagged_share_says_the_name_is_probably_too_thin(tmp_path, monkeypatch):
+    _project(tmp_path, bind_tests=False)
+    drift = group_i.drift_report.__globals__["load_shared_lib"]("ac_drift")
+    cfg = drift.load_config()
+    cfg["d1"]["thin_anchor_share"] = 0.3  # FR-01.01 flags about half of its criteria
+    monkeypatch.setattr(drift, "load_config", lambda: cfg)
+    assert "too thin to describe it, not drift" in _detail(tmp_path)
+    cfg["d1"]["thin_anchor_share"] = 0.99
+    assert "too thin" not in _detail(tmp_path)

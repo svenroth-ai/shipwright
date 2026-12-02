@@ -4,7 +4,8 @@ The code layers of the drift check (brief 2026-11-27-intent-pyramid, section 5),
 ``ac_drift_fit.py``:
 
 * **D1** routes an FR whose criteria show a term burst the FR's own name and description never use, AND sit in a tight group
-  that does not match them (>= 6 flagged and >= 25 %; every threshold in ``shared/config/ac_drift.json``);
+  that does not match them (``route_min_flagged`` flagged and ``route_min_share`` of the FR; every threshold is a key of
+  ``shared/config/ac_drift.json``, none is written here);
 * **D3** makes it ONE finding per FR: an FR that I10 (can still be split) names as well is reported once, with both evidences;
 * **D2** (per criterion, nearest other FR / CAP / non-goal) only attaches to an FR that is already routed; the rest is a count.
   The CAP and non-goal parts need ``intent.md`` and the ``Capability`` column; without them they say "not applicable".
@@ -23,13 +24,14 @@ _ACS_CAP = 6
 _CAP_NA = {
     "none": "CAP and non-goal fit not applicable: no .shipwright/planning/intent.md",
     "unparsed": "CAP and non-goal fit not applicable: intent.md does not parse (see P0)",
-    "partial": "CAP fit not applicable: no capabilities or no Capability column yet (non-goal fit applied)",
+    "partial": "CAP fit not applicable: no capabilities, no Capability column, or no FR with one valid capability cell (non-goal fit applied)",
+    "error": "CAP and non-goal fit not run: intent inputs could not be read (internal error)",
     "full": "",
 }
 
 
 def _intent_inputs(project_root: Path, parser) -> tuple[str, dict | None, dict | None, list | None]:
-    """``(state, caps, fr_caps, non_goals)``: state is none / unparsed / partial (non-goals only) / full."""
+    """``(state, caps, fr_caps, non_goals)``: state is none / unparsed / partial (non-goals only) / full (error: see the caller)."""
     try:
         doc = parser.read_intent(project_root)
     except (ValueError, OSError):
@@ -44,13 +46,17 @@ def _intent_inputs(project_root: Path, parser) -> tuple[str, dict | None, dict |
     if not caps or not column_exists:
         return "partial", None, None, non_goals
     frs_of, _bad = group_p._assign(live, set(caps), column_exists)
-    return "full", caps, {fr: cap for cap, frs in frs_of.items() for fr in frs}, non_goals
+    fr_caps = {fr: cap for cap, frs in frs_of.items() for fr in frs}
+    if not fr_caps:  # a Capability column whose cells are all invalid: no FR has a CAP, so the CAP part cannot apply
+        return "partial", None, None, non_goals
+    return "full", caps, fr_caps, non_goals
 
 
-def _line(route: dict, evidence: dict[str, str]) -> str:
+def _line(route: dict, evidence: dict[str, str], thin_share: float) -> str:
     shown = ", ".join(a.rsplit(".", 1)[1] for a in route["flagged"][:_ACS_CAP]) + (" ..." if len(route["flagged"]) > _ACS_CAP else "")
     d1 = (f"D1: {len(route['flagged'])} of {route['ac_count']} criteria flagged [{shown}], themes: {', '.join(route['themes'])}")
-    return f"{route['fr']} ({d1}" + "".join(f"; {name}: {text}" for name, text in evidence.items() if name != "D1") + ")"
+    thin = "; nearly every criterion flagged: usually the FR name/description is too thin to describe it, not drift" if route["share"] >= thin_share else ""
+    return f"{route['fr']} ({d1}{thin}" + "".join(f"; {name}: {text}" for name, text in evidence.items() if name != "D1") + ")"
 
 
 def drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str, str]:
@@ -72,7 +78,10 @@ def _drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str
         if catalog.get("unparsed"):
             return "skip", "could not read: no spec.md at all, or a spec.md has text but no requirement this check can parse - nothing was examined"
         results = drift.analyse_frs(catalog["acs"], catalog["titles"], catalog.get("fr_text"))
-        state, caps, fr_caps, non_goals = _intent_inputs(project_root, parser)
+        try:
+            state, caps, fr_caps, non_goals = _intent_inputs(project_root, parser)
+        except Exception:  # noqa: BLE001 - the CAP part only; D1's routes and D2's FR part survive
+            state, caps, fr_caps, non_goals = "error", None, None, None
         d2 = fit.fit_report(catalog["acs"], catalog["titles"], catalog.get("fr_text"), caps, fr_caps, non_goals)
     except Exception as exc:  # noqa: BLE001 - advisory, never red: a fault here must not drop the other Group I findings
         return "skip", f"I11 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}"
@@ -84,10 +93,11 @@ def _drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str
         D1={fr: "routed" for fr in routes}, I10={fr: t for fr, t in i10_evidence.items() if fr in routes},
         D2={fr: f"{len(d2_by_fr[fr])} criteria fit elsewhere: {', '.join(d2_by_fr[fr][:_ACS_CAP])}" for fr in routes if fr in d2_by_fr},
     )
-    lines = [_line(routes[m["fr"]], m["evidence"]) for m in merged]
+    thin_share = drift.load_config()["d1"]["thin_anchor_share"]
+    lines = [_line(routes[m["fr"]], m["evidence"], thin_share) for m in merged]
     loose = sum(len(v) for fr, v in d2_by_fr.items() if fr not in routes)
     unassessed = len({drift.fr_of(a) for a in catalog["acs"]}) - len(results)
-    tail = f"{unassessed} FR(s) not assessed (too few criteria, or no name and description; not clean); D2 (sweep only): {loose} further criteria in unrouted FRs fit another FR or CAP better" + (f"; {_CAP_NA[state]}" if _CAP_NA[state] else "")
+    tail = f"{unassessed} FR(s) not assessed (too few criteria, or no name and description; not clean); D2 (sweep only): {loose} further criteria in unrouted FRs fit another FR or CAP better or touch a non-goal" + (f"; {_CAP_NA[state]}" if _CAP_NA[state] else "")
     head = f"{len(lines)} FR(s) routed" + (": " + ", ".join(lines[:_PREVIEW_CAP]) if lines else "")
     more = f" (+{len(lines) - _PREVIEW_CAP} more)" if len(lines) > _PREVIEW_CAP else ""
     return "pass", f"advisory — {head}{more}; {tail}"
