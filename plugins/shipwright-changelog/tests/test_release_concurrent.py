@@ -7,12 +7,13 @@ byte as it was); the override is recorded in the run state; a finished, cancelle
 from __future__ import annotations
 
 import json
+import subprocess
 from datetime import timedelta
 
 import pytest
 
 from lib import release_cancel, release_close, release_commit, release_paths, release_prepare, release_runstate
-from lib.release_runner import Recorder
+from lib.release_runner import Recorder, subprocess_runner
 from release import _parser
 
 from .test_release_cli import NOW, Fake, ok_runner
@@ -146,6 +147,34 @@ def test_an_autonomous_flag_is_no_way_past_another_release(tmp_path, plugin_root
     assert code == 1 and out["reason"] == "automatic_release_in_progress" and "took_over" not in str(release_runstate.state_path(tmp_path).read_text(encoding="utf-8"))
     assert "--autonomous" not in out["message"] and "--take-over-release" in out["message"]
     assert release_runstate.state_path(tmp_path).read_bytes() == before
+
+
+@pytest.mark.parametrize(("stored", "branch_now"), [
+    ("HEAD", {"stdout": "HEAD\n"}),  # detached: commit-and-tag stored the literal HEAD, and branch-now says HEAD again
+    ("release/next", {"stdout": "release/next\n", "exit": 128})])  # a branch-now call that failed proves nothing, whatever it printed
+def test_a_detached_or_unreadable_checkout_never_owns_the_release_state(tmp_path, plugin_root, stored, branch_now):
+    """D181 (3)/(4): ``HEAD`` is no branch, so a second ``--autonomous`` caller on a detached checkout is refused like any other caller."""
+    before = _seed(tmp_path, mode="standalone", autonomy="autonomous", branch=stored)
+    code, out = _prepare(tmp_path, plugin_root, ok_runner(**{"branch-now": branch_now}), autonomous=True)
+    assert code == 1 and out["reason"] == "automatic_release_in_progress"
+    assert release_runstate.state_path(tmp_path).read_bytes() == before
+
+
+def test_a_real_detached_checkout_with_the_autonomous_flag_is_refused(tmp_path, plugin_root):
+    """D181 (3), against real git: the checkout is detached and the stored state is the one commit-and-tag wrote there (``branch='HEAD'``)."""
+    def run(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
+                       cwd=tmp_path, check=True, capture_output=True)
+    run("init", "-q")
+    run("commit", "-q", "--allow-empty", "-m", "first")
+    run("checkout", "-q", "--detach")
+    before = _seed(tmp_path, mode="standalone", autonomy="autonomous", branch="HEAD")
+    real = ok_runner()
+    fake = lambda key, argv, cwd, **opts: subprocess_runner(key, argv, cwd, **opts) if key == "branch-now" else real(key, argv, cwd, **opts)  # noqa: E731
+    code, out = _prepare(tmp_path, plugin_root, fake, autonomous=True)
+    assert code == 1 and out["reason"] == "automatic_release_in_progress"
+    assert release_runstate.state_path(tmp_path).read_bytes() == before
+    assert _prepare(tmp_path, plugin_root, fake, autonomous=True, take_over=True)[0] == 0  # the operator's take-over is still the way past it
 
 
 def test_the_take_over_flag_is_still_the_way_past_it_and_is_recorded(tmp_path, plugin_root):
