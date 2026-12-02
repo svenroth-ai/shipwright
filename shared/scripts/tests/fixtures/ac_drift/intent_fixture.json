@@ -1,0 +1,74 @@
+{
+  "shipwright_catalog": {
+    "caps": {
+      "CAP-01": "From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.",
+      "CAP-02": "Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired.",
+      "CAP-03": "A finished version goes live with readable release notes and a safe way back.",
+      "CAP-06": "Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant."
+    },
+    "fr_caps": {
+      "FR-01.01": "CAP-01",
+      "FR-01.02": "CAP-01",
+      "FR-01.03": "CAP-01",
+      "FR-01.04": "CAP-01",
+      "FR-01.05": "CAP-01",
+      "FR-01.06": "CAP-02",
+      "FR-01.07": "CAP-02",
+      "FR-01.08": "CAP-03",
+      "FR-01.09": "CAP-03"
+    },
+    "non_goals": []
+  },
+  "webui_seeded": {
+    "caps": {
+      "CAP-A": "Operators answer every question a running session is waiting on from one inbox across all projects.",
+      "CAP-B": "Operators work in a terminal embedded in the browser, with session history kept on disk and image paste."
+    },
+    "fr_caps": {
+      "FR-01.04": "CAP-A",
+      "FR-01.29": "CAP-B"
+    },
+    "non_goals": [
+      "The web interface is not a general file manager."
+    ]
+  },
+  "leadwright_seeded": {
+    "caps": {
+      "CAP-A": "Every vessel gets a quay and a time window it can safely use.",
+      "CAP-B": "Cargo under customs control never leaves the yard until it is released."
+    },
+    "fr_caps": {
+      "FR-07.02": "CAP-A",
+      "FR-07.14": "CAP-B"
+    },
+    "non_goals": [
+      "The harbour system does not steer or control vessels."
+    ]
+  },
+  "webui_themed": {
+    "caps": {
+      "CAP-A": "Operators answer every question a running session is waiting on from one inbox across all projects.",
+      "CAP-B": "Operators work in a terminal embedded in the browser, with session history kept on disk and image paste."
+    },
+    "fr_caps": {
+      "FR-01.04": "CAP-A",
+      "FR-01.28": "CAP-B"
+    },
+    "non_goals": [
+      "The web interface is not a general file manager."
+    ]
+  },
+  "leadwright_themed": {
+    "caps": {
+      "CAP-A": "Every vessel gets a quay and a time window it can safely use.",
+      "CAP-B": "Cold-chain cargo is watched around the clock and problems reach a technician quickly."
+    },
+    "fr_caps": {
+      "FR-07.02": "CAP-A",
+      "FR-07.19": "CAP-B"
+    },
+    "non_goals": [
+      "The harbour system does not steer or control vessels."
+    ]
+  }
+}

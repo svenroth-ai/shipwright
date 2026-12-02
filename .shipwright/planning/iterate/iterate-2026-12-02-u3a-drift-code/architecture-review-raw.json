@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a deterministic, in-process, advisory lexical routing check is the right-sized standing mechanism here; it is the cheapest thing that makes a later expensive AI pass (U3b) targeted instead of exhaustive, and options 1 (do nothing), 3 (embeddings) and 4 (extend I10) are all worse trades.\n\n2. **The smallest thing that would do.** What is proposed, essentially: one audit check, thresholds in one config, merged with I10 into one finding per FR. Option 4 is tempting as \"no new mechanism,\" but I10's signal (shared tests/files) is structurally blind to lexical drift \u2014 the brief's motivating FR proves it \u2014 so bolting text similarity onto I10 just grows I10 rather than avoiding a second mechanism. Option 1 fails because \"advisory AI reads everything\" is a recurring per-sweep cost larger than this check's maintenance. Option 3 adds an external dependency and non-determinism for a routing decision that TF-IDF demonstrably handles. The proposal is the smallest of the four.\n\n3. **What it costs to keep.** One config file of thresholds that someone must re-justify whenever the corpus changes; the ADR-recorded choice of D1's second signal (S5 vs leave-one-out), which becomes a fact future changes must reason about; and the D2 held-out precision/recall measurement, which creates an ongoing expectation that P/R numbers stay meaningful as fixtures age. No credentials, no services, no scheduled anything \u2014 this is close to the floor for a standing check.\n\n4. **What it forecloses.** Mildly: the threshold config and the D1 signal choice will make a future embedding-based check (option 3) look like a rewrite rather than a swap, so if precision disappoints, the escape path is not free. Also, hard thresholds in config tend to become load-bearing (\"we route at 25 %\") even though this unit is advisory-only \u2014 resist promoting them to gates without re-measuring.\n\n- Category: proportionality\n- Severity: low\n- Finding: D2's per-AC held-out precision/recall reporting is the heaviest permanent obligation in the unit \u2014 a measurement harness that must be kept meaningful, not just a check that runs.\n- Suggestion: keep D2 strictly sweep-report output (as proposed) and add one line to the ADR stating D2 numbers are diagnostic only and never a gate or CI threshold; nothing further needs building now.\n\n- Category: ownership\n- Severity: low\n- Finding: the threshold config and the fixture-chosen D1 second signal will need a human to notice when they stop being accurate (corpus growth, FR format changes) \u2014 the check will silently under-route rather than fail loudly.\n- Suggestion: note in the ADR that routing recall should be re-eyeballed whenever the FR count changes materially, or add a cheap sweep-line count of routed FRs so a sudden drop to zero is visible.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, the advisory drift signal should exist as an extension of I10, which missed a real case involving roughly 25 misplaced criteria.\n\n**Smallest thing that would do.** Take option 4. Add deterministic lexical evidence to I10\u2019s existing sweep path and emit one advisory finding per FR with whichever signals fired. Measure D2\u2019s per-AC precision and recall on held-out fixtures before making it a standing sweep signal.\n\n**What it costs to keep.** The I10 maintainer owns the shared thresholds and must reassess signal quality as requirement language evolves.\n\n**What it forecloses.** Giving lexical drift an independent rollout or adoption policy would require separating it from I10 later.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A second audit check adds a separate registration and a merge rule for evidence that serves the same FR-level split decision.  \nSuggestion: Add the lexical signal to I10 and use its existing finding path for both kinds of evidence.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u3a-drift-code",
+    "at": "2026-12-02T07:40:30.880543+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

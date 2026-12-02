@@ -123,7 +123,7 @@ def test_clean_greenfield_spec_is_clean(tmp_path):
     # I5 (Basis vocabulary) joined the group in campaign S5; I6 (acceptance
     # criteria) in the REQ-3 granularity round; I7 (criterion shape) in
     # iterate-2026-09-06-fr-hygiene-touched-rows.
-    assert set(findings) == {"I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"}
+    assert set(findings) == {"I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11"}
     # Greenfield has no Name column, so the §5 fence is inapplicable, NOT passing.
     assert findings["I1"].status == "skip"
     assert "not applicable" in findings["I1"].detail

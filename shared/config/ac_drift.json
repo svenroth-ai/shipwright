@@ -1,0 +1,24 @@
+{
+  "_comment": "Intent pyramid drift check in code (U3a). The ONE place for every threshold of D1/D2. Never tune on the held-out fixtures (the held-out webui and synthetic seeds): they only test the values chosen on the FR-01.01 and clean-FR fixtures. Rationale and measurements: the U3a ADR.",
+  "d1": {
+    "min_acs": 6,
+    "burst_min_acs": 3,
+    "burst_lift": 4.0,
+    "burst_terms_min": 3,
+    "second_signal": "loo_centroid",
+    "anchor_fit_max": 0.1,
+    "centroid_min": 0.25,
+    "change_point_gap_min": 0.08,
+    "change_point_min_segment": 3,
+    "route_min_flagged": 6,
+    "route_min_share": 0.25,
+    "thin_anchor_max_terms": 5
+  },
+  "d2": {
+    "other_fr_min": 0.2,
+    "other_fr_margin": 1.5,
+    "other_cap_min": 0.1,
+    "other_cap_margin": 1.3,
+    "non_goal_min_terms": 2
+  }
+}

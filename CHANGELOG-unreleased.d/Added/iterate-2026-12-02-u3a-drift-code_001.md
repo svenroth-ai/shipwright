@@ -1,0 +1,1 @@
+Audit check I11 finds acceptance criteria that drift away from their requirement by wording alone (term burst plus an order-free group signal), one entry per requirement with the split check I10's evidence attached; advisory, thresholds in one config file (intent pyramid U3a)
