@@ -15,8 +15,8 @@ from typing import Any
 
 from pathlib import Path
 
-from . import (release_cancel, release_concurrent, release_event, release_gates, release_paths, release_resume, release_runstate, release_upgrade_notes,
-               release_version)
+from . import (release_cancel, release_concurrent, release_event, release_gates, release_paths, release_resume, release_runstate, release_trunk_fresh,
+               release_upgrade_notes, release_version)
 from .release_runner import Recorder, uv_script
 
 BANNER = """\
@@ -49,11 +49,17 @@ def _json_list(text: str) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
-def _autonomy(shared: Path, project_root: Path) -> str | None:
+def _autonomy(shared: Path, project_root: Path, mode: str, autonomous: bool) -> str:
+    """Whose switch this release runs under (unit U11, item 3). Autonomy belongs to a change, never to the project: a hand-invoked release
+    is ``autonomous`` only when this call says ``--autonomous`` (default ``guided``: it asks before it merges), and a driven release takes the
+    switch of the pipeline run that dispatched it, the one value of that run's own config. The project's setting is read for no other release."""
+    if mode != "pipeline":
+        return "autonomous" if autonomous else "guided"
     try:
-        return _json(release_paths.run_config_path(shared, project_root).read_text(encoding="utf-8-sig")).get("autonomy")
+        value = _json(release_paths.run_config_path(shared, project_root).read_text(encoding="utf-8-sig")).get("autonomy")
     except OSError:
-        return None
+        return "guided"
+    return value if isinstance(value, str) and value else "guided"
 
 
 def _stop(rec: Recorder, code: int, reason: str, **fields: Any) -> tuple[int, dict[str, Any]]:
@@ -74,7 +80,7 @@ def _version_of_interrupted_breaking_release(rec: Recorder, root: Path) -> str |
 
 
 def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = None, version: str | None = None,
-            take_over: bool = False, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
+            take_over: bool = False, autonomous: bool = False, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
     shared = release_paths.shared_root(plugin_root)
     root = rec.cwd
     ctx_args = ["--phase-task-id", phase_task_id] if phase_task_id else []
@@ -88,7 +94,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     resumed = release_resume.check(rec, mode, plugin_root, run_id)  # U6: a driven release dispatched again while it waits for its PR merge
     if resumed:
         return resumed
-    autonomy = _autonomy(shared, root)
+    autonomy = _autonomy(shared, root, mode, autonomous)
     refused, took_over = release_concurrent.check(rec, mode, autonomy, take_over, clock())  # U9 (Q3): a hand release never starts over a running automatic one
     if refused:
         return refused
@@ -98,6 +104,12 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
         return _stop(rec, setup.exit, "setup_refused", mode=mode)
     facts = {"mode": mode, "last_tag": info.get("last_tag"), "branch": info.get("branch"),
              "commits_since_tag": info.get("commits_since_tag"), "previous_tag_has_release": info.get("previous_tag_has_release")}
+    base, source = release_event.trunk(rec)  # F5: the default branch, from the remote
+    fresh_notices: list[str] = []
+    if facts["branch"] in release_event.trunks({"trunk": base, "trunk_source": source}):  # U11 (D170): a release cut on a trunk that is behind origin is a partial range
+        refused, fresh_notices = release_trunk_fresh.check(rec, facts["branch"])
+        if refused:
+            return _stop(rec, 1, refused.pop("reason"), **facts, **refused)
     if setup.exit != 0 or not info.get("has_unreleased"):
         return _stop(rec, setup.exit, "no_unreleased_changes", **facts, message="No unreleased changes")
     gate_run = rec.run("gates", uv_script(shared / "scripts/tools/resolve_gate_policy.py", "--phase", "changelog", "--list",
@@ -137,7 +149,6 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
                      **facts, upgrade_notes=notes)
     state.setdefault("tree_before", release_runstate.tree_snapshot(root))  # the baseline close-phase's clean-tree check compares against
     state["drops_before"] = release_cancel.snapshot(root)  # what Cancel puts back (D84): taken anew on every prepare, so a re-run keeps the drops as they are now
-    base, source = release_event.trunk(rec)  # F5: the default branch, from the remote
     if took_over:  # U9: the override is part of the record
         state["took_over"] = took_over
     state.update(mode=mode, autonomy=autonomy, prepare_branch=facts["branch"], commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
@@ -147,7 +158,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     notices = [BANNER] + ([STANDALONE_NOTICE] if mode == "standalone" else []) + (
         [f"Notice: {last_tag} has no GitHub Release — see release-workflow.md"] if info.get("previous_tag_has_release") is False else []) + (
         [f"Notice: the tag(s) {', '.join(odd)} are no SemVer version, so {chosen} was not compared with them"] if odd else []) + (
-        ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else []) + (
+        ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else []) + fresh_notices + (
         [f"Notice: {release_concurrent.OVERRIDE_FLAG}: release v{took_over['version']} of run {took_over['run_id']} ({took_over['running']}) was running; "
          "this hand release took over, and the take-over is recorded in the run state"] if took_over else [])
     return 0, {

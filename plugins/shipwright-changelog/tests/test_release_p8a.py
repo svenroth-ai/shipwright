@@ -107,9 +107,8 @@ def test_the_skill_opens_the_pr_against_the_trunk_prepare_returned():
 @pytest.mark.covers("FR-01.09/AC10")
 def test_a_preview_question_alone_defers_the_upgrade_note(tmp_path, plugin_root):
     rows = [{**r, "policy": "interactive"} if r["gate_id"] == "changelog.entry-preview" else r for r in ROWS]
-    (tmp_path / "shipwright_run_config.json").write_text(json.dumps({"autonomy": "autonomous"}), encoding="utf-8")
     fake = _runner(tmp_path, gates={"stdout": json.dumps({"gates": rows})})
-    _, out = run_prepare(tmp_path, plugin_root, fake)
+    _, out = run_prepare(tmp_path, plugin_root, fake, autonomous=True)  # U11: the call's own switch
     assert out["gates"]["version"] == "auto" and out["gates"]["preview"] == "ask"
     assert out["upgrade_notes"]["status"] == "action_drop_deferred" and "upgrade-note-drop" not in fake.keys()
     assert not (tmp_path / "CHANGELOG-unreleased.d").exists()  # Cancel after this preview leaves no drop behind
@@ -141,10 +140,10 @@ def test_the_skill_pushes_the_branch_right_before_gh_pr_create():
 def test_skill_and_first_actions_state_the_same_merge_rule():
     skill = " ".join(_skill().split())
     first = " ".join((SKILL_DIR / "references" / "first-actions.md").read_text(encoding="utf-8").split())
-    assert "A hand-invoked release with autonomy `autonomous` or `unattended`:** after recording the event, merge immediately" in skill
+    assert "A hand-invoked release prepared with `--autonomous`:** after recording the event, merge immediately" in skill
     assert "**Any other hand-invoked release:** the PR stays open" in skill and "**A driven run** never merges its PR, and it waits for it too" in skill
     assert "**`close-phase` runs twice in a release that waits for the merge**" in skill  # U6, D113(7)
-    assert "a driven run never merges it" in first and "merges it at once only with autonomy `autonomous` or `unattended`" in first
+    assert "a driven run never merges it" in first and "merges it at once only when `prepare` got `--autonomous`" in first
     assert "any other hand-invoked release leaves it open for a person" in first and "not auto-merged" not in first
 
 

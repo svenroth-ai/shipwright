@@ -24,6 +24,7 @@ from . import release_event, release_paths, release_runstate
 from .release_runner import Recorder, uv_script
 
 MANIFEST_RESULT = ".shipwright/runtime/manifest_sync_result.json"
+AUDIT_REPORT = ".shipwright/compliance/audit-report.md"  # the detective audit's own file: a release leaves it as it found it
 
 
 def event_files(root: Path) -> dict[str, str]:
@@ -36,6 +37,17 @@ def event_files(root: Path) -> dict[str, str]:
 def written_events(before: dict[str, str], after: dict[str, str]) -> list[str]:
     """The event files that are new or changed: what the call in between wrote (D23)."""
     return sorted(path for path, digest in after.items() if before.get(path) != digest)
+
+
+def _put_back(path: Path, found: bytes | None) -> None:
+    """``path`` holds ``found`` again (``None``: it was absent, and a file the call created stays: the call made it, not a stamp)."""
+    if found is None:
+        return
+    try:
+        if not path.is_file() or path.read_bytes() != found:
+            path.write_bytes(found)
+    except OSError:
+        pass  # best effort: a file that cannot be put back is named by Step 6's unrelated-changes stop, as before
 
 
 def _json(text: str) -> dict[str, Any]:
@@ -58,8 +70,13 @@ def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[s
     if manifests.exit != 0 or info.get("status") != "ok":
         return manifests.exit or 1, {**out, "status": "failed", "reason": "manifest_sync_failed", "commands": rec.as_json()}
     events_before = event_files(root)
-    evidence = rec.run("evidence", uv_script(tools / "refresh_compliance_docs.py", "--project-root", str(root), "--stage",
-                                             "--release", f"v{version}"))
+    audit_path = root / AUDIT_REPORT
+    audit_before = audit_path.read_bytes() if audit_path.is_file() else None  # U11: the audit's own report, which the evidence run stamps
+    try:
+        evidence = rec.run("evidence", uv_script(tools / "refresh_compliance_docs.py", "--project-root", str(root), "--stage",
+                                                 "--release", f"v{version}"))
+    finally:
+        _put_back(audit_path, audit_before)  # whatever the call did, the audit's file is as it was
     written = written_events(events_before, event_files(root))
     info = _json(evidence.stdout)
     out["evidence"] = {"status": info.get("status", "failed"), "pathspec": info.get("evidence_pathspec", [])}

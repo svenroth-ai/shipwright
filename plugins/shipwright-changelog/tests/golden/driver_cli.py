@@ -67,10 +67,18 @@ class CliDriver(ReplayDriver):
         return done.returncode, payload
 
     # ---- Step C-3 --------------------------------------------------------------------------
+    @staticmethod
+    def _autonomous_run(scratch: Any) -> bool:
+        """U11 (item 3): the operator's per-call switch. The scenarios still say it as the scratch project's run config (what the replay reads);
+        ``release.py`` reads the project's setting for no hand-invoked release, so this driver passes it as ``--autonomous``, as a person would."""
+        config = scratch.repo / "shipwright_run_config.json"
+        return config.is_file() and _json(config.read_text(encoding="utf-8")).get("autonomy") in ("autonomous", "unattended")
+
     def step_prepare(self, scratch: Any, phase_task_id: str | None = None, version: str | None = None,
                      from_version: str | None = None) -> gt.StepResult:  # Q7: `--from` is no option; passing it is refused (S19)
         args = ["prepare", *(["--phase-task-id", phase_task_id] if phase_task_id else []),
-                *(["--version", version] if version else []), *(["--from", from_version] if from_version else [])]
+                *(["--version", version] if version else []), *(["--from", from_version] if from_version else []),
+                *(["--autonomous"] if not phase_task_id and self._autonomous_run(scratch) else [])]
         code, out = self._release(scratch, *args)
         if not out:
             return gt.StepResult("prepare", code or 1, {"status": "failed", "reason": f"exit_{code}"})

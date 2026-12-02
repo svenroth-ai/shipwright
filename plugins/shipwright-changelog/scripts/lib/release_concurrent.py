@@ -10,8 +10,9 @@ Still going means: the state is not ended (``release_ended``: ``closed``, set by
 (``pr_closed_unmerged``) at any age (a person ends those by hand), or it was started less than ``MAX_AGE_HOURS`` ago, the age after
 which ``release_runstate.resolve`` calls an unfinished state abandoned. A hand release never blocks a hand re-run, and a driven dispatch
 is not asked (it has ``release_resume``).
-A standalone asker whose project autonomy is autonomous is let through only over a standalone state (D151: the setting is the
-project's, so it cannot tell an autonomous run from a person). The guard reads this checkout's run state and is no lock: best-effort,
+A standalone asker that passed ``--autonomous`` is let through only over a standalone state: an autonomous run re-running its own release
+(D151). Since U11 the switch is the asker's own, per call, not the project's setting, so it does say who asks, but a pipeline release is
+still never open to a standalone asker. The guard reads this checkout's run state and is no lock: best-effort,
 same checkout only (D150).
 """
 
@@ -66,7 +67,9 @@ def _describe(state: dict[str, Any], why: str, root: Path) -> str:
             f"{phase}. Nothing was started. Let that run finish, or end it by hand "
             f"(delete the run state {release_runstate.state_path(root).as_posix()}), or pass {OVERRIDE_FLAG} to start this hand release "
             "over it. That is an operator's decision, never an agent's: the other release's run state is replaced, so it will not resume "
-            "and its tag will not be pushed by it (its PR stays as it is), and the take-over is recorded in the new state")
+            "and its tag will not be pushed by it (its PR stays as it is), and the take-over is recorded in the new state"
+            + (". If this is the operator's own autonomous hand release, the operator re-invokes it with --autonomous: that is a re-run, not a take-over (an agent never adds the flag because of this refusal)"
+               if state.get("mode") == "standalone" else ""))
 
 
 def check(rec: Any, mode: str, autonomy: str | None, override: bool,
@@ -80,8 +83,8 @@ def check(rec: Any, mode: str, autonomy: str | None, override: bool,
     why = in_progress(state, now) if state else None
     if not state or not why:
         return None, None
-    if autonomy in AUTONOMOUS and state.get("mode") == "standalone":  # an autonomous run re-running its own release; the project's
-        return None, None  # autonomy setting cannot tell it from a person (D151), but a pipeline release is never open to a standalone asker
+    if autonomy in AUTONOMOUS and state.get("mode") == "standalone":  # an autonomous run re-running its own release (the call's own --autonomous)
+        return None, None  # a pipeline release is never open to a standalone asker
     facts = {"mode": mode, "version": state["version"], "branch": state.get("branch") or state.get("prepare_branch"), "pr_url": state.get("pr_url"),
              "running_run_id": state["run_id"], "started_at": state.get("created_at"), "running": why, "override_flag": OVERRIDE_FLAG}
     if not override:
