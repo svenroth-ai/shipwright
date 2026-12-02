@@ -46,6 +46,7 @@ def _main_root(cwd_root: Path) -> Path | None:
         link = (cwd_root / ".git").read_text(encoding="utf-8").strip()
         if link.startswith("gitdir:"):
             admin = Path(link[len("gitdir:"):].strip())
+            admin = (admin if admin.is_absolute() else cwd_root / admin).resolve()      # a relative link is relative to the worktree
             if admin.parent.name == "worktrees" and admin.parent.parent.name == ".git":
                 return admin.parent.parent.parent.resolve()
     except (OSError, ValueError):
@@ -77,10 +78,12 @@ def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) 
         if not pointer_owned_by_session(pointer, session_id) or not isinstance(raw, str) or not raw:
             return None
         wt = Path(raw).resolve()
+        if _pointer_targets_a_different_wave_unit(str(wt), cwd_root):
+            return cwd_root.resolve()         # a sibling's pointer, valid or stale, never redirects a unit's own answer
         if not wt.is_dir() or not is_worktree_of(wt, main_root.resolve()):
             return None
         if _in_wave_but_identity_unverifiable(cwd_root):
             return None
-        return cwd_root.resolve() if _pointer_targets_a_different_wave_unit(str(wt), cwd_root) else wt
+        return wt
     except (OSError, ValueError):
         return None

@@ -1,0 +1,7 @@
+{"stage":"doubt","gating":"advisory-must-address","doubts":[
+{"severity":"high","blocking":false,"claim_under_doubt":"records can wait for U2b-2 hardening","what_would_resolve_it":"raise WRITER version with the question hash in U2b-2, or make the hardening a precondition of Stop 2"},
+{"severity":"medium","blocking":false,"claim_under_doubt":"visible_problem rejects every hiding character","what_would_resolve_it":"reject lone CR, Zl, Zp"},
+{"severity":"medium","blocking":false,"claim_under_doubt":"comment markers close the hiding hole","what_would_resolve_it":"reject HTML tag starts; check every shown text"},
+{"severity":"low","blocking":false,"claim_under_doubt":"3000 chars means all on screen","what_would_resolve_it":"limit line count"},
+{"severity":"medium","blocking":false,"claim_under_doubt":"AC71 holds for the real campaign layout","what_would_resolve_it":"check session id of the asking session vs pointer writer before Stop 2"}],
+"summary":"Nothing blocks this merge (intent.md all assumption, no records); 5 advisory doubts."}

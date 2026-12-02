@@ -162,3 +162,18 @@ def test_a_wave_caller_that_is_no_unit_records_nothing_when_the_pointer_cannot_b
     _point(main, unit)
     monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", "__campaign_wave__")
     assert active_root(campaign, SESSION) is None
+
+
+def test_a_stale_sibling_pointer_does_not_swallow_a_units_own_answer(trees):
+    main, _, unit = trees
+    gone = main / ".worktrees/campaign-x--U9"      # the sibling's worktree no longer exists
+    _point(main, gone)
+    assert active_root(unit, SESSION) == unit.resolve()
+
+
+def test_a_relative_gitdir_link_is_read_against_the_worktree_not_the_process_cwd(trees, tmp_path, monkeypatch):
+    main, _, unit = trees
+    (unit / ".git").write_text("gitdir: ../../.git/worktrees/campaign-x--U2b\n", encoding="utf-8")
+    _point(main, unit)
+    monkeypatch.chdir(tmp_path)
+    assert active_root(unit, SESSION) == unit.resolve()

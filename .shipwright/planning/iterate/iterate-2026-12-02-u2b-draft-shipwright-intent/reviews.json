@@ -97,27 +97,135 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_active_root.py",
+          "line": 48,
+          "finding": "relative gitdir line resolved against process cwd",
+          "suggestion": "resolve against cwd_root",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_active_root.py",
+          "line": 79,
+          "finding": "wave sibling rule runs only after the sibling worktree validated; a stale sibling pointer loses the unit's answer",
+          "suggestion": "decide the per-unit case before validating",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "shared/scripts/lib/intent_visible_check.py",
+          "line": 18,
+          "finding": "only HTML comment markers rejected; other raw HTML and U+2028/2029 pass",
+          "suggestion": "reject tag starts and Zl/Zp",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 227,
+          "finding": "broken-pointer stderr note printed for every AskUserQuestion",
+          "suggestion": "reword",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_intent_question_visible.py",
+          "line": 205,
+          "finding": "no test for a visible question whose header does not start with Intent",
+          "suggestion": "add one",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/lib/intent_active_root.py",
+          "line": 23,
+          "finding": "imports private wave helpers",
+          "suggestion": "public aliases",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-02T19:59:18.547709+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1a91d744af8df97ce65ef2d47de621449be56808",
+      "reviewer_notes": "Round-1 fixes verified (wave handling, main root via gitdir chain, visible check, German one-line, disclosure). No high finding."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "records can wait for U2b-2 hardening",
+          "suggestion": "raise WRITER version with the question hash in U2b-2, or make the hardening a precondition of Stop 2",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "visible_problem rejects every hiding character",
+          "suggestion": "reject lone CR, Zl, Zp",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "comment markers close the hiding hole",
+          "suggestion": "reject HTML tag starts; check every shown text",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "3000 chars means all on screen",
+          "suggestion": "limit line count",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC71 holds for the real campaign layout",
+          "suggestion": "check session id of the asking session vs pointer writer before Stop 2",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-02T19:59:19.173728+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1a91d744af8df97ce65ef2d47de621449be56808"
     },
     "external_code": {
       "review_type": "external_code",
@@ -214,14 +322,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T19:43:03.096343+00:00",
+      "completed_at": "2026-12-02T19:51:02.936910+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "830c7b819fed1854ccab7d3b3514b71918968898"
+      "reviewed_commit": "8829fb98839b0f7f1229ca65bb1fc898d0f0ea70"
     },
     "plan_internal": {
       "review_type": "plan_internal",

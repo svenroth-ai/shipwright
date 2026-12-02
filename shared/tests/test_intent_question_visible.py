@@ -217,6 +217,9 @@ def test_a_preview_cannot_supply_what_the_visible_question_text_lacks():
     ("zero\u200bwidth", "control, format or bidirectional"),
     ("right\u202eleft", "control, format or bidirectional"),
     ("x" * 3100, "longer than"),
+    ("a <span hidden>secret</span> b", "HTML tag"),
+    ("line\u2028break", "control, format or bidirectional"),
+    ("decoy\rtext", "control, format or bidirectional"),
 ])
 def test_a_question_text_that_could_hide_content_is_not_evidence(extra, why):
     doc, text = _sample()

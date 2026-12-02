@@ -1,0 +1,8 @@
+{"section":"iterate-2026-12-02-u2b-draft-shipwright-intent (round 2)","review":[
+{"severity":"medium","category":"correctness","file":"shared/scripts/lib/intent_active_root.py","line":48,"finding":"relative gitdir line resolved against process cwd","suggestion":"resolve against cwd_root"},
+{"severity":"low","category":"correctness","file":"shared/scripts/lib/intent_active_root.py","line":79,"finding":"wave sibling rule runs only after the sibling worktree validated; a stale sibling pointer loses the unit's answer","suggestion":"decide the per-unit case before validating"},
+{"severity":"medium","category":"security","file":"shared/scripts/lib/intent_visible_check.py","line":18,"finding":"only HTML comment markers rejected; other raw HTML and U+2028/2029 pass","suggestion":"reject tag starts and Zl/Zp"},
+{"severity":"low","category":"readability","file":"plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py","line":227,"finding":"broken-pointer stderr note printed for every AskUserQuestion","suggestion":"reword"},
+{"severity":"low","category":"correctness","file":"shared/tests/test_intent_question_visible.py","line":205,"finding":"no test for a visible question whose header does not start with Intent","suggestion":"add one"},
+{"severity":"low","category":"architecture","file":"shared/scripts/lib/intent_active_root.py","line":23,"finding":"imports private wave helpers","suggestion":"public aliases"}],
+"notes":"Round-1 fixes verified (wave handling, main root via gitdir chain, visible check, German one-line, disclosure). No high finding."}
