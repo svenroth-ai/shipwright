@@ -16,8 +16,7 @@ synced it last, and shared code reaches ``<shared>/../plugins`` (the cache's plu
 the newest installed version). The probe builds that cache shape: plugin roots from ``--ref``, ``shared/``
 from ``--shared-ref`` (default ``--ref``), the mirror from ``--mirror-ref`` (default ``--shared-ref``), so
 R3's cutover gate runs every combination a consumer can load (14.8) and refuses to create a stub on any
-non-zero exit. The report's ``scope`` says which project states the matrix covers (``idle`` until R1e-2
-adds the stateful scenarios; R3 requires more than ``idle``). Use it for reviewed release refs only: it executes that ref's hook
+non-zero exit. The report's ``scope`` names the project states that ran: ``idle`` plus an active iterate, an armed gate, a slash command, review transcripts (a state no hook of the ref concerns is not claimed); R3 requires more than ``idle``. The states are built in the file formats of THIS tree: a ref that reads them differently runs them as idle, so use reviewed release refs; a state that cannot be built exits 2.. Use it for reviewed release refs only: it executes that ref's hook
 commands with your permissions (GitHub logged out, project root pinned to the fixture). It retires with
 the stub (BRIEF 4.6).
 
@@ -44,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 import hook_matrix as hm  # noqa: E402
 import hook_matrix_fixture as fx  # noqa: E402
+import hook_matrix_states as hs  # noqa: E402
 
 EXIT_CLEAN, EXIT_VIOLATION, EXIT_INFRA = 0, 1, 2
 
@@ -82,7 +82,10 @@ def remove_tree(path: Path) -> None:
 
 
 #: The project states the matrix runs hooks in. R1e-2 adds the stateful ones (BRIEF 16).
-SCOPE = "idle"
+def scope_of(runs: list) -> str:
+    """The project states that actually ran (a state no hook of this ref concerns is not claimed)."""
+    ran = {s.name for _, s in runs if s}
+    return "idle" + "".join(f"+{s.name}" for s in hs.STATES if s.name in ran)
 
 
 def probe(repo: Path, ref: str, jobs: int, work: Path, shared_ref: str | None = None,
@@ -103,15 +106,18 @@ def probe(repo: Path, ref: str, jobs: int, work: Path, shared_ref: str | None = 
         raise hm.HookManifestError(f"no command hooks registered at {ref}")
     templates = fx.build_templates(work / "templates")
 
-    def one(item: tuple[int, hm.HookCase]) -> dict:
-        i, case = item
-        found = fx.check_case(case, tree, templates, work / f"case-{i}", head=False)
-        return {"case": case.case_id(), "runtime": case.runtime, "findings": found}
+    runs = [(case, state) for case in cases for state in (None, *hs.for_event(case.event))]
+
+    def one(item: tuple[int, tuple[hm.HookCase, object]]) -> dict:
+        i, (case, state) = item
+        found = fx.check_case(case, tree, templates, work / f"case-{i}", head=False, state=state)
+        return {"case": case.case_id(), "runtime": case.runtime, "state": state.name if state else "idle",
+                "findings": found}
 
     with ThreadPoolExecutor(max(1, jobs)) as pool:
-        results = list(pool.map(one, enumerate(cases)))
-    return {"ref": ref, "shared_ref": shared_ref, "mirror_ref": mirror_ref, "scope": SCOPE,
-            "entries": len(cases), "results": results}
+        results = list(pool.map(one, enumerate(runs)))
+    return {"ref": ref, "shared_ref": shared_ref, "mirror_ref": mirror_ref, "scope": scope_of(runs),
+            "entries": len(cases), "runs": len(runs), "results": results}
 
 
 def verdict(report: dict) -> int:

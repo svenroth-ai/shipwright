@@ -1,0 +1,129 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 17940,
+      "total": 17940
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 689,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run shared/scripts/tools/hook_matrix_probe.py --ref HEAD --repo .",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-02-r1e2b-matrix-stateful/surface_verification.json",
+      "timestamp": "2026-12-02T17:20:38.981Z"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC1 every distinct hook does no harm in each project state it concerns (real hooks, same rules)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_every_distinct_hook_does_no_harm_in_each_project_state PASSED"
+        },
+        {
+          "behavior": "AC2 a state is applied to the legacy control too; harm inside the linked worktree is a violation",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_rules.py::test_harm_done_inside_the_linked_worktree_is_a_violation PASSED"
+        },
+        {
+          "behavior": "AC3 the armed gate state really denies a main-tree edit",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_armed_gate_state_really_denies_a_main_tree_edit PASSED"
+        },
+        {
+          "behavior": "AC3 the slash command state arms the gate",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_slash_command_state_arms_the_gate PASSED"
+        },
+        {
+          "behavior": "AC3 a parseable transcript is salvaged and a failed one is not",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_review_transcript_state_is_salvaged_and_the_failed_one_is_not PASSED"
+        },
+        {
+          "behavior": "AC3 the iterate state has a linked worktree and a run pointer; edits name the worktree",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_iterate_active_state_gives_the_hook_a_linked_worktree_and_a_pointer PASSED"
+        },
+        {
+          "behavior": "AC3 drift guards: marker name and real pointer reader",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_hand_built_states_follow_the_real_gate_and_pointer_rules PASSED"
+        },
+        {
+          "behavior": "AC4 the probe scope names only the states that ran",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_scope_names_only_the_states_that_ran PASSED"
+        },
+        {
+          "behavior": "AC4 a state that cannot be built ends the probe with exit 2",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hook_matrix_probe.py::test_a_state_that_cannot_be_built_ends_the_probe_with_exit_2_naming_it PASSED"
+        },
+        {
+          "behavior": "integration: real hooks run as subprocesses in a built fixture with a real git worktree, gate marker and transcripts",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_every_distinct_hook_does_no_harm_in_each_project_state PASSED"
+        },
+        {
+          "behavior": "nothing else changes (full F0 suite)",
+          "disposition": "tested",
+          "evidence": "full F0 suite GREEN (18629 tests collected)"
+        }
+      ],
+      "counts": {
+        "testable": 11,
+        "tested": 11,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "iterate-active hooks are judged by the same no-harm rules",
+      "disproof_attempt": "violations() judged only fixed names at the main root, so harm inside the worktree was never flagged.",
+      "what_would_resolve_it": "Judge the worktree as a second project (fixed, with a planted-harm test)."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "the run pointer is real",
+      "disproof_attempt": "Hand-copied pointer shape, only file existence asserted.",
+      "what_would_resolve_it": "Let the real pointer reader resolve it (fixed: subprocess test with pointer_worktree_root)."
+    },
+    {
+      "severity": "medium",
+      "lens": "masking",
+      "claim_under_doubt": "the legacy control isolates migrated-only harm",
+      "disproof_attempt": "A state-induced denial (armed gate) denies in both layouts, so migrated-only blocks are masked for that hook.",
+      "what_would_resolve_it": "Accepted and documented: for that hook file harm and LayoutError are judged; the denial is proven by a non-vacuity test."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "scope names what ran",
+      "disproof_attempt": "SCOPE was a constant.",
+      "what_would_resolve_it": "Computed from executed states (fixed, with a test)."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency",
+      "claim_under_doubt": "armed marker does not expire",
+      "disproof_attempt": "The gate TTL is 24 hours; each case gets a fresh copy.",
+      "what_would_resolve_it": "None needed."
+    }
+  ]
+}

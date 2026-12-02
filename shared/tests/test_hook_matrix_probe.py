@@ -127,7 +127,7 @@ def test_the_probe_pairs_old_plugins_with_another_releases_shared_tree(tmp_path,
     (root / "shared" / "mode").write_text("harm\n", encoding="utf-8")
     _git(root, "commit", "-qam", "harmful shared")
     code, report = _run(capsys, "--repo", str(root), "--ref", "HEAD~1")
-    assert (code, report["scope"]) == (0, "idle")
+    assert code == 0 and report["scope"].startswith("idle+") and report["scope"] != "idle"
     code, report = _run(capsys, "--repo", str(root), "--ref", "HEAD~1", "--shared-ref", "HEAD")
     assert code == 1 and report["shared_ref"] == "HEAD" == report["mirror_ref"]
 
@@ -199,3 +199,25 @@ def test_a_hook_never_sees_the_callers_repository(tmp_path, monkeypatch):
     assert "GIT_DIR" not in env and "GH_TOKEN" not in env and env["GH_CONFIG_DIR"] == str(tmp_path / "gh")
     # Claude Code sets no project root for a hook: it resolves the project from its cwd, as it will in R3.
     assert "SHIPWRIGHT_PROJECT_ROOT" not in env
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_scope_names_only_the_states_that_ran(repo, capsys):
+    """R1e-2b: the one fake hook is a PreToolUse hook, so only the states that concern that event ran; a
+    state no hook of the ref concerns (review transcripts, the slash command) is not claimed. Every result
+    names its state, so R3 can reconcile the label against what ran."""
+    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD~1")
+    assert code == 0 and report["scope"] == "idle+iterate-active+gate-armed"
+    assert [r["state"] for r in report["results"]] == ["idle", "iterate-active", "gate-armed"]
+    assert report["runs"] == 3 and report["entries"] == 1
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_state_that_cannot_be_built_ends_the_probe_with_exit_2_naming_it(repo, capsys, monkeypatch):
+    """R1e-2b: never a silent idle run, never a violation: the probe could not judge."""
+    from dataclasses import replace
+    import hook_matrix_states as hs
+    broken = replace(hs.STATES[0], apply=lambda root: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(hs, "STATES", (broken, *hs.STATES[1:]))
+    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD~1")
+    assert code == 2 and "state iterate-active could not be built: disk full" in report["error"]

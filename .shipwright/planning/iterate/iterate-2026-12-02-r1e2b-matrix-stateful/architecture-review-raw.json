@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 this is test-and-probe machinery, not a product mechanism, and the states it encodes (iterate pointer, armed gate, slash prompt, review transcript) are exactly the inputs the R3 flip must be judged against; nothing existing can absorb this.\n\n2. **The smallest thing that would do.** What is proposed is close to smallest: five states built from files/git, applied only to the events that concern them. Two trims worth considering: (a) import the gate's marker filename constant instead of duplicating the rule \u2014 a test that the gate denies proves the state is *valid*, not that it stays *in sync* when the marker name changes; (b) check whether `review-transcript` and `review-failed` can be one state parameterised on the reply payload rather than two states carried in the scope string forever.\n\n3. **What it costs to keep.** Every new project state a hook reads (the brief already names four upcoming: rel_at, pre-commit index, WebUI cards) becomes a new entry in `hook_matrix_states.py`, a new word in the probe `scope`, and a new clause in R3's meaning. That treadmill is the real cost; the code is small.\n\n4. **What it forecloses.** The `scope` string is a published enumeration \u2014 once R3 treats it as a precondition, adding or renaming a state is a compatibility event, not a local edit. Minor, but name it.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: The gate-armed state duplicates the gate marker name rule by hand; a non-vacuity test proves the state works today but nothing pins it to the gate's actual marker when the gate changes.\n- Suggestion: Build `gate-armed` from the same constant (or file path helper) the gate itself uses, keeping the \"never run the hook under test\" property while removing the duplication. The same applies to the run-pointer path if it is likewise duplicated.\n\n- Category: proportionality\n- Severity: low\n- Finding: `review-transcript` and `review-failed` are two standing states where one state with a reply-present parameter would do, halving the scope-string vocabulary for SubagentStop.\n- Suggestion: Collapse to a single `review-transcript` state with an optional parseable reply; report both variants under one scope word unless R3 genuinely requires distinguishing them.\n\n- Category: ownership\n- Severity: low\n- Finding: The probe's state list and the matrix's state list can drift apart (probe runs a subset, matrix the full set) with no mechanism noticing.\n- Suggestion: Have the probe derive its scope from the same state registry the matrix iterates, so drift is structurally impossible.\n\nOn the author's direct question: build the states from files and git, not by running the hooks \u2014 an old release's hook must not fabricate the state it is judged on. The duplication concern is real but is fixed by sharing a constant, not by changing how states are applied.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, extend the existing hook matrix and probe with hand-built state so the migration check can exercise the paths that touch moved files.\n\n**Smallest thing that would do.** Share the five fixture scenarios between the per-PR matrix and the release probe, run each only for the events it can affect, and apply the same setup to both layouts. Keep the gate marker rule in the fixture builder and verify it by observing an actual denial. This gives both layouts equivalent starting conditions even when the release under test changes how it arms the gate.\n\n**What it costs to keep.** Hook maintainers must update the fixture builders and their behavior assertions when on-disk state conventions change. The denial assertion makes a stale gate fixture visible in CI.\n\n**What it forecloses.** Changes to on-disk state formats now require coordinated fixture updates, including compatibility with older releases while the probe still covers them.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+    "at": "2026-12-02T16:54:22.054432+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
