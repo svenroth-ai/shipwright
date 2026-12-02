@@ -2,35 +2,41 @@
  "stage": "doubt",
  "doubts": [
   {
-   "claim_under_doubt": "1. CLAUDE.md drops no rule",
-   "disproof_attempt": "Every removed line traced to guide.md row, retained sections or the ADR-044 write-up; -Force/--force verified in both installers; parity and standing-request sections unchanged. Only explanation (sys.modules caching) moved to the linked write-up. Outcome: survived.",
+   "claim_under_doubt": "3. control_grade scoring unchanged incl. cross-plugin consumer",
+   "disproof_attempt": "Runtime survives: body byte-identical, threshold re-exported, no references to unbound names, engine_bridge resolves scripts.lib._grade_dimensions. Residual (low, ACCEPTED): engine_bridge names control_grade.py only as a plugin locator, so F0's local diff selection will not reach shipwright-grade for an edit to _grade_dimensions.py alone; the existing _grade_gate.py has the same gap; CI runs every root. Outcome: survived.",
    "severity": "low",
    "outcome": "survived"
   },
   {
-   "claim_under_doubt": "2. check_file_size hook behaves identically",
-   "disproof_attempt": "Moved code identical except _md_classification -> _bb.classify_md (thin wrapper, same result); import resolves via existing sys.path insert under uv run --no-project; no vendoring manifest; no patched moved helper; marker contract unchanged. Outcome: survived.",
-   "severity": "medium",
-   "outcome": "survived"
+   "claim_under_doubt": "5. behavior_snapshot identical in all load modes",
+   "disproof_attempt": "scripts.tools.* and tools.* take the relative branch; script mode and dotless file-path loads take the sibling-path branch; cache sync carries the module. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
   },
   {
-   "claim_under_doubt": "3. control_grade scoring unchanged",
-   "disproof_attempt": "score_dimensions body byte-identical; no runtime cycle (_grade_gate imports control_grade only under TYPE_CHECKING); no external refs to removed names; engine_bridge imports only public names. Outcome: survived.",
-   "severity": "medium",
-   "outcome": "survived"
+   "claim_under_doubt": "2. check_file_size hook identical",
+   "disproof_attempt": "Stdlib + lib.* only; exception handling unchanged; marker path/key/shape/atomic write identical; no bypassed monkeypatches. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
   },
   {
    "claim_under_doubt": "4. changelog_checks unchanged",
-   "disproof_attempt": "Function and regex identical; subprocess patch targets stay; no patches of moved names; slow_git trigger added. Outcome: survived.",
+   "disproof_attempt": "subprocess patch target stays; no references to unbound names; slow_git trigger added. Outcome: disproved.",
    "severity": "low",
-   "outcome": "survived"
+   "outcome": "disproved"
   },
   {
-   "claim_under_doubt": "5. Test splits are pure moves",
-   "disproof_attempt": "Helper import styles follow existing patterns; covers tags moved with tests; config globs cover new files; tag-binding pairs moves by body digest. Leftover: generated test-traceability.json lists old node ids until regenerated at release. Outcome: survived.",
+   "claim_under_doubt": "6. Ten test splits are pure moves",
+   "disproof_attempt": "Every removed test reappears once with its decorators; module pytestmark carried; node-id references still resolve. Outcome: disproved.",
    "severity": "low",
-   "outcome": "survived"
+   "outcome": "disproved"
+  },
+  {
+   "claim_under_doubt": "1. CLAUDE.md drops no rule",
+   "disproof_attempt": "Every dropped clause is in the guide.md Bloat anti-ratchet row or retained sections; parity sections untouched. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
   }
  ],
- "summary": "All five claims survived; nothing to fix. Optional: generated test-traceability.json refreshes at release."
+ "summary": "Five claims hold; one low selection-only residual accepted and disclosed (CI runs all roots)."
 }

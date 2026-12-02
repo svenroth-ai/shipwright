@@ -181,3 +181,9 @@ not edited); its consumer `bloat_gate_on_stop.py` is untouched.
   - glm, low - `subprocess` in `test_fr_table_shape_convergence.py` - still used there (ruff clean). No change.
   - glm, low - "214 -> 199" in the Design row - corrected to 198.
   - glm, low - import-order comment in `test_single_session_waiting_cli_hook.py` - already present on the import line.
+
+## Doubt Review (on d85d4ec7f)
+- Five claims disproved-as-doubts (behaviour holds in every load mode). One low residual accepted: `engine_bridge.py`
+  names `control_grade.py` only to locate the compliance plugin, so local F0 selection will not reach
+  `shipwright-grade` for an edit to `_grade_dimensions.py` alone (the existing `_grade_gate.py` has the same gap).
+  CI runs every root on every PR; disclosed in the PR body.

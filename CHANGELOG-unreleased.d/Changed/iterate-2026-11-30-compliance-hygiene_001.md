@@ -1,0 +1,1 @@
+The root CLAUDE.md is back under its 200-line cap (pre-commit installer details now live in the guide's Bloat anti-ratchet table), and fourteen oversize Python files outside the changelog plugin were split into smaller modules and test files with unchanged behaviour

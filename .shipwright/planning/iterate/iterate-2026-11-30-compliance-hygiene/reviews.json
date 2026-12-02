@@ -122,32 +122,14 @@
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 6,
       "findings": [
         {
           "severity": "low",
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: 1. CLAUDE.md drops no rule — Every removed line traced to guide.md row, retained sections or the ADR-044 write-up; -Force/--force verified in both installers; parity and standing-request sections unchanged. Only explanation (sys.modules caching) moved to the linked write-up. Outcome: survived.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: 2. check_file_size hook behaves identically — Moved code identical except _md_classification -> _bb.classify_md (thin wrapper, same result); import resolves via existing sys.path insert under uv run --no-project; no vendoring manifest; no patched moved helper; marker contract unchanged. Outcome: survived.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: 3. control_grade scoring unchanged — score_dimensions body byte-identical; no runtime cycle (_grade_gate imports control_grade only under TYPE_CHECKING); no external refs to removed names; engine_bridge imports only public names. Outcome: survived.",
+          "finding": "Claim under doubt: 3. control_grade scoring unchanged incl. cross-plugin consumer — Runtime survives: body byte-identical, threshold re-exported, no references to unbound names, engine_bridge resolves scripts.lib._grade_dimensions. Residual (low, ACCEPTED): engine_bridge names control_grade.py only as a plugin locator, so F0's local diff selection will not reach shipwright-grade for an edit to _grade_dimensions.py alone; the existing _grade_gate.py has the same gap; CI runs every root. Outcome: survived.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -156,7 +138,7 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: 4. changelog_checks unchanged — Function and regex identical; subprocess patch targets stay; no patches of moved names; slow_git trigger added. Outcome: survived.",
+          "finding": "Claim under doubt: 5. behavior_snapshot identical in all load modes — scripts.tools.* and tools.* take the relative branch; script mode and dotless file-path loads take the sibling-path branch; cache sync carries the module. Outcome: disproved.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -165,18 +147,47 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: 5. Test splits are pure moves — Helper import styles follow existing patterns; covers tags moved with tests; config globs cover new files; tag-binding pairs moves by body digest. Leftover: generated test-traceability.json lists old node ids until regenerated at release. Outcome: survived.",
+          "finding": "Claim under doubt: 2. check_file_size hook identical — Stdlib + lib.* only; exception handling unchanged; marker path/key/shape/atomic write identical; no bypassed monkeypatches. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 4. changelog_checks unchanged — subprocess patch target stays; no references to unbound names; slow_git trigger added. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 6. Ten test splits are pure moves — Every removed test reappears once with its decorators; module pytestmark carried; node-id references still resolve. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 1. CLAUDE.md drops no rule — Every dropped clause is in the guide.md Bloat anti-ratchet row or retained sections; parity sections untouched. Outcome: disproved.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-11-30T22:34:06.239601+00:00",
+      "completed_at": "2026-12-02T10:42:18.796106+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d85d4ec7f6ec5a21335c3f63b877e3bd8148cdec"
     },
     "external_code": {
       "review_type": "external_code",

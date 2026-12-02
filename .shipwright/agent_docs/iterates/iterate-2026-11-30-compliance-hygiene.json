@@ -1,0 +1,82 @@
+{
+  "run_id": "iterate-2026-11-30-compliance-hygiene",
+  "date": "2026-12-02T10:49:11.712583Z",
+  "event_at": "2026-12-02T09:29:17.954275+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/compliance-hygiene-b",
+  "spec": ".shipwright/planning/iterate/2026-11-30-compliance-hygiene.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-30-compliance-hygiene",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Control Grade scoring unchanged after the per-dimension scorer moved to _grade_dimensions.py",
+        "disposition": "tested",
+        "evidence": "F0 WSL d85d4ec7f: shipwright-compliance (incl. test_control_grade*) and shipwright-grade units PASS"
+      },
+      {
+        "behavior": "check_file_size hook writes the same bloat marker after the writer moved to lib/bloat_marker_write.py",
+        "disposition": "tested",
+        "evidence": "F0: shared/tests (test_bloat_marker_worktree_aware, hook tests) PASS"
+      },
+      {
+        "behavior": "Registered hook command (uv run --no-project) resolves the new lib import from a foreign cwd and writes the marker",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "end-to-end probe: 320-line file -> nudge printed, bloat_pending.<session>.json written with unchanged schema (spec Confidence Calibration)"
+      },
+      {
+        "behavior": "changelog_checks heading lookup and its subprocess patch target unchanged",
+        "disposition": "tested",
+        "evidence": "F0: shared/scripts/tools/tests (changelog verifier tests) PASS; slow_git changelog tests ran"
+      },
+      {
+        "behavior": "behavior_snapshot works imported as scripts.tools.*, as tools.*, and run as a script after the verdict split",
+        "disposition": "tested",
+        "evidence": "F0: tools/tests/test_behavior_snapshot.py + integration-tests/test_behavior_snapshot_gate.py PASS; --help smoke in script mode"
+      },
+      {
+        "behavior": "Every test moved by the ten test-file splits still collects and passes",
+        "disposition": "tested",
+        "evidence": "collected node-id suffix sets identical per original file (all ten); F0 all 18 roots PASS"
+      },
+      {
+        "behavior": "CLAUDE.md under 200 lines with protected and AGENTS.md parity sections unchanged",
+        "disposition": "tested",
+        "evidence": "wc 198; diffed against origin/main; test_agents_md_claude_md_parity + test_claude_md_standing_request PASS in F0"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": ".shipwright/runs/iterate-2026-11-30-compliance-hygiene/surface_verification.json",
+    "timestamp": "2026-12-02T10:48:20.584Z",
+    "attempts": 0,
+    "justification": "Behaviour-preserving file splits and doc moves: no UI, API route, stream or message contract changes; the one runtime hook was probed end-to-end and all 18 test roots passed in F0.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ]
+}
