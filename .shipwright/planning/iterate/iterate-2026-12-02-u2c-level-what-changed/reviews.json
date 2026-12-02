@@ -87,29 +87,112 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 55,
+          "finding": "_local_trunk_base checks configured remotes (git remote), not fetched remote-tracking refs: a repo with origin added but never fetched/pushed and intent.md in history goes red ('no merge-base') - fail-closed false red until first push; scope shortcut has the same gap.",
+          "suggestion": "Decide from refs/remotes/ (for-each-ref); trust local main when none fetched. Follow-up (campaign.md).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 85,
+          "finding": "Root-commit rule: false red for a root commit carrying confirmed intent + records (adopted project); orphan branch in a repo whose main had confirmed intent passes (blocked downstream: no PR between unrelated histories).",
+          "suggestion": "Use git log --all excluding the commit for parentless commits; two real-git tests. Follow-up (campaign.md).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 164,
+          "finding": "_branch_base_commit resolved ~4 times per check (30-40 git spawns on Windows).",
+          "suggestion": "Resolve the base once and pass it down. Follow-up.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "test-hygiene",
+          "file": "shared/tests/test_intent_change_git.py",
+          "line": 26,
+          "finding": "Env scrub misses GIT_CONFIG_PARAMETERS/COUNT, GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY, alternates.",
+          "suggestion": "Delete every GIT_* var in the fixture. Follow-up.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "test-coverage",
+          "file": "shared/tests/test_intent_change_git.py",
+          "line": 1,
+          "finding": "No test for the _no_base root-commit branch, the never-had-intent no-base green path, or a configured-but-unfetched remote.",
+          "suggestion": "Add with the two medium follow-ups.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T00:23:00.748393+00:00",
-      "disposition": "Stage-2 opus review ran on commit 4bfe3ed98 and found issues (test file over cap, level run order, event JSON, later contrary record, sanitising); all fixed afterwards; the fixed code was not re-reviewed by the runner, so the pass is delegated to the orchestrator 3f-bis",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T04:57:51.901291+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "intent_confirmation_check.py:58-67",
+          "line": null,
+          "finding": "Claim under doubt: remoteless repo, several commits directly on local main: only HEAD^1..HEAD compared; earlier demotion passes — accepted as known limit, follow-up: every iterate runs on its own branch in a worktree (B1a, enforced by iterate_worktree_gate.py), so an iterate never commits directly on main; the case needs a human working outside the iterate flow. Follow-up: use the run's recorded start SHA when merge-base == commit (campaign.md).",
+          "suggestion": "compare against recorded run start SHA",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "intent_confirmation_check.py:80-92",
+          "line": null,
+          "finding": "Claim under doubt: orphan branch / squash to root passes as not applicable — follow-up; blocked downstream (no PR between unrelated histories)",
+          "suggestion": "git log --all",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "git_helpers.py:156-229",
+          "line": null,
+          "finding": "Claim under doubt: forged refs/remotes/origin/main skips the check — accepted: tamper-evident model, same as forged records",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "intent_change_report.py:47-53",
+          "line": null,
+          "finding": "Claim under doubt: F12 no-intent can exit 1 on git timeout/changed_paths failure — follow-up",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T00:23:00.924891+00:00",
-      "disposition": "Stage-3 opus doubt review ran on commit 4bfe3ed98 (3 high, 4 medium doubts about the F11 removal/demotion rules); all addressed afterwards, not re-reviewed by the runner; delegated to the orchestrator 3f-bis",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T04:57:52.424974+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -233,14 +316,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T00:17:24.532136+00:00",
+      "completed_at": "2026-12-02T04:57:51.673388+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "4bfe3ed983d4ac3e01f892c3b500f8f3ea9528cc"
+      "model_tier": "opus"
     },
     "plan_internal": {
       "review_type": "plan_internal",
