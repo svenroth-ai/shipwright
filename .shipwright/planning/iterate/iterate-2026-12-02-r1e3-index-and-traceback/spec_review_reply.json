@@ -1,0 +1,33 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "findings": [
+    {
+      "severity": "info",
+      "ac": "AC1",
+      "detail": "rel_at(None) follows path(); the CLI exits 3 on two copies; tests cover healthy and faulty states."
+    },
+    {
+      "severity": "info",
+      "ac": "AC2",
+      "detail": "The index is read for --staged; a staged deletion with the file on disk blocks in either place."
+    },
+    {
+      "severity": "info",
+      "ac": "AC3",
+      "detail": "both and malformed fail closed; absent without --require-baseline reads the working tree."
+    },
+    {
+      "severity": "info",
+      "ac": "AC4",
+      "detail": "main() wraps _check(); layout-error reason in --json; both modes tested."
+    },
+    {
+      "severity": "info",
+      "ac": "AC5",
+      "detail": "Literal guard test present with a pattern self-test (widened later after review)."
+    }
+  ],
+  "summary": "AC1-AC5 present and in scope; nothing beyond the spec."
+}

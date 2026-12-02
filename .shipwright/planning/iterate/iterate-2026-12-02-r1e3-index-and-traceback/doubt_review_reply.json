@@ -1,0 +1,41 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "the guard pattern matches the shapes it is for",
+      "disproof_attempt": "Uppercase, slash and tilde revs were not matched.",
+      "what_would_resolve_it": "Widened and tested (fixed)."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "no production code reads a moved file by root name",
+      "disproof_attempt": "fork_run.py:34 did, outside the scan.",
+      "what_would_resolve_it": "Scan widened; fork_run.py asks rel_at (fixed)."
+    },
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "a staged deletion cannot pass under --require-baseline",
+      "disproof_attempt": "A git failure or a sub-directory root fell back to the working tree.",
+      "what_would_resolve_it": "git state fails closed under --require-baseline; :./ path (fixed, tests)."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary",
+      "claim_under_doubt": "other readers are covered",
+      "disproof_attempt": "group_h and bloat_marker_write still raise on two copies.",
+      "what_would_resolve_it": "Rebutted: audits/allowlists, not gates; listed under accepted limits."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency",
+      "claim_under_doubt": "index read is consistent",
+      "disproof_attempt": "Two git calls could straddle a git add.",
+      "what_would_resolve_it": "Rebutted: the hook runs under the commit index lock."
+    }
+  ]
+}

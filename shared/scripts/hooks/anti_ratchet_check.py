@@ -72,11 +72,46 @@ def _print_advisory(label: str, items: list[dict], key: str = "path") -> None:
     )
 
 
+def _fail_closed(reason: str, text: str, as_json: bool) -> int:
+    print(f"anti_ratchet_check: {text} - failing closed", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"status": "error", "reason": reason, "ratchets": []}))
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
+    """A Shipwright file in two places (or an unfinished move) is a fix text, never a traceback (R1e-3)."""
     args = _build_parser().parse_args(argv)
+    try:
+        return _check(args)
+    except _ar.LayoutError as exc:
+        return _fail_closed("layout-error", str(exc), args.json)
+
+
+def _check(args: argparse.Namespace) -> int:
     project_root = Path(args.project_root).resolve()
 
-    doc = _ar.load_baseline_override(project_root, args.baseline)
+    doc = None
+    if args.mode == "staged" and args.baseline is None:
+        # What the commit will carry: a baseline deleted in the index but still on disk must not pass (R1e-3).
+        _ar._sp.path("bloat_baseline", project_root)   # two copies on disk are a fault whatever the index holds
+        doc, state = _ar.load_staged_baseline(project_root)
+        if state == "both":
+            return _fail_closed("both-copies-staged", "the baseline is staged in both of its places", args.json)
+        if state == "malformed":
+            return _fail_closed("malformed-baseline", "the STAGED baseline is unreadable or malformed"
+                                " (fix the staged copy: git add it again)", args.json)
+        if state == "unmerged":
+            return _fail_closed("unmerged-baseline", "the baseline has an unresolved merge conflict", args.json)
+        if state == "git" and args.require_baseline:
+            return _fail_closed("git-unreadable", "git could not read the index (--require-baseline)", args.json)
+        if state == "absent" and args.require_baseline:
+            return _fail_closed("missing-baseline", "no baseline in the index (a staged deletion? git add the baseline)"
+                                " (--require-baseline: the commit would carry none)", args.json)
+        if state == "git":
+            print("anti_ratchet_check: git could not read the index; reading the working tree", file=sys.stderr)
+    if doc is None:
+        doc = _ar.load_baseline_override(project_root, args.baseline)
     if doc is None:
         baseline_path = (
             Path(args.baseline) if args.baseline is not None

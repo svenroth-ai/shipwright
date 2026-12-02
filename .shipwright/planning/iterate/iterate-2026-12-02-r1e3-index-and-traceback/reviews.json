@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-r1e3-index-and-traceback",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:36.854386+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "load_staged_baseline` doesn't mention unmerged index entries (conflict stages 1/2/3). During a merge or rebase conflict, a staged-in-both-places file is represented differently than a normal dual placement, and a naive index read may see three blobs or a conflict stage misclassified as `both` vs `malformed`.",
+          "suggestion": "Handle stage-0-only reads explicitly: anything with stages >0 should map to a documented state (fail closed under `--staged`, or `git` state reading the worktree). Add a test if feasible with a fixture repo.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The literal guard (item 5) scans production files under `shared/` and `.github/` for rev-prefixed reads, but the guard test itself and the new docs will describe or contain the forbidden pattern shapes. Without an exclusion list, the guard can trip on its own test file, the docs it updates, or the stale vendored WebUI copy if it ever lands under a scanned path.",
+          "suggestion": "Exclude the guard test, docs, and any test fixtures from the scan (or scan only non-test production files by name). State the exclusion rule in the test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Item 3 changes healthy pre-commit behavior: `absent` under `--require-baseline` now fails closed. A contributor who edits a gated file but hasn't staged the baseline file will hit a new failure mode that the current docs/pre-commit comment may not explain clearly at the point of failure.",
+          "suggestion": "Make sure the fail-closed message for `absent` tells the user exactly what to stage (e.g., \"stage the baseline file or pass --baseline\"), not just the generic fix text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "git` state (git cannot answer, e.g., no repo, broken index) silently falls back to the working tree \"as before.\" In a pre-commit context git failing is unusual, but in the `--require-baseline` hook this means the strict gate degrades silently at exactly the moment the environment is broken.",
+          "suggestion": "Acceptable as documented, but consider logging/warning on the `git` fallback so the degradation is visible rather than silent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "AC2 says \"in either place\" for staged deletions, which depends on `rel_at`'s new two-copies semantics being consistent with the index read's place definitions. If the index's notion of \"the two places\" ever diverges from the resolver's, the gate and the CI answer step can disagree about the same layout.",
+          "suggestion": "Share the place-name constant/logic between `rel_at` and `load_staged_baseline` rather than duplicating the pair; add one cross-check test that both agree on the same fixture.  The plan is well-scoped, fail-closed in the right direction, and honestly bounded (accepted limits cover the vendored staleness and the regex's weakness). The findings above are refinements, not structural objections.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The `git` fallback can bypass `--require-baseline`. If Git cannot read the staged baseline, a valid working-tree copy can let the hook pass without establishing what the commit will carry.",
+          "suggestion": "Fail closed on index read errors when `--require-baseline` is set. Preserve the working-tree fallback for optional checks and test the strict case with a valid baseline still on disk.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "AC4 requires a disk-layout error in staged mode even when the index contains one valid baseline. If the staged branch skips working-tree resolution after a successful index read, the outer `LayoutError` handler never sees the two copies on disk.",
+          "suggestion": "Apply the existing disk-layout check before selecting the baseline contents. Test a valid index baseline with two on-disk copies and assert the fix text and JSON reason.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "An unmerged baseline can have index entries but no resolved stage-zero entry. A lookup that treats a missing stage-zero entry as absence can send an optional staged check down the working-tree fallback.",
+          "suggestion": "Detect unresolved entries at either baseline path and fail with a diagnostic to resolve and stage the file. Include an unmerged entry in the index-state tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "A regex limited to `<rev>:<path>` misses the `git ls-tree <rev> -- <path>` form named in the spec. A literal guard also needs a defined set of moved filenames to avoid flagging legitimate root paths.",
+          "suggestion": "Cover the separate `ls-tree` path argument explicitly, use the resolver’s moved-file list if it is already exposed, and add positive and negative pattern tests.  The resolver and CLI changes are sound, and reading the staged baseline from the index addresses the deletion bug. The staged check needs explicit handling for unreadable or unresolved index entries and a disk-layout check that still runs when the index baseline is valid.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:46.922615+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** `load_staged_baseline` doesn't mention unmerged index entries (conflict stages 1/2/3). During a merge or rebase conflict, a staged-in-both-places file is represented differently than a normal dual placement, and a naive index read may see three blobs or a conflict stage misclassified as `both` vs `malformed`.\n  **Suggestion:** Handle stage-0-only reads explicitly: anything with stages >0 should map to a documented state (fail closed under `--staged`, or `git` state reading the worktree). Add a test if feasible with a fixture repo.\n\n- **Category: risk — Severity: low**\n  **Finding:** The literal guard (item 5) scans production files under `shared/` and `.github/` for rev-prefixed reads, but the guard test itself and the new docs will describe or contain the forbidden pattern shapes. Without an exclusion list, the guard can trip on its own test file, the docs it updates, or the stale vendored WebUI copy if it ever lands under a scanned path.\n  **Suggestion:** Exclude the guard test, docs, and any test fixtures from the scan (or scan only non-test production files by name). State the exclusion rule in the test.\n\n- **Category: risk — Severity: low**\n  **Finding:** Item 3 changes healthy pre-commit behavior: `absent` under `--require-baseline` now fails closed. A contributor who edits a gated file but hasn't staged the baseline file will hit a new failure mode that the current docs/pre-commit comment may not explain clearly at the point of failure.\n  **Suggestion:** Make sure the fail-closed message for `absent` tells the user exactly what to stage (e.g., \"stage the baseline file or pass --baseline\"), not just the generic fix text.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** `git` state (git cannot answer, e.g., no repo, broken index) silently falls back to the working tree \"as before.\" In a pre-commit context git failing is unusual, but in the `--require-baseline` hook t […truncated]\n\n[openai] 1. **Category:** risk · **Severity:** high  \n   **Finding:** The `git` fallback can bypass `--require-baseline`. If Git cannot read the staged baseline, a valid working-tree copy can let the hook pass without establishing what the commit will carry.  \n   **Suggestion:** Fail closed on index read errors when `--require-baseline` is set. Preserve the working-tree fallback for optional checks and test the strict case with a valid baseline still on disk.\n\n2. **Category:** edge-case · **Severity:** medium  \n   **Finding:** AC4 requires a disk-layout error in staged mode even when the index contains one valid baseline. If the staged branch skips working-tree resolution after a successful index read, the outer `LayoutError` handler never sees the two copies on disk.  \n   **Suggestion:** Apply the existing disk-layout check before selecting the baseline contents. Test a valid index baseline with two on-disk copies and assert the fix text and JSON reason.\n\n3. **Category:** edge-case · **Severity:** medium  \n   **Finding:** An unmerged baseline can have index entries but no resolved stage-zero entry. A lookup that treats a missing stage-zero entry as absence can send an optional staged check down the working-tree fallback.  \n   **Suggestion:** Detect unresolved entries at either baseline path and fail with a diagnostic to resolve and stage the file. Include an unmerged entry in the index-state tests.\n\n4. **Category:** approach · **Severity:** low  \n   **Finding:** A regex limited to `<rev>:<path>` misses the `git ls-tree <rev> -- <path>` form named in the spec. A literal guard also needs a defined set of moved filenames to avoid flagging legitimate root paths.  \n   **Suggestion:** Cover the separate `ls-tree` path argument explicitly, use the resolver’s moved-file list if it is already exposed, and add positive and negative pattern tests.\n\nThe resolver and CLI changes are sound, and reading the staged baseline from the index addresses the deletion bug. The staged […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "plan: GLM approve, GPT revise; findings fixed (git fail-closed under --require-baseline, unmerged state, layout check before the index, tests) or accepted as limits in the spec."
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/tests/test_rel_at_working_tree.py",
+          "line": null,
+          "finding": "The literal guard missed uppercase, slash, tilde, ${{ }} and list-argument revs.",
+          "suggestion": "Widen the rev class, add bad samples (fixed; scope also widened to plugins, scripts, integration-tests, and one real hit in fork_run.py fixed).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_anti_ratchet_check_index.py",
+          "line": null,
+          "finding": "Two fallback tests could pass if the check were skipped.",
+          "suggestion": "Use a ratchet only the working-tree baseline can catch (fixed).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/anti_ratchet.py",
+          "line": null,
+          "finding": "git show :path is toplevel-relative while ls-files is cwd-relative, so a sub-directory root fell back to the working tree.",
+          "suggestion": "Use :./<rel> (fixed, with a test).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/hooks/anti_ratchet_check.py",
+          "line": null,
+          "finding": "The older inline blocks could use _fail_closed. Optional.",
+          "suggestion": "Left as is: byte-stable messages the older tests assert.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:37.770253+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d238d2d45e9c24dd48aedb0039c4e6baa4ebb7be"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the guard pattern matches the shapes it is for — Uppercase, slash and tilde revs were not matched.",
+          "suggestion": "Widened and tested (fixed).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: no production code reads a moved file by root name — fork_run.py:34 did, outside the scan.",
+          "suggestion": "Scan widened; fork_run.py asks rel_at (fixed).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a staged deletion cannot pass under --require-baseline — A git failure or a sub-directory root fell back to the working tree.",
+          "suggestion": "git state fails closed under --require-baseline; :./ path (fixed, tests).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: other readers are covered — group_h and bloat_marker_write still raise on two copies.",
+          "suggestion": "Rebutted: audits/allowlists, not gates; listed under accepted limits.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: index read is consistent — Two git calls could straddle a git add.",
+          "suggestion": "Rebutted: the hook runs under the commit index lock.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:40.020814+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d238d2d45e9c24dd48aedb0039c4e6baa4ebb7be"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_rel_at_working_tree.py (test_the_working_tree_answer_matches_path_for_every_healthy_state)",
+          "line": null,
+          "finding": "AC1 says `rel_at(None)` must answer \"like `path()` in every healthy state\", and `path()` also raises on an unfinished move — but the tests cover only `two_copies` for the faulty states and only the three healthy states (neither / legacy / new). The unfinished-move state of the working tree (whatever `path()` defines it as in this codebase) is untested, so a regression there would pass CI.",
+          "suggestion": "add one case using the testkit's unfinished-move state helper asserting `rel_at(None)` raises and the CLI exits 3.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/anti_ratchet.py:~130 (`load_staged_baseline`)",
+          "line": null,
+          "finding": "git ls-files --cached` answers relative to `cwd=project_root`; if `project_root` is a subdirectory of the actual git repo (or the paths aren't under cwd), the command returns nothing and the state becomes `absent`, which under `--require-baseline` fails closed even when the repo does carry a baseline. Fail-closed is safe, but it is a silent behavior difference from the old working-tree read for that configuration.",
+          "suggestion": "acceptable as fail-closed; if subdir roots are supported, document it or run ls-files from the repo top (`git rev-parse --show-toplevel`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_anti_ratchet_check_index.py (test_two_copies_on_disk_are_a_fix_text_not_a_traceback)",
+          "line": null,
+          "finding": "for `--staged`, this test relies on `ls.two_copies` leaving both files unstaged, so the index read is `absent` and the working-tree read then hits the LayoutError. That exercises the intended path, but the AC4 `--json` reason assertion is only checked via the worktree fallback; a bug where `--staged` + absent index skipped the working-tree read entirely (returning 0 or a different reason) would not be distinguished by an explicit assertion.",
+          "suggestion": "optionally assert the exit code is 1 in both modes with the `layout-error` JSON reason (currently done) and note the staging assumption in a comment so the test doesn't silently weaken if `ls.two_copies` changes.  Everything else checks out: the index read is fail-closed on `both`/`malformed`/`absent`+`--require-baseline`, falls back to the working tree on `git` and `absent` without the flag, explicit `--baseline` bypasses the index, `rel_at(None)` correctly delegates to `path()` so the CLI exits 3 with the fix text, and the subprocess calls use list-argv (no injection). The pre-commit hook already invoked `--staged` (R1d), so only its comment needed the update — no wiring gap. The staged-deletion and index-over-worktree tests genuinely distinguish the new behavior from the old one.  Overall assessment: sound implementation matching the spec; findings are test-coverage refinements, nothing blocking. Ship-as-is.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:47.864089+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_rel_at_working_tree.py (test_the_working_tree_answer_matches_path_for_every_healthy_state)\n- Finding: AC1 says `rel_at(None)` must answer \"like `path()` in every healthy state\", and `path()` also raises on an *unfinished move* — but the tests cover only `two_copies` for the faulty states and only the three healthy states (neither / legacy / new). The unfinished-move state of the working tree (whatever `path()` defines it as in this codebase) is untested, so a regression there would pass CI.\n- Suggestion: add one case using the testkit's unfinished-move state helper asserting `rel_at(None)` raises and the CLI exits 3.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/anti_ratchet.py:~130 (`load_staged_baseline`)\n- Finding: `git ls-files --cached` answers relative to `cwd=project_root`; if `project_root` is a subdirectory of the actual git repo (or the paths aren't under cwd), the command returns nothing and the state becomes `absent`, which under `--require-baseline` fails closed even when the repo does carry a baseline. Fail-closed is safe, but it is a silent behavior difference from the old working-tree read for that configuration.\n- Suggestion: acceptable as fail-closed; if subdir roots are supported, document it or run ls-files from the repo top (`git rev-parse --show-toplevel`).\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_anti_ratchet_check_index.py (test_two_copies_on_disk_are_a_fix_text_not_a_traceback)\n- Finding: for `--staged`, this test relies on `ls.two_copies` leaving both files *unstaged*, so the index read is `absent` and the working-tree read then hits the LayoutError. That exercises the intended path, but the AC4 `--json` reason assertion is only checked via the worktree fallback; a bug where `--staged` + absent index skipped the working-tree read entirely (returning 0 or a different reason) would not be distinguished by an explicit asser […truncated]\n\n[openai] - **Category** spec · **Severity** high  \n  **File:line** `shared/scripts/hooks/anti_ratchet_check.py:86`  \n  **Finding** A valid staged baseline bypasses working-tree layout validation. With the legacy baseline staged and an unstaged copy at `.shipwright/config/shipwright_bloat_baseline.json`, the checker can pass even though AC4 requires exit 1 with `layout-error`. The same branch bypasses the unfinished-move check. The existing staged test leaves both copies unstaged and therefore exercises only the working-tree fallback.  \n  **Suggestion** Validate the working-tree layout independently of baseline loading in default `--staged` mode. Add a test with one valid staged copy and a second unstaged copy, using `--require-baseline --json`.\n\n- **Category** spec · **Severity** medium  \n  **File:line** `shared/tests/test_rel_at_working_tree.py:60`  \n  **Finding** The literal guard misses a standard Python subprocess form such as `subprocess.run([\"git\", \"show\", \"HEAD:shipwright_bloat_baseline.json\"])`. The command branch expects `git` followed by whitespace, and the quoted-revision branch accepts only lowercase characters. The test uses `abc` in its argument-list example, so it misses this gap in AC5.  \n  **Suggestion** Extend the quoted-revision branch to cover uppercase refs and ordinary revision syntax such as `HEAD~1` and `refs/heads/main`. Add argument-list examples to the pattern test.\n\n- **Category** test · **Severity** low  \n  **File:line** `shared/tests/test_anti_ratchet_check_index.py:111`  \n  **Finding** The optional-baseline fallback test expects success with a file already at its baseline. It would also pass if the checker skipped the check entirely when the index baseline was absent.  \n  **Suggestion** Stage a file that exceeds the working-tree baseline and assert a ratchet failure without `--require-baseline`. Keep the separate assertion for the required-baseline error.\n\n**Overall assessment:** Ship-with-fixes. The index-first approach fits the s […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "contradiction_resolution": "code: GLM approve, GPT revise; the staged-layout bypass, the guard scope and the weak fallback test were fixed in the following commit."
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:37.560306+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d238d2d45e9c24dd48aedb0039c4e6baa4ebb7be"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:44.157741+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T20:12:45.722103+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
