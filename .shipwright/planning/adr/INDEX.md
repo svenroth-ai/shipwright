@@ -243,5 +243,5 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The release guard reads its trunk from the run state and judges what a push really sends (D89), plus the U2 to U6 carried items](iterate-2026-11-29-u7-guard-trunk-from-state.md)
 - [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
 - [Intent question builder, read page and capability map](iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)
-- [The golden replay runs the live merge line (D116)](iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
 - [Change level by code and "what changed for you"](iterate-2026-12-02-u2c-level-what-changed-change-level-what-changed.md)
+- [The golden replay runs the live merge line (D116)](iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
