@@ -125,7 +125,7 @@ def test_collect_copies_fresh_ignored_reports_and_nothing_else(tool, tmp_path, m
         return subprocess.CompletedProcess(r.args, r.returncode, r.stdout.decode(), r.stderr.decode())
 
     monkeypatch.setattr(collect, "wsl", local_bash)
-    monkeypatch.setattr(collect, "wpath", lambda p: str(p))
+    monkeypatch.setattr(collect, "wpath", str)
     moved, errors = collect.collect_back("leadwright", run_id, token, dst, ["out/*.json", "**/*.json"])
     assert errors == []
     assert moved.count("wt:out/vitest.json") >= 1
