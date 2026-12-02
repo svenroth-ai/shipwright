@@ -1,0 +1,45 @@
+"""MAINTAINER TOOL (not shipped): shared plumbing of f0_wsl.py - WSL calls, paths, git."""
+from __future__ import annotations
+
+import re
+import shlex
+import subprocess  # nosec B404 - fixed argv, shell=False
+from pathlib import Path
+
+import os
+
+WSL_EXE = os.environ.get("F0_WSL_EXE", "wsl.exe")  # test seam: point at a missing binary to probe the preflight
+BASE = '"$HOME/.shipwright-f0"'  # always expanded by bash inside double quotes; every other part is validated
+# f0-bin holds only uv/uvx: a user-level bin dir that ALSO holds a gh (~/.local/bin on our WSL) is dropped from
+# PATH by the release-scratch test fixture, which would hide uv from those tests.
+PATHS = 'export PATH="$HOME/f0-bin:$HOME/.local/node22/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"'
+SAFE = re.compile(r"(?!helper-)[A-Za-z0-9][A-Za-z0-9._-]{0,63}")  # helper-* is reserved for the admission checkouts
+UPLOAD_PACK = shlex.quote("git -c uploadpack.allowAnySHA1InWant=true upload-pack")
+# ONE lock for every mirror/helper mutation, bounded so a hung fetch cannot block the others forever
+LOCK = 'exec 9>"$HOME/.shipwright-f0.lock"; flock -w 900 9 || { echo "mirror lock busy for 15 min"; exit 95; }'
+
+
+def wsl(script: str, *, stream: bool = False) -> subprocess.CompletedProcess:
+    """Run a bash script inside the default distro (script goes in on stdin as LF bytes)."""
+    argv = [WSL_EXE, "-e", "bash", "-l", "-s"]
+    payload = script.replace("\r\n", "\n").encode("utf-8") + b"\n"
+    if stream:
+        r = subprocess.run(argv, input=payload)  # noqa: S603
+        return subprocess.CompletedProcess(argv, r.returncode, "", "")
+    r = subprocess.run(argv, input=payload, capture_output=True)  # noqa: S603
+    return subprocess.CompletedProcess(argv, r.returncode, r.stdout.decode("utf-8", "replace"),
+                                       r.stderr.decode("utf-8", "replace"))
+
+
+def wpath(p: Path) -> str:
+    """Windows path -> /mnt/... path, computed locally (no wslpath round trip)."""
+    s = str(p.resolve()).replace("\\", "/")
+    return f"/mnt/{s[0].lower()}{s[2:]}" if len(s) > 1 and s[1] == ":" else s
+
+
+def git(repo: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")  # noqa: S603
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.strip()

@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Round 2 PASS: the round-1 divergence (F12 flow printed no page link) is fixed: intent_change_report.py block renders the read page to .shipwright/runtime/intent-page.md and passes its path as the link; ac item 1 and 2 match."}

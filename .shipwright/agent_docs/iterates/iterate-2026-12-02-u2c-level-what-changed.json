@@ -1,0 +1,85 @@
+{
+  "run_id": "iterate-2026-12-02-u2c-level-what-changed",
+  "date": "2026-12-02T04:01:54.055069Z",
+  "event_at": "2026-12-02T02:46:56.627137+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-U2c-level-what-changed",
+  "spec": ".shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U2c-level-what-changed.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-u2c-level-what-changed",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "each change level (none, fr_ac, cap_scn, intent) classifies right from fixture diffs; highest wins; a status flip alone is no change; an added assumption needs no question",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_level.py::test_fixture_diffs_classify_each_level / test_the_highest_level_wins_and_a_status_flip_is_no_change / test_two_capabilities_in_one_cell_a_demotion_and_an_added_assumption PASSED"
+      },
+      {
+        "behavior": "no intent.md on either side reports not applicable and never fails; a spec path counts only under the planning folder",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_level.py::test_without_intent_md_the_answer_is_not_applicable_and_never_an_error / test_a_product_spec_counts_an_iterate_spec_does_not / test_cli_level_and_block_without_intent_md_say_not_applicable PASSED"
+      },
+      {
+        "behavior": "the what-changed block: spec_impact none is one line, modify prints capability and one sentence per FR, CAP/SCN change prints the link and needs your confirmation, at most 3 lines, escapes stripped",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_level.py::test_spec_impact_none_is_one_line / test_modify_prints_the_capability_and_one_sentence_per_fr / test_a_cap_or_scn_change_prints_the_link_and_needs_your_confirmation / test_many_frs_fold_into_three_lines_in_every_case PASSED"
+      },
+      {
+        "behavior": "without a page link the tool renders the read page and prints its path; git refs and failures are refused, never read as no intent",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_level.py::test_without_a_page_link_the_tool_renders_the_read_page_and_prints_its_path / test_old_ref_is_a_real_commit_and_a_missing_file_means_no_intent / test_changed_paths_joins_tracked_and_untracked_and_refuses_a_git_failure PASSED"
+      },
+      {
+        "behavior": "F11 refuses a confirmed element reworded, demoted or removed without a record of the branch; a keep/reject, an accept of the old text, an edit or a stale later answer does not back it; deleting the file removes every element",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_rule.py::test_reworded_confirmed_cap_set_back_to_assumption_needs_a_record_of_the_change / test_removed_confirmed_element_needs_a_record_naming_it / test_a_keep_the_old_answer_or_an_accept_of_the_old_text_does_not_back_a_rewording / test_a_later_unverified_no_beats_an_earlier_accept / test_deleting_the_whole_file_removes_every_confirmed_element PASSED"
+      },
+      {
+        "behavior": "F11 names a gitignored record file, treats a git read failure and an unreadable merge-base intent.md as cannot verify",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_change_rule.py::test_f11_names_a_gitignored_record_file_and_a_git_read_failure / test_an_unreadable_merge_base_intent_is_cannot_verify_not_a_new_file PASSED"
+      },
+      {
+        "behavior": "the CLI as a real process against the real repository (no intent.md): block prints the FR title",
+        "disposition": "tested",
+        "evidence": "F0.5 cli surface: surface_verification.py ran intent_change_report.py block --base-ref origin/main as a real process, exit 0, printed 'capabilities: not applicable, no intent declared' and the FR title"
+      },
+      {
+        "behavior": "live AskUserQuestion dialog for a change question and the hook recording into the iterate worktree",
+        "disposition": "untestable",
+        "reason_code": "requires-interactive-tty",
+        "reason": "a subagent cannot open a dialog; the first real dialog is Stop 2 of the campaign and the hook worktree follow-up stays open"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/intent_change_report.py block --base-ref origin/main --event-json .shipwright/runtime/probe-event.json --project-root .",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2c\\.shipwright\\runs\\iterate-2026-12-02-u2c-level-what-changed\\surface_verification.log",
+    "timestamp": "2026-12-02T00:52:21.211Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth"
+  ]
+}

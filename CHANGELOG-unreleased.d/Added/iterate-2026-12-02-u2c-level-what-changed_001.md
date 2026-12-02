@@ -1,0 +1,1 @@
+feat(intent): code classifies the change level (none, FR-AC, CAP-SCN, intent) and prints a 1-3 line what changed for you block; F11 refuses a confirmed intent element reworded, demoted or removed without a record of the branch (U2c)
