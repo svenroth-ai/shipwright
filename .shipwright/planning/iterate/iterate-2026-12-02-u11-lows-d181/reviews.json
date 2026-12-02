@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u11-lows-d181",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.253734+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.432548+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 83,
+          "finding": "A state with branch='HEAD' and a real prepare_branch: `state.get(\"branch\") or state.get(\"prepare_branch\")` picks the stored literal \"HEAD\" because it is non-empty. So when prepare ran on branch X and commit-and-tag later ran detached, a re-run with --autonomous from X is refused as if it were someone else's release; the same expression (lines 64, 100, 107) also puts \"HEAD\" into the refusal message and into took_over.branch. This errs on the safe side (refusal, then --take-over-release), so it is not a defect against the spec ('a detached checkout never matches').",
+          "suggestion": "Optional and not blocking: treat a stored 'HEAD' as no branch when reading it back (a small _state_branch helper falling back to prepare_branch), used at lines 64/83/100/107. Otherwise record the limit in D181.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": 154,
+          "finding": "The nested conditional for autonomy_source is buried inside an already long single-line state.update(...) call.",
+          "suggestion": "Non-blocking: compute the source on its own line before state.update.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T12:27:50.372703+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81556ac0beb604e59268aa1e088bede8e86c7f9a",
+      "reviewer_notes": "Verdict: PASS. No blocking findings. _own_rerun now requires exit 0 and a now that is not ''/'HEAD', closing D181 (3) and (4): release_event.record_event stores the raw rev-parse --abbrev-ref HEAD output as branch, so a stored 'HEAD' can no longer match. Only release_merge.merge_ready reads autonomy_source (verbatim pass-through); nothing branches on 'flag', so 'default' breaks no consumer. Docs U9 paragraph matches U11 paragraph and code. Tests: parametrized stored-HEAD and failed-branch-now cases, real detached-checkout test with byte-identical state and take-over, U11 test pins ('guided','default'). Architecture rules block: no rule violated. Claude-only review."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary-and-contract",
+          "file": "docs/hooks-and-pipeline.md (U9 paragraph, line ~1310)",
+          "line": null,
+          "finding": "Claim under doubt: (c) the rewritten U9 docs paragraph matches the code — The rewritten sentence says 'a hand state never blocks a hand re-run'. But a hand state started with --autonomous (mode standalone, autonomy autonomous) counts as automatic in release_concurrent.automatic() and does block a later guided hand prepare (test_release_concurrent.py:44 expects automatic_release_in_progress). The paragraph is only correct if 'hand state' reads as 'a guided standalone state'. It also names only the detached case and leaves out that a branch-now call that fails or prints nothing never matches (release_concurrent.py:83).",
+          "suggestion": "Change 'a hand state' to 'a guided hand state (one started without --autonomous)', and add 'or the branch cannot be read' after the detached clause; or rebut that the earlier U9 sentence already scopes 'hand state' to non-automatic states.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T12:29:31.288297+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81556ac0beb604e59268aa1e088bede8e86c7f9a"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:09.284413+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:26:29.691695+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81556ac0beb604e59268aa1e088bede8e86c7f9a"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.606403+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.781355+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

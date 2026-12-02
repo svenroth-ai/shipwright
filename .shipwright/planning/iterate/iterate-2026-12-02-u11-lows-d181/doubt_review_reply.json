@@ -1,0 +1,16 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible-operations (release guard / take-over of a release run state)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary-and-contract",
+      "claim_under_doubt": "(c) the rewritten U9 docs paragraph matches the code",
+      "disproof_attempt": "The rewritten sentence says 'a hand state never blocks a hand re-run'. But a hand state started with --autonomous (mode standalone, autonomy autonomous) counts as automatic in release_concurrent.automatic() and does block a later guided hand prepare (test_release_concurrent.py:44 expects automatic_release_in_progress). The paragraph is only correct if 'hand state' reads as 'a guided standalone state'. It also names only the detached case and leaves out that a branch-now call that fails or prints nothing never matches (release_concurrent.py:83).",
+      "file": "docs/hooks-and-pipeline.md (U9 paragraph, line ~1310)",
+      "what_would_resolve_it": "Change 'a hand state' to 'a guided hand state (one started without --autonomous)', and add 'or the branch cannot be read' after the detached clause; or rebut that the earlier U9 sentence already scopes 'hand state' to non-automatic states."
+    }
+  ],
+  "summary": "1 low doubt, about doc wording only. No concrete failure found in claims (a) or (b). autonomy_source has one reader (release_merge.py:55, printed verbatim); no SKILL.md, golden trace or other plugin names the value. Stored branch from release_event.py:66 ('HEAD' when detached) or prepare_branch from git branch --show-current ('' when detached); the new _own_rerun covers every combination; git refuses 'HEAD' as a branch name. The --autonomous bypass is checked only at release_concurrent.py:98 and requires mode standalone; the override path is unchanged and the real-git test proves take-over works detached. Both parametrized cases and the autonomy_source test would have failed before the fix. Accepted behaviour change: an operator on a detached checkout re-running their own --autonomous release must now use --take-over-release (safe side, matches D181 (5))."
+}
