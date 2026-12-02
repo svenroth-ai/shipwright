@@ -1,0 +1,4 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"All three ACs, the brief U9 scope and the U6-carried Must are in the diff and do what they say.","ac_verdicts":[
+{"ac":"item-1","verdict":"matches","diff_location":"plugins/shipwright-changelog/scripts/lib/release_concurrent.py:73-90","reason":"A standalone prepare over an unended pipeline or autonomous state is refused before setup, naming the release, and writes nothing.","weakens":false},
+{"ac":"item-2","verdict":"matches","diff_location":"plugins/shipwright-changelog/scripts/lib/release_prepare.py:145-146","reason":"With --take-over-release prepare goes on and stores took_over in the new run state.","weakens":false},
+{"ac":"item-3","verdict":"matches","diff_location":"plugins/shipwright-changelog/scripts/lib/release_concurrent.py:48-56","reason":"Ended and hand states do not block; close-phase and cancel write release_ended.","weakens":false}]}

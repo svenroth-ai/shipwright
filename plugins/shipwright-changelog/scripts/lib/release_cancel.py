@@ -89,5 +89,5 @@ def cancel(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict
                        "commands": rec.as_json()}
         out["restored"].append(rel)
     out["left"] = sorted(set(now) - set(before))
-    release_runstate.save(root, {k: v for k, v in state.items() if k != "drops_before"})  # the next release snapshots anew
+    release_runstate.save(root, {**{k: v for k, v in state.items() if k != "drops_before"}, "release_ended": "cancelled"})  # the next release snapshots anew; U9: a cancelled release is no running one
     return 0, {**out, "status": "ok", "notices": [GUARD_NOTICE], "commands": rec.as_json()}

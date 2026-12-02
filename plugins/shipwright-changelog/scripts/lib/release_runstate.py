@@ -71,7 +71,7 @@ def save(project_root: Path, state: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
-def _fresh(stored: dict[str, Any], now: datetime) -> bool:
+def fresh(stored: dict[str, Any], now: datetime) -> bool:
     try:
         made = datetime.fromisoformat(stored["created_at"])
     except (KeyError, ValueError, TypeError):
@@ -83,19 +83,22 @@ def _fresh(stored: dict[str, Any], now: datetime) -> bool:
 
 def resolve(project_root: Path, version: str, *, tag_exists: bool, release_date: str | None = None,
             clock: Clock = utc_now, use_env_run_id: bool = False, require_fresh: bool = True,
-            released: bool = False, run_id: str | None = None) -> dict[str, Any]:
+            released: bool = False, run_id: str | None = None, reuse: bool = True) -> dict[str, Any]:
     """The state for ``version``: the stored one when it is the same unfinished release, else a new one (not saved).
     An explicit ``release_date`` wins over the stored date (rerunning-a-release.md: "pass it when the original date matters").
-    ``run_id``: a dispatched run's ``runId`` from its phase context (U6: the owner a waiting release is resumed by)."""
+    ``run_id``: a dispatched run's ``runId`` from its phase context (U6: the owner a waiting release is resumed by).
+    ``reuse=False`` (U9, a take-over): never the stored state, so the new release has its own run id, date and baseline."""
     stored, now = load(project_root), clock()
     own = run_id if run_id and _SAFE_ID.fullmatch(run_id) else None
     if not own and use_env_run_id:  # only a dispatched run's id: a stale variable is not one
         env_id = os.environ.get("SHIPWRIGHT_RUN_ID")
         own = env_id if env_id and _SAFE_ID.fullmatch(env_id) else None
-    if stored and stored["version"] == version and not tag_exists and (_fresh(stored, now) or not require_fresh):
+    if reuse and stored and stored["version"] == version and not tag_exists and (fresh(stored, now) or not require_fresh):
         state = dict(stored, reused=True)
         state.pop("waiting_for_merge", None)  # U6: only a driven run's own resume keeps it; a new prepare starts unmarked
         state.pop("pr_closed_unmerged", None)
+        if require_fresh:  # only `prepare` starts a release again; aggregate and the later steps keep an ended one ended
+            state.pop("release_ended", None)  # U9: a re-run of an unfinished release is going again
         if not released and require_fresh and not str(stored.get("created_at", "")).startswith(f"{now:%Y-%m-%d}"):
             state["release_date"], state["created_at"] = f"{now:%Y-%m-%d}", now.isoformat(timespec="seconds")  # only `prepare` re-dates (an abandoned look at yesterday must not date today's release); a release that crosses midnight keeps its date
         if own:  # a new dispatch names its own run

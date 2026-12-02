@@ -1,0 +1,6 @@
+{"stage":"doubt","gating":"advisory-must-address","doubts":[
+{"severity":"medium","lens":"reversibility","claim_under_doubt":"a take-over loses nothing the release needs","file":"release_prepare.py","what_would_resolve_it":"FIXED: release_concurrent.carry keeps consumed_drops, tree_before, pathspecs (and the date once written) for the same unfinished version; tests added."},
+{"severity":"medium","lens":"concurrency","claim_under_doubt":"after a take-over the other release will not resume","file":"release_concurrent.py","what_would_resolve_it":"ACCEPTED (D152): docs reworded; only the resume at push-tag is gone."},
+{"severity":"low","lens":"boundary","claim_under_doubt":"pr_closed_unmerged at any age means still going","file":"release_concurrent.py","what_would_resolve_it":"ACCEPTED (D152): message says the mark may be stale."},
+{"severity":"low","lens":"coupling","claim_under_doubt":"only prepare clears release_ended","file":"release_runstate.py","what_would_resolve_it":"FIXED: cleared only when require_fresh; test added."},
+{"severity":"low","lens":"reversibility","claim_under_doubt":"took_over names enough to clean up","file":"release_concurrent.py","what_would_resolve_it":"FIXED: took_over carries branch and pr_url."}]}

@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "field": "sha256",
+    "before": "6936030d56edbd3aa9450acf65c355949508d6e3cca02fe2b70799e0cac74c09",
+    "after": "1557bebfe6e6a0970cd140cdc80541f8719ea941df402a98dabff5f737a1ce1a",
+    "approver": "operator decision 2026-11-28 (Sven: Q3 and Q9 are in the follow-up campaign, brief unit U9): the stop list of `prepare` names `automatic_release_in_progress` and says the override `--take-over-release` is the operator's call; no scenario, trace or promise moves",
+    "date": "2026-12-02",
+    "source": "Q3; brief unit U9"
+  }
+]

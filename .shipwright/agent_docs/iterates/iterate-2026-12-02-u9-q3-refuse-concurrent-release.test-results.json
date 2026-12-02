@@ -1,0 +1,100 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-u9-q3-refuse-concurrent-release",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 28754,
+      "skipped": 331,
+      "total": 29085
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run scratch probe: real release.py prepare refuses, takes over and re-runs in a scratch git repo",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-02-u9-q3-refuse-concurrent-release/surface_verification.json",
+      "timestamp": "2026-12-02T04:34:51.983Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A hand prepare during an automatic release is refused and changes nothing",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_hand_prepare_during_an_automatic_release_is_refused_names_it_and_changes_nothing PASSED (3 cases)"
+        },
+        {
+          "behavior": "A waiting release and a release whose PR was closed unmerged both refuse, at any age, naming version, PR, branch and run",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_hand_prepare_refuses_a_driven_release_that_waits_for_its_merge_or_whose_pr_was_closed PASSED (2 cases)"
+        },
+        {
+          "behavior": "With the override it goes on and the run state records the take-over; a new run id, drop/baseline facts kept for the same version",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_the_override_goes_on_and_the_run_state_records_it PASSED; test_a_take_over_of_the_same_version_keeps_what_the_dead_release_did_to_the_working_tree PASSED"
+        },
+        {
+          "behavior": "A finished, cancelled, old or hand release does not block; a hand re-run is not blocked",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_finished_cancelled_old_or_hand_release_does_not_block PASSED (7 cases)"
+        },
+        {
+          "behavior": "A pipeline state is never open to a standalone asker, even in an autonomous project",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_project_that_runs_autonomous_does_not_open_a_pipeline_release_to_a_standalone_prepare PASSED"
+        },
+        {
+          "behavior": "close-phase and cancel write release_ended; aggregate does not revive it; prepare writes prepare_branch, never branch",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_close_phase_and_cancel_end_the_automatic_release PASSED; test_a_later_step_that_reuses_the_state_does_not_revive_an_ended_release PASSED; test_a_pipeline_prepare_then_a_hand_prepare_end_to_end_in_process PASSED"
+        },
+        {
+          "behavior": "The real CLI refuses, takes over and re-runs in a scratch repo",
+          "disposition": "tested",
+          "evidence": "F0.5 cli probe exit 0 (.shipwright/runs/iterate-2026-12-02-u9-q3-refuse-concurrent-release/surface_verification.json)"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
