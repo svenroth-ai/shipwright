@@ -1,0 +1,56 @@
+# Iterate Spec: u2b-draft-shipwright-intent
+
+- **Run ID:** iterate-2026-12-02-u2b-draft-shipwright-intent
+- **Type:** feature
+- **Complexity:** medium (campaign intent-pyramid, unit U2b; Step 3.4 re-check: medium, no upgrade)
+- **Status:** draft (ends at operator Stop 2, then resumes)
+
+## Goal
+Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumption`), fill the `Capability` column of the FR table of Shipwright's own spec and add its `## Scenario paths` section. Make the confirmation hook record into the worktree of the running change, so the Stop 2 answers land where F11 reads them.
+
+## Acceptance Criteria
+- [ ] FR-01.11/AC71: a confirmation answered in a different working copy than the running change's is recorded in the running change's working copy (pre-build record: `ac-record` of this run).
+- [ ] Gate P is green on Shipwright (advisory): all 24 FRs name one capability, all 7 capabilities have an FR and a scenario, every path names real FRs and scenarios.
+- [ ] The capability map shows one block per capability and one line per FR, no acceptance-criterion text; the 7 capabilities fit one question (a single dialog of at most 4 questions).
+- [ ] No element is `confirmed` before its hook record exists; the agent never writes the record.
+- [ ] The CLAUDE.md ownership sentence applies the record rule to `confirmed` elements only.
+
+## Spec Impact
+- **Classification:** modify
+- **MODIFY** (existing FR changed): FR-01.11 gets AC71 (recorded in the running change's working copy). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
+- **ADD:** none. FR-01.23 stays one FR (the "split in two" question is asked at Stop 2).
+- **REMOVE:** none.
+
+## Out of Scope
+- Splitting FR-01.23 or FR-01.01 (U7). Gate P blocking (U11). Revisiting the Capability column's exclusion from the baseline digest.
+- The other U2a2 review follow-ups labelled U2b (oversize-record note, `Intent!` group, invalid-status marker): filed in the ADR as deferred, not touched here.
+
+## Design Notes
+No UI. Capability ids in the FR table follow the brief section 8 placement; FR-01.24 (update the marketplace install) goes with FR-01.23 into Install.
+
+## Affected Boundaries
+| Producer (writes) | Consumer (reads) | Format |
+|---|---|---|
+| `intent_confirmation_hook.py` (record) | `intent_confirmation_rule.py` / F11 (reads drop files of the tree) | JSONL drop file per session and worktree |
+| `iterate_active/<session>.json` (run pointer, written by worktree setup) | `lib/intent_active_root.py` | JSON, key `worktree_path` |
+| spec FR table `Capability` column | `intent_page.py`, gate P, webui `fold-map.ts` | markdown table, header-driven |
+
+Round-trip probe: hook payload -> record file -> `evaluate()` is covered by the existing U2a1 tests; the new pointer path is probed by `test_intent_confirmation_active_root.py` (record lands in the pointed tree only) and, empirically, by the real Stop 2 dialog.
+
+## Confidence Calibration
+- **Boundaries touched:** run pointer -> hook; FR table column -> readers.
+- **Empirical probes run:** gate P on the real files (7 checks pass); real page and capability map rendered from the real files (7 rows, 24 FR lines, no AC text); the builder's call 1 prints one dialog of 4 questions.
+- **Test Completeness Ledger:**
+
+  | # | Testable behavior | Disposition | Evidence / reason_code |
+  |---|---|---|---|
+  | 1 | record lands in the pointed worktree, not the cwd tree | tested | test_record_lands_in_the_pointed_worktree_not_the_cwd_tree PASSED |
+  | 2 | no pointer -> cwd tree as before | tested | test_without_a_pointer_the_cwd_tree_is_used_as_before PASSED |
+  | 3 | unreadable pointer, no session id, pointer to an unrelated run -> cwd tree; unusable, stale or foreign pointer -> nothing recorded (no silent fallback, plan review finding) | tested | test_an_unreadable_pointer_counts_as_no_pointer, test_a_pointer_without_a_usable_path_records_nothing, test_a_stale_or_foreign_pointer_writes_to_neither_tree, test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree, test_no_session_id_means_the_cwd_tree PASSED |
+  | 4 | real intent.md parses, schema-valid, gate P green | tested | gate P run on the real files; the existing gate P tests cover the rules |
+  | 5 | live dialog payload shape and hook record | untestable | requires-interactive-tty (Stop 2 itself is the live probe) |
+
+## Verification (medium+)
+- **Surface:** cli
+- **Runner command:** `uv run shared/scripts/tools/intent_render.py --detail` and gate P (`group_p.run`) on the unit worktree; the hook test file.
+- **Evidence path:** `.shipwright/runtime/intent-read-page.md`, `.shipwright/runtime/intent-capability-map.md`.

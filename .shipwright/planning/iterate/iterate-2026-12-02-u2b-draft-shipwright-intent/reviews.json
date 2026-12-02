@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u2b-draft-shipwright-intent",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The hook fix silently falls back to \"the cwd tree\" when the session JSON or worktree check fails. The original bug was exactly \"records land in the wrong tree\"; a silent fallback reintroduces it under different conditions (stale session file, worktree moved/deleted, session id typo). Tests pass, but the operator's Stop 2 answers still vanish from this unit's worktree.",
+          "suggestion": "On a missing/mismatched session entry, the hook should fail loudly (non-zero exit, error message in the dialog output), not fall back. Reserve the cwd path for an explicit \"no session pointer exists\" case only, and log which tree was chosen.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "\"trusts it only for an existing worktree under `<main_root>/.worktrees`\" — the spec doesn't say the path from `<session>.json` is validated. A crafted or stale session file could point the hook at an arbitrary directory holding an `intent.md`, writing confirmation records (and flipping statuses) into a tree outside the repo.",
+          "suggestion": "Constrain the resolved path: it must resolve under `<main_root>/.worktrees/` (canonical-path prefix check, no `..`), and ideally the worktree name must equal the session id. State this invariant in the new module's docstring and cover it in the 9 tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan fills the Capability column for \"all 24 FRs in the one FR table\" but the unit spec says \"all tables of a spec in one step; the layer writer refuses mixed headers.\" If `01-adopted/spec.md` gains a second FR table (or the table header variant differs from `columns_of_canonical_header` expectations), the fill step fails partway. Also the count \"24 FRs\" is asserted nowhere.",
+          "suggestion": "Verify the table count/header shape in the same step (or as a test fixture), and derive the FR count from the table rather than hardcoding 24 in the plan/ADR.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 6 renders page + capability map \"by code\" and builds dialogs, but the plan doesn't state what the AskUserQuestion payload size limit is with 3 INT + 4 NG + 7 CAP + 11 SCN + boundary questions + the FR-01.23 split question. The spec explicitly requires the CAPs \"fit one question\" and this was only proven on fixtures. If the real CAP one-liners don't fit, the Stop 2 return is malformed and the whole blocked-resume cycle is wasted.",
+          "suggestion": "Dry-run the question length check on the real drafted CAP sentences before commit/Stop 2, and include the measured payload sizes in the blocked return so the orchestrator can trust them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Call 2 is described as \"a hand-written call 2 of boundary questions.\" Hand-written follow-ups are the natural place for drift from `intent_confirm_question.py`'s contract (field names, option schemas). There's no stated verification that the hand-written payload passes the same validation the tool emits.",
+          "suggestion": "Validate the hand-written call-2 JSON with the same parser/schema the tool's output feeds (or generate via the tool and edit only content, not structure).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 lands the hook fix in the same iterate as the Stop 2 that depends on it. If the hook fix is wrong, the confirmation records are misplaced before the orchestrator can intervene (the hook runs on the operator's answers, in the main session).",
+          "suggestion": "Consider committing/testing the hook fix and pausing for F0 before Stop 2 is triggered, so the record path is verified while the tree is still clean. At minimum, include a hook dry-run (payload with a test session id) in the evidence before Stop 2.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Rejecting the `git rev-parse` alternative is reasonable, but note the chosen path rule depends on worktrees always living under `<main_root>/.worktrees` — an invariant owned elsewhere. If that convention changes, the hook misroutes again with no failure signal.",
+          "suggestion": "Add one of the 9 tests asserting \"worktree not under `.worktrees` → loud failure,\" documenting the coupling.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T18:53:39.568871+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: risk — Severity: high**\n  **Finding:** The hook fix silently falls back to \"the cwd tree\" when the session JSON or worktree check fails. The original bug was exactly \"records land in the wrong tree\"; a silent fallback reintroduces it under different conditions (stale session file, worktree moved/deleted, session id typo). Tests pass, but the operator's Stop 2 answers still vanish from this unit's worktree.\n  **Suggestion:** On a missing/mismatched session entry, the hook should fail loudly (non-zero exit, error message in the dialog output), not fall back. Reserve the cwd path for an explicit \"no session pointer exists\" case only, and log which tree was chosen.\n\n- **Category: security — Severity: medium**\n  **Finding:** \"trusts it only for an existing worktree under `<main_root>/.worktrees`\" — the spec doesn't say the path from `<session>.json` is validated. A crafted or stale session file could point the hook at an arbitrary directory holding an `intent.md`, writing confirmation records (and flipping statuses) into a tree outside the repo.\n  **Suggestion:** Constrain the resolved path: it must resolve under `<main_root>/.worktrees/` (canonical-path prefix check, no `..`), and ideally the worktree name must equal the session id. State this invariant in the new module's docstring and cover it in the 9 tests.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The plan fills the Capability column for \"all 24 FRs in the one FR table\" but the unit spec says \"all tables of a spec in one step; the layer writer refuses mixed headers.\" If `01-adopted/spec.md` gains a second FR table (or the table header variant differs from `columns_of_canonical_header` expectations), the fill step fails partway. Also the count \"24 FRs\" is asserted nowhere.\n  **Suggestion:** Verify the table count/header shape in the same step (or as a test fixture), and derive the FR count from the table rather than hardcoding 24 in the plan/ADR.\n\n- **Catego […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** — The hook falls back to the cwd tree when the active pointer fails validation. At Stop 2, that can turn a stale pointer, missing draft, or malformed JSON into a successful write to the main checkout if it also has an intent file.  \n   **Suggestion** — When a session has an active pointer, require it to resolve to an eligible worktree and fail visibly without writing if validation fails. Preserve cwd behavior for standalone confirmations with no active pointer. Add an in-process test with intent files in both trees that verifies an invalid pointer writes to neither.\n\n2. **Category** approach · **Severity** medium  \n   **Finding** — Step 6 hand-writes call 2, although the specification requires both confirmation calls to be built with `intent_confirm_question.py`. A hand-written payload can render correctly while carrying answer identifiers the hook cannot associate with the draft.  \n   **Suggestion** — Generate both calls through the builder against the committed draft, include the FR-01.23 split question, and verify that the exact JSON handed to the orchestrator covers every element required by the brief. Include the rendered page path and the resolved recording worktree in the blocked handoff.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** — The resume step guards status flips with verified accept records, but it has no explicit check that *every* draft element has a hook record before finalization. A partially recorded answer batch could leave the unit appearing ready to proceed.  \n   **Suggestion** — Reconcile the committed draft’s element IDs against hook records in the unit worktree before running F0 or F11. Keep Stop 2 open if any records are missing, and promote only elements with verified accept records.\n\n4. **Category** dependency · **Severity** medium  \n   **Finding** — The plan says the convergence test already uses `columns_of_canonical_header`, but omits the separ […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T18:53:40.474164+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T18:53:40.655975+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
