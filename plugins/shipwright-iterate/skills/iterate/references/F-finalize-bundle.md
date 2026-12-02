@@ -63,7 +63,8 @@ none — no precedence ambiguity). It is the iterate **worktree** root.
     "spec_ref": ".shipwright/planning/adr/<run_id_sanitized>-<slug>.md"
   },
   "changelog": [ { "category": "Added|Changed|Deprecated|Removed|Fixed|Security",
-                   "bullet": "… (no leading '- ')" } ],
+                   "bullet": "… (no leading '- ')",
+                   "breaking": false } ],
   "iterate_entry": { "type": "…", "complexity": "…", "branch": "…",
                      "spec": "…", "tests_passed": true, "adr": "<run_id>" },
   "finalize": { "reason": "iterate: <desc>", "event_extras": { … } }
@@ -74,6 +75,9 @@ none — no precedence ambiguity). It is the iterate **worktree** root.
 - **`artifact_sync`** — optional. F1 **ALWAYS runs** (default ref `HEAD~1..HEAD`);
   the only bypass is an explicit `"skip": true`, which **bypasses the drift
   gate** — use it only when there is no prior commit to diff against.
+- **`changelog[].breaking`** — optional boolean, default `false`. `true` marks the drop breaking on purpose (`--breaking`,
+  file `<run_id>_NNN.breaking.md`): the release raises the major version and lists it under Breaking Changes. Set it
+  only when an operator-visible contract breaks; never because the text says "breaking".
 - **`decision`** — required. `section/title/context/decision/consequences` are
   required; `rationale/rejected/architecture_impact/spec_ref` are optional and
   omitted from the F3 argv when absent. Field-length budgets (≤500 chars) are

@@ -161,6 +161,8 @@ def validate(payload: object) -> str:
                 f"changelog[{i}].category must be one of {sorted(_CHANGELOG_CATEGORIES)}"
             )
         _require_str(item, "bullet", f"changelog[{i}]")
+        if not isinstance(item.get("breaking", False), bool):
+            raise BundleValidationError(f"changelog[{i}].breaking must be true or false")
 
     entry = payload.get("iterate_entry")
     if not isinstance(entry, dict) or not entry:
@@ -219,7 +221,7 @@ def f3_argv(root: Path, run_id: str, decision: dict) -> list:
 def f4_argv(root: Path, run_id: str, item: dict) -> list:
     return _base(_WRITE_CHANGELOG_DROP, root, run_id) + [
         "--category", item["category"], "--bullet", item["bullet"],
-    ]
+    ] + (["--breaking"] if item.get("breaking") else [])
 
 
 def f5c_argv(root: Path, run_id: str, entry: dict) -> list:

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Section Order
 
 1. Breaking Changes (if any)
+   (a drop marked breaking on purpose, `write_changelog_drop.py --breaking`, file `*.breaking.md`; it is listed here only, never also under its category; the text is never read for the word)
 2. Added (feat)
 3. Fixed (fix)
 4. Changed (refactor, perf)
