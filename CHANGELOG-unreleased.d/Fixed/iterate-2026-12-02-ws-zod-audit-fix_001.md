@@ -1,0 +1,1 @@
+fix(deps): bump lighthouse to 13.6.0 and ws to 8.23.1 in the perf runner, closing the ws unbounded-pong memory DoS (CVE-2026-140009) and the zod oversized-collection advisory; npm audit reports 0 vulnerabilities

@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Checked merge-base diff against spec by reading files: lighthouse 13.6.0, ws ^8.23.1 resolved 8.23.1, zod 4.6.7, no nested ws 7.x, changelog drop present, lighthouse-runner.mjs not changed. npm audit and runner not run by the reviewer."}

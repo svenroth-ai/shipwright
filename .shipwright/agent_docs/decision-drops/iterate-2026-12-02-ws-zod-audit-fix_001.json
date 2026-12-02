@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-ws-zod-audit-fix",
+  "date": "2026-12-02",
+  "section": "Iterate — bug: perf runner ws/zod advisories",
+  "title": "Bump lighthouse and ws in the perf runner",
+  "context": "ws unbounded-pong DoS (CVE-2026-140009) and a zod oversized-collection advisory hit the Lighthouse runner's dependencies.",
+  "decision": "Bump lighthouse to 13.6.0 (pulls puppeteer-core 25.19, chromium-bidi 157, zod 4.6.7) and pin ws ^8.23.1; no overrides.",
+  "consequences": "npm audit is clean; one deduped ws 8.23.1. Future advisories need a further bump.",
+  "rationale": "A ws 7.5.14 override under lighthouse would have downgraded puppeteer-core, which needs ws ^8.23; the lighthouse bump removes the vulnerable zod 3 chain.",
+  "rejected": "Overrides for ws and zod: zod 4 under chromium-bidi 17 (needs zod 3) would break it.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
