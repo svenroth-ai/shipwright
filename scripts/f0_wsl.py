@@ -169,6 +169,7 @@ echo "WT=$W"
         helper = prepare_helper(a, repo)
         if isinstance(helper, int):
             return helper
+        body = (f'export VITEST_MAX_WORKERS={a.weight} VITEST_MAX_THREADS={a.weight} VITEST_MAX_FORKS={a.weight}; ' + body)
         body = (f'uv run --no-project --python 3.11 python "{wpath(SLOT)}" --shipwright-root "{helper}" '
                 f'--cwd . --run-id {shlex.quote(a.run_id)} --weight {a.weight} -- bash -c {shlex.quote(body)}')
     run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; cd "{wtl}" && {body}', stream=True)
