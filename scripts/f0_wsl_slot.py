@@ -22,8 +22,6 @@ def main() -> int:
     a = ap.parse_args()
     argv = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
     sys.path.insert(0, str(a.shipwright_root / "shared"))
-    from scripts.tools.suite_host_resources import run_scoped_test  # noqa: E402
-
     import os
     from scripts.tools.suite_host_resources import F0_LEASE_HELD, heavy_test_slot  # noqa: E402
     from scripts.tools.suite_process import run_process  # noqa: E402
