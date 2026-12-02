@@ -11,11 +11,12 @@ from __future__ import annotations
 
 from f0_wsl_io import BASE, LOCK, PATHS, TMPROOT, wsl
 
+# Locks are opened READ-ONLY (7<): a write open would refresh the file age and keep it "young" forever.
 # bash function: reap one run given "<repo>" and "<run>-<token>"; returns 0 when gone, 1 when live.
 REAP_FN = f"""reap() {{ local n="$1" id="$2" lk={BASE}/locks/"$1@$2"
   [ -e {BASE}/keep/"$id" ] && return 1
   [ "${{3:-}}" = own ] || {{ [ -n "$(find "$lk" -mmin -2 2>/dev/null)" ] && return 1; }}  # young lock: a run still starting
-  if [ -e "$lk" ]; then ( exec 7>"$lk"; flock -n 7 ) || return 1; fi
+  if [ -e "$lk" ]; then ( exec 7<"$lk"; flock -n 7 ) || return 1; fi
   local W={BASE}/"$n"-runs/"$id" p c
   for p in /proc/[0-9]*; do c=$(readlink "$p/cwd" 2>/dev/null); case "$c" in "$W"|"$W"/*) return 1;; esac; done
   case "$W" in "$HOME"/*) ;; *) return 1;; esac
@@ -35,7 +36,7 @@ for W in {BASE}/*-runs/*-????????; do [ -d "$W" ] || continue; id=$(basename "$W
 for T in {TMPROOT}/*-????????; do [ -d "$T" ] || continue; id=$(basename "$T")
   [ -n "$(find "$T" -maxdepth 0 -mmin +1440 2>/dev/null)" ] || continue
   [ -e {BASE}/keep/"$id" ] && continue
-  held=0; for lk in {BASE}/locks/*@"$id"; do [ -e "$lk" ] && {{ ( exec 7>"$lk"; flock -n 7 ) || held=1; }}; done
+  held=0; for lk in {BASE}/locks/*@"$id"; do [ -e "$lk" ] && {{ ( exec 7<"$lk"; flock -n 7 ) || held=1; }}; done
   [ "$held" = 0 ] && rm -rf -- "$T"; done
 echo "REAPED=$n_reaped"
 """)
