@@ -1,0 +1,84 @@
+{
+  "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+  "date": "2026-12-02T04:01:45.260346Z",
+  "event_at": "2026-12-02T04:01:28.749359+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-dfp-changelog-followups--U8b",
+  "spec": ".shipwright/planning/adr/iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-u8b-ac16-replay-repin",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Both drivers reach the same frozen trace for every scenario, including the live merge line (CLI driver runs merge-ready, replay restates it)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_driver_cli.py::test_a_scenario_through_the_cli_driver_equals_its_frozen_trace PASSED (S2a, S2u, S12a-c, S2s, S2m, S2h)"
+      },
+      {
+        "behavior": "A host that allows only a squash gets a squash pinned to the checked head",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_scenarios_release.py::test_s2s_a_host_that_allows_only_a_squash_gets_a_squash_pinned_to_the_checked_head PASSED"
+      },
+      {
+        "behavior": "A squash onto a moved base merges nothing",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_scenarios_release.py::test_s2m_a_squash_onto_a_base_that_moved_merges_nothing PASSED"
+      },
+      {
+        "behavior": "A commit pushed to the release PR before the merge check merges nothing",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_scenarios_release.py::test_s2h_a_commit_pushed_to_the_request_after_the_check_merges_nothing PASSED"
+      },
+      {
+        "behavior": "AC16 promise tests (settings pick the method and pin the head; moved base or request merges nothing)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac16_a_release_that_merges_itself_follows_the_hosts_settings_and_merges_only_the_checked_head PASSED"
+      },
+      {
+        "behavior": "P8c passes with no exemption for AC16",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_scenario_index.py::test_ac16_has_no_exemption_a_replay_scenario_declares_it_and_the_oracle_judges_it PASSED"
+      },
+      {
+        "behavior": "Golden lock and promise lock hold after the re-pin",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py PASSED (golden_lock.py --check ok)"
+      },
+      {
+        "behavior": "A late commit makes the host refuse the pinned line (L1, follows the live driver step)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py::test_a_commit_pushed_to_the_branch_after_the_answer_makes_the_host_refuse_the_pinned_line PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-02-u8b-ac16-replay-repin/surface_verification.json",
+    "timestamp": "2026-12-02T04:00:14.627Z",
+    "attempts": 0,
+    "justification": "Only test harness files, a pinned prose copy, recorded traces and docs changed; no startable surface and no product behaviour",
+    "reason_code": "test-only"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

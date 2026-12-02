@@ -1,4 +1,4 @@
-"""Promise tests for the whole release: AC01, AC04, AC12-AC15.
+"""Promise tests for the whole release: AC01, AC04, AC12-AC16.
 
 Each test drives a scratch project through the per-step driver interface (``ReplayDriver`` and ``release_flow``, the
 prose order of the steps) and judges the outcome through ``oracle``. Green against the unchanged skill. Where a test
@@ -175,3 +175,29 @@ def test_ac15_an_earlier_version_gets_no_page_retroactively(make_project):
     created = [e["argv"] for e in s.gh_argv_log() if e["argv"][:2] == ["release", "create"]]  # the stub's log: the replay is the oracle
     assert [argv[2] for argv in created] == [f"v{VERSION}"]
     oracle.check_ac15_no_backfill(s.gh_state()["releases"], created, ["v0.1.0", "v1.2.0"])
+
+
+def _merging_release(make_project, *, squash_only=False, moved=False, late=False):
+    """D116 (unit U8b): a self-merging release stopped at its merge (the tag push after a squash is ``push-tag``'s proof, unit U3, which
+    the replay does not restate): the project, the driver's results, the head the release was checked at and the stub's merge calls."""
+    s = scenario_support.ready_release(make_project, autonomy="autonomous")
+    ctx = {}
+    hook = scenario_support.before_merge(s, ctx, settings=scenario_support.SQUASH_ONLY if squash_only else None, moved=moved, late=late)
+    driver, results = _flow(s, autonomy="autonomous", skip=("push-tags",), release_page=False, before={"merge-pr": hook})
+    return s, driver, results, ctx["head"], [e["argv"] for e in s.gh_argv_log() if e["argv"][:2] == ["pr", "merge"]]
+
+
+@pytest.mark.covers("FR-01.09/AC16")
+@pytest.mark.parametrize("squash_only", [False, True])
+def test_ac16_a_release_that_merges_itself_follows_the_hosts_settings_and_merges_only_the_checked_head(make_project, squash_only):
+    s, driver, results, head, merges = _merging_release(make_project, squash_only=squash_only)
+    assert all(r.exit_code == 0 for r in results) and [p["state"] for p in s.gh_state()["prs"]] == ["merged"]
+    oracle.check_ac16_merge_line(merges, scenario_support.SQUASH_ONLY if squash_only else None, driver.state["pr_url"], head)
+
+
+@pytest.mark.covers("FR-01.09/AC16")
+@pytest.mark.parametrize(("moved", "late"), [(True, False), (False, True)])
+def test_ac16_when_the_main_line_moved_or_the_request_changed_after_the_check_nothing_is_merged(make_project, moved, late):
+    s, _, results, _, merges = _merging_release(make_project, squash_only=moved, moved=moved, late=late)
+    assert results[-1].step == "merge-pr" and results[-1].exit_code != 0  # the flow ends at the merge: no tag, no page
+    oracle.check_ac16_nothing_merged(merges, [p["state"] for p in s.gh_state()["prs"]])

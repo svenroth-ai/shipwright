@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+  "date": "2026-12-02",
+  "section": "Iterate - change: golden replay runs the live merge line",
+  "title": "The golden replay runs the live merge line (D116)",
+  "context": "The replay still ran the stop-3 merge line gh pr merge --merge, so AC16 stayed exempt from the harness after U6.",
+  "decision": "Re-pin the prose to the live SKILL.md, both drivers run merge-ready and the pinned line, AC16 gets scenarios and promise tests, the exemption is removed.",
+  "consequences": "The frozen traces cover the live autonomous merge; the replay's merge-ready restatement must follow any later change of the live procedure.",
+  "rationale": "The replay cannot call merge-ready (no run state), so it restates it; equal traces from both drivers keep the restatement honest.",
+  "rejected": "Calling release.py from the replay (not independent); keeping the exemption.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md"
+}

@@ -21,6 +21,7 @@ spells today out; and an answer the CLI gives (``gates``) is turned into the que
 from __future__ import annotations
 
 import json
+import shlex
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
@@ -36,6 +37,8 @@ CHAIN_KEYS = {"commit-and-tag": ("git-add-changelog", "git-add-log", "git-add-dr
                                  "verify-tag", "tag-remove"),
               "record-event": ("event-record", "event-stage", "event-add", "event-commit", "event-push"),
               "close-phase": ("dashboard", "handoff", "phase-history", "restore-derived")}
+MERGE_READY_KEYS = ("merge-branch", "merge-head", "merge-git", "merge-ready-origin", "merge-ready-origin-fetch", "merge-pr-view", "merge-settings",
+                    "merge-ready-base", "merge-ready-remote-url", "merge-ready-fetch", "merge-behind")  # what merge-ready asks; the prose ran its answer
 QUERY_KEYS = ("head", "tag-commit", "branch", "event-paths")  # the CLI asks git; the prose chain did not log these
 PUSH_KEYS = ("verify-base", "verify-remote-url", "verify-fetch", "verify-merged", "push-head", "push-tag-commit", "push-tip", "push-git", "push-pr-view")  # what push-tag asks; the prose pushed without asking
 
@@ -174,6 +177,16 @@ class CliDriver(ReplayDriver):
         if code != 0:
             return self._plain("open-pr", code)
         return self._open_pr(scratch, version, Path(out["body_file"]))
+
+    def step_merge_pr(self, scratch: Any) -> gt.StepResult:
+        """D116 (unit U8b): ``release.py merge-ready`` answers which line to run (it merges nothing); the line is the literal outward
+        command, run as printed. A refusal (exit 1: the base moved, the head is not the release's, ...) ends the step, nothing merged."""
+        start = len(self.log)
+        code, out = self._release(scratch, "merge-ready", "--version", self.state["version"])
+        self.log[start:] = [e for e in self.log[start:] if e["key"] not in MERGE_READY_KEYS]  # what it asked; the prose ran only its answer
+        if code != 0 or not out.get("line"):
+            return self._plain("merge-pr", code or 1)
+        return self.merge_line(scratch, shlex.split(out["line"]))
 
     def step_release_page(self, scratch: Any, version: str) -> gt.StepResult:
         result = super().step_release_page(scratch, version)

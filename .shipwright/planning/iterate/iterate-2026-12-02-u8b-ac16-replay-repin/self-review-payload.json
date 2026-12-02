@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"All five ACs of U8b met: merge-pr replays merge-ready and the pinned line in both drivers, AC16 bound to scenarios and promise tests, exemption removed, lock re-pinned with deltas first, FINDINGS D116 closed."},
+{"name":"Error Handling","verdict":"pass","note":"A refused merge-ready or a failed pr view ends the step with exit 1 and merges nothing in both drivers."},
+{"name":"Security Basics","verdict":"pass","note":"Test harness only; the replay never merges without --match-head-commit and runs gh through the seam prefix."},
+{"name":"Test Quality","verdict":"pass","note":"Oracle functions are independent restatements; S2m/S2h assert no merge call and an open PR; both drivers reach the same traces."},
+{"name":"Performance Basics","verdict":"pass","note":"Three more scenarios, each one scratch project."},
+{"name":"Naming & Structure","verdict":"pass","note":"Files edited keep their roles; ruff clean; scenarios_release.py stays under 300 lines."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The boundary is the replay driver versus release.py merge-ready: the CLI driver (real tool) and the replay (restatement) are run on the same scenarios and must give equal traces, which is the real round-trip probe."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene.py --diff: no findings."}]}

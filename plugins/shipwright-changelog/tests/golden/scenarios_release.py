@@ -12,7 +12,11 @@ fresh-branch order is S14a (the next unit). What they record about today's behav
   untracked drop file); Step 6 commits it with the release, so the drops layout finishes too (before, the audit refused
   the dirty tree at Step 6). S1 and S2 still start with NO events file (the legacy layout then records no event at
   Step 5.5), so both layouts are recorded;
-* D21 (fixed at stop 3): a project with no tracked decision-drops/ or ADR folder gets its release commit (S1d).
+* D21 (fixed at stop 3): a project with no tracked decision-drops/ or ADR folder gets its release commit (S1d);
+* D116 (unit U8b): the autonomous merge is the live Step 7: ``merge-ready`` answers which line to run (a merge commit when the host
+  allows one), and the line pins the checked head. S2a/S2u are the merge-commit case; S2s (the host allows only a squash), S2m (the
+  base moved first) and S2h (a commit reached the PR after it was checked) end the flow at ``merge-pr``: the tag push after a squash
+  is ``push-tag``'s proof (U3), which the replay does not restate.
 """
 
 from __future__ import annotations
@@ -183,6 +187,35 @@ def _check_s2(autonomy: str):
         if autonomy != "guided":  # the tag is on origin's main once the PR is merged
             main = s.run(["git", "--git-dir", s.origin.as_posix(), "merge-base", "--is-ancestor", "v1.3.0", "main"])
             assert main.returncode == 0
+            oracle.check_ac16_merge_line([c["argv"] for c in run.gh_calls("pr", "merge")], None, run.driver.state["pr_url"],
+                                         s.gh_state()["prs"][0]["head_oid"])  # AC16: the host allows a merge commit, so that is how it merges
+    return check
+
+
+def _s16(kind: str):
+    """AC16 (D116, unit U8b): a self-merging release when the host allows only a squash (``squash``), when the base moved first
+    (``moved``: another PR landed on it) and when a commit reached the PR after the release was checked (``late``)."""
+    def run(make_project, layout: str) -> Run:
+        s = ss.ready_release(make_project, autonomy="autonomous")
+        driver, ctx = ReplayDriver(), {}
+        hook = ss.before_merge(s, ctx, settings=None if kind == "late" else ss.SQUASH_ONLY, moved=kind == "moved", late=kind == "late")
+        return Run(s, driver, release_flow(driver, s, "autonomous", skip=("push-tags",), release_page=False, before={"merge-pr": hook}), ctx)
+    return run
+
+
+def _check_s16(kind: str):
+    def check(run: Run) -> None:
+        s, merges, prs = run.scratch, [c["argv"] for c in run.gh_calls("pr", "merge")], run.scratch.gh_state()["prs"]
+        if kind == "squash":
+            assert all(r.exit_code == 0 for r in run.results), [(r.step, r.exit_code) for r in run.results]
+            oracle.check_ac16_merge_line(merges, ss.SQUASH_ONLY, run.driver.state["pr_url"], run.ctx["head"])
+            main = s.run(["git", "--git-dir", s.origin.as_posix(), "rev-parse", "main", "main^{tree}"]).stdout.split()
+            assert prs[0]["state"] == "merged" and main[1] == s.git("rev-parse", f"{run.ctx['head']}^{{tree}}")  # the squash carries the release's tree
+            return
+        assert [r.step for r in run.results][-1] == "merge-pr" and run.results[-1].exit_code != 0, [(r.step, r.exit_code) for r in run.results]
+        oracle.check_ac16_nothing_merged(merges, [p["state"] for p in prs])
+        main = s.run(["git", "--git-dir", s.origin.as_posix(), "rev-parse", "main"]).stdout.strip()
+        assert main == (run.ctx["foreign"] if kind == "moved" else s.git("rev-parse", "origin/main"))  # nothing of the release is on origin's main
     return check
 
 
@@ -190,10 +223,13 @@ SCENARIOS = {
     "S1": Scenario("S1", ("legacy", "drops"), _s1, _check_s1, acs=("FR-01.09/AC01", "FR-01.09/AC04")),
     "S1d": Scenario("S1d", ("legacy",), _s1d, _check_s1d, acs=("FR-01.09/AC01",)),
     "S1t": Scenario("S1t", ("legacy",), _s1t, _check_s1t, acs=("FR-01.09/AC01",)),
+    "S2s": Scenario("S2s", ("legacy",), _s16("squash"), _check_s16("squash"), acs=("FR-01.09/AC16",)),
+    "S2m": Scenario("S2m", ("legacy",), _s16("moved"), _check_s16("moved"), acs=("FR-01.09/AC16",)),
+    "S2h": Scenario("S2h", ("legacy",), _s16("late"), _check_s16("late"), acs=("FR-01.09/AC16",)),
     "S2g": Scenario("S2g", ("legacy", "drops"), _s2("guided"), _check_s2("guided"),
                      acs=("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06")),
     "S2a": Scenario("S2a", ("legacy", "drops"), _s2("autonomous"), _check_s2("autonomous"),
-                     acs=("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06")),
+                     acs=("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06", "FR-01.09/AC16")),
     "S2u": Scenario("S2u", ("legacy", "drops"), _s2("unattended"), _check_s2("unattended"),
-                     acs=("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06")),
+                     acs=("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06", "FR-01.09/AC16")),
 }
