@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Marked drop raises 1.2.3 to 2.0.0 and lands under Breaking Changes; the same text unmarked does not; old drops read as before; writer and release share one marker module (boundary test)."},
+{"name":"Error Handling","verdict":"pass","note":"A flipped marker on identical text is refused with a named error instead of a duplicate; breaking must be a real boolean in the finalize bundle; unreadable or non-UTF-8 drops are skipped by both readers."},
+{"name":"Security Basics","verdict":"pass","note":"The suffix is a constant chosen by a flag, never caller input; the folder-containment check still covers the final path; no shell interpolation."},
+{"name":"Test Quality","verdict":"pass","note":"Outcome assertions on real files and real scripts (writer, setup, aggregator run as scripts in a scratch git repo); exact rendered sections compared byte for byte."},
+{"name":"Performance Basics","verdict":"pass","note":"One glob over six category folders per setup run."},
+{"name":"Naming & Structure","verdict":"pass","note":"New module 62 lines; write_changelog_drop.py held at 300, aggregate_changelog.py 470 (baseline 472, not raised)."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer write_changelog_drop (CLI and finalize bundle) and consumers aggregate_changelog and setup-changelog share changelog_drop_marker; the plugin test runs each as a script without importing the other side."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

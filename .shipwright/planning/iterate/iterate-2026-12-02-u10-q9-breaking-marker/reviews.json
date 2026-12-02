@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T05:43:31.414288+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The marker lives in the filename (`_NNN.breaking.md`), which means every consumer that globs or parses drop files (aggregator, setup-changelog, any cleanup/pruning, any external reader of the drops directory) must now handle a second extension pattern. Old aggregators that glob `.md` will still pick these up (good), but any tool that matches `_NNN.md` exactly or parses the stem with a strict regex will silently skip or mis-parse them.",
+          "suggestion": "Inventory every glob/regex touching the drops directory (including cleanup scripts and tests) before landing; confirm the wildcard used is `.md`-suffixed, not stem-strict.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Shares the counter space with plain names\" needs the idempotence story spelled out: if `--breaking` is passed on re-write for an existing drop, is the marker added, or is a new `_NNN+1.breaking.md` created? Conversely, re-writing an unmarked drop after a marked one — does the marker ever get silently dropped, orphaning a \"breaking\" intent?",
+          "suggestion": "Specify explicitly: re-run with `--breaking` renames the existing drop in place; re-run without never removes an existing marker (or refuses). Test both.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Filesystem ordering: `.breaking.md` and `.md` sort differently; if the aggregator orders drops by filename, the lexicographic order may change relative to plain drops with the same counter neighborhood, and the \"marked bullets first under Breaking Changes\" rule needs a defined sub-order (presumably counter order preserved).",
+          "suggestion": "Assert in a test that a mixed set of marked/unmarked drops at counters N, N+1, N+2 renders in counter order within each section.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Loading `changelog_drop_marker.py` by file path from `setup-changelog.py` (because plugin and shared each have a `lib`) is a known fragility — path coupling breaks if either tree is relocated or packaged differently, and creates two import surfaces for the same logic if someone later imports it normally.",
+          "suggestion": "Prefer a single canonical location (shared lib) with the plugin importing via its existing shared-path mechanism, or at minimum an import guard with a clear error rather than a silent fallback to \"not breaking.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Backward/forward mix: new writer + old aggregator produces a breaking change released as a minor bump (stated in risks, accepted). But the reverse — old writer + new aggregator — must be verified too: aggregator must treat absence of marked drops as a no-op byte-identical path, which the plan does claim via the boundary test. Ensure the byte-identical assertion covers the \"zero marked drops\" run, not just \"old files on disk.\"",
+          "suggestion": "Make the byte-identical check an explicit test case with zero marked drops through the new aggregator.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan re-pins golden scenario S3c and touches several docs; anything that needs an operator answer is a STRICT-STOP per the brief — the golden re-pin likely qualifies. Confirm this is sequenced as a stop, not done unilaterally.",
+          "suggestion": "Route S3c re-pin through the operator approval step before merging.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "No meaningful security exposure: the marker derives from the writer's own filename output, not user prose, and the alternative (marker line in text) was correctly rejected partly for this reason. No injection surface added. No action needed.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T05:39:18.972485+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach — Severity: medium**\n  **Finding:** The marker lives in the filename (`_NNN.breaking.md`), which means every consumer that globs or parses drop files (aggregator, setup-changelog, any cleanup/pruning, any external reader of the drops directory) must now handle a second extension pattern. Old aggregators that glob `*.md` will still pick these up (good), but any tool that matches `*_NNN.md` exactly or parses the stem with a strict regex will silently skip or mis-parse them.\n  **Suggestion:** Inventory every glob/regex touching the drops directory (including cleanup scripts and tests) before landing; confirm the wildcard used is `.md`-suffixed, not stem-strict.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** \"Shares the counter space with plain names\" needs the idempotence story spelled out: if `--breaking` is passed on re-write for an existing drop, is the marker added, or is a new `_NNN+1.breaking.md` created? Conversely, re-writing an unmarked drop after a marked one — does the marker ever get silently dropped, orphaning a \"breaking\" intent?\n  **Suggestion:** Specify explicitly: re-run with `--breaking` renames the existing drop in place; re-run without never removes an existing marker (or refuses). Test both.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** Filesystem ordering: `.breaking.md` and `.md` sort differently; if the aggregator orders drops by filename, the lexicographic order may change relative to plain drops with the same counter neighborhood, and the \"marked bullets first under Breaking Changes\" rule needs a defined sub-order (presumably counter order preserved).\n  **Suggestion:** Assert in a test that a mixed set of marked/unmarked drops at counters N, N+1, N+2 renders in counter order within each section.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Loading `changelog_drop_marker.py` by file path from `setup-changelog.py` (because plugin and shared each have a `lib`) i […truncated]\n\n[openai] 1. **Category** dependency · **Severity** high  \n   **Finding** The mini-plan accepts a deployment state where finalize can write a breaking drop but release still proposes a patch. If that release consumes the drop, upgrading the reader later cannot correct the published version. The reverse mismatch also matters because `setup-changelog.py` loads the new shared module directly from disk.  \n   **Suggestion** Verify that the writer, shared marker module, release setup, and aggregator ship together through the supported install and update paths. If those components can update independently, gate use of the marker until the release path supports it.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** Release setup counts pending marked drops separately from the aggregator. The proposed happy-path test would still pass if setup counted a file that the release excludes, producing a major bump without a corresponding Breaking Changes entry.  \n   **Suggestion** Apply the same pending-drop selection rules in both paths and classify only the selected files. Extend the boundary test with a marked file outside the release’s selected set and verify that it affects neither the bump nor the output.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** Marker-specific idempotence leaves retry behavior ambiguous. If finalize first writes an unmarked note and a retry submits the same note as breaking, the plan may leave both files pending and publish the note twice. The boundary test also starts at the writer, so it can pass if finalize silently drops `changelog[].breaking`.  \n   **Suggestion** Define whether finalize permits changing the marker on retry and verify the resulting pending files. Exercise the finalize-bundle entry point with `breaking: true` and with the field omitted. Require a JSON boolean when the field is present so a value such as `\"false\"` cannot trigger a major bump through truthiness.\n\nThe filename marker is a practical approa […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": 145,
+          "finding": "The interrupted-release guard hard-codes the .breaking.md literal instead of the shared is_breaking predicate.",
+          "suggestion": "Accepted, D168 (plugin cannot import the shared lib package).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_changelog_breaking_marker.py",
+          "line": 9,
+          "finding": "pytestmark sits between the imports; E402 is not enforced.",
+          "suggestion": "Cosmetic; left as is.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T06:51:00.200192+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "147143fd63fc20ab426c8ff1900b6b2509e624e0",
+      "reviewer_notes": "Round 3 at HEAD 147143fd6 (work commits squashed into one, tests tagged with covers FR-01.09): approve; no behaviour change since round 2."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-security/scripts/lib/pr_review_generated.py:39",
+          "line": null,
+          "finding": "a .breaking.md drop already gets reviewed by the PR gate",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/lib/review_attestation.py:28",
+          "line": null,
+          "finding": "changes to CHANGELOG-unreleased.d after a review cannot change what was reviewed",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T06:51:00.359300+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "147143fd63fc20ab426c8ff1900b6b2509e624e0"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "test",
+          "file": "line `plugins/shipwright-changelog/tests/golden/golden.lock.json",
+          "line": 58,
+          "finding": "The lockfile pins `S3c.trace.json`, and the new golden test replays `S3c`, but the diff does not add the trace. Applying the supplied diff leaves the golden suite referring to a missing fixture.",
+          "suggestion": "Include the generated `S3c.trace.json` and verify that the golden replay and lockfile checks pass against the submitted files.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line `shared/scripts/tools/write_changelog_drop.py",
+          "line": 245,
+          "finding": "Concurrent marked and unmarked writes for the same run and category can both select counter `001`. They then exclusively create different paths, `001.md` and `001.breaking.md`, so both succeed. This breaks the shared-counter guarantee and lets concurrent writes of the same bullet bypass the conflicting-marker check. The tests exercise both guarantees only sequentially.",
+          "suggestion": "Use a lock shared by both variants around the duplicate lookup, counter selection, and file creation. Add a concurrent mixed-marker test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `plugins/shipwright-changelog/scripts/checks/setup-changelog.py",
+          "line": 110,
+          "finding": "Setup only checks for marked drops when there are commits after the last tag. If `HEAD` is tagged `v1.2.3` and F4 writes a marked pending drop in the worktree, setup returns no version suggestion even though aggregation can render that drop. Both marked-drop boundary scenarios add a post-tag commit, so they miss this case.",
+          "suggestion": "Count marked drops before the no-commits check and carry that state through the release preparation gate. Add a boundary case with the last tag at `HEAD` and a marked pending drop.  Ship-with-fixes. The diff covers the main writer-to-release path and legacy drops, but the missing golden fixture and the two release-path defects need fixes. The workspace command runner was blocked, so I could not read the referenced campaign files or run the tests. The review is based on the supplied specification and diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T06:13:53.412504+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug | Severity: medium\n  `plugins/shipwright-changelog/scripts/checks/setup-changelog.py` (`_marked_breaking_drops(Path.cwd())` call in `main`)\n  The breaking-drop count is taken from `Path.cwd()`, not the resolved project root. The setup script is documented to run against a target project/worktree (the iterate flow explicitly uses a separate **worktree root**); when invoked with a project root other than cwd, the count reads the wrong directory's drop files — a marked drop in the real worktree is silently missed (or a stale one inflates the version). Pass the same resolved `project_root` the rest of `main` uses into `_marked_breaking_drops`.\n\n- Category: bug | Severity: medium\n  `plugins/shipwright-changelog/scripts/checks/setup-changelog.py` (`suggest_version_bump(...) if commits else (None, None)`)\n  When there are pending marked drops but **zero commits** since the last tag, the suggestion is still `(None, None)` — the marked drops are ignored, because `breaking_drops` is only forwarded inside the `if commits` branch. The docstring claims \"a pending drop marked breaking … counts as a break\" unconditionally. Either feed a non-empty placeholder or count drops before short-circuiting.\n\n- Category: spec | Severity: medium\n  `plugins/shipwright-changelog/tests/golden/approved_deltas.json`\n  The single operator-approved delta (Sven, 2026-11-28) for `SKILL.md` is deleted and the golden lock hashes are re-blessed in the same commit, with no new approval entry. The brief says the golden freeze requires an operator decision for golden-file changes; this diff changes `SKILL.md`, `changelog-format.md`, and the lock, and empties the approval ledger instead of appending an entry. If re-approval was granted outside this diff, it must be recorded here; otherwise this is a freeze violation.\n\n- Category: bug | Severity: low\n  `plugins/shipwright-changelog/tests/golden/golden.lock.json` — the new `S3c.trace.json` entry\n  The lock now references […truncated]\n\n[openai] - **Category:** test  \n  **Severity:** high  \n  **File:line** `plugins/shipwright-changelog/tests/golden/golden.lock.json:58`  \n  **Finding:** The lockfile pins `S3c.trace.json`, and the new golden test replays `S3c`, but the diff does not add the trace. Applying the supplied diff leaves the golden suite referring to a missing fixture.  \n  **Suggestion:** Include the generated `S3c.trace.json` and verify that the golden replay and lockfile checks pass against the submitted files.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line** `shared/scripts/tools/write_changelog_drop.py:245`  \n  **Finding:** Concurrent marked and unmarked writes for the same run and category can both select counter `001`. They then exclusively create different paths, `001.md` and `001.breaking.md`, so both succeed. This breaks the shared-counter guarantee and lets concurrent writes of the same bullet bypass the conflicting-marker check. The tests exercise both guarantees only sequentially.  \n  **Suggestion:** Use a lock shared by both variants around the duplicate lookup, counter selection, and file creation. Add a concurrent mixed-marker test.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line** `plugins/shipwright-changelog/scripts/checks/setup-changelog.py:110`  \n  **Finding:** Setup only checks for marked drops when there are commits after the last tag. If `HEAD` is tagged `v1.2.3` and F4 writes a marked pending drop in the worktree, setup returns no version suggestion even though aggregation can render that drop. Both marked-drop boundary scenarios add a post-tag commit, so they miss this case.  \n  **Suggestion:** Count marked drops before the no-commits check and carry that state through the release preparation gate. Add a boundary case with the last tag at `HEAD` and a marked pending drop.\n\n**Ship-with-fixes.** The diff covers the main writer-to-release path and legacy drops, but the missing golden fixture and the two release-path defects need fixes. […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:00:38.789872+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c2f23b98c8f1c683ae37010b0513a56e908eae02",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/git_utils.py:128",
+          "reason": "A drop written with --breaking is counted by count_breaking, which makes suggest_version_bump turn 1.2.3 into 2.0.0, and split_breaking puts the bullet first under ### Breaking Changes and only there (aggregate_changelog.py:954-960); the boundary test and S3c both check this.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:893",
+          "reason": "is_breaking reads only the file name, so the same text or a **BREAKING** bullet without the marker gives 1.2.4 and no Breaking Changes heading (boundary test :723-732, shared test :1174-1176).",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:870",
+          "reason": "A drop with no marker is not breaking and renders byte-identically to before (shared test :1179-1183, boundary :742-747); the writer, the aggregator and setup-changelog all use this one module, and the subprocess boundary test checks that the writer's name is what the release reads.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T05:43:12.330014+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T05:39:18.807854+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: bug | Severity: medium\n  `plugins/shipwright-changelog/scripts/checks/setup-changelog.py` (`_marked_breaking_drops(Path.cwd())` call in `main`)\n  The breaking-drop count is taken from `Path.cwd()`, not the resolved project root. The setup script is documented to run against a target project/worktree (the iterate flow explicitly uses a separate **worktree root**); when invoked with a project root other than cwd, the count reads the wrong directory's drop files \u2014 a marked drop in the real worktree is silently missed (or a stale one inflates the version). Pass the same resolved `project_root` the rest of `main` uses into `_marked_breaking_drops`.\n\n- Category: bug | Severity: medium\n  `plugins/shipwright-changelog/scripts/checks/setup-changelog.py` (`suggest_version_bump(...) if commits else (None, None)`)\n  When there are pending marked drops but **zero commits** since the last tag, the suggestion is still `(None, None)` \u2014 the marked drops are ignored, because `breaking_drops` is only forwarded inside the `if commits` branch. The docstring claims \"a pending drop marked breaking \u2026 counts as a break\" unconditionally. Either feed a non-empty placeholder or count drops before short-circuiting.\n\n- Category: spec | Severity: medium\n  `plugins/shipwright-changelog/tests/golden/approved_deltas.json`\n  The single operator-approved delta (Sven, 2026-11-28) for `SKILL.md` is deleted and the golden lock hashes are re-blessed in the same commit, with no new approval entry. The brief says the golden freeze requires an operator decision for golden-file changes; this diff changes `SKILL.md`, `changelog-format.md`, and the lock, and empties the approval ledger instead of appending an entry. If re-approval was granted outside this diff, it must be recorded here; otherwise this is a freeze violation.\n\n- Category: bug | Severity: low\n  `plugins/shipwright-changelog/tests/golden/golden.lock.json` \u2014 the new `S3c.trace.json` entry\n  The lock now references `S3c.trace.json` but the trace file's contents are not in the diff. If traces are committed artifacts (all sibling traces are), CI/replay will fail on a missing or divergent file unless it was generated and committed outside this diff.\n\n- Category: spec | Severity: low\n  `docs/hooks-and-pipeline.md` (Q9 block) vs `git_utils.py`\n  The doc states the 0.x reason is `breaking change (marked drop)`, but the code produces `breaking change (pre-1.0) (marked drop)`. The boundary test asserts the code's string, so the doc is the wrong side \u2014 align the doc (or normalize the reason format).\n\n- Category: edge-case | Severity: low\n  `shared/scripts/lib/changelog_drop_marker.py` (`count_breaking`)\n  The glob `*{BREAKING_SUFFIX}.md` combined with the `_`-prefix skip means a drop literally named `_foo.breaking.md` is excluded \u2014 matching the aggregator, which the test pins. But the aggregator's selection rules are now duplicated here (is_file / not symlink / `_` / size / non-empty); if the aggregator's rules change, the version suggestion and the rendered section silently diverge with no shared source. Consider having `count_breaking` call the aggregator's own snapshot function rather than re-implementing its filters.\n\nTest quality is good: the boundary test runs each side as a real subprocess in a scratch git repo, covers the flipped-marker idempotency refusal, non-UTF-8 drops, oversized/empty/`_` files, and pre-1.0 behavior \u2014 a broken implementation would fail these. The `test_a_rerun_is_idempotent_and_a_flipped_marker_is_refused` behavior (raising on a re-run with the marker removed) is a deliberate, documented design choice, not a defect.\n\nOverall: the core Q9 mechanism is correctly implemented and well tested; fix the cwd-vs-project-root bug and the zero-commits gap before shipping, and reconcile the golden-approval ledger.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** test  \n  **Severity:** high  \n  **File:line** `plugins/shipwright-changelog/tests/golden/golden.lock.json:58`  \n  **Finding:** The lockfile pins `S3c.trace.json`, and the new golden test replays `S3c`, but the diff does not add the trace. Applying the supplied diff leaves the golden suite referring to a missing fixture.  \n  **Suggestion:** Include the generated `S3c.trace.json` and verify that the golden replay and lockfile checks pass against the submitted files.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line** `shared/scripts/tools/write_changelog_drop.py:245`  \n  **Finding:** Concurrent marked and unmarked writes for the same run and category can both select counter `001`. They then exclusively create different paths, `001.md` and `001.breaking.md`, so both succeed. This breaks the shared-counter guarantee and lets concurrent writes of the same bullet bypass the conflicting-marker check. The tests exercise both guarantees only sequentially.  \n  **Suggestion:** Use a lock shared by both variants around the duplicate lookup, counter selection, and file creation. Add a concurrent mixed-marker test.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line** `plugins/shipwright-changelog/scripts/checks/setup-changelog.py:110`  \n  **Finding:** Setup only checks for marked drops when there are commits after the last tag. If `HEAD` is tagged `v1.2.3` and F4 writes a marked pending drop in the worktree, setup returns no version suggestion even though aggregation can render that drop. Both marked-drop boundary scenarios add a post-tag commit, so they miss this case.  \n  **Suggestion:** Count marked drops before the no-commits check and carry that state through the release preparation gate. Add a boundary case with the last tag at `HEAD` and a marked pending drop.\n\n**Ship-with-fixes.** The diff covers the main writer-to-release path and legacy drops, but the missing golden fixture and the two release-path defects need fixes. The workspace command runner was blocked, so I could not read the referenced campaign files or run the tests. The review is based on the supplied specification and diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+    "at": "2026-12-02T06:07:41.013474+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

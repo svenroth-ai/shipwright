@@ -24,17 +24,14 @@ CLI:
         --bullet "New parallel-iterate convention ..."
 
 Caveat — Git-Bash on Windows mangles leading-slash arguments:
-    Calling this script with ``--bullet "/shipwright-adopt now scaffolds ..."``
-    from Git-Bash on Windows produces a drop file whose first line is
-    ``C:/Program Files/Git/shipwright-adopt now scaffolds ...`` because
-    the MSYS layer auto-converts the leading ``/`` into the Bash install
-    root path BEFORE Python's argv is populated. This script emits a
-    stderr WARN on detection but does NOT auto-rewrite — by the time
-    we see the argv, the user's intent is unrecoverable (a literal
-    reference to a path under Git's install dir would be a false
-    positive). The release-time linter in ``aggregate_changelog.py``
-    catches the same pattern; pass ``--strict`` to that script in CI to
-    fail-fast.
+    ``--bullet "/shipwright-adopt now scaffolds ..."`` becomes
+    ``C:/Program Files/Git/shipwright-adopt now scaffolds ...`` before Python's
+    argv is populated. This script warns on stderr but does NOT rewrite (the
+    intent is unrecoverable, and a real path under Git's install dir would be a
+    false positive). ``aggregate_changelog.py --strict`` fails on the same pattern.
+
+Breaking marker (Q9): ``--breaking`` names the drop ``<run_id>_NNN.breaking.md``
+(``lib/changelog_drop_marker.py``); the release raises the major version for it.
 """
 
 from __future__ import annotations
@@ -46,11 +43,11 @@ import re
 import sys
 from pathlib import Path
 
-
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.changelog_drop_marker import counter_taken, drop_filename, is_breaking  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
 
 
@@ -118,8 +115,8 @@ def category_dir(project_root: Path, category: str) -> Path:
     return drop_dir(project_root) / category
 
 
-def _next_counter_path(project_root: Path, category: str, run_id: str) -> Path:
-    """Pick the smallest unused ``<run_id>_NNN.md`` path in ``category_dir``.
+def _next_counter_path(project_root: Path, category: str, run_id: str, breaking: bool = False) -> Path:
+    """Pick the smallest unused ``<run_id>_NNN[.breaking].md`` path in ``category_dir``.
 
     Race-safe: the caller must open this path with ``O_EXCL``. If the open
     fails with ``FileExistsError``, the caller is expected to re-call this
@@ -129,18 +126,17 @@ def _next_counter_path(project_root: Path, category: str, run_id: str) -> Path:
     cat_dir.mkdir(parents=True, exist_ok=True)
     safe_run_id = sanitize_run_id_for_filename(run_id)
     for counter in range(1, _MAX_COUNTER):
-        candidate = cat_dir / f"{safe_run_id}_{counter:03d}.md"
-        if not candidate.exists():
-            return candidate
+        if not counter_taken(cat_dir, safe_run_id, counter):
+            return cat_dir / drop_filename(safe_run_id, counter, breaking)
     raise ChangelogDropError(
         f"too many drops for run_id={run_id} in category={category} "
         f"(counter overflow at {_MAX_COUNTER})"
     )
 
 
-def _find_existing_drop(project_root: Path, category: str, run_id: str, content: str) -> Path | None:
-    """Return an existing ``<run_id>_NNN.md`` drop in ``category`` whose bytes
-    equal ``content``, else ``None``.
+def _find_existing_drop(project_root: Path, category: str, run_id: str, content: str, breaking: bool = False) -> Path | None:
+    """Return an existing ``<run_id>_NNN[.breaking].md`` drop in ``category`` whose bytes
+    equal ``content``, else ``None``; the same bytes under the OTHER marker raise.
 
     Makes re-invocation idempotent per ``(run_id, category, bullet)`` so a
     whole-bundle retry after a partial finalize failure does NOT duplicate the
@@ -157,6 +153,8 @@ def _find_existing_drop(project_root: Path, category: str, run_id: str, content:
     for existing in sorted(cat_dir.glob(f"{safe_run_id}_*.md")):
         try:
             if existing.read_bytes() == want:
+                if is_breaking(existing.name) != breaking:  # a flipped marker must not leave the bullet in the release twice
+                    raise ChangelogDropError(f"{existing.name} already holds this bullet with the other marker; edit or delete it")
                 return existing
         except OSError:
             continue
@@ -213,12 +211,16 @@ def write_changelog_drop(
     run_id: str,
     category: str,
     bullet: str,
+    breaking: bool = False,
 ) -> Path:
     """Write one changelog bullet to the drop directory.
 
     ``bullet`` is the raw bullet content WITHOUT the leading ``- `` marker.
     The aggregator adds the marker + Keep-a-Changelog category headings
     at release time.
+
+    ``breaking`` (Q9) marks the drop as breaking on purpose (``<run_id>_NNN.breaking.md``): the release raises the major
+    version for it and lists it under Breaking Changes. Nothing is guessed from the text.
 
     Returns the absolute path to the written file.
     """
@@ -236,12 +238,12 @@ def write_changelog_drop(
 
     # Idempotency: a re-run with identical (run_id, category, bullet) returns the
     # existing drop instead of claiming a new counter (whole-bundle retry safety).
-    existing = _find_existing_drop(project_root, category, run_id, stripped + "\n")
+    existing = _find_existing_drop(project_root, category, run_id, stripped + "\n", breaking)
     if existing is not None:
         return existing
 
     for _ in range(_MAX_COUNTER):
-        candidate = _next_counter_path(project_root, category, run_id)
+        candidate = _next_counter_path(project_root, category, run_id, breaking)
         if not _within_drop_dir(project_root, candidate):
             raise ChangelogDropError(
                 f"refusing to write outside drop directory: {candidate}"
@@ -274,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         help="Raw bullet text (no leading '- ')",
     )
+    parser.add_argument("--breaking", action="store_true",
+                        help="mark this bullet breaking on purpose: the release raises the major version for it (Q9)")
     args = parser.parse_args(argv)
 
     try:
@@ -282,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
             args.run_id,
             args.category,
             args.bullet,
+            args.breaking,
         )
     except ChangelogDropError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

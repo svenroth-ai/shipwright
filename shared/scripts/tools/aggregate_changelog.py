@@ -52,6 +52,7 @@ from changelog_splice import (  # noqa: E402 — ONE section SSoT (ADR-045)
     apply_section,
 )
 from lib.atomic_write import durable_atomic_write  # noqa: E402
+from lib.changelog_drop_marker import BREAKING_HEADING, split_breaking  # noqa: E402 — Q9: a marked drop leads, under its own heading
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 from tools.write_changelog_drop import (  # noqa: E402
     drop_dir,
@@ -162,7 +163,7 @@ def _snapshot_drop_files(project_root: Path) -> tuple[dict[str, list[tuple[str, 
                 continue
             try:
                 content = path.read_text(encoding="utf-8").strip()
-            except OSError as exc:
+            except (OSError, UnicodeDecodeError) as exc:
                 print(
                     f"[aggregate_changelog] skip unreadable drop {path}: {exc}",
                     file=sys.stderr,
@@ -184,12 +185,12 @@ def _render_versioned_section(
     """Render a Keep-a-Changelog versioned section from a category map."""
     lines: list[str] = [f"## [{version}] - {release_date}", ""]
     any_content = False
-    for category in _CATEGORY_ORDER:
-        bullets = by_category.get(category) or []
+    breaking, by_category = split_breaking(by_category, _CATEGORY_ORDER)
+    for heading, bullets in [(BREAKING_HEADING, breaking), *((c, by_category.get(c) or []) for c in _CATEGORY_ORDER)]:
         if not bullets:
             continue
         any_content = True
-        lines.append(f"### {category}")
+        lines.append(f"### {heading}")
         lines.append("")
         for _stem, content in bullets:
             # Each drop file holds raw bullet text without the leading "- ".

@@ -16,6 +16,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 PLUGIN_LIB = Path(__file__).resolve().parents[1] / "scripts" / "lib"
 if str(PLUGIN_LIB) not in sys.path:
     sys.path.insert(0, str(PLUGIN_LIB))
@@ -272,3 +274,8 @@ def test_ordinary_source_is_never_safe_to_skip():
     assert not S.is_safe_to_skip_review("plugins/shipwright-security/scripts/tools/pr_review.py")
 
 
+@pytest.mark.covers("FR-01.09")
+def test_a_breaking_marked_changelog_drop_is_NOT_safe_to_skip():
+    """U10 (Q9): a drop named ``*.breaking.md`` decides the release's major version, so a PR that only adds or renames one gets reviewed.
+    The anchored drop shape (``<name>_NNN.md``) already leaves it out; this pins that."""
+    assert not S.is_safe_to_skip_review("CHANGELOG-unreleased.d/Fixed/iterate-2026-01-01-x_001.breaking.md")

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes, a marker is warranted \u2014 the acceptance criteria require it \u2014 and Option A (the filename) is the smallest shape that does it.\n\n2. **The smallest thing that would do** A `.breaking.` infix in the filename: `<run_id>_NNN.breaking.md`. The writer gains one flag; the aggregator already globs these files and can pick the infix out of the same glob; the version suggestion needs one extra scan of the unreleased dir for that infix. No new file format, no parsing of file contents, no sidecar to keep in sync. Old files match the old glob exactly as before, and a partially-updated consumer simply ignores the marker (worst case: no major bump, not a crash) \u2014 which is the right failure direction for a non-negotiable partial-update constraint.\n\n3. **What it costs to keep** One filename convention that two writers (iterate drop writer, finalize bundle) and two readers (aggregator, version plugin) must honor forever; any future tool that touches the notes dir must know the infix. That is the entire obligation \u2014 it rides on data paths that already exist.\n\n4. **What it forecloses** Essentially nothing; a filename infix can be migrated later by renaming. Option B (front-matter) would foreclose more: it turns a one-line markdown bullet into a format that every consumer must parse, and every old note into a file with a hidden header-only section.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Option B makes every note a parsed document rather than plain text, and its backward-compatibility story (\"first line that isn't a bullet\") is a convention future editors of the markdown can silently break; it costs more to keep for no capability A lacks.\n- Suggestion: Take A. If D were viable it would be smaller still, but the acceptance criteria (automatic major bump, automatic section placement) rule it out \u2014 hand-editing at release is exactly the error-prone step this unit removes.\n\n- Category: proportionality\n- Severity: low\n- Finding: Option C (a sidecar listing breaking notes) creates a second source of truth that can drift from the notes directory and is strictly worse than carrying the fact on the thing itself.\n- Suggestion: Reject C.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, an explicit per-note breaking marker should exist because it lets one operator decision drive both the major version bump and the Breaking Changes section.\n\n**Smallest thing that would do.** Choose B. Have the existing writer flag append a reserved HTML comment to the bullet. Have the release reader consume it as metadata for both version selection and grouping. This keeps the existing filename and bullet shape, and a legacy consumer rendering the bullet as Markdown will hide the comment.\n\n**What it costs to keep.** Release tooling maintainers own one durable marker convention shared by the writer and reader.\n\n**What it forecloses.** Future note rewrites must preserve the marker. A tool that strips HTML comments could silently drop the breaking designation.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+    "at": "2026-12-02T05:37:05.629629+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

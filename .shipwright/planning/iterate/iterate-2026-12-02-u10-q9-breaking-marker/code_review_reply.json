@@ -1,0 +1,4 @@
+{"section":"U10-q9-breaking-marker","verdict":"approve","review":[
+{"severity":"low","category":"architecture","file":"plugins/shipwright-changelog/scripts/lib/release_prepare.py","line":145,"finding":"The interrupted-release guard hard-codes the .breaking.md literal instead of the shared is_breaking predicate.","suggestion":"Accepted, D168 (plugin cannot import the shared lib package)."},
+{"severity":"low","category":"readability","file":"shared/tests/test_changelog_breaking_marker.py","line":9,"finding":"pytestmark sits between the imports; E402 is not enforced.","suggestion":"Cosmetic; left as is."}],
+"notes":"Round 3 at HEAD 147143fd6 (work commits squashed into one, tests tagged with covers FR-01.09): approve; no behaviour change since round 2."}

@@ -60,6 +60,19 @@ def _stop(rec: Recorder, code: int, reason: str, **fields: Any) -> tuple[int, di
     return code, {"status": "stop", "reason": reason, **fields, "commands": rec.as_json()}
 
 
+def _version_of_interrupted_breaking_release(rec: Recorder, root: Path) -> str | None:
+    """Q9: a re-run keeps the version of an unfinished release whose section was written from a marked drop. The real ``aggregate``
+    consumed the drop the suggestion was counted from, so the suggestion alone would now fall back to a patch and start a second
+    release on top of the written section. A finished release (tag exists) or one without a marked drop is not affected."""
+    stored = release_runstate.load(root) or {}
+    version = stored.get("version")
+    if not isinstance(version, str) or not any(str(p).endswith(".breaking.md") for p in stored.get("consumed_drops") or []):
+        return None
+    if not release_upgrade_notes.released(root, version):
+        return None
+    return None if rec.run("tag-check", ["git", "rev-parse", "-q", "--verify", f"refs/tags/v{version}"]).exit == 0 else version
+
+
 def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = None, version: str | None = None,
             take_over: bool = False, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
     shared = release_paths.shared_root(plugin_root)
@@ -97,7 +110,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
                                                 "--since", last_tag or "", "--format", "json"))  # no tag: an empty --since (finding D4)
     if parsed.exit != 0:
         return _stop(rec, parsed.exit, "parse_commits_failed", **facts)
-    chosen = version or info.get("suggested_version")
+    chosen = version or _version_of_interrupted_breaking_release(rec, root) or info.get("suggested_version")
     if not chosen:
         return _stop(rec, 2, "no_version", **facts)
     try:
