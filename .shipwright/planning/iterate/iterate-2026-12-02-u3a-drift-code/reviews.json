@@ -141,29 +141,98 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/adr/iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md",
+          "line": 57,
+          "finding": "ADR test-cost paragraph says 11 tests in test_audit_group_i_drift.py; it now has 12.",
+          "suggestion": "Change 11 to 12.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/ac_drift.py",
+          "line": 150,
+          "finding": "anchor_terms counts word occurrences with repeats, not distinct terms; the note says 'only 2 terms' for one distinct term and a repetitive thin anchor can escape the note.",
+          "suggestion": "Use len(set(anchor['terms'])) and re-check the ADR figures, or call it words.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
+          "line": 91,
+          "finding": "Outer catch-all in _drift_report duplicates the drift_report wrapper guard.",
+          "suggestion": "Drop the outer try/except; keep the two inner guards.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
+          "line": 104,
+          "finding": "The tail is one ~330-character expression with nested conditionals.",
+          "suggestion": "Split into named parts.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T08:15:33.659556+00:00",
-      "disposition": "The runner spawned the opus code reviewer (6 code / 5 doubt findings, fixes applied, replies kept in code_review_reply.json), but Stage 1 REJECTED on one operator-owned item (held-out seeds do not route), so no Stage 2/3 pass can be recorded completed; delegated to 3f-bis, which re-runs the cascade on the final code.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T13:31:36.200081+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24e91cb17706e37741c533459047353102fbab69"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
+          "line": 104,
+          "finding": "Claim under doubt: A D2 fault keeps D1 routes and says so truthfully — With state partial and a fit_report fault the tail says D2 not run and also '(non-goal fit applied)'.",
+          "suggestion": "Omit the _CAP_NA suffix when D2 did not run; add a combined test.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": ".shipwright/planning/adr/iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md",
+          "line": 57,
+          "finding": "Claim under doubt: The ADR numbers match code and tests — ADR line 57 says 11 plugin tests; there are 12.",
+          "suggestion": "Change 11 to 12.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift.py",
+          "line": 150,
+          "finding": "Claim under doubt: anchor_terms is the number of terms so the note tracks anchor thinness — Counts tokens with repeats; repetitive thin anchors escape the note.",
+          "suggestion": "Count distinct terms and re-check figures, or describe it as words.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T08:15:35.195592+00:00",
-      "disposition": "The runner spawned the opus doubt reviewer (6 code / 5 doubt findings, fixes applied, replies kept in doubt_review_reply.json), but Stage 1 REJECTED on one operator-owned item (held-out seeds do not route), so no Stage 2/3 pass can be recorded completed; delegated to 3f-bis, which re-runs the cascade on the final code.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T13:31:36.422483+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24e91cb17706e37741c533459047353102fbab69"
     },
     "external_code": {
       "review_type": "external_code",
@@ -292,16 +361,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T07:50:17.123523+00:00",
-      "disposition": "Stage-1 REJECTED twice on one citation only: spec Done-when item 'held-out seeds route' is not met (D1 routes none; thresholds must not be tuned on held-out). Operator decision, recorded in the ADR and result.json; every other item PASS after round 2 (min_acs fixed).",
-      "recorded_by": "none",
+      "completed_at": "2026-12-02T13:31:33.723652+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "stage-1-rejected"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24e91cb17706e37741c533459047353102fbab69"
     },
     "plan_internal": {
       "review_type": "plan_internal",
