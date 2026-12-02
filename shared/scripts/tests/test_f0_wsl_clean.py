@@ -14,10 +14,13 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[3]
-pytestmark = pytest.mark.skipif(
-    not (sys.platform.startswith("linux") and shutil.which("bash") and shutil.which("flock")),
-    reason="needs Linux bash, flock and /proc",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        not (sys.platform.startswith("linux") and shutil.which("bash") and shutil.which("flock")),
+        reason="needs Linux bash, flock and /proc",
+    ),
+    pytest.mark.covers("FR-01.11"),  # the shared local test pool the WSL tool feeds
+]
 
 
 def _load():
