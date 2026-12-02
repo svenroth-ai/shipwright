@@ -255,3 +255,10 @@ Older workflow tools (state machines, BPMN, job schedulers) have the same shape,
 2. **What the reviews added.** The version count must apply the aggregator's own read rules, or a major bump could come without a heading (plan review); a flipped marker on the same text is refused, not duplicated (D160).
 3. **Pitfalls.** A plugin script and `shared/scripts` each have a `lib` package, so the plugin loads the marker module by file path. A new frozen trace re-pins the whole golden lock and empties the approved deltas (D164). In a Python edit script the working files are CRLF: open with `newline=""`.
 4. **Open.** D161, D162.
+
+### U11 (2026-12-02): findings from a real release (stale trunk, audit report, merge switch)
+
+1. **What it is.** `prepare` fetches `origin/<trunk>` before a trunk release and stops when behind, diverged, unreachable or uncomparable (an origin without the branch, or no origin: a notice). `release_sync` puts `audit-report.md` back to the bytes it found (the compliance plugin owns it). `--autonomous` on `prepare` is the merge switch for a hand release; a driven release takes its pipeline run's autonomy; the project key is no longer read (D170-D172).
+2. **What the reviews added.** The origin-exists lookup printed the remote address with credentials until its output was scrubbed; the first merge test never reached the autonomy gate (merge-ready checks the commit first); an origin that answers but lacks the branch must not read as unreachable (an `ls-remote --exit-code` probe).
+3. **Pitfalls.** The golden fixture's fetch address is fake and network-fenced, so every CLI-driver scenario stopped at the new fetch; git cannot point one command elsewhere by config (`get-url` expands `insteadOf` too), so the driver runs the release code with its own runner. Fake-runner tests need a level `trunk-ahead-behind` answer by default. Linux (F0 in WSL) also fails a test file that is not in the slow_git mark list.
+4. **Open.** D173 (the other readers of `autonomy`, reported only), D175.

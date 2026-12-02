@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u11-release-session-findings",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:16:56.521786+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 1: fetch failure is a \"notice,\" and the release then proceeds on the local trunk. This recreates the exact bug the unit exists to fix — a partial range released, only now with a non-silent warning. An operator running with notices suppressed or in a long pipeline can still miss it.",
+          "suggestion": "On fetch failure, either stop (safe default) or require an explicit confirmation/flag to proceed. At minimum, run the `rev-list` check against the last-known `origin/<trunk>` ref even when the fetch fails — that catches the common case (stale remote-tracking ref) without network.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 2: snapshot-and-restore assumes `audit-report.md` exists before the evidence run. If it does not exist but the evidence run creates it (or the compliance hook writes it fresh mid-release), \"putting the bytes back\" is undefined — does restore delete the newly created file?",
+          "suggestion": "Handle the non-existent-at-snapshot case explicitly (delete on restore), and cover it in the test with a tracked-stamped report plus a created-during-run variant.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Item 2 restores the old bytes, which means the \"Possibly stale\" note survives forever until compliance itself rewrites it. That's consistent with the ownership ruling (compliance owns the file), but confirm the sync step doesn't need the refreshed report content for its own gating — if it reads the report after the evidence run, it would read the pre-run snapshot.",
+          "suggestion": "Verify sync does not consume the report content post-evidence-run; if it does, restore must happen before any read.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Item 3: the mini-plan sentence \"the project key is read for no hand release\" is ambiguous — the spec says the project-level key is no longer read for the release, full stop. If the plan means project autonomy is still consulted somewhere in the release path, that contradicts the approved fix.",
+          "suggestion": "Reword the plan to state unambiguously that `shipwright_run_config.json`'s project-level `autonomy` is never read by release code, and add a test asserting that a `supervised` project key cannot flip a `--autonomous` release to guided.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 3: in-flight releases. A run state created by the old prepare (autonomy sourced from project config) will be consumed by the new merge/verify. The stored value may be wrong (stale `supervised`) with no per-call flag to correct it.",
+          "suggestion": "Document/handle the transition: either re-run prepare for in-flight releases, or have merge warn when the run state predates the change.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The \"also check other readers\" instruction (shipwright-run, gate_policy, brief intake, config_writer) appears only as a report-only item but isn't listed as a deliverable in the plan's tests or docs. Easy to drop silently.",
+          "suggestion": "Name the deliverable explicitly (a findings note appended to the iterate doc or a report to the operator), so the review gate can verify it happened.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 1: `rev-list --left-right HEAD...origin/<trunk>` — local-ahead-only (unpushed commits on local trunk) passes the check. That's presumably intended (releasing local-only commits is fine), but confirm the release tool doesn't separately require the local trunk to be pushed, or the two checks will disagree.",
+          "suggestion": "State the ahead-only case's expected behavior in the test.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T08:15:37.023889+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Item 1: fetch failure is a \"notice,\" and the release then proceeds on the local trunk. This recreates the exact bug the unit exists to fix — a partial range released, only now with a non-silent warning. An operator running with notices suppressed or in a long pipeline can still miss it.\n  **Suggestion:** On fetch failure, either stop (safe default) or require an explicit confirmation/flag to proceed. At minimum, run the `rev-list` check against the *last-known* `origin/<trunk>` ref even when the fetch fails — that catches the common case (stale remote-tracking ref) without network.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Item 2: snapshot-and-restore assumes `audit-report.md` exists before the evidence run. If it does not exist but the evidence run creates it (or the compliance hook writes it fresh mid-release), \"putting the bytes back\" is undefined — does restore delete the newly created file?\n  **Suggestion:** Handle the non-existent-at-snapshot case explicitly (delete on restore), and cover it in the test with a tracked-stamped report plus a created-during-run variant.\n\n- **Category: approach — Severity: low**\n  **Finding:** Item 2 restores the *old* bytes, which means the \"Possibly stale\" note survives forever until compliance itself rewrites it. That's consistent with the ownership ruling (compliance owns the file), but confirm the sync step doesn't need the refreshed report content for its own gating — if it reads the report after the evidence run, it would read the pre-run snapshot.\n  **Suggestion:** Verify sync does not consume the report content post-evidence-run; if it does, restore must happen before any read.\n\n- **Category: dependency — Severity: low**\n  **Finding:** Item 3: the mini-plan sentence \"the project key is read for no hand release\" is ambiguous — the spec says the project-level key is *no longer read for the release*, full stop. If the pla […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** The freshness check fails open. If fetch times out, authentication fails, or `rev-list` fails, `prepare` can still collect commits from stale local trunk and recreate the partial release U11 is meant to prevent.  \n   **Suggestion** Stop before collecting commits whenever freshness cannot be verified. Change the proposed “no origin = notice” test to assert that `prepare` stops with an actionable error and creates no release state.\n\n2. **Category** edge-case · **Severity** high  \n   **Finding** The check depends on the branch currently checked out. If `prepare` can collect commits from local trunk while a release branch is checked out, that entry path bypasses the check. A merge-time check runs after the release range has already been selected.  \n   **Suggestion** Apply the freshness check to the ref that actually supplies the release range. Add a test that starts on a release branch with local trunk behind origin and verifies that `prepare` either stops or collects the complete range.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** Snapshotting and restoring the audit report can overwrite an audit update made during sync. An interrupted process can also leave the stale marker in place, recreating the need for manual cleanup. The proposed snapshot test covers a tracked report but leaves the initially absent case unspecified.  \n   **Suggestion** Check whether the evidence refresh and stale-marker write already have separate entry points, and have release sync call only the refresh if they do. Otherwise, add an explicit option at the writer to suppress the marker for release sync, and test that sync preserves an existing report and leaves an absent report absent.\n\n4. **Category** dependency · **Severity** medium  \n   **Finding** The plan names the new CLI flag but leaves its wiring through the actual `/shipwright-changelog` entry point and the pipeline caller implicit. A direct CLI t […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": null,
+          "finding": "key list omitted trunk-on-origin (fixed afterwards)",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_u11.py",
+          "line": null,
+          "finding": "no test pinned the trunk-on-origin probe env and a failing probe (fixed afterwards)",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T09:10:00.442741+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2424b6fbb966e203a188e4892eee2d5c1d227b58",
+      "reviewer_notes": "Round 1 (high: origin URL leak, medium: weak merge test) and round 2 (medium: docs vs code, reachable origin without the branch) were fixed and re-verified in round 3. No open high or medium findings at 2424b6fbb."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "fetch url vs push url reference",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "python -c wrapper equals release.py",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "advice branch untested",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "audit trail",
+          "file": null,
+          "line": null,
+          "finding": "approved delta wording",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T09:21:22.194115+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4d8132118edcf797bb1afabaa7024608e3eebd01"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py (~line 104-110 of the new hunk)",
+          "line": null,
+          "finding": "The trunk-fresh fetch runs before `setup.exit != 0` is checked, so a release whose setup step already refused will still do a network fetch and can be reported as `trunk_behind_origin` / `trunk_fetch_failed` instead of `setup_refused`. The operator fixes the trunk, re-runs, and only then learns setup refused.",
+          "suggestion": "Move the trunk-fresh check after the `if setup.exit != 0 or not info.get(\"has_unreleased\")` early return (or at least guard it on `setup.exit == 0`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_sync.py (`_put_back`)",
+          "line": null,
+          "finding": "When the audit report did not exist before sync (`found is None`) but the evidence run created it, the file is deliberately left in the work tree. The comment claims \"the call made it, not a stamp\", but the commit step's `unrelated_changes` stop can then still refuse the release on that new file — the exact failure mode U11 item 2 was fixing, just in the created-file variant.",
+          "suggestion": "Either remove a file the evidence run created when none existed before, or document/test that a newly created `audit-report.md` is expected to be committed as part of the release. A test for this state would settle it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-changelog/tests/test_release_u11.py (`test_a_release_branch_is_not_judged_against_the_trunk`)",
+          "line": null,
+          "finding": "The fake setup reports `branch: \"release/next\"` but the checkout is still on `main` in the real repo; the test asserts only that `trunk-fetch` never runs. It would pass even if the trunk-membership predicate were wrong in the other direction for real release branches, because git state and the faked branch never agree. Minor, since the develop test covers the on-trunk path with real git.",
+          "suggestion": "Also create and check out a real `release/next` branch in the clone so the faked branch matches reality.  Everything else checks out against the spec:  - Item 1: fetch-then-stop on the trunk is implemented, with the two distinct stops (`trunk_behind_origin`, `trunk_fetch_failed`), the no-origin notice, remote-URL redaction, and non-interactive fetch credentials — and the \"count cannot run\" fallback is a notice, matching the docs. The scratch-repo tests required by the spec are present and use real git (behind, diverged, current, release branch, develop-vs-own-origin, unreachable origin). - Item 2: sync restores the audit report's exact bytes (including deletion by the evidence run), with a control test proving the commit step refuses without the fix, a failed-evidence-run test, and a no-report test. The \"sync leaves the file alone\" option was chosen per the write matrix, as documented in hooks-and-pipeline.md. - Item 3: `--autonomous` is a per-call switch on `prepare` only, default guided, pipeline mode reads only the dispatching run's config, and the project key is no longer read for hand releases. The concurrent guard, merge-ready, SKILL.md, first-actions.md, golden hashes and driver were all updated consistently, and the previously-passing test that relied on the project key was converted to the call's switch (not just deleted).  No security issues found: the fetch suppresses credential prompts, and `release_publish.redact` plus a dedicated test keep the remote URL/token out of the JSON answer.  Overall: solid, spec-complete implementation with good behavioral tests; the findings above are refinements, not blockers.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py",
+          "line": 25,
+          "finding": "git remote get-url origin` records the full remote URL before the redaction window starts. If the URL contains credentials, they can appear in the release JSON’s `commands` array even though the fetch output is redacted. The credential test injects a secret only into the fetch error and misses this path.",
+          "suggestion": "Check for `origin` by listing remote names, or include the URL lookup in redaction. Test the serialized output with credentials in the lookup response.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": 59,
+          "finding": "Pipeline mode still reads the project-level `autonomy` key that U11 says the release must stop reading. The lookup does not use the dispatch’s `run_id`, so it cannot distinguish the dispatching run’s setting from a value subsequently written to the shared config. The new test supplies only one value, so the old config lookup satisfies the pipeline assertion.",
+          "suggestion": "Pass autonomy through the validated dispatch context or load it from state keyed by the dispatch’s run ID. Test with different values for the dispatching run and the project config.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py",
+          "line": 38,
+          "finding": "After fetching origin, a failed or malformed ahead/behind comparison lets the release proceed with an unchecked local range. The subsequent `no_unreleased_changes` return also drops the warning, so the operator can get a clean no-op result even when freshness could not be established.",
+          "suggestion": "Stop with a distinct reason when the comparison fails, and test that commit parsing and release-state writes do not run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_sync.py",
+          "line": 79,
+          "finding": "Sync restores a snapshot of the audit report after evidence refresh, overwriting any newer report saved by a concurrent compliance run. This can discard a completed audit even when the refresh itself never touched the report.",
+          "suggestion": "Disable audit-report stamping in the release evidence-refresh path so sync never has to restore the file. Exercise sync followed by commit with the real refresh implementation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_u11.py",
+          "line": 261,
+          "finding": "The merge test accepts `release_not_committed` for the guided call and accepts the same result for the autonomous call. Both calls can exit before exercising the autonomy gate, so removing that gate can leave the test green.",
+          "suggestion": "Seed a committed release with a mergeable PR. Assert `merge_left_to_a_person` for the guided call and a successful merge-ready result for the autonomous call.  Ship-with-fixes. The per-call CLI flag and stale-trunk happy path are in place. Fix credential handling, bind pipeline autonomy to the dispatch, and make freshness checks and audit handling safe before shipping. This assessment is based on static review of the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T08:26:22.058370+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-changelog/scripts/lib/release_prepare.py (~line 104-110 of the new hunk)\n  Finding: The trunk-fresh fetch runs before `setup.exit != 0` is checked, so a release whose setup step already refused will still do a network fetch and can be reported as `trunk_behind_origin` / `trunk_fetch_failed` instead of `setup_refused`. The operator fixes the trunk, re-runs, and only then learns setup refused.\n  Suggestion: Move the trunk-fresh check after the `if setup.exit != 0 or not info.get(\"has_unreleased\")` early return (or at least guard it on `setup.exit == 0`).\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-changelog/scripts/lib/release_sync.py (`_put_back`)\n  Finding: When the audit report did not exist before sync (`found is None`) but the evidence run created it, the file is deliberately left in the work tree. The comment claims \"the call made it, not a stamp\", but the commit step's `unrelated_changes` stop can then still refuse the release on that new file — the exact failure mode U11 item 2 was fixing, just in the created-file variant.\n  Suggestion: Either remove a file the evidence run created when none existed before, or document/test that a newly created `audit-report.md` is expected to be committed as part of the release. A test for this state would settle it.\n\n- Category: test | Severity: low\n  File: plugins/shipwright-changelog/tests/test_release_u11.py (`test_a_release_branch_is_not_judged_against_the_trunk`)\n  Finding: The fake setup reports `branch: \"release/next\"` but the checkout is still on `main` in the real repo; the test asserts only that `trunk-fetch` never runs. It would pass even if the trunk-membership predicate were wrong in the other direction for real release branches, because git state and the faked branch never agree. Minor, since the develop test covers the on-trunk path with real git.\n  Suggestion: Also create and check out a real `rele […truncated]\n\n[openai] - **Category:** security\n  - **Severity:** high\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py:25`\n  - **Finding:** `git remote get-url origin` records the full remote URL before the redaction window starts. If the URL contains credentials, they can appear in the release JSON’s `commands` array even though the fetch output is redacted. The credential test injects a secret only into the fetch error and misses this path.\n  - **Suggestion:** Check for `origin` by listing remote names, or include the URL lookup in redaction. Test the serialized output with credentials in the lookup response.\n\n- **Category:** spec\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_prepare.py:59`\n  - **Finding:** Pipeline mode still reads the project-level `autonomy` key that U11 says the release must stop reading. The lookup does not use the dispatch’s `run_id`, so it cannot distinguish the dispatching run’s setting from a value subsequently written to the shared config. The new test supplies only one value, so the old config lookup satisfies the pipeline assertion.\n  - **Suggestion:** Pass autonomy through the validated dispatch context or load it from state keyed by the dispatch’s run ID. Test with different values for the dispatching run and the project config.\n\n- **Category:** bug\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py:38`\n  - **Finding:** After fetching origin, a failed or malformed ahead/behind comparison lets the release proceed with an unchecked local range. The subsequent `no_unreleased_changes` return also drops the warning, so the operator can get a clean no-op result even when freshness could not be established.\n  - **Suggestion:** Stop with a distinct reason when the comparison fails, and test that commit parsing and release-state writes do not run.\n\n- **Category:** bug\n  - **Severity:** medium\n  - **File:line:** ` […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:35:55.325988+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "e0488852d8032b8e42847e52202d96d8725251e2",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "release_trunk_fresh.py",
+          "reason": "fetch then stop when behind, diverged, unreachable or uncomparable",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "release_sync.py",
+          "reason": "audit report bytes put back in a finally",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "release_prepare.py",
+          "reason": "per-call --autonomous; pipeline reads its run config",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:15:37.850674+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:15:39.198938+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-changelog/scripts/lib/release_prepare.py (~line 104-110 of the new hunk)\n  Finding: The trunk-fresh fetch runs before `setup.exit != 0` is checked, so a release whose setup step already refused will still do a network fetch and can be reported as `trunk_behind_origin` / `trunk_fetch_failed` instead of `setup_refused`. The operator fixes the trunk, re-runs, and only then learns setup refused.\n  Suggestion: Move the trunk-fresh check after the `if setup.exit != 0 or not info.get(\"has_unreleased\")` early return (or at least guard it on `setup.exit == 0`).\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-changelog/scripts/lib/release_sync.py (`_put_back`)\n  Finding: When the audit report did not exist before sync (`found is None`) but the evidence run created it, the file is deliberately left in the work tree. The comment claims \"the call made it, not a stamp\", but the commit step's `unrelated_changes` stop can then still refuse the release on that new file \u2014 the exact failure mode U11 item 2 was fixing, just in the created-file variant.\n  Suggestion: Either remove a file the evidence run created when none existed before, or document/test that a newly created `audit-report.md` is expected to be committed as part of the release. A test for this state would settle it.\n\n- Category: test | Severity: low\n  File: plugins/shipwright-changelog/tests/test_release_u11.py (`test_a_release_branch_is_not_judged_against_the_trunk`)\n  Finding: The fake setup reports `branch: \"release/next\"` but the checkout is still on `main` in the real repo; the test asserts only that `trunk-fetch` never runs. It would pass even if the trunk-membership predicate were wrong in the other direction for real release branches, because git state and the faked branch never agree. Minor, since the develop test covers the on-trunk path with real git.\n  Suggestion: Also create and check out a real `release/next` branch in the clone so the faked branch matches reality.\n\nEverything else checks out against the spec:\n\n- Item 1: fetch-then-stop on the trunk is implemented, with the two distinct stops (`trunk_behind_origin`, `trunk_fetch_failed`), the no-origin notice, remote-URL redaction, and non-interactive fetch credentials \u2014 and the \"count cannot run\" fallback is a notice, matching the docs. The scratch-repo tests required by the spec are present and use real git (behind, diverged, current, release branch, develop-vs-own-origin, unreachable origin).\n- Item 2: sync restores the audit report's exact bytes (including deletion by the evidence run), with a control test proving the commit step refuses without the fix, a failed-evidence-run test, and a no-report test. The \"sync leaves the file alone\" option was chosen per the write matrix, as documented in hooks-and-pipeline.md.\n- Item 3: `--autonomous` is a per-call switch on `prepare` only, default guided, pipeline mode reads only the dispatching run's config, and the project key is no longer read for hand releases. The concurrent guard, merge-ready, SKILL.md, first-actions.md, golden hashes and driver were all updated consistently, and the previously-passing test that relied on the project key was converted to the call's switch (not just deleted).\n\nNo security issues found: the fetch suppresses credential prompts, and `release_publish.redact` plus a dedicated test keep the remote URL/token out of the JSON answer.\n\nOverall: solid, spec-complete implementation with good behavioral tests; the findings above are refinements, not blockers.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** security\n  - **Severity:** high\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py:25`\n  - **Finding:** `git remote get-url origin` records the full remote URL before the redaction window starts. If the URL contains credentials, they can appear in the release JSON\u2019s `commands` array even though the fetch output is redacted. The credential test injects a secret only into the fetch error and misses this path.\n  - **Suggestion:** Check for `origin` by listing remote names, or include the URL lookup in redaction. Test the serialized output with credentials in the lookup response.\n\n- **Category:** spec\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_prepare.py:59`\n  - **Finding:** Pipeline mode still reads the project-level `autonomy` key that U11 says the release must stop reading. The lookup does not use the dispatch\u2019s `run_id`, so it cannot distinguish the dispatching run\u2019s setting from a value subsequently written to the shared config. The new test supplies only one value, so the old config lookup satisfies the pipeline assertion.\n  - **Suggestion:** Pass autonomy through the validated dispatch context or load it from state keyed by the dispatch\u2019s run ID. Test with different values for the dispatching run and the project config.\n\n- **Category:** bug\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_trunk_fresh.py:38`\n  - **Finding:** After fetching origin, a failed or malformed ahead/behind comparison lets the release proceed with an unchecked local range. The subsequent `no_unreleased_changes` return also drops the warning, so the operator can get a clean no-op result even when freshness could not be established.\n  - **Suggestion:** Stop with a distinct reason when the comparison fails, and test that commit parsing and release-state writes do not run.\n\n- **Category:** bug\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/scripts/lib/release_sync.py:79`\n  - **Finding:** Sync restores a snapshot of the audit report after evidence refresh, overwriting any newer report saved by a concurrent compliance run. This can discard a completed audit even when the refresh itself never touched the report.\n  - **Suggestion:** Disable audit-report stamping in the release evidence-refresh path so sync never has to restore the file. Exercise sync followed by commit with the real refresh implementation.\n\n- **Category:** test\n  - **Severity:** medium\n  - **File:line:** `plugins/shipwright-changelog/tests/test_release_u11.py:261`\n  - **Finding:** The merge test accepts `release_not_committed` for the guided call and accepts the same result for the autonomous call. Both calls can exit before exercising the autonomy gate, so removing that gate can leave the test green.\n  - **Suggestion:** Seed a committed release with a mergeable PR. Assert `merge_left_to_a_person` for the guided call and a successful merge-ready result for the autonomous call.\n\n**Ship-with-fixes.** The per-call CLI flag and stale-trunk happy path are in place. Fix credential handling, bind pipeline autonomy to the dispatch, and make freshness checks and audit handling safe before shipping. This assessment is based on static review of the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u11-release-session-findings",
+    "at": "2026-12-02T08:17:28.930367+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
