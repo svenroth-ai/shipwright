@@ -1,8 +1,13 @@
 """Print the AskUserQuestion input for confirming ``intent.md`` elements (intent pyramid U2a2, brief section 4).
 
-    uv run shared/scripts/tools/intent_confirm_question.py all|intent|non_goals|capabilities|scenarios [--no-pick-list] [--call N --plan HEX]
+    uv run shared/scripts/tools/intent_confirm_question.py all|intent|non_goals|capabilities|scenarios [--lang de|en|preview] [--de-json FILE] [--no-pick-list] [--call N --plan HEX]
     uv run shared/scripts/tools/intent_confirm_question.py --diff CAP-01 [--diff SCN-02 ...] \
         (--old-file OLD_INTENT.md | --old-ref GIT_REF) [--info-json info.json]
+
+``--lang de`` (the default when the German sidecar exists, else ``en``) and ``en`` put the Stand line and the element lines in the QUESTION TEXT (a panel may not render
+previews); ``de`` adds a German line above each verbatim line from ``--de-json`` (``{"CAP-03": {"name": ..., "text": ...}}``, default
+``.shipwright/planning/intent.de.json`` when present); ``preview`` is the older English shape with previews: it is kept for reading and diffing only, because a preview never counts as shown, so
+the recorder leaves every answer to such a question unverified (3f-bis).
 
 stdout is exactly one dialog's input (``{"questions": [...]}``, at most four questions): the agent passes it to
 AskUserQuestion unchanged. When the questions need more than one dialog, stderr says ``call 1 of 2`` and
@@ -26,6 +31,8 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
 from lib.intent_question import (GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
                                  split_calls)
+from lib.intent_question_visible import VISIBLE_MAX_CHARS, shown_length  # noqa: E402
+from lib.intent_visible_check import visible_problem  # noqa: E402
 from lib.intent_stand import stand_line  # noqa: E402
 
 
@@ -56,9 +63,26 @@ def _read_info(path: str) -> dict:
     return info
 
 
+DE_RELPATH = ".shipwright/planning/intent.de.json"
+
+
 def plan_id(calls: list[dict]) -> str:
     """Six hex characters over every question of every call: the same file gives the same plan."""
     return hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:6]
+
+
+def _lang(root: Path, args: argparse.Namespace) -> tuple[str | None, dict | None]:
+    """(lang for the builders, German sidecar): ``preview`` is the older shape (lang None)."""
+    if args.lang == "preview":
+        return None, None
+    path = Path(args.de_json) if args.de_json else root / DE_RELPATH
+    lang = args.lang or ("de" if path.is_file() else "en")      # no sidecar and no explicit choice: English, as callers before U2b got
+    if lang == "de" and not path.is_file():
+        raise ValueError(f"--lang de needs the German texts: {path} does not exist (--de-json FILE)")
+    de = json.loads(path.read_text(encoding="utf-8")) if lang == "de" else None
+    if lang == "de" and not isinstance(de, dict):
+        raise ValueError(f"{path} must hold one JSON object (id -> {{name, text}})")
+    return lang, de
 
 
 def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
@@ -79,11 +103,12 @@ def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
         else:
             raise ValueError("--diff needs --old-file or --old-ref (the text before the change)")
         info = _read_info(args.info_json) if args.info_json else None
-        return split_calls(diff_questions(old, doc, stand, args.diff, info, old_note))
+        return split_calls(diff_questions(old, doc, stand, args.diff, info, old_note, *_lang(root, args)))
     if not args.group:
         raise ValueError("name a group (all, " + ", ".join(GROUPS) + ") or use --diff ID")
     groups = [g for g in GROUPS if doc[GROUPS[g]]] if args.group == "all" else [args.group]
-    return split_calls([q for g in groups for q in group_questions(doc, stand, g, False if args.no_pick_list else None)])
+    lang, de = _lang(root, args)
+    return split_calls([q for g in groups for q in group_questions(doc, stand, g, False if args.no_pick_list else None, lang, de)])
 
 
 def main(argv: list[str] | None = None, out=None) -> int:
@@ -91,13 +116,15 @@ def main(argv: list[str] | None = None, out=None) -> int:
     ap.add_argument("group", nargs="?", choices=["all", *GROUPS])
     ap.add_argument("--project-root", default=".")
     ap.add_argument("--plan", help="the plan id printed with call 1; refuses a later call when the file changed in between")
-    ap.add_argument("--allow-oversize", action="store_true", help="send a preview over the limit anyway (it may be cut on screen)")
+    ap.add_argument("--allow-oversize", action="store_true", help="only for --lang preview: send a preview over the limit anyway (it may be cut on screen); for de/en an oversize question is always refused")
     ap.add_argument("--no-pick-list", action="store_true", help="ask the non-goals as Accept / Reject instead of a pick-list")
     ap.add_argument("--diff", action="append", metavar="ID")
     ap.add_argument("--old-file")
     ap.add_argument("--old-ref")
     ap.add_argument("--info-json")
     ap.add_argument("--call", type=int, default=1)
+    ap.add_argument("--lang", choices=["de", "en", "preview"], default=None)
+    ap.add_argument("--de-json", help="the German reading lines (default .shipwright/planning/intent.de.json)")
     args = ap.parse_args(argv)
     try:
         calls = build_calls(Path(args.project_root), args)
@@ -113,17 +140,18 @@ def main(argv: list[str] | None = None, out=None) -> int:
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f"intent_confirm_question: {exc}", file=sys.stderr)
         return 1
+    limit = PREVIEW_MAX_CHARS if args.lang == "preview" else VISIBLE_MAX_CHARS
     for q in calls[args.call - 1]["questions"]:
-        preview = q.get("preview") or q["options"][0].get("preview") or ""
-        if len(preview) > PREVIEW_MAX_CHARS:
+        if (bad := visible_problem(q["question"])) is not None:       # the recorder would never verify this text: do not ask it
+            print(f"intent_confirm_question: refused ({q['header']}): {bad}", file=sys.stderr)
+            return 1
+        if shown_length(q) > limit:
             if not args.allow_oversize:
-                print(f"intent_confirm_question: a preview is over the {PREVIEW_MAX_CHARS} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. A human must opt in to send it: tell the person to read the page first", file=sys.stderr)
+                print(f"intent_confirm_question: a question is over the {limit} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. A human must opt in to send it: tell the person to read the page first", file=sys.stderr)
                 return 1
-            print(f"intent_confirm_question: warning, a preview is over the limit ({q['header']}): one element or one change is too long to split; it is sent uncut, tell the person to read the page first", file=sys.stderr)
-    print(f"plan {plan}; call {args.call} of {len(calls)} (preview limit {PREVIEW_MAX_CHARS} chars, a named conservative constant)", file=sys.stderr)
-    call = calls[args.call - 1]
-    call = {"questions": [mark_oversize(q) if len(q.get("preview") or q["options"][0].get("preview") or "") > PREVIEW_MAX_CHARS else q
-                         for q in call["questions"]]}
+            print(f"intent_confirm_question: warning, a question is over the limit ({q['header']}): one element or one change is too long to split; it is sent uncut, tell the person to read the page first", file=sys.stderr)
+    print(f"plan {plan}; call {args.call} of {len(calls)} (shown-text limit {limit} chars, a named conservative constant)", file=sys.stderr)
+    call = {"questions": [mark_oversize(q) if shown_length(q) > limit else q for q in calls[args.call - 1]["questions"]]}
     text = json.dumps(call, ensure_ascii=False, indent=2) + "\n"
     (out or sys.stdout.buffer).write(text.encode("utf-8"))
     return 0

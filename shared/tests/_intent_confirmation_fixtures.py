@@ -40,13 +40,12 @@ def preview(text: str, *ids: str) -> str:
 
 def payload(event, root, tuid="toolu_1", session="s1", text=None, ids=("CAP-01",), answer="Accept", header="Intent: CAPs",
             multi=False, options=("Accept", "Reject"), previews=True, prev=None):
-    q = {"question": "Is this right?", "header": header, "multiSelect": multi, "options": [{"label": o} for o in options]}
-    if previews:
-        q["preview"] = prev if prev is not None else preview(text, *ids)
+    shown = (prev if prev is not None else preview(text, *ids)) if previews else "Is this right?"
+    q = {"question": shown, "header": header, "multiSelect": multi, "options": [{"label": o} for o in options]}      # the question text is what the human certainly saw
     p = {"hook_event_name": event, "tool_name": "AskUserQuestion", "tool_use_id": tuid, "session_id": session,
          "cwd": str(root), "tool_input": {"questions": [q]}}
     if event == "PostToolUse":
-        p["tool_response"] = {"questions": [], "answers": {"Is this right?": answer}, "annotations": {}}
+        p["tool_response"] = {"questions": [], "answers": {shown: answer}, "annotations": {}}
     return p
 
 

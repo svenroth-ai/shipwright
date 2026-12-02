@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"AC71 (record in the run's worktree), gate P green, capability map without AC text, intent.md all assumption, CLAUDE.md sentence limited to confirmed elements; hook-record item moved to U2b-2 per the split decision."},
+{"name":"Error Handling","verdict":"pass","note":"A broken, stale or foreign run pointer records nothing and says so on stderr; no silent fallback; oversize dialogs fail loudly in the CLI."},
+{"name":"Security Basics","verdict":"pass","note":"Visible-text binding: the always-rendered question text carries the Stand line and verbatim element lines; contradicting or forged lines fail verification (tested). Unbound German reading line is an accepted, documented limit."},
+{"name":"Test Quality","verdict":"pass","note":"30 new in-process tests incl. forged line, wrong digest, missing Stand, mid-sentence contradiction, unknown German label; F0 green twice."},
+{"name":"Performance Basics","verdict":"pass","note":"No loops over unbounded data; file reads are single small files; no spawned processes in new tests."},
+{"name":"Naming & Structure","verdict":"pass","note":"New logic split into intent_active_root, intent_labels, intent_question_visible to keep every source file under the 300-line cap; intent_confirmation.py is 295."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer/consumer pairs probed by round trip: question builder -> hook payload -> record -> verifier (test_intent_question_visible.py); pointer file -> hook (test_intent_confirmation_active_root.py). Live dialog payload shape stays unverified until U2b-2."}
+]}

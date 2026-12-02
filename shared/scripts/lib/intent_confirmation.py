@@ -9,11 +9,12 @@ Honest limit: tamper-evident, not tamper-proof. A naive hand-written line is vis
 hash mismatch, ``writer`` missing); a scripted forgery through this library is not detectable by F11.
 The PreToolUse guard denies the obvious routes. See the constitution rule ``never-intent-self-confirm``.
 
-Contract for the question builder (U2a2): a preview carries (a) the element lines VERBATIM as they
+Contract for the question builder (U2a2, U2b): the QUESTION TEXT carries (a) the element lines VERBATIM as they
 stand in ``intent.md`` (``- ID[ name]: text [status]``) and (b) one line starting ``Stand`` that holds
 the first six hex characters of :func:`doc_digest`. Lines of any other shape are information. A change-flow question shows the OLD text
 in another shape (for example ``OLD - CAP-01 ...``): only the on-disk version may appear as a verbatim line, because every
-verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line.
+verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line. Only the question text counts as shown: an option preview may not be rendered, so
+an element or digest seen only in a preview never verifies a record (3f-bis).
 
 Pure and stdlib-only; the one IO function is :func:`append_records`.
 """
@@ -27,33 +28,24 @@ import re
 import time
 from pathlib import Path
 
+from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
+from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
 CONFIRM_DIR_REL = ".shipwright/intent-confirmations.d"
 INTENT_REL = ".shipwright/planning/intent.md"
 WRITER = "intent_confirmation_hook/1"
 
-#: The fixed label registry: the only words that mean accept / reject / edit; any other answer is free text, an edit.
-LABELS: dict[str, str] = {
-    "Accept": "accept",
-    "Take the new version": "accept",
-    "Yes, intended": "accept",
-    "Reject": "reject",
-    "Keep the old one": "reject",
-    "Don't know, stays an assumption": "reject",
-    "Edit": "edit",
-    "Is so, should be different": "edit",
-}
 ACCEPTING = ("accept", "select")
 
 _DIGEST_RE = re.compile(r"(?im)^\s*Stand\b[^\n]*?\b([0-9a-f]{6})\s*$")
 _ID_RE = re.compile(r"^([A-Z]+-[0-9]+)\b")
 _SAFE = re.compile(r"[A-Za-z0-9._-]{1,128}")
 #: Settled ONCE from the payload finding (U2a1, from recorded transcripts, NOT a live hook run; the live check is open and a wrong
-#: assumption fails closed): Claude Code delivers previews in ``tool_input``, so a confirmation
-#: question WITHOUT a preview confirms nothing. The weaker digest-only record exists only for a platform whose payload
-#: lacks previews, and an agent must never be able to pick it per question (it confirms every element of the file).
+#: assumption fails closed): ``tool_input`` carries the question text and its previews. Only the QUESTION TEXT counts as shown (a
+#: panel may not render a preview); previews are only checked for contradictions. The weaker digest-only record exists only for a
+#: platform whose payload lacks them, and an agent must never be able to pick it per question (it confirms every element of the file).
 PREVIEWS_IN_PAYLOAD = True
 
 
@@ -91,11 +83,12 @@ def preview_texts(question: dict) -> list[str]:
     return [t for t in out if isinstance(t, str) and t.strip()]
 
 
-def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ...] | list[str] = ()) -> dict:
+def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ...] | list[str] = (), midline: tuple[str, ...] = ()) -> dict:
     """Compare what the dialog showed with the file on disk. ``verified`` is True only on an exact match.
 
     ``texts`` are the previews the human was certainly shown. ``also_check`` (question text, labels, descriptions, the
-    other options' previews) may not contradict the file but never count as shown. An unparseable file (a P0) is
+    other options' previews) may not contradict the file but never count as shown. A ``midline`` text (the question text) is shown AND
+    may not contradict the file with a line that sits mid-sentence. An unparseable file (a P0) is
     "cannot verify", never clean.
     """
     try:
@@ -114,18 +107,20 @@ def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ..
             if not digest.startswith(token):
                 problems.append(f"digest {token} is not the file's {digest[:6]}")
         for raw in text.splitlines():
-            # a shown preview holds the line itself; elsewhere (question text, labels) a line may sit mid-sentence
-            for cand in [raw.strip()] if counted else [raw[i:].strip() for i in range(len(raw)) if raw.startswith("- ", i)]:
+            # a shown text holds the line itself; a line mid-sentence is never counted as shown but may not contradict the file
+            mid = (not counted) or any(text is t for t in midline)
+            for cand in dict.fromkeys([raw.strip(), *(raw[i:].strip() for i in range(len(raw)) if mid and raw.startswith("- ", i))]):
                 m = ELEMENT_RE.match(cand)
                 if not m:
                     continue
+                whole = counted and cand == raw.rstrip()      # only a line at column 0 is certainly a visible list item
                 eid, name, body, status = m.groups()
                 on_disk = disk.get(eid)
                 if on_disk is None:
                     problems.append(f"{eid} is not in the file")
                 elif (name or "", body, status) != (on_disk.get("name") or "", on_disk["text"], on_disk["status"]):
                     problems.append(f"{eid} differs from the file")
-                if counted:     # listed either way: a mismatching dialog becomes the element's latest (unverified) record
+                if whole:       # listed either way: a mismatching dialog becomes the element's latest (unverified) record
                     shown.append({"id": eid, "sha256": element_hash(on_disk) if on_disk else None,
                                   "draft_sha256": element_hash({"id": eid, "name": name, "text": body})})
     if not seen_digest:
@@ -171,8 +166,10 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
                   tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None) -> list[dict]:
     """One record per intent-confirmation question of one AskUserQuestion call (chain fields are added on append).
 
-    A question counts as a confirmation question when its header starts with "Intent" or a preview carries the
-    ``Stand`` digest line. With no preview at all the record is the weaker digest-only fallback.
+    A question counts as a confirmation question when its header starts with "Intent" or its text or a preview carries the
+    ``Stand`` digest line. Only the question text counts as shown (an element or digest seen only in a preview never verifies);
+    previews, option descriptions and labels are only checked for contradictions. With no preview at all the record is the weaker
+    digest-only fallback.
     """
     answers = tool_response.get("answers") if isinstance(tool_response, dict) else None
     if not isinstance(answers, dict):
@@ -184,7 +181,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             continue
         texts = preview_texts(q)
         header = str(q.get("header") or "")
-        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in texts)):
+        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in [*texts, str(q.get("question") or "")])):
             continue
         options = [o.get("label") for o in q.get("options") or [] if isinstance(o, dict) and isinstance(o.get("label"), str)]
         multi = bool(q.get("multiSelect"))
@@ -196,17 +193,16 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
         else:
             action = LABELS.get(chosen[0], "unknown")
         if texts or PREVIEWS_IN_PAYLOAD:
-            # only what the human certainly saw counts: the chosen option's preview, else the question-level one
             opts = [o for o in q.get("options") or [] if isinstance(o, dict)]
-            seen = [o["preview"] for o in opts if o.get("label") in chosen and isinstance(o.get("preview"), str) and o["preview"].strip()]
-            qprev = q.get("preview") if isinstance(q.get("preview"), str) and q["preview"].strip() else None
-            seen = seen or ([qprev] if qprev else [])
-            rest = [t for t in texts if not any(t is x for x in seen)] + [str(q.get("question") or "")] + [str(o.get("description") or "") for o in opts] + options
-            check = verify_preview(seen, intent_text, rest) if seen else {
-                "verified": False, "note": "the chosen answer showed no preview: nothing is confirmed", "doc_digest": None, "shown": []}
-            elements, mode = list(check["shown"]), "full"
-            if asked.count(q.get("question")) > 1:
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], "two questions of one call share their text"]))}
+            qtext = str(q.get("question") or "")
+            seen = [qtext] if qtext.strip() else []      # only the question text is certainly rendered: a preview never counts as shown (U2b, 3f-bis)
+            rest = list(texts) + [str(o.get("description") or "") for o in opts] + options      # may not contradict the file
+            bad_text = visible_problem(qtext)      # the length cap and the hiding check come first: an oversized text is never run through the verifier
+            check = verify_preview(seen, intent_text, rest, (qtext,)) if seen and not bad_text else {
+                "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
+            elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
+            for bad in (bad_text, "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
+                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
             mode, elements = "digest_only", []
@@ -223,9 +219,9 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             on_disk = {e["id"]: e for e in disk_elements(intent_text)}
             drafts = {e["id"]: e.get("draft_sha256") for e in elements}
             picked = _ids_of(chosen)
-            unseen = sorted(picked - {e["id"] for e in elements})
-            if unseen:       # a ticked candidate whose text was never shown cannot ride on another element's preview
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], f"{', '.join(unseen)} ticked but not shown in the preview"]))}
+            unseen = sorted(_ids_of(options) - {e["id"] for e in elements})
+            if unseen:       # an offered candidate (ticked or not) whose text was never shown cannot ride on another element's text
+                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], f"{', '.join(unseen)} offered but not shown in the question text"]))}
             elements = [{"id": i, "sha256": element_hash(on_disk[i]) if i in on_disk else None,
                          "draft_sha256": drafts.get(i), "selected": i in picked} for i in sorted(_ids_of(options))]
         records.append({

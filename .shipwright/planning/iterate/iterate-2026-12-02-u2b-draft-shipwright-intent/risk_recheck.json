@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u2b-draft-shipwright-intent",
+  "risk_recheck": {
+    "changed_file_count": 8,
+    "diff_loc": 141,
+    "risk_flags": [
+      "cross_component",
+      "touches_auth",
+      "touches_migrations"
+    ],
+    "diff_risk_flags": [
+      "cross_component"
+    ],
+    "complexity_floor": "medium",
+    "stage1_complexity": "medium",
+    "declared_complexity": "medium",
+    "effective_complexity": "medium",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": false,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": []
+    }
+  }
+}

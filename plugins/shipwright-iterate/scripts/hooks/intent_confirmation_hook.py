@@ -9,9 +9,10 @@ Two jobs, one script, registered in shipwright-iterate ONLY (one writer):
 
 * PreToolUse Write/Edit/Bash/...: DENY a write to ``.shipwright/intent-confirmations.d/`` (the
   directory only this hook writes). Best effort against a forgetful agent, not a sandbox.
-* PostToolUse ``AskUserQuestion``: re-parse ``intent.md`` from disk, compare it with the preview the human
+* PostToolUse ``AskUserQuestion``: re-parse ``intent.md`` from disk, compare it with the question text the human
   was shown, and append one chained record per confirmation question to
-  ``.shipwright/intent-confirmations.d/<session_id>.<worktree>.jsonl``. The same tool_use_id writes nothing twice.
+  ``.shipwright/intent-confirmations.d/<session_id>.<worktree>.jsonl`` of the worktree the session's run pointer
+  (``iterate_active/<session_id>.json``) names. No pointer: the cwd's tree. A broken pointer: nothing is recorded. The same tool_use_id writes nothing twice.
   ``dwell_s`` is the time from the assistant's tool_use entry in the session transcript (``transcript_path``,
   tail only) to now; null when that cannot be found. No PreToolUse hook on AskUserQuestion (an untested blast
   radius on every session's dialogs); F11 never gates on it.
@@ -215,15 +216,23 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
         return None
     if tool != "AskUserQuestion" or not (isinstance(cwd, str) and isinstance(tuid, str) and _SAFE.fullmatch(tuid)):
         return None
+    from lib.intent_active_root import active_root
     from lib.intent_confirmation import INTENT_REL, append_records, build_records, now_ts
 
-    root = project_root(cwd)
+    session = str(payload.get("session_id") or "")
+    root = asked_in = project_root(cwd)
+    if root is not None:
+        root = active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
+        if (asked_in / INTENT_REL).is_file():     # a note only when this tree has an intent.md (an intent question could lose a record); other trees stay silent
+            if root is None:
+                print("intent_confirmation_hook: the run pointer of this session is broken or cannot be tied to this unit; nothing recorded", file=sys.stderr)
+            elif not (root / INTENT_REL).is_file():
+                print(f"intent_confirmation_hook: the run's worktree {root} has no intent.md; nothing recorded", file=sys.stderr)
     if root is None or not (root / INTENT_REL).is_file():
         return None            # no intent.md here: an "Intent" question is just a question
     if event != "PostToolUse":
         return None
     text = (root / INTENT_REL).read_text(encoding="utf-8")
-    session = str(payload.get("session_id") or "")
     records = build_records(tool_input, payload.get("tool_response"), text, ts=now_ts(), session_id=session,
                             tool_use_id=tuid, dwell_s=dwell_seconds(payload, tuid, clock()),
                             permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None)

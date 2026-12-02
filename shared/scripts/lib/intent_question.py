@@ -18,6 +18,9 @@ question-level preview, so it is unverified).
 not fit is split over further questions, never truncated (a truncated line would not be verbatim). A dialog holds
 at most :data:`MAX_QUESTIONS_PER_CALL` questions, so :func:`split_calls` spreads the questions over calls.
 
+**Visible text (U2b).** ``lang="de"|"en"`` builds the shape without previews, the element lines in the question text itself
+(``lib/intent_question_visible.py``): a panel need not render a preview. The default (``lang=None``) is the preview shape above.
+
 **``vN`` in the Stand line is a reading aid; the six hex characters are the binding** (the recorder checks only those).
 
 **The limit is a named conservative constant, not a measurement.** U2a1 did not live-measure what a preview may
@@ -114,8 +117,14 @@ def _options(pairs: tuple[tuple[str, str], ...], preview: str | None) -> list[di
     return [{"label": label, "description": desc, **({"preview": preview} if preview else {})} for label, desc in pairs]
 
 
-def group_questions(doc: dict, stand: str, group: str, multi: bool | None = None) -> list[dict]:
-    """The question(s) for one group, chunked to the preview limit. ``multi`` defaults to True for non-goals."""
+def group_questions(doc: dict, stand: str, group: str, multi: bool | None = None, lang: str | None = None,
+                    de: dict | None = None) -> list[dict]:
+    """The question(s) for one group, chunked to the preview limit. ``multi`` defaults to True for non-goals.
+
+    ``lang`` ``"de"`` / ``"en"`` builds the visible-text shape instead (``intent_question_visible``; ``de`` is the German sidecar)."""
+    if lang is not None:
+        from lib.intent_question_visible import visible_group
+        return visible_group(doc, stand, group, multi, lang, de)
     if group not in GROUPS:
         raise ValueError(f"unknown group {group!r} (one of {', '.join(GROUPS)})")
     elements = doc[GROUPS[group]]
@@ -155,7 +164,7 @@ def group_questions(doc: dict, stand: str, group: str, multi: bool | None = None
 
 
 def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], info: dict[str, dict] | None = None,
-                   old_note: str | None = None) -> list[dict]:
+                   old_note: str | None = None, lang: str | None = None, de: dict | None = None) -> list[dict]:
     """One OLD/NEW question per changed element id. ``info[id]`` may carry ``included``, ``excluded`` and ``moves``;
     ``old_note`` names where the OLD text came from when it is not git history (shown as an information line)."""
     on_disk = {e["id"]: e for key in GROUPS.values() for e in doc[key]}
@@ -167,6 +176,12 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
         old, extra = before.get(eid), (info or {}).get(eid) or {}
         if old and format_element({**old, "status": ""}) == format_element({**on_disk[eid], "status": ""}):
             raise ValueError(f"{eid} has the same text as before: there is no change to confirm")
+        if lang is not None:       # the visible-text shape: everything in the question text, no preview
+            from lib.intent_question_visible import visible_diff
+            notes = [f"{label}: {_one_line(extra[key])}" for key, label in
+                     (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+            questions.append(visible_diff(eid, old, on_disk[eid], stand, notes + ([old_note] if old_note else []), lang, de))
+            continue
         old_line = ("OLD " + format_element(old)[2:]) if old else "OLD (this element is new, there is no earlier text)"
         body = [old_line, "NEW (the text in the file now):", format_element(on_disk[eid])]
         notes = [f"{label}: {_one_line(extra[key])}" for key, label in

@@ -1,0 +1,21 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a person answers a confirmation question about the product intent in a different working copy than the one the running change is built in, when the answer is recorded, then the record lands in the working copy of the running change, so the checks that finish that change find it.",
+   "files": [
+    "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py"
+   ]
+  },
+  {
+   "kind": "add",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a person is asked to confirm the product intent in a window that shows only the text of the question, when they answer in English or German, then the answer counts as a recorded confirmation only if that visible text holds the exact lines of the intent and the current version marker; an edited or invented line, a wrong marker or a missing text leaves the record unverified.",
+   "files": [
+    "shared/scripts/lib/intent_confirmation.py",
+    "shared/scripts/lib/intent_question_visible.py"
+   ]
+  }
+ ]
+}

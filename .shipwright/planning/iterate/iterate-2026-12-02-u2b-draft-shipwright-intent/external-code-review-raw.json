@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec\n  **Severity:** high  \n  **File:line** \u2014 `shared/scripts/lib/intent_active_root.py:91`  \n  **Finding:** The resolver can send an answer for the running change to the asking checkout. If the active worktree\u2019s intent changes between rendering and answering, and the asking checkout still has the displayed version, the digest match sends the record there. F11 in the active worktree then misses the answer.  \n  **Suggestion:** Make the validated run pointer authoritative for confirmations about the running change. Record stale answers as unverified in that worktree, and use an explicit target for standalone confirmations that need the asking checkout.\n\n- **Category:** spec\n  **Severity:** medium  \n  **File:line** \u2014 `shared/scripts/lib/intent_question_visible.py:22`  \n  **Finding:** The seven shipped capabilities exceed the 2,200-character budget in the default German mode because the question includes both the German and canonical English lines. The builder therefore splits the capabilities across questions. The real-data test allows up to two dialogs and never asserts that all seven capabilities fit in one question.  \n  **Suggestion:** Make the shipped capability content fit the supported question budget and add a real-data assertion that the default invocation emits exactly one capability question containing all seven canonical lines.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line** \u2014 `shared/scripts/lib/intent_confirmation.py:198`  \n  **Finding:** Verification pools the visible question and the selected preview. A question can omit the canonical lines or the `Stand` marker and still verify if the preview supplies the missing content. On the question-only panel described by AC72, that records a confirmation for content the operator never saw.  \n  **Suggestion:** Verify that the question text independently contains the marker and canonical lines for visible-text dialogs. Keep legacy preview verification explicit and test a mixed payload whose hidden preview supplies missing content.\n\n- **Category:** regression  \n  **Severity:** medium  \n  **File:line** \u2014 `shared/scripts/tools/intent_confirm_question.py:123`  \n  **Finding:** Existing CLI invocations without `--lang` now fail on projects with a valid `intent.md` and no German sidecar. This affects both group and change confirmations, including newly added elements that have yet to be translated. The updated tests pass `--lang preview` explicitly, so they no longer exercise those existing invocations.  \n  **Suggestion:** Default to English visible text when no sidecar exists, and require translations when German is explicitly requested. Add a compatibility test for the existing invocation.\n\n**Overall assessment \u2014 ship-with-fixes.** The draft intent and mapping are in place, but worktree routing and visible-text verification need correction before the deferred confirmation run. This assessment is based on the supplied diff. I did not run the tests or a live dialog.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n  Severity: medium\n  File: shared/scripts/lib/intent_active_root.py:83-89 (`active_root`, candidates / digest fallback)\n  Finding: Two fallback paths can still put the record in the wrong tree, which is the exact bug AC71 exists to fix. (a) When the pointer is valid and the pointed worktree exists but has no `intent.md` while the asking session's cwd tree has one, `candidates` reduces to the cwd tree and the record lands there \u2014 F11 reading the running change's worktree will not find it. The test `test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree` pins this behavior, so it is deliberate, but the state \"worktree exists, intent.md not yet committed there\" is precisely the state a Stop 2 dialog can run in. (b) When the shown digest matches neither tree (e.g., intent.md edited after the dialog), `candidates[0]` (the pointed tree) wins even though the dialog demonstrably showed a different tree's content.\n  Suggestion: For (a), record nothing (or the cwd tree only when the pointed tree cannot be the run's tree at all) rather than silently rerouting; for (b), prefer no match \u2192 no record over pointed-tree-wins, or at least mark such records unverifiable-by-location.\n\n- Category: spec\n  Severity: low\n  File: `.shipwright/planning/iterate/iterate-2026-12-02-u2b-draft-shipwright-intent.md` (Spec Impact) vs `.shipwright/planning/01-adopted/spec.md` (AC72 hunk) and `ac-declaration.json` (second item)\n  Finding: The spec's Spec Impact declares \"MODIFY: FR-01.11 gets AC71 \u2026 ADD: none\", but the diff also adds AC72 (visible-text binding) to the adopted spec and declares it in `ac-declaration.json`. The Goal text mentions visible-text binding, so the work is in scope, but the Spec Impact classification understates what was modified; a spec-diff checker keyed on the declared impact would flag this.\n  Suggestion: Amend the Spec Impact section (or the ADR) to declare AC72 as an additional AC on FR-01.11.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/intent_confirm_question.py:123 (`--lang` default `de`)\n  Finding: The CLI default changed from the preview shape to `--lang de`, which hard-fails (`exit 1`) in any repository that has an `intent.md` but no `.shipwright/planning/intent.de.json`. Existing callers (scripts, docs, muscle-memory invocations) that ran without `--lang` now break unless a German sidecar exists.\n  Suggestion: Either keep `preview` as the default and make `de` opt-in for the Stop 2 flow, or document the new hard requirement prominently; the repo-internal tests were updated, but external/unseen callers were not.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_intent_confirmation_active_root.py:59-66 (`test_record_lands_in_the_pointed_worktree_not_the_cwd_tree`)\n  Finding: Both trees hold an identical `intent.md` (same `CAP1` text), so the digest of the dialog matches both trees and the test cannot distinguish \"the pointed tree won because the digest matched\" from \"the pointed tree won because it is `candidates[0]`\". A broken digest-comparison implementation would still pass this test.\n  Suggestion: Give the two trees different intent texts (as `test_the_dialog_digest_decides\u2026` does) or assert on the selection reason; the companion test partly covers this, so the risk is contained, but the flagship AC71 test should not depend on the fallback order.\n\n## Positive notes\n\n- The pointer validation (`pointer_owned_by_session`, worktree-under-`.worktrees` + git back-link check, no `..` escape after `resolve()`) directly addresses the external plan-review security finding; a crafted pointer records nothing.\n- The visible-text binding is genuinely tested adversarially (forged line, wrong digest, missing Stand line, mid-sentence lie, unknown German label, sidecar-must-not-start-with-dash) \u2014 these tests would fail on a weak implementation.\n- `LABELS` moved to `lib/intent_labels.py` with a re-export in `intent_confirmation.py`, so existing importers are not broken.\n- The hook change is confined to the PostToolUse record path (guard events return before `active_root` is reached), so the PreToolUse tamper guard is not disabled by a broken pointer.\n- Content acceptance criteria check out: all 24 FR rows carry a Capability, all 7 CAPs have FRs and scenarios, intent.md is all `assumption`, and the CLAUDE.md/constitution/glossary/register/conventions relaxation is applied consistently (with the `text_hash` updated).\n\nOverall: the work is largely sound and well-tested, but the two fallback paths in `active_root` leave a narrow window where a Stop 2 answer still lands in the wrong tree \u2014 the very failure this unit exists to fix. Ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u2b-draft-shipwright-intent",
+    "at": "2026-12-02T19:41:28.191880+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
