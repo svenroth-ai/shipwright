@@ -248,3 +248,10 @@ Older workflow tools (state machines, BPMN, job schedulers) have the same shape,
 2. **What the reviews added.** One lifecycle field (`release_ended`) instead of two flags (both architecture reviewers), the refusal text that says what the override costs and that it is an operator's decision (internal architecture review).
 3. **Pitfalls.** A run state has no explicit "finished" mark before U9, so an old state of a closed pipeline release blocks for up to 48 h (D149). The working-tree files are CRLF: an edit script must read in text mode, or its patterns miss.
 4. **Open.** The check and the state write are not atomic (D150).
+
+### U10 (2026-12-02): a pending note can be marked breaking (Q9)
+
+1. **What it is.** A drop named `<run_id>_NNN.breaking.md` is breaking on purpose: `write_changelog_drop.py --breaking` (finalize bundle: `changelog[].breaking: true`) writes it, `aggregate_changelog.py` lists it first under `### Breaking Changes`, and `setup-changelog.py` raises the suggested version (`1.2.3` to `2.0.0`, `0.x` to the next minor). The marker is in the file name, so nothing is guessed from the text and old drops and old readers are untouched (D158).
+2. **What the reviews added.** The version count must apply the aggregator's own read rules, or a major bump could come without a heading (plan review); a flipped marker on the same text is refused, not duplicated (D160).
+3. **Pitfalls.** A plugin script and `shared/scripts` each have a `lib` package, so the plugin loads the marker module by file path. A new frozen trace re-pins the whole golden lock and empties the approved deltas (D164). In a Python edit script the working files are CRLF: open with `newline=""`.
+4. **Open.** D161, D162.

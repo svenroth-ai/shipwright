@@ -1,0 +1,120 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 29006,
+      "skipped": 107,
+      "total": 29113
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python u10_probe.py: real write_changelog_drop, setup-changelog and aggregate_changelog in a scratch git repo",
+      "exit_code": 0,
+      "tests_run": 2,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-02-u10-q9-breaking-marker/surface_verification.log",
+      "timestamp": "2026-12-02T06:31:17.863Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A marked drop raises 1.2.3 to 2.0.0 and lands under Breaking Changes (real writer, setup and aggregator as scripts)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_a_marked_drop_raises_1_2_3_to_2_0_0_and_lands_under_breaking_changes PASSED"
+        },
+        {
+          "behavior": "The same text without the marker does not; wording such as BREAKING is never read",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_the_same_text_without_the_marker_does_not PASSED; test_text_that_says_breaking_is_not_guessed_from PASSED"
+        },
+        {
+          "behavior": "Old drops without the marker read as before, byte for byte",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_changelog_breaking_marker.py::test_old_drops_without_the_field_render_exactly_as_before PASSED; plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_old_drops_without_the_field_read_as_before PASSED"
+        },
+        {
+          "behavior": "The writer and the release name the same marker (no cross-plugin internal import)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_the_writer_and_the_release_name_the_same_marker PASSED"
+        },
+        {
+          "behavior": "Marked drop shares the counter; a re-run is idempotent and a flipped marker is refused, not duplicated",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_changelog_breaking_marker.py::test_marked_drop_is_named_with_the_marker_and_shares_the_counter PASSED; test_a_rerun_is_idempotent_and_a_flipped_marker_is_refused_not_duplicated PASSED"
+        },
+        {
+          "behavior": "Count follows the aggregator's selection rules; non-UTF-8 and other-case names are not markers",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_changelog_breaking_marker.py::test_count_breaking_follows_the_aggregators_own_selection_rules PASSED; test_a_drop_that_is_not_utf8_is_skipped_by_the_aggregator_and_not_counted PASSED; test_a_hand_named_drop_with_another_letter_case_is_not_a_marker_on_any_os PASSED"
+        },
+        {
+          "behavior": "Pre-1.0 and breaking-commit reasons",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_a_marked_drop_gives_the_bump_a_breaking_commit_gives_including_before_1_0 PASSED; test_a_breaking_commit_keeps_its_own_reason_when_a_drop_is_marked_too PASSED"
+        },
+        {
+          "behavior": "A re-run after an interrupted release keeps the version, and no other release",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py::test_a_rerun_keeps_the_version_of_an_interrupted_release_written_from_a_marked_drop PASSED; test_the_rerun_rule_does_not_reach_any_other_release PASSED"
+        },
+        {
+          "behavior": "The finalize bundle passes breaking to the writer and wants a real boolean",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_changelog_breaking_marker.py::test_the_finalize_bundle_passes_breaking_to_the_writer_and_wants_a_real_boolean PASSED"
+        },
+        {
+          "behavior": "Golden scenario S3c (real git) and the frozen lock",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/golden/test_scenarios_aggregate.py::test_s3c PASSED in F0 (WSL, uv on PATH); golden_lock --check exit 0"
+        },
+        {
+          "behavior": "The real CLI pair (marked 2.0.0, plain 1.2.4) in a scratch repo",
+          "disposition": "tested",
+          "evidence": "F0.5 cli probe exit 0 (.shipwright/runs/iterate-2026-12-02-u10-q9-breaking-marker/surface_verification.json)"
+        }
+      ],
+      "counts": {
+        "testable": 11,
+        "tested": 11,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
