@@ -3,22 +3,22 @@
 - **Run ID:** iterate-2026-12-02-u2b-draft-shipwright-intent
 - **Type:** feature
 - **Complexity:** medium (campaign intent-pyramid, unit U2b; Step 3.4 re-check: medium, no upgrade)
-- **Status:** draft (ends at operator Stop 2, then resumes)
+- **Status:** split by the orchestrator (2026-12-02): this unit ships everything except the recorded confirmations; those move to U2b-2
 
 ## Goal
-Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumption`), fill the `Capability` column of the FR table of Shipwright's own spec and add its `## Scenario paths` section. Make the confirmation hook record into the worktree of the running change, so the Stop 2 answers land where F11 reads them.
+Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumption`), fill the `Capability` column of the FR table of Shipwright's own spec and add its `## Scenario paths` section. Make the confirmation hook record into the worktree of the running change, so later Stop 2 answers land where F11 reads them. Also: visible-text binding, German labels and sidecar, and the constitution/guide/register/glossary relaxation.
 
 ## Acceptance Criteria
 - [ ] FR-01.11/AC71: a confirmation answered in a different working copy than the running change's is recorded in the running change's working copy (pre-build record: `ac-record` of this run).
 - [ ] Gate P is green on Shipwright (advisory): all 24 FRs name one capability, all 7 capabilities have an FR and a scenario, every path names real FRs and scenarios.
 - [ ] The capability map shows one block per capability and one line per FR, no acceptance-criterion text; the 7 capabilities fit one question (a single dialog of at most 4 questions).
-- [ ] No element is `confirmed` before its hook record exists; the agent never writes the record.
+- [ ] intent.md stays all `assumption`: no element is `confirmed` and this unit writes no confirmation record. "Every element has a hook record" MOVES to U2b-2 (Stop 2 runs after merge and a plugin-cache sync, because the cached hook would record every answer as unverified).
 - [ ] The CLAUDE.md ownership sentence applies the record rule to `confirmed` elements only.
 
 ## Spec Impact
 - **Classification:** modify
 - **MODIFY** (existing FR changed): FR-01.11 gets AC71 (recorded in the running change's working copy). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
-- **ADD:** none. FR-01.23 stays one FR (the "split in two" question is asked at Stop 2).
+- **ADD:** none. FR-01.23 stays one FR (the "split in two" question is asked at Stop 2 in U2b-2).
 - **REMOVE:** none.
 
 ## Out of Scope
