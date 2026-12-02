@@ -1,0 +1,56 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-docs-agent-docs-campaign-brief",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 26028,
+      "skipped": 106,
+      "total": 26134
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "justification": "Docs-only change: one campaign brief markdown file; no code behavior is introduced or changed, so there is nothing testable to enumerate. The F0 run was the gate."
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-02T22:50:00.000Z",
+      "attempts": 0,
+      "justification": "Docs-only change: one campaign brief markdown file under .shipwright/planning/campaigns; no startable surface and no runtime behavior",
+      "reason_code": "docs-only-surface"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-02-docs-agent-docs-campaign-brief",
+    "commit": "eb3d9ea20c51b95421138c3385ff203321db422a",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
