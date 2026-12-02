@@ -67,19 +67,19 @@ free=$(df -Pk "$t" | awk 'NR==2{{print int($4/1048576)}}')
     return None if out.returncode == 0 else (out.stdout.strip() or out.stderr.strip() or "WSL preflight failed")
 
 
-def mirror_setup(name: str, run_id: str, token: str, sha: str, src: str, origin_cmd: str) -> subprocess.CompletedProcess:
+def mirror_setup(name: str, run_id: str, token: str, sha: str, src: str, origin_cmd: str, default: str) -> subprocess.CompletedProcess:
     """Fetch the exact commit into the mirror and create this invocation's worktree (under the one lock).
     The worktree name carries a random token, so two invocations can never share or delete each other's tree;
     a second live invocation of the same run id is refused (exit 94)."""
     return wsl(f"""set -e; {PATHS}; {LOCK}
 M={BASE}/{name}; R={BASE}/{name}-runs; W="$R/{run_id}-{token}"
 mkdir -p "$R"; [ -d "$M/.git" ] || git init -q "$M"
-if ls -d "$R"/{run_id}-* >/dev/null 2>&1; then echo "run id {run_id} already has a live or leftover worktree in $R (remove it or use a new id)"; exit 94; fi
+if ls -d "$R"/{run_id}-???????? >/dev/null 2>&1; then echo "run id {run_id} already has a live or leftover worktree in $R (remove it or use a new id)"; exit 94; fi
 cd "$M"; git config gc.auto 0; git worktree prune
 timeout 300 git fetch -q --no-tags --upload-pack {UPLOAD_PACK} {shlex.quote(src)} {sha} || {{ echo "fetch of the commit failed"; exit 91; }}
 timeout 300 bash -c {shlex.quote(origin_cmd)} || {{ echo "fetch of origin failed (network?)"; exit 92; }}
 git worktree add -q --detach "$W" {sha} || {{ echo "worktree add failed"; exit 93; }}
-echo "HOME=$HOME"; echo "BASE=$(git rev-parse --verify -q refs/remotes/origin/main || echo none)"
+echo "HOME=$HOME"; echo "BASE=$(git rev-parse --verify -q refs/remotes/origin/{default} || echo none)"
 """)
 
 
@@ -179,7 +179,7 @@ def main() -> int:
             print(f"f0_wsl: helper checkout failed: {err}", file=sys.stderr)
             return RC_SETUP
     token = secrets.token_hex(4)
-    r = mirror_setup(name, a.run_id, token, sha, wpath(common), origin_cmd)
+    r = mirror_setup(name, a.run_id, token, sha, wpath(common), origin_cmd, default)
     if r.returncode:  # stdout only: the script's own one-line reasons; stderr may echo remote URLs
         print(f"f0_wsl: handoff failed rc={r.returncode}: {r.stdout.strip() or 'see WSL (git/lock)'}", file=sys.stderr)
         return RC_SETUP
@@ -190,7 +190,7 @@ def main() -> int:
     rc, moved, errors, code = RC_SETUP, [], [], -1
     try:
         body = build_body(a, suite, helper)
-        run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; touch "$HOME/f0-tmp/.start-{a.run_id}-{token}"; '
+        run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; mkdir -p "$HOME/.shipwright-f0/markers"; touch "$HOME/.shipwright-f0/markers/{a.run_id}-{token}"; '
                   f'cd {wdir} && {body}', stream=True)
         code = run.returncode
         if code in SETUP_CODES or code >= 128 or code < 0:
@@ -219,7 +219,7 @@ def main() -> int:
         print(f"f0_wsl: exit {code} -> rc={rc} in {result['seconds']}s; result file {out}")
         if not a.keep:
             c = wsl(f'set -u; W={wdir}; case "$W" in "$HOME/.shipwright-f0/"*) ;; *) exit 1;; esac; '
-                    f'{LOCK}; cd {BASE}/{name} && git worktree remove --force "$W"')
+                    f'rm -f "$HOME/.shipwright-f0/markers/{a.run_id}-{token}"*; {LOCK}; cd {BASE}/{name} && git worktree remove --force "$W"')
             if c.returncode:
                 print(f"f0_wsl: WARNING worktree cleanup failed (rc={c.returncode}); remove ~/.shipwright-f0/{name}-runs/{a.run_id}-{token}", file=sys.stderr)
     return rc

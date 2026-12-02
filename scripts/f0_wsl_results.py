@@ -20,7 +20,8 @@ from f0_wsl_io import BASE, wpath, wsl
 def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool) -> tuple[list[str], list[str]]:
     dst_main, dst_wt = shlex.quote(wpath(main_root)), shlex.quote(wpath(repo))
     pat = shlex.quote(f'"run_id": "{run_id}"')
-    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="$HOME/f0-tmp/.start-{run_id}-{token}"; err=0
+    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="$HOME/.shipwright-f0/markers/{run_id}-{token}"; err=0
+[ -f "$MARK" ] || {{ echo "ERR start marker missing"; exit 1; }}
 if [ {1 if suite else 0} = 1 ]; then
   for d in "$M"/.shipwright/runs/f0-evidence/published/*/; do
     [ -f "$d/manifest.json" ] && [ "$d" -nt "$MARK" ] && grep -qF -- {pat} "$d/manifest.json" || continue
@@ -48,8 +49,9 @@ rm -f "$MARK" "$MARK.lst"; exit $err
             errors.append("no published evidence of this run found in the mirror (suite did not publish?)")
         for rel in dirs:
             try:
-                got = json.loads((main_root / rel / "manifest.json").read_text(encoding="utf-8")).get("run_id")
-            except (OSError, ValueError) as exc:
+                manifest = json.loads((main_root / rel / "manifest.json").read_text(encoding="utf-8"))
+                got = manifest.get("run_id") if isinstance(manifest, dict) else "not an object"
+            except (OSError, ValueError, AttributeError) as exc:
                 got = f"unreadable ({exc.__class__.__name__})"
             if got != run_id:
                 errors.append(f"copied manifest {rel} names run {got!r}, expected {run_id!r}")
