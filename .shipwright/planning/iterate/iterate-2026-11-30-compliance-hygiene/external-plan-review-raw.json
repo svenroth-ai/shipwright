@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The spec counts \"the other eleven\" but lists twelve files; after excluding `test_gh_stub.py` you have eleven in scope, and the Design table covers ten (seven test splits + three production). The arithmetic is only consistent because of the \"Left open\" exclusion \u2014 but `test_gh_stub.py` (363) is still over the limit with neither a split nor a baseline entry, so AC-4's \"any file that cannot be split is named with the reason\" is the only thing covering it. That's fine, but make sure the PR actually records this reason prominently (e.g., a follow-up card), or the next compliance audit will re-flag it.\n  **Suggestion:** Create the follow-up task for `test_gh_stub.py` now and reference it in the PR description; keep the no-baseline decision documented.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** AC-3 promises the `tools.verifiers.changelog_checks.subprocess.run` patch target keeps working, and the Design table says \"git-tag lookups stay\" \u2014 but the plan doesn't state whether `_changelog_heading.py` itself calls `subprocess`. If the moved heading-lookup code path shells out (or later grows a subprocess call), tests patching `changelog_checks.subprocess` won't intercept it.\n  **Suggestion:** Verify the moved function is pure parsing; add an assertion or comment in `_changelog_heading.py` that it must not import `subprocess` (or explicitly alias `from changelog_checks import subprocess` if it ever must).\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Splitting test files changes each test's node id (`test_foo.py::test_x` \u2192 `new_file.py::test_x`). The spec acknowledges this for `behavior_snapshot.py`, but if the test-tag gate binds tags by node id at the merge-base (the same mechanism that blocks the `test_gh_stub.py` split via `infra_test_paths.json`), moved tests could lose their tag grants in this same diff.\n  **Suggestion:** Before starting the test splits, empirically confirm the tag gate resolves by test name/body digest rather than file-path-at-merge-base. If it's path-scoped, the eleven-file split strategy has the same two-merge problem as `test_gh_stub.py` and the plan needs rethinking for the affected files.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** `CLAUDE.md` at 199/200 leaves a one-line margin. Any post-merge doc drift (or the byte-identical protected-section check counting trailing newlines differently) re-triggers F6 immediately.\n  **Suggestion:** Aim for a few more lines of headroom (~195) rather than landing exactly at 199.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** `check_file_size.py` is a PostToolUse hook; moving `_write_marker_entry` to `shared/scripts/lib/` must preserve the hook's working directory / sys.path assumptions at invocation time (hooks often run with a different CWD than test runs).\n  **Suggestion:** Run the hook end-to-end (not just its unit tests) from a real edit event before merging.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** The mini-plan says \"Testing rationale -> pointer\" while the spec's design only mentions the pre-commit section, Context duplicates, ADR-044 rationale, and Documentation Guide reflow. Minor scope mismatch that could surprise the AC-1 \"no rule dropped\" verification.\n  **Suggestion:** Reconcile the mini-plan's CLAUDE.md edit list against the spec's Design row before editing.\n\n**Overall assessment:** The plan is well-scoped, correctly excludes the campaign-owned files and `test_gh_stub.py`, and the re-export/back-compat strategy for production splits is the right one. The two things to verify empirically before executing \u2014 tag-gate binding granularity for split tests, and whether the moved heading code touches `subprocess` \u2014 are concrete and cheap to check.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** AC-2 requires identical collected test IDs per original file, but pytest node IDs include the file path. Every moved test will fail the literal comparison, and the mini-plan repeats that requirement without defining how to compare the split files.  \n   **Suggestion** Define an original-to-destination file map. For each original file, compare the multiset of node ID suffixes across the retained file and its destinations, preserving class names, function names, and parameter IDs. Collect within each test root and separately verify that moved bodies and decorators are unchanged.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The plan identifies a merge-base path restriction for `test_gh_stub.py`, but leaves unverified whether any of the eight other test destinations depend on path-based tag eligibility, suite selection, or CI routing. A test can collect successfully from an explicit path while being omitted from its normal gate.  \n   **Suggestion** Check the moved tests and destination paths against the merge-base infrastructure catalog and the existing suite selectors. Verify collection through the normal suite entry points and run the tag gate against the actual merge base.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The hook gains a runtime import. Module tests can pass under pytest\u2019s import setup while the registered PostToolUse command fails to resolve the new sibling module, preventing marker writes.  \n   **Suggestion** Run the registered hook command from a working directory outside the repository with a representative input that triggers a marker write. Compare its exit behavior and marker output with the pre-change hook.\n\n4. **Category** approach \u00b7 **Severity** low  \n   **Finding** The H1 inventory says eleven files outside the changelog directory but lists twelve, including the deferred `test_gh_stub.py`. That leaves eleven planned splits and an ambiguous starting count for the final scan.  \n   **Suggestion** Reconcile the inventory against the audit revision and verify that the final scan leaves only the explicitly deferred paths.\n\nThe cohesive splits and `test_gh_stub.py` deferral are sound. Fix the test-equivalence criterion and verify normal suite discovery and hook execution before accepting the change.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-30-compliance-hygiene",
+    "at": "2026-11-30T22:03:40.947616+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

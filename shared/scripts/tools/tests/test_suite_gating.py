@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -202,79 +201,6 @@ def test_a_touched_trigger_path_runs_and_names_the_file():
 def test_an_unknown_diff_runs_everything():
     (d,) = mod.decide([GATE], None, "no merge base with origin/main")
     assert not d.skipped and "fail safe" in d.reason
-
-
-# --------------------------------------------------------------------------- applying
-def test_compose_never_replaces_an_existing_expression():
-    assert mod.compose_markers((), "slow_git") == ("-m", "not slow_git")
-    assert mod.compose_markers(("-m", "not slow"), "slow_git") == (
-        "-m", "(not slow) and not slow_git")
-    # pytest honours the LAST -m, so that is the one composed
-    assert mod.compose_markers(("-m", "a", "-m", "b"), "slow_git") == (
-        "-m", "a", "-m", "(b) and not slow_git")
-    with pytest.raises(SuiteConfigError, match="no expression"):
-        mod.compose_markers(("-m",), "slow_git")
-
-
-def _plugin_project(tmp_path, addopts="-v"):
-    p = tmp_path / "plugins" / "shipwright-alpha"
-    (p / "tests").mkdir(parents=True)
-    (p / "pyproject.toml").write_text(
-        f'[tool.pytest.ini_options]\naddopts = "{addopts}"\n', encoding="utf-8")
-    (p / "tests" / "test_slow.py").write_text("", encoding="utf-8")
-    return tmp_path
-
-
-def test_apply_bakes_markers_and_the_expanded_file_map_into_the_unit(tmp_path):
-    root = _plugin_project(tmp_path)
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    gate = replace(GATE, mark_files=("plugins/shipwright-alpha/tests/test_*.py",))
-    (gated,) = mod.apply_gates([unit], [gate], mod.decide([gate], frozenset()), root)
-    assert gated.markers == ("-m", "not slow_git")
-    assert json.loads(gated.gate_payload) == {
-        "slow_git": ["plugins/shipwright-alpha/tests/test_slow.py"]}
-    assert mod.plugin_args(gated) == ["-p", "shipwright_f0_marks"]
-
-
-def test_apply_leaves_a_unit_alone_when_the_marker_runs(tmp_path):
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    (same,) = mod.apply_gates([unit], [GATE], mod.decide([GATE], None, "x"), tmp_path)
-    assert same is unit and mod.plugin_args(same) == []
-
-
-def test_apply_refuses_to_override_an_addopts_marker_expression(tmp_path):
-    root = _plugin_project(tmp_path, addopts="-m 'not slow'")
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    with pytest.raises(SuiteConfigError, match="addopts"):
-        mod.apply_gates([unit], [GATE], mod.decide([GATE], frozenset()), root)
-
-
-@pytest.mark.parametrize("name, body", [
-    ("pytest.ini", "[pytest]\naddopts = -m smoke\n"),
-    ("tox.ini", "[pytest]\naddopts = -msmoke\n"),
-    ("setup.cfg", "[tool:pytest]\naddopts = -q -m smoke\n"),
-])
-def test_apply_refuses_an_ini_marker_expression_too(tmp_path, name, body):
-    root = _plugin_project(tmp_path)
-    (root / "plugins" / "shipwright-alpha" / name).write_text(body, encoding="utf-8")
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    with pytest.raises(SuiteConfigError, match="addopts"):
-        mod.apply_gates([unit], [GATE], mod.decide([GATE], frozenset()), root)
-
-
-def test_apply_refuses_a_marker_expression_from_the_environment(tmp_path, monkeypatch):
-    root = _plugin_project(tmp_path)
-    monkeypatch.setenv("PYTEST_ADDOPTS", "-m smoke")
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    with pytest.raises(SuiteConfigError, match="addopts"):
-        mod.apply_gates([unit], [GATE], mod.decide([GATE], frozenset()), root)
-
-
-def test_apply_allows_addopts_without_a_marker_expression(tmp_path):
-    root = _plugin_project(tmp_path, addopts="-v --tb=short --maxfail=3")
-    unit = Unit(id="shipwright-alpha", cwd="plugins/shipwright-alpha", target="tests")
-    (gated,) = mod.apply_gates([unit], [GATE], mod.decide([GATE], frozenset()), root)
-    assert gated.markers == ("-m", "not slow_git") and gated.gate_payload == ""
 
 
 def test_resolve_without_gates_or_selection_makes_no_git_call(tmp_path, monkeypatch):

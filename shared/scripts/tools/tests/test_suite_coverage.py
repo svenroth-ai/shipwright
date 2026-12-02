@@ -46,7 +46,7 @@ from scripts.tools.suite_units import PYTHON_VERSION
 # --------------------------------------------------------------------------- #
 def test_gate_argv_mirrors_the_ci_composite_action():
     """AC-3 shape. The version/threshold are pinned against action.yml itself by
-    test_f0_ci_parity; here we pin the COMMAND, so a local run and CI cannot
+    test_f0_diff_coverage_parity; here we pin the COMMAND, so a local run and CI cannot
     diverge on flags."""
     argv = gate_argv("origin/main", diff_file="worktree.diff")
     assert argv[:2] == ["uvx", f"diff-cover@{DIFF_COVER_VERSION}"]

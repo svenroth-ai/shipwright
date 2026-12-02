@@ -1,0 +1,31 @@
+{
+ "section": "iterate-2026-11-30-compliance-hygiene",
+ "verdict": "approve",
+ "review": [
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "integration-tests/test_tbd_marker_parity.py",
+   "line": 14,
+   "finding": "Docstring points to test_fr_table_shape_convergence.py for the subprocess-isolation pattern, which moved to _fr_table_census.py. Fixed in the follow-up commit.",
+   "suggestion": "Name _fr_table_census.py."
+  },
+  {
+   "severity": "low",
+   "category": "architecture",
+   "file": "shared/scripts/tools/behavior_snapshot.py",
+   "line": 36,
+   "finding": "Importing the module appends shared/scripts/tools to sys.path for the whole process. Fixed in the follow-up commit: package-relative import first, the path fallback only in script mode.",
+   "suggestion": "Package-qualified import with a script-mode fallback."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/tools/behavior_snapshot.py",
+   "line": 37,
+   "finding": "Re-review of d85d4ec7f: a spec_from_file_location load under a dotted name whose parent package is not registered would fail the relative import; no such load exists in the repo. Accepted (no change).",
+   "suggestion": "Register the parent package or load under a plain name if one is ever added."
+  }
+ ],
+ "summary": "Approve on 8d1778a07 (main change) and on 4571b9725 (follow-up d85d4ec7f): the sibling import works in package, tools.*, script and plain-name file-load modes; re-exports complete; no double-load; docstring pointer accurate."
+}

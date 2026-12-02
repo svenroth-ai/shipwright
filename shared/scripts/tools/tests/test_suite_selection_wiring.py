@@ -3,7 +3,8 @@
 
 A skipped unit is recorded as SKIPPED (never passed) in the result, the retained manifest
 and the staged evidence; every heavy local test run takes a slot from F0's host pool and
-starts its timeouts only after the grant. Rules and the real map: ``test_suite_selection.py``.
+starts its timeouts only after the grant. Rules and fallbacks: ``test_suite_selection.py``;
+the real map: ``test_suite_selection_real_map.py``.
 """
 
 from __future__ import annotations

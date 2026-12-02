@@ -86,12 +86,11 @@ plugins/shipwright-{name}/
   `shipwright_` (`shipwright_*_config.json`, written to the target project)
 
 ### Hooks & Pipeline Reference
-`docs/hooks-and-pipeline.md` is the single source of truth for what fires when:
-the context-loading matrix (who reads what), the artifact-write matrix (who
-writes what), the hooks registry, config data flow, and between-phase actions.
-**ALWAYS read it first** when working on any plugin. **Rule:** modifying a hook
-(`hooks.json`), adding/removing a pipeline phase, changing phase validators or
-between-phase actions, or changing what a plugin reads at startup means you MUST
+`docs/hooks-and-pipeline.md` is the single source of truth for what fires when: the
+context-loading matrix (who reads what), the artifact-write matrix (who writes what), the hooks
+registry, config data flow, and between-phase actions. **ALWAYS read it first** when working on any
+plugin. **Rule:** modifying a hook (`hooks.json`), adding/removing a pipeline phase, changing phase
+validators or between-phase actions, or changing what a plugin reads at startup means you MUST
 update it in the same diff.
 
 ### When editing plugin-side files
@@ -107,12 +106,11 @@ installed plugins never need this. **Full procedure + rationale:**
 `shared/prompts/writing-plugin.md`.
 
 ### Documentation Guide
-`docs/guide.md` is the primary user-facing documentation (README.md is a
-summary that links to it). **Rule:** a new skill, a changed skill
-command/argument/flag, a pipeline-flow change, or a constitution change means
-checking whether the guide needs an update — its Chapter 4 (phases),
-Chapter 7.5 (constitution), Chapter 8 (quality gates) and Appendix B (command
-reference) are the sections that go stale.
+`docs/guide.md` is the primary user-facing documentation (README.md is a summary that
+links to it). **Rule:** a new skill, a changed skill command/argument/flag, a pipeline-flow
+change, or a constitution change means checking whether the guide needs an update — its
+Chapter 4 (phases), Chapter 7.5 (constitution), Chapter 8 (quality gates) and Appendix B
+(command reference) are the sections that go stale.
 
 ### Where documents live
 
@@ -137,10 +135,9 @@ deciding.
 **One test root per pytest process — a hard rule, enforced by the repo-root
 `conftest.py` (exit 4).** Roots: `integration-tests`, `shared/tests`,
 `shared/scripts/tests`, `shared/scripts/tools/tests`, each `plugins/*/tests`.
-Each needs `scripts`/`lib`/`tools` to mean a *different* directory, and Python
-caches whichever package loads first — `sys.path` order cannot fix it
-(ADR-044). One root per invocation, one `--junitxml` per root; merge
-afterwards. Why, plus the two gaps the guard does not cover:
+One root per invocation, one `--junitxml` per root; merge afterwards. Why (ADR-044: the
+roots' same-named `scripts`/`lib`/`tools` packages collide — `sys.path` order cannot fix it),
+plus the two gaps the guard does not cover:
 `.shipwright/planning/iterate/iterate-2026-07-27-pytest-root-composition.md`.
 
 **CI runs every test, in parallel groups.** `suite.ci_groups` in the root test config
@@ -157,8 +154,6 @@ takes a slot from F0's host pool before its timeouts start. Rules and limits:
 `docs/hooks-and-pipeline.md` "Diff-driven unit selection".
 
 ## Context
-- **Guide**: docs/guide.md (primary user-facing documentation)
-- **Hooks & Pipeline**: docs/hooks-and-pipeline.md (context loading, hooks registry, between-phase actions)
 - **Building skills, hooks, agents**: docs/building-skills-plugins-agents.md
   (mandatory-read before you build or change one: what goes in code, what goes
   to the AI; Anthropic's limits live in `shared/config/conventions.json`, the
@@ -169,24 +164,13 @@ takes a slot from F0's host pool before its timeouts start. Rules and limits:
 
 ## Pre-commit hooks
 
-Contributors must install the bloat anti-ratchet pre-commit hook
-**once per clone**:
-
-```bash
-bash scripts/install-hooks.sh       # POSIX / Git-Bash on Windows
-.\scripts\install-hooks.ps1         # PowerShell on Windows
-```
-
-This sets `git config core.hooksPath scripts/hooks` (idempotent;
-refuses to overwrite an existing different value without `--force`).
-The hook only blocks commits that ratchet an existing entry in
-`shipwright_bloat_baseline.json` — new crossings are surfaced by the
-Group H detective audit post-merge. See `shared/glossary.md` for the
-terminology and `shared/scripts/lib/anti_ratchet.py` for the rule.
-
-The same `pre-commit` also runs the requirement-coverage gate at the real commit
-(`git_precommit_rtm_coverage.py`, same threshold and logged override as the
-`check_rtm_coverage` Claude Code hook; see `docs/hooks-and-pipeline.md`).
+Contributors must install the pre-commit hook **once per clone**:
+`bash scripts/install-hooks.sh` (POSIX / Git-Bash) or `.\scripts\install-hooks.ps1`
+(PowerShell) — it sets `core.hooksPath scripts/hooks`. The hook blocks a commit that
+ratchets an existing `shipwright_bloat_baseline.json` entry and runs the
+requirement-coverage gate (`git_precommit_rtm_coverage.py`) at the real commit.
+Installer behaviour, what each step blocks and its override: `docs/guide.md`
+("Bloat anti-ratchet") and `docs/hooks-and-pipeline.md`.
 
 ## Review subagents: standing request. Workflows: ask every time.
 

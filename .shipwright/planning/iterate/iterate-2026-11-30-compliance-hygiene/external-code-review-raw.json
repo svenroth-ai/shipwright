@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category: regression \u00b7 Severity: medium \u00b7 File:line:** `shared/scripts/tools/behavior_snapshot.py:39`  \n  **Finding:** The split appends the tools directory to `sys.path` and imports the verdict module by its bare name. When a caller imports `behavior_snapshot` as part of a package or loads it by file path, an earlier `sys.path` entry can supply a different `behavior_snapshot_verdict` module. That can fail the import or substitute different gate logic. Before the split, the verdict was defined locally.  \n  **Suggestion:** Resolve the helper as a sibling with a relative import in package mode and an explicit sibling-file load for standalone or file-path execution.\n\n- **Category: spec \u00b7 Severity: medium \u00b7 File:line:** `plugins/shipwright-compliance/scripts/lib/control_grade.py:37`  \n  **Finding:** AC-3 requires existing import paths to keep working. The split preserves `_DIFF_COV_WARN_THRESHOLD` but removes the old bindings for `_score_dimensions`, `_ratio`, `_DIFF_COV_PENALTY_FACTOR`, and `_DIFF_COV_FLOOR`. Imports of those names from `control_grade` now raise `ImportError`.  \n  **Suggestion:** Re-export the moved names from `control_grade`, aliasing `score_dimensions` back to `_score_dimensions`.\n\n**Overall assessment: ship-with-fixes.** Fix the import regressions before merge and record an explicit exception for the AC record, which the supplied context says was frozen after drafting despite the pre-build requirement. This was a static review of the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: regression\n  Severity: low\n  File: `shared/scripts/lib/bloat_marker_write.py:11-12` \u2014 `from lib import bloat_baseline as _bb` / `from lib.atomic_write import durable_atomic_write` are absolute imports that only resolve when `shared/scripts` is on `sys.path`. The hook does that insertion itself, so the hook path is safe, but any *other* importer of the new module (a test importing it directly, or a tool in a different root) must replicate the path setup; the old code lived inside the hook and had no such ambiguity. The plugin-cache sync is disclosed as post-merge, but the import contract itself is a new footgun.\n  Suggestion: import via the same guarded `sys.path` pattern the hook uses (or a package-relative import), or add a one-line docstring note that the module is only importable after `shared/scripts` is on the path \u2014 which the docstring currently implies only indirectly.\n\n- Category: bug (potential)\n  Severity: low\n  File: `integration-tests/test_fr_table_shape_convergence.py:~27` \u2014 the split moved `_census`/`_CENSUS` (the only subprocess users shown) into `_fr_table_census.py`, but the diff does not show the original file's top-level `import subprocess` being removed. If no remaining test in that file uses `subprocess`, this is now an unused import, which contradicts the spec's \"ruff (F-rules) clean\" claim and suggests the cleanliness evidence may not have covered this file.\n  Suggestion: confirm `subprocess` is still used in the trimmed file; if not, drop the import and re-run ruff.\n\n- Category: spec\n  Severity: low\n  File: `CLAUDE.md` (whole change) \u2014 the spec's own Design section says \"214 -> 199\", while the Architecture Review and External Review both state 198. I cannot count lines from the diff, but the spec text is internally inconsistent on the final count; AC-1 (\u2264200) is presumably met either way.\n  Suggestion: fix the number in the planning record (or re-verify) so the PR's evidence statement matches reality.\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-run/tests/test_single_session_waiting_cli_hook.py:14-17` \u2014 the new module relies on the *side effect* of importing the sibling test module (`from .test_single_session_waiting import ...` executing that module's `sys.path` insertion) before `from orchestrator import ...` can resolve. The ordering is correct today, but anyone reordering the imports or extracting a helper breaks it silently at collection time. Same pattern as `test_single_session_waiting_u6.py`, so accepted-by-precedent \u2014 flagging only because the diff creates a second instance of an implicit contract.\n  Suggestion: a one-line comment above the `orchestrator` import stating the ordering dependency would make the constraint greppable.\n\n## Checks against the acceptance criteria\n\n- **AC-1**: CLAUDE.md condensed; the two protected sections are outside the shown hunks (unchanged); detail moved into `docs/guide.md`/`docs/hooks-and-pipeline.md` with the `--force`/`-Force` fix present. No rule appears dropped (installer behaviour, override, glossary/rule refs, RTM gate all re-anchored).\n- **AC-2**: all eleven + three re-scan files split; tests moved whole with decorators intact (verified by reading the moved bodies against the removed ones \u2014 they are identical). No baseline entry added; `test_gh_stub.py` named with the two-merge catalog constraint. Covered.\n- **AC-3**: `_DIFF_COV_WARN_THRESHOLD` re-exported from `control_grade`; `_write_marker_entry` imported into the hook's namespace (so `check_file_size._write_marker_entry` resolves); `_extract_latest_version_from_changelog` re-imported by name; git-tag/subprocess stays in `changelog_checks`; `_changelog_heading` is pure parsing; trigger path added to the config. The `_md_classification` \u2192 `_bb.classify_md` change is behaviour-identical given the wrapper \u2014 agreed with the rejection of that glm finding.\n- **AC-4**: satisfied.\n\nNo correctness, security, or test-weakening defects found: the moved test bodies are byte-identical, the production splits preserve every cited import path and patch target, and the docs edits carry the moved rules forward rather than deleting them.\n\nOverall assessment: a careful, genuinely behaviour-preserving set of mechanical splits; the findings above are refinements, none blocking. Ship-as-is.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-30-compliance-hygiene",
+    "at": "2026-12-02T10:33:20.231581+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

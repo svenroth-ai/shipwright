@@ -12,7 +12,7 @@ mirror the OS1 acceptance: "reject if any test status flips OR if a line-count
 drop is accompanied by removed test coverage".
 
 Split for testability: the verdict logic (``build_snapshot`` /
-``compute_verdict``) is pure and unit-tested with synthetic inputs; the
+``compute_verdict``, in ``behavior_snapshot_verdict``, re-exported here) is pure and unit-tested with synthetic inputs; the
 subprocess/git runners are thin and exercised by the CLI integration test.
 
 > Adapted from addyosmani/agent-skills `skills/code-simplification/SKILL.md`
@@ -29,10 +29,29 @@ import re
 import shlex
 import subprocess
 import sys
-from dataclasses import dataclass, field
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+# The pure record + verdict live in a sibling module (size cap), re-exported here.
+# Imported as a package module (scripts.tools.* / tools.*) it is resolved relative to
+# this package; only when run as a script is its own folder put on sys.path.
+if __package__:
+    from .behavior_snapshot_verdict import (  # noqa: F401 - re-exported for callers
+        SCHEMA_VERSION,
+        SuiteResult,
+        Verdict,
+        build_snapshot,
+        compute_verdict,
+    )
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from behavior_snapshot_verdict import (  # noqa: F401 - re-exported for callers
+        SCHEMA_VERSION,
+        SuiteResult,
+        Verdict,
+        build_snapshot,
+        compute_verdict,
+    )
+
 SNAPSHOT_FILENAME = "behavior_snapshot.json"
 
 _EXCLUDE_DIRS = {
@@ -41,83 +60,6 @@ _EXCLUDE_DIRS = {
 }
 _PASSED_RE = re.compile(r"(\d+) passed")
 _FAILED_RE = re.compile(r"(\d+) (?:failed|error)")
-
-
-@dataclass
-class SuiteResult:
-    """The observable state of one test-suite run."""
-
-    node_ids: list[str]
-    passed: int
-    failed: int
-    total: int
-    exit_code: int
-    loc: int
-
-
-@dataclass
-class Verdict:
-    ok: bool
-    reasons: list[str] = field(default_factory=list)
-
-
-# --- pure: snapshot record + gate -------------------------------------------
-
-
-def build_snapshot(run_id: str, result: SuiteResult, test_cmd: list[str]) -> dict:
-    """Assemble the serializable green-state record (pure)."""
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "run_id": run_id,
-        "test_cmd": list(test_cmd),
-        "green": result.exit_code == 0 and result.failed == 0,
-        "exit_code": result.exit_code,
-        "passed": result.passed,
-        "failed": result.failed,
-        "total": result.total,
-        "loc": result.loc,
-        "node_ids": sorted(result.node_ids),
-        # False when the runner yielded no pytest node-ids: the coverage/count
-        # reject conditions are then inert and only green->red is checked.
-        "node_ids_collected": bool(result.node_ids),
-    }
-
-
-def compute_verdict(snapshot: dict, current: SuiteResult) -> Verdict:
-    """Decide whether ``current`` preserves the snapshot's behavior (pure).
-
-    Reject when (a) the suite flipped green->red, (b) a previously-collected
-    test disappeared (removed coverage), (c) the collected test count dropped,
-    or (d) source LOC dropped *together with* reduced coverage. A LOC drop with
-    intact, green coverage is the desirable simplify outcome and is allowed.
-    """
-    reasons: list[str] = []
-
-    if current.exit_code != 0 or current.failed > 0:
-        reasons.append(
-            f"test status flipped: baseline was green, now exit={current.exit_code}, "
-            f"failed={current.failed}"
-        )
-
-    snap_ids = set(snapshot.get("node_ids", []))
-    missing = snap_ids - set(current.node_ids)
-    if missing:
-        sample = ", ".join(sorted(missing)[:5])
-        reasons.append(
-            f"removed test coverage: {len(missing)} previously-collected test(s) gone ({sample})"
-        )
-
-    snap_total = int(snapshot.get("total", 0))
-    if snap_ids and current.total < snap_total:
-        reasons.append(f"test count dropped: {snap_total} -> {current.total}")
-
-    snap_loc = int(snapshot.get("loc", 0))
-    if current.loc < snap_loc and current.total < snap_total:
-        reasons.append(
-            f"source LOC dropped ({snap_loc} -> {current.loc}) with reduced coverage"
-        )
-
-    return Verdict(ok=not reasons, reasons=reasons)
 
 
 # --- I/O boundary (round-trip tested) ---------------------------------------

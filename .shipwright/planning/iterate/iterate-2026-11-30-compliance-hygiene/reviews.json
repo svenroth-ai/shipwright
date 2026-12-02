@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-compliance-hygiene",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:16:06.588661+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The spec counts \"the other eleven\" but lists twelve files; after excluding `test_gh_stub.py` you have eleven in scope, and the Design table covers ten (seven test splits + three production). The arithmetic is only consistent because of the \"Left open\" exclusion — but `test_gh_stub.py` (363) is still over the limit with neither a split nor a baseline entry, so AC-4's \"any file that cannot be split is named with the reason\" is the only thing covering it. That's fine, but make sure the PR actually records this reason prominently (e.g., a follow-up card), or the next compliance audit will re-flag it.",
+          "suggestion": "Create the follow-up task for `test_gh_stub.py` now and reference it in the PR description; keep the no-baseline decision documented.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "AC-3 promises the `tools.verifiers.changelog_checks.subprocess.run` patch target keeps working, and the Design table says \"git-tag lookups stay\" — but the plan doesn't state whether `_changelog_heading.py` itself calls `subprocess`. If the moved heading-lookup code path shells out (or later grows a subprocess call), tests patching `changelog_checks.subprocess` won't intercept it.",
+          "suggestion": "Verify the moved function is pure parsing; add an assertion or comment in `_changelog_heading.py` that it must not import `subprocess` (or explicitly alias `from changelog_checks import subprocess` if it ever must).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Splitting test files changes each test's node id (`test_foo.py::test_x` → `new_file.py::test_x`). The spec acknowledges this for `behavior_snapshot.py`, but if the test-tag gate binds tags by node id at the merge-base (the same mechanism that blocks the `test_gh_stub.py` split via `infra_test_paths.json`), moved tests could lose their tag grants in this same diff.",
+          "suggestion": "Before starting the test splits, empirically confirm the tag gate resolves by test name/body digest rather than file-path-at-merge-base. If it's path-scoped, the eleven-file split strategy has the same two-merge problem as `test_gh_stub.py` and the plan needs rethinking for the affected files.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "CLAUDE.md` at 199/200 leaves a one-line margin. Any post-merge doc drift (or the byte-identical protected-section check counting trailing newlines differently) re-triggers F6 immediately.",
+          "suggestion": "Aim for a few more lines of headroom (~195) rather than landing exactly at 199.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "check_file_size.py` is a PostToolUse hook; moving `_write_marker_entry` to `shared/scripts/lib/` must preserve the hook's working directory / sys.path assumptions at invocation time (hooks often run with a different CWD than test runs).",
+          "suggestion": "Run the hook end-to-end (not just its unit tests) from a real edit event before merging.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan says \"Testing rationale -> pointer\" while the spec's design only mentions the pre-commit section, Context duplicates, ADR-044 rationale, and Documentation Guide reflow. Minor scope mismatch that could surprise the AC-1 \"no rule dropped\" verification.",
+          "suggestion": "Reconcile the mini-plan's CLAUDE.md edit list against the spec's Design row before editing.  Overall assessment: The plan is well-scoped, correctly excludes the campaign-owned files and `test_gh_stub.py`, and the re-export/back-compat strategy for production splits is the right one. The two things to verify empirically before executing — tag-gate binding granularity for split tests, and whether the moved heading code touches `subprocess` — are concrete and cheap to check.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T22:06:46.580650+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The spec counts \"the other eleven\" but lists twelve files; after excluding `test_gh_stub.py` you have eleven in scope, and the Design table covers ten (seven test splits + three production). The arithmetic is only consistent because of the \"Left open\" exclusion — but `test_gh_stub.py` (363) is still over the limit with neither a split nor a baseline entry, so AC-4's \"any file that cannot be split is named with the reason\" is the only thing covering it. That's fine, but make sure the PR actually records this reason prominently (e.g., a follow-up card), or the next compliance audit will re-flag it.\n  **Suggestion:** Create the follow-up task for `test_gh_stub.py` now and reference it in the PR description; keep the no-baseline decision documented.\n\n- **Category: risk — Severity: medium**\n  **Finding:** AC-3 promises the `tools.verifiers.changelog_checks.subprocess.run` patch target keeps working, and the Design table says \"git-tag lookups stay\" — but the plan doesn't state whether `_changelog_heading.py` itself calls `subprocess`. If the moved heading-lookup code path shells out (or later grows a subprocess call), tests patching `changelog_checks.subprocess` won't intercept it.\n  **Suggestion:** Verify the moved function is pure parsing; add an assertion or comment in `_changelog_heading.py` that it must not import `subprocess` (or explicitly alias `from changelog_checks import subprocess` if it ever must).\n\n- **Category: risk — Severity: medium**\n  **Finding:** Splitting test files changes each test's node id (`test_foo.py::test_x` → `new_file.py::test_x`). The spec acknowledges this for `behavior_snapshot.py`, but if the test-tag gate binds tags by node id at the merge-base (the same mechanism that blocks the `test_gh_stub.py` split via `infra_test_paths.json`), moved tests could lose their tag grants in this same diff.\n  **Suggestion:** Before starting the test splits, empiricall […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding** AC-2 requires identical collected test IDs per original file, but pytest node IDs include the file path. Every moved test will fail the literal comparison, and the mini-plan repeats that requirement without defining how to compare the split files.  \n   **Suggestion** Define an original-to-destination file map. For each original file, compare the multiset of node ID suffixes across the retained file and its destinations, preserving class names, function names, and parameter IDs. Collect within each test root and separately verify that moved bodies and decorators are unchanged.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding** The plan identifies a merge-base path restriction for `test_gh_stub.py`, but leaves unverified whether any of the eight other test destinations depend on path-based tag eligibility, suite selection, or CI routing. A test can collect successfully from an explicit path while being omitted from its normal gate.  \n   **Suggestion** Check the moved tests and destination paths against the merge-base infrastructure catalog and the existing suite selectors. Verify collection through the normal suite entry points and run the tag gate against the actual merge base.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** The hook gains a runtime import. Module tests can pass under pytest’s import setup while the registered PostToolUse command fails to resolve the new sibling module, preventing marker writes.  \n   **Suggestion** Run the registered hook command from a working directory outside the repository with a representative input that triggers a marker write. Compare its exit behavior and marker output with the pre-change hook.\n\n4. **Category** approach · **Severity** low  \n   **Finding** The H1 inventory says eleven files outside the changelog directory but lists twelve, including the deferred `test_gh_stub.py`. That leaves eleven planned splits and an am […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "integration-tests/test_tbd_marker_parity.py",
+          "line": 14,
+          "finding": "Docstring points to test_fr_table_shape_convergence.py for the subprocess-isolation pattern, which moved to _fr_table_census.py. Fixed in the follow-up commit.",
+          "suggestion": "Name _fr_table_census.py.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/tools/behavior_snapshot.py",
+          "line": 36,
+          "finding": "Importing the module appends shared/scripts/tools to sys.path for the whole process. Fixed in the follow-up commit: package-relative import first, the path fallback only in script mode.",
+          "suggestion": "Package-qualified import with a script-mode fallback.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/behavior_snapshot.py",
+          "line": 37,
+          "finding": "Re-review of d85d4ec7f: a spec_from_file_location load under a dotted name whose parent package is not registered would fail the relative import; no such load exists in the repo. Accepted (no change).",
+          "suggestion": "Register the parent package or load under a plain name if one is ever added.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:55:55.718306+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4571b9725fdd1ae24457f9b6ef9d2946e1fc873e"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 3. control_grade scoring unchanged incl. cross-plugin consumer — Runtime survives: body byte-identical, threshold re-exported, no references to unbound names, engine_bridge resolves scripts.lib._grade_dimensions. Residual (low, ACCEPTED): engine_bridge names control_grade.py only as a plugin locator, so F0's local diff selection will not reach shipwright-grade for an edit to _grade_dimensions.py alone; the existing _grade_gate.py has the same gap; CI runs every root. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 5. behavior_snapshot identical in all load modes — scripts.tools.* and tools.* take the relative branch; script mode and dotless file-path loads take the sibling-path branch; cache sync carries the module. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 2. check_file_size hook identical — Stdlib + lib.* only; exception handling unchanged; marker path/key/shape/atomic write identical; no bypassed monkeypatches. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 4. changelog_checks unchanged — subprocess patch target stays; no references to unbound names; slow_git trigger added. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 6. Ten test splits are pure moves — Every removed test reappears once with its decorators; module pytestmark carried; node-id references still resolve. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 1. CLAUDE.md drops no rule — Every dropped clause is in the guide.md Bloat anti-ratchet row or retained sections; parity sections untouched. Outcome: disproved.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:42:18.796106+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d85d4ec7f6ec5a21335c3f63b877e3bd8148cdec"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/lib/bloat_marker_write.py:11-12` — `from lib import bloat_baseline as _bb` / `from lib.atomic_write import durable_atomic_write` are absolute imports that only resolve when `shared/scripts` is on `sys.path`. The hook does that insertion itself, so the hook path is safe, but any other importer of the new module (a test importing it directly, or a tool in a different root […truncated]",
+          "line": null,
+          "finding": "import via the same guarded `sys.path` pattern the hook uses (or a package-relative import), or add a one-line docstring note that the module is only importable after `shared/scripts` is on the path — which the docstring currently implies only indirectly.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug (potential)",
+          "file": "integration-tests/test_fr_table_shape_convergence.py:~27` — the split moved `_census`/`_CENSUS` (the only subprocess users shown) into `_fr_table_census.py`, but the diff does not show the original file's top-level `import subprocess` being removed. If no remaining test in that file uses `subprocess`, this is now an unused import, which contradicts the spec's \"ruff (F-rules) clean\" cl […truncated]",
+          "line": null,
+          "finding": "confirm `subprocess` is still used in the trimmed file; if not, drop the import and re-run ruff.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "CLAUDE.md` (whole change) — the spec's own Design section says \"214 -> 199\", while the Architecture Review and External Review both state 198. I cannot count lines from the diff, but the spec text is internally inconsistent on the final count; AC-1 (≤200) is presumably met either way.",
+          "line": null,
+          "finding": "fix the number in the planning record (or re-verify) so the PR's evidence statement matches reality.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-run/tests/test_single_session_waiting_cli_hook.py:14-17` — the new module relies on the side effect of importing the sibling test module (`from .test_single_session_waiting import ...` executing that module's `sys.path` insertion) before `from orchestrator import ...` can resolve. The ordering is correct today, but anyone reordering the imports or extracting a helpe […truncated]",
+          "line": null,
+          "finding": "a one-line comment above the `orchestrator` import stating the ordering dependency would make the constraint greppable.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression ·",
+          "file": null,
+          "line": null,
+          "finding": "The split appends the tools directory to `sys.path` and imports the verdict module by its bare name. When a caller imports `behavior_snapshot` as part of a package or loads it by file path, an earlier `sys.path` entry can supply a different `behavior_snapshot_verdict` module. That can fail the import or substitute different gate logic. Before the split, the verdict was defined locally.",
+          "suggestion": "Resolve the helper as a sibling with a relative import in package mode and an explicit sibling-file load for standalone or file-path execution.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": null,
+          "line": null,
+          "finding": "AC-3 requires existing import paths to keep working. The split preserves `_DIFF_COV_WARN_THRESHOLD` but removes the old bindings for `_score_dimensions`, `_ratio`, `_DIFF_COV_PENALTY_FACTOR`, and `_DIFF_COV_FLOOR`. Imports of those names from `control_grade` now raise `ImportError`.",
+          "suggestion": "Re-export the moved names from `control_grade`, aliasing `score_dimensions` back to `_score_dimensions`.  Overall assessment: ship-with-fixes. Fix the import regressions before merge and record an explicit exception for the AC record, which the supplied context says was frozen after drafting despite the pre-build requirement. This was a static review of the supplied diff because workspace commands were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T10:37:05.403292+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: regression\n  Severity: low\n  File: `shared/scripts/lib/bloat_marker_write.py:11-12` — `from lib import bloat_baseline as _bb` / `from lib.atomic_write import durable_atomic_write` are absolute imports that only resolve when `shared/scripts` is on `sys.path`. The hook does that insertion itself, so the hook path is safe, but any *other* importer of the new module (a test importing it directly, or a tool in a different root) must replicate the path setup; the old code lived inside the hook and had no such ambiguity. The plugin-cache sync is disclosed as post-merge, but the import contract itself is a new footgun.\n  Suggestion: import via the same guarded `sys.path` pattern the hook uses (or a package-relative import), or add a one-line docstring note that the module is only importable after `shared/scripts` is on the path — which the docstring currently implies only indirectly.\n\n- Category: bug (potential)\n  Severity: low\n  File: `integration-tests/test_fr_table_shape_convergence.py:~27` — the split moved `_census`/`_CENSUS` (the only subprocess users shown) into `_fr_table_census.py`, but the diff does not show the original file's top-level `import subprocess` being removed. If no remaining test in that file uses `subprocess`, this is now an unused import, which contradicts the spec's \"ruff (F-rules) clean\" claim and suggests the cleanliness evidence may not have covered this file.\n  Suggestion: confirm `subprocess` is still used in the trimmed file; if not, drop the import and re-run ruff.\n\n- Category: spec\n  Severity: low\n  File: `CLAUDE.md` (whole change) — the spec's own Design section says \"214 -> 199\", while the Architecture Review and External Review both state 198. I cannot count lines from the diff, but the spec text is internally inconsistent on the final count; AC-1 (≤200) is presumably met either way.\n  Suggestion: fix the number in the planning record (or re-verify) so the PR's evidence statement matches reality.\n\n-  […truncated]\n\n[openai] - **Category: regression · Severity: medium · File:line:** `shared/scripts/tools/behavior_snapshot.py:39`  \n  **Finding:** The split appends the tools directory to `sys.path` and imports the verdict module by its bare name. When a caller imports `behavior_snapshot` as part of a package or loads it by file path, an earlier `sys.path` entry can supply a different `behavior_snapshot_verdict` module. That can fail the import or substitute different gate logic. Before the split, the verdict was defined locally.  \n  **Suggestion:** Resolve the helper as a sibling with a relative import in package mode and an explicit sibling-file load for standalone or file-path execution.\n\n- **Category: spec · Severity: medium · File:line:** `plugins/shipwright-compliance/scripts/lib/control_grade.py:37`  \n  **Finding:** AC-3 requires existing import paths to keep working. The split preserves `_DIFF_COV_WARN_THRESHOLD` but removes the old bindings for `_score_dimensions`, `_ratio`, `_DIFF_COV_PENALTY_FACTOR`, and `_DIFF_COV_FLOOR`. Imports of those names from `control_grade` now raise `ImportError`.  \n  **Suggestion:** Re-export the moved names from `control_grade`, aliasing `score_dimensions` back to `_score_dimensions`.\n\n**Overall assessment: ship-with-fixes.** Fix the import regressions before merge and record an explicit exception for the AC record, which the supplied context says was frozen after drafting despite the pre-build requirement. This was a static review of the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "reviewed_commit": "8d1778a07218f518e9ada0ca6364e5a3617a8325"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T10:55:43.164495+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4571b9725fdd1ae24457f9b6ef9d2946e1fc873e"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:13:05.326002+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:06:45.946499+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

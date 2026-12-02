@@ -1,0 +1,42 @@
+{
+ "stage": "doubt",
+ "doubts": [
+  {
+   "claim_under_doubt": "3. control_grade scoring unchanged incl. cross-plugin consumer",
+   "disproof_attempt": "Runtime survives: body byte-identical, threshold re-exported, no references to unbound names, engine_bridge resolves scripts.lib._grade_dimensions. Residual (low, ACCEPTED): engine_bridge names control_grade.py only as a plugin locator, so F0's local diff selection will not reach shipwright-grade for an edit to _grade_dimensions.py alone; the existing _grade_gate.py has the same gap; CI runs every root. Outcome: survived.",
+   "severity": "low",
+   "outcome": "survived"
+  },
+  {
+   "claim_under_doubt": "5. behavior_snapshot identical in all load modes",
+   "disproof_attempt": "scripts.tools.* and tools.* take the relative branch; script mode and dotless file-path loads take the sibling-path branch; cache sync carries the module. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
+  },
+  {
+   "claim_under_doubt": "2. check_file_size hook identical",
+   "disproof_attempt": "Stdlib + lib.* only; exception handling unchanged; marker path/key/shape/atomic write identical; no bypassed monkeypatches. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
+  },
+  {
+   "claim_under_doubt": "4. changelog_checks unchanged",
+   "disproof_attempt": "subprocess patch target stays; no references to unbound names; slow_git trigger added. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
+  },
+  {
+   "claim_under_doubt": "6. Ten test splits are pure moves",
+   "disproof_attempt": "Every removed test reappears once with its decorators; module pytestmark carried; node-id references still resolve. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
+  },
+  {
+   "claim_under_doubt": "1. CLAUDE.md drops no rule",
+   "disproof_attempt": "Every dropped clause is in the guide.md Bloat anti-ratchet row or retained sections; parity sections untouched. Outcome: disproved.",
+   "severity": "low",
+   "outcome": "disproved"
+  }
+ ],
+ "summary": "Five claims hold; one low selection-only residual accepted and disclosed (CI runs all roots)."
+}

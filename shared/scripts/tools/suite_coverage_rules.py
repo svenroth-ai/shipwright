@@ -28,7 +28,7 @@ from scripts.tools.suite_units import UV_RUN
 
 #: Pinned so a diff-cover release cannot silently change the flags or exit codes
 #: this gate reads. MUST equal the `diff-cover-version` default in
-#: `.github/actions/diff-coverage-gate/action.yml` - pinned by test_f0_ci_parity.
+#: `.github/actions/diff-coverage-gate/action.yml` - pinned by test_f0_diff_coverage_parity.
 DIFF_COVER_VERSION = "10.3.0"
 #: MUST equal that action's `fail-under` default (and
 #: `control_grade._DIFF_COV_WARN_THRESHOLD`). Same guard.
