@@ -29,3 +29,15 @@ Options: leave in brief; one monorepo document; two documents (chosen). Verdicts
 | openai | guide links are inline code, not Markdown links | rejected-with-reason: matches the file's existing style, test pins the path text |
 | glm | `_listed` parse works by ordering | accepted-and-fixed: parses after the last colon |
 | glm | body-split regex edge case | accepted: low, existing check is enough for the pinned files |
+
+## Orchestrator-Review-Findings (campaign review at head 1c8788837)
+
+Spec: PASS. Code: PASS with five lows. Doubt: advisory PASS with two mediums and two lows. All were addressed in one follow-up commit; spec and code were re-reviewed at the new head.
+
+| Reviewer | Finding | Disposition |
+|---|---|---|
+| doubt (medium) | decision-5a fix wave contradicts P17 "no unit fixes a finding" and its stop 2 to stop 3 window | accepted-and-fixed: P17 names its exceptions; the P17a amendment says it lifts that rule for gate-1-approved fix-wave units; gate 1 and Tz glossed |
+| doubt (medium) | general rules rely on repo-only machinery (P10 ratchet P12, P13 80 % gate and `cross_plugin` roots, P9 "fails CI") | accepted-and-fixed: each clause now says what applies in the Shipwright repository and what elsewhere |
+| doubt (low) | the test checked only eight needles | accepted-and-fixed: needle `merge is blocked` added; meaning preservation stays with the spec reviewer |
+| doubt (low) | decision 5a is "Recommended" in a brief marked draft | accepted: the operator started this campaign from that brief (committed to `main` as #1172) with `--campaign dfp-generator --autonomous`; treated as approval of the recommended 5a-5e answers. Reversible by editing the two documents |
+| code (low x5) | `_listed` StopIteration; P10/P13 repo facts; campaign-internal terms; "pilot step P0.3" | accepted-and-fixed in the same commit |

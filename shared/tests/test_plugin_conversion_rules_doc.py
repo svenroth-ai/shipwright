@@ -33,7 +33,8 @@ def test_the_split_is_the_declared_one_and_the_files_do_not_overlap():
 
 
 def _listed(path: Path, lead: str) -> set[str]:
-    line = next(l for l in path.read_text(encoding="utf-8").splitlines() if l.startswith(lead))
+    line = next((ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith(lead)), None)
+    assert line is not None, f"missing '{lead}' line in {path.name}"
     return set(re.findall(r"P\d+a?", line.rsplit(":", 1)[1]))
 
 
@@ -54,7 +55,7 @@ def test_each_rule_has_a_body_not_just_a_heading():
 def test_the_general_file_cites_no_monorepo_only_machinery():
     # CODEOWNERS stays allowed: it is a general GitHub file, named only in the weight-list definition.
     text = GENERAL.read_text(encoding="utf-8")
-    for needle in ("ci.yml", "verify_local", "events_layout", "FR-0", "e2e-webui", "hooks-and-pipeline", "fork_run", "check_prompt_mechanics"):
+    for needle in ("ci.yml", "verify_local", "events_layout", "FR-0", "e2e-webui", "hooks-and-pipeline", "fork_run", "check_prompt_mechanics", "merge is blocked"):
         assert needle not in text
 
 
