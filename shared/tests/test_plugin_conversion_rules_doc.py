@@ -34,7 +34,7 @@ def test_the_split_is_the_declared_one_and_the_files_do_not_overlap():
 
 def _listed(path: Path, lead: str) -> set[str]:
     line = next(l for l in path.read_text(encoding="utf-8").splitlines() if l.startswith(lead))
-    return set(re.findall(r"P\d+a?", line.split(":", 1)[1].split("(with", 1)[0]))
+    return set(re.findall(r"P\d+a?", line.rsplit(":", 1)[1]))
 
 
 def test_the_hand_written_id_lists_and_the_count_match_the_headings():
