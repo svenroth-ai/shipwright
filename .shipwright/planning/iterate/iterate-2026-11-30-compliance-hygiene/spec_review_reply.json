@@ -2,5 +2,5 @@
  "stage": "spec",
  "verdict": "PASS",
  "spec_citations": [],
- "summary": "PASS on 8d1778a07. AC-1 met (CLAUDE.md 198 lines; removed sentences present in guide.md Bloat anti-ratchet row / retained sections / ADR-044 write-up; protected + parity sections untouched). AC-2 met (every split <=300; decorators, bodies, module pytestmark identical; helpers in _-prefixed modules; no covers_none moved). AC-3 met (re-exports and patch targets resolve; heading lookup pure; behavior_snapshot re-exports, path appended). AC-4 met (no baseline entry; changelog plugin untouched; test_gh_stub.py left open, card trg-03b9b05f)."
+ "summary": "PASS on 4571b9725 (follow-up d85d4ec7f). behavior_snapshot import matches AC-3 and the Design row: package-relative when __package__ is set, own folder first only in script mode; same five re-exports; both callers resolve. The test_tbd_marker_parity.py edit is a module-docstring pointer to the helper this run created; no test decorator or body changed. Later commits touch only iterate records. Earlier PASS on 8d1778a07 covered AC-1..AC-4 for the main change."
 }

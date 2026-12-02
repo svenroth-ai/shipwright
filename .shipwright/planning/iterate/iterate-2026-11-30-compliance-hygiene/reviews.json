@@ -88,7 +88,7 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "low",
@@ -107,17 +107,26 @@
           "finding": "Importing the module appends shared/scripts/tools to sys.path for the whole process. Fixed in the follow-up commit: package-relative import first, the path fallback only in script mode.",
           "suggestion": "Package-qualified import with a script-mode fallback.",
           "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/behavior_snapshot.py",
+          "line": 37,
+          "finding": "Re-review of d85d4ec7f: a spec_from_file_location load under a dotted name whose parent package is not registered would fail the relative import; no such load exists in the repo. Accepted (no change).",
+          "suggestion": "Register the parent package or load under a plain name if one is ever added.",
+          "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-02T10:37:05.215112+00:00",
+      "completed_at": "2026-12-02T10:55:55.718306+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "8d1778a07218f518e9ada0ca6364e5a3617a8325"
+      "reviewed_commit": "4571b9725fdd1ae24457f9b6ef9d2946e1fc873e"
     },
     "doubt": {
       "review_type": "doubt",
@@ -267,14 +276,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T10:35:05.256050+00:00",
+      "completed_at": "2026-12-02T10:55:43.164495+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "8d1778a07218f518e9ada0ca6364e5a3617a8325"
+      "reviewed_commit": "4571b9725fdd1ae24457f9b6ef9d2946e1fc873e"
     },
     "plan_internal": {
       "review_type": "plan_internal",
