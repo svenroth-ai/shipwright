@@ -1,0 +1,82 @@
+"""MAINTAINER TOOL (not shipped): copy one WSL F0 run's artefacts back to the Windows tree.
+
+Provenance rules (an old or foreign run must never pass for this one):
+- a published evidence dir is taken only when it is NEWER than a start marker written just before
+  this run's command AND its manifest names this run id; the copied manifest is parsed strictly again
+  on Windows (run id must match);
+- a suite repo that copied no evidence dir is an ERROR, never a silent green;
+- an existing Windows file is never overwritten (reported instead).
+Entries come back as ``main:<rel>`` (under the main root) or ``wt:<rel>`` (under the worktree).
+"""
+from __future__ import annotations
+
+import json
+import shlex
+from pathlib import Path
+
+from f0_wsl_io import BASE, wpath, wsl
+
+
+def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool) -> tuple[list[str], list[str]]:
+    dst_main, dst_wt = shlex.quote(wpath(main_root)), shlex.quote(wpath(repo))
+    pat = shlex.quote(f'"run_id": "{run_id}"')
+    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="$HOME/f0-tmp/.start-{run_id}-{token}"; err=0
+if [ {1 if suite else 0} = 1 ]; then
+  for d in "$M"/.shipwright/runs/f0-evidence/published/*/; do
+    [ -f "$d/manifest.json" ] && [ "$d" -nt "$MARK" ] && grep -qF -- {pat} "$d/manifest.json" || continue
+    n=$(basename "$d"); t={dst_main}/.shipwright/runs/f0-evidence/published/$n
+    if [ -e "$t" ]; then echo "ERR exists on Windows: $t"; err=1; continue; fi
+    mkdir -p "$t" && cp -a -- "$d/." "$t/" && echo "MOVED main:.shipwright/runs/f0-evidence/published/$n" || {{ echo "ERR copy $n"; err=1; }}
+  done
+fi
+cd "$W" || {{ echo "ERR missing worktree"; exit 1; }}
+git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|[.]venv|__pycache__|[.]pytest_cache|[.]ruff_cache|[.]cache)(/|$)' > "$MARK.lst" || true
+while IFS= read -r -d '' f; do
+  if [ -e {dst_wt}/"$f" ]; then echo "ERR exists on Windows: $f"; err=1; continue; fi
+  mkdir -p {dst_wt}/"$(dirname "$f")" && cp -a -- "$f" {dst_wt}/"$f" && echo "MOVED wt:$f" || {{ echo "ERR copy $f"; err=1; }}
+done < "$MARK.lst"
+rm -f "$MARK" "$MARK.lst"; exit $err
+"""
+    r = wsl(script)
+    moved = [x[6:] for x in r.stdout.splitlines() if x.startswith("MOVED ")]
+    errors = [x[4:] for x in r.stdout.splitlines() if x.startswith("ERR ")]
+    if r.returncode and not errors:
+        errors.append(r.stderr.strip() or "copy-back failed")
+    if suite:
+        dirs = [m[5:] for m in moved if m.startswith("main:.shipwright/runs/f0-evidence/published/")]
+        if not dirs:
+            errors.append("no published evidence of this run found in the mirror (suite did not publish?)")
+        for rel in dirs:
+            try:
+                got = json.loads((main_root / rel / "manifest.json").read_text(encoding="utf-8")).get("run_id")
+            except (OSError, ValueError) as exc:
+                got = f"unreadable ({exc.__class__.__name__})"
+            if got != run_id:
+                errors.append(f"copied manifest {rel} names run {got!r}, expected {run_id!r}")
+    return moved, errors
+
+
+def rewrite_paths(main_root: Path, repo: Path, home: str, name: str, run_id: str, token: str, moved: list[str]) -> list[str]:
+    """Linux absolute paths in copied JSON would dangle on Windows: rewrite this run's worktree prefix to
+    the Windows worktree and the mirror prefix to the main root. Only files copied by THIS run, strict UTF-8."""
+    if not home.startswith("/"):
+        return ["HOME unknown: manifests not rewritten"]
+    wt_prefix = f"{home}/.shipwright-f0/{name}-runs/{run_id}-{token}"
+    mirror_prefix = f"{home}/.shipwright-f0/{name}/"
+    problems: list[str] = []
+    for entry in moved:
+        root_kind, _, rel = entry.partition(":")
+        base = (main_root if root_kind == "main" else repo) / rel
+        files = [base] if base.is_file() else sorted(base.rglob("*.json")) if base.is_dir() else []
+        for f in files:
+            if f.suffix != ".json":
+                continue
+            try:
+                text = f.read_text(encoding="utf-8")
+                new = text.replace(wt_prefix, str(repo).replace("\\", "/")).replace(
+                    mirror_prefix, str(main_root).replace("\\", "/") + "/")
+                if new != text:
+                    f.write_text(new, encoding="utf-8", newline="")
+            except (OSError, UnicodeDecodeError) as exc:
+                problems.append(f"not rewritten ({exc.__class__.__name__}): {f}")
+    return problems

@@ -20,52 +20,21 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
+import secrets
 import shlex
 import subprocess  # nosec B404 - fixed argv, shell=False
 import sys
 import time
 from pathlib import Path
 
+from f0_wsl_io import BASE, LOCK, PATHS, SAFE, UPLOAD_PACK, WSL_EXE, git, wpath, wsl
+from f0_wsl_results import copy_back, rewrite_paths
+
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
-RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS = 79, 80, 81  # inner exit codes that mean "setup", not "red"
-WSL_EXE = os.environ.get("F0_WSL_EXE", "wsl.exe")  # test seam: point at a missing binary to probe the preflight
-BASE = '"$HOME/.shipwright-f0"'  # always expanded by bash inside double quotes; every other part is validated
-# f0-bin holds only uv/uvx: a user-level bin dir that ALSO holds a gh (~/.local/bin on our WSL) is dropped from
-# PATH by the release-scratch test fixture, which would hide uv from those tests.
-PATHS = 'export PATH="$HOME/f0-bin:$HOME/.local/node22/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"'
+RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY = 79, 80, 81, 94  # inner exit codes that mean "setup", not "red"
+SETUP_CODES = {RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY, 95, 126, 127}
 SLOT = Path(__file__).with_name("f0_wsl_slot.py")
 MIN_TMP_GB = 20
-SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-UPLOAD_PACK = shlex.quote("git -c uploadpack.allowAnySHA1InWant=true upload-pack")
-LOCK = 'exec 9>"$HOME/.shipwright-f0.lock"; flock 9'  # one lock for every mirror/helper mutation
-
-
-def wsl(script: str, *, stream: bool = False) -> subprocess.CompletedProcess:
-    """Run a bash script inside the default distro (script goes in on stdin as LF bytes)."""
-    argv = [WSL_EXE, "-e", "bash", "-l", "-s"]
-    payload = "\n".join(script.splitlines()).encode("utf-8") + b"\n"
-    if stream:
-        r = subprocess.run(argv, input=payload)  # noqa: S603
-        return subprocess.CompletedProcess(argv, r.returncode, "", "")
-    r = subprocess.run(argv, input=payload, capture_output=True)  # noqa: S603
-    return subprocess.CompletedProcess(argv, r.returncode, r.stdout.decode("utf-8", "replace"),
-                                       r.stderr.decode("utf-8", "replace"))
-
-
-def wpath(p: Path) -> str:
-    """Windows path -> /mnt/... path, computed locally (no wslpath round trip)."""
-    s = str(p.resolve()).replace("\\", "/")
-    return f"/mnt/{s[0].lower()}{s[2:]}" if len(s) > 1 and s[1] == ":" else s
-
-
-def git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")  # noqa: S603
-    if r.returncode:
-        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
-    return r.stdout.strip()
 
 
 def native(msg: str) -> int:
@@ -98,19 +67,19 @@ free=$(df -Pk "$t" | awk 'NR==2{{print int($4/1048576)}}')
     return None if out.returncode == 0 else (out.stdout.strip() or out.stderr.strip() or "WSL preflight failed")
 
 
-def mirror_setup(name: str, run_id: str, sha: str, src: str, origin_cmd: str) -> subprocess.CompletedProcess:
-    """Fetch the exact commit into the mirror and create the per-run worktree (under the one lock)."""
+def mirror_setup(name: str, run_id: str, token: str, sha: str, src: str, origin_cmd: str) -> subprocess.CompletedProcess:
+    """Fetch the exact commit into the mirror and create this invocation's worktree (under the one lock).
+    The worktree name carries a random token, so two invocations can never share or delete each other's tree;
+    a second live invocation of the same run id is refused (exit 94)."""
     return wsl(f"""set -e; {PATHS}; {LOCK}
-M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}
-case "$W" in "$HOME/.shipwright-f0/"*) ;; *) echo "unsafe worktree path"; exit 90;; esac
-mkdir -p {BASE}/{name}-runs; [ -d "$M/.git" ] || git init -q "$M"
-cd "$M"; git config gc.auto 0
-git fetch -q --no-tags --upload-pack {UPLOAD_PACK} {shlex.quote(src)} {sha} || {{ echo "fetch of the commit failed"; exit 91; }}
-{origin_cmd} || {{ echo "fetch of origin failed (network?)"; exit 92; }}
-git worktree prune
-if [ -e "$W" ]; then git worktree remove --force "$W" || {{ echo "stale worktree $W is not removable"; exit 93; }}; fi
+M={BASE}/{name}; R={BASE}/{name}-runs; W="$R/{run_id}-{token}"
+mkdir -p "$R"; [ -d "$M/.git" ] || git init -q "$M"
+if ls -d "$R"/{run_id}-* >/dev/null 2>&1; then echo "run id {run_id} already has a live or leftover worktree in $R (remove it or use a new id)"; exit 94; fi
+cd "$M"; git config gc.auto 0; git worktree prune
+timeout 300 git fetch -q --no-tags --upload-pack {UPLOAD_PACK} {shlex.quote(src)} {sha} || {{ echo "fetch of the commit failed"; exit 91; }}
+timeout 300 bash -c {shlex.quote(origin_cmd)} || {{ echo "fetch of origin failed (network?)"; exit 92; }}
 git worktree add -q --detach "$W" {sha} || {{ echo "worktree add failed"; exit 93; }}
-echo "HOME=$HOME"
+echo "HOME=$HOME"; echo "BASE=$(git rev-parse --verify -q refs/remotes/origin/main || echo none)"
 """)
 
 
@@ -138,7 +107,7 @@ echo "HELPER=$H"
 def build_body(a: argparse.Namespace, suite: bool, helper: str | None) -> str:
     rid = shlex.quote(a.run_id)
     if suite:
-        return ("uv sync -q && uv run python shared/scripts/tools/run_test_suite.py --project-root . "
+        return (f"uv sync -q || exit {RC_DEPS_FAILED}; uv run python shared/scripts/tools/run_test_suite.py --project-root . "
                 f"--run-id {rid}" + (" --full" if a.full else ""))
     deps = (f'for d in . server client; do if [ -f "$d/package-lock.json" ]; then '
             f'(cd "$d" && npm ci --no-audit --no-fund >/dev/null) || exit {RC_DEPS_FAILED}; fi; done')
@@ -149,59 +118,6 @@ def build_body(a: argparse.Namespace, suite: bool, helper: str | None) -> str:
     inner = f"{workers}; {deps}; bash -c {shlex.quote(user)}"
     return (f"uv run --no-project --python 3.11 python {shlex.quote(wpath(SLOT))} --shipwright-root {shlex.quote(helper or '')} "
             f"--cwd . --run-id {rid} --weight {a.weight} -- bash -c {shlex.quote(inner)}")
-
-
-def copy_back(name: str, run_id: str, main_root: Path, repo: Path, suite: bool) -> tuple[list[str], list[str]]:
-    """Copy THIS run's artefacts to the same relative paths (cp inside WSL: the bytes never pass
-    through Python). Returns (moved relative paths, errors)."""
-    dst_main, dst_wt = shlex.quote(wpath(main_root)), shlex.quote(wpath(repo))
-    rid_pat = shlex.quote(f'"run_id": "{run_id}"')
-    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}; err=0
-if [ {1 if suite else 0} = 1 ] && [ -d "$M/.shipwright/runs/f0-evidence/published" ]; then
-  for d in "$M"/.shipwright/runs/f0-evidence/published/*/; do
-    [ -f "$d/manifest.json" ] && grep -qF -- {rid_pat} "$d/manifest.json" || continue
-    t={dst_main}/.shipwright/runs/f0-evidence/published/$(basename "$d")
-    mkdir -p "$t" && cp -a "$d/." "$t/" && echo "MOVED .shipwright/runs/f0-evidence/published/$(basename "$d")" || {{ echo "ERR $d"; err=1; }}
-  done
-fi
-cd "$W" || {{ echo "ERR missing worktree"; exit 1; }}
-git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|[.]venv|__pycache__|[.]pytest_cache|[.]ruff_cache|[.]cache)(/|$)' > "$HOME/f0-tmp/.copy-$$.lst" || true
-while IFS= read -r -d '' f; do
-  mkdir -p {dst_wt}/"$(dirname "$f")" && cp -a "$f" {dst_wt}/"$f" && echo "MOVED $f" || {{ echo "ERR $f"; err=1; }}
-done < "$HOME/f0-tmp/.copy-$$.lst"
-rm -f "$HOME/f0-tmp/.copy-$$.lst"; exit $err
-"""
-    r = wsl(script)
-    moved = [x[6:] for x in r.stdout.splitlines() if x.startswith("MOVED ")]
-    errors = [x[4:] for x in r.stdout.splitlines() if x.startswith("ERR ")]
-    if r.returncode and not errors:
-        errors.append(r.stderr.strip() or "copy-back failed")
-    return moved, errors
-
-
-def rewrite_paths(main_root: Path, repo: Path, home: str, name: str, run_id: str, moved: list[str]) -> list[str]:
-    """Linux absolute paths in the copied evidence manifests would dangle on Windows: rewrite this
-    run's per-run worktree prefix to the Windows worktree and the mirror prefix to the main root.
-    Only files copied by THIS run, strict UTF-8 (a file that does not decode is left alone and reported)."""
-    if not home.startswith("/"):
-        return ["HOME unknown: manifests not rewritten"]
-    wt_prefix = f"{home}/.shipwright-f0/{name}-runs/{run_id}"
-    mirror_prefix = f"{home}/.shipwright-f0/{name}/"
-    problems: list[str] = []
-    for rel in moved:
-        base = main_root / rel
-        for f in ([base] if base.is_file() else sorted(base.rglob("*.json")) if base.is_dir() else []):
-            if f.suffix != ".json":
-                continue
-            try:
-                text = f.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                problems.append(f"not rewritten (not UTF-8): {f}")
-                continue
-            new = text.replace(wt_prefix, str(repo).replace("\\", "/")).replace(mirror_prefix, str(main_root).replace("\\", "/") + "/")
-            if new != text:
-                f.write_text(new, encoding="utf-8", newline="")
-    return problems
 
 
 def main() -> int:
@@ -262,37 +178,50 @@ def main() -> int:
         if helper is None:
             print(f"f0_wsl: helper checkout failed: {err}", file=sys.stderr)
             return RC_SETUP
-    r = mirror_setup(name, a.run_id, sha, wpath(common), origin_cmd)
-    if r.returncode:
-        print(f"f0_wsl: handoff failed rc={r.returncode}: {(r.stdout + r.stderr).strip()}", file=sys.stderr)
+    token = secrets.token_hex(4)
+    r = mirror_setup(name, a.run_id, token, sha, wpath(common), origin_cmd)
+    if r.returncode:  # stdout only: the script's own one-line reasons; stderr may echo remote URLs
+        print(f"f0_wsl: handoff failed rc={r.returncode}: {r.stdout.strip() or 'see WSL (git/lock)'}", file=sys.stderr)
         return RC_SETUP
     home = next((x[5:] for x in r.stdout.splitlines() if x.startswith("HOME=")), "")
-    print(f"f0_wsl: certifying {name}@{sha[:12]} in WSL (~/.shipwright-f0/{name}-runs/{a.run_id})")
-    rc, result = RC_SETUP, {}
+    base_sha = next((x[5:] for x in r.stdout.splitlines() if x.startswith("BASE=")), "none")
+    wdir = f"{BASE}/{name}-runs/{a.run_id}-{token}"
+    print(f"f0_wsl: certifying {name}@{sha[:12]} in WSL (~/.shipwright-f0/{name}-runs/{a.run_id}-{token}); origin/{default}={base_sha[:12]}")
+    rc, moved, errors, code = RC_SETUP, [], [], -1
     try:
         body = build_body(a, suite, helper)
-        run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; '
-                  f'cd {BASE}/{name}-runs/{a.run_id} && {body}', stream=True)
+        run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; touch "$HOME/f0-tmp/.start-{a.run_id}-{token}"; '
+                  f'cd {wdir} && {body}', stream=True)
         code = run.returncode
-        if code in (RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS) or code >= 128 or code < 0:
+        if code in SETUP_CODES or code >= 128 or code < 0:
             print(f"f0_wsl: run did not complete as a test run (exit {code}); nothing copied back", file=sys.stderr)
-            rc, moved, errors = RC_SETUP, [], []
         else:
-            moved, errors = copy_back(name, a.run_id, main_root, repo, suite)
-            errors += rewrite_paths(main_root, repo, home, name, a.run_id, moved)
+            try:
+                moved, errors = copy_back(name, a.run_id, token, main_root, repo, suite)
+                errors += rewrite_paths(main_root, repo, home, name, a.run_id, token, moved)
+            except OSError as exc:
+                errors.append(f"copy-back failed: {exc}")
             rc = RC_SETUP if (errors and code == 0) else (0 if code == 0 else 1)
-        result = {"executor": "wsl", "certified_commit": sha, "run_id": a.run_id, "repo": name, "exit_code": code,
-                  "seconds": round(time.monotonic() - t0, 1), "copied": moved, "copy_errors": errors}
+    finally:
+        result = {"executor": "wsl", "attempted_commit": sha, "certified": rc == 0, "run_id": a.run_id, "repo": name,
+                  "exit_code": code, "origin_base": f"origin/{default}@{base_sha}", "seconds": round(time.monotonic() - t0, 1),
+                  "copied": moved, "copy_errors": errors}
+        if rc == 0:
+            result["certified_commit"] = sha
         out = main_root / ".shipwright" / "runs" / "f0-wsl" / f"{a.run_id}.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        except OSError as exc:
+            print(f"f0_wsl: result file not written: {exc}", file=sys.stderr)
         for e in errors:
             print(f"f0_wsl: copy-back problem: {e}", file=sys.stderr)
-        print(f"f0_wsl: rc={code} in {result['seconds']}s; result file {out}")
-    finally:
+        print(f"f0_wsl: exit {code} -> rc={rc} in {result['seconds']}s; result file {out}")
         if not a.keep:
-            wsl(f'set -u; W={BASE}/{name}-runs/{a.run_id}; case "$W" in "$HOME/.shipwright-f0/"*) ;; *) exit 1;; esac; '
-                f'{LOCK}; cd {BASE}/{name} && git worktree remove --force "$W"')
+            c = wsl(f'set -u; W={wdir}; case "$W" in "$HOME/.shipwright-f0/"*) ;; *) exit 1;; esac; '
+                    f'{LOCK}; cd {BASE}/{name} && git worktree remove --force "$W"')
+            if c.returncode:
+                print(f"f0_wsl: WARNING worktree cleanup failed (rc={c.returncode}); remove ~/.shipwright-f0/{name}-runs/{a.run_id}-{token}", file=sys.stderr)
     return rc
 
 
