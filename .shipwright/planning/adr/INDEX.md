@@ -245,6 +245,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Intent question builder, read page and capability map](iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)
 - [A pending note can be marked breaking](iterate-2026-12-02-u10-q9-breaking-marker-pending-note-marked-breaking.md)
 - [A release stops on a stale trunk, leaves the audit report alone, and merges only on a per-call switch](iterate-2026-12-02-u11-release-session-findings-per-call-merge-switch.md)
+- [Draft Shipwright's intent, confirm in visible text and German, run pointer decides the tree (intent pyramid U2b)](iterate-2026-12-02-u2b-draft-shipwright-intent-draft-intent-visible-text-confirmation.md)
 - [Change level by code and "what changed for you"](iterate-2026-12-02-u2c-level-what-changed-change-level-what-changed.md)
 - [Drift check in code: D1 term burst + order-free signal, D2 fit, D3 dedup (intent pyramid U3a)](iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md)
 - [The golden replay runs the live merge line (D116)](iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
