@@ -139,6 +139,19 @@ def test_an_origin_without_the_branch_is_a_notice_not_a_stop(tmp_path, plugin_ro
     assert code == 0 and any("origin has no main branch" in n for n in out["notices"])
 
 
+def test_a_fetch_that_fails_while_origin_answers_does_not_tell_the_operator_to_fix_origin(clones, plugin_root):
+    """Review round: a stale lock on the tracking ref fails the fetch locally; origin itself is fine."""
+    local, other = clones
+    git(local, "fetch", "-q", "origin")
+    _commit(other, "later.txt")
+    git(other, "push", "-q", "origin", "HEAD:main")  # the fetch has a ref to update, so the lock bites
+    lock = local / ".git" / "refs" / "remotes" / "origin" / "main.lock"
+    lock.write_text("", encoding="utf-8")
+    code, out, _ = _prepare(local, plugin_root)
+    assert code == 1 and out["reason"] == "trunk_fetch_failed"
+    assert "fix the local repository" in out["message"] and "Make origin reachable" not in out["message"]
+
+
 def test_the_fetch_asks_no_question_and_hides_the_remote_address(plugin_root, tmp_path):
     fake = ok_runner(setup={"stdout": json.dumps({**SETUP, "branch": "main"})},
                      **{"trunk-fetch": {"exit": 128, "stderr": "fatal: unable to access 'https://user:tok@host/o/r.git/'"},

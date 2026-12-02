@@ -48,7 +48,7 @@ def ok_runner(**over) -> Fake:
     base = {"context": {"stdout": json.dumps({"mode": "standalone", "requires_out_of_sequence_warning": False})},
             "setup": {"stdout": json.dumps(SETUP)}, "gates": {"stdout": json.dumps({"gates": ROWS})},
             "parse-commits": {"stdout": "[]"}, "tags-merged": {"stdout": "v1.2.0\nv1.2.0-rc.1\n"}, "tag-check": {"exit": 1},
-            "migration-pages": {"stdout": ""}}
+            "migration-pages": {"stdout": ""}, "trunk-ahead-behind": {"stdout": "0\t0\n"}}  # U11: a trunk level with its origin
     return Fake(**{**base, **over})
 
 

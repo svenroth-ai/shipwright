@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-u11-release-session-findings",
+  "date": "2026-12-02",
+  "section": "Iterate — change: release session findings",
+  "title": "Stale trunk stops the release; audit report left alone; merge switch per call",
+  "context": "A real release covered 17 of 28 commits, blocked itself on the audit report, and read a stale project autonomy for the merge.",
+  "decision": "prepare fetches the trunk and stops when behind; sync puts the audit report back; --autonomous is a per-call switch, a driven release takes its run's.",
+  "consequences": "A hand release asks before merging unless told otherwise; an unreachable origin blocks a trunk release; project autonomy is no longer read.",
+  "rationale": "The compliance plugin owns the report; autonomy belongs to a change or run, not a project; a partial range must never be released silently.",
+  "rejected": "Flag through update_compliance, counting the report into the commit, a project key kept as default, an override for an unreachable origin.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-02-u11-release-session-findings-per-call-merge-switch.md"
+}

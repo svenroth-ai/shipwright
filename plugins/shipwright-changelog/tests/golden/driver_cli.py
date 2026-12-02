@@ -69,7 +69,7 @@ class CliDriver(ReplayDriver):
 
     @staticmethod
     def _run_with_origin_reachable(scratch: Any, argv: list[str]):
-        """U11 (item 1): ``prepare`` now fetches the trunk. The scratch's FETCH url is the fake ``acme-fixture`` address that gives the project its
+        """U11 (item 1): ``prepare`` now fetches the trunk (every call goes through here, only the two origin calls of ``prepare`` are rewritten). The scratch's FETCH url is the fake ``acme-fixture`` address that gives the project its
         identity (its push url is the real local origin, and git cannot reach the network here). The release code runs as it is; only its two git
         calls that talk to origin read that address as the local origin, as a person's own login would. Every other call, the identity lookup included, sees the fake one."""
         origin = getattr(scratch, "origin", None)
@@ -79,6 +79,7 @@ class CliDriver(ReplayDriver):
             "import os, sys",
             "sys.path.insert(0, os.environ['U11_SCRIPTS'])",
             "import release",
+            "sys.argv[0] = os.path.join(os.environ['U11_SCRIPTS'], 'release.py')",  # the usage line a person sees names the script
             "from lib.release_runner import subprocess_runner",
             "def runner(key, argv, cwd, **opts):",
             "    if key in ('trunk-fetch', 'trunk-on-origin'):",
@@ -88,7 +89,7 @@ class CliDriver(ReplayDriver):
             "sys.exit(release.main(sys.argv[1:], runner=runner))",
         ])
         env = {**scratch.env, "U11_SCRIPTS": str(RELEASE_CLI.parent), "U11_ORIGIN": Path(origin).as_posix()}
-        wrapped = ["uv", "run", "python", "-c", code, *argv[argv.index(str(RELEASE_CLI)) + 1:]]
+        wrapped = ["uv", "run", "python", "-P", "-c", code, *argv[argv.index(str(RELEASE_CLI)) + 1:]]
         return subprocess.run(wrapped, cwd=str(scratch.repo), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
 
     # ---- Step C-3 --------------------------------------------------------------------------

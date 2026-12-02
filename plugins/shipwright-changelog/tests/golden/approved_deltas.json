@@ -4,7 +4,7 @@
     "field": "sha256",
     "before": "56a36b8edc09f7c15a4aecf508d566320860bf3f4bdd69ada6ec8b1b38b27de4",
     "after": "0aa3f134ccaee599357add1e6b1425f35be886278150a6a899b78adec25f598b",
-    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stops `trunk_behind_origin`, `trunk_fetch_failed` and `trunk_compare_failed`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves",
+    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stops `trunk_behind_origin`, `trunk_fetch_failed` and `trunk_compare_failed`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves; the D20 promise anchor (Step 7) is re-hashed in promise_list.json after this edit, its sentence still holds (it is about the event and history, not the merge line)",
     "date": "2026-12-02",
     "source": "FINDINGS D170-D172; brief unit U11"
   },
@@ -30,8 +30,8 @@
     "scenario": "plugins/shipwright-changelog/tests/golden/driver_cli.py",
     "field": "sha256",
     "before": "cdb5e4440c19b127ebc4a1e2e481706b0f015ccf2707df19d8c1307d654c502a",
-    "after": "344bcd544426768fc69abb07510b7d423391668a68e86caf4bf5d84874a3df26",
-    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): the CLI driver passes `--autonomous` to `prepare` when the scenario's scratch run config says autonomous or unattended (what a person does per call); no trace moves; no scenario, trace or promise moves; the driver also runs prepare through the release code with its own runner, so the two git calls that talk to origin (the trunk fetch U11 adds) read the fake fetch address as the local origin: no trace moves",
+    "after": "604d2ec941700823f223259b355c5095c36dcd0e79f5e0b89869a7a59417b1d0",
+    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): the CLI driver passes `--autonomous` to `prepare` when the scenario's scratch run config says autonomous or unattended (what a person does per call); no trace moves; no scenario, trace or promise moves; also under the same U11 approval: the driver runs the release code with its own runner so the two origin calls of prepare (the trunk fetch item 1 adds) read the fixture's fake fetch address as the local origin",
     "date": "2026-12-02",
     "source": "FINDINGS D170-D172; brief unit U11"
   }
