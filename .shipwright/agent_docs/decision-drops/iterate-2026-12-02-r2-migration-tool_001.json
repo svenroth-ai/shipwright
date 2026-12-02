@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-r2-migration-tool",
+  "date": "2026-12-03",
+  "section": "Iterate - feature: R2 root files migration tool",
+  "title": "migrate_root_files moves the root files into .shipwright/config/ behind a gated, re-runnable tool; real runs wait for R3 (R2)",
+  "context": "R3 moves the root shipwright_* files into .shipwright/config/ and flips the writers. Something has to do the per-repo move, safely and re-runnably, and undo it. It must exist, be tested and be documented before R3, so R3 needs no design decision (BRIEF 4.1, 4.6, 4.7, 14).",
+  "decision": "migrate_root_files.py over three small libs (plan, gates, apply): dry run by default; per-file git mv or rename, never overwrites; the run config moves after every other file and the pointer stub is created last and staged; --reverse; @imports only with --rewrite-imports. A real run needs FLIP_RELEASE (a constant, None until R3), a plugin at or past it, no ignore rule hiding a path, --gate-confirmed and a quiet repo.",
+  "consequences": "Nothing calls the tool before R3, and a real run is refused while FLIP_RELEASE is None. The derived test results file is deleted at the old place (not reversible). Run outside a Claude Code session; branches cut before the move need a re-run. Removed in R4 with the fallbacks.",
+  "rationale": "Per-file moves converge after an interruption; the flip release as a constant enforces not-before-R3 instead of trusting typed flags.",
+  "rejected": "Lazy migration inside the R3 writers (mixed layout for weeks); an automatic move on plugin upgrade (teammates on old plugins are invisible); no reverse.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ""
+}

@@ -1,0 +1,33 @@
+{
+  "section": "r2-migration-tool",
+  "review": [
+    {
+      "severity": "high",
+      "category": "correctness",
+      "file": "shared/scripts/lib/root_files_gates.py",
+      "finding": "The plugin-version gate read a manifest that exists in no real layout.",
+      "suggestion": "Read shipwright-run from the checkout or the cache (fixed, unpatched test)."
+    },
+    {
+      "severity": "high",
+      "category": "correctness",
+      "file": "shared/scripts/lib/root_files_apply.py",
+      "finding": "Drops ran after the run config moved; a failed drop left no stub.",
+      "suggestion": "Other files first, run config after, stub last (fixed)."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/root_files_plan.py",
+      "finding": "Edited, too-new and new-place stubs were treated as config; ignored files were staged; imports not staged; staging failures reported as success.",
+      "suggestion": "Refuse the stub kinds, kept_unstaged, stage imports, exit 2 (all fixed)."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/root_files_apply.py",
+      "finding": "Round 2: runtime state staged, no byte re-check before a twin drop, timeouts uncaught.",
+      "suggestion": "Fixed in round 3."
+    }
+  ]
+}

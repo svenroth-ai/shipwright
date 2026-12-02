@@ -227,7 +227,10 @@ def test_no_production_code_writes_the_new_place_before_r3():
                "shared/templates/shipwright-gitignore.template", "shared/scripts/lib/config_gitignore.py",
                # R1e-1: the hook matrix builds a throw-away fixture in the R3 layout (``new_rel``) and names a
                # moved config as the path a fake Edit targets; nothing is written to a real project.
-               "shared/scripts/lib/hook_matrix.py", "shared/scripts/lib/hook_matrix_fixture.py"}
+               "shared/scripts/lib/hook_matrix.py", "shared/scripts/lib/hook_matrix_fixture.py",
+               # R2: the one-off migration tool IS the writer of the new place, run only behind its per-repo gate
+               "shared/scripts/lib/root_files_plan.py", "shared/scripts/lib/root_files_gates.py",
+               "shared/scripts/tools/migrate_root_files.py"}
     scope = ["--", "plugins", "shared", "scripts", ".github", ":!*/tests/*", ":!shared/testkit/*"]
     # R1c-2 (D1): the dev-server state's new place is a FILE in the already-used runtime folder, so name it
     named = subprocess.run(["git", "grep", "-l", "--untracked", "-E",

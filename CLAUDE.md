@@ -119,7 +119,8 @@ the test is who *wrote* it, not who reads it; `guide.md` and
 `hooks-and-pipeline.md` sit there as equals. **`.shipwright/`** holds the
 artifacts Shipwright itself produces — specs under `.shipwright/planning/`,
 evidence under `.shipwright/compliance/`, architecture/decision memory under
-`.shipwright/agent_docs/` — and is never hand-composed, with two exceptions, both human-written:
+`.shipwright/agent_docs/` — and is never hand-composed, with three exceptions, all human-written:
+`.shipwright/config/` holds the project's settings, baselines and registers (`docs/migrations/root-files-into-config.md`);
 `.shipwright/profiles/` holds the project's own stack profiles, which a human
 writes and commits (`docs/stack-profiles.md`), and
 `.shipwright/planning/intent.md` holds the product's intent (purpose,

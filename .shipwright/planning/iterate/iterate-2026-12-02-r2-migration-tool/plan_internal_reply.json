@@ -1,0 +1,31 @@
+{
+  "reviewer": "opus-plan-reviewer",
+  "severity": "medium",
+  "findings": [
+    {
+      "category": "architecture",
+      "severity": "medium",
+      "finding": "The version gate checked only what the operator typed.",
+      "suggestion": "FLIP_RELEASE constant, None until R3 (done)."
+    },
+    {
+      "category": "architecture",
+      "severity": "medium",
+      "finding": "The plugin version may come from another copy than the one that runs.",
+      "suggestion": "Gate detail names the source; accepted limit with --gate-confirmed."
+    },
+    {
+      "category": "architecture",
+      "severity": "medium",
+      "finding": "Nothing stops a writer during the move.",
+      "suggestion": "Page: run outside a Claude Code session; lock accepted as a limit."
+    },
+    {
+      "category": "completeness",
+      "severity": "low",
+      "finding": "Reverse passed on an unreadable version; imports outside root files; worktree gate too strict.",
+      "suggestion": "Stated on the page or in the spec limits."
+    }
+  ],
+  "summary": "Sound after the flip-release constant."
+}
