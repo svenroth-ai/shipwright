@@ -1,9 +1,9 @@
 {
   "all_commits": {
     "origin": [
-      "Merge pull request #1 from release/next@5#82633c67",
+      "Merge pull request #1 from release/next@5#f6ac05e5",
       "chore(release): record changelog event for v1.3.0@11#2430c749",
-      "chore(release): v1.3.0@10#65461ffd",
+      "chore(release): v1.3.0@10#9b11671a",
       "chore: autonomy unattended@6#a2a61e53",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
@@ -15,9 +15,9 @@
       "release 0.1.0@2#2f90492d"
     ],
     "repo": [
-      "Merge pull request #1 from release/next@5#82633c67",
+      "Merge pull request #1 from release/next@5#f6ac05e5",
       "chore(release): record changelog event for v1.3.0@11#2430c749",
-      "chore(release): v1.3.0@10#65461ffd",
+      "chore(release): v1.3.0@10#9b11671a",
       "chore: autonomy unattended@6#a2a61e53",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
@@ -213,7 +213,6 @@
         ".shipwright/compliance/traceability-matrix.md": "<masked:judgement>",
         ".shipwright/events/drops/_main--<wt8>--<nonce>.jsonl": "<masked:judgement>",
         ".shipwright/events/drops/release-v1.3.0--<wt8>--<nonce>.jsonl": "<masked:judgement>",
-        ".shipwright/planning/adr/INDEX.md": "# ADR Spec Folder — INDEX\n\n_Auto-generated — do not edit by hand. Each row's title comes from that\nADR file's own `#` heading, so change the heading, not this file._\n\n_Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project-root .`\n\n_No ADR specs yet. Add `.md` files under `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` and regenerate._\n",
         "CHANGELOG.md": "# Changelog\n\n## [1.3.0] - <date>\n\n### Added\n\n- A new capability readers can use\n\n### Fixed\n\n- A defect no longer happens\n\n## [1.2.0] - <date>\n\n### Added\n\n- Earlier feature\n",
         "feat.txt": "f\n",
         "fix.txt": "x\n",
@@ -257,10 +256,6 @@
           "status": "A"
         },
         {
-          "path": ".shipwright/planning/adr/INDEX.md",
-          "status": "A"
-        },
-        {
           "path": "feat.txt",
           "status": "A"
         },
@@ -290,7 +285,7 @@
   },
   "origin": {
     "branches": {
-      "main": "Merge pull request #1 from release/next@5#82633c67"
+      "main": "Merge pull request #1 from release/next@5#f6ac05e5"
     },
     "tags": {
       "v0.1.0": {
@@ -305,14 +300,14 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@10#65461ffd",
+        "target": "chore(release): v1.3.0@10#9b11671a",
         "type": "tag"
       }
     }
   },
   "refs": {
     "branches": {
-      "main": "Merge pull request #1 from release/next@5#82633c67"
+      "main": "Merge pull request #1 from release/next@5#f6ac05e5"
     },
     "tags": {
       "v0.1.0": {
@@ -327,7 +322,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@10#65461ffd",
+        "target": "chore(release): v1.3.0@10#9b11671a",
         "type": "tag"
       }
     }

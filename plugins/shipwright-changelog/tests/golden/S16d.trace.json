@@ -291,7 +291,6 @@
     "A  .shipwright/compliance/test-evidence.md",
     "A  .shipwright/compliance/test-traceability.json",
     "A  .shipwright/compliance/traceability-matrix.md",
-    "A  .shipwright/planning/adr/INDEX.md",
     "M  CHANGELOG.md"
   ],
   "steps": [

@@ -31,7 +31,7 @@ OFFENDERS = {  # one line per A-item that must trip it (prose scope: placed in a
     "A9": "Commits: {N} categorized", "A10": "git tag -a v1.0.0", "A11": "git push origin main --tags",
     "A10b": "uv run x/sync_release_manifests.py",
 }
-PROSE_SCOPE = ("A1", "A2", "A4", "A5", "A6", "A10")  # the items a reference file may not carry either
+PROSE_SCOPE = ("A1", "A2", "A4", "A5", "A6", "A10", "A11")  # the items a reference file may not carry either
 PROMISES = {"subject": "p", "schema": 1, "promises": [
     {"id": "X/AC01", "status": "passing", "check": {"kind": "test", "id": "plugins/p/tests/test_x.py::test_a"}},
     {"id": "X/AC02", "status": "gap", "check": None}]}
@@ -76,7 +76,7 @@ def test_an_a_item_in_a_reference_file_is_caught_for_prose_scope(tmp_path, item_
     assert [p for p in found if p.startswith(item_id + ":") and "ref.md" in p], found
 
 
-@pytest.mark.parametrize("item_id", ["A3", "A9", "A10b", "A11"])
+@pytest.mark.parametrize("item_id", ["A3", "A9", "A10b"])
 def test_a_skill_scope_item_is_not_read_in_the_references(tmp_path, item_id):
     assert not [p for p in problems(tmp_path, build_tree(tmp_path, reference=OFFENDERS[item_id])) if p.startswith(item_id + ":")]
 
@@ -250,3 +250,42 @@ def test_run_tree_decodes_utf8_and_a_timeout_kills_the_whole_tree():
     with pytest.raises(cpc.subprocess.TimeoutExpired):
         cpc.run_tree(["x"], timeout=1, popen=lambda *a, **k: Hung(), kill=killed.append)
     assert len(killed) == 1 and killed[0].pid == 4242
+
+
+def _registry_with(tmp_path, **change) -> Path:
+    broken = entry()
+    broken.update(change)
+    registry = tmp_path / "r.json"
+    registry.write_text(json.dumps({"plugins": [broken]}), encoding="utf-8")
+    return registry
+
+
+def test_an_invalid_b_item_regex_or_an_unknown_scope_is_refused_with_exit_2(tmp_path, capsys):
+    """D71(3): the first used to surface as a traceback, the second as a silent read of SKILL.md only."""
+    bad_b = entry()["b_items"][:1] + [{"id": "Z", "file": "x", "pattern": "(", "why": "x"}]
+    bad_scope = [{"id": "Y", "scope": "everywhere", "forbidden": "x", "why": "x"}]
+    for change, text in (({"b_items": bad_b}, "Z: the pattern is not a regex"), ({"a_items": bad_scope}, "Y: scope 'everywhere'")):
+        registry = _registry_with(tmp_path, **change)
+        with pytest.raises(cpc.ConversionError, match=text):
+            cpc.load_entry("shipwright-changelog", registry)
+        assert cpc.main(["--project-root", str(tmp_path), "--plugin", "shipwright-changelog", "--registry", str(registry)]) == 2
+        assert text in capsys.readouterr().err
+
+
+def test_a_real_uv_run_prepare_line_outside_a_fence_is_not_a_call(tmp_path):
+    """D71(5): the command line itself, as running text outside any fence, is not the prose calling it."""
+    ent = build_tree(tmp_path)
+    skill = tmp_path / ent["skill"]
+    line = 'uv run "{plugin_root}/scripts/release.py" prepare --x'
+    text = skill.read_text(encoding="utf-8")
+    assert text.count(line) == 1
+    assert not [p for p in cpc.check_code(tmp_path, ent) if "release.py prepare" in p]  # inside its fence it is a call
+    skill.write_text(text.replace(line, "") + "\n" + line + "\n", encoding="utf-8")
+    assert any("never calls `release.py prepare`" in p for p in cpc.check_code(tmp_path, ent))
+
+
+def test_the_registry_reasons_name_what_the_prose_really_holds():
+    """D71(4): A10b is skill scope because manifest-sync.md documents the calls release.py makes; A11 reads the references too."""
+    items = {i["id"]: i for i in entry()["a_items"]}
+    assert "`release.py sync` and `commit-and-tag`" in items["A10b"]["why"] and "may run by hand" not in items["A10b"]["why"]
+    assert items["A11"]["scope"] == "prose"

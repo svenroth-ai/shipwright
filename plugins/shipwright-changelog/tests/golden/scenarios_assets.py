@@ -108,15 +108,22 @@ def _check_s11b(run: Run) -> None:
     assert run.gh_calls("pr") == []
 
 
-def _page_run(make_project, mode: str = "ok", skip: tuple[str, ...] = ()) -> Run:
+def _page_run(make_project, mode: str = "ok", skip: tuple[str, ...] = (), extra_drops: tuple[tuple[str, str, str], ...] = ()) -> Run:
     s = ss.ready_release(make_project, autonomy="autonomous")  # F1b: a guided release pushes no tag before the merge, so no page
+    for category, bullet, run_id in extra_drops:
+        ss.write_drop(s, category, bullet, run_id=run_id)
     s.env["SHIPWRIGHT_TEST_CONDENSE_FIXTURE_MODEL"] = mode
     driver = ReplayDriver()
     return Run(s, driver, release_flow(driver, s, "autonomous", skip=skip), {})
 
 
+PAGE_ONLY_DROP = ("Changed", "The release page lists every change of the release", "iterate-2026-11-03-c")
+
+
 def _s12a(make_project, layout: str) -> Run:
-    return _page_run(make_project)
+    """D69: the page scenario carries a pending bullet S2a's project does not have, so the page it judges differs and its
+    frozen trace no longer equals S2a.legacy's byte for byte."""
+    return _page_run(make_project, extra_drops=(PAGE_ONLY_DROP,))
 
 
 def _check_s12a(run: Run) -> None:

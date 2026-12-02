@@ -29,8 +29,8 @@
         {"id": "A6", "scope": "prose", "forbidden": "--release-date[ =][\"{0-9]|export SHIPWRIGHT_RUN_ID", "why": "the release date and run id are stored once by `prepare`; the model passes and exports neither"},
         {"id": "A9", "scope": "skill", "forbidden": "Commits: \\{N\\}|categorized", "why": "the closing summary is printed by `close-phase`, not filled in by the model (skill scope: conventional-commits.md uses the word \"categorized\" for commit types)"},
         {"id": "A10","scope": "prose", "forbidden": "^\\s*git (?:commit|tag|add|rm)\\b", "why": "commit and tag are `release.py commit-and-tag`, not git lines in the prose"},
-        {"id": "A10b","scope": "skill", "forbidden": "^\\s*uv run .*(?:aggregate_changelog|aggregate_decisions|sync_release_manifests|refresh_compliance_docs|fold_events_for_release|record_event|append_phase_history)\\.py", "why": "sync, aggregate and event steps are `release.py` subcommands (skill scope: manifest-sync.md documents the sync script a person may run by hand)"},
-        {"id": "A11", "scope": "skill", "forbidden": "^\\s*git push\\b.*--tags", "why": "the tag push is `release.py push-tag`, which pushes the one release tag"}
+        {"id": "A10b","scope": "skill", "forbidden": "^\\s*uv run .*(?:aggregate_changelog|aggregate_decisions|sync_release_manifests|refresh_compliance_docs|fold_events_for_release|record_event|append_phase_history)\\.py", "why": "sync, aggregate and event steps are `release.py` subcommands (skill scope: manifest-sync.md documents the calls `release.py sync` and `commit-and-tag` make)"},
+        {"id": "A11", "scope": "prose", "forbidden": "^\\s*git push\\b.*--tags", "why": "the tag push is `release.py push-tag`, which pushes the one release tag"}
       ],
       "b_items": [
         {"id": "A2+", "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py", "pattern": "[\"']gates[\"']", "why": "prepare returns the gate answers"},

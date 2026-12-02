@@ -257,3 +257,43 @@ def test_rebuild_adr_index_sorts_freeform_after_numbered(tmp_path):
     second = index.index("010-zzz.md")
     third = index.index("free-form-note.md")
     assert first < second < third
+
+
+def test_no_decisions_means_no_empty_indexes(tmp_path):
+    """D113(3): a pass with nothing to list must not mint three "none yet" index files."""
+    (tmp_path / ".shipwright" / "planning" / "adr").mkdir(parents=True)
+    _seed_log(tmp_path, "# Decision Log\n")
+    drop_dir(tmp_path).mkdir(parents=True)
+    result = aggregate(tmp_path)
+    assert result["errors"] == []
+    assert not (tmp_path / ".shipwright" / "planning" / "adr" / "INDEX.md").exists()
+    assert not (tmp_path / ".shipwright" / "agent_docs" / "decision_log_index.md").exists()
+    assert not (drop_dir(tmp_path) / "INDEX.md").exists()
+
+
+def test_an_existing_index_is_still_refreshed_when_its_source_empties(tmp_path):
+    """The other half of D113(3): an index that exists is never left stale."""
+    _seed_log(tmp_path, "# Decision Log\n\n### ADR-001: gone\n- **Date:** 2026-01-01\n")
+    drop_dir(tmp_path).mkdir(parents=True)
+    aggregate(tmp_path)
+    index = _log(tmp_path).parent / "decision_log_index.md"
+    assert "ADR-001" in index.read_text(encoding="utf-8")
+    _seed_log(tmp_path, "# Decision Log\n")
+    aggregate(tmp_path)
+    assert "No decisions yet" in index.read_text(encoding="utf-8")
+
+
+def test_a_source_probe_that_raises_does_not_stop_the_other_indexes(tmp_path, monkeypatch):
+    """A probe that cannot list its source is recorded like a failed rebuild; the next index still refreshes."""
+    import lib.derived_indexes as di
+
+    _seed_log(tmp_path, "# Decision Log\n\n### ADR-001: kept\n- **Date:** 2026-01-01\n")
+    (tmp_path / ".shipwright" / "planning" / "adr").mkdir(parents=True)
+
+    def denied(folder):
+        raise PermissionError("cannot list")
+
+    monkeypatch.setattr(di, "_adr_entries", denied)
+    errors = di.refresh_derived_indexes(tmp_path)
+    assert any("ADR INDEX.md" in e and "cannot list" in e for e in errors)
+    assert "ADR-001" in (_log(tmp_path).parent / "decision_log_index.md").read_text(encoding="utf-8")
