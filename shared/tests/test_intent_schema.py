@@ -130,5 +130,5 @@ def test_a_bad_status_parses_and_is_flagged_by_the_schema_but_brackets_in_the_te
     assert doc["intent"][0]["status"] == "maybe"
     assert not jsonschema.Draft202012Validator(SCHEMA).is_valid(doc)
     for text in ("Cooks [keep](x) recipes.", "Cooks keep ] recipes."):
-        with pytest.raises(ValueError, match="markup can use it"):
+        with pytest.raises(ValueError, match="could hide text"):
             _parse(head + f"- INT-01: {text} [confirmed]\n")

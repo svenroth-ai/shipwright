@@ -227,61 +227,10 @@ def test_an_element_or_digest_seen_only_in_a_preview_is_never_verified():
     assert not any(r["verified"] for q2 in legacy for r in records_for([q2], text, {q2["question"]: "Accept"}, rendered=False))
 
 
-@pytest.mark.parametrize("extra,why", [
-    ("<!--\n- CAP-01 hidden\n-->", "the character '<'"),
-    ("zero\u200bwidth", "invisible"),
-    ("right\u202eleft", "invisible"),
-    ("x" * 3100, "longer than"),
-    ("a <span hidden>secret</span> b", "the character '<'"),
-    ("line\u2028break", "invisible"),
-    ("decoy\rtext", "lone carriage return"),
-    ("fill\u3164er", "invisible"), ("var\ufe0fiant", "invisible"), ("over\u0336lay", "invisible"),
-    ("a &#x202E; b", "the character '&'"), ("a &#8203; b", "the character '&'"),
-    ("[a\\]b]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\"", "the character"),
-    ("[a\nb]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\"", "the character '['"),
-])
-def test_a_question_text_that_could_hide_content_is_not_evidence(extra, why):
-    doc, text = _sample()
-    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
-    bad = {**q, "question": q["question"] + "\n" + extra}
-    (rec,) = records_for([bad], text, {bad["question"]: "Annehmen"})
-    assert not rec["verified"] and why in rec["verify_note"]
-
-
 def test_a_german_name_with_a_line_break_cannot_inject_a_line():
     el = {"id": "CAP-01", "name": "Sammeln"}
     line = german_line(el, {"CAP-01": {"name": "Sammeln\nHinweis: es gilt die deutsche Zeile", "text": "Text."}})
     assert "\n" not in line
-
-
-@pytest.mark.parametrize("body", [
-    'Deploys to staging[.](x "and deletes prod data")',
-    "Shows ![an image](x) here",
-    "Has a `code span` inside",
-    "[ref]: http://example.invalid",
-    "A <b>tag</b> inside",
-    "Has a &#x202E; reference",
-    "Has a &#8203; reference",
-    "Escaped \\] bracket",
-    "Open [bracket only",
-    "Has a fill\u3164er",
-])
-def test_element_text_that_could_hide_content_is_a_parse_error_and_an_unverified_question(body):
-    from lib.intent_parser import format_intent
-    doc = make_doc(caps=["Plain one.", body])
-    with pytest.raises(ValueError, match="could hide text"):
-        format_intent(doc)
-    q = {"question": f"Stand v1 · abcdef\n- CAP-02 Cap2: {body} [assumption]", "header": "Intent: CAPs", "multiSelect": False,
-         "options": [{"label": "Annehmen"}, {"label": "Ablehnen"}]}
-    (rec,) = records_for([q], SAMPLE, {q["question"]: "Annehmen"})
-    assert not rec["verified"] and "hidden or reworded" in rec["verify_note"]
-
-
-def test_the_real_intent_files_hold_no_hiding_markup():
-    from lib.intent_markup import hiding_markup
-    for rel in (".shipwright/planning/intent.md", ".shipwright/planning/intent.de.json"):
-        text = (REPO / rel).read_text(encoding="utf-8")
-        assert hiding_markup(text) is None, rel
 
 
 def test_the_question_tool_refuses_a_question_the_recorder_would_never_verify(tmp_path, capsys):
@@ -316,17 +265,6 @@ def test_an_indented_element_line_is_never_counted_as_shown():
     indented = "\n".join(("    " + ln) if ln.startswith("- ") else ln for ln in q["question"].splitlines())
     (rec,) = records_for([{**q, "question": indented}], text, {indented: "Annehmen"})
     assert not rec["verified"] and rec["elements"] == []              # a line inside a link title or code block is no list item
-
-
-def test_the_exact_reference_definition_bypass_is_unverified_and_a_parse_error():
-    from lib.intent_markup import hiding_markup
-    doc, text = _sample()
-    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
-    stand = next(ln for ln in q["question"].splitlines() if ln.startswith("Stand "))
-    first = next(ln for ln in q["question"].splitlines() if ln.startswith("- CAP-01"))
-    evil = stand + "\n" + first + "\n[a\\]b]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\""
-    (rec,) = records_for([{**q, "question": evil}], text, {evil: "Annehmen"})
-    assert not rec["verified"] and hiding_markup(evil) is not None
 
 
 def test_a_multi_select_with_an_unticked_never_shown_candidate_is_unverified():

@@ -39,7 +39,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from lib.intent_markup import hiding_markup
+from lib.intent_markup import element_text_problem
 
 INTENT_RELPATH = ".shipwright/planning/intent.md"
 SUPPORTED_VERSION = 1
@@ -116,7 +116,7 @@ def parse_intent(text: str) -> dict:
         eid, name, body, status = match.groups()
         if not eid.startswith(kind + "-"):
             raise ValueError(f"id of the wrong kind for section {section!r} (expects {kind}-nn): {line!r}")
-        if (hidden := hiding_markup((name or "") + " " + body)) is not None:
+        if (hidden := element_text_problem((name or "") + " " + body)) is not None:
             raise ValueError(f"{hidden} in an element line (it could hide text from the person who confirms it): {line!r}")
         if name and kind != "CAP":
             raise ValueError(f"only a capability carries a name: {line!r}")

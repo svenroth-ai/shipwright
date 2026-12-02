@@ -9,10 +9,10 @@ Two jobs, one script, registered in shipwright-iterate ONLY (one writer):
 
 * PreToolUse Write/Edit/Bash/...: DENY a write to ``.shipwright/intent-confirmations.d/`` (the
   directory only this hook writes). Best effort against a forgetful agent, not a sandbox.
-* PostToolUse ``AskUserQuestion``: re-parse ``intent.md`` from disk, compare it with the preview the human
+* PostToolUse ``AskUserQuestion``: re-parse ``intent.md`` from disk, compare it with the question text the human
   was shown, and append one chained record per confirmation question to
   ``.shipwright/intent-confirmations.d/<session_id>.<worktree>.jsonl`` of the worktree the session's run pointer
-  (``iterate_active/<session_id>.json``) names, else of the cwd's tree. The same tool_use_id writes nothing twice.
+  (``iterate_active/<session_id>.json``) names. No pointer: the cwd's tree. A broken pointer: nothing is recorded. The same tool_use_id writes nothing twice.
   ``dwell_s`` is the time from the assistant's tool_use entry in the session transcript (``transcript_path``,
   tail only) to now; null when that cannot be found. No PreToolUse hook on AskUserQuestion (an untested blast
   radius on every session's dialogs); F11 never gates on it.

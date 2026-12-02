@@ -197,10 +197,11 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             qtext = str(q.get("question") or "")
             seen = [qtext] if qtext.strip() else []      # only the question text is certainly rendered: a preview never counts as shown (U2b, 3f-bis)
             rest = list(texts) + [str(o.get("description") or "") for o in opts] + options      # may not contradict the file
-            check = verify_preview(seen, intent_text, rest, (qtext,)) if seen else {
+            bad_text = visible_problem(qtext)      # the length cap and the hiding check come first: an oversized text is never run through the verifier
+            check = verify_preview(seen, intent_text, rest, (qtext,)) if seen and not bad_text else {
                 "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
-            for bad in (visible_problem(qtext), "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
+            for bad in (bad_text, "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
                 check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
