@@ -62,7 +62,7 @@ same grade; the scorer split must keep that true), listing every observable file
 ## Design
 | File | Split | New file(s) |
 |---|---|---|
-| `CLAUDE.md` | Pre-commit section condensed to a pointer (installer behaviour, override, glossary/rule refs moved into `docs/guide.md` "Bloat anti-ratchet" row; RTM gate already in `docs/hooks-and-pipeline.md`); duplicate Guide/Hooks bullets dropped from "Context" (both have their own sections above); ADR-044 rationale shortened to a pointer to its existing write-up; Documentation Guide paragraph reflowed. 214 -> 199. | - |
+| `CLAUDE.md` | Pre-commit section condensed to a pointer (installer behaviour, override, glossary/rule refs moved into `docs/guide.md` "Bloat anti-ratchet" row; RTM gate already in `docs/hooks-and-pipeline.md`); duplicate Guide/Hooks bullets dropped from "Context" (both have their own sections above); ADR-044 rationale shortened to a pointer to its existing write-up; Documentation Guide paragraph reflowed. 214 -> 198. | - |
 | `control_grade.py` | per-dimension scoring + diff-coverage constants -> | `scripts/lib/_grade_dimensions.py` |
 | `check_file_size.py` (hook) | per-session marker writer -> | `shared/scripts/lib/bloat_marker_write.py` |
 | `changelog_checks.py` | CHANGELOG.md heading lookup -> (git-tag lookups stay: tests patch `changelog_checks.subprocess`) | `verifiers/_changelog_heading.py` |
@@ -164,3 +164,20 @@ not edited); its consumer `bloat_gate_on_stop.py` is untouched.
   - glm, low - imports dropped from trimmed originals - ruff (F-rules) clean and every trimmed file passes on its own.
   - glm, low - plugin-cache sync before the hook's new import exists in the cache - disclosed, post-merge step in the PR body.
   - glm, low - `test_single_session_waiting_cli_hook.py` relies on the sibling import putting `scripts/lib` on the path - same pattern as the existing `test_single_session_waiting_u6.py`; kept.
+
+## External Code Review (re-run on 8d1778a07, after the merge of origin/main)
+- **Verdicts:** openai=revise · glm=approve
+- **Findings:**
+  - openai, medium - `behavior_snapshot` imported its verdict sibling by a bare name from an appended path, so another
+    module of that name earlier on `sys.path` could win - fixed in the follow-up commit: a package-relative import when
+    loaded as `scripts.tools.*` / `tools.*`, the script's own folder only in script mode (also the code-reviewer's low).
+  - openai, medium - private names no longer bound in `control_grade` (`_score_dimensions`, `_ratio`,
+    `_DIFF_COV_PENALTY_FACTOR`, `_DIFF_COV_FLOOR`) - declined: no reference to any of them exists in any root
+    (grepped by this run, the spec-, code- and doubt-reviewers); only the documented `_DIFF_COV_WARN_THRESHOLD` is
+    re-exported.
+  - openai - AC record frozen after drafting - disclosed above; re-frozen append-only for the three added splits.
+  - glm, low - `bloat_marker_write` needs `shared/scripts` on the path - same contract as every `lib.*` module; the hook
+    sets it. Kept.
+  - glm, low - `subprocess` in `test_fr_table_shape_convergence.py` - still used there (ruff clean). No change.
+  - glm, low - "214 -> 199" in the Design row - corrected to 198.
+  - glm, low - import-order comment in `test_single_session_waiting_cli_hook.py` - already present on the import line.

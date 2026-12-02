@@ -5,11 +5,19 @@
   {
    "severity": "low",
    "category": "readability",
-   "file": "shared/scripts/tools/tests/test_suite_selection_wiring.py",
-   "line": 6,
-   "finding": "Docstring still pointed the real-map guards at test_suite_selection.py; they moved to test_suite_selection_real_map.py. FIXED.",
-   "suggestion": "Point the real map at test_suite_selection_real_map.py."
+   "file": "integration-tests/test_tbd_marker_parity.py",
+   "line": 14,
+   "finding": "Docstring points to test_fr_table_shape_convergence.py for the subprocess-isolation pattern, which moved to _fr_table_census.py. Fixed in the follow-up commit.",
+   "suggestion": "Name _fr_table_census.py."
+  },
+  {
+   "severity": "low",
+   "category": "architecture",
+   "file": "shared/scripts/tools/behavior_snapshot.py",
+   "line": 36,
+   "finding": "Importing the module appends shared/scripts/tools to sys.path for the whole process. Fixed in the follow-up commit: package-relative import first, the path fallback only in script mode.",
+   "suggestion": "Package-qualified import with a script-mode fallback."
   }
  ],
- "summary": "Clean, behaviour-preserving split: imports, fixtures, monkeypatch targets, module marks, hook runtime import and helper import styles all verified; one stale docstring pointer (fixed)."
+ "summary": "Behaviour-preserving splits; nothing medium or above. Import paths, patch targets, module marks, fixtures and the hook's runtime import verified."
 }

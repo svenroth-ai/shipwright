@@ -1,19 +1,6 @@
 {
  "stage": "spec",
  "verdict": "PASS",
- "spec_citations": [
-  {
-   "kind": "note",
-   "diff_location": "shared/scripts/lib/bloat_marker_write.py",
-   "spec_ref": "Design: marker writer moved unchanged",
-   "divergence": "(low, equivalent) _classification_label calls _bb.classify_md instead of the hook's one-line wrapper _md_classification; same behaviour, not byte-identical."
-  },
-  {
-   "kind": "note",
-   "diff_location": "plugins/shipwright-compliance/scripts/lib/_grade_dimensions.py",
-   "spec_ref": "AC-3 old import paths keep working",
-   "divergence": "(low, traceability) private _score_dimensions renamed to score_dimensions on move; no other references."
-  }
- ],
- "summary": "PASS. AC-1 met (CLAUDE.md 198 lines, every removed rule present in guide.md pre-commit row / remaining sections / ADR-044 write-up; protected + parity sections untouched). AC-2 met (11 splits <=300, tests moved whole with decorators and module marks, no covers_none destination). AC-3 met (re-export, cfs._write_marker_entry, changelog_checks.subprocess kept). AC-4 met (no baseline entry, test_gh_stub.py left open with card trg-03b9b05f). Two low notes, neither a divergence."
+ "spec_citations": [],
+ "summary": "PASS on 8d1778a07. AC-1 met (CLAUDE.md 198 lines; removed sentences present in guide.md Bloat anti-ratchet row / retained sections / ADR-044 write-up; protected + parity sections untouched). AC-2 met (every split <=300; decorators, bodies, module pytestmark identical; helpers in _-prefixed modules; no covers_none moved). AC-3 met (re-exports and patch targets resolve; heading lookup pure; behavior_snapshot re-exports, path appended). AC-4 met (no baseline entry; changelog plugin untouched; test_gh_stub.py left open, card trg-03b9b05f)."
 }

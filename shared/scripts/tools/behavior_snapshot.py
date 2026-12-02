@@ -31,17 +31,26 @@ import subprocess
 import sys
 from pathlib import Path
 
-# The pure record + verdict live in a sibling module (size cap); appended, not
-# prepended, so this tools dir never shadows a package for an importing caller.
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.append(str(Path(__file__).resolve().parent))
-from behavior_snapshot_verdict import (  # noqa: E402,F401 - re-exported for callers
-    SCHEMA_VERSION,
-    SuiteResult,
-    Verdict,
-    build_snapshot,
-    compute_verdict,
-)
+# The pure record + verdict live in a sibling module (size cap), re-exported here.
+# Imported as a package module (scripts.tools.* / tools.*) it is resolved relative to
+# this package; only when run as a script is its own folder put on sys.path.
+if __package__:
+    from .behavior_snapshot_verdict import (  # noqa: F401 - re-exported for callers
+        SCHEMA_VERSION,
+        SuiteResult,
+        Verdict,
+        build_snapshot,
+        compute_verdict,
+    )
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from behavior_snapshot_verdict import (  # noqa: F401 - re-exported for callers
+        SCHEMA_VERSION,
+        SuiteResult,
+        Verdict,
+        build_snapshot,
+        compute_verdict,
+    )
 
 SNAPSHOT_FILENAME = "behavior_snapshot.json"
 

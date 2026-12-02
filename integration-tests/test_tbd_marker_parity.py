@@ -11,7 +11,7 @@ from ever firing again, with no error anywhere. Each side is imported in its
 own subprocess (ADR-045: both plugins ship a top-level `lib` package, so
 importing both `lib.spec_document` and the compliance-local `lib` in one
 process is the collision this pattern avoids — see
-`test_fr_table_shape_convergence.py` for the same isolation).
+`_fr_table_census.py` for the same isolation).
 """
 
 from __future__ import annotations
