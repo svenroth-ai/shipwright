@@ -77,7 +77,8 @@ def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) 
         raw = pointer.get("worktree_path")
         if not pointer_owned_by_session(pointer, session_id) or not isinstance(raw, str) or not raw:
             return None
-        wt = Path(raw).resolve()
+        wt = Path(raw)
+        wt = (wt if wt.is_absolute() else main_root / wt).resolve()      # a relative path is relative to the main checkout
         if _pointer_targets_a_different_wave_unit(str(wt), cwd_root):
             return cwd_root.resolve()         # a sibling's pointer, valid or stale, never redirects a unit's own answer
         if not wt.is_dir() or not is_worktree_of(wt, main_root.resolve()):

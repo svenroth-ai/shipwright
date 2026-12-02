@@ -12,19 +12,18 @@ from __future__ import annotations
 import re
 import unicodedata
 
-SHOWN_MAX_CHARS = 3000      # the same conservative, unmeasured limit the builder CLI names for a whole question
+from lib.intent_markup import hiding_markup
+
+VISIBLE_MAX_CHARS = 2200      # the conservative, unmeasured limit of a whole question text: the builder splits at it, the recorder trusts nothing above it
 _LONE_CR = re.compile("\r(?!\n)")
-_TAG_START = re.compile(r"<[A-Za-z/!?]")
 
 
 def visible_problem(text: str) -> str | None:
     """Why ``text`` cannot count as fully shown as written, or ``None``."""
-    if "<!--" in text or "-->" in text:
-        return "the question text holds an HTML comment marker: content may be hidden"
-    if _TAG_START.search(text):
-        return "the question text holds an HTML tag: content may be hidden"
+    if (hidden := hiding_markup(text)) is not None:
+        return f"the question text holds {hidden}: content may be hidden or reworded"
     if _LONE_CR.search(text) or any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") and c not in "\n\t\r" for c in text):
         return "the question text holds a control, format or bidirectional character: content may be hidden or reordered"
-    if len(text) > SHOWN_MAX_CHARS:
-        return f"the question text is longer than {SHOWN_MAX_CHARS} characters: its end may be cut on screen"
+    if len(text) > VISIBLE_MAX_CHARS:
+        return f"the question text is longer than {VISIBLE_MAX_CHARS} characters: its end may be cut on screen"
     return None

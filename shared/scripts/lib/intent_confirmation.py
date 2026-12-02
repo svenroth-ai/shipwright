@@ -9,11 +9,12 @@ Honest limit: tamper-evident, not tamper-proof. A naive hand-written line is vis
 hash mismatch, ``writer`` missing); a scripted forgery through this library is not detectable by F11.
 The PreToolUse guard denies the obvious routes. See the constitution rule ``never-intent-self-confirm``.
 
-Contract for the question builder (U2a2): a preview carries (a) the element lines VERBATIM as they
+Contract for the question builder (U2a2, U2b): the QUESTION TEXT carries (a) the element lines VERBATIM as they
 stand in ``intent.md`` (``- ID[ name]: text [status]``) and (b) one line starting ``Stand`` that holds
 the first six hex characters of :func:`doc_digest`. Lines of any other shape are information. A change-flow question shows the OLD text
 in another shape (for example ``OLD - CAP-01 ...``): only the on-disk version may appear as a verbatim line, because every
-verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line.
+verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line. Only the question text counts as shown: an option preview may not be rendered, so
+an element or digest seen only in a preview never verifies a record (3f-bis).
 
 Pure and stdlib-only; the one IO function is :func:`append_records`.
 """
@@ -190,19 +191,12 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
         else:
             action = LABELS.get(chosen[0], "unknown")
         if texts or PREVIEWS_IN_PAYLOAD:
-            # only what the human certainly saw counts: the chosen option's preview, else the question-level one
             opts = [o for o in q.get("options") or [] if isinstance(o, dict)]
-            seen = [o["preview"] for o in opts if o.get("label") in chosen and isinstance(o.get("preview"), str) and o["preview"].strip()]
-            qprev = q.get("preview") if isinstance(q.get("preview"), str) and q["preview"].strip() else None
-            seen = seen or ([qprev] if qprev else [])
-            qtext = str(q.get("question") or "")       # always rendered: its verbatim lines and Stand line count as shown (U2b)
-            if _DIGEST_RE.search(qtext) and re.search(r"(?m)^- ", qtext):
-                seen = [qtext]                      # stands on its own text: a preview cannot complete it
-            elif qtext.strip():
-                seen = [*seen, qtext]
-            rest = [t for t in texts if not any(t is x for x in seen)] + [str(o.get("description") or "") for o in opts] + options
+            qtext = str(q.get("question") or "")
+            seen = [qtext] if qtext.strip() else []      # only the question text is certainly rendered: a preview never counts as shown (U2b, 3f-bis)
+            rest = list(texts) + [str(o.get("description") or "") for o in opts] + options      # may not contradict the file
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen else {
-                "verified": False, "note": "the chosen answer showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
+                "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
             for bad in (visible_problem(qtext), "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
                 check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check

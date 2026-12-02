@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -172,8 +173,29 @@ def test_a_stale_sibling_pointer_does_not_swallow_a_units_own_answer(trees):
 
 
 def test_a_relative_gitdir_link_is_read_against_the_worktree_not_the_process_cwd(trees, tmp_path, monkeypatch):
-    main, _, unit = trees
-    (unit / ".git").write_text("gitdir: ../../.git/worktrees/campaign-x--U2b\n", encoding="utf-8")
+    main, campaign, unit = trees
+    (campaign / ".git").write_text("gitdir: ../../.git/worktrees/campaign-x\n", encoding="utf-8")      # the ASKING tree has a relative link
     _point(main, unit)
-    monkeypatch.chdir(tmp_path)
-    assert active_root(unit, SESSION) == unit.resolve()
+    monkeypatch.chdir(tmp_path)                                  # the process runs somewhere else
+    assert active_root(campaign, SESSION) == unit.resolve()      # the old reading resolved against the process cwd and fell back to the asking tree
+
+
+def test_a_relative_worktree_path_in_the_pointer_is_read_against_the_main_checkout(trees):
+    main, campaign, unit = trees
+    _point(main, Path(".worktrees") / "campaign-x--U2b")
+    assert active_root(campaign, SESSION) == unit.resolve()
+
+
+def test_the_hook_says_so_when_the_pointed_tree_has_no_intent_and_stays_quiet_for_other_questions(trees, capsys):
+    main, campaign, unit = trees
+    other = _worktree(main, "campaign-x--U9", with_intent=False)
+    put(campaign, intent(CAP1))
+    _point(main, other)
+    hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
+    assert "has no intent.md" in capsys.readouterr().err and drops(campaign) == {}
+    _point(main, main / ".worktrees/gone")
+    hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
+    assert "broken or cannot be tied" in capsys.readouterr().err
+    (campaign / ".shipwright/planning/intent.md").unlink()                      # no intent here: an ordinary question
+    hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
+    assert capsys.readouterr().err == ""

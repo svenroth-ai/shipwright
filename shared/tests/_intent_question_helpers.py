@@ -30,8 +30,24 @@ def make_doc(caps=(), ngs=(), product="Demo") -> dict:
             "scenarios": [{"id": "SCN-01", "text": "A person describes an app and gets it deployed.", "status": "assumption"}]}
 
 
-def records_for(questions: list[dict], text: str, answers: dict[str, str]) -> list[dict]:
-    """The recorder's own verdict on a dialog: what the PostToolUse hook would write for these answers."""
+def as_visible(question: dict) -> dict:
+    """The preview-shaped builder output as a panel that shows only the question text would show it: the preview text IS the question
+    text (what ``--lang en`` builds directly). A preview alone never counts as shown (U2b, 3f-bis)."""
+    prev = next((o["preview"] for o in question.get("options") or [] if isinstance(o.get("preview"), str)), question.get("preview"))
+    if not isinstance(prev, str):
+        return question
+    return {**{k: v for k, v in question.items() if k != "preview"}, "question": prev,
+            "options": [{k: v for k, v in o.items() if k != "preview"} for o in question["options"]]}
+
+
+def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True) -> list[dict]:
+    """The recorder's own verdict on a dialog: what the PostToolUse hook would write for these answers.
+
+    ``rendered=True`` shows a preview-shaped question as its question text (see ``as_visible``); ``False`` keeps the previews as
+    previews, which the recorder must leave unverified."""
+    if rendered:
+        answers = {as_visible(q)["question"]: a for q in questions for k, a in answers.items() if k == q["question"]}
+        questions = [as_visible(q) for q in questions]
     questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
     return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u", dwell_s=None)
 

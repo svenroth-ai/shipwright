@@ -220,11 +220,14 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     from lib.intent_confirmation import INTENT_REL, append_records, build_records, now_ts
 
     session = str(payload.get("session_id") or "")
-    root = project_root(cwd)
+    root = asked_in = project_root(cwd)
     if root is not None:
         root = active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
-        if root is None:
-            print("intent_confirmation_hook: the run pointer of this session is broken or cannot be tied to this unit; nothing recorded", file=sys.stderr)
+        if (asked_in / INTENT_REL).is_file():     # only an intent question can lose a record: stay quiet for every other question
+            if root is None:
+                print("intent_confirmation_hook: the run pointer of this session is broken or cannot be tied to this unit; nothing recorded", file=sys.stderr)
+            elif not (root / INTENT_REL).is_file():
+                print(f"intent_confirmation_hook: the run's worktree {root} has no intent.md; nothing recorded", file=sys.stderr)
     if root is None or not (root / INTENT_REL).is_file():
         return None            # no intent.md here: an "Intent" question is just a question
     if event != "PostToolUse":

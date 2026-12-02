@@ -75,8 +75,8 @@ def test_seven_capabilities_fit_one_question_and_a_big_group_chunks_without_loss
     lines = [ln for q in cap_qs for ln in q["options"][0]["preview"].split("\n") if ln.startswith("- ")]
     assert lines == [ln for ln in text.split("\n") if ln.startswith("- CAP-")]          # all, in order, none cut
     assert all(len(q["options"][0]["preview"]) <= PREVIEW_MAX_CHARS for q in cap_qs)
-    answers = {q["question"]: "Accept" for q in cap_qs}
-    assert all(r["verified"] for r in records_for(cap_qs, text, answers))
+    vis = [q for q in group_questions(parse_intent(text), "Stand v1 · " + ic.short_digest(parse_intent(text)), "capabilities", None, "en")]
+    assert len(vis) > 1 and all(r["verified"] for r in records_for(vis, text, {q["question"]: "Accept" for q in vis}))      # the shape a panel shows
     assert all(len(c["questions"]) <= 4 for c in split_calls(questions)) and len(split_calls(questions)) > 1
 
 
@@ -263,5 +263,5 @@ def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_ma
     assert q["header"] == "Intent: CAP!" and len(q["header"]) <= 12 and OVERSIZE_NOTE in q["question"]
     assert all(o["preview"].split("\n")[2] == OVERSIZE_NOTE for o in q["options"])       # right after the Stand line: a cut panel keeps it
     (rec,) = records_for([q], text, {q["question"]: "Accept"})
-    assert rec["verified"], rec["verify_note"]
+    assert not rec["verified"] and "longer than" in rec["verify_note"]                   # an oversize question text is never evidence
     assert rec["group"] == "cap!"                                                         # the mark reaches the record

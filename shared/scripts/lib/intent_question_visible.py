@@ -18,8 +18,7 @@ from __future__ import annotations
 from lib.intent_parser import format_element
 from lib.intent_question import (ACCEPT_OPTIONS, DIFF_HEADER, DIFF_OPTIONS, GROUPS, MULTI_GROUPS, _DESCRIPTION_MAX, _HEADERS,
                                  _LABEL_TEXT_MAX, _asks, _one_line, _short, chunk_lines, even_chunks)
-
-VISIBLE_MAX_CHARS = 2200
+from lib.intent_visible_check import VISIBLE_MAX_CHARS  # noqa: E402  (one definition, shared with the recorder)
 
 DE_ACCEPT_OPTIONS = (
     ("Annehmen", "Ja, das stimmt. Es wird als bestätigt festgehalten."),

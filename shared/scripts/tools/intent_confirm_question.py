@@ -6,7 +6,8 @@
 
 ``--lang de`` (the default when the German sidecar exists, else ``en``) and ``en`` put the Stand line and the element lines in the QUESTION TEXT (a panel may not render
 previews); ``de`` adds a German line above each verbatim line from ``--de-json`` (``{"CAP-03": {"name": ..., "text": ...}}``, default
-``.shipwright/planning/intent.de.json`` when present); ``preview`` is the older English shape with previews.
+``.shipwright/planning/intent.de.json`` when present); ``preview`` is the older English shape with previews: it is kept for reading and diffing only, because a preview never counts as shown, so
+the recorder leaves every answer to such a question unverified (3f-bis).
 
 stdout is exactly one dialog's input (``{"questions": [...]}``, at most four questions): the agent passes it to
 AskUserQuestion unchanged. When the questions need more than one dialog, stderr says ``call 1 of 2`` and
@@ -31,6 +32,7 @@ from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
 from lib.intent_question import (GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
                                  split_calls)
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, shown_length  # noqa: E402
+from lib.intent_visible_check import visible_problem  # noqa: E402
 from lib.intent_stand import stand_line  # noqa: E402
 
 
@@ -140,6 +142,9 @@ def main(argv: list[str] | None = None, out=None) -> int:
         return 1
     limit = PREVIEW_MAX_CHARS if args.lang == "preview" else VISIBLE_MAX_CHARS
     for q in calls[args.call - 1]["questions"]:
+        if (bad := visible_problem(q["question"])) is not None:       # the recorder would never verify this text: do not ask it
+            print(f"intent_confirm_question: refused ({q['header']}): {bad}", file=sys.stderr)
+            return 1
         if shown_length(q) > limit:
             if not args.allow_oversize:
                 print(f"intent_confirm_question: a question is over the {limit} character limit ({q['header']}): one element or one change is too long to split. The panel may cut it, so a record would say verified for text not fully seen. A human must opt in to send it: tell the person to read the page first", file=sys.stderr)

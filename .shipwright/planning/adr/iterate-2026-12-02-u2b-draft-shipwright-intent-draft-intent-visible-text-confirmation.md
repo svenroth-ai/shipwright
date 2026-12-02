@@ -12,7 +12,7 @@ The confirmation records are NOT in this unit. The runtime hook and library come
 ## What was built
 
 - `.shipwright/planning/intent.md` (all `assumption`) and `.shipwright/planning/intent.de.json` (German reading line per element).
-- `spec.md` (`01-adopted`): `Capability` column filled for all 24 FRs, `## Scenario paths` (11 paths), AC71 and AC72 under FR-01.11. Gate P (advisory) is green on the real files: every FR names one capability, every capability has an FR and a scenario, every path names real FRs and scenarios. The capability map has one block per CAP and one line per FR, no AC text; the 7 CAPs and the rest fit one dialog of at most 4 questions (call 1).
+- `spec.md` (`01-adopted`): `Capability` column filled for all 24 FRs, `## Scenario paths` (11 paths), AC71 and AC72 under FR-01.11. Gate P (advisory) is green on the real files: every FR names one capability, every capability has an FR and a scenario, every path names real FRs and scenarios. The capability map has one block per CAP and one line per FR, no AC text. Unit-spec Done-when, verbatim (amended 2026-12-02): On shipwright's REAL intent.md: the capability map shows one row per CAP and one line per FR, no AC text; the CAPs fit one question in the English (verbatim-only) shape, and one DIALOG of at most 4 questions in the German visible shape (U2a2 proved both only on fixtures). Amended by the orchestrator 2026-12-02 after the 3f-bis spec review: the operator asked for German, and the German reading line roughly doubles the text, so "one question" (meant to limit decision fatigue) becomes "one dialog" in German. Both halves are pinned by a real-file test. Pinned by `test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_german`.
 - `lib/intent_active_root.py` (AC71): the hook records into the worktree of the running change, taken from the session's run pointer, not into the asking session's cwd tree.
 - `lib/intent_question_visible.py`, `lib/intent_labels.py`, `lib/intent_visible_check.py`, `intent_confirm_question.py --lang de|en|preview`: visible-text questions with German labels (AC72).
 - Relaxation (operator-approved ASK FIRST): the human-owned rule now applies the record rule to `confirmed` elements only; `assumption` elements may be added and reworded freely. Applied identically in `CLAUDE.md`, `shared/constitution.md:106`, `docs/guide.md:1769`, `shared/config/conventions.json` (+ `text_hash`), the generated `constitution_register.md`, and the glossary entry for Element. The register drift test is green.
@@ -37,7 +37,7 @@ Plan reviews (internal opus-plan-reviewer, architecture-internal-reviewer, exter
 |---|---|
 | high: resolver can send an answer to the asking checkout when the digest matches there | accepted-and-fixed: pointer authoritative |
 | medium: pointer without intent.md / digest matching neither tree falls back silently | accepted-and-fixed: same change |
-| medium: capabilities exceed one question in German mode | rejected-with-reason: Done-when asks for one dialog of at most 4 questions (met: call 1); the real-data test asserts at most 2 calls |
+| medium: capabilities exceed one question in German mode | partly accepted (3f-bis spec review): true in German (the reading line doubles the text), so the unit spec was amended (quoted above) to one question in English and one dialog in German; both halves are now pinned by a real-file test |
 | medium: question and preview pooled | accepted-and-fixed: a question with Stand line and `- ` lines stands on its own text; test with a hidden preview |
 | medium/low: CLI default `--lang de` breaks callers without sidecar | accepted-and-fixed: default is `de` only when the sidecar exists, else `en` |
 | low: AC72 not in the spec impact | accepted-and-fixed |
@@ -47,7 +47,20 @@ Plan reviews (internal opus-plan-reviewer, architecture-internal-reviewer, exter
 
 spec-reviewer PASS (twice), code-reviewer round 1 (high: wave siblings share the pointer, fixed; medium: main-root detection, fixed; lows fixed), round 2 (medium: relative gitdir, stale sibling, tag starts, fixed; lows fixed), doubt-reviewer round 1 (one blocking disclosure fixed; markup hiding, lone CR, German name injection fixed) and round 2 (no blocker).
 
-**Deferred, advisory for this diff (no record exists, intent.md is all assumption), to U2b-2 BEFORE its Stop 2:** hash of the question text and a `WRITER` version bump in the record; German length check for pick-list descriptions; `evaluate_change` detection of an in-branch confirm-then-demote; markup rejection in the parser for element text; line-count limit for blank-line padding; markup check of previews on the older U2a1 path; verify that the asking session owns a pointer for the unit's worktree (AC71 is proven for the pointer layout, not yet for an orchestrator that asks under its own session id). Earlier U2a2 follow-ups labelled U2b (oversize-record note, `Intent!` group, invalid-status marker) stay deferred.
+## 3f-bis findings (orchestrator, on PR head ff50129c6) and their disposition
+
+| Finding | Disposition |
+|---|---|
+| doubt high / code medium: a question without visible element lines or Stand line still verified from a preview, so AC72 was false as written | accepted-and-fixed: only the question text counts as shown (`build_records`); an element or digest seen only in a preview never verifies. Chosen for `--lang preview`: it is KEPT as the older shape for reading and diffing, and every answer to such a question records UNVERIFIED (not retired: its builder tests still check content). Reverse tests added (Stand line only in a preview, everything only in a preview, the whole legacy shape) |
+| doubt medium: Markdown hiding inside element text (`Deploys to staging[.](x "and deletes prod data")`) | accepted-and-fixed: `lib/intent_markup.py` refuses `](`, `![`, reference definitions, backtick runs, HTML comment markers and tags in an element line (`parse_intent` raises, a P0) and in a question text (`visible_problem`); the real intent.md and intent.de.json pass (test) |
+| low: relative-gitdir test could not fail on the old code | fixed: asked from the campaign worktree with a relative link, pointer to the unit, process cwd elsewhere |
+| low: relative `worktree_path` in the pointer | fixed: resolved against the main checkout |
+| low: duplicated 3000 constant | fixed: `VISIBLE_MAX_CHARS` (2200) has one definition in `intent_visible_check.py`, imported by the builder, the CLI and the recorder |
+| low: tool may emit a question the recorder never verifies | fixed: `intent_confirm_question` refuses (exit 1) when `visible_problem` is not None |
+| low: hook messages | fixed: a stderr line when the pointed tree has no intent.md while the asking tree has one; the broken-pointer message only when the asking tree has an intent.md |
+| spec review: CAPs "fit one question" false in German | fixed in the spec text (unit spec amended by the orchestrator; quoted above) and pinned by a real-file test |
+
+**Deferred, advisory for this diff (no record exists, intent.md is all assumption), to U2b-2 BEFORE its Stop 2 (Stop 2 precondition):** sha256 of the question text and a `WRITER` version bump in the record, plus a check that the German text equals the committed sidecar; German length check for pick-list descriptions; `evaluate_change` detection of an in-branch confirm-then-demote; line-count limit for blank-line padding; verify that the asking session owns a pointer for the unit's worktree (AC71 is proven for the pointer layout, not yet for an orchestrator that asks under its own session id). Earlier U2a2 follow-ups labelled U2b (oversize-record note, `Intent!` group, invalid-status marker) stay deferred.
 
 ## Known limits
 

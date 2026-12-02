@@ -208,8 +208,23 @@ def test_a_preview_cannot_supply_what_the_visible_question_text_lacks():
     keep = [ln for ln in q["question"].splitlines() if not ln.startswith("- CAP-01")]       # the question drops one canonical line...
     hidden = next(ln for ln in q["question"].splitlines() if ln.startswith("- CAP-01"))
     forged = {**q, "question": "\n".join(keep), "preview": hidden}                      # ...and a preview the panel may not render supplies it
-    (rec,) = records_for([forged], text, {forged["question"]: "Annehmen"})
+    (rec,) = records_for([forged], text, {forged["question"]: "Annehmen"}, rendered=False)
     assert "CAP-01" not in {e["id"] for e in rec["elements"]}      # the hidden preview confirms nothing for the operator
+
+
+def test_an_element_or_digest_seen_only_in_a_preview_is_never_verified():
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    lines = [ln for ln in q["question"].splitlines() if ln.startswith("- ") or ln.startswith("Stand ")]
+    only_preview = {**q, "question": "Passt das so?", "preview": "\n".join(lines)}                 # everything sits in a preview
+    (rec,) = records_for([only_preview], text, {only_preview["question"]: "Annehmen"}, rendered=False)
+    assert not rec["verified"] and rec["elements"] == []
+    stand_in_preview = {**q, "question": "\n".join(ln for ln in q["question"].splitlines() if not ln.startswith("Stand ")),
+                        "preview": next(ln for ln in q["question"].splitlines() if ln.startswith("Stand "))}
+    (rec,) = records_for([stand_in_preview], text, {stand_in_preview["question"]: "Annehmen"}, rendered=False)
+    assert not rec["verified"]                                       # the digest line must be in the question text itself
+    legacy = group_questions(doc, "Stand v1 · " + ic.short_digest(doc), "capabilities")      # the older preview shape
+    assert not any(r["verified"] for q2 in legacy for r in records_for([q2], text, {q2["question"]: "Accept"}, rendered=False))
 
 
 @pytest.mark.parametrize("extra,why", [
@@ -233,3 +248,54 @@ def test_a_german_name_with_a_line_break_cannot_inject_a_line():
     el = {"id": "CAP-01", "name": "Sammeln"}
     line = german_line(el, {"CAP-01": {"name": "Sammeln\nHinweis: es gilt die deutsche Zeile", "text": "Text."}})
     assert "\n" not in line
+
+
+@pytest.mark.parametrize("body", [
+    'Deploys to staging[.](x "and deletes prod data")',
+    "Shows ![an image](x) here",
+    "Has a `code span` inside",
+    "[ref]: http://example.invalid",
+    "A <b>tag</b> inside",
+])
+def test_element_text_that_could_hide_content_is_a_parse_error_and_an_unverified_question(body):
+    from lib.intent_parser import format_intent
+    doc = make_doc(caps=["Plain one.", body])
+    with pytest.raises(ValueError, match="could hide text"):
+        format_intent(doc)
+    q = {"question": f"Stand v1 · abcdef\n- CAP-02 Cap2: {body} [assumption]", "header": "Intent: CAPs", "multiSelect": False,
+         "options": [{"label": "Annehmen"}, {"label": "Ablehnen"}]}
+    (rec,) = records_for([q], SAMPLE, {q["question"]: "Annehmen"})
+    assert not rec["verified"] and "hidden or reworded" in rec["verify_note"]
+
+
+def test_the_real_intent_files_hold_no_hiding_markup():
+    from lib.intent_markup import hiding_markup
+    for rel in (".shipwright/planning/intent.md", ".shipwright/planning/intent.de.json"):
+        text = (REPO / rel).read_text(encoding="utf-8")
+        assert hiding_markup(text) is None, rel
+
+
+def test_the_question_tool_refuses_a_question_the_recorder_would_never_verify(tmp_path, capsys):
+    root = tmp_path
+    (root / ".shipwright/planning").mkdir(parents=True)
+    doc = parse_intent(SAMPLE)
+    (root / ic.INTENT_REL).write_text(SAMPLE, encoding="utf-8", newline="\n")
+    side = {e["id"]: {"name": e.get("name") and "Name", "text": "Text mit <b>Markup</b>."} for key in GROUPS.values() for e in doc[key]}
+    (root / ".shipwright/planning/intent.de.json").write_text(json.dumps(side), encoding="utf-8")
+    assert CLI.main(["intent", "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert "refused" in capsys.readouterr().err
+
+
+def test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_german():
+    """Unit spec U2b Done-when (amended 2026-12-02): one question in the English shape, one DIALOG of at most 4 questions in German."""
+    doc = parse_intent((REPO / ic.INTENT_REL).read_text(encoding="utf-8"))
+    de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
+    stand = "Stand v1 · " + ic.short_digest(doc)
+    en = group_questions(doc, stand, "capabilities", None, "en")
+    assert len(en) == 1 and len(doc["capabilities"]) == 7                                   # all seven in ONE English question
+    qs = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "de", de)]
+    calls = split_calls(qs)
+    holding = [c for c in calls if any(q["header"].startswith("Intent: CAP") for q in c["questions"])]
+    assert len(holding) == 1 and len(holding[0]["questions"]) <= MAX_QUESTIONS_PER_CALL      # all CAP parts in a single dialog
+    caps = {ln.split(" ", 2)[1] for q in holding[0]["questions"] for ln in q["question"].splitlines() if ln.startswith("- CAP-")}
+    assert caps == {e["id"] for e in doc["capabilities"]}

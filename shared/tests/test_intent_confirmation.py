@@ -102,7 +102,7 @@ def test_ticked_candidate_not_shown_in_the_preview_is_unverified(root):
 
 def test_change_flow_old_text_in_another_shape_does_not_unverify(root):
     text = intent(CAP1, status="assumption")
-    shown = "OLD " + CAP1.format(s="assumption").replace("deployed", "shipped") + chr(10) + preview(text, "CAP-01")
+    shown = "OLD " + CAP1.format(s="assumption").replace("deployed", "shipped").removeprefix("- ") + chr(10) + preview(text, "CAP-01")
     confirm(root, text, prev=shown, answer="Take the new version", options=("Take the new version", "Keep the old one"))
     assert json.loads(one(root))["verified"] is True
 

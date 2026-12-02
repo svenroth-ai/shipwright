@@ -11,7 +11,7 @@ Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumpt
 ## Acceptance Criteria
 - [ ] FR-01.11/AC71: a confirmation answered in a different working copy than the running change's is recorded in the running change's working copy (pre-build record: `ac-record` of this run).
 - [ ] Gate P is green on Shipwright (advisory): all 24 FRs name one capability, all 7 capabilities have an FR and a scenario, every path names real FRs and scenarios.
-- [ ] The capability map shows one block per capability and one line per FR, no acceptance-criterion text; the 7 capabilities fit one question (a single dialog of at most 4 questions).
+- [ ] Unit spec Done-when, verbatim (amended 2026-12-02): On shipwright's REAL intent.md: the capability map shows one row per CAP and one line per FR, no AC text; the CAPs fit one question in the English (verbatim-only) shape, and one DIALOG of at most 4 questions in the German visible shape (U2a2 proved both only on fixtures). Amended by the orchestrator 2026-12-02 after the 3f-bis spec review: the operator asked for German, and the German reading line roughly doubles the text, so "one question" (meant to limit decision fatigue) becomes "one dialog" in German. Both halves are pinned by a real-file test. Pinned by `test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_german`.
 - [ ] intent.md stays all `assumption`: no element is `confirmed` and this unit writes no confirmation record. "Every element has a hook record" MOVES to U2b-2 (Stop 2 runs after merge and a plugin-cache sync, because the cached hook would record every answer as unverified).
 - [ ] The CLAUDE.md ownership sentence applies the record rule to `confirmed` elements only.
 
