@@ -277,7 +277,10 @@ def main() -> int:
     parser.add_argument("--project-root", required=True, type=unquoted_path)
     args = parser.parse_args()
     project_root = args.project_root.resolve()
-    result = validate(project_root)
+    try:
+        result = validate(project_root)
+    except _sp.LayoutError as exc:  # two copies / unfinished move: a finding, never a traceback (R1e-2)
+        result = {"errors": [str(exc)], "warnings": []}
     errors = result["errors"]
     warnings = result["warnings"]
     if errors:

@@ -49,7 +49,9 @@ def _refused(code: str, message: str) -> dict:
 def check(project_root: Path) -> tuple[Optional[dict], list[str]]:
     """``(refusal or None, warnings)`` for the package recorded in run_config."""
     if not _BDI.is_file():  # no shared tree: fail CLOSED when the run records a package
-        if _records_package(project_root):
+        try: records = _records_package(project_root)
+        except _sp.LayoutError as exc: return _refused("layout_error", str(exc)), []  # cannot tell: closed, with the fix text (R1e-2)
+        if records:
             return _refused("intake_unavailable", f"{_BDI.name} is missing, so the recorded Brief package "
                             "cannot be verified"), []
         return None, []
@@ -58,6 +60,8 @@ def check(project_root: Path) -> tuple[Optional[dict], list[str]]:
     except Exception as exc:  # noqa: BLE001 -- BriefRefused is a class per loader: duck-typed
         if hasattr(exc, "as_dict"):
             return exc.as_dict(), []
+        if isinstance(exc, _sp.LayoutError):  # the package cannot be verified while two copies exist
+            return _refused("layout_error", str(exc)), []
         code = "io_error" if isinstance(exc, (OSError, RuntimeError)) else "internal_error"
         return _refused(code, f"{type(exc).__name__}: {exc}"), []
     return None, list(out.get("warnings") or [])

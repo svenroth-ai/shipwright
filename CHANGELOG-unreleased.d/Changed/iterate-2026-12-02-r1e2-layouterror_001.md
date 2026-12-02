@@ -1,0 +1,1 @@
+A Shipwright file kept in two places, or a move that did not finish, no longer ends in a traceback, a silent skip or a misleading exit: gates stop with the fix text, hooks carry on and say why, event writes and release evidence are refused rather than guessed (R1e-2).

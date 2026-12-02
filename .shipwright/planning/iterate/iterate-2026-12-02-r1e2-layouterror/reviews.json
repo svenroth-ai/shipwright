@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-r1e2-layouterror",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T10:16:02.257949+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Have the reader-side `legacy` answer include the same \"faulted config, appends refused\" stderr line so any consumer of the layout answer knows it is degraded, not authoritative.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Mark the partial handoff with an explicit machine-readable field (e.g., `partial: true, fault: both_copies`) and verify in R1e-2b/R3 scenarios that `brief_resume_guard` and the resume path handle it.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Confirm at least one of the fail-closed role-1 gates runs upstream of (or in the same CI pass as) the loosened enforcers, so a persisted faulty state cannot pass green. A comment in `docs/hooks-and-pipeline.md` naming this invariant would help.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Acceptable as-is, but pin a test that the suppression resets or is keyed on the fault, not the process.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Fine to merge in this order, but the R1e-2b test matrix should explicitly cover the foreign-root two-copies scenario so the interim state is exercised, not just the end state.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The pinning tests should assert the role-specific behavior, not just \"no traceback.\"  No security findings: no new inputs are trusted, no injection surface, and fail-closed gates correctly refuse rather than guess. The one-liner handler pattern respects the size caps and avoids new abstraction. This is a well-scoped, role-consistent change.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.911759+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review: R1e-2 LayoutError per-module handling\n\n- **Category: edge-case** — **Severity: medium** — `events_layout` answering `legacy` for readers while appends are refused creates a read/write divergence. A reader (or the sentinel check) can conclude \"legacy layout\" and proceed on that assumption while the log of a drops repo goes unwritten because every append is refused — the operator sees no error at read time, only later when events are missing.\n  **Suggestion:** Have the reader-side `legacy` answer include the same \"faulted config, appends refused\" stderr line so any consumer of the layout answer knows it is degraded, not authoritative.\n\n- **Category: risk** — **Severity: medium** — The partial handoff from `generate_handoff_on_stop` names the fault, but a downstream consumer that doesn't know about the new partial form may treat the handoff as complete and act on missing fields (e.g., a package recorded by an unreadable run config, which is exactly the state `brief_resume_guard` now fails closed on).\n  **Suggestion:** Mark the partial handoff with an explicit machine-readable field (e.g., `partial: true, fault: both_copies`) and verify in R1e-2b/R3 scenarios that `brief_resume_guard` and the resume path handle it.\n\n- **Category: risk** — **Severity: low** — Five fail-open enforcers (`check_file_size`, RTM gate, `required_checks_state`, `iterate_worktree_gate`, `master_stop_check`) rely on \"F11 and CI run again on a healthy tree\" as the safety net. That holds only if the two-copies state is guaranteed fixed before those authoritative runs; if the state persists into CI, the loosened defaults are the only enforcement.\n  **Suggestion:** Confirm at least one of the fail-closed role-1 gates runs upstream of (or in the same CI pass as) the loosened enforcers, so a persisted faulty state cannot pass green. A comment in `docs/hooks-and-pipeline.md` naming this invariant would help.\n\n- **Category: edge-case** — **Severity: low** — \"Says so once per proce […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** The rationale for failing open assumes F11 and CI run after the tree has returned to one copy. The plan does not establish what prevents a run from advancing while the layout is still ambiguous. In particular, `iterate_worktree_gate` can leave the gate unarmed, and `required_checks_state` can fall back to a value that omits project-required checks. A stderr warning gives the operator a diagnosis but does not enforce that prerequisite.  \n   **Suggestion** Keep the hooks usable, but verify that the authoritative completion path refuses an unresolved layout before accepting evidence or advancing the run. If the existing evidence refusal already guarantees this, pin it with a test that exercises the fallback followed by an attempted completion.\n\n2. **Category** approach · **Severity** high  \n   **Finding** The design requires event appends to pass through `require_writable_layout`, but the mini-plan’s event step lists only the reader fallback and sentinel behavior. If a writer still uses `events_layout()` to choose its destination, it can append to the legacy log while the drops layout is ambiguous.  \n   **Suggestion** Explicitly route every append entry point through the existing writable-layout check before any filesystem mutation. Test a drops project through the normal append entry point and verify that the refusal leaves both event stores and the sentinel untouched.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** The stated acceptance checks focus on `both_copies`, although the change also covers the `LayoutError` raised by an unfinished move. The two states need not imply the same result outside the exception handler. For example, the adoption probe promises to list both copies as artifacts, and compliance input tracking promises to preserve both paths.  \n   **Suggestion** Use the shared fixture to exercise an unfinished move as well as duplicate copies. Cover the paths where  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "plan: GLM approve, GPT revise, no contradiction; findings (append entry points, completion boundary, events wording) fixed or answered in spec and BRIEF"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/events_sentinel.py",
+          "line": 137,
+          "finding": "duplicate old-folders check",
+          "suggestion": "FIXED: removed",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.377281+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9bf42ca8bd691e4e1af5ffb6f35d4cd8c279b62f"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "misleading 'default layout' line before a refused append",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "adopt event_seeder, convert_configs, orchestrator best-effort events",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "stderr visibility",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.519686+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9bf42ca8bd691e4e1af5ffb6f35d4cd8c279b62f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/hooks/session_start_using_shipwright.py (~line 108, new `print(f\"using_shipwright: {exc}\", file=sys.stderr)`)",
+          "line": null,
+          "finding": "The new handler uses bare `sys.stderr` but the diff shows no `import sys` being added to this module (unlike `required_checks_state.py`, where the import was explicitly added). If `sys` is not already imported at module level, every two-copies invocation raises `NameError` instead of the intended one-line report — a crash in the SessionStart hook.",
+          "suggestion": "Verify the module imports `sys`; if not, add `import sys` at the top (or reuse the `_sp`-independent fallback style used elsewhere).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-test/scripts/lib/warning_followups.py (~line 74, `sys.stderr.write(...)`)",
+          "line": null,
+          "finding": "Same pattern as above — the new `LayoutError` handler writes to `sys.stderr` with no visible `import sys` in the module's diff context. If the module did not already import `sys`, the fail-open path itself raises `NameError`.",
+          "suggestion": "Confirm the import exists in the full file; add it if missing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_layout_error_handling.py — `test_events_go_on_with_the_default_layout_and_the_fault_is_said",
+          "line": null,
+          "finding": "assert first.count(\"both_copies\") == 1` is very likely wrong: `events_layout.say_layout_fault` and `events_sentinel._say` each keep their own `_SAID` set (separate modules), so `events_layout()` prints one line and `events_sentinel.declared_layout()` prints a second line, both containing `both_copies` → the count is 2. The \"said once per process\" guarantee is per-module, not global. Either the test fails as written, or it passes only because of some unshown detail — either way the assertion does not pin what the comment claims.",
+          "suggestion": "Assert each module's line appears once (e.g. count lines starting with `[shipwright:events]` per message text), or assert `first.count(\"[shipwright:events]\")` per distinct message.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/events_sentinel.py — `require_writable_layout",
+          "line": null,
+          "finding": "The new sync-config `LayoutError` check runs before `old_event_folders`, so on a tree with both an old events folder and two sync configs, the operator gets the layout-fault message but the old-folders message (the migration-specific repair text) is masked. Both still refuse, so behavior is safe, but the more actionable repair instruction can be hidden.",
+          "suggestion": "Either check old folders first, or include both reasons in the raised `UnsupportedEventsLayout`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-compliance/scripts/audit/audit_detector.py — `load_audit_config",
+          "line": null,
+          "finding": "On two copies, the returned config gains an unexpected `layout_error` key. Any caller of `load_audit_config` that iterates keys or serializes the config (only `group_a.run` is shown guarding with `.get`) could leak or choke on the extra key. Not visible in the diff whether other groups (B, C, …) handle it.",
+          "suggestion": "Confirm all consumers tolerate the extra key, or carry the fault out-of-band (e.g. a sentinel value like `None` checked explicitly).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-adopt/tests/test_layout_error_handling.py — `test_the_validator_reports_two_copies_as_a_finding_with_exit_1",
+          "line": null,
+          "finding": "The test asserts on `capsys.readouterr().out` only; `validate_adoption` presumably prints findings to stdout, but the test never checks that `LayoutError.say`/stderr behavior isn't double-printing, and more importantly the assertion `\"both_copies\" in \" \".join(out[\"errors\"])` would also pass if the handler accidentally emitted a raw traceback into the JSON errors list as long as the code word appears. Weak but acceptable; a `Traceback not in` assertion (as the shared tests do) would make it stronger.",
+          "suggestion": "Add `assert \"Traceback\" not in capsys.readouterr().err`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `plugins/shipwright-run/scripts/lib/orchestrator_pkg/brief_resume_guard.py",
+          "line": 40,
+          "finding": "When the shared intake is unavailable and the run config has two copies, `_records_package()` discards the `LayoutError` and returns `True`. The guard refuses with `intake_unavailable`, so the operator never gets the layout repair instructions required by AC1. The new missing-intake test explicitly expects that result.",
+          "suggestion": "Preserve the `LayoutError` from the fallback probe and return a `layout_error` refusal with its repair text. Keep `intake_unavailable` for a readable config that records a package.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/update_build_dashboard.py",
+          "line": 217,
+          "finding": "Both dashboard results helpers call `_results_doc()` independently, and each call emits a warning for the same duplicate snapshot. When a render uses both helpers, it can emit two warnings for one fault. The dashboard test calls both helpers but checks only that stderr contains `both_copies`, so it misses the one-line requirement in AC2.",
+          "suggestion": "Read the snapshot once per render and pass the result to both sections. Test the rendered dashboard and assert that stderr contains exactly one layout warning.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_layout_error_handling.py",
+          "line": 97,
+          "finding": "The append-refusal test calls `require_writable_layout()` directly. It still passes if the public append path omits the guard or invokes it after writing. The assertions on file contents cover the two config copies, leaving event files unchecked.",
+          "suggestion": "Exercise the public append entry point with ambiguous sync config and assert that it refuses without creating or modifying either event store.  Overall assessment: ship-with-fixes. The role-based handling is sound in structure, but the Brief fallback loses actionable diagnostics and the append test leaves the no-write guarantee unverified. This review was static because workspace command execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:19.042895+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/hooks/session_start_using_shipwright.py (~line 108, new `print(f\"using_shipwright: {exc}\", file=sys.stderr)`)\n  Finding: The new handler uses bare `sys.stderr` but the diff shows no `import sys` being added to this module (unlike `required_checks_state.py`, where the import was explicitly added). If `sys` is not already imported at module level, every two-copies invocation raises `NameError` instead of the intended one-line report — a crash in the SessionStart hook.\n  Suggestion: Verify the module imports `sys`; if not, add `import sys` at the top (or reuse the `_sp`-independent fallback style used elsewhere).\n\n- Category: bug\n  Severity: medium\n  File: plugins/shipwright-test/scripts/lib/warning_followups.py (~line 74, `sys.stderr.write(...)`)\n  Finding: Same pattern as above — the new `LayoutError` handler writes to `sys.stderr` with no visible `import sys` in the module's diff context. If the module did not already import `sys`, the fail-open path itself raises `NameError`.\n  Suggestion: Confirm the import exists in the full file; add it if missing.\n\n- Category: test\n  Severity: medium\n  File: shared/tests/test_layout_error_handling.py — `test_events_go_on_with_the_default_layout_and_the_fault_is_said`\n  Finding: `assert first.count(\"both_copies\") == 1` is very likely wrong: `events_layout.say_layout_fault` and `events_sentinel._say` each keep their **own** `_SAID` set (separate modules), so `events_layout()` prints one line and `events_sentinel.declared_layout()` prints a second line, both containing `both_copies` → the count is 2. The \"said once per process\" guarantee is per-module, not global. Either the test fails as written, or it passes only because of some unshown detail — either way the assertion does not pin what the comment claims.\n  Suggestion: Assert each module's line appears once (e.g. count lines starting with `[shipwright:events]` per message text), or assert `firs […truncated]\n\n[openai] - Category: spec\n- Severity: medium\n- File:line — `plugins/shipwright-run/scripts/lib/orchestrator_pkg/brief_resume_guard.py:40`\n- Finding: When the shared intake is unavailable and the run config has two copies, `_records_package()` discards the `LayoutError` and returns `True`. The guard refuses with `intake_unavailable`, so the operator never gets the layout repair instructions required by AC1. The new missing-intake test explicitly expects that result.\n- Suggestion: Preserve the `LayoutError` from the fallback probe and return a `layout_error` refusal with its repair text. Keep `intake_unavailable` for a readable config that records a package.\n\n- Category: spec\n- Severity: low\n- File:line — `shared/scripts/tools/update_build_dashboard.py:217`\n- Finding: Both dashboard results helpers call `_results_doc()` independently, and each call emits a warning for the same duplicate snapshot. When a render uses both helpers, it can emit two warnings for one fault. The dashboard test calls both helpers but checks only that stderr contains `both_copies`, so it misses the one-line requirement in AC2.\n- Suggestion: Read the snapshot once per render and pass the result to both sections. Test the rendered dashboard and assert that stderr contains exactly one layout warning.\n\n- Category: test\n- Severity: medium\n- File:line — `shared/tests/test_layout_error_handling.py:97`\n- Finding: The append-refusal test calls `require_writable_layout()` directly. It still passes if the public append path omits the guard or invokes it after writing. The assertions on file contents cover the two config copies, leaving event files unchecked.\n- Suggestion: Exercise the public append entry point with ambiguous sync config and assert that it refuses without creating or modifying either event store.\n\nOverall assessment: ship-with-fixes. The role-based handling is sound in structure, but the Brief fallback loses actionable diagnostics and the append test leaves the no-write guarantee unve […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "both revise, no contradiction; findings fixed (brief guard fix text, dashboard single reader, append path test, old-folders order, nested comment); GLM import-sys points checked: modules import sys, tests pass"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.238102+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9bf42ca8bd691e4e1af5ffb6f35d4cd8c279b62f"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.649296+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T10:13:18.782251+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

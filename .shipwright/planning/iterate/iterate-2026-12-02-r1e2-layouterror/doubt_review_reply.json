@@ -1,0 +1,22 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "doubts": [
+  {
+   "severity": "low",
+   "claim_under_doubt": "misleading 'default layout' line before a refused append",
+   "resolution": "FIXED: reworded"
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "adopt event_seeder, convert_configs, orchestrator best-effort events",
+   "resolution": "convert_configs FIXED (layout_fault); adopt seeder, orchestrator events and _run_id_of ACCEPTED as follow-ups"
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "stderr visibility",
+   "resolution": "SessionStart tells the model; others documented as transcript-only"
+  }
+ ],
+ "summary": "Round 2: no blocking doubt; round 1 high (events split in a drops repo) was fixed by refusing appends."
+}

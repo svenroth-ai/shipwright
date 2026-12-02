@@ -305,16 +305,14 @@ def _check_a4_config_paths(project_root: Path, a4_fields: list[str], declared: b
     FAIL, never a skip (R1d-2, BRIEF 4.7.5): a config that exists but cannot be read, or one the project's
     own audit_config declares that is missing in both places. Absent under the built-in defaults: skip."""
     targets = list(_resolve_a4_targets(project_root, a4_fields, bad := {}, declared))
-    if not targets and not bad:
-        return "skip", "no shipwright_*_config.json with declared path-fields", []
+    if not targets and not bad: return "skip", "no shipwright_*_config.json with declared path-fields", []
     issues = [f"{name} (unverifiable: {why})" for name, why in sorted(bad.items())]
     for config_name, field, value in targets:
         path = (project_root / value).resolve()
         if not path.exists():
             issues.append(f"{config_name}::{field}={value} (no such path)")
 
-    if not issues:
-        return "pass", f"every path-field in {len(targets)} entries resolves", []
+    if not issues: return "pass", f"every path-field in {len(targets)} entries resolves", []
 
     detail = "; ".join(issues[:3])
     if len(issues) > 3:
@@ -331,7 +329,8 @@ def _resolve_a4_targets(project_root: Path, a4_fields: list[str], bad: dict[str,
         if "." not in field_spec:
             continue
         config_name, _, dotted = field_spec.partition(".")
-        config_path = _sp.json_path_or_none(config_name, project_root)
+        try: config_path = _sp.json_path_or_none(config_name, project_root)
+        except _sp.LayoutError as exc: bad[config_name] = str(exc); continue  # a FAIL with the fix text (R1e-2)
         if config_path is None or not config_path.exists():
             if declared and config_path is not None:
                 bad[config_name] = "declared config missing in both places"
@@ -427,7 +426,8 @@ def run(
     runners: list[tuple[str, callable]] = [
         ("A2", lambda: _check_a2_dev_block(project_root)),
         ("A3", lambda: _check_a3_pyproject_scripts(project_root)),
-        ("A4", lambda: _check_a4_config_paths(project_root, a4_fields, bool(cfg.get("a4_declared")))),
+        ("A4", lambda: ("fail", cfg["layout_error"], [cfg["layout_error"]]) if cfg.get("layout_error")
+         else _check_a4_config_paths(project_root, a4_fields, bool(cfg.get("a4_declared")))),
     ]
     for check_id, fn in runners:
         try:

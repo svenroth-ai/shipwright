@@ -289,8 +289,8 @@ def main(argv: Optional[list] = None) -> int:
     except BriefRefused as exc:
         print(json.dumps(exc.as_dict(), indent=2))
         return 3
-    except (OSError, RuntimeError) as exc:  # LockTimeout is a RuntimeError: report, never a traceback
-        print(json.dumps({"refused": True, "code": "io_error", "message": str(exc), "issues": []}))
+    except (OSError, RuntimeError, _sp.LayoutError) as exc:  # LockTimeout is a RuntimeError; a layout fault (two copies): report, never a traceback
+        print(json.dumps({"refused": True, "code": "layout_error" if isinstance(exc, _sp.LayoutError) else "io_error", "message": str(exc), "issues": []}))
         return 3
     print(json.dumps(out, indent=2))
     return 0

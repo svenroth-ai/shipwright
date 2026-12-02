@@ -350,8 +350,8 @@ def main() -> int:
         if not claim_once_for_event(project_root, "stop-handoff", session_id):
             return 0
 
-        content = generate_handoff(project_root, session_id, reason="session end")
-
+        try: content = generate_handoff(project_root, session_id, reason="session end")
+        except _sp.LayoutError as exc: exc.say("handoff"); content = f"# Session handoff (partial)\n\nA Shipwright file is in an unusable state, so the project state is not listed:\n\n{exc}\n"  # R1e-2
         # Namespaced-vs-runtime write (campaign-dag-scheduler R5a: the
         # wave-sentinel-aware resolution lives in campaign_wave.py, not here,
         # to stay inside this hook's own filed bloat exception).
@@ -373,8 +373,8 @@ def main() -> int:
             )
             runtime_dir.mkdir(parents=True, exist_ok=True)
             (runtime_dir / "build_dashboard.md").write_text(dashboard, encoding="utf-8")
-        except Exception:
-            pass  # Dashboard update is best-effort
+        except Exception as e:  # best-effort; a layout fault is said aloud (R1e-2)
+            if type(e).__name__ == "LayoutError" and hasattr(e, "say"): e.say("handoff")
 
         # Compliance MDs are NEVER written by this Stop hook
         # (iterate-2026-05-23-compliance-md-single-producer): iterate-finalize

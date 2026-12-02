@@ -260,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         grouping = json.loads(Path(args.grouping).read_text(encoding="utf-8"))
         result = plan(root, grouping, args.allow_shared_tests)
-    except (SplitError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:  # any unusable input: exit 2, never 1
+    except (SplitError, _sp.LayoutError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:  # any unusable input: exit 2, never 1
         print(f"fr_split: cannot cut: {exc}", file=sys.stderr)
         return 2
     print(report(root, grouping, result))

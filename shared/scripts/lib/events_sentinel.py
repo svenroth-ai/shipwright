@@ -41,10 +41,22 @@ class UnsupportedEventsLayout(RuntimeError):
     """The repo's event layout is one this plugin must not write or produce evidence for."""
 
 
+_SAID: set[str] = set()
+
+
+def _say(exc: Exception) -> None:  # a faulty sync config is said once per process (R1e-2); writes are refused in require_writable_layout
+    if str(exc) not in _SAID:
+        _SAID.add(str(exc))
+        print(f"[shipwright:events] {exc}", file=_sys.stderr)
+
+
 def declared_layout(project_root: Path | str) -> object:
     """The raw ``events_layout`` value (``None`` = absent, unreadable or not an object)."""
     try:
         cfg = json.loads((_sp.path("sync_config", Path(project_root))).read_text(encoding="utf-8-sig"))
+    except _sp.LayoutError as exc:  # two copies: nothing declared that anyone can trust, said once (R1e-2)
+        _say(exc)
+        return None
     except (OSError, ValueError):
         return None
     return cfg.get("events_layout") if isinstance(cfg, dict) else None
@@ -54,6 +66,9 @@ def unsupported_layout(project_root: Path | str) -> str | None:
     """The unsupported declared value as text, or ``None`` when absent / supported."""
     try:
         cfg = json.loads((_sp.path("sync_config", Path(project_root))).read_text(encoding="utf-8-sig"))
+    except _sp.LayoutError as exc:
+        _say(exc)
+        return None
     except (OSError, ValueError):
         return None
     if not isinstance(cfg, dict) or "events_layout" not in cfg:
@@ -101,11 +116,24 @@ def moved_folders_message(old: list[str]) -> str:
             "plugin that predates the move wrote them: update the plugins (and restart open sessions) first.")
 
 
+def layout_fault(project_root: Path | str) -> str | None:
+    """The fix text when the sync config is in two places (or half moved), else ``None``: drops-only tools never guess ``legacy``."""
+    try:
+        _sp.path("sync_config", Path(project_root))
+    except _sp.LayoutError as exc:
+        return str(exc)
+    return None
+
+
 def require_writable_layout(project_root: Path | str, effective_layout: str) -> None:
     """Raise unless an event may be written under ``effective_layout`` (what ``events_layout()`` answered)."""
     old = old_event_folders(project_root)
     if old:
         raise UnsupportedEventsLayout(moved_folders_message(old))
+    try:
+        _sp.path("sync_config", Path(project_root))
+    except _sp.LayoutError as exc:  # the declared layout is unknowable: appending to a guessed one could split the log (R1e-2)
+        raise UnsupportedEventsLayout(str(exc)) from exc
     bad = unsupported_layout(project_root)
     if bad is not None:
         raise UnsupportedEventsLayout(
@@ -124,6 +152,10 @@ def evidence_refusal(project_root: Path | str, producer: str) -> dict | None:
     if old:
         return {"status": "refused_events_folder_moved", "producer": producer, "old_folders": old,
                 "error": f"{producer} will not produce release evidence: {moved_folders_message(old)}"}
+    try:
+        _sp.path("sync_config", Path(project_root))
+    except _sp.LayoutError as exc:  # unverifiable is never a pass: no evidence from a guessed layout (R1e-2)
+        return {"status": "refused_layout_error", "producer": producer, "error": f"{producer} will not produce release evidence: {exc}"}
     bad = unsupported_layout(project_root)
     if bad is None:
         return None
@@ -139,7 +171,11 @@ def ensure_layout_key(project_root: Path | str) -> bool:
     explicit key survives a later plugin that changes the default). Creates a minimal config when
     none exists; leaves an unparsable one alone. Returns True when the file was written.
     """
-    path = _sp.path("sync_config", Path(project_root))
+    try:
+        path = _sp.path("sync_config", Path(project_root))
+    except _sp.LayoutError as exc:  # never write the declaration into one of two copies (R1e-2)
+        _say(exc)
+        return False
     try:
         cfg = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
     except (OSError, ValueError):

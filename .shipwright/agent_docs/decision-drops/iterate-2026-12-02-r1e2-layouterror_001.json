@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-r1e2-layouterror",
+  "date": "2026-12-02",
+  "section": "Iterate — change: R1e-2 LayoutError per module",
+  "title": "Each module answers LayoutError by its role: gates fail closed, hooks fail open and say so, event appends are refused, foreign-root probes count it as a project (R1e-2)",
+  "context": "After R3 a project can hold two copies of a moving config or a half-finished move; path() then raises LayoutError. About 60 modules were rewritten onto path() in R1c-2 and most never planned for it: a traceback aliasing exit 1, a silent swallow, or a skipped handoff.",
+  "decision": "One rule, three roles, one helper (LayoutError.say). Gates, evidence producers, baselines and event appends fail closed with the fix text; hooks and readers take their documented default and say why; probes over a foreign root treat the state as a Shipwright project. A guessed layout is never used for a write.",
+  "consequences": "No file moves; output and exit codes change only for a state that used to be a traceback, a silent skip or a misleading exit. The matrix's stateful scenarios and the probe scope flip are R1e-2b; R3 waits for that.",
+  "rationale": "The right answer differs per role, so a generic wrapper would hide the choice; guessing which copy is current is forbidden by 4.7.",
+  "rejected": "A generic wrapper around path(); letting path() pick a copy; a lenient read_all_configs (an empty run config would read as not started).",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ""
+}

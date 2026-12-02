@@ -117,6 +117,9 @@ def snapshot_tree(root: Path, dest: Path) -> int:
 def run(project_root: Path, run_id: str, scratch_parent: Path | None = None) -> int:
     try:
         return _run(project_root, run_id, scratch_parent)
+    except _sp.LayoutError as exc:  # two copies of the baseline or an unfinished move: say which, never guess
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return EXIT_INFRA
     except Exception as exc:  # noqa: BLE001 - last-resort boundary: an unanticipated fault
         # (timeout, odd path) must be exit 2, never Python's bare 1, which aliases with
         # EXIT_BLOCKED and tells the operator to go bind an AC that is not the problem.

@@ -1,0 +1,22 @@
+{
+ "verdict": "approve",
+ "reviewer": "architecture-internal-reviewer",
+ "conditions_met": true,
+ "findings": [
+  {
+   "severity": "medium",
+   "title": "brief and spec disagree on appends",
+   "resolution": "fixed: brief says refused, never guessed"
+  },
+  {
+   "severity": "medium",
+   "title": "merge-time backstop for committed two copies",
+   "resolution": "named in the spec: A4 FAIL and the fail-closed gates"
+  },
+  {
+   "severity": "low",
+   "title": "worktree gate trade-off, repeated stderr",
+   "resolution": "stated as accepted in the spec"
+  }
+ ]
+}

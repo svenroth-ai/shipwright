@@ -212,12 +212,15 @@ def _generate_build_summary(all_sections: list[dict], completed_splits: list[str
     return lines
 
 
+def _results_doc(project_root: Path) -> dict | None:
+    try: return json.loads(_sp.path("test_results", project_root).read_text(encoding="utf-8"))
+    except _sp.LayoutError as exc: exc.say("dashboard")  # two copies: no table, said aloud (R1e-2)
+    except (FileNotFoundError, json.JSONDecodeError): pass
+
+
 def _generate_test_results(project_root: Path) -> list[str]:
     """Generate test results table from shipwright_test_results.json."""
-    try:
-        data = json.loads(_sp.path("test_results", project_root).read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
+    if (data := _results_doc(project_root)) is None: return []
     lines = ["## Test Results", "", "| Layer | Passed | Total | Status |", "|-------|--------|-------|--------|"]
     for key, label in [("unit", "Unit"), ("integration", "Integration"), ("pgtap", "pgTAP"), ("smoke", "Smoke"), ("e2e", "E2E"), ("consistency", "Consistency"), ("design_fidelity", "Design Fidelity")]:
         layer = data.get(key, {})
@@ -350,11 +353,7 @@ def generate_dashboard(
 
 def _read_iterate_test_results(project_root: Path) -> dict | None:
     """Read iterate_latest from shipwright_test_results.json."""
-    try:
-        data = json.loads(_sp.path("test_results", project_root).read_text(encoding="utf-8"))
-        return data.get("iterate_latest")
-    except (FileNotFoundError, json.JSONDecodeError):
-        return None
+    return data.get("iterate_latest") if (data := _results_doc(project_root)) is not None else None
 
 
 def _single_line_cell(text: str) -> str:
