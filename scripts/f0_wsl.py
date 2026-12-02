@@ -2,19 +2,22 @@
 """MAINTAINER TOOL (not shipped, not a product feature): run F0 in WSL2 for our own repos.
 
     uv run C:/01_Development/shipwright/scripts/f0_wsl.py \
-        --repo <windows worktree> --run-id <id> [--full] [--weight N] [-- <test command>]
+        --repo <windows worktree> --run-id <id> [--full] [--weight N] [--collect <report>]... [-- <test command>]
+
+Prefer ``scripts/f0.py`` (same arguments): it falls back to a native Windows run on exit 75.
 
 Lives in the top-level ``scripts/``, which is NOT part of any plugin source
 (``.claude-plugin/marketplace.json`` sources are ``./plugins/*``; ``update-marketplace.sh``
 syncs only the plugin dirs and ``shared/``). Nothing in ``shared/`` or ``plugins/`` imports it.
 
-Flow: preflight -> clean-tree check -> hand the exact commit over by git (no file copy) into a
-per-run detached worktree of a Linux-native mirror -> deps -> run -> copy this run's artefacts
-back to the same relative paths -> remove the per-run worktree (the mirror stays).
+Flow: preflight -> clean-tree check -> reap dead earlier runs -> hand the exact commit over by git (no file
+copy) into a per-run detached worktree of a Linux-native mirror -> deps -> run (holding a per-run lock and
+its own scratch dir) -> copy this run's artefacts and ``--collect`` reports back, Linux paths rewritten ->
+remove the per-run worktree and scratch (the mirror stays).
 
 Exit codes: 0 green | 1 tests red | 75 run F0 natively on Windows (WSL not usable; nothing was
 written to the Windows tree) | 76 refused: uncommitted tracked changes | 77 setup/handoff/copy-back
-error (no artefacts copied after a setup failure).
+error, or WSL ended mid-run (no artefacts certified). The result file's ``status`` names which.
 """
 from __future__ import annotations
 
@@ -22,96 +25,49 @@ import argparse
 import json
 import secrets
 import shlex
-import subprocess  # nosec B404 - fixed argv, shell=False
 import sys
 import time
 from pathlib import Path
 
-from f0_wsl_io import BASE, LOCK, PATHS, SAFE, UPLOAD_PACK, WSL_EXE, git, wpath, wsl
+from f0_wsl_clean import reap_all, reap_one
+from f0_wsl_cmd import translate_cmd
+from f0_wsl_collect import collect_back, valid_pattern
+from f0_wsl_io import BASE, MARKERS, PATHS, ROOTDIR, SAFE, TMPROOT, git, wpath, wsl
 from f0_wsl_results import copy_back, rewrite_paths
+from f0_wsl_setup import mirror_setup, preflight, prepare_helper, wslconfig_note
 
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
 RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY = 79, 80, 81, 94  # inner exit codes that mean "setup", not "red"
 SETUP_CODES = {RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY, 95, 126, 127}
 SLOT = Path(__file__).with_name("f0_wsl_slot.py")
-MIN_TMP_GB = 20
 
 
 def native(msg: str) -> int:
     print(f"f0_wsl: RUN F0 NATIVELY - {msg}", file=sys.stderr)
     return RC_NATIVE
 
-def preflight(needs_node: bool) -> str | None:
-    """None when WSL can run F0, else the one-line reason."""
-    try:
-        r = subprocess.run([WSL_EXE, "-e", "true"], capture_output=True, timeout=60)  # noqa: S603
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return f"wsl.exe not usable ({exc.__class__.__name__})"
-    if r.returncode:
-        return "WSL distro not reachable (wsl.exe -e true failed)"
-    node = ('need node; need npm; case "$(node -v)" in v22.*) ;; *) echo "Node 22 required in WSL '
-            '(got $(node -v)); expected ~/.local/node22"; exit 1;; esac') if needs_node else ":"
-    checks = f"""{PATHS}
-need() {{ command -v "$1" >/dev/null || {{ echo "missing in WSL: $1"; exit 1; }}; }}
-need git; need uv; need flock
-mkdir -p "$HOME/f0-bin"; for b in uv uvx; do src=$(command -v "$b" 2>/dev/null) && ln -sfn "$(readlink -f "$src")" "$HOME/f0-bin/$b"; done
-{node}
-[ -d "$HOME/.claude/plugins/cache/shipwright" ] || {{ echo "WSL plugin cache missing: run 'bash scripts/update-marketplace.sh' inside WSL once"; exit 1; }}
-[ "$(stat -fc %T /sys/fs/cgroup 2>/dev/null)" = cgroup2fs ] || {{ echo "cgroup v2 not active"; exit 1; }}
-systemctl --user show-environment >/dev/null 2>&1 || {{ echo "systemd user manager not running"; exit 1; }}
-t="$HOME/f0-tmp"; mkdir -p "$t"; [ "$(stat -fc %T "$t")" != tmpfs ] || {{ echo "$t is tmpfs (overflows); $HOME must be on a disk filesystem"; exit 1; }}
-free=$(df -Pk "$t" | awk 'NR==2{{print int($4/1048576)}}')
-[ "$free" -ge {MIN_TMP_GB} ] || {{ echo "TMPDIR $t has only ${{free}} GB free (<{MIN_TMP_GB})"; exit 1; }}
-"""
-    out = wsl(checks)
-    return None if out.returncode == 0 else (out.stdout.strip() or out.stderr.strip() or "WSL preflight failed")
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--repo", required=True, type=Path, help="Windows worktree (or checkout) to certify")
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--weight", type=int, default=8, help="CPUs one slot takes for non-suite repos")
+    ap.add_argument("--keep", action="store_true", help="keep the per-run WSL worktree (the reaper leaves it alone)")
+    ap.add_argument("--full", action="store_true", help="suite repos: run every unit (no diff selection)")
+    ap.add_argument("--collect", action="append", default=[], metavar="PATH",
+                    help="report file or glob (repo-relative) to bring back, even if git-ignored; repeatable")
+    ap.add_argument("cmd", nargs="*", help="explicit test command (after --)")
+    return ap.parse_args(argv)
 
 
-def mirror_setup(name: str, run_id: str, token: str, sha: str, src: str, origin_cmd: str, default: str) -> subprocess.CompletedProcess:
-    """Fetch the exact commit into the mirror and create this invocation's worktree (under the one lock).
-    The worktree name carries a random token, so two invocations can never share or delete each other's tree;
-    a second live invocation of the same run id is refused (exit 94)."""
-    return wsl(f"""set -e; {PATHS}; {LOCK}
-M={BASE}/{name}; R={BASE}/{name}-runs; W="$R/{run_id}-{token}"
-mkdir -p "$R"; [ -d "$M/.git" ] || git init -q "$M"
-if ls -d "$R"/{run_id}-???????? >/dev/null 2>&1; then echo "run id {run_id} already has a live or leftover worktree in $R (remove it or use a new id)"; exit 94; fi
-cd "$M"; git config gc.auto 0; git worktree prune
-timeout 300 git fetch -q --no-tags --upload-pack {UPLOAD_PACK} {shlex.quote(src)} {sha} || {{ echo "fetch of the commit failed"; exit 91; }}
-timeout 300 bash -c {shlex.quote(origin_cmd)} || {{ echo "fetch of origin failed (network?)"; exit 92; }}
-git worktree add -q --detach "$W" {sha} || {{ echo "worktree add failed"; exit 93; }}
-echo "HOME=$HOME"; echo "BASE=$(git rev-parse --verify -q refs/remotes/origin/{default} || echo none)"
-""")
-
-
-def prepare_helper(me: Path) -> tuple[str | None, str]:
-    """A shipwright checkout inside WSL that holds the admission code (#1151 or later): one
-    read-only checkout PER COMMIT, never mutated after creation, so concurrent runs cannot
-    pull the code out from under each other. Returns (path, error)."""
-    common = Path(git(me, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-    sha = git(me, "rev-parse", "HEAD")
-    r = wsl(f"""set -e; {PATHS}; {LOCK}
-M={BASE}/shipwright; H={BASE}/shipwright-runs/helper-{sha[:12]}
-mkdir -p {BASE}/shipwright-runs; [ -d "$M/.git" ] || git init -q "$M"; cd "$M"; git config gc.auto 0
-if [ ! -f "$H/shared/scripts/tools/suite_host_resources.py" ]; then
-  git fetch -q --no-tags --upload-pack {UPLOAD_PACK} {shlex.quote(wpath(common))} {sha}
-  git worktree prune; rm -rf "$H"; git worktree add -q --detach "$H" {sha}
-fi
-echo "HELPER=$H"
-""")
-    line = [x for x in r.stdout.splitlines() if x.startswith("HELPER=")]
-    if r.returncode or not line:
-        return None, (r.stderr.strip() or "helper checkout failed")
-    return line[0][7:], ""
-
-
-def build_body(a: argparse.Namespace, suite: bool, helper: str | None) -> str:
+def build_body(a: argparse.Namespace, suite: bool, helper: str | None, cmd: list[str]) -> str:
     rid = shlex.quote(a.run_id)
     if suite:
         return (f"uv sync -q || exit {RC_DEPS_FAILED}; uv run python shared/scripts/tools/run_test_suite.py --project-root . "
                 f"--run-id {rid}" + (" --full" if a.full else ""))
     deps = (f'for d in . server client; do if [ -f "$d/package-lock.json" ]; then '
             f'(cd "$d" && npm ci --no-audit --no-fund >/dev/null) || exit {RC_DEPS_FAILED}; fi; done')
-    user = " ".join(shlex.quote(c) for c in a.cmd) if a.cmd else (
+    user = " ".join(shlex.quote(c) for c in cmd) if cmd else (
         'found=0; rc=0; for d in . server client; do if [ -f "$d/package.json" ] && grep -q \'"test"\' "$d/package.json"; then '
         f'found=1; (cd "$d" && npm test --silent) || rc=1; fi; done; [ "$found" = 1 ] || {{ echo "no test script found"; exit {RC_NO_TESTS}; }}; exit $rc')
     workers = f"export VITEST_MAX_WORKERS={a.weight} VITEST_MAX_THREADS={a.weight} VITEST_MAX_FORKS={a.weight}"
@@ -120,17 +76,31 @@ def build_body(a: argparse.Namespace, suite: bool, helper: str | None) -> str:
             f"--cwd . --run-id {rid} --weight {a.weight} -- bash -c {shlex.quote(inner)}")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", required=True, type=Path, help="Windows worktree (or checkout) to certify")
-    ap.add_argument("--run-id", required=True)
-    ap.add_argument("--weight", type=int, default=8, help="CPUs one slot takes for non-suite repos")
-    ap.add_argument("--keep", action="store_true", help="keep the per-run WSL worktree")
-    ap.add_argument("--full", action="store_true", help="suite repos: run every unit (no diff selection)")
-    ap.add_argument("cmd", nargs="*", help="explicit test command (after --)")
-    a = ap.parse_args()
+def status_of(code: int, rc: int) -> str:
+    if code < 0 or code >= 128:
+        return "wsl-ended"  # killed / WSL restarted / shut down mid-run: never a verdict on the tests
+    if code in SETUP_CODES:
+        return "setup-error"
+    return {0: "green", 1: "red"}.get(rc, "copy-error")
+
+
+def run_script(a: argparse.Namespace, name: str, token: str, wdir: str, body: str) -> str:
+    """The one WSL command of a run: own scratch, per-run lock held by every process it starts, start marker."""
+    ident = f"{a.run_id}-{token}"
+    keep = f'mkdir -p {BASE}/keep; touch {BASE}/keep/{ident}; ' if a.keep else ""
+    return (f'{PATHS}; export TMPDIR={TMPROOT}/{ident}; mkdir -p "$TMPDIR" {BASE}/locks "{MARKERS}"; {keep}'
+            f'exec 8>{BASE}/locks/{name}@{ident}; flock -n 8 || {{ echo "run lock taken"; exit {RC_BUSY}; }}; '
+            f'touch "{MARKERS}/{ident}"; cd {wdir} && {body}')
+
+
+def main(a: argparse.Namespace | None = None) -> int:
+    a = a or parse_args()
     if not SAFE.fullmatch(a.run_id) or ".." in a.run_id:
         print(f"f0_wsl: unsafe --run-id {a.run_id!r} (allowed: letters, digits, . _ - ; max 64)", file=sys.stderr)
+        return RC_SETUP
+    bad = [p for p in a.collect if not valid_pattern(p)]
+    if bad:
+        print(f"f0_wsl: unsafe --collect {bad} (repo-relative; letters, digits, . _ - / * ? ; no '..')", file=sys.stderr)
         return RC_SETUP
     a.weight = max(1, min(a.weight, 64))
     repo = a.repo.resolve()
@@ -156,6 +126,10 @@ def main() -> int:
     why = preflight(needs_node=not suite)
     if why:
         return native(why)
+    if note := wslconfig_note():
+        print(f"f0_wsl: note: {note}", file=sys.stderr)
+    if said := reap_all():
+        print(f"f0_wsl: {said}")
     try:
         default = git(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").split("/", 1)[1]
     except RuntimeError:
@@ -185,27 +159,29 @@ def main() -> int:
         return RC_SETUP
     home = next((x[5:] for x in r.stdout.splitlines() if x.startswith("HOME=")), "")
     base_sha = next((x[5:] for x in r.stdout.splitlines() if x.startswith("BASE=")), "none")
-    wdir = f"{BASE}/{name}-runs/{a.run_id}-{token}"
-    print(f"f0_wsl: certifying {name}@{sha[:12]} in WSL (~/.shipwright-f0/{name}-runs/{a.run_id}-{token}); origin/{default}={base_sha[:12]}")
+    ident = f"{a.run_id}-{token}"
+    wdir = f"{BASE}/{name}-runs/{ident}"
+    print(f"f0_wsl: certifying {name}@{sha[:12]} in WSL (~/{ROOTDIR}/{name}-runs/{ident}); origin/{default}={base_sha[:12]}")
     rc, moved, errors, code = RC_SETUP, [], [], -1
     try:
-        body = build_body(a, suite, helper)
-        run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; mkdir -p "$HOME/.shipwright-f0/markers"; touch "$HOME/.shipwright-f0/markers/{a.run_id}-{token}"; '
-                  f'cd {wdir} && {body}', stream=True)
+        cmd = translate_cmd(a.cmd, str(repo), f"{home}/{ROOTDIR}/{name}-runs/{ident}") if a.cmd else []
+        run = wsl(run_script(a, name, token, wdir, build_body(a, suite, helper, cmd)), stream=True)
         code = run.returncode
         if code in SETUP_CODES or code >= 128 or code < 0:
             print(f"f0_wsl: run did not complete as a test run (exit {code}); nothing copied back", file=sys.stderr)
         else:
             try:
-                moved, errors = copy_back(name, a.run_id, token, main_root, repo, suite)
+                moved, errors = collect_back(name, a.run_id, token, repo, a.collect)
+                m2, e2 = copy_back(name, a.run_id, token, main_root, repo, suite)
+                moved, errors = moved + m2, errors + e2
                 errors += rewrite_paths(main_root, repo, home, name, a.run_id, token, moved)
             except OSError as exc:
                 errors.append(f"copy-back failed: {exc}")
             rc = RC_SETUP if (errors and code == 0) else (0 if code == 0 else 1)
     finally:
-        result = {"executor": "wsl", "attempted_commit": sha, "certified": rc == 0, "run_id": a.run_id, "repo": name,
-                  "exit_code": code, "origin_base": f"origin/{default}@{base_sha}", "seconds": round(time.monotonic() - t0, 1),
-                  "copied": moved, "copy_errors": errors}
+        result = {"executor": "wsl", "status": status_of(code, rc), "attempted_commit": sha, "certified": rc == 0,
+                  "run_id": a.run_id, "repo": name, "exit_code": code, "origin_base": f"origin/{default}@{base_sha}",
+                  "seconds": round(time.monotonic() - t0, 1), "copied": moved, "copy_errors": errors}
         if rc == 0:
             result["certified_commit"] = sha
         out = main_root / ".shipwright" / "runs" / "f0-wsl" / f"{a.run_id}.json"
@@ -216,12 +192,9 @@ def main() -> int:
             print(f"f0_wsl: result file not written: {exc}", file=sys.stderr)
         for e in errors:
             print(f"f0_wsl: copy-back problem: {e}", file=sys.stderr)
-        print(f"f0_wsl: exit {code} -> rc={rc} in {result['seconds']}s; result file {out}")
-        if not a.keep:
-            c = wsl(f'set -u; W={wdir}; case "$W" in "$HOME/.shipwright-f0/"*) ;; *) exit 1;; esac; '
-                    f'rm -f "$HOME/.shipwright-f0/markers/{a.run_id}-{token}"*; {LOCK}; cd {BASE}/{name} && git worktree remove --force "$W"')
-            if c.returncode:
-                print(f"f0_wsl: WARNING worktree cleanup failed (rc={c.returncode}); remove ~/.shipwright-f0/{name}-runs/{a.run_id}-{token}", file=sys.stderr)
+        print(f"f0_wsl: {result['status']} (exit {code}) -> rc={rc} in {result['seconds']}s; result file {out}")
+        if not a.keep and not reap_one(name, ident):
+            print(f"f0_wsl: note: something of this run is still alive in WSL; the next start cleans it up ({ident})", file=sys.stderr)
     return rc
 
 
