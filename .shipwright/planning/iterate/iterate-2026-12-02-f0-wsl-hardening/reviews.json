@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-f0-wsl-hardening",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T08:06:37.907844+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "verdict": "pass",
+      "reviewed_commit": "b16fed96456963074fc4dcf1b3f1c847f290f482"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:40.306848+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "iterate",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:39.419023+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "sonnet",
+      "verdict": "pass",
+      "reviewed_commit": "b16fed96456963074fc4dcf1b3f1c847f290f482"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: every process of a run holds the per-run flock, so a free lock means the run is dead — Test workers do not inherit fd 8 (suite_process starts them with close_fds). Accepted and fixed: the reaper now also refuses when any process has its cwd inside the run worktree and ignores lock files younger than 2 min; probed with a planted orphan (sleep in a dead run dir survived reaping; removed after it ended).",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the 24h scratch sweep never touches a live run — It ignored lock and keep. Fixed: sweep skips keep/ entries and held locks, quoted loop instead of unquoted find substitution.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a stale certified result cannot survive an early exit — Fixed: main() deletes the old result file right after run-id validation, before any refusal path.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a run between lock creation and flock is never reaped — Fixed: lock files younger than 2 minutes are skipped, and a vanished worktree exits 94 (setup error) instead of reading as red.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: rewrite and collect cannot corrupt reports or tracked files — Fixed: rewrite reads/writes bytes (CRLF kept), replaces on a path boundary; markers removed by exact name; collect skips tracked files and node_modules. Probe_rw confirmed. Native fallback now resolves npm via shutil.which and catches OSError.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:39.630748+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "sonnet",
+      "verdict": "pass",
+      "reviewed_commit": "b16fed96456963074fc4dcf1b3f1c847f290f482"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:43.143429+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "iterate",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:31.556105+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "sonnet",
+      "verdict": "pass",
+      "reviewed_commit": "b16fed96456963074fc4dcf1b3f1c847f290f482"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:41.193914+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "iterate",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T07:40:42.484780+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "iterate",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

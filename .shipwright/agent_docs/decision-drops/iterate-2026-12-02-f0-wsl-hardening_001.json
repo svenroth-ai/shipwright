@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-f0-wsl-hardening",
+  "date": "2026-12-02",
+  "section": "Iterate — feature: F0-in-WSL hardening (maintainer tool)",
+  "title": "F0 in WSL cleans up after itself, brings reports back with Windows paths and has one entry point",
+  "context": "After the first WSL tool a WSL restart left worktrees and scratch behind, vitest/playwright reports kept Linux paths so F11 could not use them, and callers had to branch on exit 75.",
+  "decision": "Per-run flock plus a reaper (free lock and no process in the worktree), own scratch dir per run, --collect with path rewrite, Windows command translation, scripts/f0.py as the single entry with native fallback, one validated path block with env overrides. Only scripts/ and docs/guide.md change.",
+  "consequences": "A WSL restart leaves nothing that blocks later runs; Node repos can certify behaviour changes; callers run f0.py without branching.",
+  "rationale": "Liveness is checked by lock plus working directory because test workers do not inherit the lock descriptor.",
+  "rejected": "Changing F11 readers to accept Linux paths (alters product semantics).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

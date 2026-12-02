@@ -1,0 +1,71 @@
+{
+ "section": "iterate-2026-11-29-r1e1-hook-matrix",
+ "verdict": "APPROVE",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix_fixture.py",
+   "line": 136,
+   "finding": "continue: false (stops the whole session) was not counted as a block",
+   "suggestion": "FIXED: _blocks reports continue: false; fake + rule test"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "line": 171,
+   "finding": "only the matcher's first tool ran, and no input named a moved config",
+   "suggestion": "FIXED: per_tool runs every tool and a moved-config edit per write tool"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "line": 149,
+   "finding": "collapse hashed only the named file, not its local imports",
+   "suggestion": "FIXED: digest covers the named file's sibling modules"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "line": 193,
+   "finding": "SubagentStop got the raw matcher as agent_type",
+   "suggestion": "FIXED: the case's tool, default general-purpose"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "line": 198,
+   "finding": "GIT_* strip differed between fixture build and hook run; gpgsign could break the build",
+   "suggestion": "FIXED: all GIT_*/SHIPWRIGHT_*/CLAUDE_* stripped; fixture commits with commit.gpgsign=false"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/tools/hook_matrix_probe.py",
+   "line": 102,
+   "finding": "an unexpected exception exited 1 (harm) without a report",
+   "suggestion": "FIXED: catch-all exits 2 with a JSON report"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_hook_matrix_rules.py",
+   "line": 74,
+   "finding": "the retry test did not prove the retry",
+   "suggestion": "FIXED: asserts the second fresh copy exists"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/hook_matrix_fixture.py",
+   "line": 190,
+   "finding": "temp residue was also reported as an unknown root file",
+   "suggestion": "FIXED: fixed-name temps excluded from the unknown-file rule"
+  }
+ ],
+ "summary": "Approve; one medium and seven lows, all fixed. Schema test keeps its schemas, key checks, CI-fail rule and timeout failure."
+}

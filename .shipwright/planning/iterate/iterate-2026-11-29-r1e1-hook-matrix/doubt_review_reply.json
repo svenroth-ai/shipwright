@@ -1,0 +1,55 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "doubts": [
+  {
+   "severity": "high",
+   "lens": "hidden coupling",
+   "claim_under_doubt": "the probe tests what a consumer runs",
+   "file": "shared/scripts/tools/hook_matrix_probe.py",
+   "disproof_attempt": "plugins/ and shared/ came from one ref, but a cached plugin version runs with the cache's one shared tree and plugin mirror from another release",
+   "what_would_resolve_it": "FIXED: cache-shaped extraction with --shared-ref and --mirror-ref; five combinations of v0.37.0, be981a42b and HEAD measured clean"
+  },
+  {
+   "severity": "high",
+   "lens": "boundary and contract",
+   "claim_under_doubt": "probe exit 0 means no harm",
+   "file": "shared/scripts/lib/hook_matrix_fixture.py",
+   "disproof_attempt": "an old hook crashing on the stub was demoted to a NOTE",
+   "what_would_resolve_it": "FIXED: a traceback or exit other than 0/2 is judged against the legacy control, by exception type or exit code; harm for old versions too"
+  },
+  {
+   "severity": "high",
+   "lens": "coverage",
+   "claim_under_doubt": "every hook's harmful path runs",
+   "file": "shared/scripts/lib/hook_matrix_fixture.py",
+   "disproof_attempt": "idle project only: stop-finalize, gate arming, review-payload writers return early",
+   "what_would_resolve_it": "DEFERRED as a binding R3 precondition (BRIEF 16 (a)): R1e-2 adds the stateful scenarios; the probe report carries scope=idle until then; re-check accepted the deferral"
+  },
+  {
+   "severity": "medium",
+   "lens": "coverage",
+   "claim_under_doubt": "matcher tools",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "disproof_attempt": "only the first tool of a matcher ran",
+   "what_would_resolve_it": "FIXED: per_tool"
+  },
+  {
+   "severity": "medium",
+   "lens": "environment",
+   "claim_under_doubt": "production root resolution",
+   "file": "shared/scripts/lib/hook_matrix.py",
+   "disproof_attempt": "SHIPWRIGHT_PROJECT_ROOT was pinned, which Claude Code never does",
+   "what_would_resolve_it": "FIXED: caller GIT_*/SHIPWRIGHT_*/CLAUDE_* stripped, cwd resolution; canary still passes"
+  },
+  {
+   "severity": "low",
+   "lens": "observability",
+   "claim_under_doubt": "every harm is visible",
+   "file": "shared/scripts/lib/hook_matrix_fixture.py",
+   "disproof_attempt": "index or HEAD changes were invisible",
+   "what_would_resolve_it": "FIXED: git index and HEAD in the snapshot; writes outside the fixture remain out of scope (none found)"
+  }
+ ],
+ "summary": "Round 1 broken (3 high); round 2 re-check holds; its two mediums (plugin mirror, binding R3 wording) and lows (different failures, Codex branch note, harm list) fixed in round 3."
+}

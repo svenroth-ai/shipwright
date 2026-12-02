@@ -1,0 +1,9 @@
+{
+"items": [
+{"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC4 met: every distinct hook (Claude + Codex, 37 cases) does no harm in the committed full-R3 fixture at HEAD; every rule shown on a fake hook both ways; the probe runs another ref's hooks via git archive with exit 0/1/2 (never 0 when it could not judge); one discovery shared with the schema test. v0.37.0 and be981a42b measured clean."},
+{"name": "Error Handling", "verdict": "pass", "note": "a manifest it cannot parse raises HookManifestError; a launch failure is an INFRA finding (probe exit 2); a timeout is retried once and kills the process tree; read-only git objects are removed with a chmod retry and a failed removal is reported on stderr."},
+{"name": "Security Basics", "verdict": "pass", "note": "hooks run with GitHub logged out, GIT_DIR-style redirects removed and the project root pinned to the fixture; the probe documents trusted refs only and extracts with tarfile filter='data'."},
+{"name": "Code Quality", "verdict": "pass", "note": "two lib modules and a tool, each under 300 lines; the schema test shrank 417 -> 288 lines by sharing discovery; ruff clean."},
+{"name": "Test Coverage", "verdict": "pass", "note": "40 real-hook tests, 21 rule tests on fake hooks, 10 discovery/probe tests; schema test still green on the distinct cases."}
+]
+}

@@ -1,0 +1,17 @@
+# Mini-plan: R1e-1 — every hook survives the migrated layout (hook matrix, BRIEF 14.6)
+
+Run: `iterate-2026-11-29-r1e1-hook-matrix`. Campaign BRIEF `.shipwright/planning/campaigns/2026-11-14-root-files-into-shipwright-dir-BRIEF.md`, item 14.6 (replaces the hand-written exit-code list of 11.5 "Which callers"; BLOCKER for creating any stub in R3). R1e is split into four PRs: R1e-1 this matrix, R1e-2 `LayoutError` handling per module (12.c), R1e-3 the small gaps (`rel_at`, pre-commit `--staged` from the index, literal guard, anti-ratchet traceback), R1e-4 the WebUI and leadwright cards.
+
+## Spike (done before planning, recorded in the spec)
+Every hook registered in the 12 `hooks.json` files (110 entries, 34 distinct commands) was run against a fixture project in the migrated state (root `shipwright_run_config.json` = the R3 stub from `shipwright_pointer.render`, the real run config at `.shipwright/config/`) at HEAD, at `v0.37.0` and at the pre-campaign probe baseline `be981a42b`. No hook exited 2 and the stub stayed byte-identical in all three; the Stop handoff writer creates the root `shipwright_run_config.json.lock` (the dual-lock window, 4.7.2, expected). The only anomaly is the SessionStart chain (six scripts, two of them call GitHub) taking longer than 30 s under load: not a layout issue.
+
+## Steps
+1. New `shared/scripts/lib/hook_matrix.py`: `enumerate_hooks(plugins_root)` (every command hook of every `hooks.json`, `hooks` wrapper unwrapped), `distinct(cases)` (one case per (event, command text), first plugin kept: the 110 entries collapse to 34 because the plugins register the same shared scripts), `seed_migrated(root)` (stub at the root, run config plus sync/iterate/test config and test results at the new place, root events log), `run_case(...)` (event-shaped stdin, pinned `SHIPWRIGHT_PROJECT_ROOT`, `CLAUDE_PLUGIN_ROOT`, generous timeout) and `violations(result)`: exit 2; timeout; the stub changed or removed; a moved file's ROOT name appeared (a second copy: every later reader would raise `LayoutError`); `LayoutError` on stdout/stderr (the normal migrated state must never raise it).
+2. New `shared/scripts/tools/hook_matrix_probe.py --ref <commit-ish>`: runs the matrix with the HOOKS of another commit (a detached `git worktree` in a temp dir, removed afterwards) against the fixture built by THIS tree's resolver; JSON report, exit 0 clean / 1 violations / 2 usage or infra. This is the "minimum-supported tag" half of 14.6: R3's cutover gate (14.8) runs it for every plugin version a consumer actually loads.
+3. New `shared/tests/test_hook_matrix_migrated_layout.py`: every distinct hook at HEAD (parametrized, so a failure names the hook); the violation rules on fake hooks (exit 2, stub rewrite, root copy, `LayoutError` text); the probe tool on a throw-away git repo at `--ref HEAD` and at an older commit.
+4. `test_hook_output_schema_compliance.py` enumerates through `hook_matrix.enumerate_hooks` (one discovery, no copy).
+5. BRIEF item 14.6 result (and 16 for the R1e split); `docs/hooks-and-pipeline.md` names the matrix next to the schema test.
+
+## Risks
+- Runtime: 34 hook runs per F0 (most under 3 s; the SessionStart chain up to a minute under load). Accepted: the matrix runs the distinct commands, not all 110 entries, and the old-ref run is a tool, not a per-PR test.
+- Networked SessionStart hooks run in the test as they already do in the schema test (throttled, fail-soft, always exit 0).

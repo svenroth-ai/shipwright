@@ -1,0 +1,76 @@
+{
+ "verdict": "revise",
+ "reviewer": "opus-plan-reviewer",
+ "findings": [
+  {
+   "severity": "high",
+   "title": "Fixture seeds only 5 of the moving files; not the full R3 state",
+   "resolution": "fixed: every moving key at its new place"
+  },
+  {
+   "severity": "high",
+   "title": "Blocking is more than exit 2 (JSON block/deny); differential against legacy",
+   "resolution": "fixed: blocking() + migrated_only_blocks()"
+  },
+  {
+   "severity": "high",
+   "title": "Fixture is not a git repo",
+   "resolution": "fixed: committed git fixtures"
+  },
+  {
+   "severity": "medium",
+   "title": "LayoutError text rule misses codes and written files",
+   "resolution": "fixed: codes from _FIX, scans written files"
+  },
+  {
+   "severity": "medium",
+   "title": "Collapsing by command text merges different files / no-op plugin",
+   "resolution": "fixed: content digest key, PLUGIN_TO_PHASE representative; probe uncollapsed"
+  },
+  {
+   "severity": "medium",
+   "title": "Test cost: schema test already runs 110",
+   "resolution": "fixed: schema test on distinct cases (35)"
+  },
+  {
+   "severity": "medium",
+   "title": "Networked SessionStart hooks and timeout flakiness; process tree",
+   "resolution": "fixed: GitHub logged out, 120 s, retry once, tree kill"
+  },
+  {
+   "severity": "medium",
+   "title": "git worktree footgun",
+   "resolution": "fixed: git archive extraction, no worktree"
+  },
+  {
+   "severity": "medium",
+   "title": "Minimum-version half needs a concrete R3 hook-up",
+   "resolution": "fixed: BRIEF 16 R3 precondition; measured v0.37.0 and be981a42b"
+  },
+  {
+   "severity": "medium",
+   "title": "Missing classes: new-place damage, fixed tmp, stub at new path, traceback",
+   "resolution": "fixed"
+  },
+  {
+   "severity": "medium",
+   "title": "One stdin shape per event",
+   "resolution": "fixed: matcher-shaped stdin"
+  },
+  {
+   "severity": "low",
+   "title": "Codex hooks outside the matrix",
+   "resolution": "fixed: hooks-codex manifests enumerated"
+  },
+  {
+   "severity": "low",
+   "title": "No non-vacuity canary",
+   "resolution": "fixed: SessionStart canary test"
+  },
+  {
+   "severity": "low",
+   "title": "Shared discovery must keep schema event filter separate",
+   "resolution": "fixed"
+  }
+ ]
+}

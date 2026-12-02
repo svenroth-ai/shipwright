@@ -1,0 +1,37 @@
+{
+ "verdict": "approve",
+ "reviewer": "architecture-internal-reviewer",
+ "conditions_met": true,
+ "findings": [
+  {
+   "severity": "medium",
+   "title": "Do not collapse CLAUDE_PLUGIN_ROOT-dependent hooks",
+   "resolution": "content digest + phase-map representative; probe uncollapsed"
+  },
+  {
+   "severity": "medium",
+   "title": "Shared discovery must not take the schema event filter",
+   "resolution": "fixed"
+  },
+  {
+   "severity": "medium",
+   "title": "Per-PR GitHub-calling test flaky",
+   "resolution": "GitHub logged out, 120 s, retry once"
+  },
+  {
+   "severity": "low",
+   "title": "Generic input misses touched-file paths",
+   "resolution": "matcher-shaped stdin; idle-path limit stated (no harm, not features)"
+  },
+  {
+   "severity": "low",
+   "title": "Silent feature loss not detected",
+   "resolution": "stated in BRIEF 16, docstrings; R1e-2"
+  },
+  {
+   "severity": "low",
+   "title": "Probe cleanup and trusted refs",
+   "resolution": "git archive, chmod-retry removal, trusted refs documented"
+  }
+ ]
+}

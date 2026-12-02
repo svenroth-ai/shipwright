@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "First pass FAIL on two mediums against Design 1 / AC3: a non-object hook entry was skipped silently, and a non-string matcher or an unsplittable command ended the probe in a traceback (exit 1) instead of 2. Fixed: strict entries and matchers raise HookManifestError, an unsplittable command is an infra finding, any unexpected probe error exits 2. Lows fixed: YAML parse check, BRIEF 16 'binding, built in R3' wording, per-module fixture wording, docstring counts. The deviation from BRIEF 14.6 (old-tag run as R3's cutover tool) was accepted."
+}

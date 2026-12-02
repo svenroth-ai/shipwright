@@ -11,16 +11,21 @@ Entries come back as ``main:<rel>`` (under the main root) or ``wt:<rel>`` (under
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from pathlib import Path
 
-from f0_wsl_io import BASE, wpath, wsl
+from f0_wsl_io import BASE, MARKERS, ROOTDIR, wpath, wsl
 
 
-def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool) -> tuple[list[str], list[str]]:
+REWRITE_SUFFIXES = {".json", ".xml", ".info", ".lcov"}  # manifests, vitest/playwright/cobertura, lcov
+
+
+def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool, skip: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
     dst_main, dst_wt = shlex.quote(wpath(main_root)), shlex.quote(wpath(repo))
     pat = shlex.quote(f'"run_id": "{run_id}"')
-    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="$HOME/.shipwright-f0/markers/{run_id}-{token}"; err=0
+    skipcase = "|".join(shlex.quote(x) for x in skip) or "''"  # already brought back by --collect
+    script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="{MARKERS}/{run_id}-{token}"; err=0
 [ -f "$MARK" ] || {{ echo "ERR start marker missing"; exit 1; }}
 if [ {1 if suite else 0} = 1 ]; then
   for d in "$M"/.shipwright/runs/f0-evidence/published/*/; do
@@ -33,6 +38,7 @@ fi
 cd "$W" || {{ echo "ERR missing worktree"; exit 1; }}
 git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|[.]venv|__pycache__|[.]pytest_cache|[.]ruff_cache|[.]cache)(/|$)' > "$MARK.lst" || true
 while IFS= read -r -d '' f; do
+  case "$f" in {skipcase}) continue;; esac
   if [ -e {dst_wt}/"$f" ]; then echo "ERR exists on Windows: $f"; err=1; continue; fi
   mkdir -p {dst_wt}/"$(dirname "$f")" && cp -a -- "$f" {dst_wt}/"$f" && echo "MOVED wt:$f" || {{ echo "ERR copy $f"; err=1; }}
 done < "$MARK.lst"
@@ -63,22 +69,22 @@ def rewrite_paths(main_root: Path, repo: Path, home: str, name: str, run_id: str
     the Windows worktree and the mirror prefix to the main root. Only files copied by THIS run, strict UTF-8."""
     if not home.startswith("/"):
         return ["HOME unknown: manifests not rewritten"]
-    wt_prefix = f"{home}/.shipwright-f0/{name}-runs/{run_id}-{token}"
-    mirror_prefix = f"{home}/.shipwright-f0/{name}/"
+    wt_prefix = f"{home}/{ROOTDIR}/{name}-runs/{run_id}-{token}"
+    mirror_prefix = f"{home}/{ROOTDIR}/{name}/"
     problems: list[str] = []
     for entry in moved:
         root_kind, _, rel = entry.partition(":")
         base = (main_root if root_kind == "main" else repo) / rel
         files = [base] if base.is_file() else sorted(base.rglob("*.json")) if base.is_dir() else []
         for f in files:
-            if f.suffix != ".json":
+            if f.suffix not in REWRITE_SUFFIXES:
                 continue
             try:
-                text = f.read_text(encoding="utf-8")
-                new = text.replace(wt_prefix, str(repo).replace("\\", "/")).replace(
-                    mirror_prefix, str(main_root).replace("\\", "/") + "/")
+                text = f.read_bytes().decode("utf-8")  # bytes: line endings stay exactly as the report wrote them
+                new = re.sub(re.escape(wt_prefix) + r"(?![\w.-])", lambda _m: str(repo).replace("\\", "/"), text)
+                new = new.replace(mirror_prefix, str(main_root).replace("\\", "/") + "/")
                 if new != text:
-                    f.write_text(new, encoding="utf-8", newline="")
+                    f.write_bytes(new.encode("utf-8"))
             except (OSError, UnicodeDecodeError) as exc:
                 problems.append(f"not rewritten ({exc.__class__.__name__}): {f}")
     return problems
