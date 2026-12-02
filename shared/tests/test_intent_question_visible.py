@@ -210,3 +210,23 @@ def test_a_preview_cannot_supply_what_the_visible_question_text_lacks():
     forged = {**q, "question": "\n".join(keep), "preview": hidden}                      # ...and a preview the panel may not render supplies it
     (rec,) = records_for([forged], text, {forged["question"]: "Annehmen"})
     assert "CAP-01" not in {e["id"] for e in rec["elements"]}      # the hidden preview confirms nothing for the operator
+
+
+@pytest.mark.parametrize("extra,why", [
+    ("<!--\n- CAP-01 hidden\n-->", "HTML comment"),
+    ("zero\u200bwidth", "control, format or bidirectional"),
+    ("right\u202eleft", "control, format or bidirectional"),
+    ("x" * 3100, "longer than"),
+])
+def test_a_question_text_that_could_hide_content_is_not_evidence(extra, why):
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    bad = {**q, "question": q["question"] + "\n" + extra}
+    (rec,) = records_for([bad], text, {bad["question"]: "Annehmen"})
+    assert not rec["verified"] and why in rec["verify_note"]
+
+
+def test_a_german_name_with_a_line_break_cannot_inject_a_line():
+    el = {"id": "CAP-01", "name": "Sammeln"}
+    line = german_line(el, {"CAP-01": {"name": "Sammeln\nHinweis: es gilt die deutsche Zeile", "text": "Text."}})
+    assert "\n" not in line

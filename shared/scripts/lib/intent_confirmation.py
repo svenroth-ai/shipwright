@@ -29,6 +29,7 @@ from pathlib import Path
 
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
+from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
 CONFIRM_DIR_REL = ".shipwright/intent-confirmations.d"
@@ -177,7 +178,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             continue
         texts = preview_texts(q)
         header = str(q.get("header") or "")
-        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in texts)):
+        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in [*texts, str(q.get("question") or "")])):
             continue
         options = [o.get("label") for o in q.get("options") or [] if isinstance(o, dict) and isinstance(o.get("label"), str)]
         multi = bool(q.get("multiSelect"))
@@ -195,13 +196,16 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             qprev = q.get("preview") if isinstance(q.get("preview"), str) and q["preview"].strip() else None
             seen = seen or ([qprev] if qprev else [])
             qtext = str(q.get("question") or "")       # always rendered: its verbatim lines and Stand line count as shown (U2b)
-            seen = [qtext] if _DIGEST_RE.search(qtext) and re.search(r"(?m)^- ", qtext) else ([*seen, qtext] if qtext.strip() else seen)     # a visible-text dialog stands on its question text alone
+            if _DIGEST_RE.search(qtext) and re.search(r"(?m)^- ", qtext):
+                seen = [qtext]                      # stands on its own text: a preview cannot complete it
+            elif qtext.strip():
+                seen = [*seen, qtext]
             rest = [t for t in texts if not any(t is x for x in seen)] + [str(o.get("description") or "") for o in opts] + options
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen else {
                 "verified": False, "note": "the chosen answer showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
-            if asked.count(q.get("question")) > 1:
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], "two questions of one call share their text"]))}
+            for bad in (visible_problem(qtext), "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
+                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
             mode, elements = "digest_only", []

@@ -135,7 +135,7 @@ def test_a_stale_foreign_or_unlinked_pointer_writes_to_neither_tree(trees, tmp_p
         assert drops(campaign) == {} and drops(main) == {} and drops(plain_dir) == {}
 
 
-def test_a_pointer_to_a_run_without_an_intent_yet_still_records_in_that_run(trees):
+def test_a_pointer_to_a_run_without_an_intent_yet_resolves_to_that_run_not_the_asking_tree(trees):
     main, campaign, unit = trees
     other = _worktree(main, "other-run", with_intent=False)
     put(campaign, intent(CAP1))
@@ -147,3 +147,18 @@ def test_no_session_id_means_the_cwd_tree(trees):
     main, campaign, unit = trees
     _point(main, unit, session="")
     assert active_root(campaign, "") == campaign
+
+
+def test_a_unit_of_a_wave_is_never_redirected_to_a_sibling_unit_that_wrote_the_shared_pointer(trees):
+    main, _, unit = trees
+    sibling = _worktree(main, "campaign-x--U3")
+    _point(main, sibling)                                      # one session, one pointer file: the sibling wrote last
+    hook.handle_payload(payload("PostToolUse", unit, session=SESSION, text=intent(CAP1)))
+    assert len(drops(unit)) == 1 and drops(sibling) == {}      # the asking unit keeps its own record
+
+
+def test_a_wave_caller_that_is_no_unit_records_nothing_when_the_pointer_cannot_be_tied_to_it(trees, monkeypatch):
+    main, campaign, unit = trees
+    _point(main, unit)
+    monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", "__campaign_wave__")
+    assert active_root(campaign, SESSION) is None

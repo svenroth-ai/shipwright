@@ -8,7 +8,7 @@ is authoritative. A dialog that showed another tree's text is not rerouted to th
 tree F11 reads); the verifier marks its digest as not matching and the record stays unverified.
 
 Trust: the pointer must name this session in its own payload, and its ``worktree_path`` must be a linked worktree of
-``main_root`` under ``<main_root>/.worktrees`` (``phase_quality._worktree_identity``: gitdir back-link, no git process).
+``main_root`` (``phase_quality._worktree_identity``: gitdir back-link, no git process).
 A pointer that is PRESENT but fails this records NOTHING (``None``) instead of falling back to the cwd tree: a silent
 fallback is the bug this module fixes. No pointer, or no session id, keeps the cwd tree as before U2b. Never raises.
 """
@@ -19,10 +19,11 @@ import json
 from pathlib import Path
 
 from lib.iterate_entry import sanitize_run_id_for_filename
-from lib.phase_quality._worktree_identity import is_worktree_of, pointer_owned_by_session
+from lib import repo_root
+from lib.phase_quality._run_id_wave import _in_wave_but_identity_unverifiable, _pointer_targets_a_different_wave_unit
+from lib.phase_quality._worktree_identity import fast_main_root, is_worktree_of, pointer_owned_by_session
 
 _POINTER_DIR = ".shipwright/iterate_active"
-_WORKTREES = ".worktrees"
 
 
 def _pointer(main_root: Path, session_id: str) -> dict | None:
@@ -35,30 +36,51 @@ def _pointer(main_root: Path, session_id: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) -> Path | None:
-    """The tree to record into: the run pointer's worktree (authoritative), ``cwd_root`` with no pointer, ``None`` for a broken pointer.
+def _main_root(cwd_root: Path) -> Path | None:
+    """The main checkout without a git process: ``.git`` a directory (main itself), or a linked worktree's ``.git`` file
+    (``gitdir: <main>/.git/worktrees/<name>``); anything else asks git (``repo_root``)."""
+    main = fast_main_root(cwd_root)
+    if main is not None:
+        return main
+    try:
+        link = (cwd_root / ".git").read_text(encoding="utf-8").strip()
+        if link.startswith("gitdir:"):
+            admin = Path(link[len("gitdir:"):].strip())
+            if admin.parent.name == "worktrees" and admin.parent.parent.name == ".git":
+                return admin.parent.parent.parent.resolve()
+    except (OSError, ValueError):
+        pass
+    resolved = repo_root.resolve_main_repo_root(cwd_root)
+    return resolved.resolve() if resolved is not None else None
 
-    ``main_root`` defaults to the first ancestor of ``cwd_root`` that holds ``.shipwright/iterate_active`` (the main checkout).
-    The validated pointer decides even when the dialog showed another tree's text: the answer is about the running change, and
-    the verifier marks a digest that does not match that tree as unverified, in the tree F11 reads (external review, round 1).
+
+def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) -> Path | None:
+    """The tree to record into: the run pointer's worktree, ``cwd_root`` without a (usable) pointer, ``None`` for a broken one.
+
+    The main checkout is found through the gitdir chain (like ``phase_quality.pointer_worktree_root``), and a linked worktree
+    is accepted on its identity alone. The validated pointer decides even when the dialog showed another tree's text: the
+    answer is about the running change, and the verifier marks a digest that does not match that tree as unverified, in the
+    tree F11 reads. Campaign waves: every unit of a wave shares one session and one pointer file, last writer wins, so a pointer
+    naming a SIBLING unit never redirects a unit's own answer (it records in the unit's own tree), and a wave caller that cannot
+    prove which unit it is records nothing (same policy as ``pointer_worktree_root``, code review round 1).
     """
     try:
         if not session_id:
             return cwd_root
-        if main_root is None:
-            main_root = next((p for p in (cwd_root, *cwd_root.parents) if (p / _POINTER_DIR).is_dir()), None)
+        main_root = main_root or _main_root(cwd_root)
         if main_root is None:
             return cwd_root
         pointer = _pointer(main_root, session_id)
         if pointer is None:
             return cwd_root
-        main_root = main_root.resolve()
         raw = pointer.get("worktree_path")
         if not pointer_owned_by_session(pointer, session_id) or not isinstance(raw, str) or not raw:
             return None
         wt = Path(raw).resolve()
-        if (main_root / _WORKTREES) not in wt.parents or not is_worktree_of(wt, main_root):
+        if not wt.is_dir() or not is_worktree_of(wt, main_root.resolve()):
             return None
-        return wt
+        if _in_wave_but_identity_unverifiable(cwd_root):
+            return None
+        return cwd_root.resolve() if _pointer_targets_a_different_wave_unit(str(wt), cwd_root) else wt
     except (OSError, ValueError):
         return None

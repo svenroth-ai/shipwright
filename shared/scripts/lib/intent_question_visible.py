@@ -5,7 +5,8 @@ the QUESTION TEXT carries the Stand line and the element lines verbatim (the rec
 option carries a preview. ``lang="de"`` adds, above every verbatim ``- `` line, a German line (``CAP-03 Ausliefern: ...``) read
 from a sidecar JSON ``{"CAP-03": {"name": ..., "text": ...}}``, never from ``intent.md``. A German line does not start with
 ``- ``, so the recorder never compares it with the file: it is a reading aid, the verbatim line is the binding (a mistranslation
-is therefore information the human acts on, not something code can catch; the sidecar is committed so it can be audited).
+is therefore information the human acts on, not something code can catch; the record does NOT store the German text that was
+shown, so the committed sidecar is the reference text, not proof of what a dialog displayed: doubt review round 1).
 
 The limit counts the question text (:data:`VISIBLE_MAX_CHARS`, a conservative unmeasured constant); a group over it is split over
 further questions, never cut. Same contract otherwise as ``intent_question``: no recommended option, fixed option order, labels
@@ -46,7 +47,7 @@ def german_line(el: dict, de: dict | None) -> str:
     entry = (de or {}).get(el["id"])
     if not isinstance(entry, dict) or not str(entry.get("text") or "").strip():
         raise ValueError(f"no German text for {el['id']} (give it in the --de-json file)")
-    name = str(entry.get("name") or "").strip()
+    name = _one_line(entry.get("name") or "")
     text = _one_line(entry["text"])
     if text.startswith("- "):
         raise ValueError(f"the German text of {el['id']} must not start with a dash (it would read as an element line)")
