@@ -1,0 +1,188 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-11-29-u7-guard-trunk-from-state",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 28932,
+      "skipped": 107,
+      "total": 29039
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-changelog --extra dev pytest tests/test_release_closed_mark_e2e.py tests/test_release_guard_u7.py tests/test_release_u7_carried.py tests/test_release_merge_ready_e2e.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 86,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-changelog-followups--U7\\.shipwright\\runs\\iterate-2026-11-29-u7-guard-trunk-from-state\\surface_verification.log",
+      "timestamp": "2026-12-01T00:01:34.807Z",
+      "attempts": 1,
+      "run_id": "iterate-2026-11-29-u7-guard-trunk-from-state"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a default branch named production is protected (AC1)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_default_branch_named_production_is_protected PASSED"
+        },
+        {
+          "behavior": "with default main a push to master is not a trunk push (AC2)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_with_the_default_main_a_push_to_master_is_not_a_trunk_push PASSED"
+        },
+        {
+          "behavior": "a state without trunk facts keeps the old trunk list",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_state_without_trunk_facts_keeps_the_old_list PASSED"
+        },
+        {
+          "behavior": "@ means HEAD (AC3 form 1)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_at_means_head PASSED"
+        },
+        {
+          "behavior": "a branch glob reaching a trunk is a trunk push (AC3 form 2)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_branch_glob_that_reaches_a_trunk_is_a_trunk_push PASSED"
+        },
+        {
+          "behavior": "a stray tag under --tags is denied (AC3 form 3)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_every_tag_push_judges_a_stray_tag_besides_the_release_tag PASSED"
+        },
+        {
+          "behavior": "a remote tag made from another commit is judged by that commit (AC3 form 4)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_remote_tag_made_from_another_commit_is_judged_by_that_commit_off_the_trunk PASSED"
+        },
+        {
+          "behavior": "a glob, --all or a named trunk from another branch judges the local trunk branch",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_glob_or_all_judges_the_local_trunk_branch_it_sends PASSED"
+        },
+        {
+          "behavior": "a trunk push sending the release tag judges that tag",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_trunk_push_that_sends_the_release_tag_judges_that_tag_too PASSED"
+        },
+        {
+          "behavior": "no release in progress never blocks an ordinary push (AC4)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_no_release_in_progress_never_blocks_the_new_forms PASSED"
+        },
+        {
+          "behavior": "a git error while judging an active release denies (Must, fail closed)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_git_error_while_judging_the_release_denies PASSED"
+        },
+        {
+          "behavior": "a waiting release older than 48 hours is still guarded (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_guard_u7.py::test_a_waiting_release_older_than_48_hours_is_still_guarded PASSED"
+        },
+        {
+          "behavior": "push-tag clears the closed-PR mark when the PR is open or merged (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_push_tag_clears_the_closed_mark_once_the_host_says_open_or_merged PASSED"
+        },
+        {
+          "behavior": "a successful close-phase clears the closed-PR mark (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_a_successful_close_phase_clears_the_closed_mark PASSED"
+        },
+        {
+          "behavior": "a release finished by hand stands the mark down; a tag without the merge keeps it",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_closed_mark_e2e.py::test_a_release_tag_pushed_without_the_merge_keeps_the_stop PASSED"
+        },
+        {
+          "behavior": "merge-ready refuses a PR outside origin's repository (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_merge_ready_refuses_a_pr_in_another_repository_than_origin PASSED"
+        },
+        {
+          "behavior": "behind a stub gh host a path push URL is identified by the fetch URL",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_a_path_push_url_behind_a_stub_host_is_identified_by_the_fetch_url PASSED"
+        },
+        {
+          "behavior": "an unusable gh seam is its own refusal (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_an_unusable_gh_seam_is_its_own_refusal_in_push_tag_not_waiting PASSED"
+        },
+        {
+          "behavior": "a seam module that cannot load is a refusal, not a traceback (Must)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_a_seam_module_that_cannot_load_is_a_refusal_not_a_traceback PASSED"
+        },
+        {
+          "behavior": "a merge commit the fetched base does not bring is not on the base; a git failure stays retryable",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u7_carried.py::test_a_merge_commit_the_fetched_base_does_not_bring_is_not_on_the_base PASSED"
+        },
+        {
+          "behavior": "a dispatch naming no run stops instead of resuming (Should)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_resume.py::test_a_dispatch_that_names_no_run_stops_instead_of_resuming PASSED"
+        },
+        {
+          "behavior": "the waiting refusal on an unreadable loop state names the file (Should)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-run/tests/test_single_session_waiting_u7.py::test_a_waiting_result_on_an_unreadable_loop_state_names_the_file_and_the_recovery PASSED"
+        },
+        {
+          "behavior": "merge-ready line, release guard and stub host compose end to end on real git (squash and merge)",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py::test_a_squash_only_repo_gets_a_pinned_squash_line_the_guard_allows_and_push_tag_proves PASSED"
+        },
+        {
+          "behavior": "the merge-ready line on the real GitHub host",
+          "disposition": "untestable",
+          "reason_code": "requires-prod-credential",
+          "reason": "a live merge needs a real GitHub repository and token; the gh stub stands in, the live merge is the campaign's stop-3 canary"
+        }
+      ],
+      "counts": {
+        "testable": 23,
+        "tested": 23,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-11-29-u7-guard-trunk-from-state",
+    "commit": "6f314010592851294c1d526ece5a0d634f3bc977",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

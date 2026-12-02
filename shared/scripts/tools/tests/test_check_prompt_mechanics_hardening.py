@@ -139,7 +139,7 @@ def test_the_real_registry_is_pinned() -> None:
         "gh pr create",
         "uv run {plugin_root}/scripts/release.py record-event",
         "uv run {plugin_root}/scripts/release.py merge-ready",  # U4 (D110): picks the autonomous merge line, never merges
-        "gh pr merge",
+        "gh pr merge {pr_url}",  # U7: the merge line names the release PR (merge-ready reads PR, settings and base from one repository)
         "uv run {plugin_root}/scripts/release.py push-tag",
         "uv run {shared_root}/scripts/tools/publish_release_notes.py",
         "uv run {plugin_root}/scripts/release.py close-phase",

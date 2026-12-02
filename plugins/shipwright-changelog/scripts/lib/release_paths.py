@@ -45,14 +45,23 @@ def shared_module(shared: Path, folder: str, name: str) -> Any:
     return module
 
 
-def gh(plugin_root: Path, *args: str) -> list[str] | None:
-    """``gh <args>`` through the test seam (``shared/scripts/release_seams.py``: inert unless a test sets it); ``None`` when a seam
-    is set but unusable (a test that believes it drives a stub must never reach the real ``gh``)."""
-    seams = shared_module(shared_root(plugin_root), "", "release_seams")
+class GhUnavailable(RuntimeError):
+    """The ``gh`` test seam is set but unusable, or ``release_seams`` could not be loaded (U7). A refusal of its own
+    (``gh_unavailable``), never read as "no answer from the host" (that is a waiting or unknown merge state)."""
+
+
+def gh(plugin_root: Path, *args: str) -> list[str]:
+    """``gh <args>`` through the test seam (``shared/scripts/release_seams.py``: inert unless a test sets it). Raises
+    :class:`GhUnavailable` when a seam is set but unusable (a test that believes it drives a stub must never reach the real ``gh``)
+    or the seam module cannot be loaded (a half-synced cache)."""
+    try:
+        seams = shared_module(shared_root(plugin_root), "", "release_seams")
+    except Exception as exc:  # noqa: BLE001 -- any load failure: a refusal with its cause, never a traceback
+        raise GhUnavailable(f"the gh seam module release_seams could not be loaded ({type(exc).__name__}: {str(exc)[:120]})") from exc
     try:
         return seams.gh_command(*args)
-    except seams.SeamError:
-        return None
+    except seams.SeamError as exc:
+        raise GhUnavailable(f"the gh test seam is set but unusable ({str(exc)[:160]})") from exc
 
 
 def _version_key(path: Path) -> tuple[int, ...]:

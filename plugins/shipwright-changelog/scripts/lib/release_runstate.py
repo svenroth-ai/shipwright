@@ -124,6 +124,13 @@ def stored(project_root: Path, version: str) -> dict[str, Any] | None:
     return state if state and state["version"] == version else None
 
 
+def cleanup_steps(project_root: Path, version: str, commit: str | None, branch: str | None) -> str:
+    """The hand steps that end an unfinished release, one text for every message that names them (U7): the local tag, the release
+    commit on its branch, the run state."""
+    return (f"delete the local tag v{version}, take the release commit {commit or '(no record)'} off the branch {branch or '(unknown)'} "
+            f"and delete the run state {state_path(project_root).as_posix()}")
+
+
 def patch(project_root: Path, version: str, clock: Clock = utc_now, **fields: Any) -> dict[str, Any]:
     """Add facts a step decided (pathspecs, the branch, the PR) to this release's state and save it; a missing state is made first."""
     base = stored(project_root, version) or resolve(project_root, version, tag_exists=False, clock=clock, require_fresh=False, released=True)

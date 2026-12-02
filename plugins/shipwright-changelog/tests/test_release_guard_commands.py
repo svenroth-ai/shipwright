@@ -87,3 +87,29 @@ def test_refspecs_are_reduced_to_their_destination():
 def test_a_second_command_in_the_line_is_found():
     kinds = [a.kind for a in find_actions("git push origin feature && gh pr merge 3 --merge")]
     assert kinds == ["push", "merge"]
+
+
+# --- U7: the facts the guard judges the four push forms by ---------------------------------------------------
+
+
+def test_parser_keeps_the_repo_and_every_glob_character():
+    (repo_opt,) = find_actions("git push --repo=backup --tags")
+    assert repo_opt.remote == "backup" and repo_opt.every_tag
+    (implicit,) = find_actions("git push --tags")
+    assert implicit.remote == ""
+    for spec in ("refs/tags/v?", "refs/tags/v[12]*"):
+        (act,) = find_actions(f"git push origin '{spec}'")
+        assert act.every_tag, spec
+    (glob,) = find_actions("git push origin 'refs/heads/*:refs/heads/*'")
+    assert glob.branch_globs == [("*", "*")] and glob.branch_sources == []
+
+
+def test_parser_facts_of_the_four_forms():
+    (at,) = find_actions("git push origin @")
+    assert at.refs == ["HEAD"] and at.remote == "origin"
+    (glob,) = find_actions("git push origin 'refs/tags/*'")
+    assert glob.every_tag and glob.whole_tags
+    (rebuilt,) = find_actions("git push origin HEAD~3:refs/tags/v1.2.3")
+    assert rebuilt.tag_sources == ["HEAD~3"] and not rebuilt.whole_tags and rebuilt.refs == []
+    (branch,) = find_actions("git push origin HEAD~3:main")
+    assert branch.branch_sources == [("HEAD~3", "main")] and branch.refs == ["main"]

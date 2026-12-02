@@ -209,11 +209,11 @@ Omit `--pr-url` on the trunk.
 ```bash
 uv run "{plugin_root}/scripts/release.py" merge-ready --project-root "$(pwd)" --version "{version}"
 ```
-`status: "ok"` gives the one `line` to run (`{method}` is `merge` when the repository allows merge commits, else `squash` or `rebase`; `{head}` pins the PR head the release was verified for). Run that line as printed, right away; a failed merge stops the release:
+`status: "ok"` gives the one `line` to run (`{method}` is `merge` when the repository allows merge commits, else `squash` or `rebase`; `{head}` pins the PR head the release was verified for; `{pr_url}` is the release PR, so `gh` merges that PR in its own repository). Run that line as printed, right away; a failed merge stops the release:
 ```bash
-gh pr merge --{method} --match-head-commit {head} --delete-branch
+gh pr merge {pr_url} --{method} --match-head-commit {head} --delete-branch
 ```
-`status: "refused"` stops the release and names the `reason`. `base_moved`: the base got new commits after the release branch was made, so a squash or rebase merge would ship code without its changelog entry; nothing was merged. Tell the operator the `detail` (restart the release by hand). Never update the branch from the base and never re-create the release yourself.
+`status: "refused"` stops the release and names the `reason`. `base_moved`: the base got new commits after the release branch was made, so a squash or rebase merge would ship code without its changelog entry; nothing was merged. Tell the operator the `detail` (restart the release by hand). `repo_settings_unknown`, `base_state_unknown` and `pr_state_unknown` are retryable: run `merge-ready` again. Never update the branch from the base and never re-create the release yourself.
 
 **Any other hand-invoked release:** the PR stays open for manual review and merge. The order is: run `close-phase` now with `--release-status waiting --release-note "waits for the PR merge"` (last block of this step) and tell the user to merge while the branch is up to date with the
 base; then, **after the PR is merged**, push the tag and make the release page (the next two blocks). Neither is done before the merge, so a failed release can never leave a tag with no release.

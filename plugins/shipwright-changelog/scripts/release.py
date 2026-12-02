@@ -30,7 +30,7 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lib import release_aggregate, release_cancel, release_close, release_commit, release_event, release_merge, release_pr_body, release_prepare, release_push, release_sync, release_version  # noqa: E402
+from lib import release_aggregate, release_cancel, release_close, release_commit, release_event, release_merge, release_paths, release_pr_body, release_prepare, release_push, release_sync, release_version  # noqa: E402
 from lib.release_runner import Recorder, subprocess_runner  # noqa: E402
 
 
@@ -85,6 +85,19 @@ def _echo_stderr(payload: dict) -> None:
 def main(argv: list[str] | None = None, runner=subprocess_runner) -> int:
     args = _parser().parse_args(argv)
     rec = Recorder(runner, Path(args.project_root).resolve())
+    try:
+        code, payload = _dispatch(args, rec)
+    except release_paths.GhUnavailable as exc:  # U7: an unusable gh seam is one refusal, never a traceback
+        code, payload = 1, {"status": "refused", "reason": "gh_unavailable", "detail": str(exc), "commands": rec.as_json()}
+    for stream in (sys.stdout, sys.stderr):  # the banner has an em dash; a Windows code page would mangle it
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", newline="\n")
+    _echo_stderr(payload)
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return code
+
+
+def _dispatch(args: argparse.Namespace, rec: Recorder) -> tuple[int, dict]:
     if args.command == "prepare":
         code, payload = release_prepare.prepare(rec, PLUGIN_ROOT, phase_task_id=args.phase_task_id, version=args.version)
     elif args.command == "cancel":
@@ -112,12 +125,7 @@ def main(argv: list[str] | None = None, runner=subprocess_runner) -> int:
         entries = [tuple(e.split(":", 1)) for e in args.fallback_entry]
         code, payload = release_aggregate.aggregate(rec, PLUGIN_ROOT, version=args.version, dry_run=args.dry_run,
                                                     release_date=args.release_date, fallback_entries=entries)
-    for stream in (sys.stdout, sys.stderr):  # the banner has an em dash; a Windows code page would mangle it
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", newline="\n")
-    _echo_stderr(payload)
-    print(json.dumps(payload, indent=2, ensure_ascii=False))
-    return code
+    return code, payload
 
 
 if __name__ == "__main__":

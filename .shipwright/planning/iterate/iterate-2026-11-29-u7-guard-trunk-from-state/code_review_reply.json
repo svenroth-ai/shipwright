@@ -1,0 +1,37 @@
+{
+ "stage": "code",
+ "verdict": "pass",
+ "reviewed_commit": "fd392dd37795669ab22d32886d634a7101b31efe",
+ "summary": "No blocking issue. The fetch-URL fallback in merge_ready is narrow: it applies only when the push URL is a non-empty local path and release_paths.gh() returns a prefix other than [\"gh\"], i.e. the test seam is set and valid. An unusable seam still refuses a path push URL, and a hosted push URL is never replaced. The fetch URL is held to the same host/owner/repo match, so a fork or an empty fetch URL is refused. Credentials stay redacted. The tests cover both directions. The config and .venv changes are correct and the docs match the code.",
+ "review": [
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+   "line": 95,
+   "finding": "`ours =(` missing a space.",
+   "suggestion": "`ours = (`"
+  },
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+   "line": 8,
+   "finding": "The module docstring does not mention the stub-host exception.",
+   "suggestion": "Add one clause naming the test-seam case."
+  },
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+   "line": 93,
+   "finding": "Production behaviour depends on the test-seam variable: with SHIPWRIGHT_TEST_GH_ARGV_PREFIX set, a local-path push URL whose fetch URL names the PR repo is accepted, so the base check may run against a local mirror. Bounded: the env var must already be set, the merge line is the real gh with --match-head-commit, and push-tag's proof stays the backstop.",
+   "suggestion": "Record as an accepted limit of the test seam."
+  },
+  {
+   "severity": "low",
+   "file": "plugins/shipwright-changelog/tests/test_release_u7_carried.py",
+   "line": 74,
+   "finding": "The accepted case does not check that the merge-ready-origin-fetch call was made.",
+   "suggestion": "Assert the key is in runner.keys()."
+  }
+ ],
+ "note": "Reviewer findings mapped to the review schema (issue->finding, fix->suggestion); the text is the reviewer's."
+}

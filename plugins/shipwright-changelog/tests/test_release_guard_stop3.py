@@ -75,7 +75,7 @@ def test_a_tag_only_push_of_a_tag_on_another_commit_is_still_denied(merged_trunk
 def test_the_trunk_decision_per_form_on_the_trunk(merged_trunk, command, trunk):
     (action,) = find_actions(command)
     assert rg._is_trunk_push(merged_trunk, action) is trunk
-    assert rg._judges_the_tag(merged_trunk, action) is (not trunk)
+    assert (_first_subject(merged_trunk, action) == f"the tag v{VERSION}") is (not trunk)
 
 
 def test_tag_keyword_keeps_the_refspecs_after_it():
@@ -86,3 +86,9 @@ def test_tag_keyword_keeps_the_refspecs_after_it():
     for rebuilt in (f"git push origin HEAD:refs/tags/v{VERSION}", f"git push origin refs/tags/v{VERSION} main:refs/tags/v9"):
         (action,) = find_actions(rebuilt)
         assert action.tags and not action.named_tags and action.refs == [], rebuilt
+
+
+def _first_subject(cwd, action) -> str:
+    """What the guard judges first for ``action`` (U7: the judge module replaced ``_judges_the_tag``)."""
+    trunk_push = action.kind == "push" and rg._is_trunk_push(cwd, action)
+    return rg.release_guard_judge.pairs(rg._safe(cwd), action, version=VERSION, trunk_push=trunk_push, trunks=rg.FALLBACK_TRUNKS)[0][0]

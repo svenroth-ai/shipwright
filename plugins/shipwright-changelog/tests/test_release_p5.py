@@ -52,7 +52,7 @@ def test_a_feature_branch_gets_the_tag_only_line_once_the_release_commit_is_on_t
     code, out = ask(tmp_path, plugin_root, fake)
     assert code == 0 and out["status"] == "ok" and out["argv"] == ["git", "push", "origin", f"refs/tags/v{VERSION}"]
     assert out["line"] == f"git push origin refs/tags/v{VERSION}" and "push-tags" not in fake.keys()  # decides, never pushes
-    assert fake.keys().index("verify-fetch") < fake.keys().index("verify-merged") and fake.argv("verify-fetch")[-1] == "main"
+    assert fake.keys().index("verify-fetch") < fake.keys().index("verify-merged") and fake.argv("verify-fetch")[-1] == "refs/heads/main"
 
 
 def test_the_trunk_gets_the_atomic_line_for_the_recorded_trunk(tmp_path, plugin_root):
@@ -156,7 +156,7 @@ def test_the_merge_check_reads_the_base_the_pr_was_opened_against_not_origin_hea
     feature(tmp_path, base_branch="main")
     fake = Fake(**MERGED)  # origin/HEAD says develop
     ask(tmp_path, plugin_root, fake)
-    assert fake.argv("verify-fetch")[-1] == "main" and "verify-base" not in fake.keys()
+    assert fake.argv("verify-fetch")[-1] == "refs/heads/main" and "verify-base" not in fake.keys()
 
 
 def test_record_event_keeps_the_base_of_the_pr_and_none_on_the_trunk(tmp_path, plugin_root):

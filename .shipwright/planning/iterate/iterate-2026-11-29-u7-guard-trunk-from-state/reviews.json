@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-29-u7-guard-trunk-from-state",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T07:42:40.734477+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "Unit scope is very large — the D89 guard work plus five Must and twelve Should items carried from U2–U6, all in one \"medium\" iterate. The guard trunk-state work and the release-flow fixes (closed-PR mark, merge-ready identity, seam handling) touch different modules with different test surfaces; a failure in one strand blocks shipping the whole unit.",
+          "suggestion": "If the brief's section-3 process permits, split into two units (guard/trunk + Must items on release_guard; release-flow items separately). If not, at minimum land the guard work first inside the unit so a partial revert is clean.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The \"stray tags under `--tags`\" rule — \"a tag whose commit no remote-tracking ref reaches publishes unverified code and is denied\" — will deny legitimate pushes in repos with normal history. A developer may create a local tag on a feature branch that has been pushed (the branch is on the remote but the local `refs/remotes/` may be stale), or tag a commit whose branch was deleted from the remote. Also, on a plain `git push` with no release in progress, `--tags` behavior must not block at all (AC4), yet the plan doesn't state that the new tag checks are gated on an active release state. Ungated, this changes blocking behavior for every push.",
+          "suggestion": "(a) State explicitly that all new judgements only apply while `_active_state` returns a state; (b) reconsider the \"reached by a remote-tracking ref\" heuristic — checking reachability against possibly-stale `refs/remotes/` will produce both false denies (stale remote refs) and false allows. Judging only tags whose commit is an ancestor of the release commit, or asking which tag pairs actually matter, is safer.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "Glob matching \"the way git matches a refspec glob (one ``)\" — git refspec globs also match `?` and character classes `[...]` and are anchored on both sides. A hand-rolled matcher that only handles `` will misjudge `refs/heads/ma?ster`-style refspecs (rare, but the AC says \"judged as the brief states\" and this is the exact class of bug D89 is about).",
+          "suggestion": "Either support the full fnmatch-ish set git supports (`fnmatch.fnmatchcase` on the ref name is close to git's behavior) or explicitly deny refspecs containing characters your matcher doesn't handle (fail-closed for unparseable forms — see next finding).",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "Unhandled/unparseable push forms must be an explicit decision. `--mirror` is mentioned once under tags but mirror also sends branches and non-refs; delete refspecs (`:refs/heads/main`), `+` force flags, tag names that shadow branch names (`git push origin main` where `main` is both a tag and a branch locally), and empty-state fallback trunk list are all paths where the parser could produce no (subject, commit) pair and default to allow.",
+          "suggestion": "Define fail-closed behavior: if the guard cannot produce a (subject, commit) judgement for any refspec component, deny with a \"cannot judge\" message. Confirm delete refspecs are judged as non-trunk-safe.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The 48h cut-off removal is now unconditional on `waiting_for_merge`. A state stuck in `waiting_for_merge` from an actually-abandoned run (repo deleted, PR closed unmerged and the closed-PR mark fix didn't trigger because push-tag never ran) makes the guard active forever.",
+          "suggestion": "Pair the exemption with the closed-PR stand-down backstop: if `pr_closed_unmerged` is set and the state is >48h old, treat as inactive (or at least document that the tag-on-origin backstop covers it). Note the two fixes interact and test the combination.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The trunk fallback (\"state without trunk facts gets the fallback set, which equals the old list\") preserves old behavior, but old behavior includes `master` being a trunk when the default is `main` — the D89 bug itself. If a user has no run state (AC4: \"no release in progress: an ordinary push is never blocked\") the trunk list is only used to decide what counts as a trunk push, so the fallback is fine; but confirm the fallback path can't re-introduce the `master`-with-default-`main` discrepancy in guard deny messages.",
+          "suggestion": "Add a test that the fallback state (no trunk facts) still blocks `master` pushes when default is unknown — i.e., document that the fallback list is not the buggy behavior, only the unknown-default behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "The repo-identity comparison (\"https, scp-like and ssh forms, case-insensitive, `.git` and userinfo dropped\") is a URL-parsing hand-implementation in stdlib. scp-like URLs (`git@github.com:owner/repo.git`) are not parseable by `urllib.parse` as URLs; a naive comparison invites a bypass where a hostile PR URL like `https://github.com.evil.com/owner/repo` or `git@github.com:owner/repo.git/../evil` passes an equality check on extracted components.",
+          "suggestion": "Normalize both to `(host.lower(), owner.lower(), repo.rstrip('.git'))` via dedicated parsing per form (explicit scp regex + `urlparse` for https), reject anything that doesn't match a known form, and test the bypass cases above.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "Two frozen-file deltas are implied (gh stub URL resolution; SKILL.md refusal names) and flagged \"approved delta\" — but the brief's approval mechanism is a STRICT-STOP. The plan bundles these into a large unit rather than front-loading the approvals.",
+          "suggestion": "Request both approved deltas before starting implementation; if either is denied, the plan's step 3 and step 4 items need rework.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The `pr_closed_unmerged` clear-on-OPEN has a race: the PR can be reported OPEN by the stub/host and closed again milliseconds later, or push-tag can see MERGED while close-phase is a separate later step that fails — leaving the mark cleared but the release half-done. The plan clears on \"OPEN or MERGED\" in push-tag and again on successful close, but doesn't state what happens if push-tag sees OPEN and the release later stalls.",
+          "suggestion": "Clarify the invariant: the mark exists to stop prepare, so it should be cleared only by events that prove the previous release finished or its PR is genuinely live (OPEN/MERGE, verified). MERGED should probably also trigger the stand-down path, not just a mark clear — say which.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "rev-parse <src>^{commit}` for `HEAD~3:refs/tags/vX` executes `git rev-parse` in the hook — the same safe-call wrapper must cover this, and a src that doesn't resolve (e.g., `nonexistent:refs/tags/vX`) must deny, not crash into `main()`'s catch-all allow.",
+          "suggestion": "Route all judgement git calls through the fail-closed wrapper from the U2 fix and add a test for an unresolvable src.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T06:18:32.496100+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach · Severity: medium**\n  **Finding:** Unit scope is very large — the D89 guard work plus five Must and twelve Should items carried from U2–U6, all in one \"medium\" iterate. The guard trunk-state work and the release-flow fixes (closed-PR mark, merge-ready identity, seam handling) touch different modules with different test surfaces; a failure in one strand blocks shipping the whole unit.\n  **Suggestion:** If the brief's section-3 process permits, split into two units (guard/trunk + Must items on release_guard; release-flow items separately). If not, at minimum land the guard work first inside the unit so a partial revert is clean.\n\n- **Category: edge-case · Severity: high**\n  **Finding:** The \"stray tags under `--tags`\" rule — \"a tag whose commit no remote-tracking ref reaches publishes unverified code and is denied\" — will deny legitimate pushes in repos with normal history. A developer may create a local tag on a feature branch that *has* been pushed (the branch is on the remote but the local `refs/remotes/*` may be stale), or tag a commit whose branch was deleted from the remote. Also, on a plain `git push` with no release in progress, `--tags` behavior must not block at all (AC4), yet the plan doesn't state that the new tag checks are gated on an *active* release state. Ungated, this changes blocking behavior for every push.\n  **Suggestion:** (a) State explicitly that all new judgements only apply while `_active_state` returns a state; (b) reconsider the \"reached by a remote-tracking ref\" heuristic — checking reachability against possibly-stale `refs/remotes/*` will produce both false denies (stale remote refs) and false allows. Judging only tags whose commit is an ancestor of the release commit, or asking which tag pairs actually matter, is safer.\n\n- **Category: edge-case · Severity: medium**\n  **Finding:** Glob matching \"the way git matches a refspec glob (one `*`)\" — git refspec globs also match `?` and cha […truncated]\n\n[openai] I reviewed the supplied specification and mini-plan. Workspace access was blocked, so I could not verify the campaign brief, D89/D109, or the stop-3 notes. Any decision those sources reserve for the operator remains a strict stop.\n\n1. **Category** security · **Severity** high  \n   **Finding.** The stray-tag check accepts a commit reachable from any remote-tracking ref. A commit can be present on a fork and still be unpublished on the destination. A stale tracking ref can also make a commit appear published after the destination branch has moved or been deleted.  \n   **Suggestion.** Scope the evidence to tracking refs for the actual push destination. If the destination cannot be mapped reliably, such as when the push URL differs from the fetch URL, deny during an active release unless the release checks independently authorize the commit. Add a regression test with a commit reachable only through a second remote, and document the freshness limit of local tracking refs.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding.** Matching a glob’s destination pattern against trunk names can block pushes that would update no trunk. For example, `refs/heads/*:refs/heads/*` can match `production` as a string even when there is no local `production` branch to send. A bare `*` also needs to preserve the namespace of the refs that actually match.  \n   **Suggestion.** Expand wildcard refspecs from the matching local source refs and judge the resulting destination and source commit pairs. Reuse Git’s resolved updates if the hook entry point provides them. Test the same wildcard with and without a matching local trunk source.\n\n3. **Category** risk · **Severity** high  \n   **Finding.** Resume clears `pr_closed_unmerged` when an origin tag with the expected version name exists. A pre-existing or manually created tag at a different commit would clear the abandonment marker even though it does not establish that this release finished.  \n   **Suggestion.** Apply  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+          "line": 95,
+          "finding": "`ours =(` missing a space.",
+          "suggestion": "`ours = (`",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+          "line": 8,
+          "finding": "The module docstring does not mention the stub-host exception.",
+          "suggestion": "Add one clause naming the test-seam case.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+          "line": 93,
+          "finding": "Production behaviour depends on the test-seam variable: with SHIPWRIGHT_TEST_GH_ARGV_PREFIX set, a local-path push URL whose fetch URL names the PR repo is accepted, so the base check may run against a local mirror. Bounded: the env var must already be set, the merge line is the real gh with --match-head-commit, and push-tag's proof stays the backstop.",
+          "suggestion": "Record as an accepted limit of the test seam.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/tests/test_release_u7_carried.py",
+          "line": 74,
+          "finding": "The accepted case does not check that the merge-ready-origin-fetch call was made.",
+          "suggestion": "Assert the key is in runner.keys().",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-01T06:33:40.429117+00:00",
+      "disposition": null,
+      "recorded_by": "sub-iterate-runner",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "fd392dd37795669ab22d32886d634a7101b31efe"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+          "line": 153,
+          "finding": "Claim under doubt: The fallback only ever fires when gh is a stub host, never the real gh — gh_argv_prefix checks argv[0]'s stem only; a wrapper like [\"env\",\"gh\"] set as the seam in a real checkout with a local-mirror pushurl makes the fallback accept, so the base check reads a possibly stale mirror. The PR is still origin's fetch repo, and push-tag's foreign_commits_on_base check stays the backstop.",
+          "suggestion": "Accept as part of the recorded test-seam limit, or tighten the docstring to 'argv[0] is not gh'.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/tests/test_slow_git_marker_coverage.py",
+          "line": 132,
+          "finding": "Claim under doubt: Skipping .venv only removes non-changelog code and cannot hide a dependency — `own` is still built from PLUGIN.rglob including .venv, so on a machine with a plugin .venv a shared script whose stem collides with a site-packages module counts as own and drops out of named_dependencies; CI (no plugin .venv) still catches it; no current collision found.",
+          "suggestion": "Apply the same __pycache__/.venv filter when building `own`.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-01T06:32:29.039408+00:00",
+      "disposition": null,
+      "recorded_by": "sub-iterate-runner",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "fd392dd37795669ab22d32886d634a7101b31efe"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py (~line 127, the `--follow-tags` branch)",
+          "line": null,
+          "finding": "follow-tags` sets `tags=True` but never sets `every_tag`. A `git push origin main --follow-tags` (or the documented `push.followTags` miss aside, the explicit flag) sends the annotated tags reachable from the pushed commits; the guard judges only HEAD, so a stray annotated tag on a commit between the release and HEAD rides the push unjudged — exactly the class of miss U7 set out to close under `--tags`, and the updated \"known misses\" list in the docs does not record it.",
+          "suggestion": "Either set `every_tag` (or a lighter \"reachable tags\" check) for `--follow-tags`, or add it to the documented known-miss list so it is a recorded limit rather than a silent one.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py (refspec loop, `refs/tags/` handling) and release_guard.py `_is_tag_push` (`\"\" in ref: continue`)",
+          "line": null,
+          "finding": "Only `` triggers the glob handling. A `refs/tags/v?` or `[...]` tag glob falls into the `whole_tags` branch as a literal name (judging nothing useful), and a bare tag glob like `git push origin 'v'` (git expands globs against tags when no branch matches) is treated as a branch glob: it matches no trunk, so the push is not outward and every `v` tag — including strays — goes out unjudged while a release is active. Neither form is in the known-misses list.",
+          "suggestion": "Use the same `_GLOB` character set (`?[`) that `release_trunks` already has for the `refs/tags/` and bare-refspec glob detection, or record these forms as known misses.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_paths.py (`gh()` now raises `GhUnavailable`)",
+          "line": null,
+          "finding": "gh()` changed from returning `None` on seam failure to raising. The diff wraps the three known call sites (release_push `_pr_view`, release_merge, release_verify `_pr_state`), but any caller not visible in this diff (e.g. release-page / PR-body paths that also ask `gh`) previously received `None` and handled it; now the exception propagates. `release.py main()` catches it, but the whole command then degrades to a single `gh_unavailable` refusal, changing behavior for those paths, and any in-process caller outside the CLI has no catcher.",
+          "suggestion": "Grep for remaining `release_paths.gh(` callers and either wrap them or confirm they only run under `main()`'s try; document that the CLI-wide catch is intentional for them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py `_origin_repo` / `merge_ready",
+          "line": null,
+          "finding": "For a path-like origin (a local bare remote, `C:/repos/bare.git`, or a file:// style setup — which the e2e harnesses themselves use), `_origin_repo` returns `None` and every `merge-ready` call refuses `pr_repo_not_origin`, even though the failure is \"origin is not a host at all\", not a fork mismatch. D122 records host-alias/rename as a limit but not path remotes. If the merge-ready e2e harness's origin is a local path, that test can only pass because the stub/fake answers the `merge-ready-origin` call — worth confirming the real driven flow isn't affected.",
+          "suggestion": "Either distinguish the message for a non-URL origin (e.g. include \"origin is a local path\"), or record path-like origins in D122's limit list.  Positive notes on the must items: the fail-closed guard (`_safe` + the `except Exception` deny in `decide`, with the monkeypatched-timeout tests), the 48h/30-day `waiting_for_merge` window, the closed-mark clearing in push-tag/close-phase plus the origin-tag backstop in `release_resume`, the merge-ready repo-identity checks with the PR-URL-validated merge line, and the `gh_unavailable` seam refactor are all implemented and covered by tests that fail on the pre-U7 behavior. The trunk rule deduplication into `release_trunks.py` preserves the old fallback list, and the four acceptance-criteria trunk cases have direct tests. The two deferred Should items are recorded as D120/D121 rather than dropped.  Overall: ship-with-fixes — the core U7 work is sound and well tested; the fixes are small (close or record the `--follow-tags`/glob gaps, sweep remaining `release_paths.gh` callers).  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard_judge.py",
+          "line": 47,
+          "finding": "A branch glob can publish an unverified trunk commit. The parser recognizes the glob as a trunk push but omits wildcard sources from `branch_sources`. If HEAD is the recorded release on a feature branch and local `main` points to an unverified commit, `git push origin 'refs/heads/:refs/heads/'` can pass because the judge checks only HEAD. The new tests exercise the reverse arrangement, with verified `main` and unverified HEAD.",
+          "suggestion": "Resolve the local source refs that map to protected destinations and check their commits. Add a regression test with verified HEAD and an unverified `main`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py",
+          "line": 90,
+          "finding": "merge-ready` checks the PR against origin’s fetch URL, but the squash and rebase ancestry check fetches from origin’s push URL. If the fetch URL names the PR repository and the push URL names a fork with an older base, repository validation can succeed and the stale base can authorize a merge into the PR repository.",
+          "suggestion": "Fetch the base from the same repository whose identity was validated, or validate the actual fetch destination against the PR repository before using it. Test with different fetch and push URLs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py",
+          "line": 139,
+          "finding": "The parser discards the remote supplied by `--repo` and assumes `origin` when the destination is implicit. The stray-tag check can therefore exempt a tag because its commit is reachable on `origin`, even though the actual destination has never received that commit. This affects `git push --repo backup --tags` and plain `git push --tags` when Git resolves a different push remote.",
+          "suggestion": "Preserve the value of both `--repo` forms and resolve Git’s implicit push remote before using remote-tracking refs to exempt tags.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/hooks/release_guard.py",
+          "line": 159,
+          "finding": "The diff replaces the 48-hour expiry with a 30-day expiry for `waiting_for_merge`. The supplied requirement says to skip the cutoff while the marker is present. On day 30 the hook permits an unverified release push even though the release is still waiting, and the new test explicitly requires that behavior.",
+          "suggestion": "Keep waiting releases guarded while the marker is present, or obtain an operator decision authorizing a separate expiry.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_guard_u7.py",
+          "line": 211,
+          "finding": "The fail-open test makes both the release proof and `ls-remote` raise. The outer exception handler can deny solely because `ls-remote` raised, so the test still passes if `_is_the_release` stops converting Git exceptions into failed proof. It also exercises a trunk push instead of the specified tag push.",
+          "suggestion": "Exercise an explicit tag push, fail only the proof call, and let the remote lookup return normally with no matching tag. Assert that the denial identifies the failed release proof.  Overall assessment: ship-with-fixes. The trunk rule is shared and the supplied diff covers the ordinary-push path, but the cases above can let the guard or merge check approve the wrong commit. Workspace access was blocked, so this review used the supplied specification and diff. The campaign files and test results remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-29T07:06:20.850914+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: edge-case\n  Severity: medium\n  File: plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py (~line 127, the `--follow-tags` branch)\n  Finding: `--follow-tags` sets `tags=True` but never sets `every_tag`. A `git push origin main --follow-tags` (or the documented `push.followTags` miss aside, the explicit flag) sends the annotated tags reachable from the pushed commits; the guard judges only HEAD, so a stray annotated tag on a commit between the release and HEAD rides the push unjudged — exactly the class of miss U7 set out to close under `--tags`, and the updated \"known misses\" list in the docs does not record it.\n  Suggestion: Either set `every_tag` (or a lighter \"reachable tags\" check) for `--follow-tags`, or add it to the documented known-miss list so it is a recorded limit rather than a silent one.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py (refspec loop, `refs/tags/*` handling) and release_guard.py `_is_tag_push` (`\"*\" in ref: continue`)\n  Finding: Only `*` triggers the glob handling. A `refs/tags/v?` or `[...]` tag glob falls into the `whole_tags` branch as a literal name (judging nothing useful), and a bare tag glob like `git push origin 'v*'` (git expands globs against tags when no branch matches) is treated as a branch glob: it matches no trunk, so the push is not outward and every `v*` tag — including strays — goes out unjudged while a release is active. Neither form is in the known-misses list.\n  Suggestion: Use the same `_GLOB` character set (`*?[`) that `release_trunks` already has for the `refs/tags/` and bare-refspec glob detection, or record these forms as known misses.\n\n- Category: regression\n  Severity: low\n  File: plugins/shipwright-changelog/scripts/lib/release_paths.py (`gh()` now raises `GhUnavailable`)\n  Finding: `gh()` changed from returning `None` on seam failure to raising. The diff wraps the three known call sites (rele […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/hooks/release_guard_judge.py:47`  \n  **Finding:** A branch glob can publish an unverified trunk commit. The parser recognizes the glob as a trunk push but omits wildcard sources from `branch_sources`. If HEAD is the recorded release on a feature branch and local `main` points to an unverified commit, `git push origin 'refs/heads/*:refs/heads/*'` can pass because the judge checks only HEAD. The new tests exercise the reverse arrangement, with verified `main` and unverified HEAD.  \n  **Suggestion:** Resolve the local source refs that map to protected destinations and check their commits. Add a regression test with verified HEAD and an unverified `main`.\n\n- **Category:** spec  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_merge.py:90`  \n  **Finding:** `merge-ready` checks the PR against origin’s fetch URL, but the squash and rebase ancestry check fetches from origin’s push URL. If the fetch URL names the PR repository and the push URL names a fork with an older base, repository validation can succeed and the stale base can authorize a merge into the PR repository.  \n  **Suggestion:** Fetch the base from the same repository whose identity was validated, or validate the actual fetch destination against the PR repository before using it. Test with different fetch and push URLs.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-changelog/scripts/hooks/release_guard_commands.py:139`  \n  **Finding:** The parser discards the remote supplied by `--repo` and assumes `origin` when the destination is implicit. The stray-tag check can therefore exempt a tag because its commit is reachable on `origin`, even though the actual destination has never received that commit. This affects `git push --repo backup --tags` and plain `git push --tags` when Git resolves a different push remote.  \n  **Suggestion:** Pres […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": null,
+          "category": "advisory",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_merge.py:93",
+          "line": null,
+          "finding": "A test-only loosening of the repo-identity check: a path push URL is accepted when SHIPWRIGHT_TEST_GH_ARGV_PREFIX names a non-gh stub; it depends on the seam never being set outside tests. — spec: Must: merge-ready repo identity",
+          "suggestion": "Must: merge-ready repo identity",
+          "source": "spec-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-01T06:33:38.285850+00:00",
+      "disposition": null,
+      "recorded_by": "sub-iterate-runner",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "fd392dd37795669ab22d32886d634a7101b31efe"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T06:18:34.850871+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T06:18:37.071008+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
