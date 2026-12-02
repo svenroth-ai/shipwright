@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Level classifier (none/fr_ac/cap_scn/intent) with fixtures per level, needs_question for the builder diff mode, F12 block (none one line, modify capability plus FR sentence, CAP/SCN link plus needs your confirmation), F11 rule for changed confirmed elements. No intent.md anywhere: not applicable, proven on fixtures."},
+{"name":"Error Handling","verdict":"pass","note":"CLI exits 1 on a bad ref, missing event record, git failure; F11 treats a git read failure on records or the merge-base intent as cannot verify, never as not in the commit; unparseable base adds nothing, unparseable head is red through the existing rule."},
+{"name":"Security Basics","verdict":"pass","note":"A reject or an accept of the old text no longer backs a rewording; removal needs an unticked candidate; deleting the whole file removes every element; terminal control characters are stripped from printed titles, justification and link; ref is validated before git."},
+{"name":"Test Quality","verdict":"pass","note":"26 in-process cases, real recorder for records, git faked, one assertion theme per test; no subprocess."},
+{"name":"Performance Basics","verdict":"pass","note":"One extra read of the merge-base record files in F11 on the intent path only (skipped when the branch touches neither intent.md nor a record file); accepted."},
+{"name":"Naming and Structure","verdict":"pass","note":"Two small lib modules and one CLI; intent_confirmation.py untouched at its 300-line cap; rule module 141 lines."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer/consumer: classifier output feeds intent_confirm_question.py --diff; F11 reads the recorder's own records (round trip proven with build_records + append_records). Limit: the hook records into the session cwd tree (inherited follow-up), deferred and named in the F11 message."}
+]}

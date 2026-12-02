@@ -95,3 +95,65 @@ def evaluate(intent_text: str, files: dict[str, str]) -> list[str]:
         if entry.get("selected") is False and eid in present:
             problems.append(f"{eid}: unticked in the dialog but still in intent.md")
     return problems
+
+
+def _new_records(files: dict[str, str], base_files: dict[str, str]) -> list[dict]:
+    """Trusted records this branch added (lines past the merge-base's line count of the same file), oldest first."""
+    trusted, _problems = _trusted_records(files)
+    seen = {name: len([ln for ln in text.splitlines() if ln.strip()]) for name, text in base_files.items()}
+    fresh = [(str(rec.get("ts")), name, i, rec) for name, i, rec in trusted if i >= seen.get(name, 0)]
+    return [rec for _ts, _n, _i, rec in sorted(fresh, key=lambda t: t[:3])]
+
+
+def _fresh_by_id(files: dict[str, str], base_files: dict[str, str]) -> dict[str, tuple[dict, dict]]:
+    """The LATEST trusted record of this branch per element id (verified or not: a later 'no' must not be skipped)."""
+    latest: dict[str, tuple[dict, dict]] = {}
+    for rec in _new_records(files, base_files):
+        for entry in rec.get("elements") or []:
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+                latest[entry["id"]] = (rec, entry)
+    return latest
+
+
+def evaluate_change(base_text: str | None, intent_text: str | None, files: dict[str, str], base_files: dict[str, str]) -> list[str]:
+    """Problems with elements this branch CHANGED (U2c). An element ``confirmed`` at the merge-base that is now reworded,
+    demoted (any status but ``confirmed``) or removed needs the LATEST record of this branch for it to say so (the later
+    answer wins, verified or not): a reworded element, an accept whose hash is the new text; a demotion with the same text,
+    a verified accept or reject of that text; a removal, an unticked non-goal candidate (a verified multi-select ``select``
+    whose hash is the removed text; the builder has no question for removing a capability, scenario or intent text, so that
+    stays red until U2b adds one). ``evaluate`` already holds a still-``confirmed`` element to its latest record. A new file
+    adds nothing; an unparseable merge-base is "cannot verify"; ``intent_text`` ``None`` means the file was deleted.
+    Limit: a record file copied under a new name from older history looks new (tamper-evident, not tamper-proof).
+    """
+    if base_text is None:
+        return []
+    try:
+        old = parse_intent(base_text)
+    except ValueError as exc:
+        return [f"cannot verify: intent.md at the merge-base is unparseable ({exc})"]
+    try:
+        new = parse_intent(intent_text) if intent_text is not None else None
+    except ValueError:
+        return []                          # the committed file is red through evaluate()
+    now = {e["id"]: e for e in elements_of(new)} if new else {}
+    latest = _fresh_by_id(files, base_files)
+    problems = []
+    for el in elements_of(old):
+        if el["status"] != "confirmed":
+            continue
+        eid, cur, got = el["id"], now.get(el["id"]), latest.get(el["id"])
+        rec, entry = got if got else ({}, {})
+        sound = bool(got) and rec.get("verified") is True and entry.get("selected") is not False
+        if cur is None:
+            if not (bool(got) and rec.get("verified") is True and rec.get("action") == "select" and entry.get("selected") is False
+                    and eid.startswith("NG-") and entry.get("sha256") == element_hash(el)):
+                problems.append(f"{eid}: a confirmed element was removed with no verified record of this branch (only an unticked non-goal candidate backs a removal today: "
+                                "no dialog exists for removing a capability, scenario or intent text, so leave it and ask the operator)")
+        elif cur["status"] != "confirmed":
+            reworded = element_hash(cur) != element_hash(el)
+            wanted = ACCEPTING if reworded else (*ACCEPTING, "reject")
+            if not (sound and rec.get("action") in wanted and entry.get("sha256") == element_hash(cur)):
+                what = "reworded and set back" if reworded else "set back"
+                problems.append(f"{eid}: a confirmed element was {what} to {cur['status']} with no verified {'accepting ' if reworded else ''}record of this branch for its text "
+                                "(answer the change question; a record written in another worktree is not found: the hook records into the session's tree)")
+    return problems

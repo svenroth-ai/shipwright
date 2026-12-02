@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Mostly yes \u2014 the only genuinely standing part is extending the existing F11 rule; the classifier, block builder and CLI are on-demand code, not machinery that must be kept alive, so this passes the existence test roughly as proposed.\n\n2. **The smallest thing that would do.** Extend the existing F11 check (base-vs-head comparison of confirmed elements) \u2014 that is the part solving a real guarantee and it lives inside an existing mechanism. The classifier and F12 block builder are pure functions run from the existing flow; the \"reference page for the runner\" is the one piece of permanent documentation surface I would question, since intent.md does not exist yet and the page describes behavior with no users \u2014 defer the page until U2b lands, or fold its content into the existing confirmation-record docs.\n\n3. **What it costs to keep.** A new diff-level classification vocabulary (none/FR-AC/CAP-SCN/intent) that every future intent.md tooling and every future F11 change must stay consistent with, plus a second module beside the 300-line-capped one, which implies the first one will keep being split.\n\n4. **What it forecloses.** The level taxonomy becomes the contract between F11, F12 and the question builder; changing the taxonomy later means touching all three. Otherwise none identified.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The runner reference page documents behavior whose subject (intent.md) does not exist yet, so the page will be written, kept correct, and read by no one until U2b completes.\n- Suggestion: Drop the reference page from U2c's done-criteria; add it in the unit that first makes the paths real (U2b or the first unit requiring intent.md present).\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: Part of the scope \u2014 the agent naming intent.md elements needing a question via the U2a2 builder \u2014 could plausibly stay free-text agent judgment with only the F11 record check enforced, deferring all classification code until fixtures show misclassification actually costs something.\n- Suggestion: Acceptable to build as proposed since the classifier is a pure function with no runtime obligation; if trimming is wanted, ship the F11 extension plus F12 block first and add the classifier only if the free-text summaries prove unreliable.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision.** Use option 2 and extend the existing F11 gate to protect confirmed intent, capabilities, and scenarios when a diff changes or removes them.\n\n**Smallest thing that would do.** Classify the diff once in Iterate Step 1a and use that classification to build the confirmation question and populate the existing spec-impact record. Have F12 render the owner\u2019s summary from that record. In F11, compare confirmed elements at base and head and require an existing confirmation or change-flow record for any change or removal. Use the proposed CLI as a thin entry point to the classifier.\n\n**What it costs to keep.** Iterate maintainers must keep classification, summary rendering, and F11\u2019s confirmation rule aligned as the intent format evolves. F11 enforces the rule at its existing checkpoint, so upkeep requires no separate human monitoring.\n\n**What it forecloses.** Confirmed product wording can no longer be revised or removed as incidental cleanup without recording the decision.\n\nI could review the supplied brief, but workspace policy blocked access to the referenced campaign file.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u2c-level-what-changed",
+    "at": "2026-12-02T00:02:12.123329+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

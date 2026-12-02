@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u2c-level-what-changed",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:09:47.425617+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan depends on three upstream pieces that aren't confirmed to exist yet: `intent_confirm_question.py --diff` mode (U2a2), the spec-impact record format the F12 block reads (built by \"code next to the question builder\" — i.e., written in this unit?), and `intent_confirmation.py` being at its 300-line cap. If the spec-impact record writer is new code in this unit, it's buried in step 2's parenthetical and needs its own step with a defined schema. If it exists from U2a, the plan should state the schema it reads so the block builder and the recorder can't drift.",
+          "suggestion": "Before coding, pin down: (a) does `intent_confirm_question.py` already accept `--diff` with `level` output as input, and (b) who writes the spec-impact record and what its fields are. Add an explicit step for the record schema (or reference to it) and a fixture showing writer and reader agree.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The inherited follow-up about the confirmation hook recording into the session cwd's tree rather than the run pointer's worktree is listed as inherited, but the F11 refusal rule in step 4 directly depends on it. If F11 looks for records in the wrong tree, every confirmed element will look \"no verified record\" and F11 will refuse legitimate changes (or, worse, the check is wired but silently passes because git reads fail and None is treated as cannot-verify → refuse, again false refusals).",
+          "suggestion": "Promote the worktree-resolution fix (`iterate_active/<session>.json` first) into this unit's steps, not a follow-up. F11's core acceptance test (\"refuses an intent/CAP change without a record\") is meaningless if the record lookup path is unresolved.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Confirmed at merge-base, now reworded-and-demoted or removed\" leaves key merge/rename cases unspecified: (a) an element renamed between merge-base and HEAD (title hash changed, same content) — is that a rewording needing refusal, or a move? (b) an element confirmed on this branch before a rebase/cherry-pick rewrote history — merge-base moves, does the record still count? (c) the diff touching intent.md but the classified element unchanged (whitespace, formatting) — level should be `none`, does the classifier handle that before F11 runs?",
+          "suggestion": "Decide and test each: element matching should be by stable element ID (or normalized title), not raw line text; record validity should be keyed to the branch (the \"no verified record of this branch naming it\" wording suggests this — say so explicitly); a formatting-only intent.md diff must classify as `none`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 says \"pure classify over parsed docs; git reads for the old intent and the changed paths\" — that's not pure, and the test step says \"git faked, no subprocess\" without saying how the git reads are injected. If git reads happen inside the classifier, the fake must be seam-injected; if it's done by passing old-content in as data, say that.",
+          "suggestion": "Make it actually pure: the classifier takes `(old_intent_doc, new_intent_doc, changed_paths)` and the CLI does the git reads. Then \"git faked\" in tests means constructing parsed docs, which is trivial and honest.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "CAP and SCN are collapsed into one level (\"CAP-SCN\"), but the done-criteria and view-2 wording differ per case (\"modify prints CAP + FR sentence\" vs \"CAP/SCN change prints page link + needs your confirmation\"). It's unclear whether `modify` and `CAP/SCN` are the same level with two output shapes, or distinct classifications.",
+          "suggestion": "Enumerate the exact level → output mapping table in the plan (none → 1 line; FR-AC → ?; CAP-SCN modify → CAP + FR sentence; CAP-SCN with record gap → link + confirmation) so the classifier and the block builder can't disagree.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Acceptance Criteria are \"TBD\". For a unit whose done-conditions are already crisply stated in the scope paragraph (fixture per level, F11 refusal, three output shapes), leaving ACs TBD risks the tests being written to the implementation rather than the spec.",
+          "suggestion": "Copy the scope's done-conditions into the ACs verbatim before implementation starts; they're already testable as written.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-02T00:09:27.720699+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: dependency — Severity: high**\n**Finding:** The mini-plan depends on three upstream pieces that aren't confirmed to exist yet: `intent_confirm_question.py --diff` mode (U2a2), the spec-impact *record format* the F12 block reads (built by \"code next to the question builder\" — i.e., written in this unit?), and `intent_confirmation.py` being at its 300-line cap. If the spec-impact record writer is *new code in this unit*, it's buried in step 2's parenthetical and needs its own step with a defined schema. If it exists from U2a, the plan should state the schema it reads so the block builder and the recorder can't drift.\n**Suggestion:** Before coding, pin down: (a) does `intent_confirm_question.py` already accept `--diff` with `level` output as input, and (b) who writes the spec-impact record and what its fields are. Add an explicit step for the record schema (or reference to it) and a fixture showing writer and reader agree.\n\n**Category: risk — Severity: high**\n**Finding:** The inherited follow-up about the confirmation hook recording into the *session cwd's* tree rather than the run pointer's worktree is listed as inherited, but the F11 refusal rule in step 4 *directly depends on it*. If F11 looks for records in the wrong tree, every confirmed element will look \"no verified record\" and F11 will refuse legitimate changes (or, worse, the check is wired but silently passes because git reads fail and None is treated as cannot-verify → refuse, again false refusals).\n**Suggestion:** Promote the worktree-resolution fix (`iterate_active/<session>.json` first) into this unit's steps, not a follow-up. F11's core acceptance test (\"refuses an intent/CAP change without a record\") is meaningless if the record lookup path is unresolved.\n\n**Category: edge-case — Severity: medium**\n**Finding:** \"Confirmed at merge-base, now reworded-and-demoted or removed\" leaves key merge/rename cases unspecified: (a) an element renamed between merge-base and HEAD ( […truncated]\n\n[openai] 1. **Risk · High**  \n   **Finding** — The F11 predicate covers removals and rewordings that also demote a confirmed element. A confirmed CAP, SCN, or intent element can be reworded while retaining its status and pass without a record.  \n   **Suggestion** — Compare protected elements by stable ID and content across the merge base and candidate commit. Require a verified record for protected content changes and removals regardless of the candidate’s confirmation status. Cover a rewording that preserves that status.\n\n2. **Dependency · High**  \n   **Finding** — The plan leaves out active-worktree resolution for the confirmation writer. When the session cwd differs from the iterate worktree, the hook can record a legitimate confirmation where F11 cannot find it.  \n   **Suggestion** — Resolve the run’s worktree from `iterate_active/<session>.json` before writing the record, and verify that F11 checks the same tree and candidate commit. Add a fixture with different session and iterate paths.\n\n3. **Edge-case · High**  \n   **Finding** — An early “not applicable” return when the candidate lacks `intent.md` can let deletion of the entire file bypass F11. An unreadable base document creates a similar ambiguity if the classifier treats it as absent.  \n   **Suggestion** — Distinguish absence at both revisions, addition, deletion, and read failure. Route deletion through the protected-element removal check and report a read failure as unverifiable.\n\n4. **Edge-case · Medium**  \n   **Finding** — The classifier contract leaves mixed changes and same-file edits unspecified. A diff can modify both an FR and a CAP, and a changed path alone cannot tell which elements within a document changed.  \n   **Suggestion** — Define how parsed element differences determine the highest reported level and preserve every protected element ID that needs a question. Cover mixed levels, multiple protected IDs, and formatting-only edits.\n\n5. **Risk · Medium**  \n   **Finding** — F12’s required […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:23:00.748393+00:00",
+      "disposition": "Stage-2 opus review ran on commit 4bfe3ed98 and found issues (test file over cap, level run order, event JSON, later contrary record, sanitising); all fixed afterwards; the fixed code was not re-reviewed by the runner, so the pass is delegated to the orchestrator 3f-bis",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:23:00.924891+00:00",
+      "disposition": "Stage-3 opus doubt review ran on commit 4bfe3ed98 (3 high, 4 medium doubts about the F11 removal/demotion rules); all addressed afterwards, not re-reviewed by the runner; delegated to the orchestrator 3f-bis",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py:~131 (`evaluate_change`, removal branch)",
+          "line": null,
+          "finding": "A removal of a confirmed element is accepted when the latest verified record has `action == \"edit\"` (`got[0].get(\"action\") == \"edit\"`), but the function's own docstring, the F11 message (\"only an unticked non-goal candidate backs a removal today\"), and change-level.md all state that ONLY an unticked pick-list candidate backs a removal. An edit/accept record naming the element (e.g. a re-confirmation of the old text written this branch) would silently green a removal of a confirmed capability. No test covers the edit-backs-removal path, so a wrong implementation passes.",
+          "suggestion": "Drop the `action == \"edit\"` alternative (or gate it explicitly on the U2a2 change-flow record shape), and add a test that an edit/accept record does NOT back a removal of a confirmed CAP/SCN/INT element.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/change-level.md:34–36; shared/scripts/tools/verifiers/intent_confirmation_check.py (`_changed`)",
+          "line": null,
+          "finding": "The inherited follow-up says to resolve the active worktree from `iterate_active/<session>.json` when the F11 rule depends on the session-cwd-vs-worktree record location. The diff only documents the mismatch (\"a record written in another worktree is not found: F11 then reds and says so\") and implements no worktree resolution; `_changed` reads records from the commit of the project root it is handed.",
+          "suggestion": "Either resolve the run pointer's worktree before calling the check, or state in the ADR that U2c's F11 rule intentionally does not depend on the session tree and the mismatch is surfaced as a red, with the operator follow-up tracked.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_what_changed.py:~78 (`build_block`, `human`)",
+          "line": null,
+          "finding": "human` includes every changed cap_scn/intent element, including one ADDED as `assumption` — which `classify` deliberately exempts from `needs_question` (an agent may add an assumption). The block then prints \"Needs your confirmation: CAP-02\" for an element that needs no confirmation, and change-level.md explicitly instructs autonomous runs to add new elements only as `assumption`. The two modules disagree.",
+          "suggestion": "Filter `human` to elements in `needs_question` (or exclude `change == \"added\" and status == \"assumption\"`), and add a test for the block on a branch that only added an assumption capability.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/intent_what_changed.py:~45 (`load_fr_index`)",
+          "line": null,
+          "finding": "_CAP_ID.search` returns only the FIRST CAP id in a capability cell (`row.capability_cell` like \"CAP-01, CAP-02\"), so the second capability never appears in the header and its FRs' `cap` is \"CAP-01\". The test (`test_two_capabilities_in_one_cell`) asserts the limitation instead of correct behavior.",
+          "suggestion": "Use `findall` and index every CAP id in the cell (mapping the FR to its first/primary one), or state the single-CAP assumption as a deliberate bound with a test that the fold is not silently wrong.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py:~84 (`_changed`)",
+          "line": null,
+          "finding": "When `_branch_base_commit` returns falsy or equals the commit (single-commit branch / no fork point), `_changed` returns `[]` silently — \"clean\" rather than \"cannot verify\". The AC check treats the unprovable case as a warning; here a one-commit iterate escapes the changed-element rule with no visible note.",
+          "suggestion": "Return a cannot-verify note (warning) instead of `[]` when the fork point cannot be established, mirroring the AC check's treatment of the one-commit case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py:~101 (`_new_records`)",
+          "line": null,
+          "finding": "\"Lines past the merge-base's line count\" assumes records are strictly appended per file. If a branch both appends and rewrites (or the base file had trailing/blank variance vs the committed one), the non-blank-line-count offset can misclassify which lines are new — e.g. a record file whose earlier lines were amended counts previously-trusted lines as fresh or vice versa. The `_append_only` check elsewhere should catch rewrites, but `_new_records` itself silently shifts trust.",
+          "suggestion": "Compare the base file's actual line prefix (content match) rather than a line-count offset, or document that `_append_only` is the sole guard and add a test where base and head line counts diverge.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_intent_change_level.py:~186 (`test_cli_block_on_a_project_with_a_changed_capability`)",
+          "line": null,
+          "finding": "The CLI tests monkeypatch `old_intent_from_ref` and `changed_paths`, so the real git wiring (`old_intent_from_ref`'s ref validation, `changed_paths`) is only exercised against a fake `_git` table, never against a real repository. Per the campaign's F0/test-cost rule this is intentional, but it means a broken `INTENT_RELPATH` usage in `ls-tree`/`show` argument order (e.g. a pathspec-vs-ref ordering regression) would pass all tests.",
+          "suggestion": "Add one tiny in-process test that creates a real git repo via the recorder's fixture helpers (if available) and runs `old_intent_from_ref` end-to-end, or note the gap in the ADR's test-cost statement.  Overall: the core classification, block builder, and F11 rule are implemented and mostly well-tested against the brief's done criteria; the genuine issues are the `edit`-action backing a removal (contradicts the documented rule), the \"Needs your confirmation\" line printed for assumption-added elements, and the unaddressed worktree-resolution follow-up. Ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
+          "line": 130,
+          "finding": "F11 checks only elements marked `confirmed` at the merge base. A branch can demote a confirmed CAP to `assumption` without changing its text, which the new tests explicitly allow. A subsequent branch can rewrite or remove that CAP without a record because its merge base now says `assumption`.",
+          "suggestion": "Require a verified record for demoting a confirmed element, or use its confirmation history to keep it protected after demotion. Add a two-branch regression test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "shared/scripts/lib/intent_confirmation_rule.py",
+          "line": 134,
+          "finding": "F11 treats any verified `edit` record naming an element as authorization to remove it. An operator can choose Edit for a CAP expecting revised wording, and the branch can delete the CAP using that same record. The removal test exercises Accept and an unticked non-goal, so it misses this case.",
+          "suggestion": "Require removal-specific evidence tied to the element and its prior text. Add a test that a verified Edit answer followed by CAP deletion fails.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F12.md",
+          "line": 66,
+          "finding": "The standard F12 invocation omits `--page-link`, so CAP and SCN changes print `run intent_render.py for the read page` in place of the required link. The CLI test supplies a link directly and therefore misses the production behavior.",
+          "suggestion": "Resolve the rendered intent page link in the F12 flow and pass it to the report. Verify the standard invocation produces the link for a changed CAP or SCN.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/intent_confirmation_check.py",
+          "line": 132,
+          "finding": "When HEAD deletes `intent.md`, the verifier returns before checking worktree drift. For example, a branch that deletes an assumption-only intent file can pass with a new hook-written record left uncommitted or gitignored.",
+          "suggestion": "Run the record-integrity and worktree-drift checks before returning success for a missing committed intent file. Cover the deletion case with a record present only in the worktree.  Ship-with-fixes. F11 has two paths that bypass confirmation, and the standard F12 flow omits the required page link. The local brief was inaccessible, so this assessment uses the supplied specification and diff. F0 was not run.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-02T00:15:12.007434+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: bug\n  - Severity: medium\n  - File: shared/scripts/lib/intent_confirmation_rule.py:~131 (`evaluate_change`, removal branch)\n  - Finding: A removal of a confirmed element is accepted when the latest verified record has `action == \"edit\"` (`got[0].get(\"action\") == \"edit\"`), but the function's own docstring, the F11 message (\"only an unticked non-goal candidate backs a removal today\"), and change-level.md all state that ONLY an unticked pick-list candidate backs a removal. An edit/accept record naming the element (e.g. a re-confirmation of the old text written this branch) would silently green a removal of a confirmed capability. No test covers the edit-backs-removal path, so a wrong implementation passes.\n  - Suggestion: Drop the `action == \"edit\"` alternative (or gate it explicitly on the U2a2 change-flow record shape), and add a test that an edit/accept record does NOT back a removal of a confirmed CAP/SCN/INT element.\n\n- Category: spec\n  - Severity: medium\n  - File: plugins/shipwright-iterate/skills/iterate/references/change-level.md:34–36; shared/scripts/tools/verifiers/intent_confirmation_check.py (`_changed`)\n  - Finding: The inherited follow-up says to resolve the active worktree from `iterate_active/<session>.json` when the F11 rule depends on the session-cwd-vs-worktree record location. The diff only documents the mismatch (\"a record written in another worktree is not found: F11 then reds and says so\") and implements no worktree resolution; `_changed` reads records from the commit of the project root it is handed.\n  - Suggestion: Either resolve the run pointer's worktree before calling the check, or state in the ADR that U2c's F11 rule intentionally does not depend on the session tree and the mismatch is surfaced as a red, with the operator follow-up tracked.\n\n- Category: edge-case\n  - Severity: medium\n  - File: shared/scripts/lib/intent_what_changed.py:~78 (`build_block`, `human`)\n  - Finding: `human` includes every changed cap_scn/in […truncated]\n\n[openai] - Category: spec\n- Severity: high\n- File: `shared/scripts/lib/intent_confirmation_rule.py:130`\n- Finding: F11 checks only elements marked `confirmed` at the merge base. A branch can demote a confirmed CAP to `assumption` without changing its text, which the new tests explicitly allow. A subsequent branch can rewrite or remove that CAP without a record because its merge base now says `assumption`.\n- Suggestion: Require a verified record for demoting a confirmed element, or use its confirmation history to keep it protected after demotion. Add a two-branch regression test.\n\n- Category: bug\n- Severity: high\n- File: `shared/scripts/lib/intent_confirmation_rule.py:134`\n- Finding: F11 treats any verified `edit` record naming an element as authorization to remove it. An operator can choose Edit for a CAP expecting revised wording, and the branch can delete the CAP using that same record. The removal test exercises Accept and an unticked non-goal, so it misses this case.\n- Suggestion: Require removal-specific evidence tied to the element and its prior text. Add a test that a verified Edit answer followed by CAP deletion fails.\n\n- Category: spec\n- Severity: medium\n- File: `plugins/shipwright-iterate/skills/iterate/references/F12.md:66`\n- Finding: The standard F12 invocation omits `--page-link`, so CAP and SCN changes print `run intent_render.py for the read page` in place of the required link. The CLI test supplies a link directly and therefore misses the production behavior.\n- Suggestion: Resolve the rendered intent page link in the F12 flow and pass it to the report. Verify the standard invocation produces the link for a changed CAP or SCN.\n\n- Category: bug\n- Severity: medium\n- File: `shared/scripts/tools/verifiers/intent_confirmation_check.py:132`\n- Finding: When HEAD deletes `intent.md`, the verifier returns before checking worktree drift. For example, a branch that deletes an assumption-only intent file can pass with a new hook-written record left uncommitte […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:17:24.532136+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4bfe3ed983d4ac3e01f892c3b500f8f3ea9528cc"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:09:28.988986+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T00:09:29.333920+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

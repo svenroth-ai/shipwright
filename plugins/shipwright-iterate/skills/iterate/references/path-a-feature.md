@@ -133,6 +133,8 @@ If no boundaries touched: write `n/a` with one-line justification.}
      person read the FR *name* as something the product can do? If the name
      needs a verb like GET/POST, a `snake_case` symbol, an ADR number, or an
      iterate slug, it is a route or a change — FOLD, don't MINT.
+1b. **Change level (code, always; run it after the build, before the F6 commit)** — `intent_change_report.py level` per [change-level](change-level.md): a CAP/SCN/intent change
+   needs the person's confirmation through the builder's `--diff` question; no `intent.md` = "not applicable", nothing fails.
 2. **Classify the spec impact** as one or more of ADD / MODIFY / REMOVE, or
    NONE. Record it in the iterate spec's `## Spec Impact` section
    (medium+) and carry the same FR IDs into F7 (`--spec-impact`,
