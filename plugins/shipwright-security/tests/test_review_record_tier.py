@@ -1,5 +1,6 @@
 """Behavioral coverage for the trusted PR-review waiver decision."""
 
+import pytest
 import importlib.util
 import json
 from pathlib import Path
@@ -295,3 +296,17 @@ def test_cli_treats_a_malformed_review_record_file_as_missing(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "needs_review=true" in out
     assert "review evidence unavailable" in out
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_shared_hooks_are_a_sensitive_path_like_the_plugin_hooks():
+    for path in ("shared/scripts/hooks/check_file_size.py", "shared/scripts/hooks/suggest_iterate.py",
+                 "plugins/shipwright-run/scripts/hooks/master_stop_check.py"):
+        assert tier.SENSITIVE_PATH_RE.match(path), path
+    assert tier.SENSITIVE_PATH_RE.match("shared/scripts/hooksnot/x.py") is None
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_change_only_to_a_shared_hook_is_decided_as_needing_review():
+    needs, _ = tier.decide(["shared/scripts/hooks/check_file_size.py"], ["skip-pr-review"], None, True)
+    assert needs is True

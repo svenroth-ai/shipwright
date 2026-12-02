@@ -41,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # shared/scripts
 from lib.events_layout import events_layout  # noqa: E402
+from lib.events_sentinel import layout_fault  # noqa: E402
 from lib.jsonl_records import read_jsonl_records  # noqa: E402
 from lib.events_stage import commit_drops, validate_drops, writer_lock, wt_drops  # noqa: E402
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[1] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
@@ -128,8 +129,12 @@ def _seal_drops(main_root: Path, run_id: str, event_id: str | None, co_author: s
 
     Porcelain-style, folder-scoped (``ls-files --others`` on the drops folder) and path-restricted, because
     the legacy ``git diff --quiet -- <file>`` probe and hard-coded path would never see a NEW untracked file.
-    ``None`` when there is nothing to seal -- the legacy flow then decides, unchanged.
+    ``None`` when there is nothing to seal -- the legacy flow then decides, unchanged. A faulty sync config is a
+    ``skipped`` result, not ``None``: the legacy flow must not act on a guessed layout.
     """
+    if (fault := layout_fault(main_root)) is not None:  # not 'legacy, nothing to seal': said aloud (R1e-2c)
+        print(f"[shipwright:events] drops not sealed: {fault}", file=sys.stderr)
+        return {"status": "skipped", "reason": f"layout_fault: {fault}", "main_repo_root": str(main_root)}  # never the legacy flow
     if events_layout(main_root) != "drops" or not wt_drops(main_root):
         return None  # nothing to seal: no lock file is created either
     with writer_lock(main_root):  # list -> validate -> add -> commit must not interleave with an append

@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T14:04:27.500203+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The AST-based inventory test (item 3) is a strong idea, but pinning ~91 files creates a maintenance tax: every legitimate new caller must be added to `PROPAGATES` or named, and the test fails on both false positives and stale entries. The \"prove someone looked\" value is real, but the test can become a frequent CI friction source.",
+          "suggestion": "Acceptable as designed, but make the failure message actionable — the inventory test should print the exact remedy (\"add to PROPAGATES with a reason, or add a handler\") for the offending file. Consider whether grouping by role (V/L/T) makes the failure output easy to localize.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 2: `_run_id_of` maps `LayoutError` to `unknown-run`. If downstream recorders treat `unknown-run` as a valid run id (e.g., write event files keyed by run id), a layout fault could produce garbage-prefixed artifacts instead of a refused run.",
+          "suggestion": "Verify `unknown-run` is handled as \"no run\" everywhere it flows (no directory created, no event persisted under that id). Pin one test that `unknown-run` never reaches a write path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 1: `generate()` calling `_drops_layout` \"once at the top\" — if layout can change mid-run (e.g., concurrent absorb, or the move completing between check and write), the refusal check is TOCTOU.",
+          "suggestion": "If concurrent moves are possible in this environment, re-check at the write point or hold the same lock the move path uses. If moves are serialized by the orchestrator, note the assumption in a comment and move on.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Item 4: refusing partial `--only` runs without group A (exit 3) changes operator behavior for existing automation. A CI job or script running `--only B` on a faulty audit config previously completed with defaults; it now fails. That's the intended direction, but it's a behavioural break for unhealthy projects only — worth confirming no existing scripts assume exit 0 there.",
+          "suggestion": "Grep the repo/CI for `--only` invocations and confirm none rely on the old lenient behaviour; document exit 3 in the audit's help text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Item 5: SessionStart \"prepends each fault to the model's context\" — with many faulty moving files, this could bloat the context with no cap.",
+          "suggestion": "Cap or join the fault list (e.g., first N faults + count) so a pathological layout doesn't flood the prompt.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Item 6: \"drops stay, said aloud\" — if `absorb_wt_drops` refuses but drops persist, a subsequent full run may hit the same fault again; operators need to know the remediation path, not just the fault.",
+          "suggestion": "Ensure the fix text (like the seeder's) accompanies the teardown refusal, not just a fault statement.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Item 7 (hooks as sensitive path) is a trust-boundary widening of PR Review. Reviewing `shared/scripts/hooks/` changes more strictly is correct, but the negative test `hooksnot/` must anchor the path prefix so a directory like `shared/scripts/hooks-extra/` doesn't match.",
+          "suggestion": "Confirm the path matching is a proper component boundary (`shared/scripts/hooks/`), not substring matching.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Spec mentions the audit config \"in two places\" and two sync configs as the fault condition — the refusal paths must use the resolver consistently, not a hand-rolled duplicate-layout check, or they'll drift from the real fault definition.",
+          "suggestion": "Confirm all four refusal sites (seeder, teardown ×2, audit) go through the same `layout_fault`/resolver entry point.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:27.162397+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: approach — Severity: low**\n**Finding:** The AST-based inventory test (item 3) is a strong idea, but pinning ~91 files creates a maintenance tax: every legitimate new caller must be added to `PROPAGATES` or named, and the test fails on both false positives and stale entries. The \"prove someone looked\" value is real, but the test can become a frequent CI friction source.\n**Suggestion:** Acceptable as designed, but make the failure message actionable — the inventory test should print the exact remedy (\"add to PROPAGATES with a reason, or add a handler\") for the offending file. Consider whether grouping by role (V/L/T) makes the failure output easy to localize.\n\n**Category: edge-case — Severity: medium**\n**Finding:** Item 2: `_run_id_of` maps `LayoutError` to `unknown-run`. If downstream recorders treat `unknown-run` as a valid run id (e.g., write event files keyed by run id), a layout fault could produce garbage-prefixed artifacts instead of a refused run.\n**Suggestion:** Verify `unknown-run` is handled as \"no run\" everywhere it flows (no directory created, no event persisted under that id). Pin one test that `unknown-run` never reaches a write path.\n\n**Category: edge-case — Severity: low**\n**Finding:** Item 1: `generate()` calling `_drops_layout` \"once at the top\" — if layout can change mid-run (e.g., concurrent absorb, or the move completing between check and write), the refusal check is TOCTOU.\n**Suggestion:** If concurrent moves are possible in this environment, re-check at the write point or hold the same lock the move path uses. If moves are serialized by the orchestrator, note the assumption in a comment and move on.\n\n**Category: risk — Severity: medium**\n**Finding:** Item 4: refusing partial `--only` runs without group A (exit 3) changes operator behavior for existing automation. A CI job or script running `--only B` on a faulty audit config previously completed with defaults; it now fails. That's the intended direct […truncated]\n\n[openai] 1. **Risk · Medium**  \n   **Finding** The teardown plan adds a `layout_fault` check but leaves the subsequent legacy-log lookup in place. If a root-file move starts between those operations, teardown can still act on the layout the guard was meant to reject.  \n   **Suggestion** Use the resolver result to select the log and handle `LayoutError` at that lookup. Where teardown reads from a worktree and writes to the main checkout, resolve each path against its own checkout before committing or removing drops. Verify that a fault in either checkout leaves the drops available for retry.\n\n2. **Approach · Medium**  \n   **Finding** The inventory can mistake recognition for handling. For example, `except LayoutError: return None` qualifies under the stated rule even though it reproduces the original failure mode. An ignored `layout_fault(...)` result can qualify too.  \n   **Suggestion** Keep the accepted per-file inventory as a triage check. Use the per-module tests to pin the observable outcome of each changed entry point, including the repair text, refusal status where applicable, and absence of writes on refusal. That gives better coverage than adding more AST heuristics.\n\n3. **Security · Low**  \n   **Finding** The proposed `shared/scripts/hooks/x.py` test covers a direct edit, but the trust rule also needs to protect removal of a hook. If the PR diff parser reports only the destination path of a rename, moving a hook out of `shared/scripts/hooks/` can evade the rule.  \n   **Suggestion** Add a rename-out case at the PR Review decision entry point and confirm that it evaluates the source path. Include deletion if the parser represents it differently.\n\nThe approach is proportionate, and the accepted `--only A,B` behavior needs no change. Close the teardown gap and verify hook removal before merging, while keeping the inventory lightweight.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "plan: GLM approve, GPT revise (round 3); findings fixed (AST aliases, qualified imports, mixed --only test, seal skipped result, SessionStart keeps faults) or accepted and written in the spec (file-scope inventory, mixed --only A,B runs B on defaults, hook rename-out is the PR parser's scope). Architecture review: GLM approve, GPT reject the permanent inventory; kept because the campaign must not carry open gaps into R3 and the internal architecture reviewer proceeded."
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": null,
+          "line": null,
+          "finding": "round 1 REVISE: substring inventory, truncated recorder JSON, SessionStart sweep silenced by an odd file",
+          "suggestion": "FIXED: AST inventory, error+detail from JSON, per-key try/except, any fault = project",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": null,
+          "line": null,
+          "finding": "round 2 low notes: aliases not seen, seal returns None on fault",
+          "suggestion": "FIXED later: alias and qualified-import detection; seal returns a skipped result",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:23.947316+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d3b5659a881c19d6066a433e00346a4cdda5d410"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "adopt refuses only after writes",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "SessionStart sweep outside the try",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "seal/absorb return None on a fault",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:24.413952+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d3b5659a881c19d6066a433e00346a4cdda5d410"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/audit/audit_detector.py (new `layout_error` check in `run_all`)",
+          "line": null,
+          "finding": "The refusal condition is `\"A\" not in {g.upper() for g in only}`. If the `only` entries are ever check IDs rather than bare group letters (e.g. `--only A4`), `\"A4\" != \"A\"` and a run that does target group A would be refused. The tests only exercise `[\"A\"]`/`[\"B\"]`, so this is unverified for other entry formats.",
+          "suggestion": "Confirm the CLI only produces group letters here, or normalize entries by their leading group character (e.g. `g[0].upper() == \"A\"`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/commit_event_followup.py (`_seal_drops`)",
+          "line": null,
+          "finding": "_seal_drops` now returns a new shape `{\"status\": \"skipped\", ...}` on a layout fault, where previously it returned `None` or a sealed-result dict. Callers of `_seal_drops` are outside the diff; if one treats any non-`None` dict as \"sealed successfully\" (e.g. reports a commit that didn't happen, or passes `reason` into an output path expecting commit fields), the new status could mislead. The new shared test asserts the shape but not what any caller does with it.",
+          "suggestion": "Verify the caller branches on `status == \"skipped\"` and does not fall through to the legacy flow or to a \"sealed\" report; pin that in a test if it isn't already.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_layout_error_handling.py (`test_a_mixed_selection_with_a_reports_the_fault_through_a4`)",
+          "line": null,
+          "finding": "The test name and spec (\"a mixed --only A,B run … reports the fault through A4\") promise a mixed selection, but the test passes `only=[\"A\"]` — a single-group run. The A4-fails behavior is validated, but the actual mixed case (`only=[\"A\",\"B\"]`, with B still running on defaults) is not exercised.",
+          "suggestion": "Add an assertion for `only=[\"A\", \"B\"]`: A4 fails with the fix text and group B runs on defaults, as the spec's \"Accepted\" note states.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/hooks/session_start_using_shipwright.py (`_layout_faults`)",
+          "line": null,
+          "finding": "If `_sp` provides `keys_of(moves=...)` but lacks a `LayoutError` attribute, the per-key `except getattr(_sp, \"LayoutError\", ())` becomes `except ()` (matches nothing) and a genuine layout fault falls into `except Exception: continue`, silently swallowed. This is a contrived older/partial shared tree, and the sweep's fail-open intent covers it, but it's worth noting the LayoutError-missing case is not tested.",
+          "suggestion": "Optional — also catch by exception class name, or accept the silence as documented.  What checks out: the seeder refusal happens before any writes (and the generate test asserts the file set is unchanged); `_run_id_of` and both recorders say the fault on stderr with the fix text preserved from record_event's JSON; the inventory test genuinely fails on unlisted callers, stale entries, and now-handled entries (with real AST parsing, not regex, and tests pin its own detection limits); the sensitive-path regex correctly does not match `shared/scripts/hooksnot/`; SessionStart dedupes the run-config fault against the sweep and keeps faults when the probe itself fails.  Overall: solid implementation matching the spec; the findings above are verifications/edge cases, not blocking defects.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/tests/test_layout_error_inventory.py",
+          "line": 168,
+          "finding": "The inventory misses calls through an unaliased qualified import. With `import lib.shipwright_paths` followed by `lib.shipwright_paths.path(\"sync_config\", root)`, the call receiver is an AST attribute, so the name-only check ignores it. A new production caller can therefore pass the inventory without handling `LayoutError` or appearing in `PROPAGATES`, violating AC3.",
+          "suggestion": "Track the qualified names bound by imports and match the complete receiver against them. Add a positive test for an unaliased qualified import.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "line — `plugins/shipwright-compliance/tests/test_layout_error_handling.py",
+          "line": 59,
+          "finding": "The mixed-selection test requests only group A. It would pass if an `--only A,B` run reported the A4 fault but silently skipped B, which would violate the explicitly accepted behavior.",
+          "suggestion": "Request `only=[\"A\", \"B\"]` and assert that A4 reports `both_copies` and group B runs.  Overall assessment — ship-with-fixes. Close the caller inventory gap and pin the mixed audit behavior before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:29.342973+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-compliance/scripts/audit/audit_detector.py (new `layout_error` check in `run_all`)\n  Finding: The refusal condition is `\"A\" not in {g.upper() for g in only}`. If the `only` entries are ever check IDs rather than bare group letters (e.g. `--only A4`), `\"A4\" != \"A\"` and a run that *does* target group A would be refused. The tests only exercise `[\"A\"]`/`[\"B\"]`, so this is unverified for other entry formats.\n  Suggestion: Confirm the CLI only produces group letters here, or normalize entries by their leading group character (e.g. `g[0].upper() == \"A\"`).\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/commit_event_followup.py (`_seal_drops`)\n  Finding: `_seal_drops` now returns a new shape `{\"status\": \"skipped\", ...}` on a layout fault, where previously it returned `None` or a sealed-result dict. Callers of `_seal_drops` are outside the diff; if one treats any non-`None` dict as \"sealed successfully\" (e.g. reports a commit that didn't happen, or passes `reason` into an output path expecting commit fields), the new status could mislead. The new shared test asserts the shape but not what any caller does with it.\n  Suggestion: Verify the caller branches on `status == \"skipped\"` and does not fall through to the legacy flow or to a \"sealed\" report; pin that in a test if it isn't already.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-compliance/tests/test_layout_error_handling.py (`test_a_mixed_selection_with_a_reports_the_fault_through_a4`)\n  Finding: The test name and spec (\"a mixed --only A,B run … reports the fault through A4\") promise a mixed selection, but the test passes `only=[\"A\"]` — a single-group run. The A4-fails behavior is validated, but the actual mixed case (`only=[\"A\",\"B\"]`, with B still running on defaults) is not exercised.\n  Suggestion: Add an assertion for `only=[\"A\", \"B\"]`: A4 fails with the fix text and group B runs on defaults, […truncated]\n\n[openai] - Category: spec\n- Severity: medium\n- File:line — `shared/tests/test_layout_error_inventory.py:168`\n- Finding: The inventory misses calls through an unaliased qualified import. With `import lib.shipwright_paths` followed by `lib.shipwright_paths.path(\"sync_config\", root)`, the call receiver is an AST attribute, so the name-only check ignores it. A new production caller can therefore pass the inventory without handling `LayoutError` or appearing in `PROPAGATES`, violating AC3.\n- Suggestion: Track the qualified names bound by imports and match the complete receiver against them. Add a positive test for an unaliased qualified import.\n\n- Category: test\n- Severity: low\n- File:line — `plugins/shipwright-compliance/tests/test_layout_error_handling.py:59`\n- Finding: The mixed-selection test requests only group A. It would pass if an `--only A,B` run reported the A4 fault but silently skipped B, which would violate the explicitly accepted behavior.\n- Suggestion: Request `only=[\"A\", \"B\"]` and assert that A4 reports `both_copies` and group B runs.\n\nOverall assessment — ship-with-fixes. Close the caller inventory gap and pin the mixed audit behavior before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "code: GLM approve, GPT revise (round 3); GPT findings fixed in the following commit (qualified import, mixed A,B test); earlier rounds: generate() ordering test, recorder wire-up tests, PR decision test, seal skipped result, run-config fault text kept"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:23.769466+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d3b5659a881c19d6066a433e00346a4cdda5d410"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:25.635791+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T14:05:25.848432+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

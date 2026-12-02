@@ -102,14 +102,36 @@ def _claim_once(project_root: Path, session_id: str) -> bool:
         return True  # fail-open — better a (rare) double-inject than silence
 
 
+def _layout_faults(project_root: Path) -> list[str]:
+    """The fix text of every moved Shipwright file that is in two places or half moved."""
+    out: list[str] = []
+    try:
+        keys = getattr(_sp, "keys_of", lambda **_: ())(moves=True)
+    except TypeError:  # an older shared tree: nothing to sweep
+        return out
+    for key in keys:
+        try:
+            _sp.path(key, project_root)
+        except getattr(_sp, "LayoutError", ()) as exc:
+            out.append(str(exc))
+        except Exception:  # noqa: BLE001 - one odd file must not silence the whole SessionStart
+            continue
+    return out
+
+
 def run(*, project_root: Path, session_id: str, prompts_dir: Path) -> str:
     """Return the stdout string to emit (``""`` = stay silent)."""
-    fault = ""
+    faults = _layout_faults(project_root)  # every moved file, not just the run config (R1e-2c)
     try:
         is_project = (project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root)).is_file()
-    except getattr(_sp, "LayoutError", ()) as exc:  # two copies ARE a project; the model is told at the start of the session (R1e-2)
-        print(f"using_shipwright: {exc}", file=sys.stderr)
-        is_project, fault = True, f"[Shipwright layout fault] {exc}\n\n"
+    except Exception as exc:  # noqa: BLE001 - never lose the faults already collected
+        is_project = isinstance(exc, getattr(_sp, "LayoutError", ()))  # two copies ARE a project; the model is told
+        if is_project and str(exc) not in faults:  # also when the sweep itself is unavailable (older shared tree)
+            faults = [*faults, str(exc)]
+    is_project = is_project or bool(faults)  # a moved file in two places is a Shipwright project, whichever file it is
+    fault = "".join(f"[Shipwright layout fault] {m}\n\n" for m in faults)
+    for m in faults:
+        print(f"using_shipwright: {m}", file=sys.stderr)
     if not is_project:
         return ""  # non-Shipwright project — no false trigger
     prompt = prompts_dir / PROMPT_NAME

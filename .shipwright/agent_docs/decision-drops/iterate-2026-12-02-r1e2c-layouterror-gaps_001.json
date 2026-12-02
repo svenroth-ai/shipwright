@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+  "date": "2026-12-02",
+  "section": "Iterate - change: R1e-2c LayoutError gaps",
+  "title": "Close the LayoutError gaps before R3: adopt seeder, orchestrator events, audit --only, SessionStart sweep, teardown, and an AST caller inventory (R1e-2c)",
+  "context": "R1e-2 left gaps: the adopt event seeder read a faulty sync config as not-drops, the orchestrator dropped refused best-effort events and crashed in _run_id_of, a partial audit ran on default config, SessionStart only checked the run config, teardown read two sync configs as a legacy log. No test stopped the next module from swallowing LayoutError.",
+  "decision": "Same role rule as R1e-2, applied to the gaps, plus one standing mechanism: shared/tests/test_layout_error_inventory.py lists every resolver caller (AST based: a real except LayoutError handler with a body, or a layout_fault call, or a PROPAGATES entry with a reason). generate() refuses before any write; a partial audit without group A refuses; SessionStart sweeps all moved keys; seal returns a skipped result on a fault.",
+  "consequences": "A new resolver caller that neither handles the error nor is listed fails a test. The inventory is per file and proves someone looked, not that the answer is right; per-module tests pin the answers. shared/scripts/hooks/ now needs the PR Review like a plugin hook.",
+  "rationale": "The campaign moves files in R3; an open gap there is a live failure, so the gaps close first and a test keeps them closed.",
+  "rejected": "Triage cards for the gaps (operator: no open gaps in this campaign); a one-time audit instead of a permanent test (GPT architecture review: kept because the campaign must not regress after the audit); a regex inventory (passed comments and except-pass).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

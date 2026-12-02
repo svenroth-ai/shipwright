@@ -1,0 +1,121 @@
+{
+  "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+  "date": "2026-12-02T14:11:38.665659Z",
+  "event_at": "2026-12-02T12:37:06.463172+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/r1e2c-layouterror-gaps",
+  "spec": ".shipwright/planning/iterate/2026-12-02-r1e2c-layouterror-gaps.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 the adopt seeder refuses two sync configs with the fix text",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_layout_error_handling.py::test_the_event_seeder_refuses_two_sync_configs_instead_of_guessing_the_layout PASSED"
+      },
+      {
+        "behavior": "AC1 generate() refuses before it writes anything",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_layout_error_handling.py::test_generate_refuses_two_sync_configs_before_it_writes_anything PASSED"
+      },
+      {
+        "behavior": "AC2 a LayoutError in _run_id_of and a refused best-effort event are said",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-run/tests/test_layout_error_handling.py::test_the_run_id_and_a_refused_best_effort_event_are_said_not_dropped PASSED"
+      },
+      {
+        "behavior": "AC2 both recorders say a refused event; exit 0 stays silent",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-run/tests/test_layout_error_handling.py::test_both_recorders_say_a_refused_event PASSED"
+      },
+      {
+        "behavior": "AC3 the inventory fails on an unlisted caller and a stale entry",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_inventory.py::test_every_resolver_caller_handles_layout_error_or_is_listed_with_a_reason PASSED"
+      },
+      {
+        "behavior": "AC3 the inventory rejects a mention and a swallow",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_inventory.py::test_the_handler_check_rejects_a_mention_and_a_swallow PASSED"
+      },
+      {
+        "behavior": "AC3 the inventory finds aliased, direct and qualified resolver imports",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_inventory.py::test_the_inventory_finds_aliased_and_directly_imported_resolver_calls PASSED"
+      },
+      {
+        "behavior": "AC4 a partial audit run refuses on a faulty audit config",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_layout_error_handling.py::test_a_partial_audit_run_refuses_while_the_audit_config_is_in_two_places PASSED"
+      },
+      {
+        "behavior": "AC4 a mixed A,B selection reports through A4",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_layout_error_handling.py::test_a_mixed_selection_with_a_reports_the_fault_through_a4 PASSED"
+      },
+      {
+        "behavior": "AC4 SessionStart names a fault in any moved file",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_session_start_layout_sweep.py::test_a_fault_in_any_moved_file_is_told_to_the_model_without_a_run_config PASSED"
+      },
+      {
+        "behavior": "AC4 one odd file does not silence the SessionStart sweep",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_session_start_layout_sweep.py::test_one_odd_file_does_not_silence_the_sweep PASSED"
+      },
+      {
+        "behavior": "AC4 absorb and seal say two sync configs",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_absorb_and_seal_say_two_sync_configs_instead_of_treating_them_as_legacy PASSED"
+      },
+      {
+        "behavior": "AC5 shared hooks are a sensitive path",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-security/tests/test_review_record_tier.py::test_the_shared_hooks_are_a_sensitive_path_like_the_plugin_hooks PASSED"
+      },
+      {
+        "behavior": "integration: each module answers a real two-copies state built on disk (hooks run as subprocesses and in-process, gates in-process)",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_session_start_names_a_fault_in_any_moved_file_not_just_the_run_config PASSED"
+      },
+      {
+        "behavior": "a healthy project behaves as before (full F0 suite)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (29329 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 15,
+      "tested": 15,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/hook_matrix_probe.py --ref HEAD --repo .",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-02-r1e2c-layouterror-gaps/surface_verification.json",
+    "timestamp": "2026-12-02T14:09:38.207Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "touches_io_boundary",
+    "cross_component"
+  ]
+}

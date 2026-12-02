@@ -63,6 +63,8 @@ def _drops_layout(root: Path) -> bool:
     try:
         cfg = json.loads(_sp.path("sync_config", root).read_text(encoding="utf-8-sig"))
         return isinstance(cfg, dict) and cfg.get("events_layout") == "drops"
+    except _sp.LayoutError as exc:  # two copies of the sync config: never guess where events go (R1e-2c)
+        raise SystemExit(f"ERROR: {exc}") from exc
     except (OSError, ValueError):
         return False
 

@@ -251,8 +251,9 @@ def run_all(
         except ImportGateError as exc:
             report.import_gate_error = str(exc)
             return report
-
     cfg = config if config is not None else load_audit_config(project_root)
+    if cfg.get("layout_error") and only and "A" not in {g.upper() for g in only}:  # no partial run on guessed defaults
+        return AuditReport(import_gate_error=cfg["layout_error"])
     payload = data if data is not None else _load_compliance_data(project_root)
 
     # Thread the per-run --fix flag and a write-sink for fixes_applied

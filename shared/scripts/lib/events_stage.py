@@ -18,9 +18,11 @@ Everything here is a no-op for a tree without a drops folder, i.e. under the leg
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 from .events_layout import drop_key, events_layout, events_lock_path, implicit_key, worktree_id
+from .events_sentinel import layout_fault
 from .events_read import DROP_NAME
 from .file_lock import FileLock
 from .events_log import DROPS_DIR
@@ -121,6 +123,9 @@ def absorb_wt_drops(root: Path | str, run_id: str | None = None) -> str | None:
     Only under the drops layout, and under the writers' lock; a torn file is left out, the valid ones are taken.
     """
     root = Path(root)
+    if (fault := layout_fault(root)) is not None:  # not 'legacy, nothing to do': the drops stay, said aloud (R1e-2c)
+        sys.stderr.write(f"[shipwright:events] drops not absorbed: {fault}\n")
+        return None
     if events_layout(root) != "drops" or not wt_drops(root):
         return None  # nothing to do: no lock file is created either
     with writer_lock(root):

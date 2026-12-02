@@ -1,0 +1,19 @@
+{
+ "section": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+ "verdict": "APPROVE",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "finding": "round 1 REVISE: substring inventory, truncated recorder JSON, SessionStart sweep silenced by an odd file",
+   "suggestion": "FIXED: AST inventory, error+detail from JSON, per-key try/except, any fault = project"
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "finding": "round 2 low notes: aliases not seen, seal returns None on fault",
+   "suggestion": "FIXED later: alias and qualified-import detection; seal returns a skipped result"
+  }
+ ],
+ "summary": "Round 2 PASS at 8e7bbbd4f after round 1 REVISE; later external findings fixed in follow-up commits up to 787dbcf15."
+}

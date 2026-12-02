@@ -1,0 +1,22 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "doubts": [
+  {
+   "severity": "medium",
+   "claim_under_doubt": "adopt refuses only after writes",
+   "resolution": "FIXED: generate() calls _drops_layout first; a test asserts nothing is written"
+  },
+  {
+   "severity": "medium",
+   "claim_under_doubt": "SessionStart sweep outside the try",
+   "resolution": "FIXED: per-key broad except; faults kept if the run-config probe fails"
+  },
+  {
+   "severity": "low",
+   "claim_under_doubt": "seal/absorb return None on a fault",
+   "resolution": "FIXED: seal returns a skipped result; absorb keeps the drops and says so"
+  }
+ ],
+ "summary": "PASS in rounds 1 and 2; all medium doubts answered in code or tests."
+}

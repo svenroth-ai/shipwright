@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Close the known gaps in the existing callers before R3 and keep the resolver-wide inventory out of the permanent test suite.\n\n**Smallest change**  \nKeep the targeted fixes and their per-module regression tests. Use the AST inventory once before R3 to find any callers that still need a deliberate handling or propagation decision.\n\n**Ongoing cost**  \nThe targeted tests track behavior at the affected entry points. A permanent inventory also makes contributors maintain a 91-file propagation list and keep the scanner aligned with resolver calling conventions.\n\n**What it forecloses**  \nNone identified.\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The inventory can pass a handler that catches `LayoutError` and returns a default, repeating the failure this change addresses. Its durable guarantee is that callers use a recognized form or have a recorded reason to propagate, which is too narrow to justify maintaining a resolver-wide gate for the R3 move.  \nSuggestion: Run the AST scan as a one-time R3 audit and retain behavioral tests for the affected entry points.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 the one genuinely new standing mechanism here is the AST inventory test, and it is proportionate to the problem it guards; the rest of the change closes gaps in machinery that already exists (gates, hooks, stderr messages) and adds nothing standing.\n\n2. **The smallest thing that would do.** What is proposed is close to it: a test that fails only when a new resolver caller appears unlisted. The only smaller alternative \u2014 a regex inventory \u2014 was correctly rejected, and \"handle in all 90 callers\" is strictly larger. One genuine reduction is available: the `PROPAGATES` list of 91 entries could be grouped by role/directory rather than per-file where whole trees propagate (libraries, CLI tools), shrinking the list that must be reasoned about on each future file addition without weakening the gate. If that is already the shape, nothing smaller exists.\n\n3. **What it costs to keep.** Every new file that calls the resolver must be either annotated with `LayoutError` handling or added to `PROPAGATES` with a reason; a refactor that renames or removes a caller must update the list. This is a recurring human decision, but it is the decision the project wants forced anyway, and the test fails loudly rather than rotting silently \u2014 it does not depend on anyone noticing it is broken.\n\n4. **What it forecloses.** The inventory only sees calls through the known resolver shorthands (`_sp`/`shipwright_paths`/`sp`); a future indirection layer or direct path construction bypasses it, so a future \"call the resolver via a new alias\" change must extend the test's vocabulary. That is a small, discoverable obligation, not a foreclosure of anything better.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: The per-file `PROPAGATES` list (91 entries) is the ongoing cost; the gate's value is the decision, not the enumeration, and per-file granularity for whole propagating trees (verifiers, CLI tools) makes the list longer than the reasoning it carries.\n- Suggestion: allow directory- or package-level `PROPAGATES` entries with a shared reason, keeping the gate identical while shrinking what a future change has to read and keep correct.\n\nOn the author's direct question \u2014 a name-based inventory does let a *bad* handler pass (a handler can name `LayoutError` and still do the wrong thing), but the brief already states the right division of labour: the inventory proves someone looked; the per-module tests pin the answer. Asking one test to do both would make it brittle. That is the correct trade.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+    "at": "2026-12-02T13:46:06.169105+00:00"
+  },
+  "verdicts": {
+    "openai": "reject",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": true,
+    "comparable": true,
+    "requires_resolution": true,
+    "reason": "reviewers contradict each other: glm=approve, openai=reject"
+  }
+}

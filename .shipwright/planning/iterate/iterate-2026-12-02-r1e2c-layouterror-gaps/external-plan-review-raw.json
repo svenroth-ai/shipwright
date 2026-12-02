@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: approach \u2014 Severity: low**\n**Finding:** The AST-based inventory test (item 3) is a strong idea, but pinning ~91 files creates a maintenance tax: every legitimate new caller must be added to `PROPAGATES` or named, and the test fails on both false positives and stale entries. The \"prove someone looked\" value is real, but the test can become a frequent CI friction source.\n**Suggestion:** Acceptable as designed, but make the failure message actionable \u2014 the inventory test should print the exact remedy (\"add to PROPAGATES with a reason, or add a handler\") for the offending file. Consider whether grouping by role (V/L/T) makes the failure output easy to localize.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** Item 2: `_run_id_of` maps `LayoutError` to `unknown-run`. If downstream recorders treat `unknown-run` as a valid run id (e.g., write event files keyed by run id), a layout fault could produce garbage-prefixed artifacts instead of a refused run.\n**Suggestion:** Verify `unknown-run` is handled as \"no run\" everywhere it flows (no directory created, no event persisted under that id). Pin one test that `unknown-run` never reaches a write path.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** Item 1: `generate()` calling `_drops_layout` \"once at the top\" \u2014 if layout can change mid-run (e.g., concurrent absorb, or the move completing between check and write), the refusal check is TOCTOU.\n**Suggestion:** If concurrent moves are possible in this environment, re-check at the write point or hold the same lock the move path uses. If moves are serialized by the orchestrator, note the assumption in a comment and move on.\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** Item 4: refusing partial `--only` runs without group A (exit 3) changes operator behavior for existing automation. A CI job or script running `--only B` on a faulty audit config previously completed with defaults; it now fails. That's the intended direction, but it's a behavioural break for unhealthy projects only \u2014 worth confirming no existing scripts assume exit 0 there.\n**Suggestion:** Grep the repo/CI for `--only` invocations and confirm none rely on the old lenient behaviour; document exit 3 in the audit's help text.\n\n**Category: approach \u2014 Severity: low**\n**Finding:** Item 5: SessionStart \"prepends each fault to the model's context\" \u2014 with many faulty moving files, this could bloat the context with no cap.\n**Suggestion:** Cap or join the fault list (e.g., first N faults + count) so a pathological layout doesn't flood the prompt.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** Item 6: \"drops stay, said aloud\" \u2014 if `absorb_wt_drops` refuses but drops persist, a subsequent full run may hit the same fault again; operators need to know the remediation path, not just the fault.\n**Suggestion:** Ensure the fix text (like the seeder's) accompanies the teardown refusal, not just a fault statement.\n\n**Category: security \u2014 Severity: low**\n**Finding:** Item 7 (hooks as sensitive path) is a trust-boundary widening of PR Review. Reviewing `shared/scripts/hooks/*` changes more strictly is correct, but the negative test `hooksnot/` must anchor the path prefix so a directory like `shared/scripts/hooks-extra/` doesn't match.\n**Suggestion:** Confirm the path matching is a proper component boundary (`shared/scripts/hooks/`), not substring matching.\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** Spec mentions the audit config \"in two places\" and two sync configs as the fault condition \u2014 the refusal paths must use the resolver consistently, not a hand-rolled duplicate-layout check, or they'll drift from the real fault definition.\n**Suggestion:** Confirm all four refusal sites (seeder, teardown \u00d72, audit) go through the same `layout_fault`/resolver entry point.\n\n## Overall Assessment\n\nThe plan is well-scoped, each gap has a matching test, and the negative cases (silent exit 0, `--only` with A, `except: pass` not counting) show the author thought about boundaries. The medium findings are refinements \u2014 verify `unknown-run` never reaches a write path and confirm no automation depends on the old `--only` leniency \u2014 not structural problems.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Risk \u00b7 Medium**  \n   **Finding** The teardown plan adds a `layout_fault` check but leaves the subsequent legacy-log lookup in place. If a root-file move starts between those operations, teardown can still act on the layout the guard was meant to reject.  \n   **Suggestion** Use the resolver result to select the log and handle `LayoutError` at that lookup. Where teardown reads from a worktree and writes to the main checkout, resolve each path against its own checkout before committing or removing drops. Verify that a fault in either checkout leaves the drops available for retry.\n\n2. **Approach \u00b7 Medium**  \n   **Finding** The inventory can mistake recognition for handling. For example, `except LayoutError: return None` qualifies under the stated rule even though it reproduces the original failure mode. An ignored `layout_fault(...)` result can qualify too.  \n   **Suggestion** Keep the accepted per-file inventory as a triage check. Use the per-module tests to pin the observable outcome of each changed entry point, including the repair text, refusal status where applicable, and absence of writes on refusal. That gives better coverage than adding more AST heuristics.\n\n3. **Security \u00b7 Low**  \n   **Finding** The proposed `shared/scripts/hooks/x.py` test covers a direct edit, but the trust rule also needs to protect removal of a hook. If the PR diff parser reports only the destination path of a rename, moving a hook out of `shared/scripts/hooks/` can evade the rule.  \n   **Suggestion** Add a rename-out case at the PR Review decision entry point and confirm that it evaluates the source path. Include deletion if the parser represents it differently.\n\nThe approach is proportionate, and the accepted `--only A,B` behavior needs no change. Close the teardown gap and verify hook removal before merging, while keeping the inventory lightweight.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+    "at": "2026-12-02T13:51:29.292445+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

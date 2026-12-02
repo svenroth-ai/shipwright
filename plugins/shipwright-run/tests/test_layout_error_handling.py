@@ -46,3 +46,47 @@ def test_an_unfinished_move_stops_the_stop_check_from_judging_and_says_why(tmp_p
     ls.unfinished_move(tmp_path)
     assert master_stop_check.run(tmp_path) == 0
     assert "incomplete_migration" in capsys.readouterr().err
+
+
+def test_the_run_id_and_a_refused_best_effort_event_are_said_not_dropped(tmp_path, capsys):
+    from orchestrator_pkg import events  # noqa: PLC0415
+    ls.two_copies(tmp_path, "run_config")
+    assert events._run_id_of(tmp_path) == "unknown-run"
+    assert "both_copies" in capsys.readouterr().err
+    proc = type("P", (), {"returncode": 1, "stderr": "refused: both_copies", "stdout": ""})()
+    events._say_refused("pipeline_migration", proc)
+    assert "pipeline_migration not recorded" in capsys.readouterr().err
+
+
+def test_a_refused_recorder_keeps_the_fix_text_from_its_json_and_a_clean_exit_stays_silent(capsys):
+    from orchestrator_pkg import events  # noqa: PLC0415
+    out = '{\n  "success": false,\n  "error": "unsupported_events_layout",\n  "detail": "both_copies: delete one"\n}'
+    events._say_refused("pipeline_migration", type("P", (), {"returncode": 1, "stderr": "", "stdout": out})())
+    assert "both_copies: delete one" in capsys.readouterr().err
+    events._say_refused("pipeline_migration", type("P", (), {"returncode": 0, "stderr": "", "stdout": out})())
+    assert capsys.readouterr().err == ""
+
+
+def test_the_best_effort_recorders_stay_silent_when_the_script_is_missing_or_cannot_start(tmp_path, monkeypatch, capsys):
+    from orchestrator_pkg import events  # noqa: PLC0415
+    monkeypatch.setattr(events, "_SHARED_SCRIPTS", tmp_path / "no_shared")
+    events._record_compliance_update_failed(tmp_path, "build", reason="x")
+    events._record_pipeline_migration_event(tmp_path, removed=[])
+    monkeypatch.undo()
+
+    def _boom(*_a, **_k):
+        raise OSError("cannot start")
+    monkeypatch.setattr(events.subprocess, "run", _boom)
+    events._record_compliance_update_failed(tmp_path, "build", reason="x")
+    events._record_pipeline_migration_event(tmp_path, removed=[])
+    assert capsys.readouterr().err == ""
+
+
+def test_both_recorders_say_a_refused_event(monkeypatch, capsys, tmp_path):
+    from orchestrator_pkg import events  # noqa: PLC0415
+    refused = type("P", (), {"returncode": 1, "stderr": "both_copies: fix it", "stdout": ""})()
+    monkeypatch.setattr(events.subprocess, "run", lambda *_a, **_k: refused)
+    events._record_compliance_update_failed(tmp_path, "build", reason="x")
+    events._record_pipeline_migration_event(tmp_path, removed=[])
+    err = capsys.readouterr().err
+    assert "compliance_update_failed not recorded" in err and "pipeline_migration not recorded" in err and "both_copies" in err

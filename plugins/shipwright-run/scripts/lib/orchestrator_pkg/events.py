@@ -39,7 +39,7 @@ def _record_pipeline_migration_event(
         )
     detail = "; ".join(parts) if parts else "no-op"
     try:
-        subprocess.run(
+        proc = subprocess.run(
             [sys.executable, str(record_script),
              "--project-root", str(project_root),
              "--type", "pipeline_migration",
@@ -47,8 +47,22 @@ def _record_pipeline_migration_event(
             capture_output=True, text=True, encoding="utf-8", timeout=10,
             cwd=str(project_root),
         )
+        _say_refused("pipeline_migration", proc)
     except (subprocess.TimeoutExpired, OSError):
         pass
+
+
+def _say_refused(event_type: str, proc: "subprocess.CompletedProcess") -> None:
+    """A best-effort event that was refused (e.g. a layout fault) is said, never dropped silently (R1e-2c)."""
+    if proc.returncode == 0:
+        return
+    why = " ".join((proc.stderr or "").split())
+    try:  # record_event prints its refusal as JSON on stdout: keep the fix text, not the braces
+        doc = json.loads(proc.stdout or "")
+        why = why or " ".join(f"{doc.get('error', '')} {doc.get('detail', '')}".split())
+    except (ValueError, AttributeError):
+        why = why or " ".join((proc.stdout or "").split())
+    sys.stderr.write(f"[events] {event_type} not recorded (exit {proc.returncode}): {why[:400]}\n")
 
 
 def _run_id_of(project_root: Path) -> str:
@@ -62,6 +76,9 @@ def _run_id_of(project_root: Path) -> str:
         cfg = json.loads(
             _sp.path("run_config", project_root).read_text(encoding="utf-8")
         )
+    except _sp.LayoutError as exc:  # two copies: said, and the event carries no run id (R1e-2c)
+        sys.stderr.write(f"[events] {exc}\n")
+        return "unknown-run"
     except (OSError, json.JSONDecodeError):
         return "unknown-run"
     if not isinstance(cfg, dict):
@@ -191,7 +208,7 @@ def _record_compliance_update_failed(
     if not record_script.exists():
         return
     try:
-        subprocess.run(
+        proc = subprocess.run(
             [sys.executable, str(record_script),
              "--project-root", str(project_root),
              "--type", "compliance_update_failed",
@@ -200,5 +217,6 @@ def _record_compliance_update_failed(
             capture_output=True, text=True, encoding="utf-8", timeout=10,
             cwd=str(project_root),
         )
+        _say_refused("compliance_update_failed", proc)
     except (subprocess.TimeoutExpired, OSError):
         pass
