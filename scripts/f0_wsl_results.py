@@ -20,9 +20,10 @@ from f0_wsl_io import BASE, MARKERS, ROOTDIR, wpath, wsl
 REWRITE_SUFFIXES = {".json", ".xml", ".info", ".lcov"}  # manifests, vitest/playwright/cobertura, lcov
 
 
-def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool) -> tuple[list[str], list[str]]:
+def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool, skip: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
     dst_main, dst_wt = shlex.quote(wpath(main_root)), shlex.quote(wpath(repo))
     pat = shlex.quote(f'"run_id": "{run_id}"')
+    skipcase = "|".join(shlex.quote(x) for x in skip) or "''"  # already brought back by --collect
     script = f"""set -u; M={BASE}/{name}; W={BASE}/{name}-runs/{run_id}-{token}; MARK="{MARKERS}/{run_id}-{token}"; err=0
 [ -f "$MARK" ] || {{ echo "ERR start marker missing"; exit 1; }}
 if [ {1 if suite else 0} = 1 ]; then
@@ -36,6 +37,7 @@ fi
 cd "$W" || {{ echo "ERR missing worktree"; exit 1; }}
 git ls-files --others --exclude-standard -z | grep -zEv '(^|/)(node_modules|[.]venv|__pycache__|[.]pytest_cache|[.]ruff_cache|[.]cache)(/|$)' > "$MARK.lst" || true
 while IFS= read -r -d '' f; do
+  case "$f" in {skipcase}) continue;; esac
   if [ -e {dst_wt}/"$f" ]; then echo "ERR exists on Windows: $f"; err=1; continue; fi
   mkdir -p {dst_wt}/"$(dirname "$f")" && cp -a -- "$f" {dst_wt}/"$f" && echo "MOVED wt:$f" || {{ echo "ERR copy $f"; err=1; }}
 done < "$MARK.lst"

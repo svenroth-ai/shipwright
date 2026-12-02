@@ -172,7 +172,7 @@ def main(a: argparse.Namespace | None = None) -> int:
         else:
             try:
                 moved, errors = collect_back(name, a.run_id, token, repo, a.collect)
-                m2, e2 = copy_back(name, a.run_id, token, main_root, repo, suite)
+                m2, e2 = copy_back(name, a.run_id, token, main_root, repo, suite, tuple(x[3:] for x in moved))
                 moved, errors = moved + m2, errors + e2
                 errors += rewrite_paths(main_root, repo, home, name, a.run_id, token, moved)
             except OSError as exc:
