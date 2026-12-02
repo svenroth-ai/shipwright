@@ -59,7 +59,7 @@ def build_block(event: dict, level: dict, fr_index: dict[str, dict], caps: dict[
     changed = [f for f in _ids(event.get("affected_frs")) if f not in new]
     asked = set(level.get("needs_question", [])) | set(level.get("removed", [])) | set(level.get("demoted", []))      # an element added as an assumption needs no confirmation
     human = [e for e in level.get("elements", []) if e["level"] in ("cap_scn", "intent") and e["id"] in asked]
-    if event.get("spec_impact") == "none" and not human:      # the record says none: one line, whatever FRs it lists
+    if event.get("spec_impact") == "none":      # the record says none: no FR sentence, whatever FRs it lists
         new, changed = [], []
     if not new and not changed and not human:
         why = event.get("spec_impact_justification") or event.get("none_reason")

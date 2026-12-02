@@ -15,7 +15,8 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.intent_confirmation import CONFIRM_DIR_REL, INTENT_REL  # noqa: E402
+from lib.intent_confirmation import CONFIRM_DIR_REL, INTENT_REL, elements_of  # noqa: E402
+from lib.intent_parser import parse_intent  # noqa: E402
 from lib.intent_confirmation_rule import evaluate, evaluate_change  # noqa: E402
 
 from .common import CheckResult, Severity  # noqa: E402
@@ -45,9 +46,35 @@ def _drop_files(project_root: Path, commit: str) -> dict[str, str] | None:
     return files
 
 
+def _trunk_base(project_root: Path, commit: str) -> str | None:
+    """Where the branch left the trunk. A repo with no remote (or a single-branch clone) has no corroborated trunk name:
+    then the LOCAL ``main`` / ``master`` is the trunk (a branch never fakes its own base: it is not called main)."""
+    base = _branch_base_commit(project_root, commit)
+    if base:
+        return base
+    for name in ("main", "master"):
+        rc, out, _ = _run_git(project_root, "merge-base", name, commit)
+        if rc == 0 and out.strip():
+            return out.strip()
+    return None
+
+
+def _has_anything_to_verify(intent: str | None, files: dict[str, str]) -> bool:
+    """Records, or a confirmed element in ``intent``: without either, an unreadable base hides nothing (an assumption-only
+    intent.md, or none at all, is not applicable here)."""
+    if files:
+        return True
+    if intent is None:
+        return False
+    try:
+        return any(e["status"] == "confirmed" for e in elements_of(parse_intent(intent)))
+    except ValueError:
+        return True
+
+
 def _append_only(project_root: Path, commit: str, files: dict[str, str]) -> list[str]:
     """A record file of the merge-base must survive in the commit and only grow (a cut tail hides a reject)."""
-    base = _branch_base_commit(project_root, commit)
+    base = _trunk_base(project_root, commit)
     if base and base == commit.strip():
         return []                    # the commit is the trunk itself
     if not base:
@@ -88,9 +115,10 @@ def _worktree_drift(project_root: Path, files: dict[str, str]) -> list[str]:
 
 def _changed(project_root: Path, commit: str, intent: str | None, files: dict[str, str]) -> list[str]:
     """U2c: a confirmed element this branch reworded (and set back) or removed needs a record of this branch."""
-    base = _branch_base_commit(project_root, commit)
+    base = _trunk_base(project_root, commit)
     if not base:
-        return ["no merge-base with the trunk resolves (cannot verify which elements changed)"]
+        return (["no merge-base with the trunk resolves (cannot verify which elements changed)"]
+                if _has_anything_to_verify(intent, files) else [])
     if base == commit.strip():
         return []
     base_files = _drop_files(project_root, base)

@@ -43,7 +43,13 @@ def _event(path: str | None) -> dict:
 
 def analyse(root: Path, ref: str, event: dict) -> tuple[dict, dict | None]:
     doc = read_intent(root)
-    level = classify(old_intent_from_ref(root, ref), doc, spec_touched=spec_changed(changed_paths(root, ref)),
+    try:
+        old, paths = old_intent_from_ref(root, ref), changed_paths(root, ref)
+    except ValueError:
+        if doc is not None:
+            raise
+        old, paths = None, []           # no intent.md and no base to compare with (a repo without a remote): not applicable, never a failure
+    level = classify(old, doc, spec_touched=spec_changed(paths),
                      fr_ids=() if event.get("spec_impact") == "none" else
                      tuple(f for k in ("affected_frs", "new_frs") if isinstance(event.get(k), list) for f in event[k] if isinstance(f, str)))
     return level, doc

@@ -84,7 +84,10 @@ def test_unchanged_assumption_new_and_still_confirmed_elements_add_nothing(tmp_p
     demoted = format_intent(_cap_demoted())
     red = evaluate_change(base_text, demoted, files, files)                                  # same text, only demoted: still a decision moved
     assert len(red) == 1 and "CAP-01" in red[0] and "set back" in red[0]
-    _records(tmp_path, base_doc, "t2")                                                       # the person answers about it in this branch
+    _records(tmp_path, base_doc, "t2")                                                       # an ACCEPT of the same text would confirm it again
+    assert len(evaluate_change(base_text, demoted, _drops(tmp_path), files)) == 1
+    qs = group_questions(base_doc, "Stand v1 · " + ic.short_digest(base_doc), "capabilities")
+    ic.append_records(tmp_path, "s1", "t3", records_for(qs, base_text, {q["question"]: "Reject" for q in qs}))      # a reject backs the demotion
     assert evaluate_change(base_text, demoted, _drops(tmp_path), files) == []
     assert evaluate_change(None, base_text, files, {}) == []                                 # no intent at the base
     assert "cannot verify" in evaluate_change("not an intent file", base_text, files, files)[0]   # unparseable base is blind, not clean

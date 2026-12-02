@@ -100,7 +100,7 @@ def evaluate(intent_text: str, files: dict[str, str]) -> list[str]:
 def _new_records(files: dict[str, str], base_files: dict[str, str]) -> list[dict]:
     """Trusted records this branch added (lines past the merge-base's line count of the same file), oldest first."""
     trusted, _problems = _trusted_records(files)
-    seen = {name: len([ln for ln in text.splitlines() if ln.strip()]) for name, text in base_files.items()}
+    seen = {name: len([ln for ln in text.split("\n") if ln.strip()]) for name, text in base_files.items()}
     fresh = [(str(rec.get("ts")), name, i, rec) for name, i, rec in trusted if i >= seen.get(name, 0)]
     return [rec for _ts, _n, _i, rec in sorted(fresh, key=lambda t: t[:3])]
 
@@ -119,7 +119,7 @@ def evaluate_change(base_text: str | None, intent_text: str | None, files: dict[
     """Problems with elements this branch CHANGED (U2c). An element ``confirmed`` at the merge-base that is now reworded,
     demoted (any status but ``confirmed``) or removed needs the LATEST record of this branch for it to say so (the later
     answer wins, verified or not): a reworded element, an accept whose hash is the new text; a demotion with the same text,
-    a verified accept or reject of that text; a removal, an unticked non-goal candidate (a verified multi-select ``select``
+    a verified reject of that text (an accept of it would confirm it, not demote it); a removal, an unticked non-goal candidate (a verified multi-select ``select``
     whose hash is the removed text; the builder has no question for removing a capability, scenario or intent text, so that
     stays red until U2b adds one). ``evaluate`` already holds a still-``confirmed`` element to its latest record. A new file
     adds nothing; an unparseable merge-base is "cannot verify"; ``intent_text`` ``None`` means the file was deleted.
@@ -151,7 +151,7 @@ def evaluate_change(base_text: str | None, intent_text: str | None, files: dict[
                                 "no dialog exists for removing a capability, scenario or intent text, so leave it and ask the operator)")
         elif cur["status"] != "confirmed":
             reworded = element_hash(cur) != element_hash(el)
-            wanted = ACCEPTING if reworded else (*ACCEPTING, "reject")
+            wanted = ACCEPTING if reworded else ("reject",)          # an accept of the SAME text would confirm it again, not demote it
             if not (sound and rec.get("action") in wanted and entry.get("sha256") == element_hash(cur)):
                 what = "reworded and set back" if reworded else "set back"
                 problems.append(f"{eid}: a confirmed element was {what} to {cur['status']} with no verified {'accepting ' if reworded else ''}record of this branch for its text "

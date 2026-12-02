@@ -83,7 +83,7 @@ def classify(old_doc: dict | None, doc: dict | None, *, spec_touched: bool = Fal
 
 def _git(root: Path, *argv: str) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(["git", "-C", str(root), *argv], capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
+        return subprocess.run(["git", "-c", "core.quotePath=false", "-C", str(root), *argv], capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
     except subprocess.SubprocessError as exc:
         raise ValueError(f"git did not answer ({type(exc).__name__})") from exc
 
