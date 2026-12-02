@@ -1766,7 +1766,7 @@ The **constitution** (`shared/constitution.md`) defines behavioral boundaries fo
 - `git push --force` to main/master.
 - `git reset --hard`.
 - `--no-verify` to bypass pre-commit hooks.
-- Never set `confirmed` on an intent element yourself, and never change or remove an element's status or text in `.shipwright/planning/intent.md` outside the recorded flow; new elements may be added as `assumption`, and an unrecorded `confirmed` is read as `assumption` and reported, never edited (tamper-evident, not tamper-proof).
+- Never set `confirmed` on an intent element yourself, and never change or remove the status or text of a `confirmed` element in `.shipwright/planning/intent.md` outside the recorded flow; `assumption` elements may be added and reworded freely (they need no record), and an unrecorded `confirmed` is read as `assumption` and reported, never edited (tamper-evident, not tamper-proof).
 - `DROP DATABASE`.
 - Skip or weaken tests to make them pass.
 - Hide a flaky test by skipping it, adding fixed sleeps, or adding or raising retries until it goes green -- find the root cause (waiting for an explicit condition with a timeout is a fix; a runner retry that reports the test as flaky stays visible and is allowed). Only after the 3-attempt debugging limit, delete the test, record what was tried and what it covered (commit body or ADR), and replace it with a deterministic test of the same behaviour where possible.

@@ -155,27 +155,27 @@ def _old_file(tmp_path):
 def test_cli_runs_through_main_with_lf_bytes_and_clear_refusals(tmp_path):
     root = project(tmp_path)
     out = io.BytesIO()
-    assert question_cli.main(["all", "--project-root", str(root)], out=out) == 0
+    assert question_cli.main(["--lang", "preview", "all", "--project-root", str(root)], out=out) == 0
     payload = json.loads(out.getvalue().decode("utf-8"))
     assert len(payload["questions"]) == 4 and b"\r" not in out.getvalue()
-    assert question_cli.main(["--diff", "CAP-01", "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "--diff", "CAP-01", "--project-root", str(root)], out=io.BytesIO()) == 1
 
 
 def test_cli_diff_payload_names_a_file_source_and_group_with_diff_is_refused(tmp_path):
     root, old = project(tmp_path), _old_file(tmp_path)
     out = io.BytesIO()
-    assert question_cli.main(["--diff", "CAP-01", "--old-file", str(old), "--project-root", str(root)], out=out) == 0
+    assert question_cli.main(["--lang", "preview", "--diff", "CAP-01", "--old-file", str(old), "--project-root", str(root)], out=out) == 0
     (q,) = json.loads(out.getvalue().decode("utf-8"))["questions"]
     assert q["header"] == "Intent diff" and [o["label"] for o in q["options"]] == ["Take the new version", "Keep the old one"]
     assert "OLD from a file supplied by the assistant, not from git history" in q["options"][0]["preview"]
-    assert question_cli.main(["capabilities", "--diff", "CAP-01", "--old-file", str(old), "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "capabilities", "--diff", "CAP-01", "--old-file", str(old), "--project-root", str(root)], out=io.BytesIO()) == 1
 
 
 def test_a_ref_as_the_old_source_carries_no_file_note(tmp_path, monkeypatch):
     root = project(tmp_path)
     monkeypatch.setattr(question_cli, "_old_from_ref", lambda r, ref: parse_intent(_old_file(tmp_path).read_text(encoding="utf-8")))
     out = io.BytesIO()
-    assert question_cli.main(["--diff", "CAP-01", "--old-ref", "main", "--project-root", str(root)], out=out) == 0
+    assert question_cli.main(["--lang", "preview", "--diff", "CAP-01", "--old-ref", "main", "--project-root", str(root)], out=out) == 0
     assert "supplied by the assistant" not in out.getvalue().decode("utf-8")
 
 
@@ -210,7 +210,7 @@ def test_only_non_goals_can_be_a_pick_list_and_a_malformed_info_file_is_refused(
         group_questions(parse_intent(SAMPLE), "Stand v1 · abcdef", "capabilities", multi=True)
     bad = tmp_path / "info.json"
     bad.write_text("[1, 2]", encoding="utf-8")
-    assert question_cli.main(["--diff", "CAP-01", "--old-file", str(old), "--info-json", str(bad), "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "--diff", "CAP-01", "--old-file", str(old), "--info-json", str(bad), "--project-root", str(root)], out=io.BytesIO()) == 1
     assert "--info-json" in capsys.readouterr().err
 
 
@@ -218,7 +218,7 @@ def test_no_pick_list_asks_the_non_goals_as_accept_reject(tmp_path):
     root = project(tmp_path, format_intent(make_doc(caps=["Do a thing."], ngs=["Not one.", "Not two.", "Not three."])))
     for argv, multi in ((["non_goals"], True), (["non_goals", "--no-pick-list"], False)):
         out = io.BytesIO()
-        assert question_cli.main([*argv, "--project-root", str(root)], out=out) == 0
+        assert question_cli.main(["--lang", "preview", *argv, "--project-root", str(root)], out=out) == 0
         (q,) = json.loads(out.getvalue().decode("utf-8"))["questions"]
         assert q["multiSelect"] is multi and (["Accept", "Reject"] == [o["label"] for o in q["options"]]) is (not multi)
 
@@ -226,7 +226,7 @@ def test_no_pick_list_asks_the_non_goals_as_accept_reject(tmp_path):
 def test_a_file_without_elements_says_so_instead_of_naming_a_call(tmp_path, capsys):
     root = project(tmp_path, "---\nintent_version: 1\nproduct: Demo\n---\n")
     capsys.readouterr()
-    assert question_cli.main(["all", "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "all", "--project-root", str(root)], out=io.BytesIO()) == 1
     assert "no elements to confirm" in capsys.readouterr().err
 
 
@@ -234,20 +234,20 @@ def test_a_later_call_needs_the_plan_and_is_bound_to_it(tmp_path, capsys):
     caps = [("Capability sentence number %d, long enough to look real. " % i) * 20 for i in range(12)]
     root = project(tmp_path, format_intent(make_doc(caps=caps)))
     capsys.readouterr()
-    assert question_cli.main(["capabilities", "--project-root", str(root)], out=io.BytesIO()) == 0
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(root)], out=io.BytesIO()) == 0
     plan = capsys.readouterr().err.split(";")[0].split()[-1]
-    assert question_cli.main(["capabilities", "--project-root", str(root), "--call", "1", "--plan", plan], out=io.BytesIO()) == 0
-    assert question_cli.main(["capabilities", "--project-root", str(root), "--plan", "000000"], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(root), "--call", "1", "--plan", plan], out=io.BytesIO()) == 0
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(root), "--plan", "000000"], out=io.BytesIO()) == 1
     assert "changed since call 1" in capsys.readouterr().err
-    assert question_cli.main(["capabilities", "--project-root", str(root), "--call", "2"], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(root), "--call", "2"], out=io.BytesIO()) == 1
     assert "--plan" in capsys.readouterr().err
-    assert question_cli.main(["capabilities", "--project-root", str(root), "--call", "99", "--plan", plan], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(root), "--call", "99", "--plan", plan], out=io.BytesIO()) == 1
     assert "does not exist" in capsys.readouterr().err
 
 
 def test_all_with_a_later_call_needs_the_plan_too(tmp_path, capsys):
     root = project(tmp_path)
-    assert question_cli.main(["all", "--project-root", str(root), "--call", "2"], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "all", "--project-root", str(root), "--call", "2"], out=io.BytesIO()) == 1
     assert "--plan" in capsys.readouterr().err
 
 
@@ -255,10 +255,10 @@ def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_ma
     text = format_intent(make_doc(caps=["x" * (PREVIEW_MAX_CHARS + 10)]))
     huge = project(tmp_path, text)
     capsys.readouterr()
-    assert question_cli.main(["capabilities", "--project-root", str(huge)], out=io.BytesIO()) == 1
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(huge)], out=io.BytesIO()) == 1
     assert "--allow-oversize" not in capsys.readouterr().err                  # the refusal does not teach the agent the flag
     out = io.BytesIO()
-    assert question_cli.main(["capabilities", "--project-root", str(huge), "--allow-oversize"], out=out) == 0
+    assert question_cli.main(["--lang", "preview", "capabilities", "--project-root", str(huge), "--allow-oversize"], out=out) == 0
     (q,) = json.loads(out.getvalue().decode("utf-8"))["questions"]
     assert q["header"] == "Intent: CAP!" and len(q["header"]) <= 12 and OVERSIZE_NOTE in q["question"]
     assert all(o["preview"].split("\n")[2] == OVERSIZE_NOTE for o in q["options"])       # right after the Stand line: a cut panel keeps it

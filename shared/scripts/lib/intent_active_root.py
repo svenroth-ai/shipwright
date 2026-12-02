@@ -39,12 +39,12 @@ def _pointer(main_root: Path, session_id: str) -> dict | None:
 
 
 def _shown_digests(tool_input: dict) -> set[str]:
-    """Every ``Stand`` digest in the previews of the question(s) (question level and option level)."""
+    """Every ``Stand`` digest in the question text and the previews of the question(s)."""
     found: set[str] = set()
     for q in tool_input.get("questions") or []:
         if not isinstance(q, dict):
             continue
-        texts = [q.get("preview")] + [o.get("preview") for o in q.get("options") or [] if isinstance(o, dict)]
+        texts = [q.get("question"), q.get("preview")] + [o.get("preview") for o in q.get("options") or [] if isinstance(o, dict)]
         for t in texts:
             if isinstance(t, str):
                 found.update(m.group(1) for m in _STAND_RE.finditer(t))

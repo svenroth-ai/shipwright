@@ -27,6 +27,7 @@ import re
 import time
 from pathlib import Path
 
+from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
 from lib.shipwright_paths import lock_beside
 
@@ -34,17 +35,6 @@ CONFIRM_DIR_REL = ".shipwright/intent-confirmations.d"
 INTENT_REL = ".shipwright/planning/intent.md"
 WRITER = "intent_confirmation_hook/1"
 
-#: The fixed label registry: the only words that mean accept / reject / edit; any other answer is free text, an edit.
-LABELS: dict[str, str] = {
-    "Accept": "accept",
-    "Take the new version": "accept",
-    "Yes, intended": "accept",
-    "Reject": "reject",
-    "Keep the old one": "reject",
-    "Don't know, stays an assumption": "reject",
-    "Edit": "edit",
-    "Is so, should be different": "edit",
-}
 ACCEPTING = ("accept", "select")
 
 _DIGEST_RE = re.compile(r"(?im)^\s*Stand\b[^\n]*?\b([0-9a-f]{6})\s*$")
@@ -91,11 +81,12 @@ def preview_texts(question: dict) -> list[str]:
     return [t for t in out if isinstance(t, str) and t.strip()]
 
 
-def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ...] | list[str] = ()) -> dict:
+def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ...] | list[str] = (), midline: tuple[str, ...] = ()) -> dict:
     """Compare what the dialog showed with the file on disk. ``verified`` is True only on an exact match.
 
     ``texts`` are the previews the human was certainly shown. ``also_check`` (question text, labels, descriptions, the
-    other options' previews) may not contradict the file but never count as shown. An unparseable file (a P0) is
+    other options' previews) may not contradict the file but never count as shown. A ``midline`` text (the question text) is shown AND
+    may not contradict the file with a line that sits mid-sentence. An unparseable file (a P0) is
     "cannot verify", never clean.
     """
     try:
@@ -114,18 +105,20 @@ def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ..
             if not digest.startswith(token):
                 problems.append(f"digest {token} is not the file's {digest[:6]}")
         for raw in text.splitlines():
-            # a shown preview holds the line itself; elsewhere (question text, labels) a line may sit mid-sentence
-            for cand in [raw.strip()] if counted else [raw[i:].strip() for i in range(len(raw)) if raw.startswith("- ", i)]:
+            # a shown text holds the line itself; a line mid-sentence is never counted as shown but may not contradict the file
+            mid = (not counted) or any(text is t for t in midline)
+            for cand in dict.fromkeys([raw.strip(), *(raw[i:].strip() for i in range(len(raw)) if mid and raw.startswith("- ", i))]):
                 m = ELEMENT_RE.match(cand)
                 if not m:
                     continue
+                whole = counted and cand == raw.strip()
                 eid, name, body, status = m.groups()
                 on_disk = disk.get(eid)
                 if on_disk is None:
                     problems.append(f"{eid} is not in the file")
                 elif (name or "", body, status) != (on_disk.get("name") or "", on_disk["text"], on_disk["status"]):
                     problems.append(f"{eid} differs from the file")
-                if counted:     # listed either way: a mismatching dialog becomes the element's latest (unverified) record
+                if whole:       # listed either way: a mismatching dialog becomes the element's latest (unverified) record
                     shown.append({"id": eid, "sha256": element_hash(on_disk) if on_disk else None,
                                   "draft_sha256": element_hash({"id": eid, "name": name, "text": body})})
     if not seen_digest:
@@ -201,10 +194,12 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             seen = [o["preview"] for o in opts if o.get("label") in chosen and isinstance(o.get("preview"), str) and o["preview"].strip()]
             qprev = q.get("preview") if isinstance(q.get("preview"), str) and q["preview"].strip() else None
             seen = seen or ([qprev] if qprev else [])
-            rest = [t for t in texts if not any(t is x for x in seen)] + [str(q.get("question") or "")] + [str(o.get("description") or "") for o in opts] + options
-            check = verify_preview(seen, intent_text, rest) if seen else {
-                "verified": False, "note": "the chosen answer showed no preview: nothing is confirmed", "doc_digest": None, "shown": []}
-            elements, mode = list(check["shown"]), "full"
+            qtext = str(q.get("question") or "")       # always rendered: its verbatim lines and Stand line count as shown (U2b)
+            seen = [*seen, qtext] if qtext.strip() else seen
+            rest = [t for t in texts if not any(t is x for x in seen)] + [str(o.get("description") or "") for o in opts] + options
+            check = verify_preview(seen, intent_text, rest, (qtext,)) if seen else {
+                "verified": False, "note": "the chosen answer showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
+            elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
             if asked.count(q.get("question")) > 1:
                 check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], "two questions of one call share their text"]))}
         else:
