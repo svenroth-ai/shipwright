@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+  "date": "2026-12-02",
+  "section": "Iterate - feature: a pending changelog note can be marked breaking (U10, Q9)",
+  "title": "A pending note can be marked breaking",
+  "context": "The release raised the major version and listed Breaking Changes only from commit wording or by hand; a drop could not say it was breaking.",
+  "decision": "A drop carries the marker in its file name (<run_id>_NNN.breaking.md, writer --breaking). One shared module defines it for writer, aggregator and setup; a marked drop raises 1.2.3 to 2.0.0 and renders first, only, under Breaking Changes; unmarked drops read as before.",
+  "consequences": "Writer, shared module and plugin must ship together (D162); an old aggregator shows a marked drop as a plain bullet; edge paths of the interrupted-release guard are accepted (D167, D168); golden lock re-pinned (D164).",
+  "rationale": "The file name needs no parsing of old drops, survives an old aggregator and cannot be guessed from wording.",
+  "rejected": "A front-matter line, a keyword in the bullet text, a separate breaking directory.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-02-u10-q9-breaking-marker-pending-note-marked-breaking.md"
+}

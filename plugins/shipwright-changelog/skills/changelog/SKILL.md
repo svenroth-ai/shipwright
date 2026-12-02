@@ -67,8 +67,8 @@ state field inside `shipwright_run_config.json`; the rationale is in `shared/scr
 ## Step 3: Determine Version Bump
 
 Do NOT compute the bump yourself. `version` is the setup script's `suggested_version` used verbatim (`version_reason` says why);
-it comes from `git_utils.suggest_version_bump`, which applies FR-01.09 AC04 (a breaking change
-raises the first number, or the second before 1.0; a `feat` the second; anything
+it comes from `git_utils.suggest_version_bump`, which applies FR-01.09 AC04 (a breaking change, or a pending drop
+marked breaking (`--breaking`, `*.breaking.md`), raises the first number, or the second before 1.0; a `feat` the second; anything
 else the third; no previous tag → `0.1.0`). The tag is `v{version}`.
 
 Then do what `gates.version` says. `auto`: accept the suggestion, no prompt. `ask`:

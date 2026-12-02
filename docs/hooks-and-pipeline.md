@@ -6104,6 +6104,20 @@ lock-serialised tools so every Canon caller lands in a consistent shape:
   transaction so same-worktree concurrent finalize calls serialize.
 - **`shared/scripts/tools/write_changelog_drop.py`** — writes one
   `CHANGELOG-unreleased.d/<category>/<run_id>_NNN.md` bullet per F4 call.
+  **Breaking marker (Q9, unit U10):** `--breaking` (finalize-bundle:
+  `changelog[].breaking: true`) names the drop `<run_id>_NNN.breaking.md`; the
+  marker is in the NAME, so nothing is guessed from the text and a drop without
+  it is "not breaking" exactly as before. `lib/changelog_drop_marker.py` is the
+  one definition: the writer, `aggregate_changelog.py` (marked bullets lead the
+  section under `### Breaking Changes`, once, not again under their category) and
+  `setup-changelog.py` (which loads it by path, the plugin and `shared/scripts`
+  each having a `lib`) read it; a pending marked drop raises the suggested
+  version like a breaking commit (`1.2.3` to `2.0.0`, `0.x` to the next minor;
+  reason `breaking change (marked drop)`, or `breaking change (pre-1.0) (marked drop)`). A re-run of `prepare` after an interrupted
+  release keeps that release's version: the real `aggregate` consumed the marked drop the suggestion was counted from, so
+  `release_prepare` reuses the stored version when its consumed drops include a marked one, its section is in `CHANGELOG.md`
+  and its tag does not exist yet. Boundary test:
+  `plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py`.
   Exclusive-create via `O_EXCL` so concurrent calls can't collide on the
   same counter. **Idempotent per `(run_id, category, bullet)`**
   (iterate-2026-07-15-finalize-bundle): a re-run with identical bullet content

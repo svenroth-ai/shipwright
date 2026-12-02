@@ -1,11 +1,14 @@
-"""S3, S3b, S4, S5a, S5b: which version is proposed, and when a release stops before it starts.
+"""S3, S3b, S3c, S4, S5a, S5b: which version is proposed, and when a release stops before it starts.
 
 None of these touches the events layout, so each has one trace. They record, not endorse, today's behaviour:
 D5 (S3b): the proposed version comes from commit messages only, so a break recorded in a drop alone gives a patch.
+Q9 (S3c): a drop MARKED breaking on purpose (``--breaking``) is a break: 1.2.3 becomes 2.0.0 and it leads under Breaking Changes.
 D17 (S5a, S5b): "nothing to release" stops at two different places with two different messages.
 """
 
 from __future__ import annotations
+
+import sys
 
 from . import oracle
 from . import scenario_support as ss
@@ -57,6 +60,27 @@ def _check_s3b(run: Run) -> None:
     assert out["version"] == "0.1.1"
     # ... whereas AC04 over what is recorded since the last release (the drop is a recorded break) gives 0.2.0
     assert oracle.expected_version("v0.1.0", messages, breaking_drops=run.ctx["drops"]) == "0.2.0" != out["version"]
+
+
+def _s3c(make_project, layout: str) -> Run:
+    s = make_project()
+    ss.tag(s, "v1.2.3")
+    ss.feature_branch(s, "work/next")
+    ss.commit(s, "fix.txt", "1\n", "fix: a defect")
+    s.run([sys.executable, str(ss.DROP_TOOL), "--project-root", str(s.repo), "--run-id", "iterate-2026-11-01-a", "--category", "Changed",
+           "--bullet", "the old option is removed", "--breaking"], check=True)  # the writer iterate F4 uses, with the marker
+    driver = ReplayDriver()
+    results = [driver.run_step("prepare", s)]
+    results.append(driver.run_step("aggregate", s, version=results[0].output["version"], dry_run=True))
+    return Run(s, driver, results, {"messages": messages_since(s, "v1.2.3")})
+
+
+def _check_s3c(run: Run) -> None:
+    out = run.step("prepare").output
+    oracle.check_ac04_version(out["version"], "v1.2.3", run.ctx["messages"], breaking_drops=1)  # a marked drop is a break: first number
+    assert out["version"] == "2.0.0" and out["version_reason"] == "breaking change (marked drop)"
+    section = run.driver.state["section"]
+    assert "### Breaking Changes\n\n- the old option is removed" in section and "### Changed" not in section  # leads, and only there
 
 
 def _s4(make_project, layout: str) -> Run:
@@ -115,6 +139,7 @@ def _check_s5b(run: Run) -> None:
 SCENARIOS = {
     "S3": Scenario("S3", ("drops",), _s3, _check_s3, acs=("FR-01.09/AC04",)),
     "S3b": Scenario("S3b", ("drops",), _s3b, _check_s3b, acs=("FR-01.09/AC04",)),
+    "S3c": Scenario("S3c", ("drops",), _s3c, _check_s3c, acs=("FR-01.09/AC04",)),
     "S4": Scenario("S4", ("drops",), _s4, _check_s4, acs=("FR-01.09/AC04",)),
     "S5a": Scenario("S5a", ("drops",), _s5a, _check_s5a, acs=("FR-01.09/AC03",)),
     "S5b": Scenario("S5b", ("drops",), _s5b, _check_s5b, acs=("FR-01.09/AC03",)),

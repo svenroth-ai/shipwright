@@ -1,0 +1,4 @@
+{"stage":"doubt","gating":"advisory-must-address","doubts":[
+{"severity":"medium","lens":"boundary & contract","claim_under_doubt":"a .breaking.md drop already gets reviewed by the PR gate","file":"plugins/shipwright-security/scripts/lib/pr_review_generated.py:39","disposition":"accepted-limit D169: only the skip-safety predicate excludes it; the diff filter still hides every drop from the model. Follow-up: is_generated_path false for .breaking.md. A guided release shows the major bump in the preview."},
+{"severity":"low","lens":"hidden coupling","claim_under_doubt":"changes to CHANGELOG-unreleased.d after a review cannot change what was reviewed","file":"shared/scripts/lib/review_attestation.py:28","disposition":"accepted observation D169"}],
+"summary":"Round 3: 0 high, 1 medium, 1 low, both new and recorded as D169; nothing on the writer, aggregator, version suggestion or old-drop core path."}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach \u2014 Severity: medium**\n  **Finding:** The marker lives in the filename (`_NNN.breaking.md`), which means every consumer that globs or parses drop files (aggregator, setup-changelog, any cleanup/pruning, any external reader of the drops directory) must now handle a second extension pattern. Old aggregators that glob `*.md` will still pick these up (good), but any tool that matches `*_NNN.md` exactly or parses the stem with a strict regex will silently skip or mis-parse them.\n  **Suggestion:** Inventory every glob/regex touching the drops directory (including cleanup scripts and tests) before landing; confirm the wildcard used is `.md`-suffixed, not stem-strict.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** \"Shares the counter space with plain names\" needs the idempotence story spelled out: if `--breaking` is passed on re-write for an existing drop, is the marker added, or is a new `_NNN+1.breaking.md` created? Conversely, re-writing an unmarked drop after a marked one \u2014 does the marker ever get silently dropped, orphaning a \"breaking\" intent?\n  **Suggestion:** Specify explicitly: re-run with `--breaking` renames the existing drop in place; re-run without never removes an existing marker (or refuses). Test both.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Filesystem ordering: `.breaking.md` and `.md` sort differently; if the aggregator orders drops by filename, the lexicographic order may change relative to plain drops with the same counter neighborhood, and the \"marked bullets first under Breaking Changes\" rule needs a defined sub-order (presumably counter order preserved).\n  **Suggestion:** Assert in a test that a mixed set of marked/unmarked drops at counters N, N+1, N+2 renders in counter order within each section.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Loading `changelog_drop_marker.py` by file path from `setup-changelog.py` (because plugin and shared each have a `lib`) is a known fragility \u2014 path coupling breaks if either tree is relocated or packaged differently, and creates two import surfaces for the same logic if someone later imports it normally.\n  **Suggestion:** Prefer a single canonical location (shared lib) with the plugin importing via its existing shared-path mechanism, or at minimum an import guard with a clear error rather than a silent fallback to \"not breaking.\"\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** Backward/forward mix: new writer + old aggregator produces a breaking change released as a minor bump (stated in risks, accepted). But the reverse \u2014 old writer + new aggregator \u2014 must be verified too: aggregator must treat absence of marked drops as a no-op byte-identical path, which the plan does claim via the boundary test. Ensure the byte-identical assertion covers the \"zero marked drops\" run, not just \"old files on disk.\"\n  **Suggestion:** Make the byte-identical check an explicit test case with zero marked drops through the new aggregator.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** The plan re-pins golden scenario S3c and touches several docs; anything that needs an operator answer is a STRICT-STOP per the brief \u2014 the golden re-pin likely qualifies. Confirm this is sequenced as a stop, not done unilaterally.\n  **Suggestion:** Route S3c re-pin through the operator approval step before merging.\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** No meaningful security exposure: the marker derives from the writer's own filename output, not user prose, and the alternative (marker line in text) was correctly rejected partly for this reason. No injection surface added. No action needed.\n\n## Overall assessment\n\nThe approach is sound \u2014 encoding the marker in the filename keeps it out of prose and preserves old-reader behavior, and the acceptance criteria are directly testable. The main gaps are operational: counter/idempotence semantics, stem-strict glob consumers, and the file-path module load; all are refinements, not redesigns.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** high  \n   **Finding** The mini-plan accepts a deployment state where finalize can write a breaking drop but release still proposes a patch. If that release consumes the drop, upgrading the reader later cannot correct the published version. The reverse mismatch also matters because `setup-changelog.py` loads the new shared module directly from disk.  \n   **Suggestion** Verify that the writer, shared marker module, release setup, and aggregator ship together through the supported install and update paths. If those components can update independently, gate use of the marker until the release path supports it.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** Release setup counts pending marked drops separately from the aggregator. The proposed happy-path test would still pass if setup counted a file that the release excludes, producing a major bump without a corresponding Breaking Changes entry.  \n   **Suggestion** Apply the same pending-drop selection rules in both paths and classify only the selected files. Extend the boundary test with a marked file outside the release\u2019s selected set and verify that it affects neither the bump nor the output.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** Marker-specific idempotence leaves retry behavior ambiguous. If finalize first writes an unmarked note and a retry submits the same note as breaking, the plan may leave both files pending and publish the note twice. The boundary test also starts at the writer, so it can pass if finalize silently drops `changelog[].breaking`.  \n   **Suggestion** Define whether finalize permits changing the marker on retry and verify the resulting pending files. Exercise the finalize-bundle entry point with `breaking: true` and with the field omitted. Require a JSON boolean when the field is present so a value such as `\"false\"` cannot trigger a major bump through truthiness.\n\nThe filename marker is a practical approach once the rollout and retry behavior are specified. Workspace reads were blocked, so I could not verify the governing brief, Q9, or whether the S3c re-pin is authorized under the golden freeze.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u10-q9-breaking-marker",
+    "at": "2026-12-02T05:36:41.987249+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -153,10 +153,12 @@ def parse_all_commits(commits: list[dict]) -> list[ParsedCommit]:
     ]
 
 
-def suggest_version_bump(parsed: list[ParsedCommit], last_tag: Optional[str]) -> tuple[str, str]:
+def suggest_version_bump(parsed: list[ParsedCommit], last_tag: Optional[str],
+                         breaking_drops: int = 0) -> tuple[str, str]:
     """Suggest next version based on commit types.
 
-    Returns (version, reason).
+    ``breaking_drops`` (Q9) counts pending changelog drops marked breaking on purpose; one raises the first number
+    (the second before 1.0) like a breaking commit. Nothing is guessed from a drop's text. Returns (version, reason).
     """
     if not last_tag:
         return "0.1.0", "first release"
@@ -169,10 +171,11 @@ def suggest_version_bump(parsed: list[ParsedCommit], last_tag: Optional[str]) ->
     has_breaking = any(c.breaking for c in parsed)
     has_feat = any(c.type == "feat" for c in parsed)
 
-    if has_breaking:
+    if has_breaking or breaking_drops > 0:
+        note = "" if has_breaking else " (marked drop)"
         if major == 0:
-            return f"0.{minor + 1}.0", "breaking change (pre-1.0)"
-        return f"{major + 1}.0.0", "breaking change"
+            return f"0.{minor + 1}.0", f"breaking change (pre-1.0){note}"
+        return f"{major + 1}.0.0", f"breaking change{note}"
     elif has_feat:
         return f"{major}.{minor + 1}.0", "new feature(s)"
     else:

@@ -24,6 +24,11 @@ def test_s3b_breaking_change_only_in_a_drop_is_missed_today_d5(make_project):
 
 
 @pytest.mark.covers("FR-01.09/AC04")
+def test_s3c_a_drop_marked_breaking_raises_the_major_number_q9(make_project):
+    verify(VERSION["S3c"], "drops", make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC04")
 def test_s4_breaking_change_since_1x(make_project):
     verify(VERSION["S4"], "drops", make_project)
 

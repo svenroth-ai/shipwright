@@ -18,7 +18,7 @@ Output (JSON):
 
 ``suggested_version`` / ``version_reason`` are ``git_utils.suggest_version_bump``'s
 proposal (FR-01.09 AC04: a break raises the first number, or the second before
-1.0). ``null`` when there is nothing unreleased. The skill uses it verbatim.
+1.0; a pending drop marked breaking, Q9, counts as a break). ``null`` when there is nothing unreleased. The skill uses it verbatim.
 
 ``previous_tag_has_release`` is a tri-state ADVISORY, never a gate: whether the
 immediately preceding tag has a GitHub Release. ``null`` means not checkable
@@ -31,6 +31,7 @@ best-effort) surfaces once, at the next release, rather than never. See
 """
 
 import argparse
+import importlib.util
 import json
 import subprocess
 import sys
@@ -48,6 +49,17 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 import release_seams  # noqa: E402
 from repo_identity import resolve_repo_identity  # noqa: E402
+
+
+def _marked_breaking_drops(project_root: Path) -> int:
+    """Pending drops marked breaking (Q9). The marker's one definition is ``shared/scripts/lib/changelog_drop_marker.py``;
+    it is loaded by path because this plugin and ``shared/scripts`` each have a ``lib`` package."""
+    path = _SHARED_SCRIPTS / "lib" / "changelog_drop_marker.py"
+    spec = importlib.util.spec_from_file_location("changelog_drop_marker", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # register before exec
+    spec.loader.exec_module(module)
+    return module.count_breaking(project_root)
 
 
 def _check_previous_release(project_root: Path, last_tag: str | None) -> bool | None:
@@ -94,7 +106,8 @@ def main() -> int:
     commits = get_commits_since(last_tag)
     branch = get_current_branch()
     suggested, reason = (
-        suggest_version_bump(parse_all_commits(commits), last_tag) if commits else (None, None)
+        suggest_version_bump(parse_all_commits(commits), last_tag, _marked_breaking_drops(Path.cwd()))
+        if commits else (None, None)
     )
 
     result = {
