@@ -100,103 +100,95 @@
       "findings_count": 3,
       "findings": [
         {
-          "severity": "high",
-          "category": "correctness",
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 165,
+          "finding": "In the `automatic_release_in_progress` stop, the key `version` holds the OTHER release's version. In every other prepare payload, `version` is this release's chosen version (the SKILL reads `version` on resume, for example). The model reading the stop could report or reuse it as its own version. `running_run_id` already shows the better naming.",
+          "suggestion": "Name it `running_version`, the same pattern as `running_run_id`, and update the test assertions. Leaving it as is is acceptable, because the SKILL tells the model to report and end on any stop.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
           "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
-          "line": null,
-          "finding": "prepare wrote `branch` into the run state, which weakens the release guard (it reads an empty branch/pr_url as 'every merge counts' before record-event). FIXED: prepare writes its own key prepare_branch; a test pins that `branch` is not written.",
-          "suggestion": "own key",
+          "line": 114,
+          "finding": "`release_upgrade_notes.released(root, chosen)` is computed twice, in lines 116 and 117. The run state is also loaded a third time (`old = release_runstate.load(root)`), after `release_concurrent.check` already loaded it. These are small extra filesystem reads, and they leave a small window where `old` differs from the state the check judged.",
+          "suggestion": "Compute `released` once into a local and pass it to both `resolve` and `carry`. You could also have `check` return the state it judged, so `carry` uses that same state. Estimated saving: about 1-2 lines; no behaviour change.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
           "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
-          "line": null,
-          "finding": "check docstring said an autonomous asker is never refused; FIXED to 'over a standalone state'.",
-          "suggestion": "reword",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": null,
-          "finding": "write matrix row lacked the branch key written by prepare. FIXED: names prepare_branch.",
-          "suggestion": "name the key",
+          "line": 152,
+          "finding": "`check(rec: Any, ...)` loses the `Recorder` type that every sibling module uses (release_prepare, release_resume).",
+          "suggestion": "Annotate it as `rec: Recorder` (from .release_runner import Recorder).",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-02T04:33:40.212403+00:00",
+      "completed_at": "2026-12-02T05:08:13.990081+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "47087ee66ebe44babbacf2d25163a4fc2cd3fbb4"
+      "reviewed_commit": "01f1fcd77facd25a05da9715334ae5594fd32522",
+      "reviewer_notes": "I checked the diff against all 13 architecture rules of the `shipwright-monorepo` block in .shipwright/agent_docs/conventions.md (one block, paired markers, no duplicate ids); none is broken. The SKILL.md change only names the new stop reason and says whose decision the override is; it does not restate any script logic (logic-in-scripts-judgement-to-ai). I did not compare rule ids against the profile, run render --check, or check that mechanism files exist. Correctness: I traced the refusal path. `release_concurrent.check` runs before setup, before any write and before the drop snapshot, so a refusal changes nothing; the tests check this byte for byte and with `fake.keys()==['context']`. Both `waiting_for_merge` and `pr_closed_unmerged` block at any age, as the carried U6 'Must' requires, and each has its own L1 test. The override records `took_over`, and `reuse=False` gives the take-over a new run id. A finished or cancelled automatic release does not block: close-phase s […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "medium",
-          "category": "reversibility",
-          "file": "release_prepare.py",
-          "line": null,
-          "finding": "a take-over loses nothing the release needs",
-          "suggestion": "FIXED: release_concurrent.carry keeps consumed_drops, tree_before, pathspecs (and the date once written) for the same unfinished version; tests added.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "concurrency",
-          "file": "release_concurrent.py",
-          "line": null,
-          "finding": "after a take-over the other release will not resume",
-          "suggestion": "ACCEPTED (D152): docs reworded; only the resume at push-tag is gone.",
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 49,
+          "finding": "Claim under doubt: release_ended is only set when an automatic release really ended — cancel() sets release_ended='cancelled' on any stored state of the given version whose tag and section do not exist yet. It does not check who owns the run or whether that run is still going. Scenario: a pipeline or autonomous run is between prepare and aggregate. Someone (a person, or an agent that read the version from the refusal message) runs `release.py cancel --version X`. That puts the drop files back from the pipeline's snapshot and marks the state cancelled. The pipeline goes on: aggregate calls resolve(require_fresh=False), which deliberately keeps release_ended, then commit-and-tag, and push-tag sets waiting_for_merge=True. in_progress() checks release_ended first, so this live waiting release no longer blocks. A later hand prepare passes with no took_over record and replaces the state, so the resume mark is gone. That is the clobber the guard exists to prevent, reached without the logged override. The test that a release with {release_ended: cancelled, waiting_for_merge: True} must not block confirms the precedence. Cancel of an already-waiting release is refused (its tag exists), so this needs a cancel from outside during the window before aggregate.",
+          "suggestion": "Do one of these: clear release_ended whenever push-tag or close-phase sets waiting_for_merge=True or pr_closed_unmerged=True on a state (a mark set after the end means the release is going again); or have cancel refuse, or ask for the override, when the asker is standalone and the state is automatic(); or argue in writing that a cancel from outside counts as the operator's 'end it by hand' and add that to D150.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary",
-          "file": "release_concurrent.py",
-          "line": null,
-          "finding": "pr_closed_unmerged at any age means still going",
-          "suggestion": "ACCEPTED (D152): message says the mark may be stale.",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
+          "line": 44,
+          "finding": "Claim under doubt: the guard cannot be skipped by a hand release — Only prepare runs the guard. `release.py aggregate --version X` (resolve with require_fresh=False) and every patch() caller (sync, record-event, commit-and-tag) reuse or create the state for version X without asking. A hand `aggregate`/`sync` with the version of a running pipeline release reads and changes that pipeline's state and drops. The SKILL flow always starts at prepare, so this only happens when someone steps off the documented path. It is still a way past the guard that the docs do not mention.",
+          "suggestion": "State in the D150 limit text (hooks-and-pipeline.md U9 paragraph) that only prepare is guarded and the later subcommands trust the state prepare wrote. No code change is needed if that is accepted.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "coupling",
-          "file": "release_runstate.py",
-          "line": null,
-          "finding": "only prepare clears release_ended",
-          "suggestion": "FIXED: cleared only when require_fresh; test added.",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 170,
+          "finding": "Claim under doubt: a take-over keeps the displaced release's evidence — took_over records version, run_id, why it counted as running, mode, start, at, branch and pr_url. It does not record the dead release's release commit (state.release_commit, or the commit in release_state.json). When the hand release is for another version, or the same version once its tag exists, carry() copies nothing, and the next commit-and-tag overwrites release_state.json. After that the hand cleanup that release_runstate.cleanup_steps describes (delete local tag vX, take commit C off branch B) has no record of C anywhere in Shipwright's files. Only git history still has it. For a pr_closed_unmerged take-over, that is exactly the cleanup the operator still owes.",
+          "suggestion": "Add the old state's release_commit (or record['commit'] when record['version'] matches) to took_over, or rebut it by saying the local tag vX already pins the commit.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "reversibility",
-          "file": "release_concurrent.py",
-          "line": null,
-          "finding": "took_over names enough to clean up",
-          "suggestion": "FIXED: took_over carries branch and pr_url.",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_runstate.py",
+          "line": 96,
+          "finding": "Claim under doubt: a hand release that follows an ended automatic one is a new release with its own identity (review M1) — M1 applies only to the override path (reuse=False). Take a pipeline release cancelled at preview (release_ended=cancelled, no tag, same version, under 48 h old). A plain hand prepare for that version passes the guard because the release ended. resolve(reuse=True) then copies the stored state, including the pipeline's run_id (only the mode is overwritten), so later steps attribute the hand release's events to the pipeline run. This is how it behaved before U9, so it is not a regression. It does contradict the 'new run id' promise in the docs paragraph for any hand release that takes over from an automatic one.",
+          "suggestion": "Pass reuse=False, or give a fresh run_id, when the stored state is automatic() and the asker is standalone; or narrow the docs wording to the --take-over-release path only.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-02T04:36:59.933609+00:00",
+      "completed_at": "2026-12-02T05:11:39.802491+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "70e0760c9b908ec5071fd3e970bdf3d9f8551303"
+      "reviewed_commit": "01f1fcd77facd25a05da9715334ae5594fd32522"
     },
     "external_code": {
       "review_type": "external_code",
@@ -275,34 +267,34 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T05:02:01.562665+00:00",
+      "completed_at": "2026-12-02T05:06:43.549200+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7f5ce51e0735b3bbfb1348742623ba6910753958",
+      "reviewed_commit": "01f1fcd77facd25a05da9715334ae5594fd32522",
       "ac_verdicts": [
         {
           "ac": "item-1",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py:73-90",
-          "reason": "A standalone prepare over an unended pipeline or autonomous state is refused before setup, naming the release, and writes nothing.",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:79",
+          "reason": "A standalone prepare stops with automatic_release_in_progress before setup runs, while a pipeline or autonomous state is still going (running under 48 h, waiting_for_merge, or pr_closed_unmerged). The message names version, branch, run, start time and PR, and nothing is written.",
           "weakens": false
         },
         {
           "ac": "item-2",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:145-146",
-          "reason": "With --take-over-release prepare goes on and stores took_over in the new run state.",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:128",
+          "reason": "With --take-over-release, prepare goes on and the new run state carries took_over: version, run id, why it counted as running, mode, start, time of the take-over, branch and PR.",
           "weakens": false
         },
         {
           "ac": "item-3",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py:48-56",
-          "reason": "Ended and hand states do not block; close-phase and cancel write release_ended.",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py:129",
+          "reason": "release_ended (closed, set by close-phase; cancelled, set by cancel) and states with mode standalone return None from in_progress, so neither a finished or cancelled automatic release nor a hand re-run is blocked.",
           "weakens": false
         }
       ]
