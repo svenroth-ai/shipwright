@@ -4,13 +4,13 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-02T19:40:57.013098+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "self-review",
       "parse_status": null,
       "raw_excerpt": null
     },
@@ -121,27 +121,107 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_active_root.py:83-89 (`active_root`, candidates / digest fallback)",
+          "line": null,
+          "finding": "Two fallback paths can still put the record in the wrong tree, which is the exact bug AC71 exists to fix. (a) When the pointer is valid and the pointed worktree exists but has no `intent.md` while the asking session's cwd tree has one, `candidates` reduces to the cwd tree and the record lands there — F11 reading the running change's worktree will not find it. The test `test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree` pins this behavior, so it is deliberate, but the state \"worktree exists, intent.md not yet committed there\" is precisely the state a Stop 2 dialog can run in. (b) When the shown digest matches neither tree (e.g., intent.md edited after the dialog), `candidates[0]` (the pointed tree) wins even though the dialog demonstrably showed a different tree's content.",
+          "suggestion": "For (a), record nothing (or the cwd tree only when the pointed tree cannot be the run's tree at all) rather than silently rerouting; for (b), prefer no match → no record over pointed-tree-wins, or at least mark such records unverifiable-by-location.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": ".shipwright/planning/iterate/iterate-2026-12-02-u2b-draft-shipwright-intent.md` (Spec Impact) vs `.shipwright/planning/01-adopted/spec.md` (AC72 hunk) and `ac-declaration.json` (second item)",
+          "line": null,
+          "finding": "The spec's Spec Impact declares \"MODIFY: FR-01.11 gets AC71 … ADD: none\", but the diff also adds AC72 (visible-text binding) to the adopted spec and declares it in `ac-declaration.json`. The Goal text mentions visible-text binding, so the work is in scope, but the Spec Impact classification understates what was modified; a spec-diff checker keyed on the declared impact would flag this.",
+          "suggestion": "Amend the Spec Impact section (or the ADR) to declare AC72 as an additional AC on FR-01.11.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/intent_confirm_question.py:123 (`--lang` default `de`)",
+          "line": null,
+          "finding": "The CLI default changed from the preview shape to `--lang de`, which hard-fails (`exit 1`) in any repository that has an `intent.md` but no `.shipwright/planning/intent.de.json`. Existing callers (scripts, docs, muscle-memory invocations) that ran without `--lang` now break unless a German sidecar exists.",
+          "suggestion": "Either keep `preview` as the default and make `de` opt-in for the Stop 2 flow, or document the new hard requirement prominently; the repo-internal tests were updated, but external/unseen callers were not.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_intent_confirmation_active_root.py:59-66 (`test_record_lands_in_the_pointed_worktree_not_the_cwd_tree`)",
+          "line": null,
+          "finding": "Both trees hold an identical `intent.md` (same `CAP1` text), so the digest of the dialog matches both trees and the test cannot distinguish \"the pointed tree won because the digest matched\" from \"the pointed tree won because it is `candidates[0]`\". A broken digest-comparison implementation would still pass this test.",
+          "suggestion": "Give the two trees different intent texts (as `test_the_dialog_digest_decides…` does) or assert on the selection reason; the companion test partly covers this, so the risk is contained, but the flagship AC71 test should not depend on the fallback order.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_active_root.py",
+          "line": 91,
+          "finding": "The resolver can send an answer for the running change to the asking checkout. If the active worktree’s intent changes between rendering and answering, and the asking checkout still has the displayed version, the digest match sends the record there. F11 in the active worktree then misses the answer.",
+          "suggestion": "Make the validated run pointer authoritative for confirmations about the running change. Record stale answers as unverified in that worktree, and use an explicit target for standalone confirmations that need the asking checkout.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_question_visible.py",
+          "line": 22,
+          "finding": "The seven shipped capabilities exceed the 2,200-character budget in the default German mode because the question includes both the German and canonical English lines. The builder therefore splits the capabilities across questions. The real-data test allows up to two dialogs and never asserts that all seven capabilities fit in one question.",
+          "suggestion": "Make the shipped capability content fit the supported question budget and add a real-data assertion that the default invocation emits exactly one capability question containing all seven canonical lines.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/intent_confirmation.py",
+          "line": 198,
+          "finding": "Verification pools the visible question and the selected preview. A question can omit the canonical lines or the `Stand` marker and still verify if the preview supplies the missing content. On the question-only panel described by AC72, that records a confirmation for content the operator never saw.",
+          "suggestion": "Verify that the question text independently contains the marker and canonical lines for visible-text dialogs. Keep legacy preview verification explicit and test a mixed payload whose hidden preview supplies missing content.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "line — `shared/scripts/tools/intent_confirm_question.py",
+          "line": 123,
+          "finding": "Existing CLI invocations without `--lang` now fail on projects with a valid `intent.md` and no German sidecar. This affects both group and change confirmations, including newly added elements that have yet to be translated. The updated tests pass `--lang preview` explicitly, so they no longer exercise those existing invocations.",
+          "suggestion": "Default to English visible text when no sidecar exists, and require translations when German is explicitly requested. Add a compatibility test for the existing invocation.  Overall assessment — ship-with-fixes. The draft intent and mapping are in place, but worktree routing and visible-text verification need correction before the deferred confirmation run. This assessment is based on the supplied diff. I did not run the tests or a live dialog.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T19:42:27.225472+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  Severity: medium\n  File: shared/scripts/lib/intent_active_root.py:83-89 (`active_root`, candidates / digest fallback)\n  Finding: Two fallback paths can still put the record in the wrong tree, which is the exact bug AC71 exists to fix. (a) When the pointer is valid and the pointed worktree exists but has no `intent.md` while the asking session's cwd tree has one, `candidates` reduces to the cwd tree and the record lands there — F11 reading the running change's worktree will not find it. The test `test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree` pins this behavior, so it is deliberate, but the state \"worktree exists, intent.md not yet committed there\" is precisely the state a Stop 2 dialog can run in. (b) When the shown digest matches neither tree (e.g., intent.md edited after the dialog), `candidates[0]` (the pointed tree) wins even though the dialog demonstrably showed a different tree's content.\n  Suggestion: For (a), record nothing (or the cwd tree only when the pointed tree cannot be the run's tree at all) rather than silently rerouting; for (b), prefer no match → no record over pointed-tree-wins, or at least mark such records unverifiable-by-location.\n\n- Category: spec\n  Severity: low\n  File: `.shipwright/planning/iterate/iterate-2026-12-02-u2b-draft-shipwright-intent.md` (Spec Impact) vs `.shipwright/planning/01-adopted/spec.md` (AC72 hunk) and `ac-declaration.json` (second item)\n  Finding: The spec's Spec Impact declares \"MODIFY: FR-01.11 gets AC71 … ADD: none\", but the diff also adds AC72 (visible-text binding) to the adopted spec and declares it in `ac-declaration.json`. The Goal text mentions visible-text binding, so the work is in scope, but the Spec Impact classification understates what was modified; a spec-diff checker keyed on the declared impact would flag this.\n  Suggestion: Amend the Spec Impact section (or the ADR) to declare AC72 as an additional AC on FR-01.11.\n\n- Category: regression […truncated]\n\n[openai] - **Category:** spec\n  **Severity:** high  \n  **File:line** — `shared/scripts/lib/intent_active_root.py:91`  \n  **Finding:** The resolver can send an answer for the running change to the asking checkout. If the active worktree’s intent changes between rendering and answering, and the asking checkout still has the displayed version, the digest match sends the record there. F11 in the active worktree then misses the answer.  \n  **Suggestion:** Make the validated run pointer authoritative for confirmations about the running change. Record stale answers as unverified in that worktree, and use an explicit target for standalone confirmations that need the asking checkout.\n\n- **Category:** spec\n  **Severity:** medium  \n  **File:line** — `shared/scripts/lib/intent_question_visible.py:22`  \n  **Finding:** The seven shipped capabilities exceed the 2,200-character budget in the default German mode because the question includes both the German and canonical English lines. The builder therefore splits the capabilities across questions. The real-data test allows up to two dialogs and never asserts that all seven capabilities fit in one question.  \n  **Suggestion:** Make the shipped capability content fit the supported question budget and add a real-data assertion that the default invocation emits exactly one capability question containing all seven canonical lines.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line** — `shared/scripts/lib/intent_confirmation.py:198`  \n  **Finding:** Verification pools the visible question and the selected preview. A question can omit the canonical lines or the `Stand` marker and still verify if the preview supplies the missing content. On the question-only panel described by AC72, that records a confirmation for content the operator never saw.  \n  **Suggestion:** Verify that the question text independently contains the marker and canonical lines for visible-text dialogs. Keep legacy preview verification explicit and test  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-02T19:43:03.096343+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "830c7b819fed1854ccab7d3b3514b71918968898"
     },
     "plan_internal": {
       "review_type": "plan_internal",

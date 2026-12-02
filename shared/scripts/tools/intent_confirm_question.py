@@ -4,7 +4,7 @@
     uv run shared/scripts/tools/intent_confirm_question.py --diff CAP-01 [--diff SCN-02 ...] \
         (--old-file OLD_INTENT.md | --old-ref GIT_REF) [--info-json info.json]
 
-``--lang de`` (the default) and ``en`` put the Stand line and the element lines in the QUESTION TEXT (a panel may not render
+``--lang de`` (the default when the German sidecar exists, else ``en``) and ``en`` put the Stand line and the element lines in the QUESTION TEXT (a panel may not render
 previews); ``de`` adds a German line above each verbatim line from ``--de-json`` (``{"CAP-03": {"name": ..., "text": ...}}``, default
 ``.shipwright/planning/intent.de.json`` when present); ``preview`` is the older English shape with previews.
 
@@ -74,12 +74,13 @@ def _lang(root: Path, args: argparse.Namespace) -> tuple[str | None, dict | None
     if args.lang == "preview":
         return None, None
     path = Path(args.de_json) if args.de_json else root / DE_RELPATH
-    if args.lang == "de" and not path.is_file():
+    lang = args.lang or ("de" if path.is_file() else "en")      # no sidecar and no explicit choice: English, as callers before U2b got
+    if lang == "de" and not path.is_file():
         raise ValueError(f"--lang de needs the German texts: {path} does not exist (--de-json FILE)")
-    de = json.loads(path.read_text(encoding="utf-8")) if args.lang == "de" else None
-    if args.lang == "de" and not isinstance(de, dict):
+    de = json.loads(path.read_text(encoding="utf-8")) if lang == "de" else None
+    if lang == "de" and not isinstance(de, dict):
         raise ValueError(f"{path} must hold one JSON object (id -> {{name, text}})")
-    return args.lang, de
+    return lang, de
 
 
 def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
@@ -120,7 +121,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
     ap.add_argument("--old-ref")
     ap.add_argument("--info-json")
     ap.add_argument("--call", type=int, default=1)
-    ap.add_argument("--lang", choices=["de", "en", "preview"], default="de")
+    ap.add_argument("--lang", choices=["de", "en", "preview"], default=None)
     ap.add_argument("--de-json", help="the German reading lines (default .shipwright/planning/intent.de.json)")
     args = ap.parse_args(argv)
     try:

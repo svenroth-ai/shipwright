@@ -222,7 +222,7 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     session = str(payload.get("session_id") or "")
     root = project_root(cwd)
     if root is not None:
-        root = active_root(root, session, INTENT_REL, tool_input)     # the run's own worktree, not the asking session's cwd (U2b)
+        root = active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
         if root is None:
             print("intent_confirmation_hook: the run pointer of this session is broken; nothing recorded", file=sys.stderr)
     if root is None or not (root / INTENT_REL).is_file():

@@ -174,11 +174,14 @@ def test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs()
     assert all(e["id"] in de for key in GROUPS.values() for e in doc[key])          # every element has its German line
 
 
-def test_cli_default_is_german_visible_text_and_needs_the_sidecar(tmp_path, capsys):
+def test_cli_default_is_english_without_the_sidecar_and_german_with_it(tmp_path, capsys):
     root = tmp_path
     (root / ".shipwright/planning").mkdir(parents=True)
     (root / ic.INTENT_REL).write_text(SAMPLE, encoding="utf-8", newline="\n")
-    assert CLI.main(["intent", "--project-root", str(root)], out=io.BytesIO()) == 1
+    out = io.BytesIO()
+    assert CLI.main(["intent", "--project-root", str(root)], out=out) == 0           # the invocation callers had before U2b still works
+    assert "Accept" in out.getvalue().decode("utf-8")
+    assert CLI.main(["intent", "--project-root", str(root), "--lang", "de"], out=io.BytesIO()) == 1
     assert "needs the German texts" in capsys.readouterr().err
     doc = parse_intent(SAMPLE)
     (root / ".shipwright/planning/intent.de.json").write_text(json.dumps(_de(doc)), encoding="utf-8")
@@ -199,8 +202,11 @@ def test_a_contradicting_line_mid_sentence_in_the_question_text_still_fails():
     assert not rec["verified"] and "CAP-01 differs from the file" in rec["verify_note"]
 
 
-def test_the_run_pointer_picks_the_tree_by_the_digest_in_the_visible_question_text(tmp_path):
-    from lib.intent_active_root import _shown_digests
-    doc, _ = _sample()
-    (q, *_rest) = _questions(doc)
-    assert _shown_digests({"questions": [q]}) == {ic.short_digest(doc)}
+def test_a_preview_cannot_supply_what_the_visible_question_text_lacks():
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    keep = [ln for ln in q["question"].splitlines() if not ln.startswith("- CAP-01")]       # the question drops one canonical line...
+    hidden = next(ln for ln in q["question"].splitlines() if ln.startswith("- CAP-01"))
+    forged = {**q, "question": "\n".join(keep), "preview": hidden}                      # ...and a preview the panel may not render supplies it
+    (rec,) = records_for([forged], text, {forged["question"]: "Annehmen"})
+    assert "CAP-01" not in {e["id"] for e in rec["elements"]}      # the hidden preview confirms nothing for the operator

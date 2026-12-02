@@ -195,7 +195,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             qprev = q.get("preview") if isinstance(q.get("preview"), str) and q["preview"].strip() else None
             seen = seen or ([qprev] if qprev else [])
             qtext = str(q.get("question") or "")       # always rendered: its verbatim lines and Stand line count as shown (U2b)
-            seen = [*seen, qtext] if qtext.strip() else seen
+            seen = [qtext] if _DIGEST_RE.search(qtext) and re.search(r"(?m)^- ", qtext) else ([*seen, qtext] if qtext.strip() else seen)     # a visible-text dialog stands on its question text alone
             rest = [t for t in texts if not any(t is x for x in seen)] + [str(o.get("description") or "") for o in opts] + options
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen else {
                 "verified": False, "note": "the chosen answer showed no text: nothing is confirmed", "doc_digest": None, "shown": []}

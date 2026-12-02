@@ -17,7 +17,7 @@ Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumpt
 
 ## Spec Impact
 - **Classification:** modify
-- **MODIFY** (existing FR changed): FR-01.11 gets AC71 (recorded in the running change's working copy). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
+- **MODIFY** (existing FR changed): FR-01.11 gets AC71 (recorded in the running change's working copy) and AC72 (the visible-text binding: the always-rendered question text carries the Stand line and the verbatim element lines). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
 - **ADD:** none. FR-01.23 stays one FR (the "split in two" question is asked at Stop 2 in U2b-2).
 - **REMOVE:** none.
 
@@ -46,7 +46,8 @@ Round-trip probe: hook payload -> record file -> `evaluate()` is covered by the 
   |---|---|---|---|
   | 1 | record lands in the pointed worktree, not the cwd tree | tested | test_record_lands_in_the_pointed_worktree_not_the_cwd_tree PASSED |
   | 2 | no pointer -> cwd tree as before | tested | test_without_a_pointer_the_cwd_tree_is_used_as_before PASSED |
-  | 3 | unreadable pointer, no session id, pointer to an unrelated run -> cwd tree; unusable, stale or foreign pointer -> nothing recorded (no silent fallback, plan review finding) | tested | test_an_unreadable_pointer_counts_as_no_pointer, test_a_pointer_without_a_usable_path_records_nothing, test_a_stale_or_foreign_pointer_writes_to_neither_tree, test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree, test_no_session_id_means_the_cwd_tree PASSED |
+  | 3 | unreadable pointer or no session id -> cwd tree; unusable, stale, foreign or unlinked pointer -> nothing recorded (no silent fallback, plan review finding); a valid pointer is authoritative, also when the dialog showed the cwd tree's text or the run has no intent yet (external review round 1) | tested | test_an_unreadable_pointer_counts_as_no_pointer, test_a_pointer_without_a_usable_path_or_owner_records_nothing, test_a_stale_foreign_or_unlinked_pointer_writes_to_neither_tree, test_the_pointer_is_authoritative_even_when_the_dialog_showed_the_cwd_trees_text, test_a_pointer_to_a_run_without_an_intent_yet_still_records_in_that_run, test_no_session_id_means_the_cwd_tree PASSED |
+  | 3b | visible-text binding: forged line, wrong digest, missing Stand, mid-sentence lie, hidden preview cannot complete a visible question, German labels, CLI default English without sidecar | tested | test_intent_question_visible.py (14) PASSED |
   | 4 | real intent.md parses, schema-valid, gate P green | tested | gate P run on the real files; the existing gate P tests cover the rules |
   | 5 | live dialog payload shape and hook record | untestable | requires-interactive-tty (Stop 2 itself is the live probe) |
 

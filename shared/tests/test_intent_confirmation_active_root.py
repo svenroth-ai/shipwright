@@ -7,7 +7,6 @@ import json
 import pytest
 
 from lib.intent_active_root import active_root
-from lib.intent_confirmation import INTENT_REL
 from lib.intent_confirmation_rule import evaluate
 from lib.iterate_entry import sanitize_run_id_for_filename
 from shared.tests._intent_confirmation_fixtures import CAP1, INT1, drops, hook, intent, payload, put
@@ -81,21 +80,20 @@ def test_without_a_pointer_the_cwd_tree_is_used_as_before(trees):
     assert len(drops(unit)) == 1
 
 
-def test_the_dialog_digest_decides_between_the_pointed_tree_and_the_cwd_tree(trees):
+def test_the_pointer_is_authoritative_even_when_the_dialog_showed_the_cwd_trees_text(trees):
     main, campaign, unit = trees
     other = intent(INT1, CAP1)
-    put(campaign, other)                       # the cwd tree has a DIFFERENT intent
+    put(campaign, other)                       # the cwd tree has a DIFFERENT intent, and the dialog showed exactly that
     _point(main, unit)
     hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, tuid="a", text=other, ids=("INT-01",)))
-    assert len(drops(campaign)) == 1 and drops(unit) == {}          # the dialog showed the cwd tree's text
-    hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, tuid="b", text=intent(CAP1)))
-    assert len(drops(unit)) == 1                                    # this one showed the unit's text
+    assert len(drops(unit)) == 1 and drops(campaign) == {}          # still the running change's tree: F11 reads it there
+    assert evaluate(intent(CAP1), drops(unit)) != []                # ...where the stale digest leaves the element unconfirmed
 
 
-def test_the_pointed_tree_equal_to_the_cwd_tree_is_one_candidate(trees):
+def test_the_pointed_tree_equal_to_the_cwd_tree_is_the_answer(trees):
     main, _, unit = trees
     _point(main, unit)
-    assert active_root(unit, SESSION, INTENT_REL, _question(intent(CAP1))) == unit.resolve()
+    assert active_root(unit, SESSION) == unit.resolve()
 
 
 @pytest.mark.parametrize("raw", ["", "not json", "[]"])
@@ -104,7 +102,7 @@ def test_an_unreadable_pointer_counts_as_no_pointer(trees, raw):
     d = main / ".shipwright/iterate_active"
     d.mkdir(parents=True)
     (d / f"{sanitize_run_id_for_filename(SESSION)}.json").write_text(raw, encoding="utf-8")
-    assert active_root(campaign, SESSION, INTENT_REL) == campaign
+    assert active_root(campaign, SESSION) == campaign
 
 
 @pytest.mark.parametrize("raw", ['{"worktree_path": 5, "session_id": "%s"}' % SESSION, '{"worktree_path": "", "session_id": "%s"}' % SESSION,
@@ -114,13 +112,13 @@ def test_a_pointer_without_a_usable_path_or_owner_records_nothing(trees, raw):
     d = main / ".shipwright/iterate_active"
     d.mkdir(parents=True)
     (d / f"{sanitize_run_id_for_filename(SESSION)}.json").write_text(raw, encoding="utf-8")
-    assert active_root(campaign, SESSION, INTENT_REL) is None
+    assert active_root(campaign, SESSION) is None
 
 
 def test_a_pointer_owned_by_another_session_records_nothing(trees):
     main, campaign, unit = trees
     _point(main, unit, owner="someone-else")
-    assert active_root(campaign, SESSION, INTENT_REL) is None
+    assert active_root(campaign, SESSION) is None
 
 
 def test_a_stale_foreign_or_unlinked_pointer_writes_to_neither_tree(trees, tmp_path):
@@ -132,19 +130,20 @@ def test_a_stale_foreign_or_unlinked_pointer_writes_to_neither_tree(trees, tmp_p
     put(plain_dir, intent(CAP1))
     for target in (_plain(tmp_path / "elsewhere"), main / ".worktrees/gone", plain_dir):
         _point(main, target)
-        assert active_root(campaign, SESSION, INTENT_REL) is None
+        assert active_root(campaign, SESSION) is None
         hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
         assert drops(campaign) == {} and drops(main) == {} and drops(plain_dir) == {}
 
 
-def test_a_pointer_to_a_run_without_an_intent_keeps_the_cwd_tree(trees):
+def test_a_pointer_to_a_run_without_an_intent_yet_still_records_in_that_run(trees):
     main, campaign, unit = trees
     other = _worktree(main, "other-run", with_intent=False)
+    put(campaign, intent(CAP1))
     _point(main, other)
-    assert active_root(campaign, SESSION, INTENT_REL) == campaign
+    assert active_root(campaign, SESSION) == other.resolve()          # no silent reroute to the asking tree
 
 
 def test_no_session_id_means_the_cwd_tree(trees):
     main, campaign, unit = trees
     _point(main, unit, session="")
-    assert active_root(campaign, "", INTENT_REL) == campaign
+    assert active_root(campaign, "") == campaign
