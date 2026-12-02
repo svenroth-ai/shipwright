@@ -1,0 +1,96 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-f0-wsl-executor",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 18207,
+      "skipped": 63,
+      "total": 18270
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run scripts/f0_wsl.py --help",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\f0-wsl-executor\\.shipwright\\runs\\iterate-2026-12-02-f0-wsl-executor\\surface_verification.log",
+      "timestamp": "2026-12-02T01:28:02.954Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "preflight failure gives one line and exit 75 without writing to the Windows tree",
+          "disposition": "tested",
+          "evidence": "probe: F0_WSL_EXE pointing at a missing binary -> exit 75, no result file"
+        },
+        {
+          "behavior": "uncommitted tracked change is refused with the file list (exit 76)",
+          "disposition": "tested",
+          "evidence": "probe on dirty leadwright/webui main checkouts -> exit 76"
+        },
+        {
+          "behavior": "unsafe run id is rejected (exit 77)",
+          "disposition": "tested",
+          "evidence": "probe: run id with path characters rejected before any WSL call"
+        },
+        {
+          "behavior": "second live invocation with the same run id is refused, never shares or deletes the first worktree",
+          "disposition": "tested",
+          "evidence": "probe dup1: second start exit 77 while first ran to rc=0"
+        },
+        {
+          "behavior": "green shipwright run: evidence copied back, staged by F5c, AC ratchet clean",
+          "disposition": "tested",
+          "evidence": "wsl full run rc=0 (18 units GREEN, diff-coverage PASS); stage_f0_evidence staged 18; check_ac_ratchet_f0 clean"
+        },
+        {
+          "behavior": "node repos run in one pool slot and come back with exit code and result file",
+          "disposition": "tested",
+          "evidence": "leadwright rc=0 (3775 passed) and webui trio runs through the slot; webui rc=1 with 4 known failures listed"
+        },
+        {
+          "behavior": "a red or partial run never certifies (certified only on rc 0, zero evidence = error)",
+          "disposition": "tested",
+          "evidence": "webui run rc=1 wrote certified:false; code and doubt review traced every exit path"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

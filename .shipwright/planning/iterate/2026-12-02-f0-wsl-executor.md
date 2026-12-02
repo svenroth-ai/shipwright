@@ -28,4 +28,13 @@ Add `scripts/f0_wsl.py` (+ `scripts/f0_wsl_slot.py`, its WSL-side slot wrapper) 
 
 ## Evidence acceptance and measurements
 
-Filled in at finalization (see the iterate summary / ADR drop).
+Measured on the final code (3c9916102), all through the tool, WSL2 pool shared with other sessions:
+
+- **shipwright**, `--full`: 18 units GREEN in 6.5 min (tool total 411 s), diff-coverage PASS vs origin/main. `stage_f0_evidence.py` staged 18 units, `check_ac_ratchet_f0.py` clean, isolation guard ALLOW, `verify_local.py` 4/4. 18270 tests, 63 skipped.
+- **leadwright**: 3775 passed, 17 skipped, rc 0 in about 98 s (slot weight 8).
+- **shipwright-webui**: 5706 passed, 4 failed, 28 skipped plus 5449 in the second package, rc 1 in 222 s. The 4 failures are the known open item (see Clarification 3), reported as `certified:false`.
+- Two repos at once: the three runs above overlapped and shared the one pool.
+
+Evidence acceptance: published evidence is copied with `cp -a` inside WSL, only when newer than a per-invocation start marker and its manifest names this run id (re-parsed on Windows); Linux path prefixes in copied JSON are rewritten. F5c staging and the AC ratchet accepted it without any change to `shared/` or `plugins/`.
+
+Consumer notes (doubt review, acknowledged): the result file `.shipwright/runs/f0-wsl/<run-id>.json` can be stale after an early exit, so compare `certified_commit` with `HEAD`; it does not record diff selection, so certify with `--full`; a leftover per-run WSL worktree blocks its run id until removed by hand (the message names the path).

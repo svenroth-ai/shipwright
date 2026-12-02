@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Brief items 1-6 implemented in scripts/f0_wsl.py + f0_wsl_slot.py; nothing under shared/, plugins/, CI or shipped config changed (spec-reviewer PASS)."},
+{"name":"Error Handling","verdict":"pass","note":"Preflight failure -> exit 75 with nothing written; dirty tree -> 76; handoff failure -> 77 before any copy-back; each probed on this host."},
+{"name":"Security Basics","verdict":"pass","note":"All interpolated values go through shlex.quote; no secrets; the tool only reads the repo's own origin URL."},
+{"name":"Test Quality","verdict":"pass","note":"No pytest added (maintainer tool outside every CI test root); behaviours verified end-to-end on this host with real runs, recorded as evidence in the ledger."},
+{"name":"Performance Basics","verdict":"pass","note":"One WSL round trip for preflight, one for handoff, one for copy-back; heavy work runs under one pool slot."},
+{"name":"Naming & Structure","verdict":"pass","note":"Top-level scripts/ (not shipped); f0_wsl.py is ~250 lines, under the 300 cap."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Windows->WSL script on stdin (LF bytes, no CRLF), git handoff by exact sha, cp -a copy-back, JSON path rewrite of the f0-evidence manifests; staging and AC ratchet accepted the copied evidence."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No test files added or edited."}
+]}
