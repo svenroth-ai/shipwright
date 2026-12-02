@@ -57,8 +57,13 @@ def detect_nested_projects(project_root: Path, max_depth: int = 2) -> list[dict[
             if (child / ".git").exists():
                 markers.append(".git")
                 reasons.append("nested-git")
-            if (found := _sp.path("run_config", child)).exists():
-                markers.append(found.relative_to(child).as_posix())   # the place it was found (R1c-3)
+            try:
+                found = _sp.path("run_config", child)
+                marker = found.relative_to(child).as_posix() if found.exists() else None  # the place it was found (R1c-3)
+            except _sp.LayoutError:  # two copies or an unfinished move in a FOREIGN root: the state is the marker (R1e-2)
+                marker = _sp.name("run_config")
+            if marker:
+                markers.append(marker)
                 reasons.append("separate-shipwright-project")
             if (child / "CLAUDE.md").exists() and (child / ".shipwright" / "agent_docs").is_dir():
                 markers.append("CLAUDE.md+.shipwright/agent_docs/")

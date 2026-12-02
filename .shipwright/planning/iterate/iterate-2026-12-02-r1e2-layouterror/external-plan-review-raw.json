@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review: R1e-2 LayoutError per-module handling\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 `events_layout` answering `legacy` for readers while appends are refused creates a read/write divergence. A reader (or the sentinel check) can conclude \"legacy layout\" and proceed on that assumption while the log of a drops repo goes unwritten because every append is refused \u2014 the operator sees no error at read time, only later when events are missing.\n  **Suggestion:** Have the reader-side `legacy` answer include the same \"faulted config, appends refused\" stderr line so any consumer of the layout answer knows it is degraded, not authoritative.\n\n- **Category: risk** \u2014 **Severity: medium** \u2014 The partial handoff from `generate_handoff_on_stop` names the fault, but a downstream consumer that doesn't know about the new partial form may treat the handoff as complete and act on missing fields (e.g., a package recorded by an unreadable run config, which is exactly the state `brief_resume_guard` now fails closed on).\n  **Suggestion:** Mark the partial handoff with an explicit machine-readable field (e.g., `partial: true, fault: both_copies`) and verify in R1e-2b/R3 scenarios that `brief_resume_guard` and the resume path handle it.\n\n- **Category: risk** \u2014 **Severity: low** \u2014 Five fail-open enforcers (`check_file_size`, RTM gate, `required_checks_state`, `iterate_worktree_gate`, `master_stop_check`) rely on \"F11 and CI run again on a healthy tree\" as the safety net. That holds only if the two-copies state is guaranteed fixed before those authoritative runs; if the state persists into CI, the loosened defaults are the only enforcement.\n  **Suggestion:** Confirm at least one of the fail-closed role-1 gates runs upstream of (or in the same CI pass as) the loosened enforcers, so a persisted faulty state cannot pass green. A comment in `docs/hooks-and-pipeline.md` naming this invariant would help.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 \"Says so once per process\" (events modules) plus `say(who)` one-liners: the once-per-process suppression needs a process-global flag. In long-lived processes that later *fix* the state (config rewritten mid-run), the second fault would be silent.\n  **Suggestion:** Acceptable as-is, but pin a test that the suppression resets or is keyed on the fault, not the process.\n\n- **Category: dependency** \u2014 **Severity: low** \u2014 Role 4 (`nested_project_detector` treats two copies as \"a Shipwright project is there\") lands before R1e-2b's binding precondition (probe report `scope` leaves `idle`). Until 2b lands, the probe treats a foreign-root two-copies state as a marker but the report still says idle \u2014 an intermediate inconsistency.\n  **Suggestion:** Fine to merge in this order, but the R1e-2b test matrix should explicitly cover the foreign-root two-copies scenario so the interim state is exercised, not just the end state.\n\n- **Category: approach** \u2014 **Severity: low** \u2014 AC5's \"9 of 12 shared cases fail on pre-change tree; 3 already caught by a last-resort handler\" \u2014 pin those three with tests as stated, and confirm the last-resort handler isn't itself a bare-traceback catcher that would mask future role regressions.\n  **Suggestion:** The pinning tests should assert the *role-specific* behavior, not just \"no traceback.\"\n\nNo security findings: no new inputs are trusted, no injection surface, and fail-closed gates correctly refuse rather than guess. The one-liner handler pattern respects the size caps and avoids new abstraction. This is a well-scoped, role-consistent change.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding** The rationale for failing open assumes F11 and CI run after the tree has returned to one copy. The plan does not establish what prevents a run from advancing while the layout is still ambiguous. In particular, `iterate_worktree_gate` can leave the gate unarmed, and `required_checks_state` can fall back to a value that omits project-required checks. A stderr warning gives the operator a diagnosis but does not enforce that prerequisite.  \n   **Suggestion** Keep the hooks usable, but verify that the authoritative completion path refuses an unresolved layout before accepting evidence or advancing the run. If the existing evidence refusal already guarantees this, pin it with a test that exercises the fallback followed by an attempted completion.\n\n2. **Category** approach \u00b7 **Severity** high  \n   **Finding** The design requires event appends to pass through `require_writable_layout`, but the mini-plan\u2019s event step lists only the reader fallback and sentinel behavior. If a writer still uses `events_layout()` to choose its destination, it can append to the legacy log while the drops layout is ambiguous.  \n   **Suggestion** Explicitly route every append entry point through the existing writable-layout check before any filesystem mutation. Test a drops project through the normal append entry point and verify that the refusal leaves both event stores and the sentinel untouched.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The stated acceptance checks focus on `both_copies`, although the change also covers the `LayoutError` raised by an unfinished move. The two states need not imply the same result outside the exception handler. For example, the adoption probe promises to list both copies as artifacts, and compliance input tracking promises to preserve both paths.  \n   **Suggestion** Use the shared fixture to exercise an unfinished move as well as duplicate copies. Cover the paths where the distinction affects behavior, especially event append refusal, adoption artifact reporting, and compliance input tracking. Verify that the diagnostic identifies the actual state.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** `load_audit_config` now continues the audit so A4 can report the layout fault. The plan does not say how checks that depend on the unavailable config behave. If they consume an empty or default config, the audit can produce misleading results alongside the valid A4 failure.  \n   **Suggestion** Carry the configuration error explicitly through the existing audit context. Run config-independent checks, preserve the A4 failure in the aggregate result, and ensure config-dependent checks cannot report a pass from fallback values.\n\nThe role-based approach is sound and proportional. Before merging, verify that the append and completion entry points enforce their intended boundaries, and cover the unfinished-move state through the existing test fixture.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2-layouterror",
+    "at": "2026-12-02T10:08:19.994110+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

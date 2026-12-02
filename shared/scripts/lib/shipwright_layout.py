@@ -39,6 +39,7 @@ matches ``getattr(exc, "code", None)``, not the class.
 from __future__ import annotations
 
 import subprocess
+import sys
 from os.path import isfile as _isfile  # never raises (Path.is_file re-raises EACCES on 3.11)
 from pathlib import Path
 from typing import Callable
@@ -68,6 +69,10 @@ class LayoutError(Exception):
     def __init__(self, code: str, key: str, new: Path, old: Path) -> None:
         self.code, self.key, self.paths = code, key, (str(new), str(old))
         super().__init__(f"Shipwright file {key!r} ({code}): {_FIX[code].format(new=new, old=old)}")
+
+    def say(self, who: str) -> None:
+        """One stderr line for a caller that fails open (R1e-2): the fault is reported, never swallowed."""
+        print(f"[shipwright:{who}] {self}", file=sys.stderr)
 
 
 def _verdict(p: Path, classify: Callable[[bytes], object]) -> str:

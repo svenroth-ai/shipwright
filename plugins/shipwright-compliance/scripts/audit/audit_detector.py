@@ -187,8 +187,8 @@ def load_audit_config(project_root: Path) -> dict[str, Any]:
     Falls back to built-in defaults when the file doesn't exist (fresh
     projects). User-tunable via ``--fix`` flows in a later step.
     """
-    # Project-local ``audit_config.json`` (root or its new config home) overrides the built-in defaults.
-    override = _sp.path("audit_config", project_root)
+    try: override = _sp.path("audit_config", project_root)  # project-local file (either place) overrides the defaults
+    except _sp.LayoutError as exc: return {**_DEFAULT_CONFIG, "layout_error": str(exc)}  # two copies: A4 reports it (R1e-2)
     if override.exists():
         try:
             user_cfg = json.loads(override.read_text(encoding="utf-8"))

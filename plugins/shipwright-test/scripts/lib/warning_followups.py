@@ -70,7 +70,11 @@ def _append(project_root: Path, **kwargs) -> str | None:
 
 
 def _read_results(project_root: Path, results_file: Path | None = None) -> dict:
-    path = results_file or (_sp.path("test_results", project_root))
+    try:
+        path = results_file or (_sp.path("test_results", project_root))
+    except _sp.LayoutError as exc:  # two copies of the snapshot: no follow-ups from a guess, said aloud (R1e-2)
+        sys.stderr.write(f"[test-warning] {exc}\n")
+        return {}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, ValueError):

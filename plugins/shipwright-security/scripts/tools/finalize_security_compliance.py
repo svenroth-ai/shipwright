@@ -58,7 +58,10 @@ PIPELINE_MARKER = _sp.name("project_config")
 
 
 def _is_pipeline_mode(project_root: Path) -> bool:
-    return (_sp.path("project_config", project_root)).exists()
+    try:
+        return (_sp.path("project_config", project_root)).exists()
+    except _sp.LayoutError:  # two copies or an unfinished move: a project config is there (R1e-2)
+        return True
 
 
 def _is_ci_or_noninteractive() -> bool:

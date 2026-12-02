@@ -104,7 +104,13 @@ def _claim_once(project_root: Path, session_id: str) -> bool:
 
 def run(*, project_root: Path, session_id: str, prompts_dir: Path) -> str:
     """Return the stdout string to emit (``""`` = stay silent)."""
-    if not (project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root)).is_file():
+    fault = ""
+    try:
+        is_project = (project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root)).is_file()
+    except getattr(_sp, "LayoutError", ()) as exc:  # two copies ARE a project; the model is told at the start of the session (R1e-2)
+        print(f"using_shipwright: {exc}", file=sys.stderr)
+        is_project, fault = True, f"[Shipwright layout fault] {exc}\n\n"
+    if not is_project:
         return ""  # non-Shipwright project — no false trigger
     prompt = prompts_dir / PROMPT_NAME
     try:
@@ -115,7 +121,7 @@ def run(*, project_root: Path, session_id: str, prompts_dir: Path) -> str:
         return ""
     if not _claim_once(project_root, session_id):
         return ""  # another plugin's firing already injected this session
-    return json.dumps(build_payload(text))
+    return json.dumps(build_payload(fault + text))
 
 
 def main() -> int:

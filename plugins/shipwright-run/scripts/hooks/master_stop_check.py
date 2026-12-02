@@ -208,7 +208,8 @@ def _waiting_lines(held: dict[str, Any], orch_path: str, project_root: Path) -> 
 
 
 def run(project_root: Path) -> int:
-    config_path = project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root)
+    try: config_path = project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root)
+    except getattr(_sp, "LayoutError", ()) as exc: sys.stderr.write(f"[shipwright:master-stop] {exc}\n"); return 0  # no block on a layout fault (R1e-2)
     if not config_path.exists():
         return 0
     try:

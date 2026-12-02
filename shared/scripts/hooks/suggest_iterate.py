@@ -174,10 +174,14 @@ def classify_for_iterate(prompt: str, project_root: Path) -> dict | None:
     except ImportError:
         return None
 
-    sync_config_path = (project_root / "shipwright_sync_config.json" if _sp is None else _sp.path("sync_config", project_root))
+    try:
+        sync_config_path = (project_root / "shipwright_sync_config.json" if _sp is None else _sp.path("sync_config", project_root))
+    except getattr(_sp, "LayoutError", ()) as exc:  # two copies: classify without the sync config, said aloud (R1e-2)
+        sys.stderr.write(f"[shipwright:suggest-iterate] {exc}\n")
+        sync_config_path = None
     result = classify(
         prompt,
-        str(sync_config_path) if sync_config_path.exists() else None,
+        str(sync_config_path) if sync_config_path and sync_config_path.exists() else None,
     )
 
     if result["type"] == "none" or result["confidence"] < 0.7:
@@ -213,7 +217,11 @@ def main():
     project_root = Path(cwd)
 
     # Guard 1: Is this a Shipwright project?
-    run_config_path = (project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root))
+    try:
+        run_config_path = (project_root / "shipwright_run_config.json" if _sp is None else _sp.path("run_config", project_root))
+    except getattr(_sp, "LayoutError", ()) as exc:  # advisory hook: the prompt goes through, the problem is said aloud (R1e-2)
+        sys.stderr.write(f"[shipwright:suggest-iterate] {exc}\n")
+        sys.exit(0)
     if not run_config_path.exists():
         sys.exit(0)
 

@@ -109,7 +109,11 @@ def _detect_existing_artifacts(project_root: Path) -> list[str]:
         if (project_root / rel).is_file():
             found.append(rel)
     for key in _EXISTING_CONFIG_KEYS:
-        p = _sp.path(key, project_root)
+        try:
+            p = _sp.path(key, project_root)
+        except _sp.LayoutError:  # two copies: both are artifacts the adoption must preserve (R1e-2)
+            found.extend(r for r in _sp.known_rels(key) if (project_root / r).is_file())
+            continue
         if p.is_file():
             found.append(p.relative_to(project_root).as_posix())
     planning = project_root / ".shipwright" / "planning"
@@ -142,7 +146,11 @@ def run_preflight(project_root: Path, excludes: list[str]) -> dict:
         )
         return report
 
-    if _sp.path("run_config", project_root).exists():
+    try:
+        adopted = _sp.path("run_config", project_root).exists()
+    except _sp.LayoutError:  # two copies or an unfinished move: a Shipwright project is there
+        adopted = True
+    if adopted:
         report["ok"] = False
         report["hard_stops"].append(
             "shipwright_run_config.json already exists — this project is already adopted. "

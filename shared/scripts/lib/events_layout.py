@@ -46,6 +46,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
@@ -64,6 +65,16 @@ ENV_LAYOUT_TEST = "SHIPWRIGHT_EVENTS_LAYOUT_TEST"
 _NONCE = re.compile(r"[0-9a-f]{8}\Z")  # \Z, never $: a trailing newline in a name must not pass
 
 
+_SAID: set[str] = set()
+
+
+def say_layout_fault(exc: Exception) -> None:
+    """One stderr line per process and fault (R1e-2): a fault that repeats on every call must not flood the session."""
+    if str(exc) not in _SAID:
+        _SAID.add(str(exc))
+        print(f"[shipwright:events] {exc} (readers use the default layout; event writes are refused until this is fixed)", file=sys.stderr)
+
+
 def events_layout(project_root: Path | str) -> str:
     """Return ``"legacy"`` or ``"drops"`` for this tree (see module docstring)."""
     if os.environ.get(ENV_LAYOUT_TEST) == "1":
@@ -73,6 +84,9 @@ def events_layout(project_root: Path | str) -> str:
     try:
         cfg = json.loads((_sp.path("sync_config", Path(project_root))).read_text(encoding="utf-8-sig"))
         value = cfg.get("events_layout") if isinstance(cfg, dict) else None
+    except _sp.LayoutError as exc:  # two copies of the sync config: the default layout, said once (R1e-2)
+        say_layout_fault(exc)
+        return "legacy"
     except (OSError, ValueError):
         return "legacy"
     return value if value in LAYOUTS else "legacy"

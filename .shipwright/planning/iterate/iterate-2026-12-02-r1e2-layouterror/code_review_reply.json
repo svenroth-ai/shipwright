@@ -1,0 +1,15 @@
+{
+ "section": "iterate-2026-12-02-r1e2-layouterror",
+ "verdict": "APPROVE",
+ "review": [
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/lib/events_sentinel.py",
+   "line": 137,
+   "finding": "duplicate old-folders check",
+   "suggestion": "FIXED: removed"
+  }
+ ],
+ "summary": "Round 3 APPROVE at 8fdd09bdc. Round 1 REVISE (evidence_refusal fail-open, say() under skew, weak tests) and round 2 REVISE (convert_configs_to_events, drops-only tools guessing legacy, brief guard fix text) were fixed."
+}

@@ -41,6 +41,7 @@ from lib.events_fold import FOLD_AGE_DAYS, apply_fold, plan_fold  # noqa: E402
 from lib.events_fold_io import KEEP_NAME, GitError, git  # noqa: E402
 from lib.events_layout import events_layout  # noqa: E402
 from lib.events_log import ARCHIVE_DIR, DROPS_DIR  # noqa: E402
+from lib.events_sentinel import layout_fault  # noqa: E402
 from tools.fold_events import DEFAULT_BASE, REFUSED, _stage, _stage_paths  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
@@ -144,6 +145,8 @@ def fold_for_release(root: str, base_ref: str | None = None, max_age_days: int =
 
 
 def _fold(root: str, base_ref: str | None, max_age_days: int, dry_run: bool) -> dict:
+    if (fault := layout_fault(root)) is not None:  # not 'legacy log' (R1e-2)
+        return {"status": "skipped", "reason": fault}
     if events_layout(root) != "drops":
         return {"status": "not_applicable", "reason": "the project is on the legacy event log"}
     planned: list[str] = []
