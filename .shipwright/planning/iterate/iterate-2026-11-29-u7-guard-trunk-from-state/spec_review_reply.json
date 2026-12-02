@@ -1,0 +1,15 @@
+{
+ "stage": "spec",
+ "verdict": "pass",
+ "reviewed_commit": "fd392dd37795669ab22d32886d634a7101b31efe",
+ "summary": "Re-review of the delta since 41e6112 against the U7 spec: no divergence. The stub-host identity fallback in merge-ready fires only behind the gh test seam; an unusable seam or no seam keeps refusing a path push URL; a hosted push URL is never replaced; tests cover each case; the docs state the rule. The slow_git mark_files entries and the .venv skip are test setup only. D128-D130 are recorded as open with reasons. The four ACs and the five Musts are unchanged.",
+ "spec_citations": [
+  {
+   "kind": "advisory",
+   "spec_ref": "Must: merge-ready repo identity",
+   "divergence": "A test-only loosening of the repo-identity check: a path push URL is accepted when SHIPWRIGHT_TEST_GH_ARGV_PREFIX names a non-gh stub; it depends on the seam never being set outside tests.",
+   "diff_location": "plugins/shipwright-changelog/scripts/lib/release_merge.py:93"
+  }
+ ],
+ "note": "Reviewer findings mapped to spec_citations (issue->divergence); verdict pass, the text is the reviewer's."
+}
