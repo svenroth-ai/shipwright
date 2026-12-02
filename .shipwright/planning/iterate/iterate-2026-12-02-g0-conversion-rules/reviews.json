@@ -88,14 +88,14 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "low",
           "category": null,
-          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
-          "line": 36,
-          "finding": "_listed calls next() without a default; a reworded lead line stops the test with a bare StopIteration.",
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 50,
+          "finding": "P13 L2 row still states 'no nightly workflow exists' as general; label it Shipwright-repository only.",
           "suggestion": null,
           "source": "code-reviewer"
         },
@@ -104,7 +104,7 @@
           "category": null,
           "file": "shared/prompts/plugin-conversion-rules.md",
           "line": 41,
-          "finding": "P10 cites the repo's PR-review sensitive-path rule and points to the monorepo document.",
+          "finding": "P10 cites the PR-review sensitive-path rule as general; label it or make it generic.",
           "suggestion": null,
           "source": "code-reviewer"
         },
@@ -112,53 +112,82 @@
           "severity": "low",
           "category": null,
           "file": "shared/prompts/plugin-conversion-rules.md",
-          "line": 49,
-          "finding": "P13 states the repo's 80 percent diff-coverage threshold as universal.",
+          "line": 43,
+          "finding": "Campaign terms P0 and Tw are not glossed in the shipped file.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": null,
-          "file": "shared/prompts/plugin-conversion-rules.md",
-          "line": 66,
-          "finding": "Campaign-internal terms (decision 5a, gate 1, Tz) without a gloss; same at line 79.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/prompts/plugin-conversion-rules.md",
-          "line": 76,
-          "finding": "P18 'pilot step P0.3' reads like a rule id.",
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
+          "line": 38,
+          "finding": "rsplit(':', 1)[1] raises a bare IndexError if a lead line has no colon.",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-02T22:47:47.298426+00:00",
+      "completed_at": "2026-12-02T22:53:00.374077+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1c8788837e1b60f5c49a442c5f126188d1391f1c"
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 57,
+          "finding": "Claim under doubt: The decision-5a fix-wave amendment sits only on P17a while P17 still forbids fixing findings between stop 2 and stop 3. Addressed: P17 names its exceptions and the amendment lifts that rule for gate-1-approved fix-wave units. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 41,
+          "finding": "Claim under doubt: General rules P9, P10, P13 rely on repo-only machinery (ratchet P12, 80 percent gate, cross_plugin roots, fails CI). Addressed: each clause now states what applies in the Shipwright repository and what elsewhere. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
+          "line": 56,
+          "finding": "Claim under doubt: The leak test checks only eight needles. Addressed: needle added; meaning preservation stays with the spec reviewer. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/campaigns/2026-12-02-dfp-generator-BRIEF.md",
+          "line": 122,
+          "finding": "Claim under doubt: Decision 5a is recommended in a draft brief. Addressed in the ADR: the operator started the campaign from the committed brief; reversible. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-02T22:26:01.015816+00:00",
-      "disposition": "Stage 3 applies to migrations, async, cross-plugin imports, irreversible ops; this change is documents plus a pinning test",
-      "recorded_by": "sub-iterate-runner",
+      "completed_at": "2026-12-02T22:53:19.097220+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "reason_code": "complexity-below-threshold"
+      "verdict": "pass",
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
     },
     "external_code": {
       "review_type": "external_code",
@@ -237,14 +266,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T22:47:16.501687+00:00",
+      "completed_at": "2026-12-02T22:53:08.010675+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1c8788837e1b60f5c49a442c5f126188d1391f1c"
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
     },
     "plan_internal": {
       "review_type": "plan_internal",

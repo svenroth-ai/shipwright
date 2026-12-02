@@ -1,7 +1,6 @@
 {"verdict": "PASS", "review": [
-{"severity": "low", "file": "shared/tests/test_plugin_conversion_rules_doc.py", "line": 36, "finding": "_listed calls next() without a default; a reworded lead line stops the test with a bare StopIteration."},
-{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 41, "finding": "P10 cites the repo's PR-review sensitive-path rule and points to the monorepo document."},
-{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 49, "finding": "P13 states the repo's 80 percent diff-coverage threshold as universal."},
-{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 66, "finding": "Campaign-internal terms (decision 5a, gate 1, Tz) without a gloss; same at line 79."},
-{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 76, "finding": "P18 'pilot step P0.3' reads like a rule id."}
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 50, "finding": "P13 L2 row still states 'no nightly workflow exists' as general; label it Shipwright-repository only."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 41, "finding": "P10 cites the PR-review sensitive-path rule as general; label it or make it generic."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 43, "finding": "Campaign terms P0 and Tw are not glossed in the shipped file."},
+{"severity": "low", "file": "shared/tests/test_plugin_conversion_rules_doc.py", "line": 38, "finding": "rsplit(':', 1)[1] raises a bare IndexError if a lead line has no colon."}
 ]}
