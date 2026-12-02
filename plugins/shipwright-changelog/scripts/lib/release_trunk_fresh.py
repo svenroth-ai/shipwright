@@ -4,10 +4,14 @@ A release cut on the trunk releases the commits the local trunk holds. A local t
 only part of the range, and say nothing: a real session released 17 of 28 commits that way. ``prepare`` therefore fetches the
 trunk first and stops, changing nothing in the work tree, when the local branch lacks commits origin already has.
 
-Only a release cut ON the trunk is judged: a release branch carries its own history, and what landed on the base after it was cut
-is the merge-time question ``push-tag`` and ``merge-ready`` answer (U3, U4). A fetch that cannot run (no origin, offline) is no
-stop for a project with NO origin (a legitimate project; the answer is a notice, the range is then not verified). A project whose origin has no such branch gets a notice too (nothing it holds can be missing). A project that HAS an origin
-and cannot reach it (offline, no login, timeout) stops too (``trunk_fetch_failed``; a comparison that fails after a good fetch: ``trunk_compare_failed``): proceeding there would bring the partial range back.
+Only a release cut ON the trunk is judged: a release branch carries its own history, and what landed on the base after it was
+cut is the merge-time question ``push-tag`` and ``merge-ready`` answer (U3, U4).
+
+* No origin remote, or an origin that answers but has no such branch: a notice (a legitimate project; the range is then not
+  verified).
+* An origin that exists and cannot be reached (offline, no login, timeout): ``trunk_fetch_failed``, because proceeding there
+  would bring the partial range back.
+* A comparison that fails after a good fetch: ``trunk_compare_failed``.
 """
 
 from __future__ import annotations
@@ -21,7 +25,8 @@ FETCH_TIMEOUT = 120  # seconds; a fetch that hangs stops the release like one th
 
 
 def check(rec: Recorder, trunk: str) -> tuple[dict[str, Any] | None, list[str]]:
-    """``(stop, notices)`` for a release cut on ``trunk`` (the branch the release is on: develop is judged against origin/develop, never against the default branch). ``stop`` is the facts of the refusal (``reason`` included), else ``None``."""
+    """``(stop, notices)`` for a release cut on ``trunk``, the branch the release is on: develop is judged against origin/develop,
+    never against the default branch. ``stop`` is the facts of the refusal (``reason`` included), else ``None``."""
     has_origin = rec.run("trunk-remote", ["git", "remote", "get-url", "origin"])
     rec.scrub_last("", "")  # only the exit code is needed: the URL (credentials included) never reaches the JSON answer
     if has_origin.exit != 0:  # no origin configured: nothing to be behind

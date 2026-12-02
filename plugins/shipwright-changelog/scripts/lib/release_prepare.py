@@ -95,7 +95,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     if resumed:
         return resumed
     autonomy = _autonomy(shared, root, mode, autonomous)
-    refused, took_over = release_concurrent.check(rec, mode, autonomy, take_over, clock())  # U9 (Q3): a hand release never starts over a running automatic one
+    refused, took_over = release_concurrent.check(rec, mode, autonomy, take_over, clock(), version)  # U9 (Q3): a hand release never starts over a running automatic one
     if refused:
         return refused
     setup = rec.run("setup", uv_script(plugin_root / "scripts/checks/setup-changelog.py", "--plugin-root", str(plugin_root)))
@@ -106,7 +106,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
              "commits_since_tag": info.get("commits_since_tag"), "previous_tag_has_release": info.get("previous_tag_has_release")}
     base, source = release_event.trunk(rec)  # F5: the default branch, from the remote
     fresh_notices: list[str] = []
-    if facts["branch"] in release_event.trunks({"trunk": base, "trunk_source": source}):  # U11 (D170): a release cut on a trunk that is behind origin is a partial range
+    if setup.exit == 0 and facts["branch"] in release_event.trunks({"trunk": base, "trunk_source": source}):  # U11 (D170): a release cut on a trunk that is behind origin is a partial range
         refused, fresh_notices = release_trunk_fresh.check(rec, facts["branch"])
         if refused:
             return _stop(rec, 1, refused.pop("reason"), **facts, **refused)
@@ -151,7 +151,7 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     state["drops_before"] = release_cancel.snapshot(root)  # what Cancel puts back (D84): taken anew on every prepare, so a re-run keeps the drops as they are now
     if took_over:  # U9: the override is part of the record
         state["took_over"] = took_over
-    state.update(mode=mode, autonomy=autonomy, prepare_branch=facts["branch"], commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
+    state.update(mode=mode, autonomy=autonomy, autonomy_source="pipeline" if mode == "pipeline" else "flag", prepare_branch=facts["branch"], commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
     on_trunk = facts["branch"] in release_event.trunks(state)  # Step 7 branches on this: no head push and no PR on a trunk
     state["upgrade_pending"] = notes.get("pending", [])  # `aggregate` files them once the questions are answered
     release_runstate.save(root, state)

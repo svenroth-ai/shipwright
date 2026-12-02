@@ -344,8 +344,23 @@ def test_develop_is_judged_against_its_own_origin_branch_not_the_default_branch(
     assert code == 1 and out["reason"] == "trunk_behind_origin" and out["trunk"] == "develop" and "origin/develop" in out["message"]
 
 
-def test_a_forgotten_autonomous_on_a_re_run_says_to_repeat_it_not_to_take_over(tmp_path, plugin_root):
-    from .test_release_concurrent import _hand, _seed
-    _seed(tmp_path, mode="standalone", autonomy="autonomous")
-    code, out, _ = _hand(tmp_path, plugin_root)
-    assert code == 1 and out["reason"] == "automatic_release_in_progress" and "the operator re-invokes it with --autonomous" in out["message"]
+def test_the_stored_switch_says_who_set_it(tmp_path, plugin_root):
+    release_prepare.prepare(Recorder(ok_runner(), tmp_path), plugin_root, clock=lambda: NOW, autonomous=True)
+    assert release_runstate.stored(tmp_path, "1.3.0")["autonomy_source"] == "flag"
+    driven = ok_runner(context={"stdout": json.dumps({"mode": "pipeline", "runId": "run-1"})})
+    release_prepare.prepare(Recorder(driven, tmp_path), plugin_root, clock=lambda: NOW)
+    assert release_runstate.stored(tmp_path, "1.3.0")["autonomy_source"] == "pipeline"
+
+
+def test_merge_ready_names_who_set_the_switch(tmp_path, plugin_root):
+    release_commit.write_state(tmp_path, {"version": "1.3.0", "commit": "a" * 40})
+    release_prepare.prepare(Recorder(ok_runner(), tmp_path), plugin_root, clock=lambda: NOW, autonomous=True)
+    _, out = release_merge.merge_ready(Recorder(Fake(), tmp_path), plugin_root, version="1.3.0")
+    assert (out["autonomy"], out["autonomy_source"]) == ("autonomous", "flag")
+
+
+def test_a_failing_setup_is_reported_before_an_unreachable_origin(plugin_root, tmp_path):
+    """Review (3f-bis, low): the trunk is only judged when setup itself ran."""
+    fake = ok_runner(setup={"exit": 1, "stdout": json.dumps({**SETUP, "branch": "main", "has_unreleased": False})}, **{"trunk-fetch": {"exit": 128}})
+    code, out = release_prepare.prepare(Recorder(fake, tmp_path), plugin_root, clock=lambda: NOW)
+    assert out["reason"] == "no_unreleased_changes" and "trunk-fetch" not in fake.keys()
