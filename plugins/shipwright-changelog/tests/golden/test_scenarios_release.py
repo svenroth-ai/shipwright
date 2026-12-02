@@ -1,4 +1,4 @@
-"""S1, S1t, S2g, S2a, S2u: the whole release, driven by the replay (today's prose), asserted by the oracle.
+"""S1, S1t, S2g, S2a, S2u (and S2s, S2m, S2h of AC16): the whole release, driven by the replay (today's prose), asserted by the oracle.
 
 Each test runs its scenario, checks the ACs it names through ``oracle`` and compares the normalized trace with
 the committed ``*.trace.json``. A difference is a change of behaviour: regenerate on purpose (see ``scenario_core``).
@@ -46,3 +46,18 @@ def test_s2a_feature_and_fix_since_1x_autonomous(layout, make_project):
 @pytest.mark.covers("FR-01.09/AC02", "FR-01.09/AC04", "FR-01.09/AC06")
 def test_s2u_feature_and_fix_since_1x_unattended(layout, make_project):
     verify(SCENARIOS["S2u"], layout, make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC16")
+def test_s2s_a_host_that_allows_only_a_squash_gets_a_squash_pinned_to_the_checked_head(make_project):
+    verify(SCENARIOS["S2s"], "legacy", make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC16")
+def test_s2m_a_squash_onto_a_base_that_moved_merges_nothing(make_project):
+    verify(SCENARIOS["S2m"], "legacy", make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC16")
+def test_s2h_a_commit_pushed_to_the_request_after_the_check_merges_nothing(make_project):
+    verify(SCENARIOS["S2h"], "legacy", make_project)

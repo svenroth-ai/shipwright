@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** high  \n  **File:line** \u2014 `plugins/shipwright-changelog/tests/golden/golden.lock.json:51`  \n  **Finding:** The lock adds hashes for S2h, S2m, and S2s and changes hashes for seven existing traces, but the supplied diff contains no trace file additions or updates. Applied as shown, the new trace files would be missing and the existing traces would still have their previous contents. The golden lock check and trace comparisons would fail.  \n  **Suggestion:** Include the three new traces and all seven regenerated traces. Verify both drivers against those files and run `golden_lock.py --check` on the final patch.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line** \u2014 `plugins/shipwright-changelog/tests/golden/driver_replay.py:345`  \n  **Finding:** `merge_line` drops the first token and always invokes the `gh` stub. If `merge-ready` prints the wrong executable with the correct remaining arguments, the CLI driver still merges and produces the expected trace. That lets an invalid live command pass the replay.  \n  **Suggestion:** Require the parsed command to start with `gh pr merge` before forwarding it to the stub. Fail the test with the printed command when that check fails.\n\n**Overall assessment: ship-with-fixes.** The diff wires both merge methods into AC16 coverage and removes the P8c exemption. The missing trace files block the freeze checks, and the CLI replay needs to validate the executable it receives. Shell execution was blocked, so this assessment is based on the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "I reviewed the diff against the U8b spec (D116 closure) and looked for correctness, test-quality, security, and regression issues.\n\nWhat the spec requires vs. what's here:\n\n- **merge-pr replays the live line**: done. `driver_cli.step_merge_pr` asks `release.py merge-ready` and runs the printed line; `driver_replay.step_merge_pr` restates the answer (PR view, repo view, method from settings, base-ancestor check for squash/rebase) and runs the same pinned line via the shared `merge_line`. The refusal paths (`pr head/base mismatch`, `no allowed method`, `base moved`) all return exit-1 step results with nothing merged, matching D141.\n- **AC16 replay scenario + promise test, P8c without exemption**: done. S2a/S2u get AC16 with `check_ac16_merge_line`; S2s/S2m/S2h cover squash, moved base, and late commit; two promise tests added and locked in `promise.lock.json`; `promise_list.json` and baseline `trace.json` re-point AC16 at them; `UNIT_TESTED_UNTIL_U6`, `check_unit_tested`, and the matching meta/index test cases are removed.\n- **Traces/pins**: lock hashes updated (moved S2a/S2u/S12* traces, new S2s/S2m/S2h traces, `SKILL.md.pin` re-pinned to the live SKILL.md hash `6936\u2026` which matches `golden.lock.json`'s live-file entry), `approved_deltas.json` emptied by the re-pin as designed.\n- **D116 closing note**: added, naming U8b and D141\u2013D146.\n\nConcrete checks I ran on the changed logic:\n\n- `driver_cli.step_merge_pr`: `code or 1` is correct (code 0 without a line still yields exit 1); `MERGE_READY_KEYS` deliberately excludes `merge-pr`, so the outward merge call survives the filter. `shlex.split` on the line is safe here (URL + flags, no quoting hazards).\n- `driver_replay.step_merge_pr`: refusal ordering (pr view \u2192 repo view \u2192 optional fetch/ancestor) matches the documented merge-ready order in hooks-and-pipeline.md, so the argv logs of both drivers agree; `url.rsplit(\"/pull/\", 1)[0]` is safe given merge-ready's `pr_url_not_a_link` guard upstream.\n- Oracle `check_ac16_merge_line`: the `settings=None \u2192 all allowed \u2192 merge` default matches the stub's default; an all-false settings dict correctly fails (`ways` empty). `check_ac16_nothing_merged` asserts both zero merge calls and the PR still open \u2014 this would fail on a broken implementation that merged anyway.\n- The S2h (\"late\") case exercises the `--match-head-commit` guard's premise through the head mismatch path (host head \u2260 checked head), and S2m through the fetch/ancestor path; both end the flow at `merge-pr` with a non-zero exit \u2014 these are behavior assertions, not smoke tests.\n- Regression check on removals: `check_unit_tested`/`UNIT_TESTED_UNTIL_U6` had no other consumers visible (test_promises_meta and test_scenario_index were the only callers, both updated); the now-unused `ast` import was removed with it.\n- The machine-name guard regex change (`(?<![A-Za-z])`) correctly stops matching `s:` of `https://` while still matching `C:/Users`, `/C:/`, `AppData`, etc.; I found no realistic false-negative it introduces.\n\nOne thing I could not verify from the diff alone is the exact argv-log key parity between the CLI's merge-ready and the replay's restatement (whether the real tool's ask keys exactly match `MERGE_READY_KEYS` on every refusal path) \u2014 but that is precisely what `test_driver_cli.py`'s cross-driver trace comparison covers, and the golden run is recorded in D146, so a mismatch would have failed the suite rather than silently pass.\n\nNo spec gaps, no correctness bugs, no security issues, and the tests assert outcomes rather than just exercising code.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+    "at": "2026-12-02T03:40:34.194799+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

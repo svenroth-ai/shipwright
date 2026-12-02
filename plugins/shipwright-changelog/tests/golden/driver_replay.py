@@ -316,8 +316,36 @@ class ReplayDriver:
         return self._result("record-event", self._bash(key, scratch, script))
 
     def step_merge_pr(self, scratch: Any) -> gt.StepResult:
-        """Autonomous and unattended only (SKILL.md:349-351)."""
-        return self._result("merge-pr", self._gh("merge-pr", scratch, "pr", "merge", "--merge", "--delete-branch"))
+        """Autonomous and unattended only (U8b pin, ``SKILL.md.pin``:208-216; D116). The prose asks ``release.py merge-ready`` which line to run, then
+        runs that line as printed. ``merge-ready`` needs the run state of ``release.py``'s own steps, which the replay never wrote, so the
+        replay restates the answer here, independently of the code (as it does Step 6): the PR is open on this head and its base, the
+        repository's own settings pick the method (a merge commit first), and a squash or rebase stops when the base moved. Both drivers
+        must reach the same trace, so this asks the host the same two questions in the same order. It restates only the refusals a scenario
+        reaches (PR state, head, base, settings, a moved base); the other guards of ``merge-ready`` (head on the release branch, PR URL shape,
+        origin match) are pinned by the L1 tests ``test_release_merge_ready*.py``, which trace equality does not cover."""
+        url, head = self.state["pr_url"], scratch.git("rev-parse", "HEAD")
+        seen = _json(self._gh("merge-ready", scratch, "pr", "view", url, "--json", "state,headRefOid,baseRefName").stdout)
+        base = self.trunk(scratch)
+        if (seen.get("state"), seen.get("headRefOid"), seen.get("baseRefName")) != ("OPEN", head, base):
+            return gt.StepResult("merge-pr", 1, {"status": "failed", "reason": "exit_1"})
+        settings = _json(self._gh("merge-ready", scratch, "repo", "view", url.rsplit("/pull/", 1)[0], "--json",
+                                  "mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed").stdout)
+        method = next((m for m, key in (("merge", "mergeCommitAllowed"), ("squash", "squashMergeAllowed"), ("rebase", "rebaseMergeAllowed"))
+                       if settings.get(key) is True), None)
+        if method is None:
+            return gt.StepResult("merge-pr", 1, {"status": "failed", "reason": "exit_1"})
+        if method != "merge":  # a squash or rebase would fold work the release does not describe in, when the base moved (D112)
+            pushed_to = self._run("merge-ready", scratch, ["git", "remote", "get-url", "--push", "origin"]).stdout.strip()
+            fetched = self._run("merge-ready", scratch, ["git", "fetch", "--quiet", "--end-of-options", pushed_to, f"refs/heads/{base}"])
+            behind = self._run("merge-ready", scratch, ["git", "merge-base", "--is-ancestor", "FETCH_HEAD", head]) if fetched.returncode == 0 else None
+            if behind is None or behind.returncode != 0:
+                return gt.StepResult("merge-pr", 1, {"status": "failed", "reason": "exit_1"})
+        return self.merge_line(scratch, ["gh", "pr", "merge", url, f"--{method}", "--match-head-commit", head, "--delete-branch"])
+
+    def merge_line(self, scratch: Any, line: Sequence[str]) -> gt.StepResult:
+        """The one literal outward line of Step 7, run as printed (the CLI driver passes the line ``merge-ready`` answered)."""
+        assert list(line[:3]) == ["gh", "pr", "merge"], f"Step 7 runs a gh pr merge line, got {list(line)}"  # the stub stands in for gh only
+        return self._result("merge-pr", self._gh("merge-pr", scratch, *line[1:]))
 
     def step_push_tags(self, scratch: Any, version: str | None = None) -> gt.StepResult:
         """F1a (operator 2026-11-23): from a feature branch only the tag goes out, never a local trunk; on the trunk

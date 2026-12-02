@@ -64,9 +64,17 @@ def _ask_and_merge(s, driver, seen: dict, monkeypatch, settings: dict | None, *,
     return hook
 
 
+class _StopsAtTheMerge(CliDriver):
+    """Since D116 (unit U8b) the driver's own ``merge-pr`` runs the line ``merge-ready`` prints, so a test that must find the PR still open
+    after the answer stops the flow here instead (the hook has asked and judged the line already)."""
+
+    def step_merge_pr(self, scratch):
+        return self._plain("merge-pr", 1)
+
+
 def _flow(make_project, monkeypatch, settings: dict | None, **kw) -> tuple:
     s = ss.ready_release(make_project, autonomy="autonomous")
-    driver, seen = CliDriver(), {}
+    driver, seen = (CliDriver() if kw.get("run_line", True) else _StopsAtTheMerge()), {}
     results = release_flow(driver, s, "autonomous", before={"merge-pr": _ask_and_merge(s, driver, seen, monkeypatch, settings, **kw)})
     assert results[-1].step == "merge-pr" and results[-1].exit_code != 0, [(r.step, r.exit_code) for r in results]  # merged already, or refused
     return s, driver, seen
@@ -109,7 +117,7 @@ def test_a_base_that_moved_stops_before_a_squash_with_a_restart_message_and_noth
     assert out["detail"].startswith("Nothing was merged.") and "Restart the release by hand" in out["detail"]
     main = s.git("ls-remote", s.origin.as_posix(), "refs/heads/main").split("\t")[0]
     assert main == seen["F"] and s.gh_state()["prs"][0]["state"] == "open"  # origin's main holds only the foreign commit; the PR is open
-    assert all(c["exit"] != 0 for c in s.gh_argv_log() if c["argv"][:2] == ["pr", "merge"])  # the driver's unpinned --merge was refused too
+    assert not [c for c in s.gh_argv_log() if c["argv"][:2] == ["pr", "merge"]]  # the driver's own merge-ready refused too: no merge call at all
 
 
 def test_a_commit_pushed_to_the_branch_after_the_answer_makes_the_host_refuse_the_pinned_line(make_project, monkeypatch):

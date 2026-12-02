@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Should this mechanism exist?** No new mechanism is created \u2014 this is the removal of one (the `UNIT_TESTED_UNTIL_U6` exemption), and Option B is the right shape for it.\n\n2. **The smallest thing that would do.** Option B, and it is close to minimal already: re-pin the prose, drive the live line from the CLI driver, bind AC16 to one replay scenario (the brief's \"squash and normal merge both reachable\" is the only place I'd trim \u2014 one scenario exercising the pinned merge line covers the requirement; the second method is nice-to-have, not the cost driver). The exemption code and its special cases in `test_promises_meta.py`/`test_scenario_index.py` go away entirely \u2014 that deletion is the payoff of the unit and should not be bargained away.\n\n3. **What it costs to keep.** Almost nothing new: the pin must track the live SKILL.md (that obligation already exists), and the replay driver's restatement of the merge procedure must be updated whenever the live procedure changes. That last part is a real, if small, standing duplication \u2014 the replay cannot share the release tool's code path by design (the freeze), so this drift risk is inherent and should be watched at re-pin time.\n\n4. **What it forecloses.** Option C (replay calls the release tool directly) is correctly off the table: it would break the freeze property the whole harness exists to provide, and is foreclosed by constraint, not by this unit. No other foreclosure identified.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: \"Squash and normal merge both reachable\" may mean two new scenarios where one suffices to bind AC16 to a replay; the second merge method adds frozen-trace surface for marginal coverage.\n- Suggestion: unless the AC genuinely names both merge methods, add one scenario covering the pinned merge line and cover the method-variation argument in the promise test, not in a second frozen trace.\n\n- Category: ownership\n- Severity: low\n- Finding: The replay driver's hand-restatement of the merge procedure is the one piece that can silently diverge from the live skill; nothing in the unit as described notices divergence until the next re-pin.\n- Suggestion: Fold a \"replay merge line matches the pinned line\" assertion into the existing `golden_lock.py --check` rather than a new check \u2014 it rides a mechanism that already exists.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose B and update the existing golden replay so AC16 is covered through the same harness as the other release requirements. Re-pin to the live skill, replay both merge methods through the existing drivers, and remove the exemption once the replay scenarios and promise tests cover AC16. The ongoing cost is keeping the replay driver\u2019s merge procedure and both drivers\u2019 traces aligned when the live procedure changes.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+    "at": "2026-12-02T03:38:31.351688+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

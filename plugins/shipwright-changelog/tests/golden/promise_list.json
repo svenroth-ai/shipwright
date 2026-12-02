@@ -406,28 +406,16 @@
       "class": "outward command",
       "check": {
         "kind": "test",
-        "id": "plugins/shipwright-changelog/tests/test_release_merge_ready.py::test_the_method_follows_the_repository_settings_and_prefers_a_merge_commit"
+        "id": "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac16_a_release_that_merges_itself_follows_the_hosts_settings_and_merges_only_the_checked_head"
       },
       "more_checks": [
         {
           "kind": "test",
-          "id": "plugins/shipwright-changelog/tests/test_release_merge_ready.py::test_a_squash_onto_a_base_that_moved_stops_with_a_plain_restart_message"
-        },
-        {
-          "kind": "test",
-          "id": "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py::test_a_repo_that_allows_merge_commits_gets_a_pinned_merge_line_and_the_tag_stays_on_the_release"
-        },
-        {
-          "kind": "test",
-          "id": "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py::test_a_base_that_moved_stops_before_a_squash_with_a_restart_message_and_nothing_is_merged"
-        },
-        {
-          "kind": "test",
-          "id": "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py::test_a_commit_pushed_to_the_branch_after_the_answer_makes_the_host_refuse_the_pinned_line"
+          "id": "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac16_when_the_main_line_moved_or_the_request_changed_after_the_check_nothing_is_merged"
         }
       ],
       "status": "passing",
-      "decision": "Unit-tested until U6 (operator decision 2026-11-28, U4 option B): the replay driver follows the pinned stop-3 prose, which still merges with --merge, so no scenario can assert it yet. The checks are L1 tests of merge-ready, named in scenario_index.UNIT_TESTED_UNTIL_U6; U6 re-pins the prose and binds AC16 to a replay scenario and a promise test.",
+      "decision": "Replayed since D116 (unit U8b): the replay runs the live Step 7 (merge-ready, then the pinned merge line); scenarios S2a and S2u merge with a merge commit, S2s squashes on a squash-only host, S2m stops on a moved base and S2h on a request that changed before the merge check (the host-side refusal of a head that moves after the check is the L1 test of merge-ready). The wording of the restart message and the guard are pinned by L1 tests of merge-ready (test_release_merge_ready*.py).",
       "oracle": "test"
     },
     {

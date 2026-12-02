@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Approach / Medium** \u2014 Both drivers \"ask the host the same two questions in the same order\" (step 3), but the CLI driver's `merge-pr` step replaces one old stop-3 line with a multi-part sequence (`release.py merge-ready` does pr view, repo view, settings lookup, base-moved check). If `release.py` ever issues its questions in a different order or count than the hand-written replay restatement, trace equality silently breaks on the *next* prose change. The pin plus `merge_line` helper helps, but consider adding a trace-structure assertion (question count/order as part of the lock) so drift is caught at generation time, not by an operator eyeball.\n\n- **Edge-case / Medium** \u2014 S2h (\"request moved after the check\") is a timing/state race scenario. Confirm the stub host can deterministically simulate head movement *between* the merge-ready answer and the merge command; if the stub is stateless per invocation, this scenario may degenerate to \"moved before the check\" and give false confidence. Also verify the merge line's `--match-head-commit {head}` behavior is actually asserted in the scenario (that's the whole point of the live line) \u2014 a scenario that passes regardless of `--match-head-commit` being present doesn't close D116.\n\n- **Edge-case / Low** \u2014 S2m (\"base moved\") for the rebase/squash path: does the live SKILL.md prose handle rebase-method merges the same way? The scenarios cover squash explicitly; make sure rebase (if it's a supported method by settings) has at least a promise-level assertion, or note that it's out of scope.\n\n- **Risk / Low** \u2014 Removing `check_unit_tested` and the special cases in `test_promises_meta.py` / `test_scenario_index.py` is correct once AC16 is bound to a scenario, but any *other* promise still carrying the `UNIT_TESTED_UNTIL_U6` marker would break the meta tests. Grep for the marker across the promise list before deleting the mechanism, not just the two named test files.\n\n- **Risk / Low** \u2014 Regenerating eight traces and running `--repin` empties `approved_deltas.json` \"by design\" \u2014 that's per the brief, but it means any *unrelated* pending approved deltas get wiped. Confirm approved_deltas.json is empty of non-D116 entries before repinning, or the repin will silently swallow someone else's pending approvals.\n\n- **Dependency / Low** \u2014 Step 6 requires WSL + `uv` on scratch PATH for trace regeneration. If any other trace in the lock was generated in a different environment, argv/env noise could differ. Ensure the environment matches how the rest of the lock was produced, or the regenerated traces will fail `--check` for reasons unrelated to the change.\n\n- **Over-production / Low** \u2014 Three new scenarios (S2s, S2m, S2h) plus two oracle functions plus two promise tests is proportionate for closing a formally tracked finding, given the brief demands both squash and normal-merge reachability. No reduction needed; the rejected alternative (replay calls `release.py` directly) was rightly rejected on independence grounds.\n\n**Overall assessment:** The approach is sound and matches the brief's design intent \u2014 closing the U6 leftover by binding AC16 to replay coverage and re-pinning the prose. The main things to verify before/at implementation are that `--match-head-commit` is genuinely asserted in the new scenarios and that the repin doesn't sweep unrelated pending deltas.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** S2m and S2h exercise different failure points. In S2m, `merge-ready` should stop before issuing a merge command. In S2h, the PR head changes after `merge-ready` checks it, so the host must reject the merge against the original head. Trace equality alone would let both drivers agree on the wrong outcome.  \n   **Suggestion.** Have the scenario oracles assert no merge attempt in S2m and one rejected merge attempt using the original `--match-head-commit` value in S2h. In both cases, assert that downstream release steps do not run. For the success cases, assert the exact merge method, head guard, and `--delete-branch` in host argv.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The plan calls for regenerating five existing traces but omits a full-corpus diff before `--repin`. Updating the prose pin and citations alongside the merge command could create additional trace changes. The final lock check verifies the resulting baseline, and `--repin` clears the temporary approvals.  \n   **Suggestion.** Diff the entire regenerated corpus against the pre-U8b baseline before `--repin`. Review each changed existing trace against the D116 approval, account for the three new scenarios separately, and use the campaign\u2019s strict-stop rule for any unexplained movement.\n\nKeeping the replay independent of `release.py merge-ready` is sound. The plan needs explicit failure-outcome assertions and a pre-repin corpus review. Workspace access was blocked, so this assessment is based on the supplied specification and mini-plan.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+    "at": "2026-12-02T03:38:09.428681+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

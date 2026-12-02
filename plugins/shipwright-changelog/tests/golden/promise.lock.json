@@ -119,6 +119,18 @@
         "FR-01.09/AC15"
       ],
       "hash": "dbe7b681e48d72a6e685feeb85d0752b93aa06f4d972156aeebdaf2103db1cf6"
+    },
+    "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac16_a_release_that_merges_itself_follows_the_hosts_settings_and_merges_only_the_checked_head": {
+      "acs": [
+        "FR-01.09/AC16"
+      ],
+      "hash": "05f8e101e348f332be088ec0e3d5cdcf640e21ea57638bdf2a25ca6b653c61e3"
+    },
+    "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac16_when_the_main_line_moved_or_the_request_changed_after_the_check_nothing_is_merged": {
+      "acs": [
+        "FR-01.09/AC16"
+      ],
+      "hash": "d32b95c8a9cd8ba9596a40fdde8dc586639b451c36f6efb97590ffd79f6234bb"
     }
   },
   "version": 1

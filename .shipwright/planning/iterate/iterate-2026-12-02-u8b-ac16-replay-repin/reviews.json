@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u8b-ac16-replay-repin",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T03:40:00.560647+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T03:38:49.864168+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Approach / Medium** — Both drivers \"ask the host the same two questions in the same order\" (step 3), but the CLI driver's `merge-pr` step replaces one old stop-3 line with a multi-part sequence (`release.py merge-ready` does pr view, repo view, settings lookup, base-moved check). If `release.py` ever issues its questions in a different order or count than the hand-written replay restatement, trace equality silently breaks on the *next* prose change. The pin plus `merge_line` helper helps, but consider adding a trace-structure assertion (question count/order as part of the lock) so drift is caught at generation time, not by an operator eyeball.\n\n- **Edge-case / Medium** — S2h (\"request moved after the check\") is a timing/state race scenario. Confirm the stub host can deterministically simulate head movement *between* the merge-ready answer and the merge command; if the stub is stateless per invocation, this scenario may degenerate to \"moved before the check\" and give false confidence. Also verify the merge line's `--match-head-commit {head}` behavior is actually asserted in the scenario (that's the whole point of the live line) — a scenario that passes regardless of `--match-head-commit` being present doesn't close D116.\n\n- **Edge-case / Low** — S2m (\"base moved\") for the rebase/squash path: does the live SKILL.md prose handle rebase-method merges the same way? The scenarios cover squash explicitly; make sure rebase (if it's a supported method by settings) has at least a promise-level assertion, or note that it's out of scope.\n\n- **Risk / Low** — Removing `check_unit_tested` and the special cases in `test_promises_meta.py` / `test_scenario_index.py` is correct once AC16 is bound to a scenario, but any *other* promise still carrying the `UNIT_TESTED_UNTIL_U6` marker would break the meta tests. Grep for the marker across the promise list before deleting the mechanism, not just the two named test files.\n\n- **Risk / Low** — Regenerating eig […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** medium  \n   **Finding.** S2m and S2h exercise different failure points. In S2m, `merge-ready` should stop before issuing a merge command. In S2h, the PR head changes after `merge-ready` checks it, so the host must reject the merge against the original head. Trace equality alone would let both drivers agree on the wrong outcome.  \n   **Suggestion.** Have the scenario oracles assert no merge attempt in S2m and one rejected merge attempt using the original `--match-head-commit` value in S2h. In both cases, assert that downstream release steps do not run. For the success cases, assert the exact merge method, head guard, and `--delete-branch` in host argv.\n\n2. **Category** risk · **Severity** medium  \n   **Finding.** The plan calls for regenerating five existing traces but omits a full-corpus diff before `--repin`. Updating the prose pin and citations alongside the merge command could create additional trace changes. The final lock check verifies the resulting baseline, and `--repin` clears the temporary approvals.  \n   **Suggestion.** Diff the entire regenerated corpus against the pre-U8b baseline before `--repin`. Review each changed existing trace against the D116 approval, account for the three new scenarios separately, and use the campaign’s strict-stop rule for any unexplained movement.\n\nKeeping the replay independent of `release.py merge-ready` is sound. The plan needs explicit failure-outcome assertions and a pre-repin corpus review. Workspace access was blocked, so this assessment is based on the supplied specification and mini-plan.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/tests/golden/promise_list.json",
+          "line": 419,
+          "finding": "AC16 entry is oracle test but both promise tests judge stub-visible facts (argv log, PR state); package convention marks such parts oracle trace.",
+          "suggestion": "Split a trace entry or explain in the decision.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-changelog/tests/golden/test_promise_release.py",
+          "line": 180,
+          "finding": "AC16 tests lean on scenario_support helpers rather than helpers in the promise file.",
+          "suggestion": "Check the promise lock closure or move helpers.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/tests/golden/driver_replay.py",
+          "line": 333,
+          "finding": "Replay settings check is looser than merge-ready (non-bool settings).",
+          "suggestion": "Refuse on non-bool settings.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/tests/golden/test_scenario_index.py",
+          "line": 24,
+          "finding": "hasattr clause keeps the removed name; JUDGEMENT_ONLY stays.",
+          "suggestion": "Drop the clause.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/tests/golden/driver_cli.py",
+          "line": 189,
+          "finding": "line vs argv convention differs from push-tags.",
+          "suggestion": "Comment or use argv.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T03:47:01.233185+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b0d14f0a3da05571a627b9722f277ef6622c9ef8"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "S2a/S2u prove the head pin",
+          "suggestion": "Use the local head, or state S2s/S2h carry the head-pin proof.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "both method/base-moved outcomes exercised",
+          "suggestion": "Name an L1 test for merge commit allowed with a moved base.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "machine-path guard intact",
+          "suggestion": "Pre-existing backslash gap; out of scope.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "pinned prose reflects live behaviour",
+          "suggestion": "State that reference pins are left on purpose.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T03:47:01.430679+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b0d14f0a3da05571a627b9722f277ef6622c9ef8"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `plugins/shipwright-changelog/tests/golden/golden.lock.json",
+          "line": 51,
+          "finding": "The lock adds hashes for S2h, S2m, and S2s and changes hashes for seven existing traces, but the supplied diff contains no trace file additions or updates. Applied as shown, the new trace files would be missing and the existing traces would still have their previous contents. The golden lock check and trace comparisons would fail.",
+          "suggestion": "Include the three new traces and all seven regenerated traces. Verify both drivers against those files and run `golden_lock.py --check` on the final patch.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `plugins/shipwright-changelog/tests/golden/driver_replay.py",
+          "line": 345,
+          "finding": "merge_line` drops the first token and always invokes the `gh` stub. If `merge-ready` prints the wrong executable with the correct remaining arguments, the CLI driver still merges and produces the expected trace. That lets an invalid live command pass the replay.",
+          "suggestion": "Require the parsed command to start with `gh pr merge` before forwarding it to the stub. Fail the test with the printed command when that check fails.  Overall assessment: ship-with-fixes. The diff wires both merge methods into AC16 coverage and removes the P8c exemption. The missing trace files block the freeze checks, and the CLI replay needs to validate the executable it receives. Shell execution was blocked, so this assessment is based on the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T03:41:17.197114+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] I reviewed the diff against the U8b spec (D116 closure) and looked for correctness, test-quality, security, and regression issues.\n\nWhat the spec requires vs. what's here:\n\n- **merge-pr replays the live line**: done. `driver_cli.step_merge_pr` asks `release.py merge-ready` and runs the printed line; `driver_replay.step_merge_pr` restates the answer (PR view, repo view, method from settings, base-ancestor check for squash/rebase) and runs the same pinned line via the shared `merge_line`. The refusal paths (`pr head/base mismatch`, `no allowed method`, `base moved`) all return exit-1 step results with nothing merged, matching D141.\n- **AC16 replay scenario + promise test, P8c without exemption**: done. S2a/S2u get AC16 with `check_ac16_merge_line`; S2s/S2m/S2h cover squash, moved base, and late commit; two promise tests added and locked in `promise.lock.json`; `promise_list.json` and baseline `trace.json` re-point AC16 at them; `UNIT_TESTED_UNTIL_U6`, `check_unit_tested`, and the matching meta/index test cases are removed.\n- **Traces/pins**: lock hashes updated (moved S2a/S2u/S12* traces, new S2s/S2m/S2h traces, `SKILL.md.pin` re-pinned to the live SKILL.md hash `6936…` which matches `golden.lock.json`'s live-file entry), `approved_deltas.json` emptied by the re-pin as designed.\n- **D116 closing note**: added, naming U8b and D141–D146.\n\nConcrete checks I ran on the changed logic:\n\n- `driver_cli.step_merge_pr`: `code or 1` is correct (code 0 without a line still yields exit 1); `MERGE_READY_KEYS` deliberately excludes `merge-pr`, so the outward merge call survives the filter. `shlex.split` on the line is safe here (URL + flags, no quoting hazards).\n- `driver_replay.step_merge_pr`: refusal ordering (pr view → repo view → optional fetch/ancestor) matches the documented merge-ready order in hooks-and-pipeline.md, so the argv logs of both drivers agree; `url.rsplit(\"/pull/\", 1)[0]` is safe given merge-ready's `pr_url_not_a_link` guard upstream.\n- Oracle `check […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line** — `plugins/shipwright-changelog/tests/golden/golden.lock.json:51`  \n  **Finding:** The lock adds hashes for S2h, S2m, and S2s and changes hashes for seven existing traces, but the supplied diff contains no trace file additions or updates. Applied as shown, the new trace files would be missing and the existing traces would still have their previous contents. The golden lock check and trace comparisons would fail.  \n  **Suggestion:** Include the three new traces and all seven regenerated traces. Verify both drivers against those files and run `golden_lock.py --check` on the final patch.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line** — `plugins/shipwright-changelog/tests/golden/driver_replay.py:345`  \n  **Finding:** `merge_line` drops the first token and always invokes the `gh` stub. If `merge-ready` prints the wrong executable with the correct remaining arguments, the CLI driver still merges and produces the expected trace. That lets an invalid live command pass the replay.  \n  **Suggestion:** Require the parsed command to start with `gh pr merge` before forwarding it to the stub. Fail the test with the printed command when that check fails.\n\n**Overall assessment: ship-with-fixes.** The diff wires both merge methods into AC16 coverage and removes the P8c exemption. The missing trace files block the freeze checks, and the CLI replay needs to validate the executable it receives. Shell execution was blocked, so this assessment is based on the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T03:42:18.217307+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "294750b0db7b35d85c8f0e52dc52c61e035e40c2"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T03:41:58.518933+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T03:38:50.028685+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -138,6 +138,52 @@ def ready_release(make_project: Any, *, autonomy: str | None = None, branch: str
     return s
 
 
+SQUASH_ONLY = {"mergeCommitAllowed": False, "squashMergeAllowed": True, "rebaseMergeAllowed": False}  # a repository like this one
+FOREIGN_DROP_RUN = "iterate-2026-11-27-foreign"
+
+
+def repo_settings(scratch: Any, settings: dict) -> None:
+    """What ``gh repo view`` reports: the stub reads the repository's merge settings from its state (all three allowed when unset)."""
+    path = scratch.stub_state / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    state["repo"] = settings
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def foreign_commit(scratch: Any) -> str:
+    """Another PR lands on origin's main while the release PR is open: a code change with its own pending changelog drop."""
+    branch = scratch.git("rev-parse", "--abbrev-ref", "HEAD")
+    scratch.git("fetch", "-q", scratch.origin.as_posix(), "main")
+    scratch.git("checkout", "-q", "-b", "other-pr", "FETCH_HEAD")
+    (scratch.repo / "other.txt").write_text("landed next to the release\n", encoding="utf-8")
+    scratch.git("add", "other.txt")
+    write_drop(scratch, "Added", "Another change that needs its own entry", run_id=FOREIGN_DROP_RUN)
+    scratch.git("add", "--", "CHANGELOG-unreleased.d")
+    scratch.git("commit", "-q", "-m", "feat: another PR merged first")
+    foreign = scratch.git("rev-parse", "HEAD")
+    scratch.git("push", "-q", "origin", "other-pr:main")
+    scratch.git("checkout", "-q", branch)
+    return foreign
+
+
+def before_merge(scratch: Any, ctx: dict, *, settings: dict | None = None, moved: bool = False, late: bool = False) -> Callable[[], None]:
+    """A ``release_flow`` hook for just before ``merge-pr`` (D116, unit U8b): the history on main reaches origin, as a real base would
+    be; the host's merge settings are set; ``moved``: another PR lands on the base first; ``late``: a commit reaches the release PR after it
+    was checked (the local checkout stays on the checked head). ``ctx['head']`` is the head the release was checked at."""
+    def hook() -> None:
+        scratch.git("push", "-q", "origin", "main")
+        if settings is not None:
+            repo_settings(scratch, settings)
+        if moved:
+            ctx["foreign"] = foreign_commit(scratch)
+        if late:
+            commit(scratch, "late.txt", "pushed after the release\n", "fix: pushed after the release")
+            scratch.git("push", "-q", "origin", "HEAD")
+            scratch.git("reset", "-q", "--hard", "HEAD~1")
+        ctx["head"] = scratch.git("rev-parse", "HEAD")
+    return hook
+
+
 def notes_of(scratch: Any) -> str:
     """The first section of ``CHANGELOG.md``."""
     text = (scratch.repo / "CHANGELOG.md").read_text(encoding="utf-8")
