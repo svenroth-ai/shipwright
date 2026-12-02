@@ -1,0 +1,91 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-u8-small-items",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 28941,
+      "skipped": 107,
+      "total": 29048
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "D113(3): an aggregation pass with no decisions mints no ADR, decision-log or drops index; an existing index is still refreshed",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_aggregate_decisions.py::test_no_decisions_means_no_empty_indexes and ::test_an_existing_index_is_still_refreshed_when_its_source_empties PASSED"
+        },
+        {
+          "behavior": "D113(3): a probe that raises is recorded and the next index still refreshes",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_aggregate_decisions.py::test_a_source_probe_that_raises_does_not_stop_the_other_indexes PASSED"
+        },
+        {
+          "behavior": "D113(6): the upgrade note reads as a bullet and keeps a dotfile",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_gates_and_notes.py::test_the_upgrade_note_reads_as_a_changelog_bullet_d113_6 and ::test_the_bullet_rewrite_keeps_a_dotfile_and_other_openers_intact PASSED"
+        },
+        {
+          "behavior": "D69: S12a's trace differs from S2a.legacy's and holds the page-only bullet",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/golden/test_replay_driver.py::test_the_release_page_scenario_has_a_trace_of_its_own_d69 PASSED"
+        },
+        {
+          "behavior": "D71(3): a bad B-item regex or unknown scope exits 2",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tools/tests/test_check_plugin_conversion.py::test_an_invalid_b_item_regex_or_an_unknown_scope_is_refused_with_exit_2 PASSED"
+        },
+        {
+          "behavior": "D71(4)(5): registry reasons and a prepare line outside a fence",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tools/tests/test_check_plugin_conversion.py::test_the_registry_reasons_name_what_the_prose_really_holds and ::test_a_real_uv_run_prepare_line_outside_a_fence_is_not_a_call PASSED"
+        },
+        {
+          "behavior": "the 32 moved golden traces replay equal under both drivers",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/golden/test_scenarios_*.py and test_driver_cli.py PASSED in F0 (WSL, run iterate-2026-12-02-u8-small-items)"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

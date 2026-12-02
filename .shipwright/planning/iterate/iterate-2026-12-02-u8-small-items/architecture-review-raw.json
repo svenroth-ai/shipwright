@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Answer:** No new standing mechanism \u2014 this unit fixes existing machinery (aggregator, upgrade-note writer, golden fixtures, conversion check); the smallest shape is Option A plus rewriting the bullet in code, an S12a fixture, and validating the registry at load.\n\n2. **Smallest thing that would do:** A single rule in the shared library the aggregator already calls \u2014 \"don't write an index with zero source entries unless the file already exists\" \u2014 rather than touching each writer's rebuild (B) or adding a commit-time filter (C, which creates a second place to reason about file presence forever). For the upgrade note, rewriting the wording in the code that renders it (a) is the one-line fix; requiring pages to author bullet-shaped answers (b) is a new standing convention. For D69, giving S12a its own fixture (a) is required by the acceptance criterion anyway; deleting the trace (b) just hides the duplication. For D71, validation at registry load is correct \u2014 it moves the check to the one place the registry enters the system instead of scattering per-call checks.\n\n3. **Cost to keep:** Essentially none beyond what already exists: the empty-index rule is one branch in one function, the wording is one template literal, the fixture is one more golden file. Nothing new to monitor or explain.\n\n4. **Forecloses:** none identified.\n\n5. Findings: none material to the existence question \u2014 but note the choice within Option A matters: implementing the skip as a load-time/commit-time filter (C) or per-writer (B) would each add a second standing place where index presence is reasoned about; A avoids that.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Approve the changes to the existing release and conversion machinery without adding a standing mechanism.\n\nHave the aggregator use one shared rule to skip creating a missing index when its source is empty, write the migration page\u2019s answer so it reads as a changelog bullet, give S12a its own release-page fixture, and validate the registry at load time.\n\nFuture changes must preserve the distinction between skipping a new empty index and refreshing an existing one, keep migration answers readable in the changelog, and maintain S12a\u2019s distinct fixture and expected trace.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8-small-items",
+    "at": "2026-12-02T02:04:32.503841+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

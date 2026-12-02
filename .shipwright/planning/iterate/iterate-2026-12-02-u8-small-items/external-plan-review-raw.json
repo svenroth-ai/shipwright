@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review of Mini-Plan U8\n\nCaveat: the brief and FINDINGS docs referenced are not available to me, so I'm reviewing the mini-plan as written against its own internal consistency.\n\n**Findings**\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: D113(3)'s rule \"an index is written only when its source has entries *or the index already exists*\" means an existing empty index is never cleaned up. If a source later becomes empty, the stale empty index file persists \u2014 the stated goal (\"no empty decision indexes\") is only half-met.\n  Suggestion: Clarify with the brief whether stale-empty indexes should be deleted, or confirm the golden freeze tolerates them. If ambiguity, this is a STRICT-STOP per the brief's rules.\n\n- **Category: risk \u2014 Severity: medium**\n  Finding: D113(3) touches `aggregate_decisions` output, which cascades into golden-trace regeneration for *every* trace holding an empty ADR INDEX.md. The plan says \"one approved delta each\" but doesn't state the order of operations: if S12a's extra drop (item 3, D69) and the index change (item 1) land in the same regeneration, their deltas entangle and can't be cited independently.\n  Suggestion: Land D113(3) and D69 as separate regenerations/deltas, or regenerate once but attribute the combined delta carefully; the acceptance test \"traces differ\" should pin *which* change caused the diff.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: D113(6) rewrites a leading \"Not to upgrade.\" \u2014 is the match anchored at the very start of the note only, or any paragraph? A mid-note occurrence (quoted from elsewhere) shouldn't be rewritten.\n  Suggestion: Anchor the rewrite to the leading sentence and add a negative test for a mid-note occurrence.\n\n- **Category: dependency \u2014 Severity: medium**\n  Finding: Item 1 introduces `lib/derived_indexes.refresh_derived_indexes` as if it already exists (\"the new lib/...\"). If it doesn't exist yet, this unit has an unstated build task; if it does, the plan should cite the unit that created it.\n  Suggestion: Confirm the function exists before this unit runs, or add its creation to this mini-plan explicitly.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: D71(3) exit-2 behavior: refusing a bad regex is fine, but does the *aggregate* caller distinguish exit 2 from other failures? A new exit code that upstream scripts treat as generic failure could mask the specific reason.\n  Suggestion: Check callers of `load_entry` handle exit 2 distinctly (or at least don't retry).\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: D71(5) test for a `uv run ... prepare` line *outside* a fence \u2014 verify the fence-detection in the tested code actually distinguishes fenced vs unfenced, otherwise the \"failing before\" test may pass for the wrong reason.\n  Suggestion: Ensure the new test asserts on the precise failure mode, not just non-zero exit.\n\nNo security concerns specific to this change; it's tooling/docs-adjacent and the regex handling (D71(3)) is the only input-validation surface, and it's being tightened.\n\n**Overall assessment:** The approach is sound and appropriately small, but the golden-trace entanglement between D113(3) and D69 and the \"or the index already exists\" loophole against the stated goal need tightening before this ships.\n\nSHIPWREIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Edge-case \u00b7 Medium**  \n   **Finding:** The index write rule leaves the empty-source transition ambiguous. If an existing index is refreshed after its last decision is removed, it can become an empty index. If the refresh skips that write, it can leave stale entries.  \n   **Suggestion:** Confirm the intended behavior for an existing index whose source becomes empty. Test it alongside the fresh-workspace case for all three indexes.\n\n2. **Risk \u00b7 Medium**  \n   **Finding:** Trace inequality alone can pass because of an unrelated change. Likewise, regenerating every affected golden can absorb changes beyond the approved D69 and D113(3) deltas.  \n   **Suggestion:** Assert that the added `Changed` entry appears in S12a\u2019s traced output. Review each golden diff against its cited finding, including traces affected by both changes.\n\n3. **Edge-case \u00b7 Medium**  \n   **Finding:** A test that only exercises `load_entry` would miss whether the conversion command catches `ConversionError` and returns the required exit status.  \n   **Suggestion:** Test the command with an invalid B-item regex and an unknown A-item scope. Assert exit code 2 and a diagnostic that identifies the offending entry in each case.\n\n4. **Edge-case \u00b7 Low**  \n   **Finding:** Removing in-page pointers could also strip the closing page link because both can contain `see`.  \n   **Suggestion:** Match the in-page pointer narrowly and test a note containing both forms. Assert that the final bullet keeps its page link and reads cleanly.\n\nThe approach is viable, but the index lifecycle and golden assertions need clarification before implementation. Workspace access was blocked, so this review is limited to the supplied mini-plan and cannot verify the mandatory campaign brief or FINDINGS rows.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8-small-items",
+    "at": "2026-12-02T02:04:01.332601+00:00"
+  },
+  "verdicts": {
+    "glm": "unknown",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": false,
+    "requires_resolution": true,
+    "reason": "verdict could not be read for: glm (glm=unknown, openai=revise)"
+  }
+}

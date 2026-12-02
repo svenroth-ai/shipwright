@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec \u2014 Severity: medium\n  File: `plugins/shipwright-changelog/tests/golden/scenarios_assets.py` (`_s12a` / `PAGE_ONLY_DROP`) and `test_replay_driver.py::test_the_release_page_scenario_has_a_trace_of_its_own_d69`\n  Finding: The D69 test asserts that the *frozen* `S12a.trace.json` differs from `S2a.legacy.trace.json` and contains the page-only bullet, but the diff contains no regenerated golden trace. If the golden files weren't refreshed as part of this change (or by the freeze step in the campaign brief), this test fails against the stale golden \u2014 and the scenario change alone doesn't guarantee the frozen artifact was re-minted.\n  Suggestion: Verify the frozen `S12a.trace.json` was regenerated and committed alongside the scenario change; if freeze is a separate step, confirm the brief's freeze procedure ran for this unit.\n\n- Category: test \u2014 Severity: medium\n  File: `shared/scripts/tools/tests/test_check_plugin_conversion.py::test_a_real_uv_run_prepare_line_outside_a_fence_is_not_a_call`\n  Finding: The D71(5) test has no negative control: it never asserts that `check_code` was clean (or behaved differently) while the line was still inside the fence. If the checker emits the \"never calls `release.py prepare`\" problem for the fenced line too \u2014 or unconditionally \u2014 the test still passes with a broken implementation. Additionally the docstring (\"is not a call\") and the assertion (a problem containing \"never calls `release.py prepare`\" *is* reported) point in opposite directions, so the test doesn't pin down the intended behavior.\n  Suggestion: Add a before/after assertion (e.g. run `check_code` before moving the line and assert the specific problem is absent, then move and assert present), and clarify what the expected behavior actually is.\n\n- Category: test \u2014 Severity: low\n  File: `shared/scripts/tools/tests/test_check_plugin_conversion.py::test_the_registry_reasons_name_what_the_prose_really_holds`\n  Finding: This test only re-reads the registry fixture and asserts the strings the diff itself wrote into the fixture \u2014 it validates the test data, not the tool's behavior. A regression in `load_entry` or the scope handling passes it.\n  Suggestion: Acceptable as documentation of D71(4), but the behavioral coverage comes from the parametrized scope tests; if that was the intent, fine, otherwise drop or fold it.\n\n- Category: edge-case \u2014 Severity: low\n  File: `plugins/shipwright-changelog/scripts/lib/release_upgrade_notes.py` (`_as_bullet`)\n  Finding: `_as_bullet` now runs on every answer, not only the \"Not to upgrade\" one. Any page whose answer legitimately contains \"see below\" or a \"(see \u2026 below)\" parenthetical \u2014 e.g. a page pointing to a section below *within the note itself* after truncation \u2014 will silently lose that phrase on all pages, not just events-drop-files. The `_BELOW` regex also fails to match parenthesized \"below\" references that themselves contain parentheses, leaving an inconsistent half-rewrite.\n  Suggestion: If intentional per D113(6), fine, but consider constraining the \"see below\" stripping to answers that also matched the \"Not to upgrade\" opener, or confirm all current registry answers are covered by tests.\n\n- Category: edge-case \u2014 Severity: low\n  File: `shared/scripts/lib/derived_indexes.py` (`refresh_derived_indexes`)\n  Finding: When the source directory is missing (`adr_folder.is_dir()` / `dd.is_dir()` false) but the index exists, `has_entries` returns True and the rebuild is attempted \u2014 this is correct behavior only if the `rebuild_*` functions no-op safely on a missing source, which the code comment asserts but the diff doesn't demonstrate. If any rebuild raises something outside `(OSError, LockTimeout, UnicodeDecodeError)`, the \"never raises\" contract in the docstring is violated.\n  Suggestion: Confirm the rebuild functions' exception surfaces; the existing tests cover the empty-source path but not the missing-directory-plus-existing-index path.\n\nThe substantive fixes (D113(3) no-empty-indexes, D71(3) exit-2 validation, D113(6) bullet rewrite, A10b/A11 scope corrections) look correctly implemented with real behavioral tests. The main open items are confirming the frozen S12a golden was regenerated and strengthening the D71(5) test.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec  \n  Severity: high  \n  File:line \u2014 `plugins/shipwright-changelog/tests/golden/test_replay_driver.py:107`  \n  Finding: The test reads the committed traces, but the diff changes only the S12a scenario input. It includes neither the updated `S12a.trace.json` nor the required D69 approval record. With the old fixtures, the inequality assertion still fails.  \n  Suggestion: Regenerate and commit the S12a trace through the golden-freeze approval process, recording the approved delta against D69.\n\n- Category: bug  \n  Severity: medium  \n  File:line \u2014 `shared/scripts/lib/derived_indexes.py:44`  \n  Finding: The new source probe runs outside the `try` block. If an ADR or drop directory can be statted but cannot be listed, the probe can raise `PermissionError` and abort aggregation after decisions have already been written. Previously, the rebuild error was recorded and the remaining indexes were still refreshed.  \n  Suggestion: Put the existence and source-entry checks inside the same `try` block as the rebuild. Add a regression test that makes a probe raise `OSError` and verifies that the next index still refreshes.\n\n- Category: test  \n  Severity: medium  \n  File:line \u2014 `shared/scripts/tools/tests/test_check_plugin_conversion.py:275`  \n  Finding: The outside-fence `prepare` test exercises behavior the diff leaves unchanged. It calls `check_code` directly, bypasses the new registry validation, and uses the same `prepare` rule, so it also passes before the change. This leaves the per-item fail-before acceptance criterion unmet for D71(5).  \n  Suggestion: Keep the coverage and verify it against the baseline. If D71(5) is coverage-only, reconcile that with the campaign\u2019s fail-before requirement.\n\n**Overall assessment \u2014 ship-with-fixes.** The review is limited to the supplied diff because workspace commands were blocked, so I could not inspect the campaign files or run the tests. The missing golden delta and the index refresh error path need fixes before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u8-small-items",
+    "at": "2026-12-02T02:07:00.205890+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

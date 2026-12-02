@@ -259,6 +259,7 @@ def test_rebuild_adr_index_sorts_freeform_after_numbered(tmp_path):
     assert first < second < third
 
 
+@pytest.mark.covers("FR-01.09/AC05")
 def test_no_decisions_means_no_empty_indexes(tmp_path):
     """D113(3): a pass with nothing to list must not mint three "none yet" index files."""
     (tmp_path / ".shipwright" / "planning" / "adr").mkdir(parents=True)
@@ -271,6 +272,7 @@ def test_no_decisions_means_no_empty_indexes(tmp_path):
     assert not (drop_dir(tmp_path) / "INDEX.md").exists()
 
 
+@pytest.mark.covers("FR-01.09/AC05")
 def test_an_existing_index_is_still_refreshed_when_its_source_empties(tmp_path):
     """The other half of D113(3): an index that exists is never left stale."""
     _seed_log(tmp_path, "# Decision Log\n\n### ADR-001: gone\n- **Date:** 2026-01-01\n")
@@ -283,6 +285,7 @@ def test_an_existing_index_is_still_refreshed_when_its_source_empties(tmp_path):
     assert "No decisions yet" in index.read_text(encoding="utf-8")
 
 
+@pytest.mark.covers("FR-01.09/AC05")
 def test_a_source_probe_that_raises_does_not_stop_the_other_indexes(tmp_path, monkeypatch):
     """A probe that cannot list its source is recorded like a failed rebuild; the next index still refreshes."""
     import lib.derived_indexes as di
