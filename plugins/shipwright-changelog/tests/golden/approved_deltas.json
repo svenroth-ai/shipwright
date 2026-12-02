@@ -3,8 +3,8 @@
     "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
     "field": "sha256",
     "before": "56a36b8edc09f7c15a4aecf508d566320860bf3f4bdd69ada6ec8b1b38b27de4",
-    "after": "d138ee210520f6bb86c525b1997f5fa94334170c923fc83403ad118e7167659d",
-    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stop `trunk_behind_origin`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves",
+    "after": "0aa3f134ccaee599357add1e6b1425f35be886278150a6a899b78adec25f598b",
+    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stops `trunk_behind_origin`, `trunk_fetch_failed` and `trunk_compare_failed`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves",
     "date": "2026-12-02",
     "source": "FINDINGS D170-D172; brief unit U11"
   },

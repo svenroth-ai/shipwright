@@ -25,7 +25,7 @@ NOW = datetime(2026, 12, 2, 9, 0, 0, tzinfo=timezone.utc)
 VERSION = "1.3.0"
 REPORT = ".shipwright/compliance/audit-report.md"
 EVIDENCE = ".shipwright/compliance/dashboard.md"
-GIT_KEYS = ("trunk", "trunk-local", "trunk-remote", "trunk-fetch", "trunk-ahead-behind")  # what the trunk check asks of git, answered by the real one
+GIT_KEYS = ("trunk", "trunk-local", "trunk-remote", "trunk-fetch", "trunk-on-origin", "trunk-ahead-behind")  # what the trunk check asks of git, answered by the real one
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -80,7 +80,7 @@ def test_a_release_on_a_trunk_that_is_behind_origin_stops_and_names_the_commits(
     code, out, fake = _prepare(local, plugin_root)
     assert code == 1 and out["status"] == "stop" and out["reason"] == "trunk_behind_origin"
     assert (out["behind"], out["ahead"], out["trunk"]) == (3, 0, "main")
-    assert "3 commit(s)" in out["message"] and "git pull --ff-only origin main" in out["message"] and "Nothing was changed" in out["message"]
+    assert "3 commit(s)" in out["message"] and "git pull --ff-only origin main" in out["message"] and "Nothing in the work tree" in out["message"]
     assert "gates" not in fake.keys() and not release_runstate.state_path(local).exists()  # nothing was judged or written
     assert git(local, "log", "--format=%s", "-1") == "feat: first.txt"  # the work tree and the branch are as they were
 
@@ -125,8 +125,18 @@ def test_an_origin_that_cannot_be_reached_stops_the_release(clones, plugin_root)
     local, _ = clones
     git(local, "remote", "set-url", "origin", str(local.parent / "gone.git"))
     code, out, fake = _prepare(local, plugin_root)
-    assert code == 1 and out["reason"] == "trunk_fetch_failed" and "Nothing was changed" in out["message"]
+    assert code == 1 and out["reason"] == "trunk_fetch_failed" and "Nothing in the work tree" in out["message"]
     assert "gates" not in fake.keys() and not release_runstate.state_path(local).exists()
+
+
+def test_an_origin_without_the_branch_is_a_notice_not_a_stop(tmp_path, plugin_root):
+    """Review round: a reachable but empty origin (or a local-only develop) holds nothing the local branch could lack."""
+    bare, local = tmp_path / "empty.git", tmp_path / "fresh"
+    git(tmp_path, "init", "-q", "--bare", str(bare))
+    git(tmp_path, "clone", "-q", str(bare), str(local))
+    _commit(local, "first.txt")
+    code, out, _ = _prepare(local, plugin_root)
+    assert code == 0 and any("origin has no main branch" in n for n in out["notices"])
 
 
 def test_the_fetch_asks_no_question_and_hides_the_remote_address(plugin_root, tmp_path):
