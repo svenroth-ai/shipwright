@@ -1,0 +1,33 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "findings": [
+    {
+      "severity": "info",
+      "ac": "AC1",
+      "detail": "Five states, each limited to the events it concerns; the per-PR test runs every distinct hook in every state that concerns it."
+    },
+    {
+      "severity": "info",
+      "ac": "AC2",
+      "detail": "copy_fixture applies the state after the copy; the legacy control gets the same state."
+    },
+    {
+      "severity": "info",
+      "ac": "AC3",
+      "detail": "Four non-vacuity tests present."
+    },
+    {
+      "severity": "info",
+      "ac": "AC4",
+      "detail": "The probe runs the states, every result carries its state, scope names them."
+    },
+    {
+      "severity": "low",
+      "ac": "n/a",
+      "detail": "Fixture module docstring was stale (fixed in the following commit)."
+    }
+  ],
+  "summary": "AC1-AC4 present and in scope; nothing beyond the spec."
+}

@@ -1,0 +1,25 @@
+{
+  "reviewer": "architecture-internal-reviewer",
+  "severity": "low",
+  "findings": [
+    {
+      "category": "necessity",
+      "severity": "low",
+      "finding": "Test and tooling only; nothing existing absorbs it; R3 needs more than idle.",
+      "suggestion": "Build it."
+    },
+    {
+      "category": "complexity-cost",
+      "severity": "medium",
+      "finding": "Hand-built state can drift from the producers.",
+      "suggestion": "Keep hand-built state for the probe; add tests that fail when the copy and the gate disagree (done)."
+    },
+    {
+      "category": "completeness",
+      "severity": "low",
+      "finding": "State what the probe does when a state cannot be applied.",
+      "suggestion": "Error, not counted (done: StateError, exit 2)."
+    }
+  ],
+  "summary": "Build it as proposed."
+}

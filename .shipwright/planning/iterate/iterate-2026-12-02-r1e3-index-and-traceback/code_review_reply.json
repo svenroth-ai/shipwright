@@ -1,0 +1,33 @@
+{
+  "section": "r1e3-index-and-traceback",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/tests/test_rel_at_working_tree.py",
+      "finding": "The literal guard missed uppercase, slash, tilde, ${{ }} and list-argument revs.",
+      "suggestion": "Widen the rev class, add bad samples (fixed; scope also widened to plugins, scripts, integration-tests, and one real hit in fork_run.py fixed)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_anti_ratchet_check_index.py",
+      "finding": "Two fallback tests could pass if the check were skipped.",
+      "suggestion": "Use a ratchet only the working-tree baseline can catch (fixed)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/anti_ratchet.py",
+      "finding": "git show :path is toplevel-relative while ls-files is cwd-relative, so a sub-directory root fell back to the working tree.",
+      "suggestion": "Use :./<rel> (fixed, with a test)."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/hooks/anti_ratchet_check.py",
+      "finding": "The older inline blocks could use _fail_closed. Optional.",
+      "suggestion": "Left as is: byte-stable messages the older tests assert."
+    }
+  ]
+}

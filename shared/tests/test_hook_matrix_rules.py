@@ -127,3 +127,29 @@ def test_the_migrated_fixture_is_the_full_r3_state(templates):
     assert (root / ".git").is_dir() and (root / sp.legacy_rel("events")).is_file()
     legacy, _ = templates[fx.LEGACY]
     assert (legacy / sp.legacy_rel("sync_config")).is_file() and not (legacy / ".shipwright" / "config").exists()
+
+
+def _state_check(tmp_path: Path, templates: dict, name: str, state_name: str) -> list[str]:
+    import hook_matrix_states as hs
+    state = next(s for s in hs.STATES if s.name == state_name)
+    plugins = fakes.make_plugins(tmp_path / "tree", {name: fakes.BODIES[name]})
+    (case,) = hm.enumerate_hooks(plugins)
+    return fx.check_case(case, plugins, templates, tmp_path / "work", state=state)
+
+
+@pytest.mark.covers("FR-01.11")
+def test_harm_done_inside_the_linked_worktree_is_a_violation(tmp_path, templates):
+    """R1e-2b: in the iterate-active state the hook works in the linked worktree, and a moved file deleted
+    THERE counts like one deleted at the main root."""
+    found = _state_check(tmp_path, templates, "delete_new", "iterate-active")
+    assert any("shipwright_iterate_config.json was deleted" in f for f in found), found
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_state_that_cannot_be_built_is_an_error_never_an_idle_run(tmp_path, templates, monkeypatch):
+    import hook_matrix_states as hs
+    from dataclasses import replace
+    broken = replace(next(s for s in hs.STATES if s.name == "iterate-active"),
+                     apply=lambda root: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(hs.StateError, match="iterate-active could not be built: disk full"):
+        fx.copy_fixture(templates[fx.MIGRATED][0], tmp_path / "x", broken)

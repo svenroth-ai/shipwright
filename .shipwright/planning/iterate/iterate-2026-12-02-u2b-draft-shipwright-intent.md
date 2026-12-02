@@ -9,7 +9,7 @@
 Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumption`), fill the `Capability` column of the FR table of Shipwright's own spec and add its `## Scenario paths` section. Make the confirmation hook record into the worktree of the running change, so later Stop 2 answers land where F11 reads them. Also: visible-text binding, German labels and sidecar, and the constitution/guide/register/glossary relaxation.
 
 ## Acceptance Criteria
-- [ ] FR-01.11/AC71: a confirmation answered in a different working copy than the running change's is recorded in the running change's working copy (pre-build record: `ac-record` of this run).
+- [ ] FR-01.11/AC72: a confirmation answered in a different working copy than the running change's is recorded in the running change's working copy (pre-build record: `ac-record` of this run).
 - [ ] Gate P is green on Shipwright (advisory): all 24 FRs name one capability, all 7 capabilities have an FR and a scenario, every path names real FRs and scenarios.
 - [ ] Unit spec Done-when, verbatim (amended 2026-12-02): On shipwright's REAL intent.md: the capability map shows one row per CAP and one line per FR, no AC text; the CAPs fit one question in the English (verbatim-only) shape, and one DIALOG of at most 4 questions in the German visible shape (U2a2 proved both only on fixtures). Amended by the orchestrator 2026-12-02 after the 3f-bis spec review: the operator asked for German, and the German reading line roughly doubles the text, so "one question" (meant to limit decision fatigue) becomes "one dialog" in German. Both halves are pinned by a real-file test. Pinned by `test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_german`.
 - [ ] intent.md stays all `assumption`: no element is `confirmed` and this unit writes no confirmation record. "Every element has a hook record" MOVES to U2b-2 (Stop 2 runs after merge and a plugin-cache sync, because the cached hook would record every answer as unverified).
@@ -17,7 +17,7 @@ Draft Shipwright's first `.shipwright/planning/intent.md` (all elements `assumpt
 
 ## Spec Impact
 - **Classification:** modify
-- **MODIFY** (existing FR changed): FR-01.11 gets AC71 (recorded in the running change's working copy) and AC72 (the visible-text binding: the always-rendered question text carries the Stand line and the verbatim element lines). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
+- **MODIFY** (existing FR changed): FR-01.11 gets AC72 (recorded in the running change's working copy) and AC73 (the visible-text binding: the always-rendered question text carries the Stand line and the verbatim element lines). The FR table gains the filled `Capability` column and the spec a `## Scenario paths` section (AI-owned links, no FR text changes).
 - **ADD:** none. FR-01.23 stays one FR (the "split in two" question is asked at Stop 2 in U2b-2).
 - **REMOVE:** none.
 

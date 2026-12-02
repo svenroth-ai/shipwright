@@ -13,7 +13,7 @@
     "status": "complete",
     "behaviors": [
       {
-        "behavior": "FR-01.11/AC71: a record lands in the pointed worktree, not the cwd tree; the F11 rule accepts it there; no pointer keeps the cwd tree",
+        "behavior": "FR-01.11/AC72: a record lands in the pointed worktree, not the cwd tree; the F11 rule accepts it there; no pointer keeps the cwd tree",
         "disposition": "tested",
         "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_record_lands_in_the_pointed_worktree_not_the_cwd_tree / test_the_record_is_accepted_by_the_f11_rule_in_the_pointed_tree / test_without_a_pointer_the_cwd_tree_is_used_as_before PASSED",
         "category": "integration"
@@ -29,7 +29,7 @@
         "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_a_unit_of_a_wave_is_never_redirected_to_a_sibling_unit_that_wrote_the_shared_pointer / test_a_stale_sibling_pointer_does_not_swallow_a_units_own_answer / test_a_wave_caller_that_is_no_unit_records_nothing_when_the_pointer_cannot_be_tied_to_it / test_a_relative_gitdir_link_is_read_against_the_worktree_not_the_process_cwd PASSED"
       },
       {
-        "behavior": "FR-01.11/AC72: visible-text questions carry the lines in the question text and verify with no preview, in German and English; a forged line, wrong digest, missing Stand line and mid-sentence lie stay unverified",
+        "behavior": "FR-01.11/AC73: visible-text questions carry the lines in the question text and verify with no preview, in German and English; a forged line, wrong digest, missing Stand line and mid-sentence lie stay unverified",
         "disposition": "tested",
         "evidence": "shared/tests/test_intent_question_visible.py::test_the_recorder_verifies_every_visible_question_with_no_preview_at_all / test_a_contradicting_line_mid_sentence_in_the_question_text_still_fails PASSED"
       },

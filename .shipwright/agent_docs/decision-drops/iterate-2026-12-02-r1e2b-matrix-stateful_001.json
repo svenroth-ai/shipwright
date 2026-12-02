@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+  "date": "2026-12-02",
+  "section": "Iterate - change: R1e-2b hook matrix project states",
+  "title": "The hook matrix runs the project states (active iterate, armed gate, slash command, review transcript) and the probe scope names what ran (R1e-2b)",
+  "context": "The idle hook matrix gave every hook an empty project, but the hooks that read the iterate run pointer, the worktree gate marker, the slash prompt and review transcripts are the ones that touch moved files in a real session. The probe scope stayed idle, so R3 had no non-idle evidence.",
+  "decision": "A new hook_matrix_states module with five states, each given only to the hook events it concerns, built from files and git and applied to the migrated fixture and the legacy control. Harm inside the linked worktree counts. The probe scope is computed from the states that actually ran; a state that cannot be built ends the run with exit 2.",
+  "consequences": "R3 precondition 16(a) is met. The per-PR matrix test runs about 127 more hooks (about 80 s on four workers). The marker name and run pointer are hand-built copies guarded by drift tests; an old ref that reads them differently runs that state as idle (documented, reviewed refs only).",
+  "rationale": "Idle evidence cannot show that stateful hooks leave moved files alone; building states from files keeps an old release hook from setting up the state it is judged on.",
+  "rejected": "Running the hook to arm itself (the code under test would set up its own state); a full cross product of hooks and states (about ten times the cost); idle only.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

@@ -19,7 +19,7 @@ from lib.intent_markup import _STATUS_TAIL, element_text_problem
 from lib.intent_parser import parse_intent
 from lib.intent_question import GROUPS, group_questions
 
-pytestmark = pytest.mark.covers("FR-01.11/AC72")
+pytestmark = pytest.mark.covers("FR-01.11/AC73")
 
 REPO = Path(__file__).resolve().parents[2]
 

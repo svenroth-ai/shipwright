@@ -1,0 +1,43 @@
+{
+  "section": "r1e2b-matrix-stateful",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/hook_matrix_fixture.py",
+      "finding": "In iterate-active the hook runs in the linked worktree but violations() only judged the main root.",
+      "suggestion": "Also run violations with the worktree as the project (fixed: check_case judges the worktree too; test plants harm there)."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/hook_matrix_states.py",
+      "finding": "_git inherited the caller git environment (GIT_DIR leaks in a git hook, hooksPath, autocrlf).",
+      "suggestion": "Reuse the fixture _git (fixed)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/hook_matrix_states.py",
+      "finding": "SCOPE was a static string. Suggestion: compute from executed states (fixed: scope_of(runs))."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_hook_matrix_migrated_layout.py",
+      "finding": "iterate-active non-vacuity test only checked file existence; _run raised an unhelpful ValueError (fixed: real pointer reader test, clear assertion)."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/hook_matrix_fixture.py",
+      "finding": "state and state.apply(dest) as control flow; stale docstrings (fixed)."
+    },
+    {
+      "severity": "low",
+      "category": "performance",
+      "file": "shared/tests/test_hook_matrix_migrated_layout.py",
+      "finding": "iterate-active is given to all six events (accepted and noted in the spec: about 80 s on four workers)."
+    }
+  ]
+}

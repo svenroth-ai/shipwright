@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "PASS at head 81a5b5c62c. The edited rules (P9, P10, P13, P17, P17a amendment, P18) still mean what they meant; every rule id appears exactly once (18 general, 8 monorepo-only); the test pins the id set, the split and the CLAUDE.md cap."}

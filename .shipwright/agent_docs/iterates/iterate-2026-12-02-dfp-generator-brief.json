@@ -1,0 +1,33 @@
+{
+  "run_id": "iterate-2026-12-02-dfp-generator-brief",
+  "date": "2026-12-02T20:12:45.402379Z",
+  "event_at": "2026-12-02T17:21:58.075966+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/dfp-generator-brief",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-dfp-generator-brief",
+  "test_completeness": {
+    "status": "n/a",
+    "justification": "Docs-only change: one campaign brief markdown file; no code behavior is introduced or changed, so there is nothing testable to enumerate. The full F0 suite ran green as the gate."
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-02T20:11:39.218Z",
+    "attempts": 0,
+    "justification": "Docs-only change: one campaign brief markdown file under .shipwright/planning/campaigns; no startable surface and no runtime behavior",
+    "reason_code": "docs-only-surface"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

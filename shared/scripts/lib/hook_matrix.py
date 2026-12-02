@@ -170,17 +170,18 @@ def _tool_input(tool: str | None, root: Path, target: str) -> dict:
     return {"file_path": str(root / target), "content": "{}\n", "old_string": "{}", "new_string": "{}"}
 
 
-def stdin_for(case: HookCase, root: Path) -> str:
+def stdin_for(case: HookCase, root: Path, state=None) -> str:
     """Event-shaped hook input; tool events use the matcher's first tool (default ``Edit``)."""
+    where = state.workdir(root) if state else root  # file tool inputs name the tree the session works in
     payload: dict = {"session_id": "hook-matrix", "transcript_path": str(root / "_transcript.jsonl"),
-                     "cwd": str(root), "hook_event_name": case.event}
+                     "cwd": str(where), "hook_event_name": case.event}
     if case.event in ("PreToolUse", "PostToolUse"):
         tool = case.tool if case.tool and case.tool != "*" else "Edit"
-        payload.update(tool_name=tool, tool_input=_tool_input(tool, root, case.target))
+        payload.update(tool_name=tool, tool_input=_tool_input(tool, where, case.target))
         if case.event == "PostToolUse":
             payload["tool_response"] = {}
     elif case.event == "UserPromptSubmit":
-        payload["prompt"] = "hook matrix probe"
+        payload["prompt"] = (state.prompt if state and state.prompt else "hook matrix probe")
     elif case.event == "SubagentStop":
         agent = case.tool if case.tool and case.tool != "*" else "general-purpose"
         payload.update(agent_type=agent, subagent_type=agent)
@@ -214,7 +215,7 @@ def _kill_tree(proc: subprocess.Popen) -> None:
             pass
 
 
-def run_hook(case: HookCase, plugins_root: Path | str, root: Path, *, timeout: int = TIMEOUT_SECONDS) -> HookRun:
+def run_hook(case: HookCase, plugins_root: Path | str, root: Path, *, timeout: int = TIMEOUT_SECONDS, state=None) -> HookRun:
     """Run *case* in *root*; never raises for a hook failure (a launch failure is ``launch_error``)."""
     with tempfile.TemporaryDirectory(prefix="hook-matrix-gh-") as gh_dir:
         kwargs: dict = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" \
@@ -224,14 +225,14 @@ def run_hook(case: HookCase, plugins_root: Path | str, root: Path, *, timeout: i
         except ValueError as exc:  # unbalanced quotes: the command cannot be split, so it cannot run
             return HookRun(None, "", "", launch_error=f"command cannot be split: {exc}")
         try:
-            proc = subprocess.Popen(argv, cwd=root, stdin=subprocess.PIPE,
+            proc = subprocess.Popen(argv, cwd=state.workdir(root) if state else root, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                     encoding="utf-8", errors="replace",
                                     env=hook_env(case, plugins_root, root, Path(gh_dir)), **kwargs)
         except OSError as exc:
             return HookRun(None, "", "", launch_error=f"{type(exc).__name__}: {exc}")
         try:
-            out, err = proc.communicate(stdin_for(case, root), timeout=timeout)
+            out, err = proc.communicate(stdin_for(case, root, state), timeout=timeout)
             return HookRun(proc.returncode, out, err)
         except subprocess.TimeoutExpired:
             _kill_tree(proc)

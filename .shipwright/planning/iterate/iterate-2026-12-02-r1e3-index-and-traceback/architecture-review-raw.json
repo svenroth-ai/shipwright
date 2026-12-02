@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 but almost nothing here is new standing machinery; it is correcting existing mechanisms (the resolver and the bloat gate) to answer the states they already see, plus one small tripwire test.\n\n2. **The smallest thing that would do.** What is proposed is essentially the smallest: `rel_at(None)` delegates to the existing `path()` rule rather than adding a second one; `--staged` reads the index in the existing `load_staged_baseline`; the traceback becomes the existing fix-text path. The only genuinely new mechanism is the literal-guard regex test, and the smallest version of that is exactly a failing-pattern test \u2014 not a lint rule, not a checker script. Keep it as a test.\n\n3. **What it costs to keep.** The regex guard must be kept correct as code evolves: every future read of a moved file at a commit must avoid the forbidden literal shape or the pattern must grow. The index-reading baseline adds one more state model (`ok/absent/both/malformed/git`) that future gate changes must reason about \u2014 but that state model was always implicit in \"what a commit carries\"; it is now explicit, which is cheaper.\n\n4. **What it forecloses.** The index-read meaning of `--staged` forecloses any future interpretation where the working tree excuses a staged ratchet \u2014 that is the intended and correct foreclosure, not a cost. The literal guard mildly discourages legitimate rev-prefixed reads if the pattern is too greedy, but a named, editable pattern is an acceptable trade.\n\n5. **Findings**\n\n- Category: existence\n- Severity: low\n- Finding: The literal guard is the only new standing mechanism, and it is a regex tripwire that will eventually need pattern maintenance or produce a false positive on a legitimate rev-prefixed read.\n- Suggestion: Keep it, but scope the pattern narrowly to the exact old shape (`git show`/`cat-file`/`ls-tree` with `<rev>:shipwright_<name>.json|yaml`) and record in the test's docstring that a hit means \"rewrite to use the resolver,\" so a false positive has an obvious fix path rather than becoming a debate.\n\nOn the reviewer's question: yes, reading the index is the right meaning of `--staged`. A staged gate that answers from the working tree is answering a question the commit never asked; the `absent` fallback keeps consumer repos working, and `--require-baseline` is the strict mode where it belongs.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, `--staged` should judge the baseline in the index, and a scoped regression test is proportionate to the risk of silently reading a root stub after R3.\n\n**Smallest thing that would do.** Reuse `path()` for working-tree resolution and surface its repair message through the existing commands. Read the baseline from the index in `--staged`, retaining the working-tree fallback for a missing index baseline only when `--require-baseline` is off. Limit the tripwire to direct historical reads of the moved files in `shared/` and `.github/`.\n\n**What it costs to keep.** Maintainers must preserve the strict and compatibility modes and update the tripwire when the set of moved files or the supported historical-read conventions change. The existing test suite runs the check.\n\n**What it forecloses.** An unstaged baseline edit can no longer authorize a staged change. Future code that intentionally reads a historical root stub in the guarded directories would need an explicit exception.\n\n**Findings**\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e3-index-and-traceback",
+    "at": "2026-12-02T19:26:26.500273+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

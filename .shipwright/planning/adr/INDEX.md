@@ -243,6 +243,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The release guard reads its trunk from the run state and judges what a push really sends (D89), plus the U2 to U6 carried items](iterate-2026-11-29-u7-guard-trunk-from-state.md)
 - [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
 - [Intent question builder, read page and capability map](iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)
+- [Plugin conversion rules as two normative documents](iterate-2026-12-02-g0-conversion-rules-conversion-rules-docs.md)
 - [A pending note can be marked breaking](iterate-2026-12-02-u10-q9-breaking-marker-pending-note-marked-breaking.md)
 - [A release stops on a stale trunk, leaves the audit report alone, and merges only on a per-call switch](iterate-2026-12-02-u11-release-session-findings-per-call-merge-switch.md)
 - [Draft Shipwright's intent, confirm in visible text and German, run pointer decides the tree (intent pyramid U2b)](iterate-2026-12-02-u2b-draft-shipwright-intent-draft-intent-visible-text-confirmation.md)

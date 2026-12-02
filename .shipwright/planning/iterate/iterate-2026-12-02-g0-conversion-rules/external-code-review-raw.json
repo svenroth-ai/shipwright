@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "### Findings\n\n- Category: spec\n  Severity: high\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:65-72` (test `test_the_documents_are_linked_and_claude_md_stays_within_its_cap`)\n  Finding: The spec requires \"Add a pointer in the programme brief that the docs are normative\" (`.shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md`), but the diff contains no hunk touching that brief. The test reads the brief and asserts it contains `plugin-conversion-rules.md`. If the brief (as it exists on `main`) does not already mention the file, this test fails out of the box; if it does already mention it, the \"add a pointer\" acceptance criterion is satisfied only incidentally and cannot be verified from this diff. Either way the normative-pointer change the spec demands is not present in the change under review.\n  Suggestion: Add the hunk for the programme brief (a line stating the two rules documents are normative alongside \u00a72/\u00a74/\u00a75), or confirm and show that the brief already carries the pointer at its current revision.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:30-31` (`_listed`)\n  Finding: The helper parses the prose list lines by splitting on the first `\":\"` and then on `\"(with\"`. For the monorepo file the list line is `Rules in the general file (with the weight-list amendment to P18 and the fix-wave amendment to P17a): P1, ...` \u2014 the `(with` split is a no-op on the post-colon text, so it works only by accident of ordering; any future edit that moves the parenthetical after the colon (or adds a colon inside it) silently truncates the parsed id set and the test either fails spuriously or stops checking the real list.\n  Suggestion: Parse the ids from the substring after the last colon, or pin the list lines with a stricter regex (e.g. match `: (P\\d+a?(, )+)+P\\d+a?\\.?$`).\n\n- Category: edge-case\n  Severity: low\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:52-58` (`test_each_rule_has_a_body_not_just_a_heading`)\n  Finding: The block-splitting regex `(?=\\*\\*P\\d|## )` treats any bold `**P\u2026` line as a rule block. Prose in either document that begins a line with bold starting \"P\" followed by digits (e.g. a future note like `**P0 note:**`) would be parsed as a rule heading and could make the body-length assertion fail confusingly, or \u2014 worse \u2014 `**P24 Amendment...` styled bold lead-ins could double-count ids in `_RULE`'s findAll for the exactly-once test. Currently the documents avoid this, so it's latent.\n  Suggestion: Require the heading form `^\\*\\*P\\d+a? ` (id then space, per the existing `_RULE`) in the block splitter too.\n\nThe core deliverables are solid: both documents exist, the 26-id split is faithful, the id-set test genuinely pins against duplication/vanishing (not a tautology), and the CLAUDE.md line-cap is enforced. The only substantive gap is the missing programme-brief pointer, which the new test itself makes load-bearing.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** high\n- **File:line:** `shared/tests/test_plugin_conversion_rules_doc.py:64`\n- **Finding:** The diff omits the required normative pointer in the programme brief. The new test reads that brief and requires a `plugin-conversion-rules.md` reference, so it depends on a reference this patch does not add. It would also accept a casual mention that never establishes the documents as normative.\n- **Suggestion:** Update the programme brief to identify both documents as normative for \u00a71 and retain the brief\u2019s authority for \u00a7\u00a72, 4, and 5. Have the test check that the pointer names both documents.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/prompts/plugin-conversion-rules.md:49`\n- **Finding:** The customer-facing P13 presents Shipwright\u2019s 80% merge gate, `cross_plugin` collection behavior, and lack of a nightly workflow as requirements for every plugin conversion. P18 also includes `CODEOWNERS` at line 79, which the supplied scope identifies as a monorepo classification signal. The test at `shared/tests/test_plugin_conversion_rules_doc.py:56` explicitly exempts it.\n- **Suggestion:** Keep the portable test-level and weight-list requirements in the general document and put the repository-specific enforcement details in the monorepo document. Check the split against the generator brief\u2019s classification decisions.\n\n- **Category:** spec\n- **Severity:** low\n- **File:line:** `docs/building-skills-plugins-agents.md:210`\n- **Finding:** The guide names both documents in inline code, leaving readers without the requested navigable links. The test at `shared/tests/test_plugin_conversion_rules_doc.py:68` would pass with plain path text.\n- **Suggestion:** Use relative Markdown links to both documents and have the test verify that the link targets resolve.\n\n**Overall assessment:** Ship-with-fixes. The diff accounts for all 26 rule IDs, but the missing programme pointer and the customer-facing repository requirements need correction. Workspace access was blocked, so I could not compare the wording against the two briefs or run the tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-g0-conversion-rules",
+    "at": "2026-12-02T22:25:18.595444+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

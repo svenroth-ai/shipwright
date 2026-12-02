@@ -21,7 +21,7 @@ from lib.intent_parser import parse_intent  # noqa: E402
 from lib.intent_question import GROUPS, MAX_QUESTIONS_PER_CALL, diff_questions, group_questions, split_calls  # noqa: E402
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, german_line  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC72")
+pytestmark = pytest.mark.covers("FR-01.11/AC73")
 
 REPO = Path(__file__).resolve().parents[2]
 CLI = load_cli("intent_confirm_question")

@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VERIFY_PHASE = REPO_ROOT / "shared" / "scripts" / "tools" / "verify_phase.py"
@@ -30,6 +32,7 @@ def _load_verify_phase():
     return module
 
 
+@pytest.mark.covers("FR-01.11")
 def test_runtime_phase_is_retired_from_real_cli(tmp_path: Path) -> None:
     help_result = subprocess.run(
         [sys.executable, str(VERIFY_PHASE), "--help"],
@@ -78,7 +81,8 @@ def test_runtime_phase_is_retired_from_real_cli(tmp_path: Path) -> None:
     assert surviving.returncode == 1
     assert "SHIPWRIGHT VERIFIER: project finalization" in surviving_output
     assert "invalid choice" not in surviving_output.lower()
-    assert "traceback" not in surviving_output.lower()
+    # the checkout path may itself say "traceback" (a run id does): look at what the verifier printed, not where it ran
+    assert "traceback" not in surviving_output.replace(str(REPO_ROOT), "").lower().replace(REPO_ROOT.name.lower(), "")
 
 
 def test_all_phase_dispatch_preserves_the_surviving_order(

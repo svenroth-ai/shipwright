@@ -1,0 +1,64 @@
+{
+  "run_id": "iterate-2026-12-02-g0-conversion-rules",
+  "date": "2026-12-02T22:41:09.972354Z",
+  "event_at": "2026-12-02T22:40:33.389416+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-dfp-generator--G0",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G0-conversion-rules-document.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-g0-conversion-rules",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "each of the 26 rule ids appears exactly once across the two documents",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_plugin_conversion_rules_doc.py::test_the_id_set_is_26_rules_and_each_appears_exactly_once_overall PASSED"
+      },
+      {
+        "behavior": "the split is the declared one, hand-written id lists and the rule count match the headings",
+        "disposition": "tested",
+        "evidence": "test_the_split_is_the_declared_one_and_the_files_do_not_overlap and test_the_hand_written_id_lists_and_the_count_match_the_headings PASSED"
+      },
+      {
+        "behavior": "every rule has a body; the shipped file carries no monorepo-only machinery",
+        "disposition": "tested",
+        "evidence": "test_each_rule_has_a_body_not_just_a_heading and test_the_general_file_cites_no_monorepo_only_machinery PASSED"
+      },
+      {
+        "behavior": "links from CLAUDE.md, the guide and the programme brief; CLAUDE.md <= 200 lines; both documents <= 300 lines",
+        "disposition": "tested",
+        "evidence": "test_the_documents_are_linked_and_claude_md_stays_within_its_cap and test_both_documents_stay_under_the_line_cap PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_plugin_conversion_rules_doc.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 7,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-generator--G0\\.shipwright\\runs\\iterate-2026-12-02-g0-conversion-rules\\surface_verification.log",
+    "timestamp": "2026-12-02T22:40:11.155Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra"
+  ]
+}

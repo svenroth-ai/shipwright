@@ -2,6 +2,7 @@
 
 **Stand:** 2026-11-09, rev 5 final (rev 1 → internal Opus plan, architecture and doubt review + external GPT + GLM plan and architecture review; rev 2 → second Opus plan review; rev 4 → operator decisions of 2026-10-27; rev 5 → BP replaced, test baseline added, operator conversations 2026-11-06, -07 and -09, Opus plan, architecture and doubt review integrated; §10) · **Origin:** operator conversation 2026-10-25 ("everything that can be code becomes code; the prompt keeps only what needs an AI")
 **What this is:** not a campaign. It fixes the principle, the binding decisions, the per-plugin campaign template (§5), the order and the start conditions. Each plugin gets its own brief instantiated from §5. The first is the pilot `2026-10-25-dfp-pilot-changelog-BRIEF.md`.
+**Normative documents (2026-12-02, generator campaign G0):** the rules P1-P24, P7a and P17a now live in `shared/prompts/plugin-conversion-rules.md` (general set) and `docs/plugin-conversion-rules.md` (monorepo-only set, stops and template reference). Those two documents are normative for the rules; this brief stays normative for sections 2, 4 and 5, and records the amendments of the generator campaign (decision 5a) below.
 **Prerequisite:** the **ac-at-start** campaign (brief `2026-11-01-ac-at-start-BRIEF.md`) is merged first (§2.1); Q1 merged 2026-11-07 (#1014), Q2 phase 1 on 2026-11-08 (#1022, #1023). It replaces the baseline-protection campaign (BP), which was stopped on 2026-10-29 after BL0b: inferring the touched FRs from a diff gave too much noise and too little recall to gate on. The goal BP served stays; this programme reaches it differently: the AC a change keeps or adds is written down **before** the build (ac-at-start), and each converted plugin gets a frozen set of promise tests (P18-P21).
 
 ---
@@ -44,6 +45,8 @@ The motivating risk: change 199 must never alter change 78's business logic unno
 - **CI time: done outside the programme.** #1002 runs the test tiers as two parallel jobs; CI takes about 12 minutes. Locally F0 already runs the roots in parallel, with xdist on `shared/tests` for the roots on its allowlist. The 23 minutes in MEASURE §3 are a deliberately serial one-process run, not what an iterate pays. Conversion barely moves test time: all changelog-related tests take about 18 s. Its gain is clarity about which test protects which promise.
 
 ## 1. Design decisions (binding for every plugin campaign)
+
+*Status of this section (2026-12-02): the wording below is kept for traceability. The two documents named in the header are authoritative for the rules P1-P24, P7a and P17a; where they differ, the documents win.*
 
 **P1 Code first, prompt for judgement.** Everything that can be decided mechanically becomes a function or a CLI with tests. The prompt keeps the judgement, the questions to the user, and one line per tool call.
 
@@ -240,6 +243,8 @@ The loaded plugin's own hooks fire by design. It reaches `shared/` as `../../sha
 | Engine decision, method packs per model class (an explicit `--model-class` argument with a documented default, since `inherit` and local models carry no class) | iterate | flow-control plugins |
 
 ## 4. Operator stops (every plugin campaign has exactly three)
+
+**Amended 2026-12-02 (generator campaign decision 5a):** stop 1 becomes gate 1 (one document; the L3 budget and the canary are approved there); stop 2 fires only on a replay-versus-model disagreement; stop 3 keeps only the orphan-list approval. P17/P17a: the fix wave (findings marked "take along" at gate 1) starts after Tz, with gate-1 approval as the operator confirmation. P18: a separate weight-without-a-promise list beside the orphan list. P21: a wave unit's ac-at-start item authorizes lock changes. P24: savings are measured again after the wave. The text below is the original and is read with this amendment.
 
 1. **Stop 1, after T0:** inventory, truth table, pin list, the proposed promise list read as the plugin's ACs in plain language, with the count of ACs that get a green driver-level test against the unchanged plugin (P18, P19), the findings so far, and the operator's expectations where FRs, ACs and the guide are silent (asked in plain language: "should the plugin do X here?"; the answers are findings, never changes).
 2. **Stop 2, after T1:** real-model runs (operator procedure), the reconciliation list (which behaviour is today's where replay and model disagree), `approved_deltas.json`, the trace freeze and the promise lock (P21).

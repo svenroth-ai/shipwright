@@ -1,0 +1,56 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-dfp-generator-brief",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 17577,
+      "skipped": 67,
+      "total": 17644
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-02T20:11:39.218Z",
+      "attempts": 0,
+      "justification": "Docs-only change: one campaign brief markdown file under .shipwright/planning/campaigns; no startable surface and no runtime behavior",
+      "reason_code": "docs-only-surface"
+    },
+    "test_completeness": {
+      "status": "n/a",
+      "justification": "Docs-only change: one campaign brief markdown file; no code behavior is introduced or changed, so there is nothing testable to enumerate. The full F0 suite ran green as the gate."
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-02-dfp-generator-brief",
+    "commit": "3840c54096cfc673e0c0ed003c73ddbe85e80a54",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

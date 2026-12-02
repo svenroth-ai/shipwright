@@ -1,0 +1,6 @@
+{"verdict": "PASS", "review": [
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 50, "finding": "P13 L2 row still states 'no nightly workflow exists' as general; label it Shipwright-repository only."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 41, "finding": "P10 cites the PR-review sensitive-path rule as general; label it or make it generic."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 43, "finding": "Campaign terms P0 and Tw are not glossed in the shipped file."},
+{"severity": "low", "file": "shared/tests/test_plugin_conversion_rules_doc.py", "line": 38, "finding": "rsplit(':', 1)[1] raises a bare IndexError if a lead line has no colon."}
+]}

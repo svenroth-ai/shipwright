@@ -12,7 +12,7 @@ from lib.intent_confirmation_rule import evaluate
 from lib.iterate_entry import sanitize_run_id_for_filename
 from shared.tests._intent_confirmation_fixtures import CAP1, INT1, drops, hook, intent, payload, put
 
-pytestmark = pytest.mark.covers("FR-01.11/AC71")
+pytestmark = pytest.mark.covers("FR-01.11/AC72")
 
 SESSION = "c7be30c9-d0a8-4936-98b6-bb359d9e8446"
 

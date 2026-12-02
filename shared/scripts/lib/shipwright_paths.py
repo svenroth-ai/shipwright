@@ -135,6 +135,8 @@ def legacy_rel(key: str) -> str:
 def rel_at(key: str, commit: str | None, root: Path | str, *, strict: bool = False) -> str:
     """Repo-relative POSIX path of *key* at *commit* of the repo at *root* (``None``: its working tree) for
     ``git show`` & co. (R1d): the new place if it exists THERE, else the root - never "root blob missing"."""
+    if commit is None:  # the working tree follows path(): two copies raise LayoutError (R1e-3)
+        return path(key, root).relative_to(root).as_posix()
     return _LAYOUT.locate_at(root, commit, new_rel(key), legacy_rel(key), strict=strict)  # strict: GitReadError
 
 

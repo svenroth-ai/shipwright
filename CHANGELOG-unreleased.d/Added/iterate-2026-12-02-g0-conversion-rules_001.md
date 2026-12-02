@@ -1,0 +1,1 @@
+docs(conversion): the 26 plugin conversion rules (P1-P24, P7a, P17a) are now two normative documents: the general set in shared/prompts/plugin-conversion-rules.md and the monorepo-only set, stops and unit template in docs/plugin-conversion-rules.md

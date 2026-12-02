@@ -1,0 +1,37 @@
+{
+  "reviewer": "opus-plan-reviewer",
+  "severity": "medium",
+  "findings": [
+    {
+      "category": "security",
+      "severity": "medium",
+      "finding": "The git state fell back to the working tree even under --require-baseline.",
+      "suggestion": "Fail closed in that mode (done)."
+    },
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "Unmerged index entries not covered.",
+      "suggestion": "unmerged state, fail closed, test (done)."
+    },
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "Partial commits, renames, BOM.",
+      "suggestion": "Git subprocesses inherit the temporary index; BOM accepted via utf-8-sig; tests added (done)."
+    },
+    {
+      "category": "architecture",
+      "severity": "low",
+      "finding": "relative_to on a relative root.",
+      "suggestion": "Rebutted: path() builds base/rel, so relative_to holds; tests use str and Path roots."
+    },
+    {
+      "category": "architecture",
+      "severity": "low",
+      "finding": "Behaviour change: unstaged raised baseline.",
+      "suggestion": "Spec Impact states it; changelog drop added."
+    }
+  ],
+  "summary": "Sound; remaining fail-open paths closed."
+}
