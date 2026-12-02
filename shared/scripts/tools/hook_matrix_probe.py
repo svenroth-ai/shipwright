@@ -52,11 +52,22 @@ def extract(repo: Path, ref: str, dest: Path, *trees: str) -> None:
     """*trees* of *ref* into *dest* (``CalledProcessError`` on a bad ref)."""
     data = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", ref, *trees],
                           capture_output=True, check=True).stdout
+    root = dest.resolve()
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        if hasattr(tarfile, "data_filter"):  # 3.11.4+ / 3.12: refuse absolute paths and links out
-            tar.extractall(dest, filter="data")
-        else:  # an older patch release: the archive is our own repository's tree
-            tar.extractall(dest)  # noqa: S202
+        for member in tar:  # no extractall: every entry is checked and written here
+            target = (dest / member.name).resolve()
+            if target != root and root not in target.parents:
+                raise ValueError(f"archive entry {member.name!r} leaves {dest}")
+            if member.isdir():
+                target.mkdir(parents=True, exist_ok=True)
+            elif member.isreg():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                src = tar.extractfile(member)
+                if src is None:
+                    raise ValueError(f"archive entry {member.name!r} cannot be read")
+                target.write_bytes(src.read())
+                target.chmod(0o755 if member.mode & 0o111 else 0o644)
+            # links and special files are skipped: the hooks run from plain files
 
 
 def remove_tree(path: Path) -> None:
