@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Brief items 1-4 implemented under scripts/ and docs/guide.md only (spec-reviewer PASS, merge-base diff confirmed)."},
+{"name":"Error Handling","verdict":"pass","note":"Unsafe env overrides, --collect patterns and run ids rejected early; failed cd exits 94; native fallback catches OSError and keeps the child exit code."},
+{"name":"Security Basics","verdict":"pass","note":"Env overrides validated before they reach bash or rm -rf; reaper limited to $HOME/.shipwright-f0, requires free lock, no process cwd in the worktree, keep marker respected."},
+{"name":"Test Quality","verdict":"pass","note":"No pytest added (maintainer tool outside CI test roots); probes on this host: reaper removed a dead decoy, left a live run and a cwd-orphan alone, collect rewrite, native fallback, command translation, rewrite boundary/CRLF."},
+{"name":"Performance Basics","verdict":"pass","note":"Reaper is one extra WSL round trip per start."},
+{"name":"Naming & Structure","verdict":"pass","note":"Split into f0_wsl_setup/clean/collect/cmd modules, each under the 300 line cap."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Windows->WSL script on stdin, Linux->Windows report copy with prefix rewrite (vitest JSON verified Windows paths)."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No test files added or edited."}
+]}

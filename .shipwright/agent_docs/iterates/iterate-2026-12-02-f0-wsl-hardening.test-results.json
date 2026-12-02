@@ -1,0 +1,88 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-f0-wsl-hardening",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 28978,
+      "skipped": 107,
+      "total": 29085
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run scripts/f0.py --help",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\f0-wsl-hardening\\.shipwright\\runs\\iterate-2026-12-02-f0-wsl-hardening\\surface_verification.log",
+      "timestamp": "2026-12-02T08:50:00.000Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a dead earlier run (free lock, no process in its worktree) is removed at the next start; a live run and a cwd-orphan are not",
+          "disposition": "tested",
+          "evidence": "probe: planted decoy reaped ('cleaned up 1 dead earlier run(s)'); live sleep-45 run untouched by a concurrent run; orphan sleep in a dead run dir survived until it ended"
+        },
+        {
+          "behavior": "own scratch dir is removed at the end of a run",
+          "disposition": "tested",
+          "evidence": "probe: tmp/<run>-<token> absent after green runs"
+        },
+        {
+          "behavior": "--collect copies fresh report files (also git-ignored), rewrites the Linux prefix to the Windows worktree; unmatched pattern is an error; tracked files are skipped",
+          "disposition": "tested",
+          "evidence": "probe on leadwright: vitest JSON back, 0 Linux paths left, names show C:/ paths; unsafe ../etc rejected"
+        },
+        {
+          "behavior": "Windows commands are translated (npm.cmd to npm, backslash paths, worktree path) without touching regex-like arguments or sibling repos",
+          "disposition": "tested",
+          "evidence": "probe_cmd.py OK and OK2"
+        },
+        {
+          "behavior": "report rewrite keeps line endings and leaves a longer foreign run prefix alone",
+          "disposition": "tested",
+          "evidence": "probe_rw.py: rewrite OK"
+        },
+        {
+          "behavior": "f0.py falls back to native on exit 75, writes a windows-native result, passes red exit codes through",
+          "disposition": "tested",
+          "evidence": "probe F0_WSL_EXE=no-such-wsl: native run, certified false, rc 3 passed through"
+        },
+        {
+          "behavior": "unsafe env overrides are rejected at import",
+          "disposition": "tested",
+          "evidence": "probe: F0_WSL_DIR=.. and a;b, NODE_BIN=$(id) exit with a message; defaults import fine"
+        },
+        {
+          "behavior": "full shipwright F0 through f0.py is green on the final code",
+          "disposition": "tested",
+          "evidence": "f0.py --full: 18 units GREEN in 8.5 min, diff-coverage PASS, stage_f0_evidence staged, AC ratchet clean"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    }
+  }
+}
