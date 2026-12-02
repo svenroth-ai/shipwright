@@ -1,0 +1,25 @@
+{
+  "reviewer": "architecture-internal-reviewer",
+  "severity": "low",
+  "findings": [
+    {
+      "category": "necessity",
+      "severity": "low",
+      "finding": "The problem is real and time-boxed; each gap is live once R3 lands.",
+      "suggestion": "Build it."
+    },
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "absent and git states are fail-open without --require-baseline.",
+      "suggestion": "Accepted limit recorded; git fails closed under the flag (done)."
+    },
+    {
+      "category": "complexity-cost",
+      "severity": "low",
+      "finding": "State machine and stale vendored WebUI copy.",
+      "suggestion": "Each state tested; R1e-4 is the tracked card."
+    }
+  ],
+  "summary": "Build it in this shape."
+}

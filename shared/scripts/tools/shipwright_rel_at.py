@@ -6,7 +6,7 @@ file by its root name (campaign root-files-into-config R1d, BRIEF 4.1 "bloat gat
 "$sha:$(uv run shared/scripts/tools/shipwright_rel_at.py bloat_baseline --commit "$sha")"``. The answer is
 the new place when it exists AT THAT COMMIT, else the root (``shipwright_paths.rel_at``).
 
-Exit 0 and one line on stdout; exit 2 for an unknown key; exit 3 when git cannot answer for ``--commit``
+Exit 0 and one line on stdout; exit 2 for an unknown key; exit 3 when git cannot answer for ``--commit`` or the working tree holds two copies (R1e-3)
 (an unresolvable commit, no git, a timeout) - never a silent root answer that CI would then read.
 """
 
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rel = _sp.rel_at(a.key, a.commit, a.project_root, strict=True)
         sys.stdout.buffer.write((rel + "\n").encode("utf-8"))   # LF even on Windows: bash $(...) keeps a CR
-    except OSError as exc:   # GitReadError
+    except (OSError, _sp.LayoutError) as exc:   # GitReadError, or two copies / an unfinished move (R1e-3): fail closed
         print(f"shipwright_rel_at: {exc}", file=sys.stderr)
         return 3
     return 0

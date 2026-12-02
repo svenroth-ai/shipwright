@@ -1,0 +1,1 @@
+The pre-commit bloat check now reads the baseline a commit would carry (the staged copy), so a staged deletion no longer slips through and a raised baseline must be staged; a baseline in two places is reported with a fix text instead of a crash, and the CLI that names a file place at a commit exits 3 on two copies (R1e-3).

@@ -2220,7 +2220,7 @@ Hooks are Python and shell scripts that fire on specific Claude Code events. The
 | `bloat_gate_on_stop.py` | Stop | Reads the session bloat marker and refuses to finalize a turn while a ratchet is pending: the gate that catches in-session ratchets the same Claude that wrote them. |
 | `.github/workflows/bloat-check.yml` | CI on PRs to main | Same anti-ratchet rule on the merge gate, defense-in-depth against operators who skip the pre-commit install. |
 
-In this repo the pre-commit hook and CI both pass `--require-baseline`: a baseline missing from **both** of its places (the root, or `.shipwright/` once the root files move) fails the check instead of skipping it, and CI reads the base commit's baseline wherever it lived **at that commit** (`shared/scripts/tools/shipwright_rel_at.py`). A consumer project with no baseline yet still skips.
+In this repo the pre-commit hook and CI both pass `--require-baseline`: a baseline missing from **both** of its places (the root, or `.shipwright/` once the root files move) fails the check instead of skipping it, and CI reads the base commit's baseline wherever it lived **at that commit** (`shared/scripts/tools/shipwright_rel_at.py`). Pre-commit (`--staged`) reads the baseline a commit would carry, the **index**, so a staged deletion fails even when the file is still on disk; a baseline in both places (or an unfinished move) is a fix text and exit 1, never a traceback. A consumer project with no baseline yet still skips.
 
 Exception path: write an ADR using `.shipwright/planning/adr/_template-bloat-exception.md` (mandatory Ousterhout / YAGNI / Chesterton-Fence / Re-Review-Date / Incident-Reference sections), bump the entry's `current` in the allowlist with `state="exception"` and `adr="ADR-NNN"`.
 

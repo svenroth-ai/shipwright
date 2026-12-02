@@ -1,0 +1,125 @@
+{
+  "run_id": "iterate-2026-12-02-r1e3-index-and-traceback",
+  "date": "2026-12-02T20:17:35.634511Z",
+  "event_at": "2026-12-02T17:21:58.075966+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/r1e3-index-and-traceback",
+  "spec": ".shipwright/planning/iterate/2026-12-02-r1e3-index-and-traceback.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-r1e3-index-and-traceback",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 rel_at(None) matches path() in every healthy state",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rel_at_working_tree.py::test_the_working_tree_answer_matches_path_for_every_healthy_state PASSED"
+      },
+      {
+        "behavior": "AC1 two copies raise and the CLI exits 3 with the fix text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rel_at_working_tree.py::test_two_copies_in_the_working_tree_raise_and_the_cli_fails_closed PASSED"
+      },
+      {
+        "behavior": "AC1 an unfinished move raises too",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rel_at_working_tree.py::test_an_unfinished_move_in_the_working_tree_raises_too PASSED"
+      },
+      {
+        "behavior": "AC2 a staged deletion with the file on disk blocks, in either place",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_staged_deletion_with_the_file_still_on_disk_blocks PASSED"
+      },
+      {
+        "behavior": "AC2 the index baseline decides over an edited working-tree copy",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_the_index_baseline_decides_not_an_edited_working_tree_copy PASSED"
+      },
+      {
+        "behavior": "AC3 both, malformed fail closed; absent reads the working tree without the flag",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_baseline_staged_in_both_places_or_malformed_fails_closed PASSED"
+      },
+      {
+        "behavior": "AC3 absent index copy falls back to a working-tree ratchet",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_without_require_baseline_an_absent_index_copy_reads_the_working_tree_as_before PASSED"
+      },
+      {
+        "behavior": "AC3 git failing is fail-open only without --require-baseline",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_git_failing_is_fail_open_only_without_require_baseline PASSED"
+      },
+      {
+        "behavior": "AC3 a conflicted baseline fails closed",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_conflicted_baseline_fails_closed PASSED"
+      },
+      {
+        "behavior": "AC3 a BOM baseline and a sub-directory root are read",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_bom_baseline_and_a_sub_directory_root_are_read PASSED"
+      },
+      {
+        "behavior": "AC4 two copies on disk are a fix text, exit 1, in both modes",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_two_copies_on_disk_are_a_fix_text_not_a_traceback PASSED"
+      },
+      {
+        "behavior": "AC4 a valid staged copy does not hide a second copy on disk",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_valid_staged_copy_does_not_hide_a_second_copy_on_disk PASSED"
+      },
+      {
+        "behavior": "AC5 no production code reads a moved file by root name at a commit",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rel_at_working_tree.py::test_no_production_code_reads_a_moved_file_at_a_commit_by_its_root_name PASSED"
+      },
+      {
+        "behavior": "AC5 the guard pattern matches the shapes it is for",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rel_at_working_tree.py::test_the_literal_guard_matches_what_it_is_for PASSED"
+      },
+      {
+        "behavior": "integration: the real anti_ratchet_check runs against a real temp git repo with a real index",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_anti_ratchet_check_index.py::test_a_staged_deletion_with_the_file_still_on_disk_blocks PASSED"
+      },
+      {
+        "behavior": "nothing else changes (full F0 suite)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (18635 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 16,
+      "tested": 16,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_anti_ratchet_check_index.py shared/tests/test_rel_at_working_tree.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 17,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-02-r1e3-index-and-traceback/surface_verification.json",
+    "timestamp": "2026-12-02T20:16:39.415Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "touches_io_boundary"
+  ]
+}

@@ -29,8 +29,8 @@ status=0
 
 # --- 1. bloat anti-ratchet --------------------------------------------------
 # Runs every time (R1d): this repo always has a baseline, at the root or in its new
-# place, and --require-baseline fails the check when it is in neither on disk. (A staged
-# deletion that leaves the file on disk is caught by CI's --require-baseline, not here.)
+# place, and --require-baseline fails the check when it is in neither in the INDEX (R1e-3:
+# --staged reads the baseline a commit would carry, so a staged deletion fails here).
 # A missing checker blocks too when the repo tracks a baseline (in either place):
 # deleting it must not switch the gate off. A repo with neither has no bloat gate.
 if [ ! -f "$repo_root/shared/scripts/hooks/anti_ratchet_check.py" ]; then

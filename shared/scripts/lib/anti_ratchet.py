@@ -25,6 +25,9 @@ from pathlib import Path
 
 from . import bloat_baseline as _bb
 
+_sp = _bb._sp  # the instance bloat_baseline loaded: a LayoutError class is per module instance
+LayoutError = _sp.LayoutError
+
 
 def measure_worktree(project_root: Path, rel_path: str) -> int | None:
     p = project_root / rel_path
@@ -110,6 +113,42 @@ def scan_new_crossings(project_root: Path, entries: list[dict]) -> list[dict]:
     """Files exceeding their limit that are NOT in the baseline."""
     known = {e.get("path") for e in entries if isinstance(e.get("path"), str)}
     return [e for e in _bb.scan(project_root) if e["path"] not in known]
+
+
+def load_staged_baseline(project_root: Path) -> tuple[dict | None, str]:
+    """The baseline as the INDEX holds it, i.e. what a commit would carry (R1e-3: ``--staged`` read the working
+    tree, so a staged deletion with the file still on disk passed). ``(doc, "ok")``; ``(None, state)`` with
+    ``absent`` (in neither place of the index), ``both`` (staged in both places), ``unmerged`` (a conflict is
+    open on it), ``malformed``, or ``git`` (git cannot answer). Paths are relative to *project_root*."""
+    rels = list(_sp.known_rels("bloat_baseline"))   # both places, as the recognisers ask
+    try:
+        listed = subprocess.run(["git", "ls-files", "--stage", "--", *rels], cwd=str(project_root),
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        if listed.returncode != 0:
+            return None, "git"
+        rows = [row.split("\t", 1) for row in listed.stdout.splitlines() if "\t" in row]
+        if any(meta.split()[-1] != "0" for meta, _ in rows):
+            return None, "unmerged"
+        held = [r for r in rels if r in {name for _, name in rows}]
+        if not held:
+            return None, "absent"
+        if len(held) > 1:
+            return None, "both"
+        shown = subprocess.run(["git", "show", f":./{held[0]}"], cwd=str(project_root), capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None, "git"
+    if shown.returncode != 0:
+        return None, "git"
+    try:
+        doc = json.loads(shown.stdout.decode("utf-8-sig"))
+    except (ValueError, UnicodeDecodeError):
+        return None, "malformed"
+    if not isinstance(doc, dict) or not isinstance(doc.get("entries"), list):
+        return None, "malformed"
+    for entry in doc["entries"]:
+        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
+            entry["path"] = _bb.normalize_path(entry["path"])
+    return doc, "ok"
 
 
 def load_baseline_override(project_root: Path, override: str | None) -> dict | None:

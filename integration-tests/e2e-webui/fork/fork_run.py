@@ -20,6 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "shared" / "scripts" / "lib"))
+import shipwright_paths as _sp  # noqa: E402  (the place a file has at a commit: it moves, R3)
+
 KEEP_DIRS = ("node_modules", ".venv")
 SLACK_SECONDS = 120  # files written in the minutes around the boundary commit belong to it
 
@@ -31,7 +34,7 @@ def git(project: Path, *args: str) -> str:
 
 def config_at(project: Path, commit: str) -> dict | None:
     try:
-        return json.loads(git(project, "show", f"{commit}:shipwright_run_config.json"))
+        return json.loads(git(project, "show", f"{commit}:{_sp.rel_at('run_config', commit, project)}"))
     except (subprocess.CalledProcessError, json.JSONDecodeError):
         return None
 
