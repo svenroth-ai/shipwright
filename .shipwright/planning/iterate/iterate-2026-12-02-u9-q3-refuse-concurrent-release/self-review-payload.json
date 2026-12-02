@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Refusal naming version, branch, run, PR, start; override recorded; finished/cancelled/hand states do not block; waiting and closed-PR marks refuse; each has an L1 test."},
+{"name":"Error Handling","verdict":"pass","note":"A missing, damaged or foreign run state reads as absent (load); a missing created_at reads as stale (fresh); nothing is written on refusal."},
+{"name":"Security Basics","verdict":"pass","note":"No user input reaches a shell; the only new CLI input is a boolean flag; messages print values from the local run state only."},
+{"name":"Test Quality","verdict":"pass","note":"20 L1 tests assert outcomes (exit, reason, state bytes unchanged, tools run) plus a real prepare-to-prepare round trip."},
+{"name":"Performance Basics","verdict":"pass","note":"One extra state read and one config read per prepare, no loops."},
+{"name":"Naming & Structure","verdict":"pass","note":"New module 73 lines, release_prepare 147; names follow release_* convention; no file crosses 300 lines."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Run state producer (prepare/close-phase/cancel) and consumer (release_concurrent) share release_ended/took_over; round-trip test prepare(pipeline) then prepare(hand) runs on real state files."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

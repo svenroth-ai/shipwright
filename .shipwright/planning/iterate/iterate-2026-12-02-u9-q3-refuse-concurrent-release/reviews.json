@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u9-q3-refuse-concurrent-release",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T04:28:50.731780+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Override (\"take over\") doesn't stop the automatic release it takes over from. If the waiting release's PR later merges (or its orchestrator retries), both the superseded automatic flow and the new hand release can act on the same version/branch — duplicate tags, conflicting pipelines. The plan records `took_over` but never cancels, marks, or notifies the displaced run.",
+          "suggestion": "On override, write a terminal marker into the old state (e.g. `superseded_by` / set `cancelled`) or record the takeover where the orchestrator's resume path checks before acting. Define which run wins if both act.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "close-phase` only sets `release_closed` on a \"passed non-waiting pass.\" A failed or waiting close-phase leaves the state \"in progress,\" and since `waiting_for_merge` blocks at any age, a hand prepare is blocked indefinitely on a release whose PR merged but close-phase failed once. There's no operator-visible way out except the override.",
+          "suggestion": "Decide and document: either close-phase marks `release_closed` even on failure after PR merge, or the refusal message tells the operator exactly which flag/next step unblocks them. Add an L1 test for the failed-close-phase mark.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "TOCTOU: `check` runs before the setup script, but the new state is written later in `prepare`. An automatic release that starts (or resumes) between the check and the write is silently clobbered — the exact bug this unit fixes, reintroduced via a race window.",
+          "suggestion": "Make the state write conditional/atomic (read-modify-write guarded, or re-check immediately before persisting) so the state file's last writer doesn't silently win.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The 48h freshness heuristic for old states without `release_closed`: a legitimately finished pipeline release from before the change blocks hand prepares for up to 48h with no automatic expiry path if `release_runstate.fresh` uses a different threshold. The plan flags this as a documented risk, but it affects real operator workflows, not just edge cases.",
+          "suggestion": "Either broaden what counts as \"finished\" for old states (e.g., a pushed tag + PR merged implies done), or ship a small one-time migration/backfill of `release_closed` rather than accepting 48h of false blocks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"A hand re-run is not blocked\" — but after a takeover, the new hand state carries `took_over` and the old automatic state presumably remains on disk. Behavior of a second hand prepare against two states (one superseded, one hand) isn't specified.",
+          "suggestion": "Specify that superseded states never block (excluded from the \"in progress\" definition or marked terminal), and test it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "prepare --take-over-release` needs the flag plumbed through CLI parsing, SKILL.md docs, and hooks-and-pipeline docs — all listed, good — but nothing mentions updating `release_resume`'s handling of the superseded state if the orchestrator later calls it.",
+          "suggestion": "Confirm what `release_resume.check` does with a superseded state; if it would resume it, that path needs a guard too.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Placing the check after `release_resume.check` but before the setup script is sound, and rejecting a separate lock file is the right call — no over-production concerns. The `check(rec, mode, autonomy, override, now)` signature conflates \"is the asker hand\" and \"is the stored state in-progress\" logic in one function; minor.",
+          "suggestion": "Optional: split asker-predicate from stored-state-predicate for testability; not blocking.  Overall: the approach is sound and the carried-in waiting/PR-closed cases are covered, but the takeover semantics (nothing stops the displaced release) and the failed-close-phase indefinite block are real gaps that should be resolved before this lands.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T04:28:32.671661+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings\n\n- **Category: edge-case — Severity: high**\n  **Finding:** Override (\"take over\") doesn't stop the automatic release it takes over from. If the waiting release's PR later merges (or its orchestrator retries), both the superseded automatic flow and the new hand release can act on the same version/branch — duplicate tags, conflicting pipelines. The plan records `took_over` but never cancels, marks, or notifies the displaced run.\n  **Suggestion:** On override, write a terminal marker into the *old* state (e.g. `superseded_by` / set `cancelled`) or record the takeover where the orchestrator's resume path checks before acting. Define which run wins if both act.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** `close-phase` only sets `release_closed` on a \"passed non-waiting pass.\" A failed or waiting close-phase leaves the state \"in progress,\" and since `waiting_for_merge` blocks at any age, a hand prepare is blocked indefinitely on a release whose PR merged but close-phase failed once. There's no operator-visible way out except the override.\n  **Suggestion:** Decide and document: either close-phase marks `release_closed` even on failure after PR merge, or the refusal message tells the operator exactly which flag/next step unblocks them. Add an L1 test for the failed-close-phase mark.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** TOCTOU: `check` runs before the setup script, but the new state is written later in `prepare`. An automatic release that starts (or resumes) between the check and the write is silently clobbered — the exact bug this unit fixes, reintroduced via a race window.\n  **Suggestion:** Make the state write conditional/atomic (read-modify-write guarded, or re-check immediately before persisting) so the state file's last writer doesn't silently win.\n\n- **Category: risk — Severity: medium**\n  **Finding:** The 48h freshness heuristic for old states without `release_closed`: a legitimately finished pipeline rel […truncated]\n\n[openai] The workspace blocked both attempts to read the required campaign brief. This review is based on the supplied specification and mini-plan. The brief, golden freeze, and Q3 prerequisites still need verification before implementation.\n\n1. **Category** risk · **Severity** high  \n   **Finding.** The plan checks the stored release before setup and writes the new state later. An automatic prepare can claim the state in between. After an override, the displaced run may also resume and update state or push its tag unless it checks that it still owns the release.  \n   **Suggestion.** Use the run-state record as the source of truth. Make the ownership check and claim atomic across prepare entry points, before setup side effects. At later state writes and before tag publication, verify that the caller still owns the release. Test a stale automatic continuation after takeover.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding.** The 48-hour cutoff lets a hand prepare replace an automatic release that remains active outside the two PR states. Elapsed time alone cannot distinguish an abandoned run from a delayed one.  \n   **Suggestion.** Verify that Q3 explicitly allows age-based expiry. If expiry is required, define which activity refreshes it and test both an expired abandoned run and an active run whose original start time exceeds 48 hours. Use the campaign’s strict stop if the brief leaves this decision to the operator.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding.** Saving `branch` on future prepares leaves existing waiting releases without a guaranteed branch in the refusal message. The carried-in acceptance criterion requires version, PR, branch, and run for both waiting states.  \n   **Suggestion.** Add fixtures in the existing state format for `waiting_for_merge` and `pr_closed_unmerged`. Verify that the refusal identifies all four fields and leaves state untouched. Derive the branch from existing metadata where possible. If  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": null,
+          "finding": "prepare wrote `branch` into the run state, which weakens the release guard (it reads an empty branch/pr_url as 'every merge counts' before record-event). FIXED: prepare writes its own key prepare_branch; a test pins that `branch` is not written.",
+          "suggestion": "own key",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": null,
+          "finding": "check docstring said an autonomous asker is never refused; FIXED to 'over a standalone state'.",
+          "suggestion": "reword",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": null,
+          "finding": "write matrix row lacked the branch key written by prepare. FIXED: names prepare_branch.",
+          "suggestion": "name the key",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T04:33:40.212403+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "47087ee66ebe44babbacf2d25163a4fc2cd3fbb4"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "release_prepare.py",
+          "line": null,
+          "finding": "a take-over loses nothing the release needs",
+          "suggestion": "FIXED: release_concurrent.carry keeps consumed_drops, tree_before, pathspecs (and the date once written) for the same unfinished version; tests added.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency",
+          "file": "release_concurrent.py",
+          "line": null,
+          "finding": "after a take-over the other release will not resume",
+          "suggestion": "ACCEPTED (D152): docs reworded; only the resume at push-tag is gone.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "release_concurrent.py",
+          "line": null,
+          "finding": "pr_closed_unmerged at any age means still going",
+          "suggestion": "ACCEPTED (D152): message says the mark may be stale.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "coupling",
+          "file": "release_runstate.py",
+          "line": null,
+          "finding": "only prepare clears release_ended",
+          "suggestion": "FIXED: cleared only when require_fresh; test added.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "release_concurrent.py",
+          "line": null,
+          "finding": "took_over names enough to clean up",
+          "suggestion": "FIXED: took_over carries branch and pr_url.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T04:36:59.933609+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "70e0760c9b908ec5071fd3e970bdf3d9f8551303"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "release_concurrent.py — `_describe` (`state['version']`, `state['run_id']`) and `check` facts (`state[\"version\"]`, `state[\"run_id\"]`)",
+          "line": null,
+          "finding": "The refusal path indexes `version` and `run_id` with `[]` on the stored state. A state that loads (valid JSON, right schema/root) but is missing those keys — e.g. an old pre-run-id state, or a state truncated by a partial write that still parses — raises `KeyError` inside `prepare` instead of producing the `automatic_release_in_progress` stop. The \"damaged file reads as absent\" guarantee only covers files that fail to load.",
+          "suggestion": "Use `.get()` with the same fallbacks the message already has for `branch`/`created_at` (e.g. `state.get(\"version\", \"(unknown)\")`), so a degenerate state still yields the stop payload.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "release_concurrent.py — `check`, autonomous-asker exemption",
+          "line": null,
+          "finding": "The exemption `autonomy in AUTONOMOUS and state.get(\"mode\") == \"standalone\"` lets any standalone asker in an autonomous project pass over a standalone state whose stored autonomy is autonomous and is younger than 48 h — but a standalone asker in a guided project would be refused by that same state (it counts as \"automatic\" via `automatic()`). That means one human's hand release in an autonomous project blocks another human's hand prepare for up to 48 h with no override-free path except `--take-over-release`. This is consistent with D151's accepted limits, but the interaction (person A's release blocks person B in the same autonomous project) is not in the docs.",
+          "suggestion": "Either document this in guide.md's \"One release at a time\" paragraph, or gate the `automatic()` reading on the stored mode being `pipeline` when the stored autonomy comes from the project config rather than the run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "test_release_concurrent.py — `test_close_phase_and_cancel_end_the_automatic_release",
+          "line": null,
+          "finding": "The `release_ended=None` patch between the two halves assumes `patch` deletes (or nulls) the key; if `patch` writes literal `null`, `in_progress` still treats it as not-ended (falsy), so the test would pass either way — it does not actually prove that a `release_ended: null` value behaves like \"not ended\" versus a removed key. Minor, since both behave the same.",
+          "suggestion": "None needed if the behaviors are intentionally identical; otherwise assert the stored JSON directly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 71,
+          "finding": "A hand `prepare` in an autonomous or unattended project bypasses the guard when the stored release is standalone and automatic. Both invocations read the same project setting, so the check cannot establish that the caller owns the release. The bypass also skips recording the takeover when the operator passes the override.",
+          "suggestion": "Require a matching per-run identity before allowing an automatic release to resume. Apply the refusal and recorded override to other standalone invocations.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 42,
+          "finding": "An automatic release that finished before this change has no `release_ended` marker. If its state is still fresh, the guard reports it as running and blocks a hand prepare, contrary to the finished-release criterion. The test for completed releases seeds the new marker, so it misses the upgrade case.",
+          "suggestion": "Recognize completed legacy releases using existing completion evidence while preserving the block for either pending PR marker. Add a test for a recently completed automatic release whose state predates `release_ended`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": 131,
+          "finding": "The guard and the state write are separate operations. A hand prepare can pass the guard, a pipeline prepare can then save its active state, and the hand prepare can overwrite it without an override. This can erase the automatic release’s run identity and resume information.",
+          "suggestion": "Serialize release-state claims within a checkout. Revalidate the state and save the new claim in the same critical section for both hand and automatic prepares.  Overall assessment: ship-with-fixes. The diff includes behavioral tests for both required PR markers, but the ownership bypass, legacy-state handling, and race leave the acceptance criteria unmet. Workspace command execution was blocked, so this review used the supplied specification and diff. The campaign files and test execution remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T04:30:38.130694+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n- Severity: low\n- File: release_concurrent.py — `_describe` (`state['version']`, `state['run_id']`) and `check` facts (`state[\"version\"]`, `state[\"run_id\"]`)\n- Finding: The refusal path indexes `version` and `run_id` with `[]` on the stored state. A state that loads (valid JSON, right schema/root) but is missing those keys — e.g. an old pre-run-id state, or a state truncated by a partial write that still parses — raises `KeyError` inside `prepare` instead of producing the `automatic_release_in_progress` stop. The \"damaged file reads as absent\" guarantee only covers files that fail to load.\n- Suggestion: Use `.get()` with the same fallbacks the message already has for `branch`/`created_at` (e.g. `state.get(\"version\", \"(unknown)\")`), so a degenerate state still yields the stop payload.\n\n- Category: edge-case\n- Severity: low\n- File: release_concurrent.py — `check`, autonomous-asker exemption\n- Finding: The exemption `autonomy in AUTONOMOUS and state.get(\"mode\") == \"standalone\"` lets any standalone asker in an autonomous project pass over a *standalone state whose stored autonomy is autonomous and is younger than 48 h* — but a standalone asker in a *guided* project would be refused by that same state (it counts as \"automatic\" via `automatic()`). That means one human's hand release in an autonomous project blocks another human's hand prepare for up to 48 h with no override-free path except `--take-over-release`. This is consistent with D151's accepted limits, but the interaction (person A's release blocks person B in the same autonomous project) is not in the docs.\n- Suggestion: Either document this in guide.md's \"One release at a time\" paragraph, or gate the `automatic()` reading on the stored mode being `pipeline` when the stored autonomy comes from the project config rather than the run.\n\n- Category: test\n- Severity: low\n- File: test_release_concurrent.py — `test_close_phase_and_cancel_end_the_automatic_release`\n- Findin […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_concurrent.py:71`  \n  **Finding:** A hand `prepare` in an autonomous or unattended project bypasses the guard when the stored release is standalone and automatic. Both invocations read the same project setting, so the check cannot establish that the caller owns the release. The bypass also skips recording the takeover when the operator passes the override.  \n  **Suggestion:** Require a matching per-run identity before allowing an automatic release to resume. Apply the refusal and recorded override to other standalone invocations.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_concurrent.py:42`  \n  **Finding:** An automatic release that finished before this change has no `release_ended` marker. If its state is still fresh, the guard reports it as running and blocks a hand prepare, contrary to the finished-release criterion. The test for completed releases seeds the new marker, so it misses the upgrade case.  \n  **Suggestion:** Recognize completed legacy releases using existing completion evidence while preserving the block for either pending PR marker. Add a test for a recently completed automatic release whose state predates `release_ended`.\n\n- **Category:** bug  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_prepare.py:131`  \n  **Finding:** The guard and the state write are separate operations. A hand prepare can pass the guard, a pipeline prepare can then save its active state, and the hand prepare can overwrite it without an override. This can erase the automatic release’s run identity and resume information.  \n  **Suggestion:** Serialize release-state claims within a checkout. Revalidate the state and save the new claim in the same critical section for both hand and automatic prepares.\n\n**Overall assessment: ship-with-fixes.** The diff includ […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T05:02:01.562665+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7f5ce51e0735b3bbfb1348742623ba6910753958",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py:73-90",
+          "reason": "A standalone prepare over an unended pipeline or autonomous state is refused before setup, naming the release, and writes nothing.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_prepare.py:145-146",
+          "reason": "With --take-over-release prepare goes on and stores took_over in the new run state.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py:48-56",
+          "reason": "Ended and hand states do not block; close-phase and cancel write release_ended.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T04:28:32.486955+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T04:26:31.347107+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

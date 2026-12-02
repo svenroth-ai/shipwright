@@ -15,7 +15,7 @@ from typing import Any
 
 from pathlib import Path
 
-from . import (release_cancel, release_event, release_gates, release_paths, release_resume, release_runstate, release_upgrade_notes,
+from . import (release_cancel, release_concurrent, release_event, release_gates, release_paths, release_resume, release_runstate, release_upgrade_notes,
                release_version)
 from .release_runner import Recorder, uv_script
 
@@ -61,7 +61,7 @@ def _stop(rec: Recorder, code: int, reason: str, **fields: Any) -> tuple[int, di
 
 
 def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = None, version: str | None = None,
-            clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
+            take_over: bool = False, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
     shared = release_paths.shared_root(plugin_root)
     root = rec.cwd
     ctx_args = ["--phase-task-id", phase_task_id] if phase_task_id else []
@@ -75,6 +75,10 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     resumed = release_resume.check(rec, mode, plugin_root, run_id)  # U6: a driven release dispatched again while it waits for its PR merge
     if resumed:
         return resumed
+    autonomy = _autonomy(shared, root)
+    refused, took_over = release_concurrent.check(rec, mode, autonomy, take_over, clock())  # U9 (Q3): a hand release never starts over a running automatic one
+    if refused:
+        return refused
     setup = rec.run("setup", uv_script(plugin_root / "scripts/checks/setup-changelog.py", "--plugin-root", str(plugin_root)))
     info = _json(setup.stdout)
     if setup.exit != 0 and not info:  # the script refused to run (Q7/D9: the never-built `--from` is no longer offered)
@@ -107,9 +111,10 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
                      message=f"version {chosen} is not higher than the last release tag on this branch, {on_branch}: choose a higher SemVer version "
                              "(a release that stopped after its tag is finished at Step 7, references/rerunning-a-release.md)")
     tag_exists = rec.run("tag-check", ["git", "rev-parse", "-q", "--verify", f"refs/tags/v{chosen}"]).exit == 0
+    old = release_runstate.load(root) if took_over else None
     state = release_runstate.resolve(root, chosen, tag_exists=tag_exists, clock=clock, use_env_run_id=mode == "pipeline",
-                                     released=release_upgrade_notes.released(root, chosen), run_id=run_id)
-    autonomy = _autonomy(shared, root)
+                                     released=release_upgrade_notes.released(root, chosen), run_id=run_id, reuse=not took_over)
+    release_concurrent.carry(old, state, version=chosen, tag_exists=tag_exists, released=release_upgrade_notes.released(root, chosen))
     gates = release_gates.answers(rows, mode=mode, autonomy=autonomy)
     asks = gates["version"] == "ask" or gates["preview"] == "ask" or (  # F2: a preview that can still be cancelled writes nothing yet
         bool(context.get("requires_out_of_sequence_warning")) and gates["out_of_sequence"] == "ask")
@@ -120,14 +125,18 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     state.setdefault("tree_before", release_runstate.tree_snapshot(root))  # the baseline close-phase's clean-tree check compares against
     state["drops_before"] = release_cancel.snapshot(root)  # what Cancel puts back (D84): taken anew on every prepare, so a re-run keeps the drops as they are now
     base, source = release_event.trunk(rec)  # F5: the default branch, from the remote
-    state.update(mode=mode, autonomy=autonomy, commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
+    if took_over:  # U9: the override is part of the record
+        state["took_over"] = took_over
+    state.update(mode=mode, autonomy=autonomy, prepare_branch=facts["branch"], commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
     on_trunk = facts["branch"] in release_event.trunks(state)  # Step 7 branches on this: no head push and no PR on a trunk
     state["upgrade_pending"] = notes.get("pending", [])  # `aggregate` files them once the questions are answered
     release_runstate.save(root, state)
     notices = [BANNER] + ([STANDALONE_NOTICE] if mode == "standalone" else []) + (
         [f"Notice: {last_tag} has no GitHub Release — see release-workflow.md"] if info.get("previous_tag_has_release") is False else []) + (
         [f"Notice: the tag(s) {', '.join(odd)} are no SemVer version, so {chosen} was not compared with them"] if odd else []) + (
-        ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else [])
+        ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else []) + (
+        [f"Notice: {release_concurrent.OVERRIDE_FLAG}: release v{took_over['version']} of run {took_over['run_id']} ({took_over['running']}) was running; "
+         "this hand release took over, and the take-over is recorded in the run state"] if took_over else [])
     return 0, {
         "status": "ok", "version": chosen, "suggested": info.get("suggested_version"), "version_reason": info.get("version_reason"),
         **facts, "trunk": base, "trunk_source": source, "on_trunk": on_trunk, "gates": gates,

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings\n\n- **Category: edge-case \u2014 Severity: high**\n  **Finding:** Override (\"take over\") doesn't stop the automatic release it takes over from. If the waiting release's PR later merges (or its orchestrator retries), both the superseded automatic flow and the new hand release can act on the same version/branch \u2014 duplicate tags, conflicting pipelines. The plan records `took_over` but never cancels, marks, or notifies the displaced run.\n  **Suggestion:** On override, write a terminal marker into the *old* state (e.g. `superseded_by` / set `cancelled`) or record the takeover where the orchestrator's resume path checks before acting. Define which run wins if both act.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** `close-phase` only sets `release_closed` on a \"passed non-waiting pass.\" A failed or waiting close-phase leaves the state \"in progress,\" and since `waiting_for_merge` blocks at any age, a hand prepare is blocked indefinitely on a release whose PR merged but close-phase failed once. There's no operator-visible way out except the override.\n  **Suggestion:** Decide and document: either close-phase marks `release_closed` even on failure after PR merge, or the refusal message tells the operator exactly which flag/next step unblocks them. Add an L1 test for the failed-close-phase mark.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** TOCTOU: `check` runs before the setup script, but the new state is written later in `prepare`. An automatic release that starts (or resumes) between the check and the write is silently clobbered \u2014 the exact bug this unit fixes, reintroduced via a race window.\n  **Suggestion:** Make the state write conditional/atomic (read-modify-write guarded, or re-check immediately before persisting) so the state file's last writer doesn't silently win.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** The 48h freshness heuristic for old states without `release_closed`: a legitimately finished pipeline release from before the change blocks hand prepares for up to 48h with no automatic expiry path if `release_runstate.fresh` uses a different threshold. The plan flags this as a documented risk, but it affects real operator workflows, not just edge cases.\n  **Suggestion:** Either broaden what counts as \"finished\" for old states (e.g., a pushed tag + PR merged implies done), or ship a small one-time migration/backfill of `release_closed` rather than accepting 48h of false blocks.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** \"A hand re-run is not blocked\" \u2014 but after a takeover, the new hand state carries `took_over` and the old automatic state presumably remains on disk. Behavior of a second hand prepare against two states (one superseded, one hand) isn't specified.\n  **Suggestion:** Specify that superseded states never block (excluded from the \"in progress\" definition or marked terminal), and test it.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** `prepare --take-over-release` needs the flag plumbed through CLI parsing, SKILL.md docs, and hooks-and-pipeline docs \u2014 all listed, good \u2014 but nothing mentions updating `release_resume`'s handling of the superseded state if the orchestrator later calls it.\n  **Suggestion:** Confirm what `release_resume.check` does with a superseded state; if it would resume it, that path needs a guard too.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Placing the check after `release_resume.check` but before the setup script is sound, and rejecting a separate lock file is the right call \u2014 no over-production concerns. The `check(rec, mode, autonomy, override, now)` signature conflates \"is the asker hand\" and \"is the stored state in-progress\" logic in one function; minor.\n  **Suggestion:** Optional: split asker-predicate from stored-state-predicate for testability; not blocking.\n\nOverall: the approach is sound and the carried-in waiting/PR-closed cases are covered, but the takeover semantics (nothing stops the displaced release) and the failed-close-phase indefinite block are real gaps that should be resolved before this lands.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "The workspace blocked both attempts to read the required campaign brief. This review is based on the supplied specification and mini-plan. The brief, golden freeze, and Q3 prerequisites still need verification before implementation.\n\n1. **Category** risk \u00b7 **Severity** high  \n   **Finding.** The plan checks the stored release before setup and writes the new state later. An automatic prepare can claim the state in between. After an override, the displaced run may also resume and update state or push its tag unless it checks that it still owns the release.  \n   **Suggestion.** Use the run-state record as the source of truth. Make the ownership check and claim atomic across prepare entry points, before setup side effects. At later state writes and before tag publication, verify that the caller still owns the release. Test a stale automatic continuation after takeover.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The 48-hour cutoff lets a hand prepare replace an automatic release that remains active outside the two PR states. Elapsed time alone cannot distinguish an abandoned run from a delayed one.  \n   **Suggestion.** Verify that Q3 explicitly allows age-based expiry. If expiry is required, define which activity refreshes it and test both an expired abandoned run and an active run whose original start time exceeds 48 hours. Use the campaign\u2019s strict stop if the brief leaves this decision to the operator.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** Saving `branch` on future prepares leaves existing waiting releases without a guaranteed branch in the refusal message. The carried-in acceptance criterion requires version, PR, branch, and run for both waiting states.  \n   **Suggestion.** Add fixtures in the existing state format for `waiting_for_merge` and `pr_closed_unmerged`. Verify that the refusal identifies all four fields and leaves state untouched. Derive the branch from existing metadata where possible. If a field cannot be recovered, resolve the expected fallback under the campaign\u2019s strict-stop rule.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan assumes a passed, non-waiting `close-phase` means the release is finished. If tag publication or another release step can still fail or retry after that point, `release_closed` opens the guard too early.  \n   **Suggestion.** Verify the terminal transition against the actual lifecycle and set `release_closed` there. Test that a failed or retryable final step continues to block hand prepare.\n\nA run-state guard is proportionate to this change. Before implementation, verify the campaign prerequisites and pin down ownership transfer, terminal state, and legacy refusal messages.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u9-q3-refuse-concurrent-release",
+    "at": "2026-12-02T04:24:30.866296+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

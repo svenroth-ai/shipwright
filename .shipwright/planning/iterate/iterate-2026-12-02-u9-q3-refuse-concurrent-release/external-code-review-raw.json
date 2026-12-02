@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n- Severity: low\n- File: release_concurrent.py \u2014 `_describe` (`state['version']`, `state['run_id']`) and `check` facts (`state[\"version\"]`, `state[\"run_id\"]`)\n- Finding: The refusal path indexes `version` and `run_id` with `[]` on the stored state. A state that loads (valid JSON, right schema/root) but is missing those keys \u2014 e.g. an old pre-run-id state, or a state truncated by a partial write that still parses \u2014 raises `KeyError` inside `prepare` instead of producing the `automatic_release_in_progress` stop. The \"damaged file reads as absent\" guarantee only covers files that fail to load.\n- Suggestion: Use `.get()` with the same fallbacks the message already has for `branch`/`created_at` (e.g. `state.get(\"version\", \"(unknown)\")`), so a degenerate state still yields the stop payload.\n\n- Category: edge-case\n- Severity: low\n- File: release_concurrent.py \u2014 `check`, autonomous-asker exemption\n- Finding: The exemption `autonomy in AUTONOMOUS and state.get(\"mode\") == \"standalone\"` lets any standalone asker in an autonomous project pass over a *standalone state whose stored autonomy is autonomous and is younger than 48 h* \u2014 but a standalone asker in a *guided* project would be refused by that same state (it counts as \"automatic\" via `automatic()`). That means one human's hand release in an autonomous project blocks another human's hand prepare for up to 48 h with no override-free path except `--take-over-release`. This is consistent with D151's accepted limits, but the interaction (person A's release blocks person B in the same autonomous project) is not in the docs.\n- Suggestion: Either document this in guide.md's \"One release at a time\" paragraph, or gate the `automatic()` reading on the stored mode being `pipeline` when the stored autonomy comes from the project config rather than the run.\n\n- Category: test\n- Severity: low\n- File: test_release_concurrent.py \u2014 `test_close_phase_and_cancel_end_the_automatic_release`\n- Finding: The `release_ended=None` patch between the two halves assumes `patch` deletes (or nulls) the key; if `patch` writes literal `null`, `in_progress` still treats it as not-ended (falsy), so the test would pass either way \u2014 it does not actually prove that a `release_ended: null` value behaves like \"not ended\" versus a removed key. Minor, since both behave the same.\n- Suggestion: None needed if the behaviors are intentionally identical; otherwise assert the stored JSON directly.\n\n## Spec compliance check\n\nAll three ACs are implemented and tested: refusal with byte-identical state and no side-effecting tools (asserted via `fake.keys() == [\"context\"]` and file bytes), override recorded (`took_over` with run identity, and the \"new release, not old identity\" assertion `state[\"run_id\"] != \"run-auto\"`), and closed/cancelled/old/hand states pass through. The carried-in U6 requirement (`waiting_for_merge` and `pr_closed_unmerged` at any age, each with an L1 test naming version/PR/branch/run) is covered by the parametrized test. The tests would fail on a broken implementation \u2014 they check exit codes, payload reasons, message contents, state bytes, and recorded fields, not just that the function runs.\n\nNo security issues: the new flag is a local operator action with no untrusted-input sink; the refusal message interpolates only stored state fields into a local message. No exported behavior changed for existing callers except the `_fresh` \u2192 `fresh` rename (in-package, `resolve` updated).\n\nOverall assessment: ship-as-is; the findings are refinements (a KeyError on a degenerate-but-loadable state is the only one worth a follow-up line).\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_concurrent.py:71`  \n  **Finding:** A hand `prepare` in an autonomous or unattended project bypasses the guard when the stored release is standalone and automatic. Both invocations read the same project setting, so the check cannot establish that the caller owns the release. The bypass also skips recording the takeover when the operator passes the override.  \n  **Suggestion:** Require a matching per-run identity before allowing an automatic release to resume. Apply the refusal and recorded override to other standalone invocations.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_concurrent.py:42`  \n  **Finding:** An automatic release that finished before this change has no `release_ended` marker. If its state is still fresh, the guard reports it as running and blocks a hand prepare, contrary to the finished-release criterion. The test for completed releases seeds the new marker, so it misses the upgrade case.  \n  **Suggestion:** Recognize completed legacy releases using existing completion evidence while preserving the block for either pending PR marker. Add a test for a recently completed automatic release whose state predates `release_ended`.\n\n- **Category:** bug  \n  **Severity:** high  \n  **File:** `plugins/shipwright-changelog/scripts/lib/release_prepare.py:131`  \n  **Finding:** The guard and the state write are separate operations. A hand prepare can pass the guard, a pipeline prepare can then save its active state, and the hand prepare can overwrite it without an override. This can erase the automatic release\u2019s run identity and resume information.  \n  **Suggestion:** Serialize release-state claims within a checkout. Revalidate the state and save the new claim in the same critical section for both hand and automatic prepares.\n\n**Overall assessment: ship-with-fixes.** The diff includes behavioral tests for both required PR markers, but the ownership bypass, legacy-state handling, and race leave the acceptance criteria unmet. Workspace command execution was blocked, so this review used the supplied specification and diff. The campaign files and test execution remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u9-q3-refuse-concurrent-release",
+    "at": "2026-12-02T04:29:58.169416+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

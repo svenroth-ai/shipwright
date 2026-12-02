@@ -72,6 +72,7 @@
           "plugins/shipwright-changelog/tests/test_integration.py",
           "plugins/shipwright-changelog/tests/test_release_cli.py",
           "plugins/shipwright-changelog/tests/test_release_closed_mark_e2e.py",
+          "plugins/shipwright-changelog/tests/test_release_concurrent.py",
           "plugins/shipwright-changelog/tests/test_release_event_real_git.py",
           "plugins/shipwright-changelog/tests/test_release_gates_and_notes.py",
           "plugins/shipwright-changelog/tests/test_release_guard.py",

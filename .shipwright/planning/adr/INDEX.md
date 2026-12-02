@@ -244,3 +244,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Changelog golden tests copy a per-process template scratch project](iterate-2026-11-30-changelog-template-repo.md)
 - [Intent question builder, read page and capability map](iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)
 - [The golden replay runs the live merge line (D116)](iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
+- [A hand release does not start over a running automatic release](iterate-2026-12-02-u9-q3-refuse-concurrent-release-refuse-hand-release.md)

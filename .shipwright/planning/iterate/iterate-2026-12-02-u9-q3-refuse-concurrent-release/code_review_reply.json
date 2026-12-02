@@ -1,0 +1,4 @@
+{"section":"U9-q3-refuse-concurrent-release","review":[
+{"severity":"high","category":"correctness","file":"plugins/shipwright-changelog/scripts/lib/release_prepare.py","finding":"prepare wrote `branch` into the run state, which weakens the release guard (it reads an empty branch/pr_url as 'every merge counts' before record-event). FIXED: prepare writes its own key prepare_branch; a test pins that `branch` is not written.","suggestion":"own key"},
+{"severity":"low","category":"readability","file":"plugins/shipwright-changelog/scripts/lib/release_concurrent.py","finding":"check docstring said an autonomous asker is never refused; FIXED to 'over a standalone state'.","suggestion":"reword"},
+{"severity":"low","category":"correctness","file":"docs/hooks-and-pipeline.md","finding":"write matrix row lacked the branch key written by prepare. FIXED: names prepare_branch.","suggestion":"name the key"}]}

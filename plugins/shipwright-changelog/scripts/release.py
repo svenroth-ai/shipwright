@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The release CLI of ``/shipwright-changelog``: one call per step, JSON out.
 
-    uv run release.py prepare   [--project-root .] [--phase-task-id ID] [--version X.Y.Z]
+    uv run release.py prepare   [--project-root .] [--phase-task-id ID] [--version X.Y.Z] [--take-over-release]
     uv run release.py aggregate [--project-root .] --version X.Y.Z [--dry-run] [--release-date YYYY-MM-DD]
                                 [--fallback-entry "Category:text"]...
     uv run release.py cancel         [--project-root .] --version X.Y.Z       (Step 5 Cancel: puts back the drop files an Edit changed)
@@ -61,6 +61,8 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("--project-root", default=".")
         p.add_argument("--version", required=name != "prepare", type=_version, help="X.Y.Z (a leading v is cut off)")
     sub.choices["prepare"].add_argument("--phase-task-id", type=_task_id)
+    sub.choices["prepare"].add_argument("--take-over-release", action="store_true",
+                                        help="start this hand release although an automatic one is in progress (recorded in the run state)")
     agg = sub.choices["aggregate"]
     agg.add_argument("--dry-run", action="store_true")
     agg.add_argument("--release-date", type=_date, help="YYYY-MM-DD; default: the date prepare stored")
@@ -99,7 +101,8 @@ def main(argv: list[str] | None = None, runner=subprocess_runner) -> int:
 
 def _dispatch(args: argparse.Namespace, rec: Recorder) -> tuple[int, dict]:
     if args.command == "prepare":
-        code, payload = release_prepare.prepare(rec, PLUGIN_ROOT, phase_task_id=args.phase_task_id, version=args.version)
+        code, payload = release_prepare.prepare(rec, PLUGIN_ROOT, phase_task_id=args.phase_task_id, version=args.version,
+                                               take_over=args.take_over_release)
     elif args.command == "cancel":
         code, payload = release_cancel.cancel(rec, PLUGIN_ROOT, version=args.version)
     elif args.command == "sync":

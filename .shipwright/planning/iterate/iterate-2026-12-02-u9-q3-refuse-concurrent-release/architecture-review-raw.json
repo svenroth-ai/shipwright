@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a refusal check in `prepare` against the state file that already exists is the right small mechanism; option A is the right pick.\n\n2. **The smallest thing that would do** Option A, minus any new module: put the check inside `release_prepare.py` (or a small function in the existing release state module), reading `release_run.json` fields that already exist plus at most one or two new marks. Do not create a separate lock file (D) \u2014 that is a second source of truth that must be kept in sync with the state file forever, for no added guarantee.\n\n3. **What it costs to keep.** The definition of \"unfinished\" must stay correct as release states are added \u2014 this is the same obligation the state file already carries, so the marginal cost is one more predicate to maintain and test.\n\n4. **What it forecloses.** None identified; the override flag keeps concurrent workflows possible.\n\n5. **Findings.**\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: The brief proposes a new module plus three new state fields; three fields (\"release_closed\", \"cancelled\", \"took_over\") may be more state than the predicate needs, and each new permanent field is a thing future changes must reason about.\n- Suggestion: Implement as a function in the existing state/prepare module, not a new module, and check whether \"closed or cancelled\" can be one field (or derived from an existing end-of-release mark) rather than two. `took_over` is genuinely needed for the audit trail; keep that one.\n\n- Category: proportionality\n- Severity: low\n- Finding: The gate must not grow into a general \"release coordination\" layer \u2014 the acceptance criteria already bound it correctly (finished/cancelled don't block, hand re-runs don't block).\n- Suggestion: Keep the predicate strictly \"state exists, shows an automatic release, and is not closed/cancelled\"; resist extending it to block other commands later without a fresh review.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, use option A to protect the existing release state, with the check at the point where `prepare` would replace it.\n\n**Smallest change.** Before a hand `prepare` writes `release_run.json`, refuse if it belongs to an unfinished automatic release, including `waiting_for_merge` and `pr_closed_unmerged`. Name the version, PR, branch, and run. Keep one lifecycle status to distinguish active, finished, and cancelled runs, and record an explicit takeover in the same file. Hand reruns and terminal automatic runs pass through.\n\n**Ongoing cost.** The changelog plugin must keep `cancel`, `close-phase`, and `prepare` aligned on when an automatic release stops owning the state. A warning would leave the overwrite possible, and a separate lock would add another lifecycle to maintain.\n\n**What it forecloses.** `none identified`\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: Separate `release_closed` and `cancelled` fields give future state readers two flags to interpret for a single lifecycle decision.  \nSuggestion: Reuse the existing run status for terminal outcomes and enforce the check before the existing state write. Keep a separate record of the explicit takeover.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u9-q3-refuse-concurrent-release",
+    "at": "2026-12-02T04:24:57.332211+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
