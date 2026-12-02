@@ -71,6 +71,13 @@ spec-reviewer PASS (twice), code-reviewer round 1 (high: wave siblings share the
 
 - The cached plugin hook/lib is the old one until the cache syncs after merge: it will not verify preview-less questions or German labels. Stop 2 happens only after the sync (U2b-2).
 - The live AskUserQuestion payload shape is unverified at a real dialog until U2b-2.
+- Round 3 (code reject, reproduced): the element rule is now a real allowlist (`element_text_problem` in `lib/intent_markup.py`: Unicode letters and digits, space, and `. , : ; ( ) ' " - en-dash em-dash / ! ? %`; everything else is refused, incl. `$ ~ * _ | # ^ = +`, categories Cc Cf Cn Co Cs Zl Zp, the default-ignorable code points outside Cf and bidi class R/AL); `hiding_markup` stays the wider check on a whole question text. `_STATUS_TAIL` lost its leading `\s*` (quadratic backtracking), and `build_records` runs `visible_problem(question_text)` before `verify_preview`.
+- (1) Objection from the doubt review: the question PROSE and the multi-select meaning are not bound by the recorder (a ticked "wrong" item records select=accept). This is pre-existing on main and is CLOSED in U2b-2 BEFORE any record is used by a code gate: `build_records` recomputes the expected question from the on-disk intent.md, the committed sidecar and the Stand line and requires exact equality of question text, header, multiSelect and option labels and descriptions; multiSelect only for NG ids; the sha256 of the question text is stored.
+- (2) Stale-lock takeover race in `intent_confirmation._lock` (pre-existing: 30 s stale and two hooks at once). Open; cheap fix: re-check an mtime or inode token after the rename.
+- (3) A pointer whose `worktree_path` is the main checkout records nothing; a pointer left by a finished run sends later answers into that old tree (unverified, so safe).
+- (4) `VISIBLE_MAX_CHARS` (2200) is unmeasured in the real side panel: measure it at the first live U2b-2 dialog.
+- (5) The PreToolUse guard does not match a copy or rename of a records file (documented as tamper-evident, not tamper-proof).
+- (6) The import cycle `intent_question` <-> `intent_question_visible` (3 CodeQL notes) is real but harmless (the imports are function-local); optional later cleanup into `intent_question_common.py`.
 
 ## Test cost
 

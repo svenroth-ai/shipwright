@@ -55,3 +55,5 @@ Round-trip probe: hook payload -> record file -> `evaluate()` is covered by the 
 - **Surface:** cli
 - **Runner command:** `uv run shared/scripts/tools/intent_render.py --detail` and gate P (`group_p.run`) on the unit worktree; the hook test file.
 - **Evidence path:** `.shipwright/runtime/intent-read-page.md`, `.shipwright/runtime/intent-capability-map.md`.
+
+- leadwright readers checked: lib/*.ts, daemon/*.ts and scripts/* (tracked, non-test source): none splits a Markdown table row or indexes FR-table cells by position, so no reader there depends on the Capability column. Header-driven readers need no change; no deferral to U10.
