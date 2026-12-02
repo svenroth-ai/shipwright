@@ -213,34 +213,34 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T06:54:38.595233+00:00",
+      "completed_at": "2026-12-02T07:00:38.789872+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "59b8173a1184d8a69e0649f1327faea397637794",
+      "reviewed_commit": "c2f23b98c8f1c683ae37010b0513a56e908eae02",
       "ac_verdicts": [
         {
           "ac": "item-1",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-changelog/scripts/lib/git_utils.py:174",
-          "reason": "A marked drop is counted by setup-changelog.py and raises 1.2.3 to 2.0.0; the aggregator lists it first and only under Breaking Changes.",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/git_utils.py:128",
+          "reason": "A drop written with --breaking is counted by count_breaking, which makes suggest_version_bump turn 1.2.3 into 2.0.0, and split_breaking puts the bullet first under ### Breaking Changes and only there (aggregate_changelog.py:954-960); the boundary test and S3c both check this.",
           "weakens": false
         },
         {
           "ac": "item-2",
           "verdict": "matches",
-          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:24",
-          "reason": "is_breaking reads only the file name; the same bullet without the marker keeps the patch bump.",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:893",
+          "reason": "is_breaking reads only the file name, so the same text or a **BREAKING** bullet without the marker gives 1.2.4 and no Breaking Changes heading (boundary test :723-732, shared test :1174-1176).",
           "weakens": false
         },
         {
           "ac": "item-3",
           "verdict": "matches",
-          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:1",
-          "reason": "Unmarked drops count as not breaking and render byte-identical; one shared module is read by all three consumers and the boundary test runs each as its own script.",
+          "diff_location": "shared/scripts/lib/changelog_drop_marker.py:870",
+          "reason": "A drop with no marker is not breaking and renders byte-identically to before (shared test :1179-1183, boundary :742-747); the writer, the aggregator and setup-changelog all use this one module, and the subprocess boundary test checks that the writer's name is what the release reads.",
           "weakens": false
         }
       ]
