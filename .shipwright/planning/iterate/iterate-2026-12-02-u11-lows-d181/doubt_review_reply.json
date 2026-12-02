@@ -1,16 +1,8 @@
-{
-  "stage": "doubt",
-  "gating": "advisory-must-address",
-  "trigger": "irreversible-operations (release guard / take-over of a release run state)",
-  "doubts": [
-    {
-      "severity": "low",
-      "lens": "boundary-and-contract",
-      "claim_under_doubt": "(c) the rewritten U9 docs paragraph matches the code",
-      "disproof_attempt": "The rewritten sentence says 'a hand state never blocks a hand re-run'. But a hand state started with --autonomous (mode standalone, autonomy autonomous) counts as automatic in release_concurrent.automatic() and does block a later guided hand prepare (test_release_concurrent.py:44 expects automatic_release_in_progress). The paragraph is only correct if 'hand state' reads as 'a guided standalone state'. It also names only the detached case and leaves out that a branch-now call that fails or prints nothing never matches (release_concurrent.py:83).",
-      "file": "docs/hooks-and-pipeline.md (U9 paragraph, line ~1310)",
-      "what_would_resolve_it": "Change 'a hand state' to 'a guided hand state (one started without --autonomous)', and add 'or the branch cannot be read' after the detached clause; or rebut that the earlier U9 sentence already scopes 'hand state' to non-automatic states."
-    }
-  ],
-  "summary": "1 low doubt, about doc wording only. No concrete failure found in claims (a) or (b). autonomy_source has one reader (release_merge.py:55, printed verbatim); no SKILL.md, golden trace or other plugin names the value. Stored branch from release_event.py:66 ('HEAD' when detached) or prepare_branch from git branch --show-current ('' when detached); the new _own_rerun covers every combination; git refuses 'HEAD' as a branch name. The --autonomous bypass is checked only at release_concurrent.py:98 and requires mode standalone; the override path is unchanged and the real-git test proves take-over works detached. Both parametrized cases and the autonomy_source test would have failed before the fix. Accepted behaviour change: an operator on a detached checkout re-running their own --autonomous release must now use --take-over-release (safe side, matches D181 (5))."
-}
+{"stage": "doubt", "gating": "advisory-must-address",
+ "trigger": "irreversible operations (release prepare/take-over guard); re-review at ab48d4919a5a45e9545097cbca04aa85c61290e8",
+ "doubts": [{"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "docs match code everywhere the U9 rule is stated",
+   "disproof_attempt": "The docs paragraph is fixed. The module docstring in release_concurrent.py (line 11) still says 'A hand release never blocks a hand re-run'. A standalone state started with --autonomous counts as automatic and running, so a later guided hand prepare is refused. The surrounding docstring text (lines 4 and 13-15) makes the intended meaning recoverable, so this is a wording nit, not a behaviour bug.",
+   "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+   "what_would_resolve_it": "Change line 11 to 'A guided hand release (started without --autonomous) never blocks a hand re-run', or rebut it as non-normative internal prose.",
+   "disposition": "rebutted: the docstring's opening sentence scopes the guard to states 'a pipeline run or an autonomous run started', so 'hand release' there means a guided one; non-normative internal prose. Left as an open item to fold into the next change to release_concurrent.py rather than move the reviewed head again."}],
+ "summary": "Prior low doubt (docs paragraph) is resolved. Claims (a), (b) and (c) hold at this head; no concrete failure found. (a) _own_rerun requires mode standalone, a matching named version, exit 0, a branch not '' or 'HEAD', and equality with state.branch or prepare_branch; detached, unreadable and stored-HEAD cases all fail it; a pipeline state fails the mode check; --take-over-release is the only bypass. (b) autonomy_source is pipeline iff mode pipeline, else flag iff --autonomous, else default, matching _autonomy(). (c) The revised docs sentences match the code. The package.json/lock changes come from the origin/main merge (PR #1166), outside this guard's blast radius. One remaining low wording nit in the release_concurrent.py docstring line 11."}

@@ -1,22 +1,6 @@
-{
-  "section": "iterate-2026-12-02-u11-lows-d181 (FINDINGS D181 lows, commit 81556ac0)",
-  "review": [
-    {
-      "severity": "low",
-      "category": "correctness",
-      "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
-      "line": 83,
-      "finding": "A state with branch='HEAD' and a real prepare_branch: `state.get(\"branch\") or state.get(\"prepare_branch\")` picks the stored literal \"HEAD\" because it is non-empty. So when prepare ran on branch X and commit-and-tag later ran detached, a re-run with --autonomous from X is refused as if it were someone else's release; the same expression (lines 64, 100, 107) also puts \"HEAD\" into the refusal message and into took_over.branch. This errs on the safe side (refusal, then --take-over-release), so it is not a defect against the spec ('a detached checkout never matches').",
-      "suggestion": "Optional and not blocking: treat a stored 'HEAD' as no branch when reading it back (a small _state_branch helper falling back to prepare_branch), used at lines 64/83/100/107. Otherwise record the limit in D181."
-    },
-    {
-      "severity": "low",
-      "category": "readability",
-      "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
-      "line": 154,
-      "finding": "The nested conditional for autonomy_source is buried inside an already long single-line state.update(...) call.",
-      "suggestion": "Non-blocking: compute the source on its own line before state.update."
-    }
-  ],
-  "notes": "Verdict: PASS. No blocking findings. _own_rerun now requires exit 0 and a now that is not ''/'HEAD', closing D181 (3) and (4): release_event.record_event stores the raw rev-parse --abbrev-ref HEAD output as branch, so a stored 'HEAD' can no longer match. Only release_merge.merge_ready reads autonomy_source (verbatim pass-through); nothing branches on 'flag', so 'default' breaks no consumer. Docs U9 paragraph matches U11 paragraph and code. Tests: parametrized stored-HEAD and failed-branch-now cases, real detached-checkout test with byte-identical state and take-over, U11 test pins ('guided','default'). Architecture rules block: no rule violated. Claude-only review."
-}
+{"section": "iterate-2026-12-02-u11-lows-d181 (re-review at ab48d4919a5a45e9545097cbca04aa85c61290e8)",
+ "review": [
+  {"severity": "low", "category": "correctness", "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py", "line": 83, "finding": "Carried over from the 81556ac0 review, unchanged and non-blocking: a stored branch='HEAD' next to a real prepare_branch still reads as HEAD, so the owner's re-run from that branch is refused (safe side, --take-over-release).", "suggestion": "Optional: treat a stored HEAD as no branch when reading it back."},
+  {"severity": "low", "category": "readability", "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py", "line": 154, "finding": "Carried over, non-blocking: the nested autonomy_source conditional sits inside a long state.update call.", "suggestion": "Compute it on its own line."}
+ ],
+ "notes": "Verdict: PASS. Delta since the PASSED 81556ac0 has two files and neither causes a problem: (1) docs/hooks-and-pipeline.md ~L1310 wording only, narrowing to 'a guided hand state (one started without --autonomous)' and adding that an unreadable branch never matches; both correct and match the code. (2) plugins/shipwright-test/scripts/perf/package.json (lighthouse 13.4.1->13.6.0, ws ^8.20.1->^8.23.1) arrived by merging origin/main (PR #1166), not this iterate's change. No Python in the delta; the code reviewed at 81556ac0 is unchanged and the earlier PASS holds."}
