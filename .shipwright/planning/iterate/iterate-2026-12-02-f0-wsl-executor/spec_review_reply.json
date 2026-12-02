@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Final code at 3c9916102 satisfies brief items 1-6 and the Must-not list; diff touches only the run spec, one changelog drop, a maintainer paragraph in docs/guide.md and scripts/f0_wsl*.py; nothing under shared/, plugins/, CI or shipped config; no test changed or removed."}
