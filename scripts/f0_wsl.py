@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import subprocess  # nosec B404 - fixed argv, shell=False
 import sys
@@ -28,6 +29,7 @@ import time
 from pathlib import Path
 
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
+WSL_EXE = os.environ.get("F0_WSL_EXE", "wsl.exe")  # test seam: point at a missing binary to probe the preflight
 MIRROR_BASE = "$HOME/.shipwright-f0"
 # f0-bin holds only uv/uvx: a user-level bin dir that ALSO holds a gh (~/.local/bin on our WSL) is dropped from
 # PATH by the release-scratch test fixture, which would hide uv from those tests.
@@ -38,7 +40,7 @@ MIN_TMP_GB = 20
 
 def wsl(script: str, *, stream: bool = False) -> subprocess.CompletedProcess:
     """Run a bash script inside the default distro (script goes in on stdin)."""
-    argv = ["wsl.exe", "-e", "bash", "-l", "-s"]
+    argv = [WSL_EXE, "-e", "bash", "-l", "-s"]
     # bytes on stdin: text mode would turn LF into CRLF on Windows and break bash
     payload = "\n".join(script.splitlines()).encode("utf-8") + b"\n"
     if stream:
@@ -71,7 +73,7 @@ def native(msg: str) -> int:
 def preflight(needs_node: bool) -> str | None:
     """None when WSL can run F0, else the one-line reason."""
     try:
-        r = subprocess.run(["wsl.exe", "-e", "true"], capture_output=True, timeout=60)  # noqa: S603
+        r = subprocess.run([WSL_EXE, "-e", "true"], capture_output=True, timeout=60)  # noqa: S603
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f"wsl.exe not usable ({exc.__class__.__name__})"
     if r.returncode:
