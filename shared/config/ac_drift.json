@@ -12,7 +12,7 @@
     "change_point_min_segment": 3,
     "route_min_flagged": 6,
     "route_min_share": 0.25,
-    "thin_anchor_share": 0.9
+    "thin_anchor_max_terms": 5
   },
   "d2": {
     "other_fr_min": 0.2,

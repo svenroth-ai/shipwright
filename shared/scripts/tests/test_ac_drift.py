@@ -5,6 +5,7 @@ the others are clean); ``webui_seeded`` (8 criteria from one donor FR) and ``web
 copies of public webui text with drift seeded in. ``leadwright_seeded`` / ``leadwright_themed`` are SYNTHETIC: invented harbour text in
 the table shape and seeding pattern of a private repo (13 own criteria + 8 interleaved from a donor FR), no text from that repo. The held-out
 four were NEVER used to choose a threshold (``config/ac_drift.json``); their tests pin what was measured once.
+``terse_coherent.md`` is a DEV fixture (a clean FR with a terse name); it chose ``thin_anchor_max_terms`` together with the shipwright catalog.
 """
 
 from __future__ import annotations
@@ -132,7 +133,8 @@ def test_d2_per_criterion_precision_recall_is_reported_on_the_known_case():
     flagged = {r["ac"] for r in report}
     whole = ac_drift_fit.precision_recall(flagged, positives)
     in_fr = ac_drift_fit.precision_recall({a for a in flagged if ac_drift.fr_of(a) == fr}, positives)
-    # Exact pin, no margin: measured 10 of 25 flagged are drift (0.40) and 10 of 19 drift criteria found (0.53); integer ratios, no float noise.
+    # Measured: precision 10 of 25 flagged (0.40), recall 10 of 19 (0.53), in-FR precision 10 of 15 (0.67). The precision floor EQUALS the
+    # measured value (an exact pin on an integer ratio: no float noise, no margin); the recall and in-FR floors have a margin below it.
     assert whole["precision"] >= 0.4 and whole["recall"] >= 0.4, whole
     assert in_fr["precision"] >= 0.6, in_fr
     assert all(r["kinds"] and set(r["evidence"]) == set(r["kinds"]) for r in report)
@@ -162,6 +164,8 @@ def test_d2_non_goal_hit_needs_shared_words_and_names_them():
 
 
 def test_every_float_sum_is_order_free_so_a_shuffled_catalog_gives_identical_results():
+    """Flags and evidence are identical to the 3 decimals the evidence carries. Exact identity ON another platform, right at a
+    threshold, is not claimed (``math.fsum`` is exactly rounded, but ``log`` and ``sqrt`` are the platform's)."""
     acs, titles, fr_text = _load("shipwright_catalog")
     shuffled, _t, _f = _load("shipwright_catalog", shuffle=11)
     by_fr = lambda results: {r["fr"]: (sorted(r["flagged"]), r["evidence"]) for r in results}  # noqa: E731
@@ -174,9 +178,15 @@ def test_a_clean_fr_with_a_terse_name_still_routes_a_known_false_route_for_u3c()
     """DEV fixture (not held-out): every criterion of FR-08.01 is on topic, but its name is "Alerts" and its description "Alerts.".
 
     The delivery vocabulary is repeated and absent from the anchor, so 6 of 10 criteria are flagged and the FR routes. Thresholds are
-    NOT changed for this (U3c item: a thin name/description reads as drift). I11 adds a "name too thin" note only from `thin_anchor_share` (0.9) up.
+    NOT changed for this (U3c item: a thin name/description reads as drift). The route carries ``anchor_terms``; I11 adds its "thin
+    anchor" note when that is at most ``thin_anchor_max_terms``, a value chosen from the dev fixtures only.
     """
     acs, titles, fr_text = _load("terse_coherent")
     route = {r["fr"]: r for r in ac_drift.analyse_frs(acs, titles, fr_text)}
     assert route["FR-08.01"]["routed"] and len(route["FR-08.01"]["flagged"]) == 6
     assert not route["FR-08.02"]["routed"] and not route["FR-08.03"]["routed"]
+    thin_max = ac_drift.load_config()["d1"]["thin_anchor_max_terms"]
+    assert route["FR-08.01"]["anchor_terms"] <= thin_max < min(r["anchor_terms"] for r in route.values() if r["fr"] != "FR-08.01")
+    known, kt, kf = _load("shipwright_catalog")
+    fr0101 = next(r for r in ac_drift.analyse_frs(known, kt, kf) if r["fr"] == "FR-01.01")
+    assert fr0101["anchor_terms"] > thin_max

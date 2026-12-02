@@ -164,12 +164,18 @@ def test_a_fault_reading_the_intent_inputs_keeps_the_d1_route(tmp_path, monkeypa
     assert f.status == "pass" and "FR-01.01 (D1:" in f.detail and "intent inputs could not be read" in f.detail
 
 
-def test_a_near_total_flagged_share_says_the_name_is_probably_too_thin(tmp_path, monkeypatch):
+def test_a_thin_anchor_gets_the_note_under_the_shipped_config_and_a_full_anchor_does_not(tmp_path):
+    _project(tmp_path, bind_tests=False)  # FR-01.01 has a full name and description
+    assert "thin anchor" not in _detail(tmp_path)
+    terse = tmp_path / "terse"
+    _w(terse, ".shipwright/planning/01-adopted/spec.md", (FIXTURE.parent / "terse_coherent.md").read_text(encoding="utf-8"))
+    detail = _detail(terse)
+    assert "FR-08.01 (D1:" in detail and "its name and description have only 2 terms" in detail and "thin anchor" in detail
+
+
+def test_a_fault_in_the_fit_report_keeps_the_d1_routes(tmp_path, monkeypatch):
     _project(tmp_path, bind_tests=False)
-    drift = group_i.drift_report.__globals__["load_shared_lib"]("ac_drift")
-    cfg = drift.load_config()
-    cfg["d1"]["thin_anchor_share"] = 0.3  # FR-01.01 flags about half of its criteria
-    monkeypatch.setattr(drift, "load_config", lambda: cfg)
-    assert "too thin to describe it, not drift" in _detail(tmp_path)
-    cfg["d1"]["thin_anchor_share"] = 0.99
-    assert "too thin" not in _detail(tmp_path)
+    fit = group_i.drift_report.__globals__["load_shared_lib"]("ac_drift_fit")
+    monkeypatch.setattr(fit, "fit_report", lambda *_a, **_k: 1 / 0)
+    f = _by_id(group_i.run(tmp_path, None, None))["I11"]
+    assert f.status == "pass" and "FR-01.01 (D1:" in f.detail and "D2 (sweep only): not run (internal error)" in f.detail

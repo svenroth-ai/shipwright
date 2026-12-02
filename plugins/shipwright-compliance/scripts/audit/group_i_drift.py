@@ -52,10 +52,11 @@ def _intent_inputs(project_root: Path, parser) -> tuple[str, dict | None, dict |
     return "full", caps, fr_caps, non_goals
 
 
-def _line(route: dict, evidence: dict[str, str], thin_share: float) -> str:
+def _line(route: dict, evidence: dict[str, str], thin_max_terms: int) -> str:
     shown = ", ".join(a.rsplit(".", 1)[1] for a in route["flagged"][:_ACS_CAP]) + (" ..." if len(route["flagged"]) > _ACS_CAP else "")
     d1 = (f"D1: {len(route['flagged'])} of {route['ac_count']} criteria flagged [{shown}], themes: {', '.join(route['themes'])}")
-    thin = "; nearly every criterion flagged: usually the FR name/description is too thin to describe it, not drift" if route["share"] >= thin_share else ""
+    thin = (f"; its name and description have only {route['anchor_terms']} terms: a thin anchor can make a coherent FR look like drift"
+            if route["anchor_terms"] <= thin_max_terms else "")
     return f"{route['fr']} ({d1}{thin}" + "".join(f"; {name}: {text}" for name, text in evidence.items() if name != "D1") + ")"
 
 
@@ -77,12 +78,16 @@ def _drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str
         catalog = catalog_lib.load_catalog(project_root)
         if catalog.get("unparsed"):
             return "skip", "could not read: no spec.md at all, or a spec.md has text but no requirement this check can parse - nothing was examined"
-        results = drift.analyse_frs(catalog["acs"], catalog["titles"], catalog.get("fr_text"))
+        config = drift.load_config()
+        results = drift.analyse_frs(catalog["acs"], catalog["titles"], catalog.get("fr_text"), config)
         try:
             state, caps, fr_caps, non_goals = _intent_inputs(project_root, parser)
         except Exception:  # noqa: BLE001 - the CAP part only; D1's routes and D2's FR part survive
             state, caps, fr_caps, non_goals = "error", None, None, None
-        d2 = fit.fit_report(catalog["acs"], catalog["titles"], catalog.get("fr_text"), caps, fr_caps, non_goals)
+        try:
+            d2, d2_run = fit.fit_report(catalog["acs"], catalog["titles"], catalog.get("fr_text"), caps, fr_caps, non_goals, config), True
+        except Exception:  # noqa: BLE001 - D2 is sweep-only; D1's routes do not depend on it
+            d2, d2_run = [], False
     except Exception as exc:  # noqa: BLE001 - advisory, never red: a fault here must not drop the other Group I findings
         return "skip", f"I11 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}"
     routes = {r["fr"]: r for r in drift.routed(results)}
@@ -93,11 +98,10 @@ def _drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str
         D1={fr: "routed" for fr in routes}, I10={fr: t for fr, t in i10_evidence.items() if fr in routes},
         D2={fr: f"{len(d2_by_fr[fr])} criteria fit elsewhere: {', '.join(d2_by_fr[fr][:_ACS_CAP])}" for fr in routes if fr in d2_by_fr},
     )
-    thin_share = drift.load_config()["d1"]["thin_anchor_share"]
-    lines = [_line(routes[m["fr"]], m["evidence"], thin_share) for m in merged]
+    lines = [_line(routes[m["fr"]], m["evidence"], config["d1"]["thin_anchor_max_terms"]) for m in merged]
     loose = sum(len(v) for fr, v in d2_by_fr.items() if fr not in routes)
     unassessed = len({drift.fr_of(a) for a in catalog["acs"]}) - len(results)
-    tail = f"{unassessed} FR(s) not assessed (too few criteria, or no name and description; not clean); D2 (sweep only): {loose} further criteria in unrouted FRs fit another FR or CAP better or touch a non-goal" + (f"; {_CAP_NA[state]}" if _CAP_NA[state] else "")
+    tail = f"{unassessed} FR(s) not assessed (too few criteria, or no name and description; not clean); D2 (sweep only): " + (f"{loose} further criteria in unrouted FRs fit another FR or CAP better or touch a non-goal" if d2_run else "not run (internal error)") + (f"; {_CAP_NA[state]}" if _CAP_NA[state] else "")
     head = f"{len(lines)} FR(s) routed" + (": " + ", ".join(lines[:_PREVIEW_CAP]) if lines else "")
     more = f" (+{len(lines) - _PREVIEW_CAP} more)" if len(lines) > _PREVIEW_CAP else ""
     return "pass", f"advisory — {head}{more}; {tail}"

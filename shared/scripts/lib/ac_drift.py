@@ -14,6 +14,9 @@ D1 (per FR), both of these must hold for a criterion to be flagged:
   the best single split of the fit sequence. It needs the drift to be one contiguous block; the shuffled fixture shows it
   fails otherwise, which is why ``loo_centroid`` is the shipped choice (``config/ac_drift.json``, ``second_signal``).
 
+Each result carries ``anchor_terms``, the number of terms in the FR's own name and description (a thin anchor makes a coherent
+FR look like drift; the audit says so from ``thin_anchor_max_terms``).
+
 An FR is routed when it has ``route_min_flagged`` flagged criteria and ``route_min_share`` of its criteria.
 
 D3 (:func:`merge_evidence`): one finding per FR, with every evidence attached (D1, I10, D2). Information, never a verdict.
@@ -144,7 +147,7 @@ def _analyse_fr(fr, ids, doc_terms, vecs, anchor, corpus, cfg):
     top = sorted(themes, key=lambda t: (-themes[t], t))[:_TOP_THEMES]
     share = len(flagged) / n
     return {
-        "fr": fr, "ac_count": n, "flagged": flagged, "share": round(share, 3), "themes": top, "evidence": evidence,
+        "fr": fr, "ac_count": n, "anchor_terms": len(anchor["terms"]), "flagged": flagged, "share": round(share, 3), "themes": top, "evidence": evidence,
         "signal": cfg["second_signal"],
         "routed": len(flagged) >= cfg["route_min_flagged"] and share >= cfg["route_min_share"],
     }
