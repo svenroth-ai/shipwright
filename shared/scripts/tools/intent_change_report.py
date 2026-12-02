@@ -22,7 +22,7 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.intent_change_level import changed_paths, classify, old_intent_from_ref, spec_changed  # noqa: E402
+from lib.intent_change_level import RefUnresolved, changed_paths, classify, old_intent_from_ref, spec_changed  # noqa: E402
 from lib.intent_page import load_context, render_page  # noqa: E402
 from lib.intent_parser import read_intent  # noqa: E402
 from lib.intent_stand import stand_line  # noqa: E402
@@ -43,15 +43,19 @@ def _event(path: str | None) -> dict:
 
 def analyse(root: Path, ref: str, event: dict) -> tuple[dict, dict | None]:
     doc = read_intent(root)
+    unresolved = False
     try:
-        old, paths = old_intent_from_ref(root, ref), changed_paths(root, ref)
-    except ValueError:
+        old = old_intent_from_ref(root, ref)
+    except (RefUnresolved, OSError):
         if doc is not None:
             raise
-        old, paths = None, []           # no intent.md and no base to compare with (a repo without a remote): not applicable, never a failure
+        old, unresolved = None, True    # no intent.md and no base to compare with (a repo without a remote): not applicable, never a failure
+    paths = [] if unresolved else changed_paths(root, ref)
     level = classify(old, doc, spec_touched=spec_changed(paths),
                      fr_ids=() if event.get("spec_impact") == "none" else
                      tuple(f for k in ("affected_frs", "new_frs") if isinstance(event.get(k), list) for f in event[k] if isinstance(f, str)))
+    if unresolved:
+        level["base"] = "unresolved"
     return level, doc
 
 

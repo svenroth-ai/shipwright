@@ -46,30 +46,51 @@ def _drop_files(project_root: Path, commit: str) -> dict[str, str] | None:
     return files
 
 
-def _trunk_base(project_root: Path, commit: str) -> str | None:
-    """Where the branch left the trunk. A repo with no remote (or a single-branch clone) has no corroborated trunk name:
-    then the LOCAL ``main`` / ``master`` is the trunk (a branch never fakes its own base: it is not called main)."""
-    base = _branch_base_commit(project_root, commit)
-    if base:
-        return base
+_T = 30            # seconds for the git calls added by U2c
+
+
+def _local_trunk_base(project_root: Path, commit: str) -> str | None:
+    """The base for a repo with NO remote: the local ``main`` / ``master`` (with a remote a missing trunk stays "cannot verify").
+    A commit made directly on the trunk is compared with its parent; a root commit has no base."""
+    rc, remotes, _ = _run_git(project_root, "remote", timeout=_T)
+    if rc != 0 or remotes.strip():
+        return None
+    rc, sha, _ = _run_git(project_root, "rev-parse", "--verify", "-q", f"{commit}^{{commit}}", timeout=_T)
+    if rc != 0 or not sha.strip():
+        return None
     for name in ("main", "master"):
-        rc, out, _ = _run_git(project_root, "merge-base", name, commit)
+        rc, out, _ = _run_git(project_root, "merge-base", name, sha.strip(), timeout=_T)
         if rc == 0 and out.strip():
-            return out.strip()
+            if out.strip() != sha.strip():
+                return out.strip()
+            rc, parent, _ = _run_git(project_root, "rev-parse", "--verify", "-q", f"{sha.strip()}^1", timeout=_T)
+            return parent.strip() if rc == 0 and parent.strip() else None
     return None
 
 
-def _has_anything_to_verify(intent: str | None, files: dict[str, str]) -> bool:
-    """Records, or a confirmed element in ``intent``: without either, an unreadable base hides nothing (an assumption-only
-    intent.md, or none at all, is not applicable here)."""
-    if files:
-        return True
-    if intent is None:
-        return False
-    try:
-        return any(e["status"] == "confirmed" for e in elements_of(parse_intent(intent)))
-    except ValueError:
-        return True
+def _trunk_base(project_root: Path, commit: str) -> str | None:
+    """Where the branch left the trunk (``None`` when it cannot be told)."""
+    return _branch_base_commit(project_root, commit) or _local_trunk_base(project_root, commit)
+
+
+def _no_base(project_root: Path, commit: str, intent: str | None, files: dict[str, str]) -> list[str]:
+    """No base resolves. "Not applicable" must come from HISTORY: only a repo that never had ``intent.md`` or a record has nothing
+    to hide (the commit's own tree cannot say: deleting the file and its records would look like "none")."""
+    red = ["no merge-base with the trunk resolves (cannot verify which elements changed)"]
+    rc, seen, _ = _run_git(project_root, "log", "-1", "--format=%H", commit, "--", INTENT_REL, CONFIRM_DIR_REL, timeout=_T)
+    if rc != 0:
+        return red
+    if not seen.strip():
+        return []                                   # the repo never had either
+    rc, _parent, _ = _run_git(project_root, "rev-parse", "--verify", "-q", f"{commit}^1", timeout=_T)
+    if rc != 0:                                     # a root commit: its own content is all the history there is
+        if files:
+            return red
+        try:
+            return red if intent is not None and any(e["status"] == "confirmed" for e in elements_of(parse_intent(intent))) else []
+        except ValueError:
+            return red
+    return red
 
 
 def _append_only(project_root: Path, commit: str, files: dict[str, str]) -> list[str]:
@@ -117,8 +138,7 @@ def _changed(project_root: Path, commit: str, intent: str | None, files: dict[st
     """U2c: a confirmed element this branch reworded (and set back) or removed needs a record of this branch."""
     base = _trunk_base(project_root, commit)
     if not base:
-        return (["no merge-base with the trunk resolves (cannot verify which elements changed)"]
-                if _has_anything_to_verify(intent, files) else [])
+        return _no_base(project_root, commit, intent, files)
     if base == commit.strip():
         return []
     base_files = _drop_files(project_root, base)
@@ -141,6 +161,12 @@ def check_intent_confirmation(project_root: Path, run_id: str, commit_hash: str 
     if ctx != "work_tree":
         return CheckResult(CHECK_NAME, False, "git could not be read (cannot verify)", severity=Severity.ERROR.value)
     changed = _iterate_changed_paths(project_root, commit_hash)
+    if not _branch_base_commit(project_root, commit_hash):        # no corroborated trunk: a remoteless branch is measured against the local one
+        fallback = _local_trunk_base(project_root, commit_hash)
+        if fallback:
+            rc, out, _ = _run_git(project_root, "-c", "core.quotePath=false", "diff", "--name-only", f"{fallback}..{commit_hash}", timeout=_T)
+            if rc == 0:
+                changed = [ln for ln in out.splitlines() if ln.strip()]
     # an unknown diff is "blind, not clean": evaluate anyway (a repo with no intent.md still passes below)
     if changed is not None and not any(p == INTENT_REL or p.startswith(CONFIRM_DIR_REL + "/") for p in (q.replace("\\", "/") for q in changed)):
         # the scope skip never hides a record left out of the commit (a reject written after the commit was staged)

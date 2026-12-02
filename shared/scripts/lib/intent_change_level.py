@@ -25,6 +25,10 @@ _KIND_LEVEL = {"INT": "intent", "NG": "intent", "CAP": "cap_scn", "SCN": "cap_sc
 _REF_BAD = re.compile(r"^-")
 
 
+class RefUnresolved(ValueError):
+    """``--base-ref`` is not a commit of this repository (a repo with no remote has no ``origin/<default>``)."""
+
+
 def _level_of(eid: str) -> str:
     return _KIND_LEVEL.get(eid.split("-")[0], "intent")
 
@@ -91,7 +95,7 @@ def _git(root: Path, *argv: str) -> subprocess.CompletedProcess:
 def old_intent_from_ref(root: Path, ref: str) -> dict | None:
     """The parsed ``intent.md`` at ``ref``; ``None`` for a real commit that has no such file; ``ValueError`` otherwise."""
     if _REF_BAD.match(ref) or _git(root, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").returncode != 0:
-        raise ValueError(f"--base-ref {ref!r} is not a commit of this repository")
+        raise RefUnresolved(f"--base-ref {ref!r} is not a commit of this repository")
     listed = _git(root, "ls-tree", "--name-only", ref, "--", INTENT_RELPATH)
     if listed.returncode != 0:
         raise ValueError(f"git could not list {ref!r}")
@@ -112,4 +116,4 @@ def changed_paths(root: Path, ref: str) -> list[str]:
     return sorted({*diff.stdout.split("\n"), *other.stdout.split("\n")} - {""})
 
 
-__all__ = ["LEVELS", "changed_paths", "classify", "element_changes", "old_intent_from_ref", "spec_changed"]
+__all__ = ["LEVELS", "RefUnresolved", "changed_paths", "classify", "element_changes", "old_intent_from_ref", "spec_changed"]
