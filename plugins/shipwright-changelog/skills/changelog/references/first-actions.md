@@ -20,5 +20,5 @@ Gates: `release.py prepare` reads this phase's rows from the gate catalog and re
 (`single_session`) run has no one to ask: a gate that is not `auto-default` there is the stop of the contract above. The phase-runner has no AskUserQuestion.
 
 Who merges the release PR is one rule, the one `SKILL.md` Step 7 states and the closing verify checks (`release_verify`): a driven
-run never merges it (the master owns the PR); a hand-invoked release merges it at once only with autonomy `autonomous` or
-`unattended`; any other hand-invoked release leaves it open for a person.
+run never merges it (the master owns the PR); a hand-invoked release merges it at once only when `prepare` got `--autonomous` (the
+switch is per call, never read from the project); any other hand-invoked release leaves it open for a person.

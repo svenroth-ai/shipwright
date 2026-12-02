@@ -48,7 +48,7 @@ def ok_runner(**over) -> Fake:
     base = {"context": {"stdout": json.dumps({"mode": "standalone", "requires_out_of_sequence_warning": False})},
             "setup": {"stdout": json.dumps(SETUP)}, "gates": {"stdout": json.dumps({"gates": ROWS})},
             "parse-commits": {"stdout": "[]"}, "tags-merged": {"stdout": "v1.2.0\nv1.2.0-rc.1\n"}, "tag-check": {"exit": 1},
-            "migration-pages": {"stdout": ""}}
+            "migration-pages": {"stdout": ""}, "trunk-ahead-behind": {"stdout": "0\t0\n"}}  # U11: a trunk level with its origin
     return Fake(**{**base, **over})
 
 
@@ -61,7 +61,8 @@ def test_prepare_runs_the_prose_steps_in_order_and_returns_what_the_model_used_t
     fake = ok_runner()
     code, out = run_prepare(tmp_path, plugin_root, fake)
     assert code == 0 and out["status"] == "ok"
-    assert fake.keys()[:6] == ["context", "setup", "gates", "parse-commits", "tags-merged", "tag-check"]
+    assert [k for k in fake.keys() if not k.startswith("trunk")][:6] == ["context", "setup", "gates", "parse-commits", "tags-merged", "tag-check"]
+    assert fake.keys()[:3] == ["context", "setup", "trunk"]  # U11: the trunk is asked right after the setup, before anything is judged
     assert fake.argv("tags-merged") == ["git", "tag", "--merged", "HEAD"]
     assert fake.argv("parse-commits")[-4:] == ["--since", "v1.2.0", "--format", "json"]
     assert (out["version"], out["suggested"], out["version_reason"], out["mode"]) == ("1.3.0", "1.3.0", "new feature(s)", "standalone")
@@ -114,8 +115,7 @@ def test_no_tag_passes_an_empty_since_as_the_prose_does(tmp_path, plugin_root):
 def test_the_out_of_sequence_warning_and_the_gate_answers_are_returned(tmp_path, plugin_root):
     fake = ok_runner(context={"stdout": json.dumps({"mode": "standalone", "requires_out_of_sequence_warning": True,
                                                     "active_phases": ["project"]})})
-    (tmp_path / "shipwright_run_config.json").write_text(json.dumps({"autonomy": "autonomous"}), encoding="utf-8")
-    _, out = run_prepare(tmp_path, plugin_root, fake)
+    _, out = run_prepare(tmp_path, plugin_root, fake, autonomous=True)  # U11: the call's own switch, not the project's setting
     assert out["out_of_sequence_warning"] is True and out["active_phases"] == ["project"]
     assert out["gates"] == {"version": "auto", "preview": "auto", "out_of_sequence": "ask"}
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import shlex
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
@@ -57,7 +58,7 @@ class CliDriver(ReplayDriver):
 
     def _release(self, scratch: Any, *args: str) -> tuple[int, dict[str, Any]]:
         """One ``release.py`` call; its tool calls go into ``log`` in order. A crash (no JSON) is exit 1 with no payload."""
-        done = scratch.run(["uv", "run", str(RELEASE_CLI), args[0], "--project-root", str(scratch.repo), *args[1:]])
+        done = self._run_with_origin_reachable(scratch, ["uv", "run", str(RELEASE_CLI), args[0], "--project-root", str(scratch.repo), *args[1:]])
         payload = _json(done.stdout)
         for cmd in payload.get("commands", []):
             self.log.append({"key": cmd["key"], "cites": CITES.get(cmd["key"], []), "exit": cmd["exit"],
@@ -66,11 +67,44 @@ class CliDriver(ReplayDriver):
             self.log.append({"key": "release-crash", "cites": [], "exit": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
         return done.returncode, payload
 
+    @staticmethod
+    def _run_with_origin_reachable(scratch: Any, argv: list[str]):
+        """U11 (item 1): ``prepare`` now fetches the trunk (every call goes through here, only the two origin calls of ``prepare`` are rewritten). The scratch's FETCH url is the fake ``acme-fixture`` address that gives the project its
+        identity (its push url is the real local origin, and git cannot reach the network here). The release code runs as it is; only its two git
+        calls that talk to origin read that address as the local origin, as a person's own login would. Every other call, the identity lookup included, sees the fake one."""
+        origin = getattr(scratch, "origin", None)
+        if origin is None:
+            return scratch.run(argv)
+        code = "\n".join([
+            "import os, sys",
+            "sys.path.insert(0, os.environ['U11_SCRIPTS'])",
+            "import release",
+            "sys.argv[0] = os.path.join(os.environ['U11_SCRIPTS'], 'release.py')",  # the usage line a person sees names the script
+            "from lib.release_runner import subprocess_runner",
+            "def runner(key, argv, cwd, **opts):",
+            "    if key in ('trunk-fetch', 'trunk-on-origin'):",
+            "        opts['env'] = {**(opts.get('env') or {}), 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'url.' + os.environ['U11_ORIGIN'] + '.insteadOf',",
+            "                       'GIT_CONFIG_VALUE_0': 'https://github.com/acme-fixture/widgets.git'}",
+            "    return subprocess_runner(key, argv, cwd, **opts)",
+            "sys.exit(release.main(sys.argv[1:], runner=runner))",
+        ])
+        env = {**scratch.env, "U11_SCRIPTS": str(RELEASE_CLI.parent), "U11_ORIGIN": Path(origin).as_posix()}
+        wrapped = ["uv", "run", "python", "-P", "-c", code, *argv[argv.index(str(RELEASE_CLI)) + 1:]]
+        return subprocess.run(wrapped, cwd=str(scratch.repo), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+
     # ---- Step C-3 --------------------------------------------------------------------------
+    @staticmethod
+    def _autonomous_run(scratch: Any) -> bool:
+        """U11 (item 3): the operator's per-call switch. The scenarios still say it as the scratch project's run config (what the replay reads);
+        ``release.py`` reads the project's setting for no hand-invoked release, so this driver passes it as ``--autonomous``, as a person would."""
+        config = scratch.repo / "shipwright_run_config.json"
+        return config.is_file() and _json(config.read_text(encoding="utf-8")).get("autonomy") in ("autonomous", "unattended")
+
     def step_prepare(self, scratch: Any, phase_task_id: str | None = None, version: str | None = None,
                      from_version: str | None = None) -> gt.StepResult:  # Q7: `--from` is no option; passing it is refused (S19)
         args = ["prepare", *(["--phase-task-id", phase_task_id] if phase_task_id else []),
-                *(["--version", version] if version else []), *(["--from", from_version] if from_version else [])]
+                *(["--version", version] if version else []), *(["--from", from_version] if from_version else []),
+                *(["--autonomous"] if not phase_task_id and self._autonomous_run(scratch) else [])]
         code, out = self._release(scratch, *args)
         if not out:
             return gt.StepResult("prepare", code or 1, {"status": "failed", "reason": f"exit_{code}"})

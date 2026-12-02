@@ -52,7 +52,7 @@ _PR_STATE = {"MERGED": ("pr_already_merged", "the PR is merged already; run push
 def merge_ready(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[str, Any]]:
     root = rec.cwd
     state, record = release_runstate.stored(root, version) or {}, release_commit.read_state(root) or {}
-    out: dict[str, Any] = {"version": version}
+    out: dict[str, Any] = {"version": version, "autonomy": state.get("autonomy"), "autonomy_source": state.get("autonomy_source")}  # who set the merge switch (D177)
 
     def answer(status: str, code: int, **more: Any) -> tuple[int, dict[str, Any]]:
         release_publish.redact(rec)  # the push URL the base fetch reads may carry a user and token: never in the answer

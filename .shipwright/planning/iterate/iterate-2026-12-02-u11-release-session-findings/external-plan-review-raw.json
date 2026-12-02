@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** Item 1: fetch failure is a \"notice,\" and the release then proceeds on the local trunk. This recreates the exact bug the unit exists to fix \u2014 a partial range released, only now with a non-silent warning. An operator running with notices suppressed or in a long pipeline can still miss it.\n  **Suggestion:** On fetch failure, either stop (safe default) or require an explicit confirmation/flag to proceed. At minimum, run the `rev-list` check against the *last-known* `origin/<trunk>` ref even when the fetch fails \u2014 that catches the common case (stale remote-tracking ref) without network.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** Item 2: snapshot-and-restore assumes `audit-report.md` exists before the evidence run. If it does not exist but the evidence run creates it (or the compliance hook writes it fresh mid-release), \"putting the bytes back\" is undefined \u2014 does restore delete the newly created file?\n  **Suggestion:** Handle the non-existent-at-snapshot case explicitly (delete on restore), and cover it in the test with a tracked-stamped report plus a created-during-run variant.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Item 2 restores the *old* bytes, which means the \"Possibly stale\" note survives forever until compliance itself rewrites it. That's consistent with the ownership ruling (compliance owns the file), but confirm the sync step doesn't need the refreshed report content for its own gating \u2014 if it reads the report after the evidence run, it would read the pre-run snapshot.\n  **Suggestion:** Verify sync does not consume the report content post-evidence-run; if it does, restore must happen before any read.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Item 3: the mini-plan sentence \"the project key is read for no hand release\" is ambiguous \u2014 the spec says the project-level key is *no longer read for the release*, full stop. If the plan means project autonomy is still consulted somewhere in the release path, that contradicts the approved fix.\n  **Suggestion:** Reword the plan to state unambiguously that `shipwright_run_config.json`'s project-level `autonomy` is never read by release code, and add a test asserting that a `supervised` project key cannot flip a `--autonomous` release to guided.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Item 3: in-flight releases. A run state created by the old prepare (autonomy sourced from project config) will be consumed by the new merge/verify. The stored value may be wrong (stale `supervised`) with no per-call flag to correct it.\n  **Suggestion:** Document/handle the transition: either re-run prepare for in-flight releases, or have merge warn when the run state predates the change.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** The \"also check other readers\" instruction (shipwright-run, gate_policy, brief intake, config_writer) appears only as a report-only item but isn't listed as a deliverable in the plan's tests or docs. Easy to drop silently.\n  **Suggestion:** Name the deliverable explicitly (a findings note appended to the iterate doc or a report to the operator), so the review gate can verify it happened.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Item 1: `rev-list --left-right HEAD...origin/<trunk>` \u2014 local-ahead-only (unpushed commits on local trunk) passes the check. That's presumably intended (releasing local-only commits is fine), but confirm the release tool doesn't separately require the local trunk to be pushed, or the two checks will disagree.\n  **Suggestion:** State the ahead-only case's expected behavior in the test.\n\n## Overall assessment\n\nThe approach is sound and stays inside the approved fixes; the ownership ruling for item 2 is well-reasoned and the per-call autonomy design matches the spec. The main thing to tighten before merge is the fetch-failure path (a notice that still releases is too close to the original bug) and the snapshot-restore edge where the file is created rather than modified.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding** The freshness check fails open. If fetch times out, authentication fails, or `rev-list` fails, `prepare` can still collect commits from stale local trunk and recreate the partial release U11 is meant to prevent.  \n   **Suggestion** Stop before collecting commits whenever freshness cannot be verified. Change the proposed \u201cno origin = notice\u201d test to assert that `prepare` stops with an actionable error and creates no release state.\n\n2. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** The check depends on the branch currently checked out. If `prepare` can collect commits from local trunk while a release branch is checked out, that entry path bypasses the check. A merge-time check runs after the release range has already been selected.  \n   **Suggestion** Apply the freshness check to the ref that actually supplies the release range. Add a test that starts on a release branch with local trunk behind origin and verifies that `prepare` either stops or collects the complete range.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding** Snapshotting and restoring the audit report can overwrite an audit update made during sync. An interrupted process can also leave the stale marker in place, recreating the need for manual cleanup. The proposed snapshot test covers a tracked report but leaves the initially absent case unspecified.  \n   **Suggestion** Check whether the evidence refresh and stale-marker write already have separate entry points, and have release sync call only the refresh if they do. Otherwise, add an explicit option at the writer to suppress the marker for release sync, and test that sync preserves an existing report and leaves an absent report absent.\n\n4. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The plan names the new CLI flag but leaves its wiring through the actual `/shipwright-changelog` entry point and the pipeline caller implicit. A direct CLI test can pass even if the slash command drops the flag or pipeline mode still reads the project\u2019s saved config.  \n   **Suggestion** Name both call sites in the plan and verify the persisted release state through each. For pipeline mode, test with a live run whose autonomy conflicts with the saved project value. Include the requested inventory of other autonomy readers in the review notes and keep any changes to them outside U11.\n\nPersisting autonomy in release state and keeping the audit report under compliance ownership are sound decisions. Before implementation, make freshness a prerequisite for selecting the release range, prevent the audit write at its source, and verify autonomy through both production entry points.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u11-release-session-findings",
+    "at": "2026-12-02T08:10:51.495458+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

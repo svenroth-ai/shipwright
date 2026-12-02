@@ -1,0 +1,1 @@
+changelog(release): a release on a trunk fetches origin first and stops when the local branch is behind (trunk_behind_origin), the sync step leaves audit-report.md alone, and the merge switch is a per-call --autonomous on prepare (the project's autonomy key is no longer read for a hand release)

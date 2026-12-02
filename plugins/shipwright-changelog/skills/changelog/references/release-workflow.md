@@ -21,6 +21,7 @@ The skill is an index of what to DO, and this is the reasoning behind it.
 ## Parallel iterate handling
 
 - Multiple open PRs against the same default branch: rebase per PR is expected — no skill-logic change required.
+- Whose switch (unit U11): a hand-invoked release is autonomous only when `prepare` was called with `--autonomous`, and it stores that in the run state; a re-run of an unfinished release states it again. A driven release takes the switch of the pipeline run that dispatched it. `autonomy` in the project's run config is the last pipeline run's setting and is not read for a hand-invoked release.
 - The autonomous release merge (unit U4): `release.py merge-ready` reads the repository's merge settings and never changes them. A merge
   commit is preferred when allowed (the tag stays on the release commit, nothing to prove); else squash, else rebase, which `push-tag`
   proves after the merge. The line always pins the PR head (`--match-head-commit`): a commit pushed to the branch after the release makes

@@ -128,19 +128,48 @@ def test_a_driven_dispatch_is_not_asked(tmp_path, plugin_root):
     assert _prepare(tmp_path, plugin_root, driven)[0] == 0  # the owner's own re-dispatch
 
 
-def test_an_autonomous_run_re_running_its_own_standalone_release_is_not_refused(tmp_path, plugin_root, monkeypatch):
+def _on_branch(branch: str, **over):
+    return ok_runner(**{"branch-now": {"stdout": branch + "\n"}}, **over)
+
+
+def test_an_autonomous_run_re_running_its_own_standalone_release_is_not_refused(tmp_path, plugin_root):
+    _seed(tmp_path, mode="standalone", autonomy="autonomous")
+    assert _prepare(tmp_path, plugin_root, _on_branch("release/next"), autonomous=True)[0] == 0  # U11: its own --autonomous, same branch
+    assert _prepare(tmp_path, plugin_root, _on_branch("release/next"), autonomous=True, version="1.3.0")[0] == 0  # and the same version
+
+
+@pytest.mark.parametrize(("branch", "kw"), [("release/other", {}), ("release/next", {"version": "2.0.0"}), ("", {})])
+def test_an_autonomous_flag_is_no_way_past_another_release(tmp_path, plugin_root, branch, kw):
+    """Review (3f-bis doubt, medium): the flag is typed by any caller, so it passes only for the caller's own re-run; the refusal does not offer it."""
+    before = _seed(tmp_path, mode="standalone", autonomy="autonomous")
+    code, out = _prepare(tmp_path, plugin_root, _on_branch(branch), autonomous=True, **kw)
+    assert code == 1 and out["reason"] == "automatic_release_in_progress" and "took_over" not in str(release_runstate.state_path(tmp_path).read_text(encoding="utf-8"))
+    assert "--autonomous" not in out["message"] and "--take-over-release" in out["message"]
+    assert release_runstate.state_path(tmp_path).read_bytes() == before
+
+
+def test_the_take_over_flag_is_still_the_way_past_it_and_is_recorded(tmp_path, plugin_root):
+    _seed(tmp_path, mode="standalone", autonomy="autonomous")
+    code, out = _prepare(tmp_path, plugin_root, _on_branch("release/other"), autonomous=True, take_over=True)
+    assert code == 0 and release_runstate.stored(tmp_path, out["version"])["took_over"]["run_id"] == "run-auto"
+
+
+def test_a_project_that_runs_autonomous_is_no_exemption_for_a_hand_prepare(tmp_path, plugin_root, monkeypatch):
+    """U11 (item 3): the project's autonomy is the last pipeline run's setting, so a hand prepare without --autonomous is still refused."""
     _autonomous_project(tmp_path, monkeypatch)
     _seed(tmp_path, mode="standalone", autonomy="autonomous")
-    assert _prepare(tmp_path, plugin_root, ok_runner())[0] == 0
+    code, out, _ = _hand(tmp_path, plugin_root)
+    assert code == 1 and out["reason"] == "automatic_release_in_progress"
 
 
 def test_a_project_that_runs_autonomous_does_not_open_a_pipeline_release_to_a_standalone_prepare(tmp_path, plugin_root, monkeypatch):
-    """Review H1: the asker's autonomy is the project's setting, so it cannot be the exemption over a pipeline release."""
+    """Review H1: the asker's autonomy is no exemption over a pipeline release, the project's setting or the call's own --autonomous."""
     _autonomous_project(tmp_path, monkeypatch)
     before = _seed(tmp_path, autonomy="autonomous")
-    code, out, fake = _hand(tmp_path, plugin_root)
-    assert code == 1 and out["reason"] == "automatic_release_in_progress" and fake.keys() == ["context"]
-    assert release_runstate.state_path(tmp_path).read_bytes() == before
+    for kw in ({}, {"autonomous": True}):
+        code, out, fake = _hand(tmp_path, plugin_root, **kw)
+        assert code == 1 and out["reason"] == "automatic_release_in_progress" and fake.keys() == ["context"]
+        assert release_runstate.state_path(tmp_path).read_bytes() == before
 
 
 def test_a_pipeline_prepare_then_a_hand_prepare_end_to_end_in_process(tmp_path, plugin_root):

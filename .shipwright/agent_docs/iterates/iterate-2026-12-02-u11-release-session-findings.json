@@ -1,0 +1,82 @@
+{
+  "run_id": "iterate-2026-12-02-u11-release-session-findings",
+  "date": "2026-12-02T09:29:59.110602Z",
+  "event_at": "2026-12-02T09:29:17.954275+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-changelog-followups--U11",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-changelog-followups/sub-iterates/U11-release-session-findings.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-u11-release-session-findings",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "A release on a trunk behind its origin stops, names the commits and the fix, and writes nothing (real bare origin)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_a_release_on_a_trunk_that_is_behind_origin_stops_and_names_the_commits PASSED"
+      },
+      {
+        "behavior": "Diverged, level, develop-own-origin, release branch, no origin, empty origin and unreachable origin each behave as specified",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_a_trunk_that_is_current_releases_as_before PASSED; test_an_origin_that_cannot_be_reached_stops_the_release PASSED; test_an_origin_without_the_branch_is_a_notice_not_a_stop PASSED; test_a_release_branch_is_not_judged_against_the_trunk PASSED"
+      },
+      {
+        "behavior": "The origin address and credentials never reach the answer; the fetch asks no question; a failed comparison stops",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_the_origin_address_never_reaches_the_answer_even_with_credentials_in_it PASSED; test_a_comparison_that_fails_after_a_good_fetch_stops_the_release PASSED; test_a_fetch_that_fails_while_origin_answers_does_not_tell_the_operator_to_fix_origin PASSED"
+      },
+      {
+        "behavior": "Sync then commit-and-tag runs through with a stamped audit report, no manual step; without the put-back the old refusal returns",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_sync_then_commit_runs_through_when_the_evidence_run_stamps_the_audit_report PASSED; test_without_the_put_back_the_commit_step_refuses_the_stamped_report PASSED"
+      },
+      {
+        "behavior": "The merge line follows the call (--autonomous) or the pipeline run, never the project key",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_the_merge_line_follows_the_call_not_the_project PASSED; test_a_driven_release_takes_the_switch_of_the_pipeline_run_that_dispatched_it PASSED; test_the_cli_takes_autonomous_on_prepare_only PASSED"
+      },
+      {
+        "behavior": "A forgotten --autonomous on a re-run is not a take-over and says so to the operator",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_a_forgotten_autonomous_on_a_re_run_says_to_repeat_it_not_to_take_over PASSED"
+      },
+      {
+        "behavior": "Golden scenarios through the real CLI with a reachable origin keep their frozen traces; promise anchors and lock hold",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_driver_cli.py PASSED in F0 (WSL); golden_lock --check ok"
+      },
+      {
+        "behavior": "The real CLI against a bare origin and a clone that is behind (F0.5 cli probe)",
+        "disposition": "tested",
+        "evidence": "surface_verification exit 0, 26 tests (.shipwright/runs/iterate-2026-12-02-u11-release-session-findings/surface_verification.json)"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory plugins/shipwright-changelog pytest tests/test_release_u11.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 26,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-02-u11-release-session-findings/surface_verification.log",
+    "timestamp": "2026-12-02T09:11:18.925Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Item 1: a trunk behind origin (or an unreachable origin) stops prepare, nothing written; item 2: sync restores audit-report.md and sync-then-commit runs through; item 3: per-call --autonomous, pipeline takes its run's autonomy, the project key is not read for the release."},
+{"name":"Error Handling","verdict":"pass","note":"No origin is a notice, an unreachable origin a named stop, an uncountable range a notice; the put-back runs in a finally and is best effort; a guided re-run of an autonomous release is told to repeat the flag."},
+{"name":"Security Basics","verdict":"pass","note":"Fetch uses the no-prompt env, a constant remote name and the redaction of user:token URLs; nothing merges without an explicit autonomous call or a pipeline run's own setting."},
+{"name":"Test Quality","verdict":"pass","note":"Real git with a bare origin for freshness (behind, diverged, current, release branch, develop, no origin, unreachable origin); real git for sync then commit with a negative control; autonomy asserted on the stored run state."},
+{"name":"Performance Basics","verdict":"pass","note":"One remote lookup, one fetch (no tags, 120 s bound) and one rev-list per prepare on a trunk."},
+{"name":"Naming & Structure","verdict":"pass","note":"New module release_trunk_fresh.py 47 lines; SKILL.md kept under its baseline (262 of 263); no file crosses a limit."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The run state's autonomy field: producer prepare (now from the call), consumers merge-ready, release_verify, release_gates and release_concurrent unchanged; the golden CLI driver passes the flag and its traces did not move."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

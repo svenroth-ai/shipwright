@@ -24,12 +24,11 @@ The intro banner, the plugin root, the mode check, the setup script, the history
 uv run "{plugin_root}/scripts/release.py" prepare --project-root "$(pwd)" --phase-task-id "{phaseTaskId}"
 ```
 
-Omit `--phase-task-id` if you were not handed one; add `--version "{X.Y.Z}"` only for a custom version an operator typed
-(Step 3). The banner and the notices (`notices`) go to stderr: show them.
+Omit `--phase-task-id` if you were not handed one; add `--version "{X.Y.Z}"` only for a custom version an operator typed (Step 3). Add `--autonomous` only when the operator invoked `/shipwright-changelog --autonomous`: the switch belongs to this one call, never to the project; without it a hand-invoked release asks before it merges (a driven run takes its pipeline run's switch). The banner and the notices (`notices`) go to stderr: show them.
 The JSON on stdout is the answer:
 
 - `status` is `ok`, or `stop` with a `reason`: `mode_error` (see C), `setup_refused`, `gate_catalog_unavailable`, or
-  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`, `waiting_release_incomplete`, `waiting_release_other_run`, `abandoned_release_needs_cleanup`, `automatic_release_in_progress`). Report a stop and end the release; `--take-over-release` is the operator's call, never yours. `status: "resume"` (a driven run only, dispatched again while its release waits for the PR merge, Step 7): go straight to **Push the tag** with the returned `version`; nothing before it runs again (no second version, PR or tag).
+  `no_unreleased_changes` ("No unreleased changes"), or another reason it names (`parse_commits_failed`, `no_version`, `version_not_above_last_tag`, `upgrade_notes_query_failed`, `upgrade_note_drop_failed`, `waiting_release_incomplete`, `waiting_release_other_run`, `abandoned_release_needs_cleanup`, `automatic_release_in_progress`, `trunk_behind_origin`, `trunk_fetch_failed`, `trunk_compare_failed`). Report a stop and end the release; `--take-over-release` is the operator's call, never yours. `status: "resume"` (a driven run only, dispatched again while its release waits for the PR merge, Step 7): go straight to **Push the tag** with the returned `version`; nothing before it runs again (no second version, PR or tag).
 - `mode`, `last_tag`, `branch`, `commits_since_tag`, `commits` (Steps 1-2), `version`, `suggested`, `version_reason` (Step 3).
   `trunk` (the remote's default branch, the PR base; `trunk_source`: `remote`, `local` or `fallback`) and `on_trunk` (Step 7).
   `previous_tag_has_release` is advisory, never a gate; its notice is already in `notices`.
@@ -205,7 +204,7 @@ uv run "{plugin_root}/scripts/release.py" record-event --project-root "$(pwd)" -
 
 Omit `--pr-url` on the trunk.
 
-**A hand-invoked release with autonomy `autonomous` or `unattended`:** after recording the event, merge immediately. Ask first; the call decides and never merges:
+**A hand-invoked release prepared with `--autonomous`:** after recording the event, merge immediately. Ask first; the call decides and never merges:
 ```bash
 uv run "{plugin_root}/scripts/release.py" merge-ready --project-root "$(pwd)" --version "{version}"
 ```
