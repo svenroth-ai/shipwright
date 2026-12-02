@@ -9,7 +9,11 @@ the release guard hook (``scripts/hooks/release_guard.py``) sees it. This call r
   (``mode: standalone``) and, since unit U6 (D113(7)), a driven one (``mode: pipeline``), which never merges its PR and ends its phase
   waiting until a person has merged it.
 - ``status: "refused"`` (exit 1) with a ``reason``: no recorded release, no recorded event, a tag that names another commit, a trunk that moved
-  by more than the event commit (the hook's rule, ``release_descent``), a PR closed without a merge, or a merge state that could not be read.
+  by more than the event commit (the hook's rule, ``release_descent``), a PR closed without a merge, a merge state that could not be read,
+  or a ``gh`` test seam that is set but unusable (``gh_unavailable``, U7: never read as "not merged yet").
+
+A PR closed without a merge marks a driven run's state ``pr_closed_unmerged`` (U6); a later push-tag that finds the PR ``OPEN`` or
+``MERGED`` again (a person reopened it) clears the mark (U7). Every ``detail`` is redacted like the commands (a URL's user:token).
 
 After a merge commit the release commit is on the base and the tag stays on it, as before. After a squash or rebase merge it is not:
 ``release_publish`` then proves the PR's merge commit (D110 part 2, unit U3), writes the proof into the release record and moves the
@@ -42,6 +46,8 @@ def push_tag(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, di
 
     def answer(status: str, code: int, **more: Any) -> tuple[int, dict[str, Any]]:
         release_publish.redact(rec)  # the push URL on_base and publish read may carry a user and token: never in the answer
+        if isinstance(more.get("detail"), str):  # a git error quoted in a detail can carry the same URL (U7)
+            more["detail"] = release_publish.USERINFO.sub("***@", more["detail"])
         return code, {**out, **more, "status": status, "commands": rec.as_json()}
 
     def refuse(reason: str, **more: Any) -> tuple[int, dict[str, Any]]:
@@ -82,8 +88,13 @@ def push_tag(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, di
             if reached and moved:  # the release commit reached the base after the tag was moved: no rule says which to tag
                 return refuse("tag_not_the_release_commit", tag_commit=named)
             if not reached:
-                view = _pr_view(rec, plugin_root, state)
+                try:
+                    view = _pr_view(rec, plugin_root, state)
+                except release_paths.GhUnavailable as exc:  # U7: an unusable seam is no "not merged yet"
+                    return refuse("gh_unavailable", base=base, detail=f"{exc}; nothing is pushed")
                 pr_state = str(view.get("state") or "")
+                if pr_state in ("OPEN", "MERGED") and state.get("pr_closed_unmerged"):  # U7: reopened by a person: no longer abandoned
+                    state = release_runstate.patch(root, version, pr_closed_unmerged=False)
                 if pr_state == "MERGED":  # a squash or rebase merge: prove the merge commit, or stop (D110 part 2, D112)
                     reason, more = release_publish.publish(rec, record, tag=tag, base_branch=base, view=view)
                     if reason != "ok":
@@ -93,8 +104,7 @@ def push_tag(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, di
                     if state.get("mode") == "pipeline":  # U6: a driven prepare stops on it until a person cleans the release up
                         release_runstate.patch(root, version, waiting_for_merge=False, pr_closed_unmerged=True)
                     return refuse("pr_closed_unmerged", base=base, detail="the PR was closed without being merged; nothing is pushed. "
-                                  f"To give up this release, delete the local tag {tag}, take the release commit {commit} off the branch "
-                                  f"{branch} and delete the run state {release_runstate.state_path(root).as_posix()}, then start a new release")
+                                  f"To give up this release, {release_runstate.cleanup_steps(root, version, commit, branch)}, then start a new release")
                 if not pr_state and state.get("mode") == "pipeline":  # U6: unread is not open; a wait would hold a merged release
                     return refuse("merge_state_unknown", base=base, detail="the PR state could not be read from the host: run push-tag again")
                 _mark_waiting(root, version, state, True)  # U6: set before close-phase, so a pass that stops here still resumes

@@ -12,6 +12,10 @@ When 3 fails the release stops with ``foreign_commits_on_base``: the first-paren
 PR's own (S itself and, after a rebase, the commits whose patch H carries: best-effort), with the changelog drops each one added.
 Nothing is written and no tag moves; an operator decides what follows (for v0.37.0 it was addendum #1116).
 
+A git error after the fetch (an exit other than 0 or 1, or a call that could not run) is ``merge_state_unknown``, the retryable answer,
+never ``merge_commit_not_on_base`` or ``foreign_commits_on_base`` (U7). The base is fetched as ``refs/heads/<base>``, so a tag of the
+same name cannot answer for it.
+
 When all hold: the record (``.shipwright/runtime/release_state.json``) gets ``published_commit``, ``merged_via`` and ``proof``. The tag
 is moved onto S in code (``git tag -f -a``, the message names R) only while it is not on origin; a tag already on origin is never
 moved (it is accepted only when it names S). A re-run with the same record gives the same answer; a record that already names
@@ -33,7 +37,7 @@ from . import release_commit  # noqa: E402
 from .release_runner import CmdResult, Recorder  # noqa: E402
 
 DROPS = "CHANGELOG-unreleased.d/"
-_USERINFO = re.compile(r"(?<=://)[^/\s]*@")  # the user:token part of a URL
+USERINFO = re.compile(r"(?<=://)[^/\s]*@")  # the user:token part of a URL (public: release_merge and release_push redact with it, U7)
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -86,8 +90,8 @@ def redact(rec: Recorder, since: int = 0) -> None:
     """Drop the user:token part of a URL from what the commands since ``since`` report (the JSON answer carries them)."""
     for i in range(since, len(rec.results)):
         r = rec.results[i]
-        rec.results[i] = CmdResult(r.key, tuple(_USERINFO.sub("***@", a) for a in r.argv), r.exit, _USERINFO.sub("***@", r.stdout),
-                                   _USERINFO.sub("***@", r.stderr))
+        rec.results[i] = CmdResult(r.key, tuple(USERINFO.sub("***@", a) for a in r.argv), r.exit, USERINFO.sub("***@", r.stdout),
+                                   USERINFO.sub("***@", r.stderr))
 
 
 def _remote(rec: Recorder, command: list[str], after: list[str]) -> tuple[int, str]:
@@ -103,9 +107,17 @@ def _remote(rec: Recorder, command: list[str], after: list[str]) -> tuple[int, s
 def publish(rec: Recorder, record: dict[str, Any], *, tag: str, base_branch: str, view: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """``("ok", fields)`` after the proof was written and the local tag names S, else ``(reason, fields)``; never pushes.
     ``base_branch`` is the PR's base branch: fetched here, after ``gh pr view`` reported the merge, so S is in it when it is on origin."""
+    errors: list[str] = []
+
     def git(*args: str) -> tuple[int, str]:
         done = rec.run("push-git", ["git", *args])
+        if done.exit not in (0, 1):  # 128 and the runner's own failures: git could not answer, which is no "no" (U7)
+            errors.append(args[0] if args else "git")
         return done.exit, done.stdout
+
+    def unknown(**more: Any) -> tuple[str, dict[str, Any]]:
+        return "merge_state_unknown", {**more, "detail": f"git could not answer ({', '.join(dict.fromkeys(errors))}) after the base was "
+                                                         "fetched; nothing is written or pushed; run push-tag again"}
 
     release, (head, merged) = record["commit"], merge_facts(view)
     if not head or not merged:
@@ -120,15 +132,23 @@ def publish(rec: Recorder, record: dict[str, Any], *, tag: str, base_branch: str
     if not release_descent.is_the_release(git, release, head):
         return "pr_head_not_the_release", {**facts, "detail": "the PR head at the merge is not the release commit or its event commit: "
                                                               "something was pushed to the branch after the release; nothing is pushed"}
-    if _remote(rec, ["fetch", "--quiet"], [base_branch])[0] != 0:
+    if _remote(rec, ["fetch", "--quiet"], [f"refs/heads/{base_branch}"])[0] != 0:  # the branch, never a same-named tag (U7)
         return "merge_state_unknown", {**facts, "detail": f"origin's {base_branch} could not be fetched; run push-tag again"}
+    errors.clear()  # what failed before the fetch has its own answer above
     fetched = git("rev-parse", "--verify", "-q", "FETCH_HEAD^{commit}")[1].strip()
-    if not fetched or git("merge-base", "--is-ancestor", merged, fetched)[0] != 0:
+    if fetched and git("cat-file", "-e", merged)[0] == 1 and not errors:  # exit 1: the fetched base did not bring it (code review, U7)
+        return "merge_commit_not_on_base", {**facts, "detail": "the PR's merge commit is not on the base fetched from origin; nothing is pushed"}
+    on_base = git("merge-base", "--is-ancestor", merged, fetched)[0] if fetched else 1
+    if errors or not fetched:
+        return unknown(**facts)
+    if on_base != 0:
         return "merge_commit_not_on_base", {**facts, "detail": "the PR's merge commit is not on the base fetched from origin; nothing is pushed"}
     via, base = _method(git, merged, head)
     claim = {**record, "published_commit": merged, "merged_via": via,
              "proof": {"pr_head": head, "tree": git("rev-parse", "--verify", "-q", f"{head}^{{tree}}")[1].strip(), "base_before": base}}
     if release_merge_proof.proven(git, claim) != merged:
+        if errors:  # the proof could not be read: retry, never a terminal stop on a git hiccup
+            return unknown(**facts)
         found = foreign_commits(git, head, merged)
         named = "; ".join(f"{c['commit'][:10]} {c['subject']}" + (f" (drops: {', '.join(c['drops'])})" if c["drops"] else "") for c in found)
         trees = {"tree_pr_head": claim["proof"]["tree"], "tree_merge_commit": git("rev-parse", "--verify", "-q", f"{merged}^{{tree}}")[1].strip()}

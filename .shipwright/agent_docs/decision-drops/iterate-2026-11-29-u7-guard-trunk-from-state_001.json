@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-11-29-u7-guard-trunk-from-state",
+  "date": "2026-11-29",
+  "section": "Iterate - fix: release guard trunk from the run state (U7, D89)",
+  "title": "Release guard reads its trunk from the run state and judges what a push sends",
+  "context": "The guard kept a fixed trunk list while release.py used the remote default branch (D89); @, globs, stray tags under --tags and rebuilt tags were judged by HEAD or the local tag only; review items from U2 to U6 were carried in.",
+  "decision": "One stdlib trunk rule (release_trunks.py) read from the run state; release_guard_judge.py judges each commit a push sends; deny on a judging error while a release is active; a waiting release stays guarded 30 days; merge-ready names the PR URL and checks origin's repository.",
+  "consequences": "A default branch like production is protected; master is no trunk when the default is main; stray tags and unverified trunk branches are denied during a release; nothing changes while no release runs.",
+  "rationale": "The hook stays stdlib-only and never asks the remote, so the trunk comes from the state prepare already writes; judging every sent commit closes the four push forms.",
+  "rejected": "Expanding branch globs against local branches (any-match is conservative, D121); no bound on the waiting window (a stale marker would block a checkout for good, D125, operator to confirm).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-11-29-u7-guard-trunk-from-state.md"
+}

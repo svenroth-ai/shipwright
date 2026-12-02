@@ -17,7 +17,8 @@ it runs in a scratch project's environment, not the repo's. No environment guess
   head on the remote; when the LOCAL checkout is on the PR's head it also does what the real ``gh`` does: check out the
   base, fast-forward it from the push URL and delete the local head. Refuses without exactly one merge flag (as ``gh``
   does when it cannot prompt), when no open PR matches, on a merge conflict, for a method the repository's settings do
-  not allow, and when ``--match-head-commit`` is not the head on the remote (unit U4).
+  not allow, and when ``--match-head-commit`` is not the head on the remote (unit U4). The PR is named by number, head
+  branch or URL (the URL's number; unit U7).
 * ``repo view --json <fields>``: the merge settings ``mergeCommitAllowed``, ``squashMergeAllowed``, ``rebaseMergeAllowed``
   from ``state.json`` ``repo`` (a scenario writes it), each ``true`` when unset; another field is exit 1 (unit U4).
 * ``pr view <url|number|branch> --json <fields>``: ``state`` (``OPEN``/``MERGED``/``CLOSED``), ``mergeCommit``
@@ -127,6 +128,8 @@ class Stub:
         if len(method) != 1:
             raise Refusal("gh-stub: --merge, --rebase, or --squash required when not running interactively")
         key = pos[0] if pos else self.current_branch()
+        if "://" in key:  # a PR URL names its number (U7: merge-ready prints the URL); a branch name keeps its slashes
+            key = key.rstrip("/").rsplit("/", 1)[-1]
         pr = next((p for p in self.state["prs"] if p["state"] == "open"
                    and (str(p["number"]) == key or p["head"] == key)), None)
         if pr is None:

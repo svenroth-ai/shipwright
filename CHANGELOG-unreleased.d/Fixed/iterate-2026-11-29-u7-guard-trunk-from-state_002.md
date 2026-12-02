@@ -1,0 +1,1 @@
+Changelog release: merge-ready names the release PR in the merge line and refuses a PR outside origin's repository; a closed PR mark clears once the PR is reopened or the release was finished by hand; an unusable gh test seam is its own refusal (gh_unavailable) instead of waiting or a traceback

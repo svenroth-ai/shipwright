@@ -55,8 +55,9 @@ def test_outward_and_tag_judging(repo):
     assert not rg._is_outward(repo, _act("popd && git push origin main"))  # unknown directory
     assert rg._is_outward(repo, _act("gh pr merge")) and rg._is_outward(repo, _act("git push origin main"))
     assert not rg._is_outward(repo, _act("git push origin feature"))
-    assert rg._judges_the_tag(repo, _act("gh release create v1")) and rg._judges_the_tag(repo, _act("git push origin v1.2.3"))
-    assert not rg._judges_the_tag(repo, _act("git push origin main")) and not rg._judges_the_tag(repo, _act("gh pr merge"))
+    tag = f"the tag v{VERSION}"
+    assert _first_subject(repo, _act("gh release create v1")) == tag and _first_subject(repo, _act("git push origin v1.2.3")) == tag
+    assert _first_subject(repo, _act("git push origin main")) == "HEAD" and _first_subject(repo, _act("gh pr merge")) == "HEAD"
 
 
 def test_release_merge_matching(repo):
@@ -116,9 +117,12 @@ def test_event_only_descent_and_judged_commit(repo):
     git(repo, "merge", "--no-ff", "-m", "m", "main")
     assert not rg._is_the_release(repo, {"commit": release}, git(repo, "rev-parse", "HEAD"))  # a merge commit in between
     git(repo, "tag", f"v{VERSION}", release)
-    assert rg._judged_commit(repo, VERSION, True) == release
-    assert rg._judged_commit(repo, VERSION, False) == git(repo, "rev-parse", "HEAD")
-    assert rg._judged_commit(repo, "7.7.7", True) == git(repo, "rev-parse", "HEAD")  # no tag yet: HEAD
+    def judged(cmd: str, version: str) -> str:  # U7: the judge module replaced ``_judged_commit``
+        return rg.release_guard_judge.pairs(rg._safe(repo), _act(cmd), version=version, trunk_push=False, trunks=rg.FALLBACK_TRUNKS)[0][1]
+
+    assert judged(f"git push origin refs/tags/v{VERSION}", VERSION) == release
+    assert judged("gh pr merge", VERSION) == git(repo, "rev-parse", "HEAD")
+    assert judged("git push origin refs/tags/v7.7.7", "7.7.7") == git(repo, "rev-parse", "HEAD")  # no tag yet: HEAD
 
 
 def test_the_tag_lookup_paths(repo, monkeypatch):
@@ -174,3 +178,9 @@ def test_parser_forms_not_reached_elsewhere():
     assert _act("gh pr merge 3 --repo=o/r").foreign
     assert find_actions("popd; git push origin main")[0].cwd_unknown
     assert find_actions("cd $HOME && git push origin main")[0].cwd_unknown
+
+
+def _first_subject(cwd, action) -> str:
+    """What the guard judges first for ``action`` (U7: the judge module replaced ``_judges_the_tag``)."""
+    trunk_push = action.kind == "push" and rg._is_trunk_push(cwd, action)
+    return rg.release_guard_judge.pairs(rg._safe(cwd), action, version=VERSION, trunk_push=trunk_push, trunks=rg.FALLBACK_TRUNKS)[0][0]

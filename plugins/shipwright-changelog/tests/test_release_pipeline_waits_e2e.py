@@ -140,8 +140,9 @@ def test_the_owner_is_the_dispatching_run_with_no_run_id_exported_as_skill_md_ru
     assert _cli(driver, s, "prepare", "--phase-task-id", again["phaseTaskId"])[1]["status"] == "resume"
 
 
-def test_a_redispatch_after_a_failed_waiting_close_phase_resumes_its_own_release(make_project):
-    """3f-bis review (U6, MEDIUM): push-tag marks the wait before close-phase; the run that owns it resumes it."""
+def test_a_redispatch_by_the_owning_run_with_its_run_id_exported_resumes_its_own_release(make_project):
+    """3f-bis review (U6, MEDIUM): the run that owns a waiting release resumes it, also when its phase-runner exports
+    SHIPWRIGHT_RUN_ID for the whole pass. Renamed in U7 (U6 review): the old name promised a failed close-phase this test never makes."""
     s, driver, dispatch = _first_pass(make_project)
     s.env["SHIPWRIGHT_RUN_ID"] = _run_id(s)  # a phase-runner that exports the run id for the whole pass
     code, out = _cli(driver, s, "prepare", "--phase-task-id", dispatch["phaseTaskId"])

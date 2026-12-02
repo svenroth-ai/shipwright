@@ -125,7 +125,9 @@ def test_uv_dirs_of_the_parent_pass_through_on_linux_and_macos_only_when_set_and
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not on PATH")
 def test_uv_still_runs_offline_inside_a_scratch(scratch):
-    done = scratch.run(["uv", "--offline", "run", "--no-project", "python", "-c", "print(40 + 2)"])
+    # D133: the scratch PATH drops a folder that holds a real gh and nothing else of git/sh/python; a user-level bin folder (~/.local/bin) holds gh
+    # AND uv, so a bare "uv" is not found inside the scratch. The harness's own uv, by full path, is what this test is about.
+    done = scratch.run([shutil.which("uv"), "--offline", "run", "--no-project", "python", "-c", "print(40 + 2)"])
     assert done.returncode == 0 and done.stdout.strip() == "42", done.stderr
 
 

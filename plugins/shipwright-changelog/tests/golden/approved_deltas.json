@@ -99,6 +99,24 @@
     "source": "D113(7); FINDINGS D113; brief unit U6"
   },
   {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "field": "sha256",
+    "before": "03a48e85e0e0194ae3c930102fd4a89d18ee3c8e70f847713a45fa71572db806",
+    "after": "6936030d56edbd3aa9450acf65c355949508d6e3cca02fe2b70799e0cac74c09",
+    "approver": "operator decision 2026-11-27 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U7 Step 7's autonomous merge line names the release PR (gh pr merge {pr_url} --{method} --match-head-commit {head} --delete-branch: merge-ready reads the PR, its settings and the base from one repository, the U4 doubt item) and the refusal text names the retryable merge-ready refusals (repo_settings_unknown, base_state_unknown, pr_state_unknown); the pinned prose and every frozen trace are unchanged",
+    "date": "2026-11-29",
+    "source": "D89 carried items (U4 doubt review: merge-ready repo identity; U4 frozen prose SKILL.md:216); brief unit U7"
+  },
+  {
+    "scenario": "shared/testkit/gh_stub.py",
+    "field": "sha256",
+    "before": "94bff802340fb3bc970e6f2d0daa8c410abe643f44f87355b1bfb5ec7b5a1efc",
+    "after": "7205c19f21b0df943a464657be2de94dfa4901da22de73ccdda3ba9103c03646",
+    "approver": "operator decision 2026-11-27 (campaign brief dfp-changelog-followups rev 2, sections 1 and 5): unit U7 the gh stub's pr merge resolves a PR URL to its number, as its pr view already does, so the merge line merge-ready prints (it names the PR URL) runs against the stub; a number or a branch name is resolved as before, no frozen trace moves",
+    "date": "2026-11-29",
+    "source": "D89 carried item (U4 doubt review: merge-ready repo identity); brief unit U7"
+  },
+  {
     "scenario": "plugins/shipwright-changelog/tests/golden/conftest.py",
     "field": "sha256",
     "before": "40fd5d89e85eede907aabd16609713b1b52084ab1e45fb25117f72e403d9671a",
