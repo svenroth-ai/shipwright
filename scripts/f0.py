@@ -27,7 +27,15 @@ def native_run(a) -> int:
         argv = ["uv", "run", "python", str(runner), "--project-root", str(repo), "--run-id", a.run_id] + (["--full"] if a.full else [])
         return subprocess.run(argv, cwd=repo).returncode  # noqa: S603
     if a.cmd:
-        return subprocess.run(a.cmd, cwd=repo).returncode  # noqa: S603
+        exe = shutil.which(a.cmd[0])  # npm is npm.cmd on Windows: resolve it the way a shell would
+        if not exe:
+            print(f"f0: native fallback cannot find {a.cmd[0]!r} on PATH", file=sys.stderr)
+            return 77
+        try:
+            return subprocess.run([exe, *a.cmd[1:]], cwd=repo).returncode  # noqa: S603
+        except OSError as exc:
+            print(f"f0: native fallback could not start {a.cmd[0]!r}: {exc}", file=sys.stderr)
+            return 77
     npm, rc, found = shutil.which("npm"), 0, False
     if not npm:
         print("f0: native fallback needs npm on PATH", file=sys.stderr)
@@ -49,13 +57,19 @@ def main() -> int:
     if rc != f0_wsl.RC_NATIVE:
         return rc
     print("f0: WSL not usable - running F0 natively on Windows", file=sys.stderr)
+    if a.collect:
+        print("f0: note: --collect is ignored on the native path (reports are already where Windows wrote them)", file=sys.stderr)
     rc = native_run(a)
-    main_root = Path(f0_wsl.git(a.repo.resolve(), "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
-    out = main_root / ".shipwright" / "runs" / "f0-wsl" / f"{a.run_id}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)  # an honest record that THIS run was native, not WSL
-    out.write_text(json.dumps({"executor": "windows-native", "status": "green" if rc == 0 else "red", "run_id": a.run_id,
-                               "exit_code": rc, "certified": False,
-                               "note": "native fallback; evidence is whatever the native run itself wrote"}, indent=2), encoding="utf-8")
+    status = "green" if rc == 0 else "setup-error" if rc == 77 else "red"
+    try:  # an honest record that THIS run was native, not WSL; never lets a bookkeeping error change the exit code
+        main_root = Path(f0_wsl.git(a.repo.resolve(), "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+        out = main_root / ".shipwright" / "runs" / "f0-wsl" / f"{a.run_id}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"executor": "windows-native", "status": status, "run_id": a.run_id,
+                                   "exit_code": rc, "certified": False,
+                                   "note": "native fallback; evidence is whatever the native run itself wrote"}, indent=2), encoding="utf-8")
+    except (RuntimeError, OSError) as exc:
+        print(f"f0: result file not written: {exc}", file=sys.stderr)
     return rc
 
 

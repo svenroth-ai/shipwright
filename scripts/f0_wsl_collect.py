@@ -35,7 +35,9 @@ shopt -s globstar nullglob
 for pat in {pats}; do
   hit=0
   for f in $pat; do
+    case "$f" in node_modules/*|*/node_modules/*) continue;; esac
     [ -f "$f" ] && [ "$f" -nt "$MARK" ] || continue
+    git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && continue  # never overwrite a tracked file
     hit=1; mkdir -p {dst}/"$(dirname "$f")" && cp -a -- "$f" {dst}/"$f" && echo "MOVED wt:$f" || {{ echo "ERR copy $f"; err=1; }}
   done
   [ "$hit" = 1 ] || {{ echo "ERR --collect $pat matched no file written by this run"; err=1; }}

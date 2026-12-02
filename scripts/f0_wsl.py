@@ -90,7 +90,7 @@ def run_script(a: argparse.Namespace, name: str, token: str, wdir: str, body: st
     keep = f'mkdir -p {BASE}/keep; touch {BASE}/keep/{ident}; ' if a.keep else ""
     return (f'{PATHS}; export TMPDIR={TMPROOT}/{ident}; mkdir -p "$TMPDIR" {BASE}/locks "{MARKERS}"; {keep}'
             f'exec 8>{BASE}/locks/{name}@{ident}; flock -n 8 || {{ echo "run lock taken"; exit {RC_BUSY}; }}; '
-            f'touch "{MARKERS}/{ident}"; cd {wdir} && {body}')
+            f'touch "{MARKERS}/{ident}"; cd {wdir} || {{ echo "worktree vanished"; exit {RC_BUSY}; }}; {body}')
 
 
 def main(a: argparse.Namespace | None = None) -> int:
@@ -114,6 +114,7 @@ def main(a: argparse.Namespace | None = None) -> int:
     except (RuntimeError, OSError) as exc:
         print(f"f0_wsl: not a git repository: {exc}", file=sys.stderr)
         return RC_SETUP
+    (main_root / ".shipwright" / "runs" / "f0-wsl" / f"{a.run_id}.json").unlink(missing_ok=True)  # an old certificate must not outlive a refused or failed start
     if not SAFE.fullmatch(name):
         print(f"f0_wsl: repository directory name {name!r} is not allowed (letters, digits, . _ -)", file=sys.stderr)
         return RC_SETUP

@@ -11,6 +11,7 @@ Entries come back as ``main:<rel>`` (under the main root) or ``wt:<rel>`` (under
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -79,11 +80,11 @@ def rewrite_paths(main_root: Path, repo: Path, home: str, name: str, run_id: str
             if f.suffix not in REWRITE_SUFFIXES:
                 continue
             try:
-                text = f.read_text(encoding="utf-8")
-                new = text.replace(wt_prefix, str(repo).replace("\\", "/")).replace(
-                    mirror_prefix, str(main_root).replace("\\", "/") + "/")
+                text = f.read_bytes().decode("utf-8")  # bytes: line endings stay exactly as the report wrote them
+                new = re.sub(re.escape(wt_prefix) + r"(?![\w.-])", lambda _m: str(repo).replace("\\", "/"), text)
+                new = new.replace(mirror_prefix, str(main_root).replace("\\", "/") + "/")
                 if new != text:
-                    f.write_text(new, encoding="utf-8", newline="")
+                    f.write_bytes(new.encode("utf-8"))
             except (OSError, UnicodeDecodeError) as exc:
                 problems.append(f"not rewritten ({exc.__class__.__name__}): {f}")
     return problems

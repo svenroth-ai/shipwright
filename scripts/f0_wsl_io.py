@@ -13,6 +13,11 @@ WSL_EXE = os.environ.get("F0_WSL_EXE", "wsl.exe")  # test seam: point at a missi
 ROOTDIR = os.environ.get("F0_WSL_DIR", ".shipwright-f0")  # under $HOME in WSL: mirrors, worktrees, bin, tmp, locks
 NODE_BIN = os.environ.get("F0_WSL_NODE_BIN", "$HOME/.local/node22/bin")  # Node 22 for the Node repos
 USER_BIN = os.environ.get("F0_WSL_USER_BIN", "$HOME/.local/bin")  # where uv lives on our WSL
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,40}", ROOTDIR):  # it is interpolated into bash and into rm -rf paths
+    raise SystemExit(f"f0_wsl: F0_WSL_DIR {ROOTDIR!r} is not a plain directory name under $HOME")
+for _v in (NODE_BIN, USER_BIN):  # a path that may start with $HOME, nothing else shell-active
+    if not re.fullmatch(r"[A-Za-z0-9_./$-]+", _v) or "$(" in _v or ".." in _v.split("/"):
+        raise SystemExit(f"f0_wsl: unsafe path override {_v!r} (letters, digits, _ . / - and a leading $HOME only)")
 BASE = f'"$HOME/{ROOTDIR}"'  # always expanded by bash inside double quotes; every other part is validated
 MARKERS = f"$HOME/{ROOTDIR}/markers"  # one start-marker file per run (provenance of copied evidence)
 TMPROOT = f"{BASE}/tmp"  # per-run scratch lives in TMPROOT/<run>-<token>, never on tmpfs
