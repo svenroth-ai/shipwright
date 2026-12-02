@@ -223,7 +223,7 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     root = asked_in = project_root(cwd)
     if root is not None:
         root = active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
-        if (asked_in / INTENT_REL).is_file():     # only an intent question can lose a record: stay quiet for every other question
+        if (asked_in / INTENT_REL).is_file():     # a note only when this tree has an intent.md (an intent question could lose a record); other trees stay silent
             if root is None:
                 print("intent_confirmation_hook: the run pointer of this session is broken or cannot be tied to this unit; nothing recorded", file=sys.stderr)
             elif not (root / INTENT_REL).is_file():

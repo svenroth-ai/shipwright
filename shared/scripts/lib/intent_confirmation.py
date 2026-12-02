@@ -43,9 +43,9 @@ _DIGEST_RE = re.compile(r"(?im)^\s*Stand\b[^\n]*?\b([0-9a-f]{6})\s*$")
 _ID_RE = re.compile(r"^([A-Z]+-[0-9]+)\b")
 _SAFE = re.compile(r"[A-Za-z0-9._-]{1,128}")
 #: Settled ONCE from the payload finding (U2a1, from recorded transcripts, NOT a live hook run; the live check is open and a wrong
-#: assumption fails closed): Claude Code delivers previews in ``tool_input``, so a confirmation
-#: question WITHOUT a preview confirms nothing. The weaker digest-only record exists only for a platform whose payload
-#: lacks previews, and an agent must never be able to pick it per question (it confirms every element of the file).
+#: assumption fails closed): ``tool_input`` carries the question text and its previews. Only the QUESTION TEXT counts as shown (a
+#: panel may not render a preview); previews are only checked for contradictions. The weaker digest-only record exists only for a
+#: platform whose payload lacks them, and an agent must never be able to pick it per question (it confirms every element of the file).
 PREVIEWS_IN_PAYLOAD = True
 
 
@@ -113,7 +113,7 @@ def verify_preview(texts: list[str], intent_text: str, also_check: tuple[str, ..
                 m = ELEMENT_RE.match(cand)
                 if not m:
                     continue
-                whole = counted and cand == raw.strip()
+                whole = counted and cand == raw.rstrip()      # only a line at column 0 is certainly a visible list item
                 eid, name, body, status = m.groups()
                 on_disk = disk.get(eid)
                 if on_disk is None:
@@ -166,8 +166,10 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
                   tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None) -> list[dict]:
     """One record per intent-confirmation question of one AskUserQuestion call (chain fields are added on append).
 
-    A question counts as a confirmation question when its header starts with "Intent" or a preview carries the
-    ``Stand`` digest line. With no preview at all the record is the weaker digest-only fallback.
+    A question counts as a confirmation question when its header starts with "Intent" or its text or a preview carries the
+    ``Stand`` digest line. Only the question text counts as shown (an element or digest seen only in a preview never verifies);
+    previews, option descriptions and labels are only checked for contradictions. With no preview at all the record is the weaker
+    digest-only fallback.
     """
     answers = tool_response.get("answers") if isinstance(tool_response, dict) else None
     if not isinstance(answers, dict):
@@ -216,9 +218,9 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             on_disk = {e["id"]: e for e in disk_elements(intent_text)}
             drafts = {e["id"]: e.get("draft_sha256") for e in elements}
             picked = _ids_of(chosen)
-            unseen = sorted(picked - {e["id"] for e in elements})
-            if unseen:       # a ticked candidate whose text was never shown cannot ride on another element's preview
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], f"{', '.join(unseen)} ticked but not shown in the preview"]))}
+            unseen = sorted(_ids_of(options) - {e["id"] for e in elements})
+            if unseen:       # an offered candidate (ticked or not) whose text was never shown cannot ride on another element's text
+                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], f"{', '.join(unseen)} offered but not shown in the question text"]))}
             elements = [{"id": i, "sha256": element_hash(on_disk[i]) if i in on_disk else None,
                          "draft_sha256": drafts.get(i), "selected": i in picked} for i in sorted(_ids_of(options))]
         records.append({

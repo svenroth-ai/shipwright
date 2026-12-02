@@ -228,13 +228,17 @@ def test_an_element_or_digest_seen_only_in_a_preview_is_never_verified():
 
 
 @pytest.mark.parametrize("extra,why", [
-    ("<!--\n- CAP-01 hidden\n-->", "HTML comment"),
-    ("zero\u200bwidth", "control, format or bidirectional"),
-    ("right\u202eleft", "control, format or bidirectional"),
+    ("<!--\n- CAP-01 hidden\n-->", "the character '<'"),
+    ("zero\u200bwidth", "invisible"),
+    ("right\u202eleft", "invisible"),
     ("x" * 3100, "longer than"),
-    ("a <span hidden>secret</span> b", "HTML tag"),
-    ("line\u2028break", "control, format or bidirectional"),
-    ("decoy\rtext", "control, format or bidirectional"),
+    ("a <span hidden>secret</span> b", "the character '<'"),
+    ("line\u2028break", "invisible"),
+    ("decoy\rtext", "lone carriage return"),
+    ("fill\u3164er", "invisible"), ("var\ufe0fiant", "invisible"), ("over\u0336lay", "invisible"),
+    ("a &#x202E; b", "the character '&'"), ("a &#8203; b", "the character '&'"),
+    ("[a\\]b]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\"", "the character"),
+    ("[a\nb]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\"", "the character '['"),
 ])
 def test_a_question_text_that_could_hide_content_is_not_evidence(extra, why):
     doc, text = _sample()
@@ -256,6 +260,11 @@ def test_a_german_name_with_a_line_break_cannot_inject_a_line():
     "Has a `code span` inside",
     "[ref]: http://example.invalid",
     "A <b>tag</b> inside",
+    "Has a &#x202E; reference",
+    "Has a &#8203; reference",
+    "Escaped \\] bracket",
+    "Open [bracket only",
+    "Has a fill\u3164er",
 ])
 def test_element_text_that_could_hide_content_is_a_parse_error_and_an_unverified_question(body):
     from lib.intent_parser import format_intent
@@ -299,3 +308,34 @@ def test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_ger
     assert len(holding) == 1 and len(holding[0]["questions"]) <= MAX_QUESTIONS_PER_CALL      # all CAP parts in a single dialog
     caps = {ln.split(" ", 2)[1] for q in holding[0]["questions"] for ln in q["question"].splitlines() if ln.startswith("- CAP-")}
     assert caps == {e["id"] for e in doc["capabilities"]}
+
+
+def test_an_indented_element_line_is_never_counted_as_shown():
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    indented = "\n".join(("    " + ln) if ln.startswith("- ") else ln for ln in q["question"].splitlines())
+    (rec,) = records_for([{**q, "question": indented}], text, {indented: "Annehmen"})
+    assert not rec["verified"] and rec["elements"] == []              # a line inside a link title or code block is no list item
+
+
+def test_the_exact_reference_definition_bypass_is_unverified_and_a_parse_error():
+    from lib.intent_markup import hiding_markup
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    stand = next(ln for ln in q["question"].splitlines() if ln.startswith("Stand "))
+    first = next(ln for ln in q["question"].splitlines() if ln.startswith("- CAP-01"))
+    evil = stand + "\n" + first + "\n[a\\]b]: /u \"t\n    - CAP-09 X: hidden text [assumption]\n\""
+    (rec,) = records_for([{**q, "question": evil}], text, {evil: "Annehmen"})
+    assert not rec["verified"] and hiding_markup(evil) is not None
+
+
+def test_a_multi_select_with_an_unticked_never_shown_candidate_is_unverified():
+    doc = parse_intent(SAMPLE)
+    stand = "Stand v1 · " + ic.short_digest(doc)
+    q = next(q for q in group_questions(doc, stand, "non_goals", True, "en") if q["multiSelect"])
+    gone = q["options"][-1]["label"]
+    lines = [ln for ln in q["question"].splitlines() if not ln.startswith("- " + gone.split()[0])]
+    cut = {**q, "question": "\n".join(lines)}                      # one offered candidate's line is missing from the question text
+    answer = q["options"][0]["label"]                                # the missing one stays unticked
+    (rec,) = records_for([cut], SAMPLE, {cut["question"]: answer})
+    assert not rec["verified"] and gone.split()[0] in rec["verify_note"]

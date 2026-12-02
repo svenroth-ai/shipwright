@@ -97,7 +97,7 @@ def test_ticked_candidate_not_shown_in_the_preview_is_unverified(root):
     text = intent(NG1, NG2)
     confirm(root, text, ids=("NG-01",), multi=True, options=("NG-01 hosting", "NG-02 ide"), answer="NG-02 ide", header="Intent: NGs")
     rec = json.loads(one(root))
-    assert rec["verified"] is False and "NG-02 ticked but not shown" in rec["verify_note"]
+    assert rec["verified"] is False and "NG-02 offered but not shown" in rec["verify_note"]
 
 
 def test_change_flow_old_text_in_another_shape_does_not_unverify(root):

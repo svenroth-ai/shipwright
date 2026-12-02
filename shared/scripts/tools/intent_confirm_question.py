@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
     ap.add_argument("group", nargs="?", choices=["all", *GROUPS])
     ap.add_argument("--project-root", default=".")
     ap.add_argument("--plan", help="the plan id printed with call 1; refuses a later call when the file changed in between")
-    ap.add_argument("--allow-oversize", action="store_true", help="send a preview over the limit anyway (it may be cut on screen)")
+    ap.add_argument("--allow-oversize", action="store_true", help="only for --lang preview: send a preview over the limit anyway (it may be cut on screen); for de/en an oversize question is always refused")
     ap.add_argument("--no-pick-list", action="store_true", help="ask the non-goals as Accept / Reject instead of a pick-list")
     ap.add_argument("--diff", action="append", metavar="ID")
     ap.add_argument("--old-file")
