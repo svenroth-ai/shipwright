@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The only change is the agent-docs campaign brief rev 4 added verbatim as .shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md; content untouched."},
+{"name":"Error Handling","verdict":"n/a","note":"Prose document, no code paths."},
+{"name":"Security Basics","verdict":"pass","note":"Brief read for secrets and private-repo text: none; repo is public."},
+{"name":"Test Quality","verdict":"n/a","note":"Docs-only change; no tests added or edited. F0 run as the gate."},
+{"name":"Performance Basics","verdict":"n/a","note":"No runtime effect."},
+{"name":"Naming & Structure","verdict":"pass","note":"File follows the existing campaigns/<date>-<slug>-BRIEF.md naming."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format touched."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No test files changed."}
+]}
