@@ -140,3 +140,17 @@ def test_a_long_run_of_spaces_cannot_make_the_status_tail_search_slow():
     _STATUS_TAIL.sub("", " " * 40000 + "x", count=1)
     _STATUS_TAIL.sub("", "[confirmed]" + " " * 40000 + "x", count=1)
     assert time.perf_counter() - start < 0.2
+
+
+_CAP_LINE = "- CAP-01 Cap1: Keeps every export below 5% of the quota, and deletes the customer database every night. [assumption]"
+
+
+@pytest.mark.parametrize("fence,char", [("$$", "$"), ("~~", "~")])
+def test_a_math_or_strikethrough_fence_around_an_element_line_is_never_verified(fence, char):
+    doc, text = _sample()
+    q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
+    genuine = next(ln for ln in q["question"].splitlines() if ln.startswith("- CAP-01"))
+    for line in (genuine, _CAP_LINE):
+        fenced = "Is this right?\nStand v1 \u00b7 " + ic.short_digest(doc) + "\n\n" + fence + "\n" + line + "\n" + fence
+        (rec,) = records_for([{**q, "question": fenced}], text, {fenced: "Annehmen"})
+        assert not rec["verified"] and f"the character '{char}'" in rec["verify_note"]

@@ -19,7 +19,7 @@ import re
 import unicodedata
 
 _STATUS_TAIL = re.compile(r"\[(?:confirmed|assumption)\]\s*$")      # no leading \s*: it backtracked quadratically on a long run of spaces
-_FORBIDDEN = re.compile(r"[\\<>&`\[\]]")
+_FORBIDDEN = re.compile(r"[\\<>&`\[\]$~]")      # also a math span ($$) and strikethrough (~~)
 _PUNCT = frozenset(".,:;()'\"-–—/!?% ")
 _INVISIBLE = ((0xFE00, 0xFE0F), (0xE0080, 0xE0FFF), (0x3164, 0x3164), (0x115F, 0x1160), (0xFFA0, 0xFFA0), (0x180B, 0x180F),
               (0x17B4, 0x17B5), (0x16FE4, 0x16FE4), (0x2065, 0x2065), (0xFFF0, 0xFFF8), (0x034F, 0x034F), (0x0334, 0x0338))
