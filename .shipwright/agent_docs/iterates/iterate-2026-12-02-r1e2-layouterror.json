@@ -1,0 +1,156 @@
+{
+  "run_id": "iterate-2026-12-02-r1e2-layouterror",
+  "date": "2026-12-02T10:47:36.737927Z",
+  "event_at": "2026-12-02T08:08:22.733441+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/r1e2-layouterror",
+  "spec": ".shipwright/planning/iterate/2026-12-02-r1e2-layouterror.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-r1e2-layouterror",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 the AC ratchet gate exits with its infra code and the fix text on two copies",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_ac_ratchet_f0_gate_refuses_with_the_fix_text_and_the_infra_exit PASSED"
+      },
+      {
+        "behavior": "AC1 the AC coverage ratchet resolves its baseline inside its boundary",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_ac_coverage_ratchet_resolves_its_baseline_inside_its_boundary PASSED"
+      },
+      {
+        "behavior": "AC1 fr_split exits 2 with the fix text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_fr_split_exits_2_with_the_fix_text_on_two_copies_of_its_baseline PASSED"
+      },
+      {
+        "behavior": "AC1 an unplaceable known-failures file never widens what is excused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_an_unplaceable_known_failures_file_never_widens_what_is_excused PASSED"
+      },
+      {
+        "behavior": "AC1 the evidence reader raises its declared error",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_evidence_reader_raises_its_declared_error PASSED"
+      },
+      {
+        "behavior": "AC1 the brief intake refuses with a layout code",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_brief_intake_refuses_with_a_layout_code_not_a_traceback PASSED"
+      },
+      {
+        "behavior": "AC1 the brief guard fails closed with the fix text, also without the shared intake",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-run/tests/test_layout_error_handling.py::test_without_the_shared_intake_two_copies_still_refuse PASSED"
+      },
+      {
+        "behavior": "AC1 two copies of the audit config fail A4 with the fix text",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_layout_error_handling.py::test_two_copies_of_a_declared_config_fail_a4_by_name PASSED"
+      },
+      {
+        "behavior": "AC1 the adoption validator reports two copies as a finding",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_layout_error_handling.py::test_the_validator_reports_two_copies_as_a_finding_with_exit_1 PASSED"
+      },
+      {
+        "behavior": "AC2 suggest_iterate lets the prompt through and says why",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_suggest_iterate_lets_the_prompt_through_and_says_why PASSED"
+      },
+      {
+        "behavior": "AC2 session start treats two copies as a project and tells the model",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_session_start_treats_two_copies_as_a_project_and_tells_the_model PASSED"
+      },
+      {
+        "behavior": "AC2 the handoff is written partial and names the fault",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_handoff_is_written_without_the_unusable_file_and_names_the_fault PASSED"
+      },
+      {
+        "behavior": "AC2 check_file_size and the RTM gate use their defaults and say why",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_check_file_size_uses_the_default_limit_and_says_why PASSED"
+      },
+      {
+        "behavior": "AC2 the dashboard renders without the table and says why",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_dashboard_renders_without_the_table_and_says_why PASSED"
+      },
+      {
+        "behavior": "AC2 an unfinished move is answered like two copies by a hook",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_an_unfinished_move_is_answered_like_two_copies_by_a_hook PASSED"
+      },
+      {
+        "behavior": "AC3 a child with two copies or an unfinished move is a marker, not a crash of the scan",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_layout_error_handling.py::test_a_child_with_two_copies_is_a_marker_not_a_crash_of_the_scan PASSED"
+      },
+      {
+        "behavior": "AC4 event appends are refused on a faulty sync config, nothing is written",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_the_public_append_path_refuses_and_leaves_the_event_stores_alone PASSED"
+      },
+      {
+        "behavior": "AC4 release evidence is refused while the sync config is in two places",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_release_evidence_is_refused_while_the_sync_config_is_in_two_places PASSED"
+      },
+      {
+        "behavior": "AC4 drops-only tools never take two sync configs for a legacy log",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_drops_only_tools_do_not_take_two_sync_configs_for_a_legacy_log PASSED"
+      },
+      {
+        "behavior": "AC5 a corrupt-entry check already fails closed on two copies (pinned)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_a_corrupt_entry_check_already_fails_closed_on_two_copies PASSED"
+      },
+      {
+        "behavior": "integration: each module answers a real two-copies state built on disk (hooks run as subprocesses, gates in-process)",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_layout_error_handling.py::test_session_start_treats_two_copies_as_a_project_and_tells_the_model PASSED"
+      },
+      {
+        "behavior": "a healthy project behaves as before (full F0 suite)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (18484 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 22,
+      "tested": 22,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/hook_matrix_probe.py --ref HEAD --repo .",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-02-r1e2-layouterror/surface_verification.json",
+    "timestamp": "2026-12-02T10:46:43.756Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "touches_io_boundary",
+    "cross_component"
+  ]
+}

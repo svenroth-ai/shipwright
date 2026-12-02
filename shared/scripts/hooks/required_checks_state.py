@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 try:
@@ -85,6 +86,8 @@ def throttle_hours(project_root: Path | None = None) -> float:
             value = cfg.get("required_checks_throttle_hours") if isinstance(cfg, dict) else None
             if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
                 return float(value)
+        except getattr(_sp, "LayoutError", ()) as exc:  # two copies: the env value or the default applies, said aloud (R1e-2)
+            sys.stderr.write(f"[shipwright:required-checks] {exc}\n")
         except (OSError, json.JSONDecodeError, AttributeError, TypeError):
             pass
     raw_env = os.environ.get(ENV_THROTTLE)

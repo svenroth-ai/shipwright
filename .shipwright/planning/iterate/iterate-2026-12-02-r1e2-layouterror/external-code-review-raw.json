@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/hooks/session_start_using_shipwright.py (~line 108, new `print(f\"using_shipwright: {exc}\", file=sys.stderr)`)\n  Finding: The new handler uses bare `sys.stderr` but the diff shows no `import sys` being added to this module (unlike `required_checks_state.py`, where the import was explicitly added). If `sys` is not already imported at module level, every two-copies invocation raises `NameError` instead of the intended one-line report \u2014 a crash in the SessionStart hook.\n  Suggestion: Verify the module imports `sys`; if not, add `import sys` at the top (or reuse the `_sp`-independent fallback style used elsewhere).\n\n- Category: bug\n  Severity: medium\n  File: plugins/shipwright-test/scripts/lib/warning_followups.py (~line 74, `sys.stderr.write(...)`)\n  Finding: Same pattern as above \u2014 the new `LayoutError` handler writes to `sys.stderr` with no visible `import sys` in the module's diff context. If the module did not already import `sys`, the fail-open path itself raises `NameError`.\n  Suggestion: Confirm the import exists in the full file; add it if missing.\n\n- Category: test\n  Severity: medium\n  File: shared/tests/test_layout_error_handling.py \u2014 `test_events_go_on_with_the_default_layout_and_the_fault_is_said`\n  Finding: `assert first.count(\"both_copies\") == 1` is very likely wrong: `events_layout.say_layout_fault` and `events_sentinel._say` each keep their **own** `_SAID` set (separate modules), so `events_layout()` prints one line and `events_sentinel.declared_layout()` prints a second line, both containing `both_copies` \u2192 the count is 2. The \"said once per process\" guarantee is per-module, not global. Either the test fails as written, or it passes only because of some unshown detail \u2014 either way the assertion does not pin what the comment claims.\n  Suggestion: Assert each module's line appears once (e.g. count lines starting with `[shipwright:events]` per message text), or assert `first.count(\"[shipwright:events]\")` per distinct message.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/events_sentinel.py \u2014 `require_writable_layout`\n  Finding: The new sync-config `LayoutError` check runs **before** `old_event_folders`, so on a tree with both an old events folder *and* two sync configs, the operator gets the layout-fault message but the old-folders message (the migration-specific repair text) is masked. Both still refuse, so behavior is safe, but the more actionable repair instruction can be hidden.\n  Suggestion: Either check old folders first, or include both reasons in the raised `UnsupportedEventsLayout`.\n\n- Category: regression\n  Severity: low\n  File: plugins/shipwright-compliance/scripts/audit/audit_detector.py \u2014 `load_audit_config`\n  Finding: On two copies, the returned config gains an unexpected `layout_error` key. Any caller of `load_audit_config` that iterates keys or serializes the config (only `group_a.run` is shown guarding with `.get`) could leak or choke on the extra key. Not visible in the diff whether other groups (B, C, \u2026) handle it.\n  Suggestion: Confirm all consumers tolerate the extra key, or carry the fault out-of-band (e.g. a sentinel value like `None` checked explicitly).\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-adopt/tests/test_layout_error_handling.py \u2014 `test_the_validator_reports_two_copies_as_a_finding_with_exit_1`\n  Finding: The test asserts on `capsys.readouterr().out` only; `validate_adoption` presumably prints findings to stdout, but the test never checks that `LayoutError.say`/stderr behavior isn't double-printing, and more importantly the assertion `\"both_copies\" in \" \".join(out[\"errors\"])` would also pass if the handler accidentally emitted a raw traceback into the JSON errors list as long as the code word appears. Weak but acceptable; a `Traceback not in` assertion (as the shared tests do) would make it stronger.\n  Suggestion: Add `assert \"Traceback\" not in capsys.readouterr().err`.\n\n## Positive notes\n\nThe design is faithfully implemented across all four roles: gates (`check_ac_ratchet_f0`, `check_ac_coverage_ratchet`, `fr_split`, `validate_adoption`, `brief_dir_intake`, `brief_resume_guard`, `iterate_test_results`) exit/refuse with the fix text and non-aliasing codes; hooks fail open with a stderr line; event appends are refused via `UnsupportedEventsLayout` while readers get `legacy`; foreign-root probes treat the state as a marker. `layout_states.two_copies`/`assert_two_copies` is a good fixture \u2014 it proves the tree really is in the failing state, so handlers can't pass on a healthy tree. The `getattr(_sp, \"LayoutError\", ())` catch pattern correctly handles the `_sp is None` fallback in the shared hooks.\n\n## Overall assessment\n\nThe role-based handling is implemented consistently and well-tested; the concerns are two possible missing `sys` imports that would turn fail-open paths into crashes, and one likely-wrong count assertion \u2014 all quick to verify and fix.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: medium\n- File:line \u2014 `plugins/shipwright-run/scripts/lib/orchestrator_pkg/brief_resume_guard.py:40`\n- Finding: When the shared intake is unavailable and the run config has two copies, `_records_package()` discards the `LayoutError` and returns `True`. The guard refuses with `intake_unavailable`, so the operator never gets the layout repair instructions required by AC1. The new missing-intake test explicitly expects that result.\n- Suggestion: Preserve the `LayoutError` from the fallback probe and return a `layout_error` refusal with its repair text. Keep `intake_unavailable` for a readable config that records a package.\n\n- Category: spec\n- Severity: low\n- File:line \u2014 `shared/scripts/tools/update_build_dashboard.py:217`\n- Finding: Both dashboard results helpers call `_results_doc()` independently, and each call emits a warning for the same duplicate snapshot. When a render uses both helpers, it can emit two warnings for one fault. The dashboard test calls both helpers but checks only that stderr contains `both_copies`, so it misses the one-line requirement in AC2.\n- Suggestion: Read the snapshot once per render and pass the result to both sections. Test the rendered dashboard and assert that stderr contains exactly one layout warning.\n\n- Category: test\n- Severity: medium\n- File:line \u2014 `shared/tests/test_layout_error_handling.py:97`\n- Finding: The append-refusal test calls `require_writable_layout()` directly. It still passes if the public append path omits the guard or invokes it after writing. The assertions on file contents cover the two config copies, leaving event files unchecked.\n- Suggestion: Exercise the public append entry point with ambiguous sync config and assert that it refuses without creating or modifying either event store.\n\nOverall assessment: ship-with-fixes. The role-based handling is sound in structure, but the Brief fallback loses actionable diagnostics and the append test leaves the no-write guarantee unverified. This review was static because workspace command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2-layouterror",
+    "at": "2026-12-02T10:08:19.994110+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

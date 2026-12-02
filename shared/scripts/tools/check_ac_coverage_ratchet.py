@@ -201,10 +201,12 @@ def main(argv: list[str] | None = None) -> int:
         # about to overwrite — is worse than a loud usage error.
         parser.error("--check-baseline-growth cannot be combined with --write")
     project_root = Path(args.project_root).resolve()
-    baseline_path = args.baseline or (_sp.path("ac_coverage_baseline", project_root))
     try:
+        baseline_path = args.baseline or (_sp.path("ac_coverage_baseline", project_root))
         return _run_gate(project_root, baseline_path, args.write, args.check_baseline_growth,
                           args.parent_sha)
+    except _sp.LayoutError as exc:  # two copies of the baseline: infra, never a bare traceback (exit 1)
+        return _emit(_infra(str(exc)), EXIT_INFRA)
     except Exception as exc:  # last-resort fault boundary, same pattern the family uses
         return _emit(_infra(f"unexpected gate fault: {exc!r}"), EXIT_INFRA)
 

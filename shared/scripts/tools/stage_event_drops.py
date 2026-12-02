@@ -21,11 +21,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # shared/scripts
 from lib.events_layout import drop_key, events_layout  # noqa: E402
+from lib.events_sentinel import layout_fault  # noqa: E402
 from lib.events_stage import _git, own_drops, validate_drops, writer_lock  # noqa: E402
 
 
 def stage(project_root: Path, run_id: str, dry_run: bool = False) -> tuple[dict, int]:
     out: dict = {"key": drop_key(project_root, None, run_id), "staged": [], "problems": []}
+    if (fault := layout_fault(project_root)) is not None:  # not 'legacy, nothing to stage' (R1e-2)
+        out["problems"].append(fault)
+        return out, 1
     if events_layout(project_root) != "drops" or not own_drops(project_root, run_id):
         return out, 0  # legacy, or nothing to stage: a write landing later is the absorb's, not this run's
     with writer_lock(project_root):  # list -> validate -> add is atomic w.r.t. an appending writer

@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "Round 3 PASS at 8fdd09bdc. Round 1 FAIL (proof gaps) and round 2 FAIL (events_layout stderr text said events keep going) were fixed; round 3 confirms Design roles 1-5 and AC1-AC4 against the diff. Info: master_stop_check is not in the bloat baseline (spec wording), a duplicate old-folders check was removed afterwards."
+}

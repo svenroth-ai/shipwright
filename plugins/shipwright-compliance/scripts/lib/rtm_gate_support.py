@@ -73,8 +73,11 @@ def read_threshold(project_root: str) -> tuple[float, list[str], float | None]:
     """
     warnings: list[str] = []
     baseline: float | None = None
-    config_path = str(Path(project_root) / "shipwright_compliance_config.json" if _sp is None
-                      else _sp.path("compliance_config", project_root))
+    try:
+        config_path = str(Path(project_root) / "shipwright_compliance_config.json" if _sp is None
+                          else _sp.path("compliance_config", project_root))
+    except getattr(_sp, "LayoutError", ()) as exc:  # two copies: the default threshold, and the hook says why (R1e-2)
+        return DEFAULT_THRESHOLD, [f"{exc}; using the default {pct_text(DEFAULT_THRESHOLD)}% threshold"], baseline
     if not os.path.exists(config_path):
         return DEFAULT_THRESHOLD, warnings, baseline
     try:

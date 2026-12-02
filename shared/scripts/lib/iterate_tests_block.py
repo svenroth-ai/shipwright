@@ -199,6 +199,9 @@ def fold_into_event(event: dict, project_root: Path | str, run_id: str) -> dict:
 
     try:
         block = derive_tests_block(project_root, run_id)
+    except _sp.LayoutError as exc:  # two copies of the snapshot: skipped with the fix text, never a guess (R1e-2)
+        print(f"[iterate_tests_block] tests fold skipped: {exc}", file=sys.stderr)
+        return event
     except Exception as exc:  # noqa: BLE001 — must never break finalize
         print(f"[iterate_tests_block] tests fold skipped: {exc!r}", file=sys.stderr)
         return event

@@ -87,7 +87,10 @@ def event_folder_files(root: Path) -> list[str]:
 
 def producer_inputs(root: Path) -> tuple[str, ...]:
     """:data:`PRODUCER_STATE` (the config where it lives, R1c-2) plus every event folder file that exists now."""
-    cfg = _sp.path("compliance_config", root).relative_to(root).as_posix()
+    try:
+        cfg = _sp.path("compliance_config", root).relative_to(root).as_posix()
+    except _sp.LayoutError:  # two copies: both places are inputs, so neither is rewound unseen (R1e-2)
+        return tuple(dict.fromkeys(PRODUCER_STATE)) + tuple(event_folder_files(root))
     both = _sp.known_rels("compliance_config")   # PRODUCER_STATE holds both places; one input: where it lives
     return tuple(dict.fromkeys(cfg if r in both else r for r in PRODUCER_STATE)) + tuple(event_folder_files(root))
 

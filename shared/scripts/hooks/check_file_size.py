@@ -73,9 +73,9 @@ def _limit_for(file_path: str, cwd: Path) -> int | None:
     base = _bb.limit_for(file_path)
     if base is None:
         return None
-    config = _sp.path("build_config", cwd)
-    if not config.is_file():
-        return base
+    try: config = _sp.path("build_config", cwd)
+    except _sp.LayoutError as exc: exc.say("file-size"); return base  # two copies: the default limit, said aloud (R1e-2)
+    if not config.is_file(): return base
     try:
         data = json.loads(config.read_text(encoding="utf-8"))
         return int(data.get("enforcement", {}).get("max_file_lines", base))

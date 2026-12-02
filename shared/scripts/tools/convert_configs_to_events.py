@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.events_layout import events_layout, events_lock_path  # noqa: E402
 from lib.events_log import event_files  # noqa: E402
+from lib.events_sentinel import layout_fault  # noqa: E402
 from lib.events_write import new_event_id, write_event_line  # noqa: E402
 from lib.file_lock import FileLock  # noqa: E402
 from lib.handoff_phase_status import completed_phases  # noqa: E402
@@ -204,6 +205,9 @@ def main() -> int:
         return 0
 
     # Write
+    if (fault := layout_fault(project_root)) is not None:  # never write to a guessed layout (R1e-2)
+        print(f"ERROR: {fault}")
+        return 1
     out_path = _sp.path("events", project_root)
     drops = events_layout(project_root) == "drops"
     if out_path.exists() or (drops and any(p.exists() for p in event_files(project_root))):

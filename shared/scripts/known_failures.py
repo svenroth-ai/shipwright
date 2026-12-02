@@ -97,7 +97,11 @@ def load_accepted_baseline(project_root: Path | str) -> AcceptedBaseline:
     unreadable → ``malformed=True`` with the same zero-baseline result, so a
     corrupt file can never *widen* what is excused.
     """
-    path = _sp.path("known_failures", Path(project_root))
+    try:
+        path = _sp.path("known_failures", Path(project_root))
+    except _sp.LayoutError as exc:  # two copies: present but unusable, like a corrupt file (R1e-2)
+        _sys.stderr.write(f"[shipwright:known-failures] {exc}\n")
+        return AcceptedBaseline(present=True, malformed=True)
     if not path.exists():
         return AcceptedBaseline()
 

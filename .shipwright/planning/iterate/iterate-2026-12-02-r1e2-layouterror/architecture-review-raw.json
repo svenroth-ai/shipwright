@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is proposed \u2014 the only addition, `LayoutError.say(who)`, is a one-line helper on an existing exception, and that is the right size; the change itself is maintenance of machinery that already exists.\n\n2. **The smallest thing that would do.** Exactly this: per-caller answers at ~60 existing call sites plus one `say(who)` convenience method. Nothing smaller covers the problem \u2014 the fault state already exists after R3 and every caller must decide something.\n\n3. **What it costs to keep.** The ongoing cost is the policy, not code: \"gates fail closed, hooks fail open with a stderr line\" is now a documented rule future modules must follow when they call `path()`. That is a real obligation but a cheap one \u2014 it rides on an exception that already exists.\n\n4. **What it forecloses.** None identified. If `LayoutError` is later replaced or the layout is made non-ambiguous (e.g. a marker file naming the current copy), all of this deletes cleanly.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: The fail-open list is long (~12 hooks/readers) and was decided module-by-module, so the borderline cases (e.g. `iterate_worktree_gate` not arming, the run-id resolver falling to the next source) carry a permanent per-case decision someone must re-derive on the next change.\n- Suggestion: Keep the per-module answers, but record the role rule (gate/hook/probe/event) in the one place `LayoutError` is defined, so future callers inherit the policy instead of re-arguing it. This is a doc obligation, not a mechanism.\n\nOn the author's question: \"fail open and say so\" is right for the hooks as listed; the one I would double-check is `brief_resume_guard`, which the brief already classifies as fail-closed \u2014 good, since a run config nobody can read is exactly the case where going on would lie.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Keep the existing resolver and handle `LayoutError` in its callers. The smallest change is to share the repair message and let each caller preserve its existing responsibility: stop decisions that require valid configuration, continue advisory hooks and event appends with a warning, and let foreign-root probes report project presence. The ongoing cost is keeping each caller\u2019s response aligned with what it controls as its role changes.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2-layouterror",
+    "at": "2026-12-02T09:59:26.413977+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
