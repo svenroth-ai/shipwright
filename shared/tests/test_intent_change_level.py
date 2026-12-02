@@ -202,6 +202,19 @@ def test_without_a_page_link_the_tool_renders_the_read_page_and_prints_its_path(
     assert page.is_file() and str(page.resolve()) in out.getvalue().decode() and "CAP-01" in page.read_text(encoding="utf-8")
 
 
+def test_a_demoted_confirmed_cap_renders_the_read_page_and_prints_its_path(tmp_path, monkeypatch):
+    root = project(tmp_path, SAMPLE.replace("personal collection. [confirmed]", "personal collection. [assumption]"))
+    monkeypatch.setattr(cli, "old_intent_from_ref", lambda r, ref: parse_intent(SAMPLE))
+    monkeypatch.setattr(cli, "changed_paths", lambda r, ref: [])
+    ev = tmp_path / "ev.json"
+    ev.write_text(json.dumps({"spec_impact": "none"}), encoding="utf-8")
+    out = io.BytesIO()
+    assert cli.main(["block", "--base-ref", "m", "--event-json", str(ev), "--project-root", str(root)], out=out) == 0
+    text = out.getvalue().decode()
+    page = root / cli.PAGE_RELPATH
+    assert "Needs your confirmation" in text and page.is_file() and str(page.resolve()) in text
+
+
 def test_two_capabilities_in_one_cell_a_demotion_and_an_added_assumption():
     from lib.intent_what_changed import _CAP_ID
     assert _CAP_ID.search("CAP-01, CAP-02").group(0) == "CAP-01"

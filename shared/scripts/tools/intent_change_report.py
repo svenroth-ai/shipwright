@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
         else:
             caps = {c["id"]: c.get("name", "") for c in doc["capabilities"]} if doc else None
             link = args.page_link
-            if not link and doc and level["needs_question"] + level["removed"]:       # a human element changed: the link is the rendered page
+            if not link and doc and level["needs_question"] + level["removed"] + level["demoted"]:       # a human element changed: the link is the rendered page
                 page = root / PAGE_RELPATH
                 page.parent.mkdir(parents=True, exist_ok=True)
                 page.write_bytes(render_page(doc, stand_line(doc, root), load_context(root)).encode("utf-8"))
