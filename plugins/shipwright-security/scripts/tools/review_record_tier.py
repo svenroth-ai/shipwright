@@ -38,6 +38,9 @@ SENSITIVE_PATH_RE = re.compile(
     r"plugins/.+/(?:hooks|skills|agents)/"
     r"|plugins/shipwright-security/scripts/tools/review_record_tier\.py"
     r"|shared/scripts/lib/"
+    # Hooks that enforce (size cap, required checks, iterate suggestion, session start) are the same trust class
+    # as the plugin hooks above; `scripts/hooks/` below only matched the repo root (R1e-2c, PR Review finding).
+    r"|shared/scripts/hooks/"
     # Load-bearing for the required PR-review gate since
     # iterate-2026-08-31-pr-review-deepseek-model: pr_review.py fails the gate
     # closed if this file's `deepseek_routing` block drifts from the exact

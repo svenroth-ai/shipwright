@@ -44,3 +44,18 @@ def test_the_rtm_gate_uses_the_default_threshold_and_says_why(tmp_path):
     threshold, warnings, baseline = rtm_gate_support.read_threshold(str(tmp_path))
     assert threshold == rtm_gate_support.DEFAULT_THRESHOLD and baseline is None
     assert any("both_copies" in w for w in warnings)
+
+
+def test_a_partial_audit_run_refuses_while_the_audit_config_is_in_two_places(tmp_path):
+    ls.two_copies(tmp_path, "audit_config")
+    report = audit_detector.run_all(tmp_path, only=["B"], run_gate=False)
+    assert report.import_gate_error and "both_copies" in report.import_gate_error and not report.groups_run
+
+
+def test_a_mixed_selection_with_a_reports_the_fault_through_a4(tmp_path):
+    ls.two_copies(tmp_path, "audit_config")
+    from scripts.audit._registry import register_all  # noqa: PLC0415
+    register_all()
+    report = audit_detector.run_all(tmp_path, only=["A", "B"], run_gate=False)
+    assert any(f.status == "fail" and "both_copies" in (f.detail or "") for f in report.findings if f.check_id == "A4")
+    assert "A" in report.groups_run and "B" in report.groups_run

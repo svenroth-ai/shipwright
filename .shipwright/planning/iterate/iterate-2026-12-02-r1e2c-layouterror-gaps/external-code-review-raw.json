@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-compliance/scripts/audit/audit_detector.py (new `layout_error` check in `run_all`)\n  Finding: The refusal condition is `\"A\" not in {g.upper() for g in only}`. If the `only` entries are ever check IDs rather than bare group letters (e.g. `--only A4`), `\"A4\" != \"A\"` and a run that *does* target group A would be refused. The tests only exercise `[\"A\"]`/`[\"B\"]`, so this is unverified for other entry formats.\n  Suggestion: Confirm the CLI only produces group letters here, or normalize entries by their leading group character (e.g. `g[0].upper() == \"A\"`).\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/commit_event_followup.py (`_seal_drops`)\n  Finding: `_seal_drops` now returns a new shape `{\"status\": \"skipped\", ...}` on a layout fault, where previously it returned `None` or a sealed-result dict. Callers of `_seal_drops` are outside the diff; if one treats any non-`None` dict as \"sealed successfully\" (e.g. reports a commit that didn't happen, or passes `reason` into an output path expecting commit fields), the new status could mislead. The new shared test asserts the shape but not what any caller does with it.\n  Suggestion: Verify the caller branches on `status == \"skipped\"` and does not fall through to the legacy flow or to a \"sealed\" report; pin that in a test if it isn't already.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-compliance/tests/test_layout_error_handling.py (`test_a_mixed_selection_with_a_reports_the_fault_through_a4`)\n  Finding: The test name and spec (\"a mixed --only A,B run \u2026 reports the fault through A4\") promise a mixed selection, but the test passes `only=[\"A\"]` \u2014 a single-group run. The A4-fails behavior is validated, but the actual mixed case (`only=[\"A\",\"B\"]`, with B still running on defaults) is not exercised.\n  Suggestion: Add an assertion for `only=[\"A\", \"B\"]`: A4 fails with the fix text and group B runs on defaults, as the spec's \"Accepted\" note states.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/hooks/session_start_using_shipwright.py (`_layout_faults`)\n  Finding: If `_sp` provides `keys_of(moves=...)` but lacks a `LayoutError` attribute, the per-key `except getattr(_sp, \"LayoutError\", ())` becomes `except ()` (matches nothing) and a genuine layout fault falls into `except Exception: continue`, silently swallowed. This is a contrived older/partial shared tree, and the sweep's fail-open intent covers it, but it's worth noting the LayoutError-missing case is not tested.\n  Suggestion: Optional \u2014 also catch by exception class name, or accept the silence as documented.\n\n**What checks out:** the seeder refusal happens before any writes (and the generate test asserts the file set is unchanged); `_run_id_of` and both recorders say the fault on stderr with the fix text preserved from record_event's JSON; the inventory test genuinely fails on unlisted callers, stale entries, and now-handled entries (with real AST parsing, not regex, and tests pin its own detection limits); the sensitive-path regex correctly does not match `shared/scripts/hooksnot/`; SessionStart dedupes the run-config fault against the sweep and keeps faults when the probe itself fails.\n\nOverall: solid implementation matching the spec; the findings above are verifications/edge cases, not blocking defects.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: medium\n- File:line \u2014 `shared/tests/test_layout_error_inventory.py:168`\n- Finding: The inventory misses calls through an unaliased qualified import. With `import lib.shipwright_paths` followed by `lib.shipwright_paths.path(\"sync_config\", root)`, the call receiver is an AST attribute, so the name-only check ignores it. A new production caller can therefore pass the inventory without handling `LayoutError` or appearing in `PROPAGATES`, violating AC3.\n- Suggestion: Track the qualified names bound by imports and match the complete receiver against them. Add a positive test for an unaliased qualified import.\n\n- Category: test\n- Severity: low\n- File:line \u2014 `plugins/shipwright-compliance/tests/test_layout_error_handling.py:59`\n- Finding: The mixed-selection test requests only group A. It would pass if an `--only A,B` run reported the A4 fault but silently skipped B, which would violate the explicitly accepted behavior.\n- Suggestion: Request `only=[\"A\", \"B\"]` and assert that A4 reports `both_copies` and group B runs.\n\nOverall assessment \u2014 ship-with-fixes. Close the caller inventory gap and pin the mixed audit behavior before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2c-layouterror-gaps",
+    "at": "2026-12-02T13:51:29.260191+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

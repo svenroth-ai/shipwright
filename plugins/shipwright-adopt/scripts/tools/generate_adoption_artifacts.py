@@ -219,7 +219,8 @@ def generate(
     from config_writer import write_all  # type: ignore
     from agents_md_renderer import write_agents_md  # type: ignore
     from artifact_writer import _resolve_retroactive_adrs, write_agent_docs, write_claude_md, write_spec  # type: ignore
-    from event_seeder import events_target, seed_adopted_event, seed_backfill_events  # type: ignore
+    from event_seeder import _drops_layout, events_target, seed_adopted_event, seed_backfill_events  # type: ignore
+    _drops_layout(project_root)  # two sync configs refuse BEFORE anything is written (R1e-2c)
     from fr_id_sequence import canonical_fr_id  # type: ignore
     # suggest_iterate hook is plugin-owned (registered in
     # plugins/shipwright-iterate/hooks/hooks.json under UserPromptSubmit);

@@ -65,3 +65,23 @@ def test_the_validator_reports_two_copies_as_a_finding_with_exit_1(tmp_path, mon
     assert validate_adoption.main() == 1
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False and "both_copies" in " ".join(out["errors"])
+
+
+def test_the_event_seeder_refuses_two_sync_configs_instead_of_guessing_the_layout(tmp_path):
+    from lib import event_seeder  # noqa: PLC0415
+    ls.two_copies(tmp_path, "sync_config")
+    with pytest.raises(SystemExit, match="both_copies"):
+        event_seeder._drops_layout(tmp_path)
+
+
+def test_generate_refuses_two_sync_configs_before_it_writes_anything(tmp_path):
+    from tools.generate_adoption_artifacts import generate  # noqa: PLC0415
+    root = tmp_path / "proj"
+    root.mkdir()
+    ls.two_copies(root, "sync_config")
+    before = {q.relative_to(root).as_posix() for q in root.rglob("*") if q.is_file()}
+    with pytest.raises(SystemExit, match="both_copies"):
+        generate(root, snapshot_path=root / "s.json", enrichment_path=root / "e.json", routes_path=root / "r.json",
+                 split_name="01-adopted", plugin_version="0.0.0", scope_override=None, profile_override=None,
+                 write_sync=False, backfill_events=False)
+    assert {q.relative_to(root).as_posix() for q in root.rglob("*") if q.is_file()} == before

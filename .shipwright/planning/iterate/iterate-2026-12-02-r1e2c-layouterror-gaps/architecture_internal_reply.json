@@ -1,0 +1,18 @@
+{
+ "verdict": "approve",
+ "reviewer": "architecture-internal-reviewer",
+ "conditions_met": true,
+ "findings": [
+  {
+   "severity": "medium",
+   "title": "inventory fooled by comments and except-pass",
+   "resolution": "fixed: AST based, rejects pass/continue/ellipsis bodies"
+  },
+  {
+   "severity": "low",
+   "title": "item 7 is a separate trust change",
+   "resolution": "justified in spec Spec Impact"
+  }
+ ],
+ "summary": "proceed"
+}

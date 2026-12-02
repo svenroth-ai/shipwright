@@ -218,3 +218,27 @@ def test_drops_only_tools_do_not_take_two_sync_configs_for_a_legacy_log(tmp_path
     monkeypatch.setattr(sys, "argv", ["convert", "--project-root", str(tmp_path)])
     assert convert_configs_to_events.main() == 1
     assert not (tmp_path / "shipwright_events.jsonl").exists()
+
+
+def test_session_start_names_a_fault_in_any_moved_file_not_just_the_run_config(tmp_path):
+    (tmp_path / sp.legacy_rel("run_config")).write_text("{}", encoding="utf-8")
+    _two(tmp_path, "audit_config")
+    done = _hook("session_start_using_shipwright.py", tmp_path, {"session_id": "s2", "cwd": str(tmp_path)})
+    assert done.returncode == 0 and "[Shipwright layout fault]" in done.stdout and "audit_config" in done.stdout
+
+
+def test_absorb_and_seal_say_two_sync_configs_instead_of_treating_them_as_legacy(tmp_path, capsys):
+    from lib import events_stage  # noqa: PLC0415
+    from tools import commit_event_followup  # noqa: PLC0415
+    _two(tmp_path, "sync_config")
+    assert events_stage.absorb_wt_drops(tmp_path) is None
+    assert "both_copies" in capsys.readouterr().err
+    sealed = commit_event_followup._seal_drops(tmp_path, "r1", None, None, True)
+    assert sealed["status"] == "skipped" and "layout_fault" in sealed["reason"]
+    assert "both_copies" in capsys.readouterr().err
+
+
+def test_session_start_tells_the_model_a_fault_even_without_a_run_config(tmp_path):
+    _two(tmp_path, "audit_config")
+    done = _hook("session_start_using_shipwright.py", tmp_path, {"session_id": "s3", "cwd": str(tmp_path)})
+    assert done.returncode == 0 and "audit_config" in done.stdout
