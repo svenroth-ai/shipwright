@@ -1,0 +1,1 @@
+{"review": [{"severity": "low", "file": "shared/scripts/lib/derived_indexes.py", "finding": "two private _entries helpers imported from other modules (FINDINGS D140)"}, {"severity": "low", "file": "plugins/shipwright-changelog/scripts/lib/release_upgrade_notes.py", "finding": "gap-closing runs on the whole answer, not only where a pointer was removed (FINDINGS D140)"}]}

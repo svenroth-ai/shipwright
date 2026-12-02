@@ -56,8 +56,7 @@ from lib.decision_drop_legacy import (  # noqa: E402
     partition_by_freshness,
     quarantine_legacy_drops,
 )
-from lib.decision_drops_index import rebuild_decision_drops_index  # noqa: E402
-from lib.decision_log_index import rebuild_decision_log_index  # noqa: E402
+from lib.derived_indexes import refresh_derived_indexes  # noqa: E402
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 from tools.write_decision_log import (  # noqa: E402
     DECISION_LOG_HEADER,
@@ -144,22 +143,11 @@ def aggregate(
     def _refresh_index() -> None:
         """Refresh every derived index on EVERY non-dry-run pass, drops or not —
         an ADR written straight into its source (not via a fold) must still
-        reach its index. A missing source is a no-op inside each ``rebuild_*``."""
+        reach its index. A missing source is a no-op inside each ``rebuild_*``; an empty source with no index yet
+        is skipped (``lib.derived_indexes``, D113(3))."""
         if dry_run:
             return
-        for name, rebuild in (
-            ("ADR INDEX.md", rebuild_adr_index),
-            ("decision_log_index.md", rebuild_decision_log_index),
-            ("decision-drops INDEX.md", rebuild_decision_drops_index),
-        ):
-            try:
-                rebuild(project_root)
-            except (OSError, LockTimeout, UnicodeDecodeError) as exc:
-                # LockTimeout is a RuntimeError: letting it escape would abort a
-                # release pass whose aggregation already succeeded, under the
-                # wrong message. UnicodeDecodeError comes from decision_log.md's
-                # strict-decode read in rebuild_decision_log_index.
-                result["errors"].append(f"{name}: regenerate failed: {exc}")
+        result["errors"].extend(refresh_derived_indexes(project_root))
 
     if not dd.is_dir():
         _refresh_index()

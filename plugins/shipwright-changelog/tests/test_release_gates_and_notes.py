@@ -255,3 +255,21 @@ def test_a_rerun_after_the_section_was_rendered_appends_no_second_cherry_picked_
     assert "fallback-append" not in calls and out["fallback_skipped"] == "release_written"
     (tmp_path / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
     assert "fallback-append" in _aggregate(tmp_path, fallback_entries=[("Fixed", "A cherry-picked fix")])[0]
+
+
+def test_the_upgrade_note_reads_as_a_changelog_bullet_d113_6():
+    """D113(6): the real events-drop-files answer used to read "Not to upgrade. ... (see "..." below). (see page)"."""
+    answer = ("Not to upgrade. Update the plugins and carry on — your project keeps working exactly as before. Switching to "
+              'the new layout is a separate, deliberate step that you take later, per project (see "Switching a project over" below).')
+    note = notes.note_for("docs/migrations/events-drop-files.md", answer)
+    assert note == ("Existing projects: Nothing is required to upgrade. Update the plugins and carry on — your project keeps "
+                    "working exactly as before. Switching to the new layout is a separate, deliberate step that you take later, "
+                    "per project. (see docs/migrations/events-drop-files.md)")
+    assert "below" not in note and "Not to upgrade" not in note
+
+
+def test_the_bullet_rewrite_keeps_a_dotfile_and_other_openers_intact():
+    """Code review: closing the gap a removed pointer leaves must not eat the space before ".gitignore"."""
+    note = notes.note_for("docs/migrations/p.md", "Add it to your .gitignore (see \"Setup\" below), then carry on.")
+    assert note == "Existing projects: Add it to your .gitignore, then carry on. (see docs/migrations/p.md)"
+    assert notes.note_for("p.md", "Not to upgrade, but check X; see below for details.") == "Existing projects: Not to upgrade, but check X; see below for details. (see p.md)"

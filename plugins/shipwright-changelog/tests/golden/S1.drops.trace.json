@@ -2,7 +2,7 @@
   "all_commits": {
     "origin": [
       "chore(release): record changelog event for v0.1.0@7#d197f6fb",
-      "chore(release): v0.1.0@6#423db3e1",
+      "chore(release): v0.1.0@6#c799fc1a",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -11,7 +11,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v0.1.0@7#d197f6fb",
-      "chore(release): v0.1.0@6#423db3e1",
+      "chore(release): v0.1.0@6#c799fc1a",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -203,7 +203,6 @@
         ".shipwright/compliance/test-traceability.json": "<masked:judgement>",
         ".shipwright/compliance/traceability-matrix.md": "<masked:judgement>",
         ".shipwright/events/drops/_main--<wt8>--<nonce>.jsonl": "<masked:judgement>",
-        ".shipwright/planning/adr/INDEX.md": "# ADR Spec Folder — INDEX\n\n_Auto-generated — do not edit by hand. Each row's title comes from that\nADR file's own `#` heading, so change the heading, not this file._\n\n_Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project-root .`\n\n_No ADR specs yet. Add `.md` files under `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` and regenerate._\n",
         "CHANGELOG.md": "# Changelog\n\n## [0.1.0] - <date>\n\n### Added\n\n- First feature of the product\n\n### Fixed\n\n- A first fix\n\n\n"
       },
       "changes": [
@@ -237,10 +236,6 @@
         },
         {
           "path": ".shipwright/events/drops/_main--<wt8>--<nonce>.jsonl",
-          "status": "A"
-        },
-        {
-          "path": ".shipwright/planning/adr/INDEX.md",
           "status": "A"
         },
         {
@@ -283,7 +278,7 @@
     "tags": {
       "v0.1.0": {
         "message": "Release v0.1.0",
-        "target": "chore(release): v0.1.0@6#423db3e1",
+        "target": "chore(release): v0.1.0@6#c799fc1a",
         "type": "tag"
       }
     }

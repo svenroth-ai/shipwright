@@ -1,7 +1,7 @@
 {
   "all_commits": {
     "origin": [
-      "chore(release): v1.3.0@9#8d58d286",
+      "chore(release): v1.3.0@9#78147a36",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -13,7 +13,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v1.3.0@10#f15f34e3",
-      "chore(release): v1.3.0@9#8d58d286",
+      "chore(release): v1.3.0@9#78147a36",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -256,7 +256,6 @@
         ".shipwright/compliance/test-evidence.md": "<masked:judgement>",
         ".shipwright/compliance/test-traceability.json": "<masked:judgement>",
         ".shipwright/compliance/traceability-matrix.md": "<masked:judgement>",
-        ".shipwright/planning/adr/INDEX.md": "# ADR Spec Folder — INDEX\n\n_Auto-generated — do not edit by hand. Each row's title comes from that\nADR file's own `#` heading, so change the heading, not this file._\n\n_Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project-root .`\n\n_No ADR specs yet. Add `.md` files under `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` and regenerate._\n",
         "CHANGELOG.md": "# Changelog\n\n## [1.3.0] - <date>\n\n### Added\n\n- A new capability readers can use\n\n### Fixed\n\n- A defect no longer happens\n\n## [1.2.0] - <date>\n\n### Added\n\n- Earlier feature\n"
       },
       "changes": [
@@ -289,10 +288,6 @@
           "status": "A"
         },
         {
-          "path": ".shipwright/planning/adr/INDEX.md",
-          "status": "A"
-        },
-        {
           "path": "CHANGELOG.md",
           "status": "M"
         }
@@ -320,7 +315,7 @@
   "origin": {
     "branches": {
       "main": "chore: project scaffolding@4#ed53eaf0",
-      "release/next": "chore(release): v1.3.0@9#8d58d286"
+      "release/next": "chore(release): v1.3.0@9#78147a36"
     },
     "tags": {
       "v0.1.0": {
@@ -353,7 +348,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@9#8d58d286",
+        "target": "chore(release): v1.3.0@9#78147a36",
         "type": "tag"
       }
     }

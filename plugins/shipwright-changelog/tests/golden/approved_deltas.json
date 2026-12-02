@@ -142,5 +142,320 @@
     "approver": "operator decision 2026-11-29 (Sven, chat): approved changing the changelog golden test files for the template-repo speed-up and the warm_uv fix",
     "date": "2026-11-30",
     "source": "operator decision 2026-11-29 (Sven): changelog test template repo + warm_uv fix, iterate changelog-template-repo"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.drops.trace.json",
+    "field": "sha256",
+    "before": "4403ab1d9d32ea336687b5edc68d6dd1018879af38f87dc79f60dc4fe47586b2",
+    "after": "83548e2b09f613c13fd71384d1b21db600d520e8bf0455c7efbd4468d8b18d2f",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.legacy.trace.json",
+    "field": "sha256",
+    "before": "0c134a2cf45d3355534a07d9e4603565084edf0869614e53eb8c0bd8a86fefff",
+    "after": "9a94574838e17956a8274f90bc835cba47ad1b64d29873e44d7649632db5ddbe",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11a.trace.json",
+    "field": "sha256",
+    "before": "e8b5ae0c58ec7e140f3540b2c3be584130a3ff6e9258a23f2e5cabc93385e895",
+    "after": "1360e27b4e1da1c7959918c01b2cf230727f40311452ef33bfbac334fac808ab",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11b.trace.json",
+    "field": "sha256",
+    "before": "a0449bf53864cda323c6b7a902c87548f4f9db705ddb717e68eb52501b63f058",
+    "after": "f90f3a41e1e4c505b62eaac7544e87b3d809ece9bb7598cb45f42240aba5b4a7",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12a.trace.json",
+    "field": "sha256",
+    "before": "8d1aa4581cd13fe53181c5e91453697b68412c99207cbbf7e9bd6a738fe0071b",
+    "after": "f3928be553459454f1042df8a0dbdd24f330ffdfe592f7577a1810465965d5f0",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 gives S12a one page-only pending bullet (Changed) so its trace differs from S2a.legacy's (D69), and the ADR folder's empty INDEX.md is no longer minted (D113(3)); commit hashes in the trace follow the new tree",
+    "date": "2026-12-02",
+    "source": "D69; D113(3); FINDINGS D69, D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12b.trace.json",
+    "field": "sha256",
+    "before": "d7312fec64020dbff04f812fdd87a122af896a7af72faf9113ee734e1ca59b49",
+    "after": "37b6a32b3b7c686f71c417cbce9ddc4e2fea39ccff8c6befdaf9149d9ffba20a",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12c.trace.json",
+    "field": "sha256",
+    "before": "3c0baaf005f37cbf3906394b05aaf7382df251771b67f3184d7d3175278432cd",
+    "after": "575df0132d5123ad196eb92f06c8d25812667e92a3f3b5a98eddab28d6bbc5ff",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S13.trace.json",
+    "field": "sha256",
+    "before": "d81756a51ceab530d579d1c0da6479d8eede5c08d015a3c93dc1a4fd3cf8c00b",
+    "after": "56219d48565d39bfc9906495baced75aa30a3a0b8667c4b2f9a04a1971472bb8",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14a.trace.json",
+    "field": "sha256",
+    "before": "0b22cb0ad2cfdbcc4004bc6fd979c65113e5bfb8973383d1d66b46089516a9fd",
+    "after": "0435926ba1db55cf939f8ed2fd7ed6cbd52927e2b2f0f8b215cb2e0942b5e96c",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14b.trace.json",
+    "field": "sha256",
+    "before": "c4a7d7b99419fe56491ed66a50b91f9e81761f59a9102176600aab399ec89954",
+    "after": "6b942f7dcf2ab8ce6526b62a934d9447fa14039e699fcdb0d3c1bae5180db1cb",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14c.trace.json",
+    "field": "sha256",
+    "before": "8c1d538e5da82569e7da50c4b9c2ebf624f0988d30188f86e8de13d045885e7f",
+    "after": "61ae8d7f820bdbd5ad5ae78d079375f65e1fd5fb8c550e5c86d0d7375f857b14",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14d.trace.json",
+    "field": "sha256",
+    "before": "dae5b14e71ed1bcfd4ee3e3cb737f7b3143c50b74c6eae82889836bcea17c563",
+    "after": "18fbae05d2a777c8f25fa300061f973547b72421d57d30e875444d95e03e24d8",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14e.trace.json",
+    "field": "sha256",
+    "before": "8da3b2f866e5377cdbff684c52d6e0b092cf50d0054332699d00e7d1d7b831ae",
+    "after": "e1bd1b5374175994c9240c9646dbf7efeef3a5d49036dc04c1adf23d7816d6ed",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S15.trace.json",
+    "field": "sha256",
+    "before": "9aa7065ed64b5a8558f2835a699afc22777f91d233a91c01029fe579beb7b2c6",
+    "after": "adfe5876f438a6522e127826891cc771b225e811f810899ca93d4974f853178e",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16a.trace.json",
+    "field": "sha256",
+    "before": "c132beec9cf37b6a23183488eb70eedaf6cb62e0e14178ee8a71f73437f02bdc",
+    "after": "2611fab696b9c52f7ad2ccda891eb6513aa517c74a04ba1e8bda4e1234278b80",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16b.trace.json",
+    "field": "sha256",
+    "before": "5fd2b8fcdb54da5a0d6af8e9a4f2acc745109a4ff0ab031d463fdf425b5a696f",
+    "after": "d7589fada218f5da15a46cab1c031575da9d700775c69f205795cee24db6d455",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16c.trace.json",
+    "field": "sha256",
+    "before": "71a62c63f3b3c6b3e3e3beb11069ca6d3a3e93ee347daaa584587505ece4fcc4",
+    "after": "d01aa51aae816d9d6ef4ae6982c071464eae092958ef2c70fdd7e0768fb5a0cc",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16d.trace.json",
+    "field": "sha256",
+    "before": "6b83839d6e7213680912859aa8e48fa352e4bd0c60f5d4436d7365dc17906f3a",
+    "after": "ca3a92abcc719c2ff565e49d560e5bd66087e48d8ad8ac92b6bf15afd22e9c31",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16e.trace.json",
+    "field": "sha256",
+    "before": "26c798f2445537b63517aa778225abc4d702c686c14ec6055212af7872df22c3",
+    "after": "4b69bd671d2309a3036a46a5c85b00d211ecd11751bf379fe9f19e69ea473ec0",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16f.trace.json",
+    "field": "sha256",
+    "before": "41cb375ca271daded092957f89ba86ebeec737562809ac13cb06678c17c1da26",
+    "after": "31ed704d41ef8858620a066748675eacf67c12e6ecc48f98645831813c164fb5",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S18b.trace.json",
+    "field": "sha256",
+    "before": "fe58103cff0e01f16a1fe5e320df1241fbc0b03a0957e6798615aaf71af592c8",
+    "after": "88eb4c1b25314e442bc7266e989583eb6bfcdfc4c530629e0d00a3f436ccd185",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1t.trace.json",
+    "field": "sha256",
+    "before": "c1b55b72d161e52958526b7b9ea3630674717542431fa243dccf757eea390dea",
+    "after": "b9dd39632f5402fb67705aebe679a9a3219c62dbe585bc8097e30ce41f3a64aa",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.drops.trace.json",
+    "field": "sha256",
+    "before": "17eb806882e23416aadbb69ec54d2b13fe38c0118d015f71ace855d5e3ef58a7",
+    "after": "f5c92ef95c454699ca0475c9291c36882a680f0211cbcb3b9d058733203cd25c",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.legacy.trace.json",
+    "field": "sha256",
+    "before": "8d1aa4581cd13fe53181c5e91453697b68412c99207cbbf7e9bd6a738fe0071b",
+    "after": "d77faf1a5261d7a5222cf6b560bac1f8d822a6567c5b4a10ed438bd88c00d404",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.drops.trace.json",
+    "field": "sha256",
+    "before": "ae688d118d190cea1ec3e6e8b4252c31d5032d5cafcaaa8d4bb7f3c6a9de9df0",
+    "after": "3d1d2fb7116734f98f03609f5334c0ee461e88d985dc9f974aff8dac3f7f68d9",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.legacy.trace.json",
+    "field": "sha256",
+    "before": "8664b53172e4e72afdd32ce6f3f561f228048cfbac9cb965f5a0d77616bc49c8",
+    "after": "7bee6c183dc77cf6ff1114fc3e989fef3d433568b3bc202f4edb8d2a1b594fa6",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.drops.trace.json",
+    "field": "sha256",
+    "before": "f260f7122abde323b0a437b7de0eddae9016d0bb8da0245bcf64ccf261f4e3de",
+    "after": "a2cf4de7e9e04f733029339083c6c6a652508e07f06de8945f07c3b603928e00",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.legacy.trace.json",
+    "field": "sha256",
+    "before": "95178f74e80486ec21b619ff7cefc1ab3002296532d05914ad2cc01498b3d267",
+    "after": "d98597a8838cb6c3b55416d2014c8f320f3fcf3564f6c5d20015a9336b82b8b4",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S6.trace.json",
+    "field": "sha256",
+    "before": "3aef63c558a6dabea0ec4900687cde7475173d5d433213771845fd363815a01a",
+    "after": "53097f4c115ea6b7226010a0b55650f7aafb5df16efccb59d86e5e045a59e5f1",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S7a.trace.json",
+    "field": "sha256",
+    "before": "df2722f2b539efbe4475cddd8f73f6e816b916cb30bfea3f0bacf76484d047eb",
+    "after": "83cac1a060508d580963e20f091a396d552ad8aa30dd6cd9797815c320637022",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S8.trace.json",
+    "field": "sha256",
+    "before": "1a468784bbe23bca21a755f358a19d933e6d3304c8a3e992ca4e85e88628b900",
+    "after": "ea394472fc303a7347dbb6430ad5bc580717ab729969a3d6459bcb08b04c99ac",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S8b.trace.json",
+    "field": "sha256",
+    "before": "3204f8789b524414425481cb56504161b59bb6128a70c4586b2c42437ae5d4de",
+    "after": "012d1d164595f8223d9082077978ae7d9ad5dc5fd0e8c8105a2714de063293a2",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S9.trace.json",
+    "field": "sha256",
+    "before": "95a668f982b0a95e739bca56d72f9ed7396baff10a77def438d55024e186cc93",
+    "after": "9594a2c67c57863f3755b592a2a98f273439f5bcd08f3785380136ee748b4f63",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 aggregate_decisions no longer mints an empty ADR folder INDEX.md when no ADR spec exists (D113(3)): the trace loses that file from the release commit, and the commit hashes that follow the tree move with it; nothing else in the trace changes",
+    "date": "2026-12-02",
+    "source": "D113(3); FINDINGS D113; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/scenarios_assets.py",
+    "field": "sha256",
+    "before": "c89d23d94d5760c501d99d4699815613a1736a188ec8f224e34cbf5614fcd54b",
+    "after": "1eeeef37d48cd19635e811a36010b7b15b1663cd969bfbc7b770570faad1756d",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 _page_run takes extra_drops and S12a adds PAGE_ONLY_DROP, so the release-page scenario has a trace of its own (D69)",
+    "date": "2026-12-02",
+    "source": "D69; FINDINGS D69; brief unit U8"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/test_replay_driver.py",
+    "field": "sha256",
+    "before": "05923e0049ad6f6a3c44ba22f39ead42b977916fa01ee1db5ed5a39865dda864",
+    "after": "ebdabb7d8bc27913c1d84191f5ff6535d31aff4db98670c54b9498af0250af8c",
+    "approver": "operator decision 2026-11-28 (campaign brief dfp-changelog-followups rev 2, section 1 unit U8 and section 5): U8 adds test_the_release_page_scenario_has_a_trace_of_its_own_d69: S12a's trace differs from S2a.legacy's and holds the page-only bullet (D69)",
+    "date": "2026-12-02",
+    "source": "D69; FINDINGS D69; brief unit U8"
   }
 ]

@@ -307,8 +307,7 @@
     " M CHANGELOG.md",
     " M notes.txt",
     "A  staged.txt",
-    "?? .shipwright/agent_docs/decision_log_index.md",
-    "?? .shipwright/planning/adr/INDEX.md"
+    "?? .shipwright/agent_docs/decision_log_index.md"
   ],
   "steps": [
     {

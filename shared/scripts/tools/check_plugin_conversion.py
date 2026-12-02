@@ -39,6 +39,7 @@ CITED = re.compile(r"\{(plugin_root|shared_root)\}/(scripts/[\w./-]+)")
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
 ENTRY_KEYS = ("plugin", "skill", "references", "cli", "subcommands", "promise_list", "export", "sentinel", "seeded",
               "a_items", "b_items")
+SCOPES = ("skill", "prose")  # SKILL.md only, or SKILL.md plus references/*.md
 A_KEYS, B_KEYS = ("id", "scope", "forbidden", "why"), ("id", "file", "pattern", "why")
 
 
@@ -87,6 +88,14 @@ def load_entry(plugin: str, registry: Path = REGISTRY) -> dict:
     missing += [f"sentinel.{k}" for k in ("file", "name") if k not in entry.get("sentinel", {})]
     if missing:
         raise ConversionError(f"{registry}: the entry for {plugin!r} lacks {', '.join(missing)}")
+    for item in entry["a_items"]:
+        if item["scope"] not in SCOPES:
+            raise ConversionError(f"{registry}: {item['id']}: scope {item['scope']!r} is not one of {', '.join(SCOPES)}")
+    for item in entry["b_items"]:
+        try:
+            re.compile(item["pattern"], re.M)
+        except re.error as exc:
+            raise ConversionError(f"{registry}: {item['id']}: the pattern is not a regex ({exc})") from exc
     return entry
 
 

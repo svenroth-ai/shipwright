@@ -57,10 +57,22 @@ def needs_action(answer: str | None) -> bool:
     return answer is None or _PLAIN_NO.fullmatch(re.sub(r"[*`_]", "", answer).strip()) is None
 
 
+_BELOW = re.compile(r"\s*\((?:see|read)\b[^()]*\bbelow\)", re.IGNORECASE)  # only the parenthesised pointer: a bare "see below" has no safe edge
+
+
+def _as_bullet(answer: str) -> str:
+    """D113(6): the page's answer, made to read as a changelog bullet. A page answers a question ("Not to upgrade. ...")
+    and points into itself ("(see ... below)"); in a bullet the first is a fragment and the second points at nothing,
+    because the link at the end is the only place to look."""
+    text = re.sub(r"^\s*not to upgrade\.", "Nothing is required to upgrade.", answer, flags=re.IGNORECASE)
+    return re.sub(r"\s+([.,;])(?=\s|$)", r"\1", _BELOW.sub("", text)).strip()  # close the gap the pointer left, never a dotfile's space
+
+
 def note_for(page: str, answer: str | None) -> str:
     """The drop text: the page's own words, then the link. A page with no answer line says so instead of guessing."""
     if answer is None:
         return f"Existing projects: read {page} before upgrading; it does not say whether anything has to be done."
+    answer = _as_bullet(answer)
     own = answer if len(answer) <= _MAX_ANSWER else answer[:_MAX_ANSWER].rsplit(" ", 1)[0] + " ..."
     return f"Existing projects: {own} (see {page})"
 

@@ -101,6 +101,13 @@ def test_autonomous_and_unattended_read_the_same_prose_so_their_traces_are_equal
     assert read("S2a.legacy.trace.json") != read("S2g.legacy.trace.json")
 
 
+def test_the_release_page_scenario_has_a_trace_of_its_own_d69():
+    """D69: S12a once had the project and the flow of S2a, so its frozen trace was S2a.legacy's byte for byte and added nothing."""
+    read = lambda name: (GOLDEN_DIR / name).read_bytes()  # noqa: E731
+    assert read("S12a.trace.json") != read("S2a.legacy.trace.json")
+    assert b"The release page lists every change of the release" in read("S12a.trace.json")  # the difference is the page-only bullet
+
+
 def test_no_committed_trace_holds_a_path_or_a_name_of_the_machine_that_made_it():
     for trace in Path(GOLDEN_DIR).glob("*.trace.json"):
         text = trace.read_text(encoding="utf-8")

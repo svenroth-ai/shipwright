@@ -260,7 +260,6 @@
   "status": [
     " M CHANGELOG.md",
     "?? .shipwright/agent_docs/decision_log_index.md",
-    "?? .shipwright/planning/adr/INDEX.md",
     "?? CHANGELOG-unreleased.d/"
   ],
   "steps": [
