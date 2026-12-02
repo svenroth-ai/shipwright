@@ -97,90 +97,29 @@
     },
     "code": {
       "review_type": "code",
-      "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": null,
-          "finding": "key list omitted trunk-on-origin (fixed afterwards)",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "test",
-          "file": "plugins/shipwright-changelog/tests/test_release_u11.py",
-          "line": null,
-          "finding": "no test pinned the trunk-on-origin probe env and a failing probe (fixed afterwards)",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T09:10:00.442741+00:00",
-      "disposition": null,
-      "recorded_by": "code-reviewer",
+      "completed_at": "2026-12-02T09:37:32.043297+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "2424b6fbb966e203a188e4892eee2d5c1d227b58",
-      "reviewer_notes": "Round 1 (high: origin URL leak, medium: weak merge test) and round 2 (medium: docs vs code, reachable origin without the branch) were fixed and re-verified in round 3. No open high or medium findings at 2424b6fbb."
+      "reason_code": "delegated-to-orchestrator"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "completed",
-      "findings_count": 4,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "fetch url vs push url reference",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": null,
-          "line": null,
-          "finding": "python -c wrapper equals release.py",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "concurrency",
-          "file": null,
-          "line": null,
-          "finding": "advice branch untested",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "audit trail",
-          "file": null,
-          "line": null,
-          "finding": "approved delta wording",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        }
-      ],
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T09:21:22.194115+00:00",
-      "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "completed_at": "2026-12-02T09:37:32.178059+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "4d8132118edcf797bb1afabaa7024608e3eebd01"
+      "reason_code": "delegated-to-orchestrator"
     },
     "external_code": {
       "review_type": "external_code",
@@ -277,20 +216,20 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T08:35:55.325988+00:00",
+      "completed_at": "2026-12-02T09:37:21.342224+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e0488852d8032b8e42847e52202d96d8725251e2",
+      "reviewed_commit": "f994829cb662fed7d75473355851405df66014e6",
       "ac_verdicts": [
         {
           "ac": "item-1",
           "verdict": "matches",
           "diff_location": "release_trunk_fresh.py",
-          "reason": "fetch then stop when behind, diverged, unreachable or uncomparable",
+          "reason": "fetch then stop when behind, diverged, unreachable or uncomparable; notice for no origin or no such branch",
           "weakens": false
         },
         {
