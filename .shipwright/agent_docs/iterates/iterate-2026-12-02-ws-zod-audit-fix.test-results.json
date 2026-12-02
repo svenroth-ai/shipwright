@@ -1,0 +1,81 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-ws-zod-audit-fix",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 16618,
+      "skipped": 86,
+      "total": 16704
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "skipped",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "skipped",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "skipped",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "passed"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "perf runner lockfile has no known ws/zod vulnerability",
+          "disposition": "tested",
+          "evidence": "npm ci + npm audit: found 0 vulnerabilities (surface_verification cli run)"
+        },
+        {
+          "behavior": "lighthouse 13.6.0 still imports and exposes its default entry",
+          "disposition": "tested",
+          "evidence": "perf_check.mjs imported node_modules/lighthouse/core/index.js, exit 0"
+        },
+        {
+          "behavior": "performance budget check logic unchanged by the dependency bump",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-test tests/test_performance_check*.py 40 passed"
+        },
+        {
+          "behavior": "launching Chromium for a real Lighthouse audit",
+          "disposition": "untestable",
+          "reason_code": "requires-manual-visual-judgment",
+          "reason": "needs a project dev server plus Playwright Chromium; not available in this repo's CI"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "node C:/01_Development/shipwright/.worktrees/ws-zod-audit-fix/.shipwright/runs/iterate-2026-12-02-ws-zod-audit-fix/perf_check.mjs C:/01_Development/shipwright/.worktrees/ws-zod-audit-fix/plugins/shipwright-test/scripts/perf",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\ws-zod-audit-fix\\.shipwright\\runs\\iterate-2026-12-02-ws-zod-audit-fix\\surface_verification.log",
+      "timestamp": "2026-12-02T12:21:26.712Z",
+      "attempts": 1
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{"items":[
+{"name":"Root cause, not symptom","verdict":"pass","note":"Advisories GHSA ws pong DoS and zod collection DoS are fixed by moving to patched versions (ws 8.23.1, zod 4.6.7 via lighthouse 13.6.0), not by suppressing the scanner."},
+{"name":"No lingering override","verdict":"pass","note":"A first ws override to 7.5.14 was dropped: puppeteer-core 25.19 needs ws ^8.23, so the override would have downgraded it; one ws 8.23.1 remains."},
+{"name":"Verification","verdict":"pass","note":"npm audit: 0 vulnerabilities after npm ci; lighthouse and ws import; 40 performance_check tests pass."},
+{"name":"Scope","verdict":"pass","note":"Only package.json, lockfile and a changelog drop."},
+{"name":"Affected boundaries","verdict":"n/a","note":"No io boundary touched beyond the lockfile."}
+]}
