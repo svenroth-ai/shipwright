@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Category: dependency \u2014 Severity: high**\n**Finding:** The mini-plan depends on three upstream pieces that aren't confirmed to exist yet: `intent_confirm_question.py --diff` mode (U2a2), the spec-impact *record format* the F12 block reads (built by \"code next to the question builder\" \u2014 i.e., written in this unit?), and `intent_confirmation.py` being at its 300-line cap. If the spec-impact record writer is *new code in this unit*, it's buried in step 2's parenthetical and needs its own step with a defined schema. If it exists from U2a, the plan should state the schema it reads so the block builder and the recorder can't drift.\n**Suggestion:** Before coding, pin down: (a) does `intent_confirm_question.py` already accept `--diff` with `level` output as input, and (b) who writes the spec-impact record and what its fields are. Add an explicit step for the record schema (or reference to it) and a fixture showing writer and reader agree.\n\n**Category: risk \u2014 Severity: high**\n**Finding:** The inherited follow-up about the confirmation hook recording into the *session cwd's* tree rather than the run pointer's worktree is listed as inherited, but the F11 refusal rule in step 4 *directly depends on it*. If F11 looks for records in the wrong tree, every confirmed element will look \"no verified record\" and F11 will refuse legitimate changes (or, worse, the check is wired but silently passes because git reads fail and None is treated as cannot-verify \u2192 refuse, again false refusals).\n**Suggestion:** Promote the worktree-resolution fix (`iterate_active/<session>.json` first) into this unit's steps, not a follow-up. F11's core acceptance test (\"refuses an intent/CAP change without a record\") is meaningless if the record lookup path is unresolved.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** \"Confirmed at merge-base, now reworded-and-demoted or removed\" leaves key merge/rename cases unspecified: (a) an element renamed between merge-base and HEAD (title hash changed, same content) \u2014 is that a rewording needing refusal, or a move? (b) an element confirmed *on this branch* before a rebase/cherry-pick rewrote history \u2014 merge-base moves, does the record still count? (c) the diff touching intent.md but the classified element unchanged (whitespace, formatting) \u2014 level should be `none`, does the classifier handle that before F11 runs?\n**Suggestion:** Decide and test each: element matching should be by stable element ID (or normalized title), not raw line text; record validity should be keyed to the branch (the \"no verified record of this branch naming it\" wording suggests this \u2014 say so explicitly); a formatting-only intent.md diff must classify as `none`.\n\n**Category: approach \u2014 Severity: medium**\n**Finding:** Step 1 says \"pure classify over parsed docs; git reads for the old intent and the changed paths\" \u2014 that's not pure, and the test step says \"git faked, no subprocess\" without saying how the git reads are injected. If git reads happen inside the classifier, the fake must be seam-injected; if it's done by passing old-content in as data, say that.\n**Suggestion:** Make it actually pure: the classifier takes `(old_intent_doc, new_intent_doc, changed_paths)` and the CLI does the git reads. Then \"git faked\" in tests means constructing parsed docs, which is trivial and honest.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** CAP and SCN are collapsed into one level (\"CAP-SCN\"), but the done-criteria and view-2 wording differ per case (\"modify prints CAP + FR sentence\" vs \"CAP/SCN change prints page link + needs your confirmation\"). It's unclear whether `modify` and `CAP/SCN` are the same level with two output shapes, or distinct classifications.\n**Suggestion:** Enumerate the exact level \u2192 output mapping table in the plan (none \u2192 1 line; FR-AC \u2192 ?; CAP-SCN modify \u2192 CAP + FR sentence; CAP-SCN with record gap \u2192 link + confirmation) so the classifier and the block builder can't disagree.\n\n**Category: risk \u2014 Severity: low**\n**Finding:** Acceptance Criteria are \"TBD\". For a unit whose done-conditions are already crisply stated in the scope paragraph (fixture per level, F11 refusal, three output shapes), leaving ACs TBD risks the tests being written to the implementation rather than the spec.\n**Suggestion:** Copy the scope's done-conditions into the ACs verbatim before implementation starts; they're already testable as written.\n\n## Overall assessment\n\nThe approach is fundamentally sound \u2014 code-based level classification with pure functions and in-process tests is right, and the no-intent.md \"not applicable\" requirement is correctly surfaced. But two prerequisites must move from \"inherited follow-up\" into the unit itself: the worktree-resolution for record lookup (F11's refusal rule is unusable without it) and a pinned spec-impact record schema; with those fixed this is approvable.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Risk \u00b7 High**  \n   **Finding** \u2014 The F11 predicate covers removals and rewordings that also demote a confirmed element. A confirmed CAP, SCN, or intent element can be reworded while retaining its status and pass without a record.  \n   **Suggestion** \u2014 Compare protected elements by stable ID and content across the merge base and candidate commit. Require a verified record for protected content changes and removals regardless of the candidate\u2019s confirmation status. Cover a rewording that preserves that status.\n\n2. **Dependency \u00b7 High**  \n   **Finding** \u2014 The plan leaves out active-worktree resolution for the confirmation writer. When the session cwd differs from the iterate worktree, the hook can record a legitimate confirmation where F11 cannot find it.  \n   **Suggestion** \u2014 Resolve the run\u2019s worktree from `iterate_active/<session>.json` before writing the record, and verify that F11 checks the same tree and candidate commit. Add a fixture with different session and iterate paths.\n\n3. **Edge-case \u00b7 High**  \n   **Finding** \u2014 An early \u201cnot applicable\u201d return when the candidate lacks `intent.md` can let deletion of the entire file bypass F11. An unreadable base document creates a similar ambiguity if the classifier treats it as absent.  \n   **Suggestion** \u2014 Distinguish absence at both revisions, addition, deletion, and read failure. Route deletion through the protected-element removal check and report a read failure as unverifiable.\n\n4. **Edge-case \u00b7 Medium**  \n   **Finding** \u2014 The classifier contract leaves mixed changes and same-file edits unspecified. A diff can modify both an FR and a CAP, and a changed path alone cannot tell which elements within a document changed.  \n   **Suggestion** \u2014 Define how parsed element differences determine the highest reported level and preserve every protected element ID that needs a question. Cover mixed levels, multiple protected IDs, and formatting-only edits.\n\n5. **Risk \u00b7 Medium**  \n   **Finding** \u2014 F12\u2019s required output is described in prose, but the plan gives no concrete checks for the record-to-output contract. The FR title loader also needs a defined behavior when a referenced FR has been removed or its title cannot be read.  \n   **Suggestion** \u2014 Turn the three required outputs into acceptance tests for `none`, `modify`, and CAP/SCN changes. Specify how unresolved FR references are displayed and verify that the F12 invocation passes the intended spec-impact record to the builder.\n\nDeterministic classification and a separate F12 formatter are proportionate. I could review the supplied specification and plan only because local reads were blocked, and the F11 predicate, worktree resolution, and whole-file deletion path need tightening before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u2c-level-what-changed",
+    "at": "2026-12-02T00:02:11.482825+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -34,6 +34,8 @@ differences:
    **FOLD**: modifying, completing, or polishing an existing function is
    MODIFY on its FR, never a new row. Minting a row for a change is how a
    requirements table decays into a second changelog.
+1b. **Change level (code, always; run it after the build, before the F6 commit)** — `intent_change_report.py level` per [change-level](change-level.md): a CAP/SCN/intent change
+   needs the person's confirmation through the builder's `--diff` question; no `intent.md` = "not applicable", nothing fails.
 2. **Classify the spec impact** as one or more of ADD / MODIFY / REMOVE,
    or NONE — same four cases as FEATURE Step 2. For CHANGE the default
    is **MODIFY**.
