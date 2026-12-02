@@ -14,7 +14,7 @@ from f0_wsl_io import BASE, LOCK, PATHS, TMPROOT, wsl
 # bash function: reap one run given "<repo>" and "<run>-<token>"; returns 0 when gone, 1 when live.
 REAP_FN = f"""reap() {{ local n="$1" id="$2" lk={BASE}/locks/"$1@$2"
   [ -e {BASE}/keep/"$id" ] && return 1
-  [ -n "$(find "$lk" -mmin -2 2>/dev/null)" ] && return 1
+  [ "${{3:-}}" = own ] || {{ [ -n "$(find "$lk" -mmin -2 2>/dev/null)" ] && return 1; }}  # young lock: a run still starting
   if [ -e "$lk" ]; then ( exec 7>"$lk"; flock -n 7 ) || return 1; fi
   local W={BASE}/"$n"-runs/"$id" p c
   for p in /proc/[0-9]*; do c=$(readlink "$p/cwd" 2>/dev/null); case "$c" in "$W"|"$W"/*) return 1;; esac; done
@@ -48,6 +48,6 @@ def reap_one(name: str, ident: str) -> bool:
     """Reap this invocation's own run at the end. False when something of it is still alive (left for the next start)."""
     r = wsl(f"""{PATHS}; {LOCK}
 {REAP_FN}
-reap {name} {ident}
+reap {name} {ident} own
 """)
     return r.returncode == 0
