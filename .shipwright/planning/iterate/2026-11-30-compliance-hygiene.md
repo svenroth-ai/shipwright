@@ -74,7 +74,7 @@ same grade; the scorer split must keep that true), listing every observable file
 | `test_check_ci_gate_coverage.py` | AC4/AC5 + diff-coverage hard flip -> | `test_check_ci_gate_coverage_gates.py` |
 | `test_render_architecture_rules.py` | profile-name safety + skill-prose guard -> | `test_render_architecture_rules_names.py`, helper `_architecture_rules_fixtures.py` |
 | `test_tag_binding_infra_class.py` | stand-in corrections -> | `test_tag_binding_infra_corrections.py`, helper `_tag_binding_infra_fixtures.py` |
-| `behavior_snapshot.py` | pure record + verdict (`SuiteResult`, `Verdict`, `SCHEMA_VERSION`, `build_snapshot`, `compute_verdict`) -> re-exported; sibling dir appended (not prepended) to `sys.path` so it never shadows a caller's package | `tools/behavior_snapshot_verdict.py` |
+| `behavior_snapshot.py` | pure record + verdict (`SuiteResult`, `Verdict`, `SCHEMA_VERSION`, `build_snapshot`, `compute_verdict`) -> re-exported; imported relative to its package when loaded as `scripts.tools.*` / `tools.*`, the script's own folder (already `sys.path[0]` for a script run) only in script mode (changed after the external code review, d85d4ec7f) | `tools/behavior_snapshot_verdict.py` |
 | `test_aggregate_decisions.py` | spec_ref + ADR INDEX.md section -> | `test_aggregate_decisions_adr_index.py`, helper `_aggregate_decisions_fixtures.py` |
 | `test_intent_confirmation.py` | record-folder guard, F11 wrapper, option-preview tests -> (the `root` fixture is defined in each file) | `test_intent_confirmation_guard_f11.py`, helper `_intent_confirmation_fixtures.py` |
 
