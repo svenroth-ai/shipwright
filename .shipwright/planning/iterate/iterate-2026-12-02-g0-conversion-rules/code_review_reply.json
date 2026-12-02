@@ -1,8 +1,7 @@
-{"section":"G0-conversion-rules-document","review":[
-{"severity":"medium","category":"readability","file":"shared/prompts/plugin-conversion-rules.md","line":5,"finding":"shipped file points to a brief that customers do not have","suggestion":"say it exists only in the Shipwright repository"},
-{"severity":"low","category":"readability","file":"shared/prompts/plugin-conversion-rules.md","line":91,"finding":"P20 'on P3' / 'pilot P0.3' read as rule ids","suggestion":"say pilot step"},
-{"severity":"low","category":"correctness","file":"shared/prompts/plugin-conversion-rules.md","line":79,"finding":"CODEOWNERS reasoning unrecorded","suggestion":"note why allowed"},
-{"severity":"low","category":"correctness","file":"shared/tests/test_plugin_conversion_rules_doc.py","line":1,"finding":"hand-written id lists and count not pinned","suggestion":"assert them"},
-{"severity":"low","category":"correctness","file":"shared/tests/test_plugin_conversion_rules_doc.py","line":1,"finding":"body-length check weak for last rule; redundant assertion","suggestion":"split at ## and drop duplicate"},
-{"severity":"low","category":"readability","file":"docs/plugin-conversion-rules.md","line":112,"finding":"'first section' ambiguous; CLAUDE.md line omits P7a/P17a","suggestion":"say introduction"}],
-"notes":"No architecture rule violated; caps respected."}
+{"verdict": "PASS", "review": [
+{"severity": "low", "file": "shared/tests/test_plugin_conversion_rules_doc.py", "line": 36, "finding": "_listed calls next() without a default; a reworded lead line stops the test with a bare StopIteration."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 41, "finding": "P10 cites the repo's PR-review sensitive-path rule and points to the monorepo document."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 49, "finding": "P13 states the repo's 80 percent diff-coverage threshold as universal."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 66, "finding": "Campaign-internal terms (decision 5a, gate 1, Tz) without a gloss; same at line 79."},
+{"severity": "low", "file": "shared/prompts/plugin-conversion-rules.md", "line": 76, "finding": "P18 'pilot step P0.3' reads like a rule id."}
+]}
