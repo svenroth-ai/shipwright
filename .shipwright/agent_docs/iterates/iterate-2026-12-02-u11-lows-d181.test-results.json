@@ -1,0 +1,96 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-02-u11-lows-d181",
+    "date": "2026-12-02",
+    "unit": {
+      "status": "passed",
+      "passed": 29197,
+      "skipped": 107,
+      "total": 29304
+    },
+    "integration": {
+      "status": "skipped"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-changelog pytest tests/test_release_concurrent.py -q",
+      "exit_code": 0,
+      "tests_run": 31,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-02-u11-lows-d181/surface_verification.json",
+      "timestamp": "2026-12-02T12:36:18.071Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A detached checkout (stored branch HEAD, branch-now HEAD) with --autonomous is refused automatic_release_in_progress and the run state is unchanged",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_detached_or_unreadable_checkout_never_owns_the_release_state[HEAD-branch_now0] PASSED"
+        },
+        {
+          "behavior": "A failed branch-now call never counts as the caller's own re-run, whatever it printed",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_detached_or_unreadable_checkout_never_owns_the_release_state[release/next-branch_now1] PASSED"
+        },
+        {
+          "behavior": "A real detached git checkout with --autonomous is refused, and --take-over-release still gets past it",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_a_real_detached_checkout_with_the_autonomous_flag_is_refused PASSED"
+        },
+        {
+          "behavior": "The caller's own re-run on the same branch (and same named version) still passes",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_concurrent.py::test_an_autonomous_run_re_running_its_own_standalone_release_is_not_refused PASSED"
+        },
+        {
+          "behavior": "autonomy_source is default for a hand call without the flag (even when the project says autonomous), flag with --autonomous, pipeline for a driven release",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_u11.py::test_the_stored_switch_says_who_set_it PASSED; test_merge_ready_names_who_set_the_switch PASSED"
+        },
+        {
+          "behavior": "Docs U9/U11 paragraphs and FINDINGS rows state the new rule",
+          "disposition": "untestable",
+          "reason_code": "requires-manual-visual-judgment",
+          "reason": "prose content; checked by the spec, code and doubt reviewers"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-02-u11-lows-d181",
+    "commit": "81556ac0beb604e59268aa1e088bede8e86c7f9a",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -328,7 +328,7 @@ def test_the_cli_passes_the_flag_to_prepare(tmp_path, monkeypatch):
     assert seen["autonomous"] is True and seen["take_over"] is False
 
 
-# ---- review rounds: the branch judged, and a forgotten --autonomous ------------------------------------------------
+# ---- review rounds: the branch judged, and who set the merge switch ------------------------------------------------
 
 def test_develop_is_judged_against_its_own_origin_branch_not_the_default_branch(clones, plugin_root):
     local, other = clones
@@ -344,7 +344,10 @@ def test_develop_is_judged_against_its_own_origin_branch_not_the_default_branch(
     assert code == 1 and out["reason"] == "trunk_behind_origin" and out["trunk"] == "develop" and "origin/develop" in out["message"]
 
 
-def test_the_stored_switch_says_who_set_it(tmp_path, plugin_root):
+def test_the_stored_switch_says_who_set_it(tmp_path, plugin_root, monkeypatch):
+    _project_says(tmp_path, monkeypatch, "autonomous")  # the project's setting is no source for a hand call
+    release_prepare.prepare(Recorder(ok_runner(), tmp_path), plugin_root, clock=lambda: NOW)
+    assert (release_runstate.stored(tmp_path, "1.3.0")["autonomy"], release_runstate.stored(tmp_path, "1.3.0")["autonomy_source"]) == ("guided", "default")  # D181 (2)
     release_prepare.prepare(Recorder(ok_runner(), tmp_path), plugin_root, clock=lambda: NOW, autonomous=True)
     assert release_runstate.stored(tmp_path, "1.3.0")["autonomy_source"] == "flag"
     driven = ok_runner(context={"stdout": json.dumps({"mode": "pipeline", "runId": "run-1"})})

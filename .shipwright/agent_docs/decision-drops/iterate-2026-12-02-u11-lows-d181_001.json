@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-02-u11-lows-d181",
+  "date": "2026-12-02",
+  "section": "Iterate — bug: detached checkout cannot own a release state (D181)",
+  "title": "A detached checkout never owns a release run state; autonomy_source says default",
+  "context": "On a detached checkout git rev-parse --abbrev-ref HEAD answers HEAD and commit-and-tag stores branch='HEAD', so a second --autonomous caller there matched the stored state as its own re-run and replaced it without a took_over record. A guided hand call stored autonomy_source='flag'.",
+  "decision": "_own_rerun requires a successful branch-now call naming a real branch (not empty, not HEAD); prepare stores autonomy_source default (no flag), flag (--autonomous) or pipeline (driven release).",
+  "consequences": "An operator re-running their own --autonomous release on a detached checkout is refused and uses --take-over-release (safe side). A stored branch='HEAD' with a real prepare_branch is still read as HEAD, so the owner's re-run from that branch is refused too (accepted, code review low).",
+  "rationale": "The flag is a per-call switch any caller can type; HEAD is no branch, so it cannot prove ownership. A failed git call proves nothing either.",
+  "rejected": "git branch --show-current: also empty when detached and would need the same check; mapping a stored HEAD to prepare_branch: wider than the D181 scope.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

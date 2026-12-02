@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Scope items 1-4 only: _own_rerun refuses HEAD, empty and a failed branch-now; autonomy_source default|flag|pipeline; U9 docs paragraph states the U11 rule; check() docstring, test header and FINDINGS D125/D181 updated. No SKILL.md, no other changelog file."},
+{"name":"Error Handling","verdict":"pass","note":"A failed branch-now (non-zero exit) now counts as not owning the state, so the guard fails closed to the refusal; --take-over-release stays the override."},
+{"name":"Security Basics","verdict":"pass","note":"The change only narrows who passes the concurrent-release guard; no new input, no new command."},
+{"name":"Test Quality","verdict":"pass","note":"Failing-first: detached HEAD with stored branch HEAD refused, a failed branch-now refused, a real detached git checkout refused and taken over with the override; the own re-run on a branch still passes; autonomy_source default for a guided call even when the project says autonomous."},
+{"name":"Performance Basics","verdict":"pass","note":"No new calls; the same branch-now git call, its exit code now read."},
+{"name":"Naming & Structure","verdict":"pass","note":"Three-line change in release_concurrent._own_rerun, one expression in release_prepare; no file crosses a limit."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Run state autonomy_source: producer prepare, consumer merge-ready prints it verbatim; a new value default needs no consumer change. Golden lock --check ok, no golden trace moved."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

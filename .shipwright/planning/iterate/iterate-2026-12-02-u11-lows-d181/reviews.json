@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-u11-lows-d181",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.253734+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.432548+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": 83,
+          "finding": "Carried over from the 81556ac0 review, unchanged and non-blocking: a stored branch='HEAD' next to a real prepare_branch still reads as HEAD, so the owner's re-run from that branch is refused (safe side, --take-over-release).",
+          "suggestion": "Optional: treat a stored HEAD as no branch when reading it back.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_prepare.py",
+          "line": 154,
+          "finding": "Carried over, non-blocking: the nested autonomy_source conditional sits inside a long state.update call.",
+          "suggestion": "Compute it on its own line.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T12:44:59.640083+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ab48d4919a5a45e9545097cbca04aa85c61290e8",
+      "reviewer_notes": "Verdict: PASS. Delta since the PASSED 81556ac0 has two files and neither causes a problem: (1) docs/hooks-and-pipeline.md ~L1310 wording only, narrowing to 'a guided hand state (one started without --autonomous)' and adding that an unreadable branch never matches; both correct and match the code. (2) plugins/shipwright-test/scripts/perf/package.json (lighthouse 13.4.1->13.6.0, ws ^8.20.1->^8.23.1) arrived by merging origin/main (PR #1166), not this iterate's change. No Python in the delta; the code reviewed at 81556ac0 is unchanged and the earlier PASS holds."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+          "line": null,
+          "finding": "Claim under doubt: docs match code everywhere the U9 rule is stated — The docs paragraph is fixed. The module docstring in release_concurrent.py (line 11) still says 'A hand release never blocks a hand re-run'. A standalone state started with --autonomous counts as automatic and running, so a later guided hand prepare is refused. The surrounding docstring text (lines 4 and 13-15) makes the intended meaning recoverable, so this is a wording nit, not a behaviour bug.",
+          "suggestion": "Change line 11 to 'A guided hand release (started without --autonomous) never blocks a hand re-run', or rebut it as non-normative internal prose.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T12:45:18.431436+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ab48d4919a5a45e9545097cbca04aa85c61290e8"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:09.284413+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:44:20.398552+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ab48d4919a5a45e9545097cbca04aa85c61290e8"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.606403+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T12:25:08.781355+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
