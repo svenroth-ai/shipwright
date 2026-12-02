@@ -158,7 +158,7 @@ takes a slot from F0's host pool before its timeouts start. Rules and limits:
   (mandatory-read before you build or change one: what goes in code, what goes
   to the AI; Anthropic's limits live in `shared/config/conventions.json`, the
   stricter size cap in `shared/prompts/writing-plugin.md`)
-- **Conversion rules**: shared/prompts/plugin-conversion-rules.md + docs/plugin-conversion-rules.md (P1-P24)
+- **Conversion rules**: shared/prompts/plugin-conversion-rules.md + docs/plugin-conversion-rules.md (P1-P24, P7a, P17a)
 - **Glossary**: shared/glossary.md (mandatory-read — shared vocabulary
   used by hooks, agents, subagents, and compliance audits — Allowlist,
   Ratchet, Anti-Ratchet, Producer, Action-Unit, Canon-Gate, …)

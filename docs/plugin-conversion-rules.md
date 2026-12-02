@@ -77,7 +77,7 @@ The operator's aim: fewer tests that run without anyone knowing what they protec
 2. **Stop 2, after T1:** real-model runs, the reconciliation list, `approved_deltas.json`, the trace freeze and the promise lock.
 3. **Stop 3, after Tz:** conversion report, L3 on the worktree plugin (hash recorded), canary, closed findings report.
 
-Between the stops the campaign is autonomous; a runner never answers a stop's question itself (anything that needs one is a STRICT-STOP). Amended for generated campaigns: see the first section of this file.
+Between the stops the campaign is autonomous; a runner never answers a stop's question itself (anything that needs one is a STRICT-STOP). Amended for generated campaigns: see the introduction of this file (decision 5a).
 
 ## Unit template (summary; normative: programme brief section 5)
 
