@@ -75,6 +75,7 @@ LITERAL_ALLOWED = {
     "plugins/shipwright-grade/scripts/lib/authoritative.py": "grade stays usable without shared (lazy/soft-fail design)",
     "shared/scripts/hooks/session_start_using_shipwright.py": "session hook: must still run when the shared cache is stale",
     "shared/scripts/hooks/suggest_iterate.py": "hook must not crash when the shared cache is stale: guarded import with a literal fallback (Tier-3 review, PR 1089)",
+    "shared/scripts/lib/hook_matrix.py": "the hook matrix edits a moved config at its R3 place on purpose (R1e-1); a resolver lookup would follow the current place",
     "shared/scripts/hooks/required_checks_state.py": "hook must not crash when the shared cache is stale: guarded import with a literal fallback (Tier-3 review, PR 1089)",
 }
 #: R1b: joins on ``rel()`` that are not routed through ``path()``. Each is the guarded fallback shape

@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-29-r1e1-hook-matrix",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T09:17:41.972663+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "distinct(cases)` deduplicates by (event, command text), acknowledging that \"only `CLAUDE_PLUGIN_ROOT` differs between duplicates.\" If any plugin ships its own copy of a shared script (or a same-text command that resolves differently via its plugin root), the collapsed run skips that plugin-root variant entirely, and a violation that only occurs under it goes undetected — undermining the whole point of the matrix as an R3 blocker.",
+          "suggestion": "Deduplicate by (event, command text, effective script path after `CLAUDE_PLUGIN_ROOT` substitution), or assert in `enumerate_hooks`/`distinct` that duplicates truly resolve to identical files and fail loudly otherwise. At minimum, document the invariant and add a test that a duplicate whose script differs by plugin root is not collapsed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan doesn't state that each `run_case` gets a fresh fixture. Hooks mutate their project root (the Stop writer already creates lock files; other hooks may write logs/results). If cases share one `seed_migrated` fixture, a later hook can see earlier hooks' side effects, and the stub comparison can be attributed to the wrong hook.",
+          "suggestion": "Seed a fresh fixture copy per case (or per parametrized test instance, which pytest gives you for free with a fixture factory). Cheap at this scale and makes per-hook attribution trustworthy.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Timeouts count as violations, and the SessionStart chain takes \"up to a minute under load\" with two GitHub-calling hooks. Under CI load or a network sandbox, this yields false violations — which matters because this is a BLOCKER for R3; a flaky blocker is worse than a slow one.",
+          "suggestion": "Give networked hooks a distinct, larger timeout budget (or a retry-once-on-timeout policy), and make the JSON report distinguish \"timeout (possibly environmental)\" from deterministic violations so a human triages it rather than treating it as a hard failure.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "hook_matrix_probe.py` feeds old-commit hooks through this tree's `enumerate_hooks`. If the `hooks.json` schema has evolved between the minimum-supported version and HEAD (new wrapper keys, renamed fields), the current parser may silently skip old hooks — a false clean on the exact scenario the probe exists for.",
+          "suggestion": "Have `enumerate_hooks` fail loudly on unknown structure (strict parsing) rather than ignoring unparseable entries, and record in the probe report how many entries were found at the old ref so a drop from ~109 to a handful is visible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "AC3 requires worktree cleanup \"in every case,\" but a probe killed mid-run (Ctrl-C, CI timeout, `SIGTERM`) can leak the detached worktree plus the temp dir, and a stale `git worktree` registration blocks or confuses later runs.",
+          "suggestion": "Use `try/finally` (or `atexit`) for removal, and `git worktree prune` on entry. Cheap insurance for a tool that's meant to be rerun.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 5 changes the schema test to use `hook_matrix.enumerate_hooks`. Good de-duplication of discovery, but it couples the always-run F0 schema test to the new module — an import or enumeration bug in `hook_matrix` now breaks both tests identically.",
+          "suggestion": "Acceptable tradeoff; just ensure `enumerate_hooks` has its own direct unit coverage (fake plugins tree) so the schema test isn't its only exerciser. The plan's fake-tree tests cover this if they assert the enumeration itself, not only violation rules — make that explicit.  No security concerns: the hooks executed are the repo's own trusted commands; the probe checks out refs from the local repo only, and the fixture roots the hooks with pinned env vars. No injection surface beyond what already exists.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:20.126743+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** `distinct(cases)` deduplicates by (event, command text), acknowledging that \"only `CLAUDE_PLUGIN_ROOT` differs between duplicates.\" If any plugin ships its own copy of a shared script (or a same-text command that resolves differently via its plugin root), the collapsed run skips that plugin-root variant entirely, and a violation that only occurs under it goes undetected — undermining the whole point of the matrix as an R3 blocker.\n  **Suggestion:** Deduplicate by (event, command text, effective script path after `CLAUDE_PLUGIN_ROOT` substitution), or assert in `enumerate_hooks`/`distinct` that duplicates truly resolve to identical files and fail loudly otherwise. At minimum, document the invariant and add a test that a duplicate whose script differs by plugin root is not collapsed.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The plan doesn't state that each `run_case` gets a fresh fixture. Hooks mutate their project root (the Stop writer already creates lock files; other hooks may write logs/results). If cases share one `seed_migrated` fixture, a later hook can see earlier hooks' side effects, and the stub comparison can be attributed to the wrong hook.\n  **Suggestion:** Seed a fresh fixture copy per case (or per parametrized test instance, which pytest gives you for free with a fixture factory). Cheap at this scale and makes per-hook attribution trustworthy.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Timeouts count as violations, and the SessionStart chain takes \"up to a minute under load\" with two GitHub-calling hooks. Under CI load or a network sandbox, this yields false violations — which matters because this is a BLOCKER for R3; a flaky blocker is worse than a slow one.\n  **Suggestion:** Give networked hooks a distinct, larger timeout budget (or a retry-once-on-timeout policy), and make the JSON report distinguish \"timeout (possibly environ […truncated]\n\n[openai] 1. **Approach · Medium**\n   - **Finding** — Deduplicating by event and command text discards `CLAUDE_PLUGIN_ROOT`, an input that can change which script or sibling resources the command resolves. Keeping the first registration can hide a broken plugin, particularly at an older ref where the directory layout may differ.\n   - **Suggestion** — Keep registrations distinct by plugin root unless their resolved entry point and plugin-relative dependencies are demonstrably equivalent. Report every registration covered by a deduplicated run.\n\n2. **Risk · High**\n   - **Finding** — The cutover probe can report a clean run when no hooks execute or when a hook fails before reaching its layout logic. An unusable plugin tree can yield zero cases, and a missing interpreter or script can exit with a code other than 2 while leaving the fixture untouched.\n   - **Suggestion** — Treat empty discovery, malformed manifests, and command launch failures as probe infrastructure errors. Define which nonzero exits are legitimate using the existing hook contracts. Add probe-level regression cases for an empty checkout, a broken command, and a genuine layout violation so the CLI’s exit codes are verified end to end.\n\n3. **Edge-case · Medium**\n   - **Finding** — Event-shaped stdin can satisfy the schema while missing the conditions that cause a hook to read or write a moved file. The spike confirms that one Stop writer is reached, but the plan does not say which other layout-sensitive branches the fixture exercises.\n   - **Suggestion** — Check the hooks that access the moved files and seed the event fields and repository state needed to reach those paths. Add targeted cases where one fixture cannot reach both paths.\n\n4. **Risk · Medium**\n   - **Finding** — Increasing the timeout for a SessionStart chain that calls GitHub leaves a release blocker dependent on network latency and local authentication. If a timed-out shell leaves child processes running, they can also interfere with fix […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "plan: GLM approve, GPT revise, no contradiction; findings handled in the spec (External Plan Review); architecture call both revise, answered in the spec (Architecture Review)"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": 136,
+          "finding": "continue: false (stops the whole session) was not counted as a block",
+          "suggestion": "FIXED: _blocks reports continue: false; fake + rule test",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": 171,
+          "finding": "only the matcher's first tool ran, and no input named a moved config",
+          "suggestion": "FIXED: per_tool runs every tool and a moved-config edit per write tool",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": 149,
+          "finding": "collapse hashed only the named file, not its local imports",
+          "suggestion": "FIXED: digest covers the named file's sibling modules",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": 193,
+          "finding": "SubagentStop got the raw matcher as agent_type",
+          "suggestion": "FIXED: the case's tool, default general-purpose",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": 198,
+          "finding": "GIT_* strip differed between fixture build and hook run; gpgsign could break the build",
+          "suggestion": "FIXED: all GIT_*/SHIPWRIGHT_*/CLAUDE_* stripped; fixture commits with commit.gpgsign=false",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/hook_matrix_probe.py",
+          "line": 102,
+          "finding": "an unexpected exception exited 1 (harm) without a report",
+          "suggestion": "FIXED: catch-all exits 2 with a JSON report",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_hook_matrix_rules.py",
+          "line": 74,
+          "finding": "the retry test did not prove the retry",
+          "suggestion": "FIXED: asserts the second fresh copy exists",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": 190,
+          "finding": "temp residue was also reported as an unknown root file",
+          "suggestion": "FIXED: fixed-name temps excluded from the unknown-file rule",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:16.617944+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "16072bea28061bd3f7f33fd3bc221d6dee839a1d"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling",
+          "file": "shared/scripts/tools/hook_matrix_probe.py",
+          "line": null,
+          "finding": "Claim under doubt: the probe tests what a consumer runs — plugins/ and shared/ came from one ref, but a cached plugin version runs with the cache's one shared tree and plugin mirror from another release",
+          "suggestion": "FIXED: cache-shaped extraction with --shared-ref and --mirror-ref; five combinations of v0.37.0, be981a42b and HEAD measured clean",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "boundary and contract",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": null,
+          "finding": "Claim under doubt: probe exit 0 means no harm — an old hook crashing on the stub was demoted to a NOTE",
+          "suggestion": "FIXED: a traceback or exit other than 0/2 is judged against the legacy control, by exception type or exit code; harm for old versions too",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "coverage",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": null,
+          "finding": "Claim under doubt: every hook's harmful path runs — idle project only: stop-finalize, gate arming, review-payload writers return early",
+          "suggestion": "DEFERRED as a binding R3 precondition (BRIEF 16 (a)): R1e-2 adds the stateful scenarios; the probe report carries scope=idle until then; re-check accepted the deferral",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "coverage",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": null,
+          "finding": "Claim under doubt: matcher tools — only the first tool of a matcher ran",
+          "suggestion": "FIXED: per_tool",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "environment",
+          "file": "shared/scripts/lib/hook_matrix.py",
+          "line": null,
+          "finding": "Claim under doubt: production root resolution — SHIPWRIGHT_PROJECT_ROOT was pinned, which Claude Code never does",
+          "suggestion": "FIXED: caller GIT_*/SHIPWRIGHT_*/CLAUDE_* stripped, cwd resolution; canary still passes",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "observability",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": null,
+          "finding": "Claim under doubt: every harm is visible — index or HEAD changes were invisible",
+          "suggestion": "FIXED: git index and HEAD in the snapshot; writes outside the fixture remain out of scope (none found)",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:17.905653+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "16072bea28061bd3f7f33fd3bc221d6dee839a1d"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "shared/scripts/lib/hook_matrix.py` — `distinct()` (key tuple `(case.runtime, case.event, case.tool, case.command, _code_digest)`)",
+          "line": null,
+          "finding": "The collapse key omits the edit target, but the spec defines `distinct`'s key as \"(runtime, event, tool, edit target, command text, sha256…)\". In `test_hook_matrix_migrated_layout.py`, `hm.distinct(hm.per_tool(...))` is applied to per-tool-expanded cases, so each write-tool case and its `CONFIG_TARGET` twin (identical event/tool/command/code) collapse into one, and the setdefault keeps the `src/app.py` case (insertion order + stable sort). Every moved-config-edit case is silently dropped from the HEAD matrix — the very scenario R1e-1 exists to guard (a hook branching on the edited path, e.g. a config-edit guard) is never exercised at HEAD. This also explains the internal count contradiction: the docstrings say \"~112 entries become about 37\" while the spec/BRIEF say 56 distinct cases — 37 is the count after the config targets are wrongly collapsed. The probe (which skips `distinct`) does run them, so only the per-PR blocker test is affected.",
+          "suggestion": "Add `case.target` to the `distinct` key (it is a frozen dataclass field, one-line fix), and add a regression test that `len(distinct(per_tool(...)))` keeps both targets for a write-tool case. The count in the docstrings will then match the spec's 56.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/tests/test_hook_matrix_probe.py` — `test_every_tool_of_a_matcher_runs_and_write_tools_also_edit_a_moved_config",
+          "line": null,
+          "finding": "This test pins `per_tool`'s expansion but never checks that the expansion survives `distinct`; combined with the bug above, the HEAD test could lose all config-edit cases and no test would fail. `test_discovery_finds_every_command_hook_of_both_runtimes`'s assertion `len(CASES) < len(hm.per_tool(cases))` also passes with the targets collapsed.",
+          "suggestion": "Assert that for every write-tool case in `per_tool(cases)` there exists a case in `distinct(per_tool(cases))` with the same (event, tool, command) and `target == hm.CONFIG_TARGET`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/hook_matrix.py` — `stdin_for`, SubagentStop branch",
+          "line": null,
+          "finding": "agent_type` is only set when `case.matcher` is truthy; a SubagentStop hook registered without a matcher gets no `agent_type`/`subagent_type`, so a hook branching on it takes its \"absent\" path untested. Spec says \"SubagentStop gets the agent type\" without this qualifier.",
+          "suggestion": "Emit a default `agent_type` (e.g. `\"general-purpose\"`) when the matcher is None.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py` — `_LAYOUT_RE",
+          "line": null,
+          "finding": "If `_lay._FIX` were ever empty, the pattern degrades to `LayoutError|\\(\\)` and `()` in any hook output would be reported as a `LayoutError`. Latent, not currently reachable.",
+          "suggestion": "Guard or assert `_FIX` is non-empty at import.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py` — `violations`, second-copy check",
+          "line": null,
+          "finding": "dev_server` is unseeded but still a moving key, so a hook that legitimately writes the runtime file at its root name (e.g. anything touching dev-server state during the run) is flagged as \"second copy\" even though R3 keeps that file at the root until runtime moves it. Arguably intended strictness; worth confirming it can't false-positive on real hooks before R3.  Overall: the probe, the rules and the rule tests are solid and genuinely exercise the spec's acceptance criteria, but the HEAD matrix — the per-PR BLOCKER — silently drops every moved-config-edit case because `distinct`'s key is missing the edit target the spec names; fix that and the count discrepancy before ship.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:21.679154+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec | Severity: high\n  File: `shared/scripts/lib/hook_matrix.py` — `distinct()` (key tuple `(case.runtime, case.event, case.tool, case.command, _code_digest)`)\n  Finding: The collapse key omits the edit target, but the spec defines `distinct`'s key as \"(runtime, event, tool, **edit target**, command text, sha256…)\". In `test_hook_matrix_migrated_layout.py`, `hm.distinct(hm.per_tool(...))` is applied to per-tool-expanded cases, so each write-tool case and its `CONFIG_TARGET` twin (identical event/tool/command/code) collapse into one, and the setdefault keeps the `src/app.py` case (insertion order + stable sort). **Every moved-config-edit case is silently dropped from the HEAD matrix** — the very scenario R1e-1 exists to guard (a hook branching on the edited path, e.g. a config-edit guard) is never exercised at HEAD. This also explains the internal count contradiction: the docstrings say \"~112 entries become about 37\" while the spec/BRIEF say 56 distinct cases — 37 is the count *after* the config targets are wrongly collapsed. The probe (which skips `distinct`) does run them, so only the per-PR blocker test is affected.\n  Suggestion: Add `case.target` to the `distinct` key (it is a frozen dataclass field, one-line fix), and add a regression test that `len(distinct(per_tool(...)))` keeps both targets for a write-tool case. The count in the docstrings will then match the spec's 56.\n\n- Category: test | Severity: medium\n  File: `shared/tests/test_hook_matrix_probe.py` — `test_every_tool_of_a_matcher_runs_and_write_tools_also_edit_a_moved_config`\n  Finding: This test pins `per_tool`'s expansion but never checks that the expansion *survives* `distinct`; combined with the bug above, the HEAD test could lose all config-edit cases and no test would fail. `test_discovery_finds_every_command_hook_of_both_runtimes`'s assertion `len(CASES) < len(hm.per_tool(cases))` also passes with the targets collapsed.\n  Suggestion: Assert that for every wri […truncated]\n\n[openai] - **Category** spec  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/hook_matrix.py:156`  \n  **Finding** The deduplication key omits the edit target. `per_tool()` queues the `src/app.py` case first, so `distinct()` drops the moved-config case for every write tool in the HEAD matrix. A hook that blocks only edits to a migrated config can therefore pass AC1.  \n  **Suggestion** Include `case.target` in the key and test that both targets survive deduplication.\n\n- **Category** spec  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:271`  \n  **Finding** The probe treats any legacy failure as equivalent to any migrated failure. If a legacy hook exits 1 without a traceback and the migrated run raises an uncaught exception while reading the stub, `_failed()` is true for both. The probe incorrectly reports a legacy traceback and can exit 0.  \n  **Suggestion** Compare traceback presence separately from nonzero exits. Add a fake hook that exits 1 in legacy and raises only in migrated, and assert that the probe exits 1.\n\n- **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:220`  \n  **Finding** The matrix skips every changed file of 1 MB or more when searching for layout errors. A hook can write a `LayoutError` into a large event log and still pass. The regex also requires parentheses around registry codes, so a code recorded as a JSON field value escapes detection.  \n  **Suggestion** Scan changed files with bounded-memory reads and match registry codes at token boundaries. Add coverage for a large event log and a structured error record.\n\n- **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:174`  \n  **Finding** When PyYAML is unavailable, the CLI can report clean after a hook writes malformed but UTF-8-decodable YAML to a moved file. The fallback checks encoding and silently skips YAML parsing.  \n  **Suggestion** Ensure t […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "round 1 GPT revise / GLM approve, round 3 both revise, no contradiction; findings fixed or answered in the spec (Review Fixes, Round 3)"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:14.545296+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "16072bea28061bd3f7f33fd3bc221d6dee839a1d"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:18.644878+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-29T09:19:19.450241+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

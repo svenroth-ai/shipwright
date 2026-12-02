@@ -224,7 +224,10 @@ def test_no_production_code_writes_the_new_place_before_r3():
                "shared/scripts/lib/shipwright_pointer.py",  # the resolver, its lookup, the stub renderer
                # R1d-2: both keep the new folder TRACKABLE (ignore rules; a git check-ignore probe of the
                # post-move paths). Neither writes a file there: the probe writes only .gitignore lines.
-               "shared/templates/shipwright-gitignore.template", "shared/scripts/lib/config_gitignore.py"}
+               "shared/templates/shipwright-gitignore.template", "shared/scripts/lib/config_gitignore.py",
+               # R1e-1: the hook matrix builds a throw-away fixture in the R3 layout (``new_rel``) and names a
+               # moved config as the path a fake Edit targets; nothing is written to a real project.
+               "shared/scripts/lib/hook_matrix.py", "shared/scripts/lib/hook_matrix_fixture.py"}
     scope = ["--", "plugins", "shared", "scripts", ".github", ":!*/tests/*", ":!shared/testkit/*"]
     # R1c-2 (D1): the dev-server state's new place is a FILE in the already-used runtime folder, so name it
     named = subprocess.run(["git", "grep", "-l", "--untracked", "-E",

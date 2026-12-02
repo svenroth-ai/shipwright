@@ -1,0 +1,1 @@
+{"v":1,"id":"evt-ac95b2bd90fc480b","ts":"2026-12-02T08:08:22.733441+00:00","type":"grade_snapshot","session":"15c95715-d892-48ea-b13e-7ce9026cae35","grade":"F","score":49.0,"dirty":true,"lineage":"branch","branch":"iterate/r1e1-hook-matrix","base":"e6b20347e8e34da1479f7bb246d7a7e1388ac7a3","run":"_branch-iterate-r1e1-hook-matrix"}

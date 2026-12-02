@@ -137,7 +137,9 @@ def test_the_phase_context_points_a_skill_at_the_moved_file(tmp_path):
 
 #: Production code that may still spell a moving file by ``rel()``: the resolver, and adopt's dry-run
 #: preview, which names the file it WOULD create (creation keeps the root until R3 decides it).
-_REL_ALLOWED = {"shared/scripts/lib/shipwright_paths.py", "plugins/shipwright-adopt/scripts/lib/dry_run_reporter.py"}
+_REL_ALLOWED = {"shared/scripts/lib/shipwright_paths.py", "plugins/shipwright-adopt/scripts/lib/dry_run_reporter.py",
+                # the hook matrix builds the legacy layout and checks that no copy appears at a root name (R1e-1)
+                "shared/scripts/lib/hook_matrix_fixture.py"}
 #: Module constants kept on purpose: the legacy ledger name tests write (sets use ``TEST_RESULTS_RELS``).
 _REL_KEPT = {("shared/scripts/lib/churn_merge.py", "test_results"),
              # skip-safety loosens a gate: root place only until R3 creates the new one (architecture review)
