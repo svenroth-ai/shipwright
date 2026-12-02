@@ -111,5 +111,6 @@ def test_the_release_page_scenario_has_a_trace_of_its_own_d69():
 def test_no_committed_trace_holds_a_path_or_a_name_of_the_machine_that_made_it():
     for trace in Path(GOLDEN_DIR).glob("*.trace.json"):
         text = trace.read_text(encoding="utf-8")
-        assert not re.search(r"[A-Za-z]:[\/]|/Users/|/home/|AppData|\\Users", text), trace.name
+        # D116 (unit U8b): the merge line names the release PR, a https:// link: a drive letter is one letter, never the end of "https"
+        assert not re.search(r"(?<![A-Za-z])[A-Za-z]:[\/]|/Users/|/home/|AppData|\\Users", text), trace.name
         assert gt.SCHEMA_VERSION == 1 and '"schema": 1' in text

@@ -236,6 +236,25 @@ def check_ac15_no_backfill(releases: Mapping, create_calls: Sequence[Sequence[st
     assert not made & set(older_tags) and not set(releases) & set(older_tags), f"AC15: back-filled {made | set(releases)}"
 
 
+@asserts("AC16")
+def check_ac16_merge_line(merge_calls: Sequence[Sequence[str]], settings: Mapping | None, pr_url: str, head: str) -> None:
+    """AC16: a release that merges itself lets the host's own settings pick the way (a merge commit when the host allows one) and merges
+    only the checked head: one merge call, naming the release request and pinned to ``head``. ``settings``: what the host reports
+    (``None``: all three ways allowed, as a new repository starts)."""
+    ways = [(way, key) for way, key in (("merge", "mergeCommitAllowed"), ("squash", "squashMergeAllowed"), ("rebase", "rebaseMergeAllowed"))
+            if (settings or {}).get(key, True)]
+    assert ways and len(merge_calls) == 1, f"AC16: {len(merge_calls)} merge calls, host allows {ways}"
+    want = ["pr", "merge", pr_url, f"--{ways[0][0]}", "--match-head-commit", head, "--delete-branch"]
+    assert list(merge_calls[0]) == want, f"AC16: merged with {list(merge_calls[0])}, wanted {want}"
+
+
+@asserts("AC16")
+def check_ac16_nothing_merged(merge_calls: Sequence[Sequence[str]], pr_states: Sequence[str]) -> None:
+    """AC16: when the main line gained other work the chosen way would fold into the release, or the request no longer holds exactly
+    the checked release, nothing is merged: no merge call at all, the request still open."""
+    assert not merge_calls and list(pr_states) == ["open"], f"AC16: merge calls {list(merge_calls)}, requests {list(pr_states)}"
+
+
 def check_tag_on_release_commit(tag_subject: str, version: str) -> None:
     """Step 6 invariant: the tag marks the release commit itself (not its parent, not the event commit)."""
     assert tag_subject == f"chore(release): v{version}", f"the tag v{version} marks {tag_subject!r}, not the release commit"

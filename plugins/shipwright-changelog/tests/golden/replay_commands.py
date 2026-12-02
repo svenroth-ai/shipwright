@@ -5,7 +5,8 @@ reads ``SKILL`` and fails when a line no longer holds its needle. ``SKILL`` is t
 (``pinned_prose/SKILL.md.pin``, frozen in ``golden.lock.json``), not the live file. Since the stop-3 re-pin (FINDINGS D99)
 the pin is the thin ``SKILL.md`` as it stands after P8b and stop 3: a step the replay still runs as single tools is cited at
 the ``release.py`` call (or the literal outward command) that does it now. A later prose edit moves a citation only when
-that unit re-pins the copy.
+that unit re-pins the copy. Unit U8b (FINDINGS D116) re-pinned ``SKILL.md.pin`` to the live ``SKILL.md`` of that day: the citations below are
+its line numbers, and ``merge-pr`` is the live Step 7 (``merge-ready`` asks which line to run; the line is the literal merge command).
 
 The three shell chains below (and the phase-complete block) are the replay's own restatement of the stop-2 prose: FROZEN
 copies of its fenced blocks (comments dropped, placeholders marked ``@name@``), made at P2a and checked equal to that prose
@@ -42,12 +43,14 @@ CITES: dict[str, list[tuple[int, str]]] = {
     "commit-and-tag": [(163, 'release.py" commit-and-tag')],
     "push-branch": [(188, "git push origin HEAD --no-follow-tags")],
     "open-pr": [(184, 'release.py" pr-body'), (192, "gh pr create")],
-    "record-event-pr": [(201, "On a feature branch it commits only the event paths and pushes the head"),
-                        (205, 'release.py" record-event')],
-    "merge-pr": [(212, "gh pr merge")],
-    "record-event-main": [(201, "on the trunk it commits and"), (205, 'release.py" record-event')],
+    "record-event-pr": [(200, "On a feature branch it commits only the event paths and pushes the head"),
+                        (203, 'release.py" record-event')],
+    # D116 (unit U8b): since U4 the prose asks `release.py merge-ready` which line to run, then runs that line; the replay restates both
+    "merge-ready": [(210, 'release.py" merge-ready')],
+    "merge-pr": [(214, "gh pr merge")],
+    "record-event-main": [(200, "on the trunk it commits and"), (203, 'release.py" record-event')],
     # the replay's trunk push is `git push origin <branch> refs/tags/vX` without --atomic (frozen; the CLI prints the atomic line)
-    "push-tags": [(223, 'release.py" push-tag'), (225, 'git push origin "refs/tags/v{version}"'), (226, "on the trunk")],
+    "push-tags": [(225, 'release.py" push-tag'), (227, 'git push origin "refs/tags/v{version}"'), (227, "on the trunk")],
     "release-page": [(234, "publish_release_notes.py")],
     "close-phase": [(245, 'release.py" close-phase')],
 }

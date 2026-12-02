@@ -1,0 +1,5 @@
+{"stage":"doubt","gating":"advisory-must-address","doubts":[
+{"severity":"low","lens":"boundary & contract","claim_under_doubt":"S2a/S2u prove the head pin","what_would_resolve_it":"Use the local head, or state S2s/S2h carry the head-pin proof."},
+{"severity":"low","lens":"hidden coupling","claim_under_doubt":"both method/base-moved outcomes exercised","what_would_resolve_it":"Name an L1 test for merge commit allowed with a moved base."},
+{"severity":"low","lens":"boundary & contract","claim_under_doubt":"machine-path guard intact","what_would_resolve_it":"Pre-existing backslash gap; out of scope."},
+{"severity":"low","lens":"hidden coupling","claim_under_doubt":"pinned prose reflects live behaviour","what_would_resolve_it":"State that reference pins are left on purpose."}],"summary":"4 low doubts, nothing medium or high."}

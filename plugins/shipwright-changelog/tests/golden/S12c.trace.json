@@ -466,8 +466,31 @@
       {
         "argv": [
           "pr",
+          "view",
+          "https://github.com/acme-fixture/widgets/pull/1",
+          "--json",
+          "state,headRefOid,baseRefName"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "repo",
+          "view",
+          "https://github.com/acme-fixture/widgets",
+          "--json",
+          "mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "pr",
           "merge",
+          "https://github.com/acme-fixture/widgets/pull/1",
           "--merge",
+          "--match-head-commit",
+          "<sha>",
           "--delete-branch"
         ],
         "exit": 0
