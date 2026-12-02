@@ -29,7 +29,9 @@ from pathlib import Path
 
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
 MIRROR_BASE = "$HOME/.shipwright-f0"
-PATHS = 'export PATH="$HOME/.local/node22/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"'
+# f0-bin holds only uv/uvx: a user-level bin dir that ALSO holds a gh (~/.local/bin on our WSL) is dropped from
+# PATH by the release-scratch test fixture, which would hide uv from those tests.
+PATHS = 'export PATH="$HOME/f0-bin:$HOME/.local/node22/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"'
 SLOT = Path(__file__).with_name("f0_wsl_slot.py")
 MIN_TMP_GB = 20
 
@@ -77,6 +79,7 @@ def preflight(needs_node: bool) -> str | None:
     checks = f"""{PATHS}
 need() {{ command -v "$1" >/dev/null || {{ echo "missing in WSL: $1"; exit 1; }}; }}
 need git; need uv
+mkdir -p "$HOME/f0-bin"; for b in uv uvx; do src=$(command -v "$b" 2>/dev/null) && ln -sfn "$(readlink -f "$src")" "$HOME/f0-bin/$b"; done
 {'need node; need npm' if needs_node else ':'}
 [ "$(stat -fc %T /sys/fs/cgroup 2>/dev/null)" = cgroup2fs ] || {{ echo "cgroup v2 not active"; exit 1; }}
 systemctl --user show-environment >/dev/null 2>&1 || {{ echo "systemd user manager not running"; exit 1; }}
