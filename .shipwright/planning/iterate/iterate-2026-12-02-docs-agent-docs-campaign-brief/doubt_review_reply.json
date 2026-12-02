@@ -1,0 +1,5 @@
+{
+  "stage": 3,
+  "note": "Condensed by the coordinator; raw reviewer transcripts not available to the recording agent. Round 1 REJECT on rev 4 (F11 derived-snapshot gate vs untrack, restore_derived_to_head, compliance readers, release-path pins, gitignore via canon template, index DR rows), all answered in rev 5. Round 2 PASS with six text fixes, all applied (stash_run_written, executor for consumer migration, dashboard producer in release code, --diff-filter=D, gitignore congruence pin, index growth/A4).",
+  "doubts": []
+}
