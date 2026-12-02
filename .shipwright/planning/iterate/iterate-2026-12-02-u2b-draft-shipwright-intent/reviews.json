@@ -101,16 +101,16 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T23:14:55.680571+00:00",
+      "completed_at": "2026-12-02T23:32:15.506546+00:00",
       "disposition": null,
-      "recorded_by": "none",
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "transport": "agent",
-      "transport_note": "round 4 delta review (Opus), preceded by round-3 reviews at 2c85c481d; condensed by the coordinator",
+      "transport_note": "round 4 Opus reviews of the U2b diff at 2622d03a0; HEAD adds only the merge of origin/main and the AC renumber 71/72 to 72/73",
       "verdict": "pass",
-      "reviewed_commit": "2622d03a0f59203f2a3e605561186bece1e23fc1"
+      "reviewed_commit": "cabf1715b74801aceaed796eb9f4bb06418e21ac"
     },
     "doubt": {
       "review_type": "doubt",
@@ -118,16 +118,16 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T23:14:55.949697+00:00",
+      "completed_at": "2026-12-02T23:32:15.703699+00:00",
       "disposition": null,
-      "recorded_by": "none",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "transport": "agent",
-      "transport_note": "round 4 delta review (Opus), preceded by round-3 reviews at 2c85c481d; condensed by the coordinator",
+      "transport_note": "round 4 Opus reviews of the U2b diff at 2622d03a0; HEAD adds only the merge of origin/main and the AC renumber 71/72 to 72/73",
       "verdict": "pass",
-      "reviewed_commit": "2622d03a0f59203f2a3e605561186bece1e23fc1"
+      "reviewed_commit": "cabf1715b74801aceaed796eb9f4bb06418e21ac"
     },
     "external_code": {
       "review_type": "external_code",
@@ -224,16 +224,16 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-02T23:14:55.417825+00:00",
+      "completed_at": "2026-12-02T23:32:15.319662+00:00",
       "disposition": null,
-      "recorded_by": "none",
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "transport": "agent",
-      "transport_note": "round 4 delta review (Opus), preceded by round-3 reviews at 2c85c481d; condensed by the coordinator",
+      "transport_note": "round 4 Opus reviews of the U2b diff at 2622d03a0; HEAD adds only the merge of origin/main and the AC renumber 71/72 to 72/73",
       "verdict": "pass",
-      "reviewed_commit": "2622d03a0f59203f2a3e605561186bece1e23fc1"
+      "reviewed_commit": "cabf1715b74801aceaed796eb9f4bb06418e21ac"
     },
     "plan_internal": {
       "review_type": "plan_internal",
