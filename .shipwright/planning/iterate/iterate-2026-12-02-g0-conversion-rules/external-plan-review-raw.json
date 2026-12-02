@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: approach \u2014 Severity: medium**\n  Finding: The mini-plan's monorepo-only list (P12, P14\u2013P16, P21\u2013P24) may not match the brief's classification hints. The spec cites `ci.yml`, `verify_local`, CODEOWNERS, `events_layout`, FR-01.09 as the markers for monorepo-only rules; the mini-plan instead justifies the split with \"e2e-webui, ADR numbers, measurements\" and doesn't say which rules cite CODEOWNERS or `events_layout`. If, say, a CODEOWNERS rule isn't in the 8 listed ids, the 18/8 split is wrong and a general (customer-visible) doc would leak repo-internal references.\n  Suggestion: Before writing the files, produce the explicit id\u2192classification table derived from the brief and confirm the 8-id list covers every rule naming ci.yml, verify_local, CODEOWNERS, events_layout, or FR ids. Include that table in the PR description so the spec reviewer can check it directly.\n\n- **Category: risk \u2014 Severity: medium**\n  Finding: The programme brief's \u00a71 keeps the full rules *and* the docs become \"normative\" \u2014 two normative sources for the same rules. AC says each id appears in \"exactly one of the two files,\" but if \u00a71 in the brief retains the full rule text, the rules now live in three places and future edits will diverge.\n  Suggestion: Specify that the brief's \u00a71 is *replaced* with a pointer plus the id list (ids can remain there for traceability, prose rules move out), so only the two doc files carry rule text.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: The id-pinning test needs a defined source of truth. If the test hardcodes 26 ids, it prevents loss but not misclassification; if it parses the brief, it's brittle to brief edits (and the brief is about to be amended).\n  Suggestion: Hardcode the id set and the expected split (which file each id belongs to) in the test, plus a \"no id appears in both files / no internal path tokens (e.g. `verify_local`, `ci.yml`) appear in the shared file\" check \u2014 that last assertion directly enforces the customer-safety property of the split.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: `CLAUDE.md` at 199/200 lines leaves no headroom; the next change hits the cap immediately and someone will be tempted to drop another line of context.\n  Suggestion: Fine for this change (add the one line), but note in the campaign that the cap needs revisiting rather than silent trimming.\n\n- **Category: security \u2014 Severity: low**\n  Finding: `shared/prompts/` reaches customers via the cache. Beyond rule content, check for incidental leaks: example repo names, ADR/FR references inside \"general\" rules, internal job names in rule rationale.\n  Suggestion: Add an explicit grep-style check (can be part of the same test) that the shared file contains none of: `ci.yml`, `verify_local`, `CODEOWNERS`, `events_layout`, `FR-`, `e2e-webui`.\n\n- **Category: over-production \u2014 Severity: low**\n  Finding: \"Changelog drop, decision drop, FR-01.11/AC71\" is process bookkeeping proportionate to the repo's conventions \u2014 no concern. The plan itself is appropriately lean (two files, one test, pointer edits). No reducibility finding.\n\n**Overall assessment:** Sound, low-risk documentation extraction; the main real risks are classification mismatches against the brief's hints and leaving duplicate normative text in the programme brief. Fix those two and it's ready.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 Medium \u2014 Make G0\u2019s prerequisites explicit.** The plan includes a decision 5a amendment and a new acceptance criterion, but leaves their required state at the start of extraction unspecified. Check the campaign brief\u2019s \u00a70 and \u00a75, identify which decisions must already be adopted, and make that sequence explicit. Use the approved wording for P20, P22, and P23.\n\n2. **Approach \u00b7 Medium \u2014 Verify the split clause by clause.** The proposed classification groups rules by whether they mention repo-specific tooling. A rule can mention a local CI job as an example while imposing a requirement that applies to every customer repository. Before pinning the eight monorepo IDs, compare each rule to the brief, distinguish requirements from examples, and verify that every generally applicable requirement remains available in the shipped document. Check the shipped file for internal references and instructions that depend on files absent from the customer cache.\n\n3. **Risk \u00b7 Medium \u2014 Make the authority handoff explicit.** A pointer can leave two competing copies if programme \u00a71 still presents its original wording as normative. Update \u00a71 to designate the two extracted documents as authoritative for the P-rules. If the original wording is retained for traceability, label its status explicitly. Keep \u00a7\u00a72, 4, and 5 authoritative in the brief and link directly to them from the monorepo document.\n\n4. **Edge-case \u00b7 Low \u2014 Test rule declarations and their counts.** A set comparison alone collapses duplicate IDs, and scanning all mentions can count references in summaries as rules. Match IDs at the rule-definition boundary, then assert the expected IDs, one declaration per ID, and the approved file assignment in a single check. Make the `CLAUDE.md` line-count assertion safe across Windows and CI line endings.\n\nThe two-document approach fits this change, and the test can stay small. Workspace reads were blocked, so the rev 6 prerequisites and proposed 18/8 split remain unverified. Confirm both and settle the authority handoff before adopting the plan.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-g0-conversion-rules",
+    "at": "2026-12-02T22:18:00.039122+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

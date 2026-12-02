@@ -1,0 +1,8 @@
+{"section":"G0-conversion-rules-document","review":[
+{"severity":"medium","category":"readability","file":"shared/prompts/plugin-conversion-rules.md","line":5,"finding":"shipped file points to a brief that customers do not have","suggestion":"say it exists only in the Shipwright repository"},
+{"severity":"low","category":"readability","file":"shared/prompts/plugin-conversion-rules.md","line":91,"finding":"P20 'on P3' / 'pilot P0.3' read as rule ids","suggestion":"say pilot step"},
+{"severity":"low","category":"correctness","file":"shared/prompts/plugin-conversion-rules.md","line":79,"finding":"CODEOWNERS reasoning unrecorded","suggestion":"note why allowed"},
+{"severity":"low","category":"correctness","file":"shared/tests/test_plugin_conversion_rules_doc.py","line":1,"finding":"hand-written id lists and count not pinned","suggestion":"assert them"},
+{"severity":"low","category":"correctness","file":"shared/tests/test_plugin_conversion_rules_doc.py","line":1,"finding":"body-length check weak for last rule; redundant assertion","suggestion":"split at ## and drop duplicate"},
+{"severity":"low","category":"readability","file":"docs/plugin-conversion-rules.md","line":112,"finding":"'first section' ambiguous; CLAUDE.md line omits P7a/P17a","suggestion":"say introduction"}],
+"notes":"No architecture rule violated; caps respected."}
