@@ -70,3 +70,5 @@ spec-reviewer PASS (twice), code-reviewer round 1 (high: wave siblings share the
 ## Test cost
 
 30+ new in-process tests (`test_intent_confirmation_active_root.py`, `test_intent_question_visible.py`), well under 1 s per file, no spawned process; selection by diff reaches every unit (spec.md and shared/** changed), so F0 ran all 18 units (WSL, certified, about 10.9 min, 29,297 passed, 107 skipped, 0 failed; diff coverage 94%).
+
+After the 3f-bis round (commit d3adae0d7) F0 ran again over all 18 units in WSL (certified green, about 8 min, diff coverage 94%); the F11 verifier on that commit: 32 ok, 3 warnings, 0 errors.
