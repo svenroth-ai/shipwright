@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "Design 1-7 and AC1-AC4 implemented; spec PASS"
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "a state that cannot be built is an error (StateError, probe exit 2)"
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "states built from files and git in a temp fixture; the git environment of the fixture is reused"
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "non-vacuity, drift, planted-harm and probe tests; real hooks run in every state"
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "one fixture copy per invocation; about 80 s on four workers"
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "no change in this iterate"
+  },
+  {
+   "name": "Documentation",
+   "verdict": "pass",
+   "note": "no change in this iterate"
+  },
+  {
+   "name": "Operations",
+   "verdict": "pass",
+   "note": "no change in this iterate"
+  }
+ ]
+}

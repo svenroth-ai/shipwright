@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec / Severity: high \u2014 File: `shared/scripts/tools/hook_matrix_probe.py` (probe function, around the `ThreadPoolExecutor` block). The spec (Design \u00a76) says a `StateError` must make \"the probe exit 2 with the state named, never a silent idle run.\" No handling for `hs.StateError` was added anywhere in the probe. `fx.check_case` \u2192 `copy_fixture` \u2192 `state.build` raises `StateError` inside the worker; `pool.map` re-raises it, so the probe dies with a raw traceback (whatever the CLI's default exit behavior is), not a controlled exit 2 with the state named in the report/stderr. Suggestion: catch `StateError` in `one()` (or around `pool.map`) and emit `EXIT_INFRA` with `{\"state\": <name>}` so R3 can distinguish a broken state from a violation.\n\n- Category: bug / Severity: medium \u2014 `shared/scripts/lib/hook_matrix_fixture.py` (`check_case`, `violations(run, cwd, before_cwd, stub, ...)` line). The worktree-harm pass reuses the migrated `stub` (bytes of the root `shipwright_run_config.json`). Inside the linked worktree, the \"stub touched / recreated at root name\" and moved-file checks are evaluated relative to the worktree; if the fixture stub or the moved config files are untracked in the fixture repo (git worktree checkout only contains tracked files), `snapshot(cwd)` will not contain them, and a hook that legitimately operates on worktree-tracked files may produce spurious \"file deleted\" findings \u2014 or conversely, stub checks silently vacuous there. Verify that every file `violations` inspects is committed in the fixture template before `git worktree add` (or snapshot the worktree right after `worktree add`, before the hook runs, which you do \u2014 but confirm the stub/moved files actually appear in the worktree snapshot).\n\n- Category: edge-case / Severity: medium \u2014 `shared/scripts/lib/hook_matrix.py` `stdin_for` with `state` in_worktree. For PreToolUse/PostToolUse in the `iterate-active` state, the hook's cwd is the worktree but `tool_input` paths (`file_path`, etc.) are still built from the main `root`. In a real session the tool input would reference worktree paths. Hooks that resolve the project from `tool_input` rather than cwd will be exercised on main-tree paths only, so the stateful PreToolUse runs are weaker than the spec's \"every registered hook once per tool in the state\" implies. At minimum, document it; ideally build `tool_input` from `state.workdir(root)` for in-worktree states (the non-vacuity gate test deliberately uses a main-tree edit, which could be a dedicated case).\n\n- Category: test / Severity: low \u2014 `shared/tests/test_hook_matrix_probe.py::test_the_scope_names_only_the_states_that_ran` asserts the exact scope string for a one-fake-hook repo, which is good; but `test_the_probe_pairs_old_plugins_with_another_releases_shared_tree` only asserts `startswith(\"idle+\")` \u2014 a broken scope that over-claims states (e.g. always listing all five) would pass there. The exact-string test covers this repo only; acceptable, but consider asserting scope \u2286 states whose events the ref's hooks actually register, in `scope_of` itself (e.g. compute from `cases`' events, not from the planned `runs` list, so a future change in run planning can't inflate the label).\n\n- Category: bug / Severity: low \u2014 `shared/scripts/lib/hook_matrix_states.py`, `State.build`. Only `OSError`/`subprocess.SubprocessError` are converted to `StateError`. A `json`/`KeyError`/fixture-helper failure (e.g. `_fx._git` raising something else, or a `FileExistsError` from `_write_json` is OSError so fine, but non-git assertion failures in fixture helpers) escapes as a raw exception, again bypassing the \"exit 2 with the state named\" contract. Consider catching `Exception` (or at least `ValueError`) there, since the point is \"never a silent idle run.\"\n\nThe core design is sound: states are file/git-built, applied after the copy, given only to the events they concern, the scope is computed from what actually ran, and the non-vacuity + drift-guard tests are genuinely behavioral (a wrong marker name or empty pointer would fail them). The main gap is the missing `StateError` \u2192 exit-2 path in the probe, which is an explicit acceptance-relevant requirement.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec \u00b7 **Severity:** medium  \n  `shared/scripts/lib/hook_matrix.py:179`  \n  **Finding:** In `iterate-active`, the hook process and payload `cwd` point to the linked worktree, but file tool inputs still target the main checkout. A hook that checks whether an edit is inside the worktree can reject the request before reaching the code that handles moved files during a normal iterate session. The migrated and legacy fixtures can both reject it and pass the matrix.  \n  **Suggestion:** Build tool inputs from the state\u2019s working directory and assert that an `iterate-active` Edit targets the linked worktree. Preserve the main-checkout target for `gate-armed`.\n\n- **Category:** test \u00b7 **Severity:** low  \n  `shared/tests/test_hook_matrix_migrated_layout.py:126`  \n  **Finding:** The failed-transcript test passes if the hook crashes, times out, or fails to launch, because each leaves the expected reply file absent. The matrix\u2019s legacy comparison can also accept a failure shared by both layouts.  \n  **Suggestion:** Assert that the hook completes with its expected success exit code before checking that it wrote no reply file.\n\n**Ship-with-fixes.** The active-iterate case misses the worktree-local edit path, and the failed-transcript test should verify that the hook handled the input successfully. This review was based on the supplied diff. Local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+    "at": "2026-12-02T17:02:57.769964+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

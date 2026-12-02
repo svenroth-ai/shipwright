@@ -11,9 +11,9 @@ the worktree must take its real path, not the "not a repo" bail-out):
   the state 14.6 asks about.
 
 ``violations`` compares a snapshot before and after one hook run in the migrated fixture (files, the git
-index and HEAD). The matrix proves NO HARM in that state on the input it gives (one per tool, idle project
-state: no active iterate, armed gate or review transcript); it does not prove a feature still works, and
-the stateful writers' paths are R1e-2's scenarios (BRIEF 16).
+index and HEAD). The matrix proves NO HARM in that state on the input it gives (one per tool, in the idle
+project and in each state of ``hook_matrix_states``: a running iterate, an armed gate, a slash command, a
+review transcript); it does not prove a feature still works.
 """
 
 from __future__ import annotations
@@ -98,9 +98,11 @@ def build(root: Path, layout: str) -> bytes | None:
     return stub
 
 
-def copy_fixture(template: Path, dest: Path) -> Path:
-    """A fresh per-case copy of a built template (git repo included)."""
+def copy_fixture(template: Path, dest: Path, state=None) -> Path:
+    """A fresh per-case copy of a built template (git repo included), with *state* applied (hook_matrix_states)."""
     shutil.copytree(template, dest)
+    if state:
+        state.build(dest)
     return dest
 
 
@@ -246,11 +248,11 @@ def _failure(run) -> str:
     return f"exit {run.returncode}"
 
 
-def _control(case, plugins_root: Path, templates: dict, workdir: Path, timeout: int):
+def _control(case, plugins_root: Path, templates: dict, workdir: Path, timeout: int, state=None):
     """The same hook and input in the legacy layout (one retry on a timeout); None if it cannot finish."""
     for attempt in (1, 2):
-        control = _hm.run_hook(case, plugins_root, copy_fixture(templates[LEGACY][0], workdir / f"legacy-{attempt}"),
-                               timeout=timeout)
+        control = _hm.run_hook(case, plugins_root, copy_fixture(templates[LEGACY][0], workdir / f"legacy-{attempt}", state),
+                               timeout=timeout, state=state)
         if control.launch_error:
             return None
         if control.returncode is not None:
@@ -264,22 +266,26 @@ def build_templates(base: Path) -> dict[str, tuple[Path, bytes | None]]:
 
 
 def check_case(case, plugins_root: Path, templates: dict, workdir: Path, *, head: bool = True,
-               timeout: int | None = None) -> list[str]:
+               timeout: int | None = None, state=None) -> list[str]:
     """Run *case* in a fresh migrated copy and return its violations. A timeout is retried once on a fresh
     copy (load, not layout, is the usual cause). A block, or a failure (traceback, exit other than 0/2), is
     re-run in the legacy layout and counts only if it appears in the migrated run alone; at HEAD a traceback
     is a violation either way, for an old version one that also happens in the legacy layout is a NOTE."""
     template, stub = templates[MIGRATED]
     for attempt in (1, 2):
-        root = copy_fixture(template, workdir / f"migrated-{attempt}")
+        root = copy_fixture(template, workdir / f"migrated-{attempt}", state)
         before = snapshot(root)
-        run = _hm.run_hook(case, plugins_root, root, timeout=timeout or _hm.TIMEOUT_SECONDS)
+        cwd = state.workdir(root) if state else root
+        before_cwd = snapshot(cwd) if cwd != root else None
+        run = _hm.run_hook(case, plugins_root, root, timeout=timeout or _hm.TIMEOUT_SECONDS, state=state)
         if run.returncode is not None or attempt == 2:
             break
     found = violations(run, root, before, stub, head=head)
+    if before_cwd is not None:  # the hook worked in a linked worktree: harm there counts the same (R1e-2b)
+        found += [f for f in violations(run, cwd, before_cwd, stub, head=head) if f not in found]
     if run.launch_error or not (blocking(run) or _failed(run)):
         return found
-    control = _control(case, plugins_root, templates, workdir, timeout or _hm.TIMEOUT_SECONDS)
+    control = _control(case, plugins_root, templates, workdir, timeout or _hm.TIMEOUT_SECONDS, state)
     if control is None:
         return found + [INFRA + "the legacy-layout control run could not finish, so the run is unjudged"]
     found += [f"blocks only in the migrated layout ({b})" for b in migrated_only_blocks(run, control)]

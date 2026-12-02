@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:22.946536+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "The `iterate-active` state sets hook cwd to the linked worktree. In the legacy control run, applying the same state means the hook runs with a worktree cwd that doesn't exist in the legacy fixture layout (or is copied there). If the worktree is created as part of state construction inside the migrated fixture, the control run needs its own worktree — the spec says \"copy_fixture applies it AFTER the copy… for the migrated run and the legacy control alike,\" but the state's `apply` must be fixture-relative, not a shared singleton. If states are built once and reused, absolute paths (worktree pointer, gate marker) will point into the migrated copy during the control run.",
+          "suggestion": "Make `State.apply` take the fixture root as an argument and construct all paths per-fixture, per-run. Add an assertion that no state file references the other fixture's path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Legacy control with an active iterate state is semantically odd: the legacy layout predates the iterate run-pointer/worktree scheme, so the control may trivially pass in those states (the hook can't find the pointer). That's fine for the \"harm only counts if legacy shows it too\" rule, but only if the state's files are placed at paths the legacy hooks would read. If legacy hooks read different paths for the same states, the comparison is vacuous in the migrated direction (migrated blocks, legacy never sees the state).",
+          "suggestion": "Confirm each state's files land where the legacy hooks look; if they don't, the control for that state should be documented as \"control cannot trigger,\" and the migrated block in that state needs a separate justification.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "Probe scope flips from `\"idle\"` to a long concatenation. Any downstream consumer (R3 binder) that string-matches or parses `scope` may break on the format — especially if it contains state names joined by `+` with no spec for the separator or ordering.",
+          "suggestion": "Define the scope as a stable ordered list (or structured field) in the probe schema and note the exact expected value in the docs update so the R3 check is a literal equality test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Combinatorial growth: probe now runs every hook in every state it concerns (5 states × N hooks), plus the matrix does the same per-PR. Test-suite runtime and WSL flakiness risk grows, and `gate-armed`/`iterate-active` states involve git worktree creation per fixture — worktree setup is the slowest, most environment-sensitive operation here (git config `safe.directory`, stale worktree locks on re-runs).",
+          "suggestion": "Ensure state construction cleans up worktrees (or reuses one per fixture), and that a failed prior run's leftover worktree doesn't poison the next run. Consider caching the iterate-active fixture setup at module scope if per-case cost is noticeable.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "review-failed` is defined as a transcript \"without a parseable reply.\" The non-vacuity test asserts it is not salvaged — but an empty/unparseable transcript is easy to accidentally construct as also empty-of-transcript, which would pass for the wrong reason (hook treats missing transcript as no-op rather than parsing-failure path).",
+          "suggestion": "Make the failed fixture a real transcript file with content that fails parsing, and assert the file exists and is non-trivial in the non-vacuity test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency /",
+          "file": null,
+          "line": null,
+          "finding": "The `UserPromptSubmit` slash-command state depends on the hook's actual prompt-matching logic (`/shipwright-iterate` prefix, possibly with arguments). If the real hook matches a stricter pattern than the fixture prompt, the non-vacuity test (AC3 \"slash prompt arms the gate\") could pass against a loosened fixture and miss a regression.",
+          "suggestion": "Reuse the exact prompt string constant from the production hook (import it) rather than duplicating the literal in the test.  Overall assessment: The approach is sound — building state from files and git rather than by running hooks is the right design, and applying states to both fixtures correctly isolates migration-added harm. The main revisions needed are per-fixture state construction (avoiding cross-fixture absolute paths) and pinning the probe `scope` format before R3 depends on it.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:24.246087+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: edge-case / severity: medium**\n  **Finding:** The `iterate-active` state sets hook cwd to the linked worktree. In the legacy control run, applying the same state means the hook runs with a worktree cwd that doesn't exist in the legacy fixture layout (or is copied there). If the worktree is created as part of state construction inside the migrated fixture, the control run needs its own worktree — the spec says \"copy_fixture applies it AFTER the copy… for the migrated run and the legacy control alike,\" but the state's `apply` must be fixture-relative, not a shared singleton. If states are built once and reused, absolute paths (worktree pointer, gate marker) will point into the migrated copy during the control run.\n  **Suggestion:** Make `State.apply` take the fixture root as an argument and construct all paths per-fixture, per-run. Add an assertion that no state file references the other fixture's path.\n\n- **Category: edge-case / severity: medium**\n  **Finding:** Legacy control with an active iterate state is semantically odd: the legacy layout predates the iterate run-pointer/worktree scheme, so the control may *trivially* pass in those states (the hook can't find the pointer). That's fine for the \"harm only counts if legacy shows it too\" rule, but only if the state's files are placed at paths the *legacy* hooks would read. If legacy hooks read different paths for the same states, the comparison is vacuous in the migrated direction (migrated blocks, legacy never sees the state).\n  **Suggestion:** Confirm each state's files land where the legacy hooks look; if they don't, the control for that state should be documented as \"control cannot trigger,\" and the migrated block in that state needs a separate justification.\n\n- **Category: risk / severity: low**\n  **Finding:** Probe scope flips from `\"idle\"` to a long concatenation. Any downstream consumer (R3 binder) that string-matches or parses `scope` may break on the format —  […truncated]\n\n[openai] 1. **Risk · High — Isolate stateful hook invocations.** A hook can consume a gate marker or update `reviews.json`, changing the starting state for later cases. Give each `(manifest entry, tool, state, layout)` invocation a fresh fixture, or reset and verify the relevant state before each run. Apply the same isolation to the migrated and legacy layouts.\n\n2. **Edge-case · High — Verify that the active-iterate fixture reaches the intended hook branch.** A valid pointer and linked worktree establish that the files exist, but a hook can still bypass the state if its session ID, Git root, or run path differs from the fixture. Add one observable active-iterate assertion through the same invocation path the matrix uses. Check the gate and transcript assertions against both layouts so a setup error cannot pass as expected behavior.\n\n3. **Approach · Medium — Preserve per-tool coverage in the PR matrix.** The mini-plan describes `(hook, state)` parametrization, while the existing matrix runs hooks per tool. A shared script can receive different payloads or matchers across entries. Reuse the existing case inventory in both the test and probe, and expand each case over its applicable states. Only deduplicate cases with equivalent invocation inputs.\n\n4. **Dependency · Medium — Tie the R3 scope claim to recorded coverage.** A fixed expanded `scope` string can satisfy the R3 precondition even if fixture setup fails or a state is silently skipped. Reconcile executed cases against the expected inventory before emitting the expanded scope. Add a probe test that removes one expected result and verifies that the report fails or marks coverage incomplete.\n\nThe shared state module and matched legacy control are a sound approach. Before using the probe as the R3 precondition, make each case independent and verify that the reported scope reflects actual execution.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      },
+      "contradiction_resolution": "plan: GLM revise, GPT revise; findings fixed or accepted in the spec (worktree harm judged, scope derived from executed states, StateError, drift tests, fresh fixture per invocation, per-tool coverage kept). Architecture review: GLM approve, GPT approve."
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": null,
+          "finding": "In iterate-active the hook runs in the linked worktree but violations() only judged the main root.",
+          "suggestion": "Also run violations with the worktree as the project (fixed: check_case judges the worktree too; test plants harm there).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix_states.py",
+          "line": null,
+          "finding": "_git inherited the caller git environment (GIT_DIR leaks in a git hook, hooksPath, autocrlf).",
+          "suggestion": "Reuse the fixture _git (fixed).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/hook_matrix_states.py",
+          "line": null,
+          "finding": "SCOPE was a static string. Suggestion: compute from executed states (fixed: scope_of(runs)).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_hook_matrix_migrated_layout.py",
+          "line": null,
+          "finding": "iterate-active non-vacuity test only checked file existence; _run raised an unhelpful ValueError (fixed: real pointer reader test, clear assertion).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/hook_matrix_fixture.py",
+          "line": null,
+          "finding": "state and state.apply(dest) as control flow; stale docstrings (fixed).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/tests/test_hook_matrix_migrated_layout.py",
+          "line": null,
+          "finding": "iterate-active is given to all six events (accepted and noted in the spec: about 80 s on four workers).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:23.634785+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "08cf2bf116bc965ab3078ac15cf9388035914d78"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: iterate-active hooks are judged by the same no-harm rules — violations() judged only fixed names at the main root, so harm inside the worktree was never flagged.",
+          "suggestion": "Judge the worktree as a second project (fixed, with a planted-harm test).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the run pointer is real — Hand-copied pointer shape, only file existence asserted.",
+          "suggestion": "Let the real pointer reader resolve it (fixed: subprocess test with pointer_worktree_root).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "masking",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the legacy control isolates migrated-only harm — A state-induced denial (armed gate) denies in both layouts, so migrated-only blocks are masked for that hook.",
+          "suggestion": "Accepted and documented: for that hook file harm and LayoutError are judged; the denial is proven by a non-vacuity test.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: scope names what ran — SCOPE was a constant.",
+          "suggestion": "Computed from executed states (fixed, with a test).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: armed marker does not expire — The gate TTL is 24 hours; each case gets a fresh copy.",
+          "suggestion": "None needed.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:23.792469+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "08cf2bf116bc965ab3078ac15cf9388035914d78"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": null,
+          "line": null,
+          "finding": "In `iterate-active`, the hook process and payload `cwd` point to the linked worktree, but file tool inputs still target the main checkout. A hook that checks whether an edit is inside the worktree can reject the request before reaching the code that handles moved files during a normal iterate session. The migrated and legacy fixtures can both reject it and pass the matrix.",
+          "suggestion": "Build tool inputs from the state’s working directory and assert that an `iterate-active` Edit targets the linked worktree. Preserve the main-checkout target for `gate-armed`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test ·",
+          "file": null,
+          "line": null,
+          "finding": "The failed-transcript test passes if the hook crashes, times out, or fails to launch, because each leaves the expected reply file absent. The matrix’s legacy comparison can also accept a failure shared by both layouts.",
+          "suggestion": "Assert that the hook completes with its expected success exit code before checking that it wrote no reply file.  Ship-with-fixes. The active-iterate case misses the worktree-local edit path, and the failed-transcript test should verify that the hook handled the input successfully. This review was based on the supplied diff. Local command execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:24.405925+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec / Severity: high — File: `shared/scripts/tools/hook_matrix_probe.py` (probe function, around the `ThreadPoolExecutor` block). The spec (Design §6) says a `StateError` must make \"the probe exit 2 with the state named, never a silent idle run.\" No handling for `hs.StateError` was added anywhere in the probe. `fx.check_case` → `copy_fixture` → `state.build` raises `StateError` inside the worker; `pool.map` re-raises it, so the probe dies with a raw traceback (whatever the CLI's default exit behavior is), not a controlled exit 2 with the state named in the report/stderr. Suggestion: catch `StateError` in `one()` (or around `pool.map`) and emit `EXIT_INFRA` with `{\"state\": <name>}` so R3 can distinguish a broken state from a violation.\n\n- Category: bug / Severity: medium — `shared/scripts/lib/hook_matrix_fixture.py` (`check_case`, `violations(run, cwd, before_cwd, stub, ...)` line). The worktree-harm pass reuses the migrated `stub` (bytes of the root `shipwright_run_config.json`). Inside the linked worktree, the \"stub touched / recreated at root name\" and moved-file checks are evaluated relative to the worktree; if the fixture stub or the moved config files are untracked in the fixture repo (git worktree checkout only contains tracked files), `snapshot(cwd)` will not contain them, and a hook that legitimately operates on worktree-tracked files may produce spurious \"file deleted\" findings — or conversely, stub checks silently vacuous there. Verify that every file `violations` inspects is committed in the fixture template before `git worktree add` (or snapshot the worktree right after `worktree add`, before the hook runs, which you do — but confirm the stub/moved files actually appear in the worktree snapshot).\n\n- Category: edge-case / Severity: medium — `shared/scripts/lib/hook_matrix.py` `stdin_for` with `state` in_worktree. For PreToolUse/PostToolUse in the `iterate-active` state, the hook's cwd is the worktree but `tool_input` p […truncated]\n\n[openai] - **Category:** spec · **Severity:** medium  \n  `shared/scripts/lib/hook_matrix.py:179`  \n  **Finding:** In `iterate-active`, the hook process and payload `cwd` point to the linked worktree, but file tool inputs still target the main checkout. A hook that checks whether an edit is inside the worktree can reject the request before reaching the code that handles moved files during a normal iterate session. The migrated and legacy fixtures can both reject it and pass the matrix.  \n  **Suggestion:** Build tool inputs from the state’s working directory and assert that an `iterate-active` Edit targets the linked worktree. Preserve the main-checkout target for `gate-armed`.\n\n- **Category:** test · **Severity:** low  \n  `shared/tests/test_hook_matrix_migrated_layout.py:126`  \n  **Finding:** The failed-transcript test passes if the hook crashes, times out, or fails to launch, because each leaves the expected reply file absent. The matrix’s legacy comparison can also accept a failure shared by both layouts.  \n  **Suggestion:** Assert that the hook completes with its expected success exit code before checking that it wrote no reply file.\n\n**Ship-with-fixes.** The active-iterate case misses the worktree-local edit path, and the failed-transcript test should verify that the hook handled the input successfully. This review was based on the supplied diff. Local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "code: GLM revise, GPT revise; findings fixed in the following commit (tool inputs name the worktree in iterate-active, failed-transcript test asserts exit 0, probe exit 2 test) or rebutted (StateError is a ValueError and already ends the probe with exit 2; the worktree checkout holds the committed stub and moved files, proven by the planted-harm test)."
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:23.097938+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "08cf2bf116bc965ab3078ac15cf9388035914d78"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:23.946703+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T17:07:24.098901+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

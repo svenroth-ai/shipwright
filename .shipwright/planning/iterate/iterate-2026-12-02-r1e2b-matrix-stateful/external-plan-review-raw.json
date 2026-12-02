@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Risk \u00b7 High \u2014 Isolate stateful hook invocations.** A hook can consume a gate marker or update `reviews.json`, changing the starting state for later cases. Give each `(manifest entry, tool, state, layout)` invocation a fresh fixture, or reset and verify the relevant state before each run. Apply the same isolation to the migrated and legacy layouts.\n\n2. **Edge-case \u00b7 High \u2014 Verify that the active-iterate fixture reaches the intended hook branch.** A valid pointer and linked worktree establish that the files exist, but a hook can still bypass the state if its session ID, Git root, or run path differs from the fixture. Add one observable active-iterate assertion through the same invocation path the matrix uses. Check the gate and transcript assertions against both layouts so a setup error cannot pass as expected behavior.\n\n3. **Approach \u00b7 Medium \u2014 Preserve per-tool coverage in the PR matrix.** The mini-plan describes `(hook, state)` parametrization, while the existing matrix runs hooks per tool. A shared script can receive different payloads or matchers across entries. Reuse the existing case inventory in both the test and probe, and expand each case over its applicable states. Only deduplicate cases with equivalent invocation inputs.\n\n4. **Dependency \u00b7 Medium \u2014 Tie the R3 scope claim to recorded coverage.** A fixed expanded `scope` string can satisfy the R3 precondition even if fixture setup fails or a state is silently skipped. Reconcile executed cases against the expected inventory before emitting the expanded scope. Add a probe test that removes one expected result and verifies that the report fails or marks coverage incomplete.\n\nThe shared state module and matched legacy control are a sound approach. Before using the probe as the R3 precondition, make each case independent and verify that the reported scope reflects actual execution.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case / severity: medium**\n  **Finding:** The `iterate-active` state sets hook cwd to the linked worktree. In the legacy control run, applying the same state means the hook runs with a worktree cwd that doesn't exist in the legacy fixture layout (or is copied there). If the worktree is created as part of state construction inside the migrated fixture, the control run needs its own worktree \u2014 the spec says \"copy_fixture applies it AFTER the copy\u2026 for the migrated run and the legacy control alike,\" but the state's `apply` must be fixture-relative, not a shared singleton. If states are built once and reused, absolute paths (worktree pointer, gate marker) will point into the migrated copy during the control run.\n  **Suggestion:** Make `State.apply` take the fixture root as an argument and construct all paths per-fixture, per-run. Add an assertion that no state file references the other fixture's path.\n\n- **Category: edge-case / severity: medium**\n  **Finding:** Legacy control with an active iterate state is semantically odd: the legacy layout predates the iterate run-pointer/worktree scheme, so the control may *trivially* pass in those states (the hook can't find the pointer). That's fine for the \"harm only counts if legacy shows it too\" rule, but only if the state's files are placed at paths the *legacy* hooks would read. If legacy hooks read different paths for the same states, the comparison is vacuous in the migrated direction (migrated blocks, legacy never sees the state).\n  **Suggestion:** Confirm each state's files land where the legacy hooks look; if they don't, the control for that state should be documented as \"control cannot trigger,\" and the migrated block in that state needs a separate justification.\n\n- **Category: risk / severity: low**\n  **Finding:** Probe scope flips from `\"idle\"` to a long concatenation. Any downstream consumer (R3 binder) that string-matches or parses `scope` may break on the format \u2014 especially if it contains state names joined by `+` with no spec for the separator or ordering.\n  **Suggestion:** Define the scope as a stable ordered list (or structured field) in the probe schema and note the exact expected value in the docs update so the R3 check is a literal equality test.\n\n- **Category: edge-case / severity: low**\n  **Finding:** Combinatorial growth: probe now runs every hook in every state it concerns (5 states \u00d7 N hooks), plus the matrix does the same per-PR. Test-suite runtime and WSL flakiness risk grows, and `gate-armed`/`iterate-active` states involve git worktree creation per fixture \u2014 worktree setup is the slowest, most environment-sensitive operation here (git config `safe.directory`, stale worktree locks on re-runs).\n  **Suggestion:** Ensure state construction cleans up worktrees (or reuses one per fixture), and that a failed prior run's leftover worktree doesn't poison the next run. Consider caching the iterate-active fixture setup at module scope if per-case cost is noticeable.\n\n- **Category: edge-case / severity: low**\n  **Finding:** `review-failed` is defined as a transcript \"without a parseable reply.\" The non-vacuity test asserts it is *not* salvaged \u2014 but an empty/unparseable transcript is easy to accidentally construct as *also* empty-of-transcript, which would pass for the wrong reason (hook treats missing transcript as no-op rather than parsing-failure path).\n  **Suggestion:** Make the failed fixture a real transcript file with content that fails parsing, and assert the file exists and is non-trivial in the non-vacuity test.\n\n- **Category: dependency / severity: low**\n  **Finding:** The `UserPromptSubmit` slash-command state depends on the hook's actual prompt-matching logic (`/shipwright-iterate` prefix, possibly with arguments). If the real hook matches a stricter pattern than the fixture prompt, the non-vacuity test (AC3 \"slash prompt arms the gate\") could pass against a loosened fixture and miss a regression.\n  **Suggestion:** Reuse the exact prompt string constant from the production hook (import it) rather than duplicating the literal in the test.\n\n**Overall assessment:** The approach is sound \u2014 building state from files and git rather than by running hooks is the right design, and applying states to both fixtures correctly isolates migration-added harm. The main revisions needed are per-fixture state construction (avoiding cross-fixture absolute paths) and pinning the probe `scope` format before R3 depends on it.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-r1e2b-matrix-stateful",
+    "at": "2026-12-02T16:54:06.134843+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

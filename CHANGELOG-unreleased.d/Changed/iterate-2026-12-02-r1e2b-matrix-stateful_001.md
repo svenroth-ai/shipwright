@@ -1,0 +1,1 @@
+The hook safety test for the file move now also runs every hook with a running iterate, an armed worktree gate, a slash command and review-subagent transcripts, and the release probe reports which of these states it really ran (R1e-2b).

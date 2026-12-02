@@ -1,0 +1,40 @@
+{
+  "reviewer": "opus-plan-reviewer",
+  "severity": "medium",
+  "findings": [
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "An old ref may read the hand-built states differently, so a state runs as idle without a signal.",
+      "suggestion": "Document the limit; add a drift test against the real gate and pointer reader (done)."
+    },
+    {
+      "category": "performance",
+      "severity": "medium",
+      "finding": "The probe grows to about four times the idle cases; no budget stated.",
+      "suggestion": "Measure and record it (done in the spec: about 80 s on four workers for the per-PR state test)."
+    },
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "plan.md was thin; combined states and worktree writes unplanned.",
+      "suggestion": "Carry ACs and decisions into plan.md; judge worktree harm; name combined states out of scope (done)."
+    },
+    {
+      "category": "architecture",
+      "severity": "low",
+      "finding": "Stale docstrings; SCOPE derived. Pin the scope (done)."
+    },
+    {
+      "category": "completeness",
+      "severity": "low",
+      "finding": "State builders fail vaguely (done: StateError, unique names)."
+    },
+    {
+      "category": "security",
+      "severity": "low",
+      "finding": "Isolation of git commands in the worktree state (done: fixture git environment)."
+    }
+  ],
+  "summary": "Design sound; limits documented and guarded."
+}
