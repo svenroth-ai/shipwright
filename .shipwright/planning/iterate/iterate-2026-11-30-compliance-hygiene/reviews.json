@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-11-30-compliance-hygiene",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:16:06.588661+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The spec counts \"the other eleven\" but lists twelve files; after excluding `test_gh_stub.py` you have eleven in scope, and the Design table covers ten (seven test splits + three production). The arithmetic is only consistent because of the \"Left open\" exclusion — but `test_gh_stub.py` (363) is still over the limit with neither a split nor a baseline entry, so AC-4's \"any file that cannot be split is named with the reason\" is the only thing covering it. That's fine, but make sure the PR actually records this reason prominently (e.g., a follow-up card), or the next compliance audit will re-flag it.",
+          "suggestion": "Create the follow-up task for `test_gh_stub.py` now and reference it in the PR description; keep the no-baseline decision documented.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "AC-3 promises the `tools.verifiers.changelog_checks.subprocess.run` patch target keeps working, and the Design table says \"git-tag lookups stay\" — but the plan doesn't state whether `_changelog_heading.py` itself calls `subprocess`. If the moved heading-lookup code path shells out (or later grows a subprocess call), tests patching `changelog_checks.subprocess` won't intercept it.",
+          "suggestion": "Verify the moved function is pure parsing; add an assertion or comment in `_changelog_heading.py` that it must not import `subprocess` (or explicitly alias `from changelog_checks import subprocess` if it ever must).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Splitting test files changes each test's node id (`test_foo.py::test_x` → `new_file.py::test_x`). The spec acknowledges this for `behavior_snapshot.py`, but if the test-tag gate binds tags by node id at the merge-base (the same mechanism that blocks the `test_gh_stub.py` split via `infra_test_paths.json`), moved tests could lose their tag grants in this same diff.",
+          "suggestion": "Before starting the test splits, empirically confirm the tag gate resolves by test name/body digest rather than file-path-at-merge-base. If it's path-scoped, the eleven-file split strategy has the same two-merge problem as `test_gh_stub.py` and the plan needs rethinking for the affected files.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "CLAUDE.md` at 199/200 leaves a one-line margin. Any post-merge doc drift (or the byte-identical protected-section check counting trailing newlines differently) re-triggers F6 immediately.",
+          "suggestion": "Aim for a few more lines of headroom (~195) rather than landing exactly at 199.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "check_file_size.py` is a PostToolUse hook; moving `_write_marker_entry` to `shared/scripts/lib/` must preserve the hook's working directory / sys.path assumptions at invocation time (hooks often run with a different CWD than test runs).",
+          "suggestion": "Run the hook end-to-end (not just its unit tests) from a real edit event before merging.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan says \"Testing rationale -> pointer\" while the spec's design only mentions the pre-commit section, Context duplicates, ADR-044 rationale, and Documentation Guide reflow. Minor scope mismatch that could surprise the AC-1 \"no rule dropped\" verification.",
+          "suggestion": "Reconcile the mini-plan's CLAUDE.md edit list against the spec's Design row before editing.  Overall assessment: The plan is well-scoped, correctly excludes the campaign-owned files and `test_gh_stub.py`, and the re-export/back-compat strategy for production splits is the right one. The two things to verify empirically before executing — tag-gate binding granularity for split tests, and whether the moved heading code touches `subprocess` — are concrete and cheap to check.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T22:06:46.580650+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The spec counts \"the other eleven\" but lists twelve files; after excluding `test_gh_stub.py` you have eleven in scope, and the Design table covers ten (seven test splits + three production). The arithmetic is only consistent because of the \"Left open\" exclusion — but `test_gh_stub.py` (363) is still over the limit with neither a split nor a baseline entry, so AC-4's \"any file that cannot be split is named with the reason\" is the only thing covering it. That's fine, but make sure the PR actually records this reason prominently (e.g., a follow-up card), or the next compliance audit will re-flag it.\n  **Suggestion:** Create the follow-up task for `test_gh_stub.py` now and reference it in the PR description; keep the no-baseline decision documented.\n\n- **Category: risk — Severity: medium**\n  **Finding:** AC-3 promises the `tools.verifiers.changelog_checks.subprocess.run` patch target keeps working, and the Design table says \"git-tag lookups stay\" — but the plan doesn't state whether `_changelog_heading.py` itself calls `subprocess`. If the moved heading-lookup code path shells out (or later grows a subprocess call), tests patching `changelog_checks.subprocess` won't intercept it.\n  **Suggestion:** Verify the moved function is pure parsing; add an assertion or comment in `_changelog_heading.py` that it must not import `subprocess` (or explicitly alias `from changelog_checks import subprocess` if it ever must).\n\n- **Category: risk — Severity: medium**\n  **Finding:** Splitting test files changes each test's node id (`test_foo.py::test_x` → `new_file.py::test_x`). The spec acknowledges this for `behavior_snapshot.py`, but if the test-tag gate binds tags by node id at the merge-base (the same mechanism that blocks the `test_gh_stub.py` split via `infra_test_paths.json`), moved tests could lose their tag grants in this same diff.\n  **Suggestion:** Before starting the test splits, empiricall […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding** AC-2 requires identical collected test IDs per original file, but pytest node IDs include the file path. Every moved test will fail the literal comparison, and the mini-plan repeats that requirement without defining how to compare the split files.  \n   **Suggestion** Define an original-to-destination file map. For each original file, compare the multiset of node ID suffixes across the retained file and its destinations, preserving class names, function names, and parameter IDs. Collect within each test root and separately verify that moved bodies and decorators are unchanged.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding** The plan identifies a merge-base path restriction for `test_gh_stub.py`, but leaves unverified whether any of the eight other test destinations depend on path-based tag eligibility, suite selection, or CI routing. A test can collect successfully from an explicit path while being omitted from its normal gate.  \n   **Suggestion** Check the moved tests and destination paths against the merge-base infrastructure catalog and the existing suite selectors. Verify collection through the normal suite entry points and run the tag gate against the actual merge base.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** The hook gains a runtime import. Module tests can pass under pytest’s import setup while the registered PostToolUse command fails to resolve the new sibling module, preventing marker writes.  \n   **Suggestion** Run the registered hook command from a working directory outside the repository with a representative input that triggers a marker write. Compare its exit behavior and marker output with the pre-change hook.\n\n4. **Category** approach · **Severity** low  \n   **Finding** The H1 inventory says eleven files outside the changelog directory but lists twelve, including the deferred `test_gh_stub.py`. That leaves eleven planned splits and an am […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/tests/test_suite_selection_wiring.py",
+          "line": 6,
+          "finding": "Docstring still pointed the real-map guards at test_suite_selection.py; they moved to test_suite_selection_real_map.py. FIXED.",
+          "suggestion": "Point the real map at test_suite_selection_real_map.py.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T22:27:20.229254+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 1. CLAUDE.md drops no rule — Every removed line traced to guide.md row, retained sections or the ADR-044 write-up; -Force/--force verified in both installers; parity and standing-request sections unchanged. Only explanation (sys.modules caching) moved to the linked write-up. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 2. check_file_size hook behaves identically — Moved code identical except _md_classification -> _bb.classify_md (thin wrapper, same result); import resolves via existing sys.path insert under uv run --no-project; no vendoring manifest; no patched moved helper; marker contract unchanged. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 3. control_grade scoring unchanged — score_dimensions body byte-identical; no runtime cycle (_grade_gate imports control_grade only under TYPE_CHECKING); no external refs to removed names; engine_bridge imports only public names. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 4. changelog_checks unchanged — Function and regex identical; subprocess patch targets stay; no patches of moved names; slow_git trigger added. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: 5. Test splits are pure moves — Helper import styles follow existing patterns; covers tags moved with tests; config globs cover new files; tag-binding pairs moves by body digest. Leftover: generated test-traceability.json lists old node ids until regenerated at release. Outcome: survived.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T22:34:06.239601+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "shared/scripts/lib/bloat_marker_write.py` (`_classification_label`)",
+          "line": null,
+          "finding": "The moved `_write_marker_entry` was supposed to be byte-identical, but `_classification_label` was edited in transit: the original called the hook's local `_md_classification(file_path)`, the split calls `_bb.classify_md(file_path)`. The hook's own classifier is not shown in the diff, so it may have different semantics than `bloat_baseline.classify_md` (the hook enforces 300-source / 400-runtime-prompt limits; the marker's `classification` field feeds the Stop gate's re-measure). If they diverge, marker entries change classification (`source` vs `runtime-prompt`), silently changing what the Stop gate blocks.",
+          "suggestion": "Either keep calling the hook's classifier (pass it in / import it), or demonstrate `_md_classification` is exactly `_bb.classify_md` and note that in the PR body. Otherwise this is a behavior change in a \"moved, not edited\" producer function.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/tools/tests/test_suite_gating_apply.py:28` — `pytestmark = pytest.mark.covers(\"FR-01.11/AC57\")",
+          "line": null,
+          "finding": "AC-2 requires moved tests to keep decorators unchanged (node-id suffix multiset identical). The moved \"applying\" tests now sit under a new module-level `covers(\"FR-01.11/AC57\")`. If the original `test_suite_gating.py` module pytestmark carried a different (or no) AC tag for these tests, their tags changed with the move. The same pattern in `test_suite_selection_real_map.py` (AC58) and `test_render_architecture_rules_names.py` (AC16/AC17) matches their originals, but AC57 for the gating-apply section cannot be confirmed from the diff.",
+          "suggestion": "Verify the original module-level pytestmark covered these tests with FR-01.11/AC57; if not, restore the exact original tags.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_f0_diff_coverage_parity.py:22` — module-level `pytestmark = pytest.mark.skipif(not _CI.is_file(), ...)",
+          "line": null,
+          "finding": "The module-wide skip now also skips `test_the_documented_scratch_directory_is_actually_ignored` (which asserts on `.gitignore`, not ci.yml) in any checkout without `.github/workflows/ci.yml`. In the original file that test's skip behavior may have been narrower (its only per-test skipifs were on `_ACTION`). Not wrong for this monorepo, but the guard silently goes dark in adopted-repo contexts where it previously ran.",
+          "suggestion": "Move the ci.yml skipif to the tests that actually need it, or confirm the original module had the same blanket skip.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/tests/test_check_ci_gate_coverage.py:11-19` — removal of `import pytest` and `LOOSE_GATE_ALLOWLIST",
+          "line": null,
+          "finding": "These imports were dropped from the retained file; the diff only shows the tail of that file. If any of the first ~200 lines (unseen here) use `pytest` or `LOOSE_GATE_ALLOWLIST` (e.g. a covers marker on a remaining class, or a stale-allowlist test reading the live list), the module now NameErrors at import time. Same class of risk for `control_grade.py` no longer importing `_BROKEN_BELOW`/`_ratio` — if any unseen code below the shown hunks references them, it breaks.",
+          "suggestion": "Confirm a full-file lint/import pass was run on the trimmed originals (the spec's evidence section claims real runs, so likely fine — just make sure it covered import-time, not only the moved tests).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/hooks/check_file_size.py` — new `from lib.bloat_marker_write import _write_marker_entry",
+          "line": null,
+          "finding": "The hook runs from the plugin cache via `uv run --no-project`; the cache does not contain `bloat_marker_write.py` until the post-merge `update-marketplace.sh` sync runs. Any cached install used between merge and sync gets an ImportError on every PostToolUse Write/Edit.",
+          "suggestion": "Keep this as a hard prerequisite in the merge runbook (already disclosed); consider making the sync part of the merge PR itself if the tooling allows.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-run/tests/test_single_session_waiting_cli_hook.py:15-21",
+          "line": null,
+          "finding": "The top-level `from orchestrator import ...` imports only work because the preceding `from .test_single_session_waiting import ...` side-effectfully mutates `sys.path`. That's an ordering coupling: any reordering of the import block (or a linter like isort with force_sort_within_sections) breaks collection. Works today, but a one-line reorder breaks it.",
+          "suggestion": "Move the path-fixing insert into the new module (or a conftest) so the imports don't depend on order.  Everything else checks out: the `_changelog_heading` split keeps `changelog_checks.subprocess` intact and the lookup subprocess-free (AC-3); `control_grade` re-exports `_DIFF_COV_WARN_THRESHOLD` (AC-3); `check_file_size._write_marker_entry` resolves via the module attribute (AC-3); `test_gh_stub.py` is left open with no baseline entry (AC-4); `_changelog_heading.py` is added to `slow_git.trigger_paths`; the CLAUDE.md protected sections are outside all hunks; the doc cross-references (`test_f0_diff_coverage_parity`) are updated in both places.  Overall assessment: the splits are mechanical and faithful with one genuine divergence (the classification-label call) plus a couple of verify-items on import hygiene and moved-test tags — ship-with-fixes once the `_md_classification` vs `_bb.classify_md` equivalence is confirmed or corrected.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `shared/scripts/tools/tests/test_suite_coverage.py",
+          "line": 49,
+          "finding": "AC-2 requires test bodies to remain unchanged. The diff edits the docstring inside `test_gate_argv_mirrors_the_ci_composite_action`. Its assertions still check the same behavior, but the test body no longer matches the original.",
+          "suggestion": "Restore the original docstring and put the updated reference in a comment above the function.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `plugins/shipwright-compliance/scripts/lib/control_grade.py",
+          "line": 75,
+          "finding": "The scorer extraction triggers the explicit pre-build record requirement for FR-01.18.AC02. The submitted diff contains no `ac-record.jsonl`, so the required frozen `unchanged` entry and its observable-file list cannot be verified.",
+          "suggestion": "Supply the existing frozen record with the review. If it was never frozen before implementation, record that gap explicitly. A record created now cannot establish the pre-build freeze.  Overall assessment — ship-with-fixes. The supplied diff shows no concrete scoring, hook, or changelog runtime regression. Resolve the test-body edit and provide the required acceptance record before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-11-30T22:18:17.141620+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug — Severity: high\n  File: `shared/scripts/lib/bloat_marker_write.py` (`_classification_label`)\n  Finding: The moved `_write_marker_entry` was supposed to be byte-identical, but `_classification_label` was edited in transit: the original called the hook's local `_md_classification(file_path)`, the split calls `_bb.classify_md(file_path)`. The hook's own classifier is not shown in the diff, so it may have different semantics than `bloat_baseline.classify_md` (the hook enforces 300-source / 400-runtime-prompt limits; the marker's `classification` field feeds the Stop gate's re-measure). If they diverge, marker entries change classification (`source` vs `runtime-prompt`), silently changing what the Stop gate blocks.\n  Suggestion: Either keep calling the hook's classifier (pass it in / import it), or demonstrate `_md_classification` is exactly `_bb.classify_md` and note that in the PR body. Otherwise this is a behavior change in a \"moved, not edited\" producer function.\n\n- Category: spec — Severity: medium\n  File: `shared/scripts/tools/tests/test_suite_gating_apply.py:28` — `pytestmark = pytest.mark.covers(\"FR-01.11/AC57\")`\n  Finding: AC-2 requires moved tests to keep decorators unchanged (node-id suffix multiset identical). The moved \"applying\" tests now sit under a *new* module-level `covers(\"FR-01.11/AC57\")`. If the original `test_suite_gating.py` module pytestmark carried a different (or no) AC tag for these tests, their tags changed with the move. The same pattern in `test_suite_selection_real_map.py` (AC58) and `test_render_architecture_rules_names.py` (AC16/AC17) matches their originals, but AC57 for the gating-apply section cannot be confirmed from the diff.\n  Suggestion: Verify the original module-level pytestmark covered these tests with FR-01.11/AC57; if not, restore the exact original tags.\n\n- Category: test — Severity: low\n  File: `shared/scripts/tools/tests/test_f0_diff_coverage_parity.py:22` — module-level `pytestmar […truncated]\n\n[openai] 1. **Category:** spec  \n   **Severity:** medium  \n   **File:line** `shared/scripts/tools/tests/test_suite_coverage.py:49`  \n   **Finding:** AC-2 requires test bodies to remain unchanged. The diff edits the docstring inside `test_gate_argv_mirrors_the_ci_composite_action`. Its assertions still check the same behavior, but the test body no longer matches the original.  \n   **Suggestion:** Restore the original docstring and put the updated reference in a comment above the function.\n\n2. **Category:** spec  \n   **Severity:** medium  \n   **File:line** `plugins/shipwright-compliance/scripts/lib/control_grade.py:75`  \n   **Finding:** The scorer extraction triggers the explicit pre-build record requirement for FR-01.18.AC02. The submitted diff contains no `ac-record.jsonl`, so the required frozen `unchanged` entry and its observable-file list cannot be verified.  \n   **Suggestion:** Supply the existing frozen record with the review. If it was never frozen before implementation, record that gap explicitly. A record created now cannot establish the pre-build freeze.\n\n**Overall assessment** — ship-with-fixes. The supplied diff shows no concrete scoring, hook, or changelog runtime regression. Resolve the test-body edit and provide the required acceptance record before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": null,
+          "category": "note",
+          "file": "shared/scripts/lib/bloat_marker_write.py",
+          "line": null,
+          "finding": "(low, equivalent) _classification_label calls _bb.classify_md instead of the hook's one-line wrapper _md_classification; same behaviour, not byte-identical. — spec: Design: marker writer moved unchanged",
+          "suggestion": "Design: marker writer moved unchanged",
+          "source": "spec-reviewer"
+        },
+        {
+          "severity": null,
+          "category": "note",
+          "file": "plugins/shipwright-compliance/scripts/lib/_grade_dimensions.py",
+          "line": null,
+          "finding": "(low, traceability) private _score_dimensions renamed to score_dimensions on move; no other references. — spec: AC-3 old import paths keep working",
+          "suggestion": "AC-3 old import paths keep working",
+          "source": "spec-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-11-30T22:21:14.687657+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:13:05.326002+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-11-30T22:06:45.946499+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

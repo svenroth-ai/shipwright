@@ -61,43 +61,12 @@ from .common import (
     check_c1_phase_event_recorded,
     check_c2_dashboard_reflects_phase,
     check_phase_history_has_run,
-    find_changelog,
 )
+from ._changelog_heading import _extract_latest_version_from_changelog
 from .handoff_phase_canon import check_c3_session_handoff_fresh_after_phase
 
 
-_VERSION_HEADING_RE = re.compile(
-    r"^##\s+\[(v?\d+\.\d+\.\d+[^\]]*)\]",
-    re.MULTILINE,
-)
 _VERSION_TAG_RE = re.compile(r"^v\d+\.\d+\.\d+")
-
-
-def _extract_latest_version_from_changelog(project_root: Path) -> str | None:
-    """Return the first non-``Unreleased`` version heading in
-    ``CHANGELOG.md``, or None if not present.
-
-    Scans top-down and picks the first ``## [vX.Y.Z]`` header after
-    any ``[Unreleased]`` block — i.e. the most recently released
-    version. Case-insensitive on the ``v`` prefix (both ``v1.2.3`` and
-    ``1.2.3`` work; we normalise to include ``v``).
-    """
-    changelog = find_changelog(project_root)
-    if changelog is None:
-        return None
-    try:
-        content = changelog.read_text(encoding="utf-8", errors="ignore")
-    except OSError:
-        return None
-
-    for m in _VERSION_HEADING_RE.finditer(content):
-        version = m.group(1).strip()
-        if version.lower() == "unreleased":
-            continue
-        if not version.lower().startswith("v"):
-            version = "v" + version
-        return version
-    return None
 
 
 def _git_tag_exists(project_root: Path, tag: str) -> tuple[bool, str]:

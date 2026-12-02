@@ -1,0 +1,36 @@
+{
+ "stage": "doubt",
+ "doubts": [
+  {
+   "claim_under_doubt": "1. CLAUDE.md drops no rule",
+   "disproof_attempt": "Every removed line traced to guide.md row, retained sections or the ADR-044 write-up; -Force/--force verified in both installers; parity and standing-request sections unchanged. Only explanation (sys.modules caching) moved to the linked write-up. Outcome: survived.",
+   "severity": "low",
+   "outcome": "survived"
+  },
+  {
+   "claim_under_doubt": "2. check_file_size hook behaves identically",
+   "disproof_attempt": "Moved code identical except _md_classification -> _bb.classify_md (thin wrapper, same result); import resolves via existing sys.path insert under uv run --no-project; no vendoring manifest; no patched moved helper; marker contract unchanged. Outcome: survived.",
+   "severity": "medium",
+   "outcome": "survived"
+  },
+  {
+   "claim_under_doubt": "3. control_grade scoring unchanged",
+   "disproof_attempt": "score_dimensions body byte-identical; no runtime cycle (_grade_gate imports control_grade only under TYPE_CHECKING); no external refs to removed names; engine_bridge imports only public names. Outcome: survived.",
+   "severity": "medium",
+   "outcome": "survived"
+  },
+  {
+   "claim_under_doubt": "4. changelog_checks unchanged",
+   "disproof_attempt": "Function and regex identical; subprocess patch targets stay; no patches of moved names; slow_git trigger added. Outcome: survived.",
+   "severity": "low",
+   "outcome": "survived"
+  },
+  {
+   "claim_under_doubt": "5. Test splits are pure moves",
+   "disproof_attempt": "Helper import styles follow existing patterns; covers tags moved with tests; config globs cover new files; tag-binding pairs moves by body digest. Leftover: generated test-traceability.json lists old node ids until regenerated at release. Outcome: survived.",
+   "severity": "low",
+   "outcome": "survived"
+  }
+ ],
+ "summary": "All five claims survived; nothing to fix. Optional: generated test-traceability.json refreshes at release."
+}

@@ -1,0 +1,15 @@
+{
+ "section": "iterate-2026-11-30-compliance-hygiene",
+ "verdict": "approve",
+ "review": [
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/tools/tests/test_suite_selection_wiring.py",
+   "line": 6,
+   "finding": "Docstring still pointed the real-map guards at test_suite_selection.py; they moved to test_suite_selection_real_map.py. FIXED.",
+   "suggestion": "Point the real map at test_suite_selection_real_map.py."
+  }
+ ],
+ "summary": "Clean, behaviour-preserving split: imports, fixtures, monkeypatch targets, module marks, hook runtime import and helper import styles all verified; one stale docstring pointer (fixed)."
+}

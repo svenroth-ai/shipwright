@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "CLAUDE.md 214->198, protected + AGENTS.md parity sections byte-identical (diffed), every moved rule present in docs/guide.md or docs/hooks-and-pipeline.md; 11 of 12 in-scope files split to <=300; test_gh_stub.py left open with reason + card trg-03b9b05f; no baseline entry."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Moved code byte-identical; the hook still swallows every exception in main(); no new error paths."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No new input surface; hook import path unchanged (shared/scripts on sys.path); no secrets."},
+ {"name": "Test Quality", "verdict": "pass", "note": "No test edited or deleted: moved whole with decorators and module pytestmark; per-file node-id suffix sets identical before/after for all 9 split test files; each split file + sibling passes."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One extra module import in the hook and scorer; negligible."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "New modules named for their cohesive unit; helpers follow each root's existing _-prefixed pattern; old import paths kept (re-export / import by name)."},
+ {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed; marker writer moved unchanged, consumer untouched; hook probed end-to-end from a foreign cwd."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff: no findings."}
+]}

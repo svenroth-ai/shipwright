@@ -149,6 +149,7 @@
           "shared/scripts/tools/write_changelog_drop.py",
           "shared/scripts/tools/write_decision_drop.py",
           "shared/scripts/tools/verifiers/changelog_checks.py",
+          "shared/scripts/tools/verifiers/_changelog_heading.py",
           "shared/config/gate_catalog.json",
           "shared/scripts/lib/gate_policy.py",
           "shared/config/infra_test_paths.json",

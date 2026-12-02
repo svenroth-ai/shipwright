@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category:** spec  \n   **Severity:** medium  \n   **File:line** `shared/scripts/tools/tests/test_suite_coverage.py:49`  \n   **Finding:** AC-2 requires test bodies to remain unchanged. The diff edits the docstring inside `test_gate_argv_mirrors_the_ci_composite_action`. Its assertions still check the same behavior, but the test body no longer matches the original.  \n   **Suggestion:** Restore the original docstring and put the updated reference in a comment above the function.\n\n2. **Category:** spec  \n   **Severity:** medium  \n   **File:line** `plugins/shipwright-compliance/scripts/lib/control_grade.py:75`  \n   **Finding:** The scorer extraction triggers the explicit pre-build record requirement for FR-01.18.AC02. The submitted diff contains no `ac-record.jsonl`, so the required frozen `unchanged` entry and its observable-file list cannot be verified.  \n   **Suggestion:** Supply the existing frozen record with the review. If it was never frozen before implementation, record that gap explicitly. A record created now cannot establish the pre-build freeze.\n\n**Overall assessment** \u2014 ship-with-fixes. The supplied diff shows no concrete scoring, hook, or changelog runtime regression. Resolve the test-body edit and provide the required acceptance record before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug \u2014 Severity: high\n  File: `shared/scripts/lib/bloat_marker_write.py` (`_classification_label`)\n  Finding: The moved `_write_marker_entry` was supposed to be byte-identical, but `_classification_label` was edited in transit: the original called the hook's local `_md_classification(file_path)`, the split calls `_bb.classify_md(file_path)`. The hook's own classifier is not shown in the diff, so it may have different semantics than `bloat_baseline.classify_md` (the hook enforces 300-source / 400-runtime-prompt limits; the marker's `classification` field feeds the Stop gate's re-measure). If they diverge, marker entries change classification (`source` vs `runtime-prompt`), silently changing what the Stop gate blocks.\n  Suggestion: Either keep calling the hook's classifier (pass it in / import it), or demonstrate `_md_classification` is exactly `_bb.classify_md` and note that in the PR body. Otherwise this is a behavior change in a \"moved, not edited\" producer function.\n\n- Category: spec \u2014 Severity: medium\n  File: `shared/scripts/tools/tests/test_suite_gating_apply.py:28` \u2014 `pytestmark = pytest.mark.covers(\"FR-01.11/AC57\")`\n  Finding: AC-2 requires moved tests to keep decorators unchanged (node-id suffix multiset identical). The moved \"applying\" tests now sit under a *new* module-level `covers(\"FR-01.11/AC57\")`. If the original `test_suite_gating.py` module pytestmark carried a different (or no) AC tag for these tests, their tags changed with the move. The same pattern in `test_suite_selection_real_map.py` (AC58) and `test_render_architecture_rules_names.py` (AC16/AC17) matches their originals, but AC57 for the gating-apply section cannot be confirmed from the diff.\n  Suggestion: Verify the original module-level pytestmark covered these tests with FR-01.11/AC57; if not, restore the exact original tags.\n\n- Category: test \u2014 Severity: low\n  File: `shared/scripts/tools/tests/test_f0_diff_coverage_parity.py:22` \u2014 module-level `pytestmark = pytest.mark.skipif(not _CI.is_file(), ...)`\n  Finding: The module-wide skip now also skips `test_the_documented_scratch_directory_is_actually_ignored` (which asserts on `.gitignore`, not ci.yml) in any checkout without `.github/workflows/ci.yml`. In the original file that test's skip behavior may have been narrower (its only per-test skipifs were on `_ACTION`). Not wrong for this monorepo, but the guard silently goes dark in adopted-repo contexts where it previously ran.\n  Suggestion: Move the ci.yml skipif to the tests that actually need it, or confirm the original module had the same blanket skip.\n\n- Category: regression \u2014 Severity: low\n  File: `shared/tests/test_check_ci_gate_coverage.py:11-19` \u2014 removal of `import pytest` and `LOOSE_GATE_ALLOWLIST`\n  Finding: These imports were dropped from the retained file; the diff only shows the tail of that file. If any of the first ~200 lines (unseen here) use `pytest` or `LOOSE_GATE_ALLOWLIST` (e.g. a covers marker on a remaining class, or a stale-allowlist test reading the live list), the module now NameErrors at import time. Same class of risk for `control_grade.py` no longer importing `_BROKEN_BELOW`/`_ratio` \u2014 if any unseen code below the shown hunks references them, it breaks.\n  Suggestion: Confirm a full-file lint/import pass was run on the trimmed originals (the spec's evidence section claims real runs, so likely fine \u2014 just make sure it covered import-time, not only the moved tests).\n\n- Category: edge-case \u2014 Severity: low (disclosed in spec, restating for the record)\n  File: `shared/scripts/hooks/check_file_size.py` \u2014 new `from lib.bloat_marker_write import _write_marker_entry`\n  Finding: The hook runs from the plugin cache via `uv run --no-project`; the cache does not contain `bloat_marker_write.py` until the post-merge `update-marketplace.sh` sync runs. Any cached install used between merge and sync gets an ImportError on every PostToolUse Write/Edit.\n  Suggestion: Keep this as a hard prerequisite in the merge runbook (already disclosed); consider making the sync part of the merge PR itself if the tooling allows.\n\n- Category: edge-case \u2014 Severity: low\n  File: `plugins/shipwright-run/tests/test_single_session_waiting_cli_hook.py:15-21`\n  Finding: The top-level `from orchestrator import ...` imports only work because the preceding `from .test_single_session_waiting import ...` side-effectfully mutates `sys.path`. That's an ordering coupling: any reordering of the import block (or a linter like isort with force_sort_within_sections) breaks collection. Works today, but a one-line reorder breaks it.\n  Suggestion: Move the path-fixing insert into the new module (or a conftest) so the imports don't depend on order.\n\nEverything else checks out: the `_changelog_heading` split keeps `changelog_checks.subprocess` intact and the lookup subprocess-free (AC-3); `control_grade` re-exports `_DIFF_COV_WARN_THRESHOLD` (AC-3); `check_file_size._write_marker_entry` resolves via the module attribute (AC-3); `test_gh_stub.py` is left open with no baseline entry (AC-4); `_changelog_heading.py` is added to `slow_git.trigger_paths`; the CLAUDE.md protected sections are outside all hunks; the doc cross-references (`test_f0_diff_coverage_parity`) are updated in both places.\n\nOverall assessment: the splits are mechanical and faithful with one genuine divergence (the classification-label call) plus a couple of verify-items on import hygiene and moved-test tags \u2014 ship-with-fixes once the `_md_classification` vs `_bb.classify_md` equivalence is confirmed or corrected.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-30-compliance-hygiene",
+    "at": "2026-11-30T22:16:45.723736+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

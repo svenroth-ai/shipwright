@@ -1,7 +1,8 @@
 """The test-tag gate's third class: a harness test declared as infrastructure (FR-01.11/AC55).
 
 Hand-built manifests, like ``test_tag_binding_core.py``; the catalog is passed in as the set the gate
-read at the merge-base.
+read at the merge-base (fixtures: ``_tag_binding_infra_fixtures.py``). Stand-in corrections:
+``test_tag_binding_infra_corrections.py``.
 """
 
 from __future__ import annotations
@@ -11,44 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from tools.verifiers._tag_binding_core import evaluate
 from tools.verifiers._tag_binding_identity import body_digests
 from tools.verifiers._tag_binding_infra import py_infra_info
 from tools.verifiers._tag_binding_infra_pass import CATALOG_PATH, parse_catalog
 from tools.verifiers._tag_binding_py import _is_exact_covers_none
 
+from shared.tests._tag_binding_infra_fixtures import F, MARK, OLD, PROBE, TID, _added, _kinds, _manifest, _run
+
 pytestmark = pytest.mark.covers("FR-01.11/AC55")
-
-F = "shared/tests/test_harness.py"
-TID = f"{F}::test_probe"
-OLD = "def test_old():\n    assert 1 + 1 == 2\n"
-MARK = '@pytest.mark.covers_none("tooling")\n'
-PROBE = "def test_probe():\n    assert True\n"
-
-
-def _manifest(untagged=(), links=(), acs=None):
-    tests = {"unit": [{"id": t, "path": t} for t in links]}
-    ac_nodes = {ac: {"tests": {"unit": [{"id": t, "path": t} for t in ts]}} for ac, ts in (acs or {}).items()}
-    return {"requirements": {"01::FR-01.11": {"tests": tests, "acs": ac_nodes}},
-            "untagged_tests": sorted(untagged), "orphans": [], "invalid_tags": []}
-
-
-def _run(base_m, head_m, base_files, head_files, catalog=frozenset({F}), exemptions=()):
-    changed = set(base_files) | set(head_files)
-
-    def read(path, side):
-        return (base_files if side == "base" else head_files).get(path, "")
-
-    return evaluate(base_m, head_m, changed, read, list(exemptions), set(), catalog)
-
-
-def _added(src: str, catalog=frozenset({F})):
-    return _run(_manifest([f"{F}::test_old"]), _manifest([f"{F}::test_old", TID]),
-                {F: OLD}, {F: OLD + "\n\n" + src}, catalog)
-
-
-def _kinds(v):
-    return [(k, t) for k, t, _w in v.findings]
 
 
 def test_marked_test_in_a_catalog_file_is_infrastructure():
@@ -169,53 +140,6 @@ def test_every_committed_test_that_declares_covers_none_is_in_the_catalog():
     assert declaring <= (listed or frozenset()), sorted(declaring - (listed or frozenset()))
 
 
-def _corrected(extra_links=(), acs=None, base_catalog=frozenset({F})):
-    base_files, head_files = {F: PROBE}, {F: MARK + PROBE}
-    return _run(_manifest(links=[TID, *extra_links], acs=acs), _manifest([TID], links=list(extra_links), acs=acs),
-                base_files, head_files, base_catalog)
-
-
-def test_a_stand_in_correction_is_accepted_when_the_requirement_keeps_a_test():
-    other = "tests/test_real.py::test_real"
-    v = _corrected(extra_links=[other])
-    assert v.findings == [] and v.infra == {TID}
-    assert any("drops stand-in tag" in w for w in v.warnings)
-
-
-def test_a_correction_that_orphans_the_requirement_is_refused():
-    v = _corrected()
-    assert _kinds(v) == [("bad-infra-class", TID)] and "no other linked test" in v.findings[0][2]
-
-
-def test_a_correction_that_orphans_one_criterion_is_refused():
-    other = "tests/test_real.py::test_real"
-    v = _corrected(extra_links=[other], acs={"AC01": [TID]})
-    assert _kinds(v) == [("bad-infra-class", TID)] and "AC01" in v.findings[0][2]
-
-
-def test_a_plain_tag_removal_still_fails():
-    v = _run(_manifest(links=[TID]), _manifest([TID]), {F: PROBE}, {F: PROBE})
-    assert _kinds(v) == [("tag-removed", TID)]
-
-
-def test_a_tagged_test_moved_into_a_catalog_file_with_the_marker_is_a_correction():
-    other = "tests/test_real.py::test_real"
-    old_file = "shared/tests/test_old_home.py"
-    old_id = f"{old_file}::test_probe"
-    v = _run(_manifest(links=[old_id, other]), _manifest([TID], links=[other]),
-             {old_file: PROBE}, {old_file: "", F: MARK + PROBE}, frozenset({F, old_file}))
-    assert v.findings == [] and v.infra == {TID}
-
-
-def test_a_moved_tagged_test_whose_old_path_is_outside_the_catalog_is_refused():
-    other = "tests/test_real.py::test_real"
-    old_file = "shared/tests/test_old_home.py"
-    old_id = f"{old_file}::test_probe"
-    v = _run(_manifest(links=[old_id, other]), _manifest([TID], links=[other]),
-             {old_file: PROBE}, {old_file: "", F: MARK + PROBE})
-    assert _kinds(v) == [("bad-infra-class", TID)]
-
-
 def test_the_digest_ignores_the_exact_marker_but_not_an_alias():
     plain = body_digests(PROBE, F, "test_probe")
     assert body_digests(MARK.replace("tooling", "infra") + PROBE, F, "test_probe") == plain
@@ -281,23 +205,6 @@ def test_the_head_catalog_is_valid_and_names_existing_files():
     paths, warning = parse_catalog(text)
     assert warning is None and paths
     assert [p for p in paths if not (root / p).is_file()] == []
-
-
-def test_a_renamed_and_edited_stand_in_cannot_slip_the_correction_rule():
-    """The tagged test vanishes and a differently named, differently bodied marked test appears: identity
-    matching finds no origin, so the lost requirement is what refuses it."""
-    marked = MARK + "def test_probe2():\n    assert 1\n"
-    v = _run(_manifest(links=[TID]), _manifest([f"{F}::test_probe2"]), {F: PROBE}, {F: marked})
-    assert _kinds(v) == [("bad-infra-class", f"{F}::test_probe2")] and v.infra == set()
-    assert "no linked test left" in v.findings[0][2]
-
-
-def test_retiring_a_stand_in_beside_a_covered_requirement_is_not_blocked():
-    other = "tests/test_real.py::test_real"
-    marked = MARK + "def test_probe2():\n    assert 1\n"
-    v = _run(_manifest(links=[TID, other]), _manifest([f"{F}::test_probe2"], links=[other]),
-             {F: PROBE}, {F: marked})
-    assert v.findings == [] and v.infra == {f"{F}::test_probe2"}
 
 
 def test_a_test_the_manifest_links_to_a_requirement_is_never_infrastructure():
