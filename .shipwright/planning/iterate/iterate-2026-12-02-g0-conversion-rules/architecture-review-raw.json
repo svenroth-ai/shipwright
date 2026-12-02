@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Answer in one sentence.** Yes \u2014 but this is barely a mechanism at all: two markdown files plus one pinning test, which is the right size for the problem.\n\n2. **The smallest thing that would do.** Option 3 as proposed. Option 2 would force the general rules to either stay unreachable to customers or be duplicated; the split is driven by an existing delivery channel (the cache), not by new machinery. The id-pinning test is the only standing gate, and it earns its keep: without it, a rule can be silently dropped in a copy-and-shorten exercise, which is exactly the failure mode this change risks.\n\n3. **What it costs to keep.** Every future rule change must be made in the right one of two files, kept consistent with the programme brief pointer, and keep the test's id set in sync. That is a real but small obligation \u2014 the same one any normative doc carries.\n\n4. **What it forecloses.** `CLAUDE.md` at 198/200 lines is now effectively closed to any other pointer without freeing a line. Minor, but worth knowing.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The two-file split plus cross-links plus brief pointer creates three places a rule's location must be reasoned about on every future edit.\n- Suggestion: Acceptable as-is given the cache-reach requirement; if the general set turns out to be rarely read by customers, collapse to option 2 later rather than maintaining the split out of habit.\n\nNo other findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, use option 3 because customers need the general conversion rules through the existing plugin cache, while maintainers need the monorepo rules in `docs/`.\n\nKeep each rule in one of those two documents and use one test to pin the combined set of 26 IDs. Maintainers must keep the audience split and ID set current when rules change.\n\nWhat it forecloses: Moving a shipped rule into `docs/` becomes a customer-facing change because it removes that guidance from the cache.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-02-g0-conversion-rules",
+    "at": "2026-12-02T22:18:25.460128+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

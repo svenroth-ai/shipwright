@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-g0-conversion-rules",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T22:19:25.099746+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan's monorepo-only list (P12, P14–P16, P21–P24) may not match the brief's classification hints. The spec cites `ci.yml`, `verify_local`, CODEOWNERS, `events_layout`, FR-01.09 as the markers for monorepo-only rules; the mini-plan instead justifies the split with \"e2e-webui, ADR numbers, measurements\" and doesn't say which rules cite CODEOWNERS or `events_layout`. If, say, a CODEOWNERS rule isn't in the 8 listed ids, the 18/8 split is wrong and a general (customer-visible) doc would leak repo-internal references.",
+          "suggestion": "Before writing the files, produce the explicit id→classification table derived from the brief and confirm the 8-id list covers every rule naming ci.yml, verify_local, CODEOWNERS, events_layout, or FR ids. Include that table in the PR description so the spec reviewer can check it directly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The programme brief's §1 keeps the full rules and the docs become \"normative\" — two normative sources for the same rules. AC says each id appears in \"exactly one of the two files,\" but if §1 in the brief retains the full rule text, the rules now live in three places and future edits will diverge.",
+          "suggestion": "Specify that the brief's §1 is replaced with a pointer plus the id list (ids can remain there for traceability, prose rules move out), so only the two doc files carry rule text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The id-pinning test needs a defined source of truth. If the test hardcodes 26 ids, it prevents loss but not misclassification; if it parses the brief, it's brittle to brief edits (and the brief is about to be amended).",
+          "suggestion": "Hardcode the id set and the expected split (which file each id belongs to) in the test, plus a \"no id appears in both files / no internal path tokens (e.g. `verify_local`, `ci.yml`) appear in the shared file\" check — that last assertion directly enforces the customer-safety property of the split.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "CLAUDE.md` at 199/200 lines leaves no headroom; the next change hits the cap immediately and someone will be tempted to drop another line of context.",
+          "suggestion": "Fine for this change (add the one line), but note in the campaign that the cap needs revisiting rather than silent trimming.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "shared/prompts/` reaches customers via the cache. Beyond rule content, check for incidental leaks: example repo names, ADR/FR references inside \"general\" rules, internal job names in rule rationale.",
+          "suggestion": "Add an explicit grep-style check (can be part of the same test) that the shared file contains none of: `ci.yml`, `verify_local`, `CODEOWNERS`, `events_layout`, `FR-`, `e2e-webui`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "\"Changelog drop, decision drop, FR-01.11/AC71\" is process bookkeeping proportionate to the repo's conventions — no concern. The plan itself is appropriately lean (two files, one test, pointer edits). No reducibility finding.  Overall assessment: Sound, low-risk documentation extraction; the main real risks are classification mismatches against the brief's hints and leaving duplicate normative text in the programme brief. Fix those two and it's ready.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T22:19:09.843252+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  Finding: The mini-plan's monorepo-only list (P12, P14–P16, P21–P24) may not match the brief's classification hints. The spec cites `ci.yml`, `verify_local`, CODEOWNERS, `events_layout`, FR-01.09 as the markers for monorepo-only rules; the mini-plan instead justifies the split with \"e2e-webui, ADR numbers, measurements\" and doesn't say which rules cite CODEOWNERS or `events_layout`. If, say, a CODEOWNERS rule isn't in the 8 listed ids, the 18/8 split is wrong and a general (customer-visible) doc would leak repo-internal references.\n  Suggestion: Before writing the files, produce the explicit id→classification table derived from the brief and confirm the 8-id list covers every rule naming ci.yml, verify_local, CODEOWNERS, events_layout, or FR ids. Include that table in the PR description so the spec reviewer can check it directly.\n\n- **Category: risk — Severity: medium**\n  Finding: The programme brief's §1 keeps the full rules *and* the docs become \"normative\" — two normative sources for the same rules. AC says each id appears in \"exactly one of the two files,\" but if §1 in the brief retains the full rule text, the rules now live in three places and future edits will diverge.\n  Suggestion: Specify that the brief's §1 is *replaced* with a pointer plus the id list (ids can remain there for traceability, prose rules move out), so only the two doc files carry rule text.\n\n- **Category: edge-case — Severity: low**\n  Finding: The id-pinning test needs a defined source of truth. If the test hardcodes 26 ids, it prevents loss but not misclassification; if it parses the brief, it's brittle to brief edits (and the brief is about to be amended).\n  Suggestion: Hardcode the id set and the expected split (which file each id belongs to) in the test, plus a \"no id appears in both files / no internal path tokens (e.g. `verify_local`, `ci.yml`) appear in the shared file\" check — that last assertion directly enforce […truncated]\n\n[openai] 1. **Dependency · Medium — Make G0’s prerequisites explicit.** The plan includes a decision 5a amendment and a new acceptance criterion, but leaves their required state at the start of extraction unspecified. Check the campaign brief’s §0 and §5, identify which decisions must already be adopted, and make that sequence explicit. Use the approved wording for P20, P22, and P23.\n\n2. **Approach · Medium — Verify the split clause by clause.** The proposed classification groups rules by whether they mention repo-specific tooling. A rule can mention a local CI job as an example while imposing a requirement that applies to every customer repository. Before pinning the eight monorepo IDs, compare each rule to the brief, distinguish requirements from examples, and verify that every generally applicable requirement remains available in the shipped document. Check the shipped file for internal references and instructions that depend on files absent from the customer cache.\n\n3. **Risk · Medium — Make the authority handoff explicit.** A pointer can leave two competing copies if programme §1 still presents its original wording as normative. Update §1 to designate the two extracted documents as authoritative for the P-rules. If the original wording is retained for traceability, label its status explicitly. Keep §§2, 4, and 5 authoritative in the brief and link directly to them from the monorepo document.\n\n4. **Edge-case · Low — Test rule declarations and their counts.** A set comparison alone collapses duplicate IDs, and scanning all mentions can count references in summaries as rules. Match IDs at the rule-definition boundary, then assert the expected IDs, one declaration per ID, and the approved file assignment in a single check. Make the `CLAUDE.md` line-count assertion safe across Windows and CI line endings.\n\nThe two-document approach fits this change, and the test can stay small. Workspace reads were blocked, so the rev 6 prerequisites and proposed 18/8 split rema […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 50,
+          "finding": "P13 L2 row still states 'no nightly workflow exists' as general; label it Shipwright-repository only.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 41,
+          "finding": "P10 cites the PR-review sensitive-path rule as general; label it or make it generic.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 43,
+          "finding": "Campaign terms P0 and Tw are not glossed in the shipped file.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
+          "line": 38,
+          "finding": "rsplit(':', 1)[1] raises a bare IndexError if a lead line has no colon.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T22:53:00.374077+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 57,
+          "finding": "Claim under doubt: The decision-5a fix-wave amendment sits only on P17a while P17 still forbids fixing findings between stop 2 and stop 3. Addressed: P17 names its exceptions and the amendment lifts that rule for gate-1-approved fix-wave units. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 41,
+          "finding": "Claim under doubt: General rules P9, P10, P13 rely on repo-only machinery (ratchet P12, 80 percent gate, cross_plugin roots, fails CI). Addressed: each clause now states what applies in the Shipwright repository and what elsewhere. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
+          "line": 56,
+          "finding": "Claim under doubt: The leak test checks only eight needles. Addressed: needle added; meaning preservation stays with the spec reviewer. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/campaigns/2026-12-02-dfp-generator-BRIEF.md",
+          "line": 122,
+          "finding": "Claim under doubt: Decision 5a is recommended in a draft brief. Addressed in the ADR: the operator started the campaign from the committed brief; reversible. — see the doubt review of 2026-12-02; addressed as stated",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T22:53:19.097220+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py:65-72` (test `test_the_documents_are_linked_and_claude_md_stays_within_its_cap`)",
+          "line": null,
+          "finding": "The spec requires \"Add a pointer in the programme brief that the docs are normative\" (`.shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md`), but the diff contains no hunk touching that brief. The test reads the brief and asserts it contains `plugin-conversion-rules.md`. If the brief (as it exists on `main`) does not already mention the file, this test fails out of the box; if it does already mention it, the \"add a pointer\" acceptance criterion is satisfied only incidentally and cannot be verified from this diff. Either way the normative-pointer change the spec demands is not present in the change under review.",
+          "suggestion": "Add the hunk for the programme brief (a line stating the two rules documents are normative alongside §2/§4/§5), or confirm and show that the brief already carries the pointer at its current revision.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py:30-31` (`_listed`)",
+          "line": null,
+          "finding": "The helper parses the prose list lines by splitting on the first `\":\"` and then on `\"(with\"`. For the monorepo file the list line is `Rules in the general file (with the weight-list amendment to P18 and the fix-wave amendment to P17a): P1, ...` — the `(with` split is a no-op on the post-colon text, so it works only by accident of ordering; any future edit that moves the parenthetical after the colon (or adds a colon inside it) silently truncates the parsed id set and the test either fails spuriously or stops checking the real list.",
+          "suggestion": "Parse the ids from the substring after the last colon, or pin the list lines with a stricter regex (e.g. match `: (P\\d+a?(, )+)+P\\d+a?\\.?$`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py:52-58` (`test_each_rule_has_a_body_not_just_a_heading`)",
+          "line": null,
+          "finding": "The block-splitting regex `(?=\\\\P\\d|## )` treats any bold `P…` line as a rule block. Prose in either document that begins a line with bold starting \"P\" followed by digits (e.g. a future note like `P0 note:`) would be parsed as a rule heading and could make the body-length assertion fail confusingly, or — worse — `P24 Amendment...` styled bold lead-ins could double-count ids in `_RULE`'s findAll for the exactly-once test. Currently the documents avoid this, so it's latent.",
+          "suggestion": "Require the heading form `^\\\\P\\d+a? ` (id then space, per the existing `_RULE`) in the block splitter too.  The core deliverables are solid: both documents exist, the 26-id split is faithful, the id-set test genuinely pins against duplication/vanishing (not a tautology), and the CLAUDE.md line-cap is enforced. The only substantive gap is the missing programme-brief pointer, which the new test itself makes load-bearing.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_plugin_conversion_rules_doc.py",
+          "line": 64,
+          "finding": "The diff omits the required normative pointer in the programme brief. The new test reads that brief and requires a `plugin-conversion-rules.md` reference, so it depends on a reference this patch does not add. It would also accept a casual mention that never establishes the documents as normative.",
+          "suggestion": "Update the programme brief to identify both documents as normative for §1 and retain the brief’s authority for §§2, 4, and 5. Have the test check that the pointer names both documents.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/prompts/plugin-conversion-rules.md",
+          "line": 49,
+          "finding": "The customer-facing P13 presents Shipwright’s 80% merge gate, `cross_plugin` collection behavior, and lack of a nightly workflow as requirements for every plugin conversion. P18 also includes `CODEOWNERS` at line 79, which the supplied scope identifies as a monorepo classification signal. The test at `shared/tests/test_plugin_conversion_rules_doc.py:56` explicitly exempts it.",
+          "suggestion": "Keep the portable test-level and weight-list requirements in the general document and put the repository-specific enforcement details in the monorepo document. Check the split against the generator brief’s classification decisions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "docs/building-skills-plugins-agents.md",
+          "line": 210,
+          "finding": "The guide names both documents in inline code, leaving readers without the requested navigable links. The test at `shared/tests/test_plugin_conversion_rules_doc.py:68` would pass with plain path text.",
+          "suggestion": "Use relative Markdown links to both documents and have the test verify that the link targets resolve.  Overall assessment: Ship-with-fixes. The diff accounts for all 26 rule IDs, but the missing programme pointer and the customer-facing repository requirements need correction. Workspace access was blocked, so I could not compare the wording against the two briefs or run the tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-02T22:26:00.700061+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ### Findings\n\n- Category: spec\n  Severity: high\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:65-72` (test `test_the_documents_are_linked_and_claude_md_stays_within_its_cap`)\n  Finding: The spec requires \"Add a pointer in the programme brief that the docs are normative\" (`.shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md`), but the diff contains no hunk touching that brief. The test reads the brief and asserts it contains `plugin-conversion-rules.md`. If the brief (as it exists on `main`) does not already mention the file, this test fails out of the box; if it does already mention it, the \"add a pointer\" acceptance criterion is satisfied only incidentally and cannot be verified from this diff. Either way the normative-pointer change the spec demands is not present in the change under review.\n  Suggestion: Add the hunk for the programme brief (a line stating the two rules documents are normative alongside §2/§4/§5), or confirm and show that the brief already carries the pointer at its current revision.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:30-31` (`_listed`)\n  Finding: The helper parses the prose list lines by splitting on the first `\":\"` and then on `\"(with\"`. For the monorepo file the list line is `Rules in the general file (with the weight-list amendment to P18 and the fix-wave amendment to P17a): P1, ...` — the `(with` split is a no-op on the post-colon text, so it works only by accident of ordering; any future edit that moves the parenthetical after the colon (or adds a colon inside it) silently truncates the parsed id set and the test either fails spuriously or stops checking the real list.\n  Suggestion: Parse the ids from the substring after the last colon, or pin the list lines with a stricter regex (e.g. match `: (P\\d+a?(, )+)+P\\d+a?\\.?$`).\n\n- Category: edge-case\n  Severity: low\n  File: `shared/tests/test_plugin_conversion_rules_doc.py:52-58` (`test_ […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** high\n- **File:line:** `shared/tests/test_plugin_conversion_rules_doc.py:64`\n- **Finding:** The diff omits the required normative pointer in the programme brief. The new test reads that brief and requires a `plugin-conversion-rules.md` reference, so it depends on a reference this patch does not add. It would also accept a casual mention that never establishes the documents as normative.\n- **Suggestion:** Update the programme brief to identify both documents as normative for §1 and retain the brief’s authority for §§2, 4, and 5. Have the test check that the pointer names both documents.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/prompts/plugin-conversion-rules.md:49`\n- **Finding:** The customer-facing P13 presents Shipwright’s 80% merge gate, `cross_plugin` collection behavior, and lack of a nightly workflow as requirements for every plugin conversion. P18 also includes `CODEOWNERS` at line 79, which the supplied scope identifies as a monorepo classification signal. The test at `shared/tests/test_plugin_conversion_rules_doc.py:56` explicitly exempts it.\n- **Suggestion:** Keep the portable test-level and weight-list requirements in the general document and put the repository-specific enforcement details in the monorepo document. Check the split against the generator brief’s classification decisions.\n\n- **Category:** spec\n- **Severity:** low\n- **File:line:** `docs/building-skills-plugins-agents.md:210`\n- **Finding:** The guide names both documents in inline code, leaving readers without the requested navigable links. The test at `shared/tests/test_plugin_conversion_rules_doc.py:68` would pass with plain path text.\n- **Suggestion:** Use relative Markdown links to both documents and have the test verify that the link targets resolve.\n\n**Overall assessment:** Ship-with-fixes. The diff accounts for all 26 rule IDs, but the missing programme pointer and the customer-facing repository requirements ne […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T22:53:08.010675+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81a5b5c62c69a9e86f3b41d60532b2c5dd1cd4a0"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T22:19:15.546348+00:00",
+      "disposition": "effective complexity small (Step 3.4), internal plan arm runs at medium+ only",
+      "recorded_by": "sub-iterate-runner",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T22:19:15.833131+00:00",
+      "disposition": "effective complexity small (Step 3.4), internal architecture arm runs at medium+ only",
+      "recorded_by": "sub-iterate-runner",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

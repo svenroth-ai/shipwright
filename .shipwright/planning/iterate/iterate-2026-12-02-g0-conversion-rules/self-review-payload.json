@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"26 ids in exactly two files, test pins the set, CLAUDE.md 199 lines, programme brief pointer and 5a amendment added"},
+{"name":"Error Handling","verdict":"n/a","note":"documents plus one pinning test, no runtime code"},
+{"name":"Security Basics","verdict":"pass","note":"shared file checked for repo-internal tokens by test; no private (leadwright) text copied"},
+{"name":"Test Quality","verdict":"pass","note":"test asserts id set, split, no overlap, bodies, links and caps; verified green"},
+{"name":"Performance Basics","verdict":"n/a","note":"no runtime path"},
+{"name":"Naming & Structure","verdict":"pass","note":"files under 300 lines; shared/prompts for the shipped set, docs for the monorepo set"},
+{"name":"Affected Boundaries","verdict":"n/a","note":"no serialized format changed; no producer/consumer pair"}
+]}

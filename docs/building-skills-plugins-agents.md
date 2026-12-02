@@ -206,3 +206,9 @@ to a reviewer. **On any conflict, the Shipwright rule in this file wins.**
 **Read this before** building or changing a skill, hook or agent, and before
 running the deterministic-first conversion of a plugin. `CLAUDE.md` and
 `shared/prompts/writing-plugin.md` point here for that reason.
+
+**Converting a plugin** to deterministic-first follows the conversion rules
+(P1 to P24, P7a, P17a): the general set in
+`shared/prompts/plugin-conversion-rules.md` (shipped with the plugins) and the
+monorepo-only set, the stops and the unit template in
+`docs/plugin-conversion-rules.md`.
