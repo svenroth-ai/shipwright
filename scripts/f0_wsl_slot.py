@@ -21,6 +21,9 @@ def main() -> int:
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     argv = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
+    if not argv:
+        print("f0_wsl_slot: no command given", file=sys.stderr)
+        return 79
     sys.path.insert(0, str(a.shipwright_root / "shared"))
     import os
     from scripts.tools.suite_host_resources import F0_LEASE_HELD, heavy_test_slot  # noqa: E402
@@ -31,7 +34,7 @@ def main() -> int:
     with heavy_test_slot(cwd, purpose="f0-wsl", run_id=a.run_id, weight=a.weight) as grant:
         if grant.track_scope is None:
             print("f0_wsl_slot: no scoped admission available (systemd user manager?)", file=sys.stderr)
-            return 77
+            return 79
         env[F0_LEASE_HELD] = f"f0-wsl:{grant.weight}"
         res = run_process(argv, cwd=cwd, env=env, log_path=None, timeout=None,
                           scope_slot=(grant.ticket, grant.track_scope))
