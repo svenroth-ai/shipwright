@@ -31,7 +31,7 @@ Probes: record round trip through the recorder's own `build_records` and `append
 
 ## Test cost (campaign rule)
 
-Three files, `test_intent_change_level.py`, `test_intent_change_rule.py` (in-process, git faked) and `test_intent_change_git.py` (5 real-git cases in tmp repos, a handful of git subprocesses each, about 3 s together): about 40 cases in all, under 5 s warm on Windows (about 40 s the first time with `uv run` start-up); no new always-on suite. It runs when `shared/**` is reached; WSL F0 time is stated in the PR.
+Three files, `test_intent_change_level.py`, `test_intent_change_rule.py` (in-process, git faked) and `test_intent_change_git.py` (5 real-git cases in tmp repos, a handful of git subprocesses each, about 10 s together on this Windows host): about 40 cases in all; the in-process cases take under 5 s warm (about 40 s the first time with `uv run` start-up); no new always-on suite. It runs when `shared/**` is reached; WSL F0 time is stated in the PR.
 
 ## Self-Review
 
