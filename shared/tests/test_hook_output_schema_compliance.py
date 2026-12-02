@@ -27,12 +27,13 @@ UserPromptSubmit) but NOT for SessionEnd.
 
 Test strategy:
 
-1. Enumerate every (plugin, event_name, command) triple across the repo.
-2. Substitute ``${CLAUDE_PLUGIN_ROOT}`` into the plugin's absolute path.
-3. Run the command with ``"{}"`` on stdin and a minimal env. Exit code
-   is NOT asserted — scripts may legitimately bail out on missing
-   project state; we only care that whatever they DO emit on stdout is
-   schema-compliant.
+1. Enumerate every command hook and keep one case per distinct command
+   (``lib/hook_matrix.py``, shared with the migrated-layout matrix).
+2. Substitute ``${CLAUDE_PLUGIN_ROOT}`` into the representative plugin's path.
+3. Run the command with event-shaped stdin (the matcher's first tool) in a
+   committed Shipwright project, GitHub logged out. Exit code is NOT
+   asserted — scripts may legitimately bail out; we only care that
+   whatever they DO emit on stdout is schema-compliant.
 4. Capture stdout, allow whitespace-only output as a pass. For each
    JSON line on stdout, validate against the per-event schema.
 
@@ -44,14 +45,13 @@ per-event schema.
 from __future__ import annotations
 
 import json
-import os
-import shlex
-import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from lib import hook_matrix as hm
+from lib import hook_matrix_fixture as fx
 from test_hygiene import is_ci
 
 
@@ -105,147 +105,29 @@ ALLOWED_TOP_LEVEL = frozenset({
 
 
 # ---------------------------------------------------------------------------
-# Hook discovery
+# Hook discovery and execution: shared with the migrated-layout matrix
+# (lib/hook_matrix.py, R1e-1). One case per distinct command: the plugins register
+# the same shared scripts, so ~110 entries collapse to ~35 runs. Codex-only hooks
+# and events without a schema row are filtered here, after discovery.
 # ---------------------------------------------------------------------------
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _PLUGINS_ROOT = _REPO_ROOT / "plugins"
 
 
-def _load_plugin_hooks(plugin_dir: Path) -> dict[str, Any]:
-    """Read hooks.json, unwrap top-level ``hooks`` key (Claude Code 2.1.132+
-    schema, ADR-039), return inner event-name dict."""
-    hooks_file = plugin_dir / "hooks" / "hooks.json"
-    if not hooks_file.exists():
-        return {}
-    raw = json.loads(hooks_file.read_text(encoding="utf-8"))
-    inner = raw.get("hooks", raw)
-    return inner if isinstance(inner, dict) else {}
-
-
-def _enumerate_hook_commands() -> list[tuple[str, str, str]]:
-    """Yield (plugin_name, event_name, command_string) for every command
-    registered across every plugin's hooks.json.
-
-    Skips non-``command`` types and shell-wrapper noise. The command string
-    is returned verbatim — ``${CLAUDE_PLUGIN_ROOT}`` is substituted at run
-    time so the test can resolve it against the real plugin directory.
-    """
-    rows: list[tuple[str, str, str]] = []
-    for plugin_dir in sorted(_PLUGINS_ROOT.iterdir()):
-        if not plugin_dir.is_dir():
-            continue
-        events = _load_plugin_hooks(plugin_dir)
-        for event_name, matcher_groups in events.items():
-            if event_name not in HOOK_SPECIFIC_OUTPUT_FIELDS:
-                # Event not covered by the schema map — skip to keep test
-                # deterministic. New events should be added explicitly.
-                continue
-            if not isinstance(matcher_groups, list):
-                continue
-            for group in matcher_groups:
-                for hook in group.get("hooks", []) or []:
-                    if hook.get("type") != "command":
-                        continue
-                    cmd = hook.get("command")
-                    if not isinstance(cmd, str) or not cmd.strip():
-                        continue
-                    rows.append((plugin_dir.name, event_name, cmd))
-    return rows
+def _enumerate_hook_commands() -> list[hm.HookCase]:
+    cases = hm.distinct(hm.enumerate_hooks(_PLUGINS_ROOT), _PLUGINS_ROOT)
+    return [c for c in cases if c.runtime == "claude" and c.event in HOOK_SPECIFIC_OUTPUT_FIELDS]
 
 
 _HOOK_COMMANDS = _enumerate_hook_commands()
 
 
-def _idfn(triple: tuple[str, str, str]) -> str:
-    plugin, event, cmd = triple
-    # Pick a short readable id: plugin/event/script-tail
-    tail = cmd.split("/")[-1].rsplit('"', 1)[0]
-    return f"{plugin}::{event}::{tail}"
-
-
-# ---------------------------------------------------------------------------
-# Minimal stdin per event (best-effort skeletons — scripts must degrade
-# gracefully when fields are missing)
-# ---------------------------------------------------------------------------
-
-def _stdin_for_event(event_name: str, project_root: Path) -> str:
-    common = {
-        "session_id": "test-session-schema",
-        "transcript_path": str(project_root / "_transcript.jsonl"),
-        "cwd": str(project_root),
-        "hook_event_name": event_name,
-    }
-    extras: dict[str, Any] = {}
-    if event_name == "PreToolUse":
-        extras = {"tool_name": "Edit", "tool_input": {"file_path": str(project_root / "noop.txt")}}
-    elif event_name == "PostToolUse":
-        extras = {"tool_name": "Edit", "tool_input": {"file_path": str(project_root / "noop.txt")}, "tool_response": {}}
-    elif event_name == "UserPromptSubmit":
-        extras = {"prompt": "schema audit probe"}
-    return json.dumps({**common, **extras})
-
-
-# ---------------------------------------------------------------------------
-# Subprocess runner
-# ---------------------------------------------------------------------------
-
-def _resolve_command(plugin_name: str, raw_cmd: str) -> list[str]:
-    """Substitute ${CLAUDE_PLUGIN_ROOT} and split into argv."""
-    plugin_root = (_PLUGINS_ROOT / plugin_name).resolve()
-    expanded = raw_cmd.replace("${CLAUDE_PLUGIN_ROOT}", plugin_root.as_posix())
-    # On Windows, paths with backslashes confuse shlex. POSIX-mode parse.
-    return shlex.split(expanded, posix=True)
-
-
-def _seed_shipwright_cwd(cwd: Path) -> None:
-    """Materialise a minimal-but-real Shipwright project in ``cwd`` so the
-    hook scripts take their production code paths instead of bailing out
-    on the "not a Shipwright project" guards.
-
-    Without this, every script hits an early-return and the test silently
-    passes for scripts whose violation is on the active path. The seed
-    is intentionally minimal (only what the guards check) so unrelated
-    side effects stay quiet.
-    """
-    agent_docs = cwd / ".shipwright" / "agent_docs"
-    agent_docs.mkdir(parents=True, exist_ok=True)
-    (cwd / "shipwright_run_config.json").write_text(
-        json.dumps({
-            "run_id": "run-schema-test",
-            "current_step": "iterate",
-            "completed_steps": [],
-            "status": "complete",
-            "profile": "test",
-        }),
-        encoding="utf-8",
-    )
-    (cwd / "shipwright_events.jsonl").write_text("", encoding="utf-8")
-    # check_documentation needs agent_docs/ to exist; absence of
-    # decision_log.md and session_handoff.md then triggers its emission.
-
-
-def _run(cmd_argv: list[str], stdin_data: str, cwd: Path, plugin_root: Path) -> subprocess.CompletedProcess:
-    env = os.environ.copy()
-    env["SHIPWRIGHT_SESSION_ID"] = "test-session-schema"
-    # Force write_terminal_marker to emit (production path).
-    env["SHIPWRIGHT_LOOP_ID"] = "test-loop-schema"
-    env["SHIPWRIGHT_LOOP_UNIT_ID"] = "test-unit-schema"
-    # Force audit_phase_quality_on_stop into its emission path. The script
-    # uses CLAUDE_PLUGIN_ROOT to map the registering plugin back to a phase.
-    # Without it, every audit hook silently no-ops.
-    env["SHIPWRIGHT_PHASE_QUALITY"] = "1"
-    env["CLAUDE_PLUGIN_ROOT"] = plugin_root.as_posix()
-    env.pop("SHIPWRIGHT_SKIP_QUALITY_CHECK", None); env["SHIPWRIGHT_PROJECT_ROOT"] = str(cwd)  # pin: inherited, a networked hook would resolve the REAL repo
-    return subprocess.run(
-        cmd_argv,
-        input=stdin_data,
-        capture_output=True,
-        text=True,
-        cwd=cwd,
-        env=env,
-        timeout=30,
-    )
+@pytest.fixture(scope="module")
+def project_template(tmp_path_factory) -> Path:
+    """A committed Shipwright project in today's layout (every config at its root name), copied per
+    case so the hooks take their production paths instead of the "not a project" bail-outs."""
+    return fx.build_templates(tmp_path_factory.mktemp("schema-project"))[fx.LEGACY][0]
 
 
 # ---------------------------------------------------------------------------
@@ -354,20 +236,15 @@ def _validate_stdout(event_name: str, stdout: str) -> list[str]:
 # startup-condition gate, not a CI-vs-local-binary issue; converting to a
 # body-level CI guard would require restructuring the parametrize itself.
 # test-hygiene: allow-silent-skip — see rationale above.
+@pytest.mark.covers("FR-01.11")
 @pytest.mark.skipif(
     not _HOOK_COMMANDS,
     reason="no hook commands discovered — check plugins/*/hooks/hooks.json",
 )
-@pytest.mark.parametrize("triple", _HOOK_COMMANDS, ids=_idfn)
-def test_hook_stdout_matches_event_schema(triple: tuple[str, str, str], tmp_path: Path) -> None:
-    plugin_name, event_name, raw_cmd = triple
-    cmd_argv = _resolve_command(plugin_name, raw_cmd)
-    if not cmd_argv:
-        pytest.skip(f"empty command for {plugin_name}/{event_name}")
-
-    # Treat 'uv run --no-project' the same as 'uv run' — both must resolve.
-    # The first arg must exist as an executable on PATH for the test to run.
-    if cmd_argv[0] == "uv":
+@pytest.mark.parametrize("case", _HOOK_COMMANDS, ids=[c.case_id() for c in _HOOK_COMMANDS])
+def test_hook_stdout_matches_event_schema(case: hm.HookCase, project_template: Path, tmp_path: Path) -> None:
+    cmd_argv = hm.argv_for(case, _PLUGINS_ROOT)
+    if cmd_argv and cmd_argv[0] == "uv":
         # 'uv' must be on PATH (AC-3: local-skip / CI-fail per the convention).
         import shutil as _shutil
         if _shutil.which("uv") is None:
@@ -377,24 +254,21 @@ def test_hook_stdout_matches_event_schema(triple: tuple[str, str, str], tmp_path
                 pytest.fail(_msg, pytrace=False)
             pytest.skip(_msg)
 
-    _seed_shipwright_cwd(tmp_path)
-    stdin = _stdin_for_event(event_name, tmp_path)
-    plugin_root = (_PLUGINS_ROOT / plugin_name).resolve()
-    try:
-        result = _run(cmd_argv, stdin, tmp_path, plugin_root)
-    except subprocess.TimeoutExpired:
-        pytest.fail(f"{plugin_name}/{event_name} timed out — likely hanging on stdin")
-    except FileNotFoundError as exc:
+    root = fx.copy_fixture(project_template, tmp_path / "project")
+    result = hm.run_hook(case, _PLUGINS_ROOT, root)
+    if result.launch_error:
         # F41 / ADR-044: a silently-absent gate must fail CI, skip only locally.
-        _msg = f"command not executable: {exc}"
+        _msg = f"command not executable: {result.launch_error}"
         if is_ci():
             pytest.fail(_msg, pytrace=False)
         pytest.skip(_msg)
+    if result.returncode is None:
+        pytest.fail(f"{case.case_id()} timed out after {hm.TIMEOUT_SECONDS}s (process tree killed)")
 
-    violations = _validate_stdout(event_name, result.stdout)
+    violations = _validate_stdout(case.event, result.stdout)
     if violations:
         msg = (
-            f"\n[SCHEMA VIOLATION] {plugin_name} :: {event_name}\n"
+            f"\n[SCHEMA VIOLATION] {case.plugin} :: {case.event}\n"
             f"command: {' '.join(cmd_argv)}\n"
             f"stdout:\n{result.stdout}\n"
             f"stderr:\n{result.stderr[:500]}\n"
@@ -403,6 +277,7 @@ def test_hook_stdout_matches_event_schema(triple: tuple[str, str, str], tmp_path
         pytest.fail(msg)
 
 
+@pytest.mark.covers("FR-01.11")
 def test_at_least_one_hook_discovered() -> None:
     """Guardrail: if discovery silently breaks (rename, glob, schema change),
     the parametrized test would collect zero cases and falsely report green.
@@ -411,7 +286,6 @@ def test_at_least_one_hook_discovered() -> None:
         "discovered zero hooks — plugins/*/hooks/hooks.json layout may have "
         "changed; update _enumerate_hook_commands()"
     )
-    # Belt + suspenders: at least a Stop hook in shipwright-build (we know
-    # this plugin's Stop chain has 5 entries).
-    build_stops = [t for t in _HOOK_COMMANDS if t[0] == "shipwright-build" and t[1] == "Stop"]
-    assert build_stops, "shipwright-build has no Stop hook discovered"
+    # Belt + suspenders: every schema-mapped event that plugins register is exercised.
+    assert {c.event for c in _HOOK_COMMANDS} >= {"Stop", "SubagentStop", "PreToolUse", "PostToolUse",
+                                                  "UserPromptSubmit", "SessionStart"}

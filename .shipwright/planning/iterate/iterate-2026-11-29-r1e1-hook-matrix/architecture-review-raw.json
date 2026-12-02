@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a test that verifies every hook survives the migrated layout is a legitimate standing mechanism, and this is close to the smallest shape it can take (34 distinct commands, one shared discovery function, a probe tool only the cutover gate invokes).\n\n2. **The smallest thing that would do.** What is proposed: a pytest matrix at HEAD on the distinct commands, plus a standalone probe used only by the R3 cutover gate. Nothing smaller covers the risk: the spike was a one-off and the campaign explicitly makes this a BLOCKER, so it must be re-runnable at HEAD, not just recorded.\n\n3. **What it costs to keep.** The matrix runs 34 real hook commands on every PR, some of which are slow (the six-script SessionStart chain that exceeded 30 s under load, two scripts calling GitHub). If those are included in the per-PR test, this is a standing F0 cost and a flakiness source (network, timing) that someone will keep noticing and fixing. The probe tool is cheap: it runs once per cutover, and its worktree cleanup is a contained obligation.\n\n4. **What it forecloses.** none identified.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The per-PR matrix as specified runs every distinct hook with \"a generous timeout,\" including network-calling and >30 s hooks. That imports the spike's known slow/flaky cases into the everyday test run, and the cost lands on every future change, not just the campaign.\n- Suggestion: Split the matrix by cost inside the library (e.g. a per-hook or per-event allowlist for the per-PR run, or a `--slow`/cutover-only marker) so the standing test covers the cheap, layout-relevant hooks every PR and the expensive ones run where they already mattered \u2014 the probe tool at cutover. If the authors judge all 34 cheap enough, say so in the BRIEF with a measured wall time; 30 s+ per PR is a real permanent tax to buy a check whose failure mode is already blocked at R3 by the probe.\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: Alternative 3 (extend the schema test) is correctly avoided, but the design already concedes its one good part \u2014 shared discovery. AC4 makes that explicit, so no gap remains; noting it only so the rejected alternative isn't revisited.\n- Suggestion: none.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Keep the deduplicated HEAD matrix while the stub layout is supported, and make the historical-version probe a temporary part of the R3 cutover gate.\n\nShare hook discovery with the schema test, run one case per distinct event and command in the existing pytest suite, and have the cutover gate reuse the same runner against each plugin version consumers actually load.\n\nThe test suite owns the fixture and pays for the hook executions on each PR while the stub is supported. The R3 gate owns historical execution through the final cutover.\n\n**What it forecloses**  \nnone identified\n\n**Findings**\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The general-purpose `--ref` CLI adds a maintained interface for a check whose stated use ends with the R3 cutover.  \nSuggestion: Keep historical execution in the R3 gate, reuse the matrix runner, and retire the historical entry point after the final cutover.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-11-29-r1e1-hook-matrix",
+    "at": "2026-11-29T06:57:16.393696+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

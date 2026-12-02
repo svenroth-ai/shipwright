@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** `distinct(cases)` deduplicates by (event, command text), acknowledging that \"only `CLAUDE_PLUGIN_ROOT` differs between duplicates.\" If any plugin ships its own copy of a shared script (or a same-text command that resolves differently via its plugin root), the collapsed run skips that plugin-root variant entirely, and a violation that only occurs under it goes undetected \u2014 undermining the whole point of the matrix as an R3 blocker.\n  **Suggestion:** Deduplicate by (event, command text, effective script path after `CLAUDE_PLUGIN_ROOT` substitution), or assert in `enumerate_hooks`/`distinct` that duplicates truly resolve to identical files and fail loudly otherwise. At minimum, document the invariant and add a test that a duplicate whose script differs by plugin root is not collapsed.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The plan doesn't state that each `run_case` gets a fresh fixture. Hooks mutate their project root (the Stop writer already creates lock files; other hooks may write logs/results). If cases share one `seed_migrated` fixture, a later hook can see earlier hooks' side effects, and the stub comparison can be attributed to the wrong hook.\n  **Suggestion:** Seed a fresh fixture copy per case (or per parametrized test instance, which pytest gives you for free with a fixture factory). Cheap at this scale and makes per-hook attribution trustworthy.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Timeouts count as violations, and the SessionStart chain takes \"up to a minute under load\" with two GitHub-calling hooks. Under CI load or a network sandbox, this yields false violations \u2014 which matters because this is a BLOCKER for R3; a flaky blocker is worse than a slow one.\n  **Suggestion:** Give networked hooks a distinct, larger timeout budget (or a retry-once-on-timeout policy), and make the JSON report distinguish \"timeout (possibly environmental)\" from deterministic violations so a human triages it rather than treating it as a hard failure.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** `hook_matrix_probe.py` feeds old-commit hooks through this tree's `enumerate_hooks`. If the `hooks.json` schema has evolved between the minimum-supported version and HEAD (new wrapper keys, renamed fields), the current parser may silently skip old hooks \u2014 a false clean on the exact scenario the probe exists for.\n  **Suggestion:** Have `enumerate_hooks` fail loudly on unknown structure (strict parsing) rather than ignoring unparseable entries, and record in the probe report how many entries were found at the old ref so a drop from ~109 to a handful is visible.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** AC3 requires worktree cleanup \"in every case,\" but a probe killed mid-run (Ctrl-C, CI timeout, `SIGTERM`) can leak the detached worktree plus the temp dir, and a stale `git worktree` registration blocks or confuses later runs.\n  **Suggestion:** Use `try/finally` (or `atexit`) for removal, and `git worktree prune` on entry. Cheap insurance for a tool that's meant to be rerun.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Step 5 changes the schema test to use `hook_matrix.enumerate_hooks`. Good de-duplication of discovery, but it couples the always-run F0 schema test to the new module \u2014 an import or enumeration bug in `hook_matrix` now breaks both tests identically.\n  **Suggestion:** Acceptable tradeoff; just ensure `enumerate_hooks` has its own direct unit coverage (fake plugins tree) so the schema test isn't its only exerciser. The plan's fake-tree tests cover this if they assert the enumeration itself, not only violation rules \u2014 make that explicit.\n\n**No security concerns:** the hooks executed are the repo's own trusted commands; the probe checks out refs from the local repo only, and the fixture roots the hooks with pinned env vars. No injection surface beyond what already exists.\n\n## Overall Assessment\n\nThe approach is sound and well-scoped: a focused test library, a probe tool, no production behavior changes. The main things to tighten before it becomes the R3 blocker are fixture isolation per case, non-collapse of plugin-root-distinct duplicates, and making the timeout rule not flaky under CI load.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Approach \u00b7 Medium**\n   - **Finding** \u2014 Deduplicating by event and command text discards `CLAUDE_PLUGIN_ROOT`, an input that can change which script or sibling resources the command resolves. Keeping the first registration can hide a broken plugin, particularly at an older ref where the directory layout may differ.\n   - **Suggestion** \u2014 Keep registrations distinct by plugin root unless their resolved entry point and plugin-relative dependencies are demonstrably equivalent. Report every registration covered by a deduplicated run.\n\n2. **Risk \u00b7 High**\n   - **Finding** \u2014 The cutover probe can report a clean run when no hooks execute or when a hook fails before reaching its layout logic. An unusable plugin tree can yield zero cases, and a missing interpreter or script can exit with a code other than 2 while leaving the fixture untouched.\n   - **Suggestion** \u2014 Treat empty discovery, malformed manifests, and command launch failures as probe infrastructure errors. Define which nonzero exits are legitimate using the existing hook contracts. Add probe-level regression cases for an empty checkout, a broken command, and a genuine layout violation so the CLI\u2019s exit codes are verified end to end.\n\n3. **Edge-case \u00b7 Medium**\n   - **Finding** \u2014 Event-shaped stdin can satisfy the schema while missing the conditions that cause a hook to read or write a moved file. The spike confirms that one Stop writer is reached, but the plan does not say which other layout-sensitive branches the fixture exercises.\n   - **Suggestion** \u2014 Check the hooks that access the moved files and seed the event fields and repository state needed to reach those paths. Add targeted cases where one fixture cannot reach both paths.\n\n4. **Risk \u00b7 Medium**\n   - **Finding** \u2014 Increasing the timeout for a SessionStart chain that calls GitHub leaves a release blocker dependent on network latency and local authentication. If a timed-out shell leaves child processes running, they can also interfere with fixture or worktree cleanup.\n   - **Suggestion** \u2014 Stub the GitHub calls at the harness boundary while preserving the real hook chain and its local reads and writes. Terminate the process tree on timeout before taking the final filesystem snapshot or removing the worktree. Test this with a fake hook that spawns a child.\n\n5. **Security \u00b7 Medium**\n   - **Finding** \u2014 The probe executes shell commands from the selected ref with the caller\u2019s permissions. A detached worktree and a pinned project root provide fixture isolation, but the commands can still access inherited credentials and files available to the caller.\n   - **Suggestion** \u2014 Make the probe trusted-ref only and have the cutover gate use an explicit list of reviewed release refs. Use a controlled environment that omits credentials the matrix does not need.\n\nA shared runner is a proportionate replacement for the manual checklist. Before it gates R3, it needs to distinguish verified hook execution from skipped or failed execution and reliably exercise the paths that access moved files.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-11-29-r1e1-hook-matrix",
+    "at": "2026-11-29T06:57:17.302923+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

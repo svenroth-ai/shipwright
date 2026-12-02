@@ -1,0 +1,1408 @@
+diff --git a/.shipwright/planning/campaigns/2026-11-14-root-files-into-shipwright-dir-BRIEF.md b/.shipwright/planning/campaigns/2026-11-14-root-files-into-shipwright-dir-BRIEF.md
+index 9d2d1d7dc..76b70e9bc 100644
+--- a/.shipwright/planning/campaigns/2026-11-14-root-files-into-shipwright-dir-BRIEF.md
++++ b/.shipwright/planning/campaigns/2026-11-14-root-files-into-shipwright-dir-BRIEF.md
+@@ -397,6 +397,7 @@ R0b shipped the resolver with no behaviour change. The reviews left these bindin
+     (a) **Strict lookup (plan + architecture review).** `rel_at(..., strict=True)` raises `GitReadError` when git cannot answer (unresolvable commit, no git, timeout) instead of answering "root"; the CLI exits 3 and the workflow assigns each lookup on its own line so `set -e` stops the step. The AC growth check uses it and warns. Python readers that re-read anyway keep the root fallback.
+     (b) **Open items found here.** For **R1d-2/R3**: the consumer hook/workflow templates must be fail-closed BEFORE any consumer moves its baseline (a hard prerequisite of the consumer-side move, not a follow-up). For **R1e**: `rel_at(commit=None)` prefers the new path without `path()`'s both-copies/incomplete-migration check (decide: match it or document why not); the pre-commit `--staged` check reads the baseline from the working tree, so a staged deletion with an unstaged copy still passes (read it from the index); optional guard against `git show <x>:shipwright_` literals in `shared/` and `.github/`; two on-disk copies make `anti_ratchet_check` fail closed with a traceback instead of the fix text. For **R3**: do not start before R1d-2 is merged; `test_results_backfill_check._is_modified_snapshot_status` accepts ONE modified line in either place, so a staged move of the snapshot (two lines or an `R ` rename) is rejected - accept it with the move (external code review); `integration-tests/e2e-webui/fork/fork_run.py` still reads `<commit>:shipwright_run_config.json` by its root name (a test harness, outside the class-8 scan). For the **webui card**: its vendored `anti_ratchet_check.py` pins a canonical hash that is now stale; re-vendor before copying this hook there (an old checker rejects `--require-baseline` with exit 2).
+ 15. **R1d-2 result (run `iterate-2026-11-28-r1d2-gitignore-templates`).** (1) **`.gitignore`:** the canonical block (template and this repo) reopens `.shipwright/config/`, ignores everything in it again, re-includes the resolver's family by name pattern (`shipwright_*.json`, `shipwright_*.yaml`, `audit_config.json`), and keeps `*.lock`/`*.tmp` there ignored; a basename rule placed before the block (this repo's unanchored `shipwright_*_config.json`, a consumer's `*.json`) no longer hides a moved or new file, while merge `.orig`, editor backups and unknown files stay ignored. `shipwright_test_results.json` stays tracked in consumers (decision taken: the default of 11.7.6). The runtime file `.shipwright/runtime/shipwright_dev_server.json` stays ignored. (2) **Self-heal detects basename rules:** once a repo has the migrated layout, `lib/config_gitignore.py` asks `git check-ignore --no-index -v` (throw-away repo holding the merged rules plus the repo's nested ignore files and `info/exclude`; no operator global config, no inherited `GIT_DIR`) for the post-move path of every moving file; a path hidden by a WILDCARD rule after the block gets an exact-name re-include appended, only when that works; a rule naming the file itself is the project's choice and is only reported, as is an excluded parent; `setup_iterate_worktree` warns with the hidden paths. The warning is best-effort (the heal's early guards return before probing); **R2's migration precondition is the guaranteed check**, and R2 must also keep a root file that the project ignored AND does not track ignored at its new place (the canonical block's name patterns beat a consumer's per-file rule placed before the block; doubt review R1d-2). Tests run `git check-ignore --no-index` on every moved path in this repo and in temp repos built from the template. (3) **`SENSITIVE_PATH_RE`** now also names `inline_suppressions` in both places. (4) **A4** reads the config where it lives (a byte-order mark is fine). Unverifiable is a FAIL, never a skip (4.7.5): a config that exists but cannot be parsed, and a config the project's own `audit_config.json` declares in `a4_path_fields` that is missing in both places. Under the built-in defaults an absent config stays a skip, since the defaults name `plan_config`, which many projects do not have (spec review asked for this split instead of failing every such project). A config present in BOTH places still makes A4 report "check raised LayoutError" (R1e's per-module `LayoutError` handling). (5) **Items that turned out to live elsewhere:** the `pr-review-run.yml:183` regex is in the WebUI repo, not here (this repo's `pr-review-run.yml` names no moved file; its sensitive-path decision is `review_record_tier.py`): it goes to the **R1e WebUI card** with the vendored hook, anti-ratchet and `bloat-check.yml` copies. There is no consumer bloat/CI workflow template in `shared/templates/` (11.6): the fail-closed consumer copies are the per-repo cards of R1e (WebUI, leadwright), and remain a hard prerequisite of any consumer moving its baseline. The other consumer templates (`claude-md-template.md` `@imports`, `session-handoff.md.template`, `codex-agents-md-appendix.md`) flip with the writers in R3, as 4.1 says.
++16. **R1e split and R1e-1 result (run `iterate-2026-11-29-r1e1-hook-matrix`).** R1e ships as four PRs: R1e-1 the hook matrix (14.6); R1e-2 `LayoutError` handling per module (12.c, 12.e, A4 with two copies, the foreign-root probes); R1e-3 `rel_at(commit=None)`, the pre-commit `--staged` index read, the optional literal guard and the anti-ratchet traceback on two copies; R1e-4 the WebUI and leadwright cards. **R1e-1:** `lib/hook_matrix.py` + `lib/hook_matrix_fixture.py` run every distinct registered hook (Claude and Codex manifests; 112 entries, one case per matcher tool plus a moved-config edit per write tool, 56 distinct cases at HEAD, 206 uncollapsed in the probe) in a committed fixture in the full R3 state (the stub, every moving file at its new place, the event log at the root) with event-shaped input for its matcher, GitHub logged out, and report harm: a block (exit 2, JSON block or deny) that does not also occur in the legacy layout, a changed or deleted stub, a moved file at its root name, a moved file deleted, unparseable or turned into a stub, a fixed-name temp left behind, `LayoutError` (by its codes, in the output or any file the hook wrote), an uncaught traceback, a timeout (retried once). Root locks are allowed (dual-lock window, 4.7.2). `test_hook_matrix_migrated_layout.py` runs it at HEAD on every change (about 40 s on six workers); the schema test now shares the discovery and runs the same distinct cases logged out (110 runs with live GitHub calls before, 35 now). **Pairing rule:** an installed plugin version has no `shared/` of its own; every cached version runs with the cache's one shared tree (copied by `ensure_shared_cache` from whichever release synced it last), so `--shared-ref` takes `shared/` from another ref than `plugins/`. **Idle-state limit (R3 precondition):** the hooks run on an idle project (no active iterate, linked worktree, armed gate or review transcript), so the stateful writers' paths are not exercised; R1e-2 adds those scenarios to the matrix before R3. **The minimum-supported half of 14.6 is a tool, not a per-PR test:** `tools/hook_matrix_probe.py --ref <tag>` extracts that ref's `plugins/` and `shared/` with `git archive` (no worktree registered) and runs every entry, uncollapsed, against this tree's fixture; exit 0 clean, 1 harm, 2 could not judge (never 0). Measured clean (exit 0): HEAD; `v0.37.0` (206 cases); the pre-campaign baseline `be981a42b` (204 cases); and the mixed pairings `v0.37.0` plugins with HEAD's `shared/` and HEAD's plugins with `v0.37.0`'s `shared/`. **R3 precondition (binding; R3 builds it into its pre-flight, it is not a reminder):** the R3 pre-flight MUST run the probe for every pairing a consumer can load (each cached plugin version x the shared tree it runs with, plus the release R3 installs, 14.8) and refuse to create a stub on a non-zero exit; re-run it if the fixture, the stub renderer or the rules change before R3. The matrix proves NO HARM, not that a feature still works in the new layout (silent feature loss is R1e-2's per-module review). The probe retires with the stub (4.6).
+ 
+ ## 13. Operator decisions D1-D3 (2026-11-21, after R0b merged)
+ Decided by the operator in chat; they replace the provisional "STAYS" classes in 11.1 and 11.6.
+diff --git a/docs/hooks-and-pipeline.md b/docs/hooks-and-pipeline.md
+index d3573cb06..7953c3886 100644
+--- a/docs/hooks-and-pipeline.md
++++ b/docs/hooks-and-pipeline.md
+@@ -1675,6 +1675,8 @@ hook registration (R2)" below. Claude Code's own loader never reads it.
+ with **no** `{"hooks": {...}}` wrapper, and/or object-form matchers
+ `{"tools": ["Bash"]}` — both rejected on plugin load by Claude Code 2.1.132+.
+ 
++**Tests that run every hook.** `shared/scripts/lib/hook_matrix.py` finds every command hook in `plugins/*/hooks/hooks.json` and `plugins/*/hooks-codex/hooks.json` (a manifest it cannot read is an error, never a skip) makes one case per tool a matcher names (write tools also edit a moved config), and keeps one case per distinct command (the plugins register the same shared scripts, so about 112 entries become about 56 runs; the schema test keeps one per entry's first tool, about 35). Two tests use it: `shared/tests/test_hook_output_schema_compliance.py` checks every hook's stdout against the per-event schema in today's layout, and `shared/tests/test_hook_matrix_migrated_layout.py` (root-files campaign R1e-1, BRIEF 14.6) runs every hook in the R3 layout (stub at the root `shipwright_run_config.json`, every moved file in `.shipwright/config/`) and fails on harm: a block that does not also happen in the legacy layout, a touched stub, a moved file recreated at its root name, a damaged moved file, temp residue, a git index or HEAD change, `LayoutError`, a crash or failing exit the legacy layout does not show. Both run hooks with GitHub logged out and kill the whole process tree on a timeout. `shared/scripts/tools/hook_matrix_probe.py --ref <tag> [--shared-ref <tag>]` runs the same matrix with an older version's hooks, paired with any release's `shared/` (an installed plugin version runs with the cache's one shared tree); it is R3's cutover gate (14.8). A **new hook** is picked up by both tests automatically: it must do no harm in the migrated layout.
++
+ ---
+ 
+ ## Hooks Registry
+diff --git a/shared/scripts/lib/hook_matrix.py b/shared/scripts/lib/hook_matrix.py
+new file mode 100644
+index 000000000..6eccd105a
+--- /dev/null
++++ b/shared/scripts/lib/hook_matrix.py
+@@ -0,0 +1,241 @@
++"""Find and run every registered Claude Code / Codex hook (root-files campaign R1e-1, BRIEF 14.6).
++
++``enumerate_hooks`` reads every ``plugins/*/hooks/hooks.json`` and ``plugins/*/hooks-codex/hooks.json``
++(the ``hooks`` wrapper unwrapped, every event, no filter: a caller that only knows some events filters
++afterwards). An entry it cannot parse raises :class:`HookManifestError`, never a silent skip, because a
++matrix that quietly lost hooks would read as clean.
++
++``distinct`` collapses entries that would run the same code: same event, same first tool of the matcher,
++same command text and the same bytes in every file the command names once the plugin's root is filled in.
++The plugins register the same shared scripts, so 112 entries (Claude and Codex) become about 37. The representative is the
++first plugin in ``PLUGIN_TO_PHASE`` order, so a phase-aware hook (the phase-quality audit maps the plugin
++root to a phase) never lands on a plugin it ignores.
++
++``run_hook`` runs one command with event-shaped stdin in a project directory, GitHub logged out (a hook
++that calls ``gh`` fails fast instead of waiting on the network) and the whole process tree killed on a
++timeout, so no grandchild keeps writing to the fixture after the run.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import shlex
++import signal
++import subprocess
++import tempfile
++from dataclasses import dataclass, replace
++from pathlib import Path
++
++#: Seconds one hook command may run (the SessionStart chain needs about 25 s logged out, under load more).
++TIMEOUT_SECONDS = 120
++#: Seconds to drain the pipes after the tree was killed (a survivor holding a pipe must not hang the run).
++DRAIN_SECONDS = 10
++#: Manifests, relative to a plugin directory, and the runtime each one feeds.
++MANIFESTS = (("hooks/hooks.json", "claude"), ("hooks-codex/hooks.json", "codex"))
++#: The phase order of ``lib/phase_quality/_constants.PLUGIN_TO_PHASE`` (kept literal: this module must not
++#: import a phase package into a hook-less test process). A drift test pins the two together.
++PHASE_ORDER = ("shipwright-project", "shipwright-design", "shipwright-plan", "shipwright-build",
++               "shipwright-test", "shipwright-security", "shipwright-deploy", "shipwright-changelog",
++               "shipwright-compliance", "shipwright-iterate", "shipwright-adopt")
++_GH_TOKENS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
++#: Prefixes of caller variables a hook must not inherit: ``GIT_*`` points git at another repository
++#: (inside a git hook), ``SHIPWRIGHT_*`` / ``CLAUDE_*`` carry the caller's project root, run and session.
++#: Claude Code sets none of the project ones, so the hook resolves its project from its cwd, as in R3.
++_STRIP_PREFIXES = ("GIT_", "SHIPWRIGHT_", "CLAUDE_")
++#: The second edit target of a write-tool case: a moved config at its new place (a guard on config edits).
++CONFIG_TARGET = ".shipwright/config/shipwright_test_config.json"
++_WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
++
++
++class HookManifestError(ValueError):
++    """A hooks manifest that cannot be read as event -> [matcher group -> [hook]]."""
++
++
++@dataclass(frozen=True)
++class HookCase:
++    plugin: str
++    event: str
++    matcher: str | None
++    command: str
++    runtime: str = "claude"
++    target: str = "src/app.py"  # the file a write-tool input edits
++
++    @property
++    def tool(self) -> str | None:
++        """The first tool the matcher names (``Write|Edit`` -> ``Write``); None for no matcher."""
++        return self.matcher.split("|")[0].strip() or None if self.matcher else None
++
++    def case_id(self) -> str:
++        script = self.command.replace('"', "").split("/")[-1].split()[0]
++        where = "" if self.target == "src/app.py" else "@config"
++        return f"{self.plugin}::{self.event}::{self.tool or '*'}{where}::{script}"
++
++
++def per_tool(cases: list[HookCase]) -> list[HookCase]:
++    """One case per tool a matcher names (``Write|Bash`` runs both), plus a moved-config edit for each
++    write tool: a hook that branches on the tool or on the edited path takes every branch it has."""
++    out: list[HookCase] = []
++    for case in cases:
++        tools = [t.strip() for t in case.matcher.split("|")] if case.matcher else [None]
++        for tool in tools:
++            one = case if tool in (None, "*", "") else replace(case, matcher=tool)
++            out.append(one)
++            if one.tool in _WRITE_TOOLS and case.event in ("PreToolUse", "PostToolUse"):
++                out.append(replace(one, target=CONFIG_TARGET))
++    return out
++
++
++def _groups(manifest: Path) -> dict:
++    try:
++        raw = json.loads(manifest.read_text(encoding="utf-8"))
++    except (OSError, ValueError) as exc:
++        raise HookManifestError(f"{manifest}: {exc}") from exc
++    inner = raw.get("hooks", raw) if isinstance(raw, dict) else None
++    if not isinstance(inner, dict):
++        raise HookManifestError(f"{manifest}: not an object of events")
++    return inner
++
++
++def enumerate_hooks(plugins_root: Path | str) -> list[HookCase]:
++    """Every command hook of every plugin manifest under *plugins_root*, in a stable order."""
++    cases: list[HookCase] = []
++    for plugin_dir in sorted(p for p in Path(plugins_root).iterdir() if p.is_dir()):
++        for rel, runtime in MANIFESTS:
++            manifest = plugin_dir / rel
++            if not manifest.is_file():
++                continue
++            for event, groups in _groups(manifest).items():
++                if not isinstance(groups, list):
++                    raise HookManifestError(f"{manifest}: event {event!r} is not a list of matcher groups")
++                for group in groups:
++                    hooks = group.get("hooks") if isinstance(group, dict) else None
++                    if not isinstance(hooks, list):
++                        raise HookManifestError(f"{manifest}: a {event!r} group has no hooks list")
++                    matcher = group.get("matcher")
++                    if matcher is not None and not isinstance(matcher, str):
++                        raise HookManifestError(f"{manifest}: a {event!r} matcher is not a string: {matcher!r}")
++                    for hook in hooks:
++                        if not isinstance(hook, dict) or not isinstance(hook.get("type"), str):
++                            raise HookManifestError(f"{manifest}: a {event!r} hook entry has no type: {hook!r}")
++                        if hook["type"] != "command":
++                            continue  # a prompt/agent hook runs no command of ours
++                        cmd = hook.get("command")
++                        if not isinstance(cmd, str) or not cmd.strip():
++                            raise HookManifestError(f"{manifest}: a {event!r} command hook has no command")
++                        cases.append(HookCase(plugin_dir.name, event, matcher, cmd, runtime))
++    return cases
++
++
++def argv_for(case: HookCase, plugins_root: Path | str) -> list[str]:
++    """The command as argv, with ``${CLAUDE_PLUGIN_ROOT}`` filled in for *case*'s plugin."""
++    root = (Path(plugins_root) / case.plugin).resolve().as_posix()
++    return shlex.split(case.command.replace("${CLAUDE_PLUGIN_ROOT}", root), posix=True)
++
++
++def _code_digest(case: HookCase, plugins_root: Path | str) -> str:
++    """Content of every file the command names AND of its sibling modules (what it imports locally): the
++    same script under two plugin roots is one case only while its whole directory is byte-identical."""
++    digest = hashlib.sha256()
++    for token in argv_for(case, plugins_root):
++        p = Path(token)
++        if p.suffix and p.is_file():
++            for f in sorted(p.parent.glob("*" + p.suffix)):
++                digest.update(f.name.encode() + hashlib.sha256(f.read_bytes()).digest())
++    return digest.hexdigest()
++
++
++def _rank(plugin: str) -> tuple[int, str]:
++    return (PHASE_ORDER.index(plugin) if plugin in PHASE_ORDER else len(PHASE_ORDER), plugin)
++
++
++def distinct(cases: list[HookCase], plugins_root: Path | str) -> list[HookCase]:
++    """One case per (runtime, event, first matcher tool, command text, code bytes); see the module text."""
++    chosen: dict[tuple, HookCase] = {}
++    for case in sorted(cases, key=lambda c: _rank(c.plugin)):
++        key = (case.runtime, case.event, case.tool, case.command, _code_digest(case, plugins_root))
++        chosen.setdefault(key, case)
++    return sorted(chosen.values(), key=lambda c: (c.event, c.command, _rank(c.plugin)))
++
++
++def _tool_input(tool: str | None, root: Path, target: str) -> dict:
++    if tool in ("Bash", "PowerShell"):
++        return {"command": "echo ok"}
++    if tool in ("Agent", "Task"):
++        return {"subagent_type": "general-purpose", "description": "probe", "prompt": "probe"}
++    if tool == "Skill":
++        return {"skill": "probe"}
++    return {"file_path": str(root / target), "content": "{}\n", "old_string": "{}", "new_string": "{}"}
++
++
++def stdin_for(case: HookCase, root: Path) -> str:
++    """Event-shaped hook input; tool events use the matcher's first tool (default ``Edit``)."""
++    payload: dict = {"session_id": "hook-matrix", "transcript_path": str(root / "_transcript.jsonl"),
++                     "cwd": str(root), "hook_event_name": case.event}
++    if case.event in ("PreToolUse", "PostToolUse"):
++        tool = case.tool if case.tool and case.tool != "*" else "Edit"
++        payload.update(tool_name=tool, tool_input=_tool_input(tool, root, case.target))
++        if case.event == "PostToolUse":
++            payload["tool_response"] = {}
++    elif case.event == "UserPromptSubmit":
++        payload["prompt"] = "hook matrix probe"
++    elif case.event == "SubagentStop" and case.matcher:
++        payload.update(agent_type=case.tool, subagent_type=case.tool)
++    return json.dumps(payload)
++
++
++def hook_env(case: HookCase, plugins_root: Path | str, root: Path, gh_config_dir: Path) -> dict[str, str]:
++    env = {k: v for k, v in os.environ.items() if not k.startswith(_STRIP_PREFIXES) and k not in _GH_TOKENS}
++    env.update(GH_CONFIG_DIR=str(gh_config_dir), SHIPWRIGHT_SESSION_ID="hook-matrix",
++               SHIPWRIGHT_LOOP_ID="hook-matrix-loop", SHIPWRIGHT_LOOP_UNIT_ID="hook-matrix-unit",
++               SHIPWRIGHT_PHASE_QUALITY="1", CLAUDE_PROJECT_DIR=str(root),
++               CLAUDE_PLUGIN_ROOT=(Path(plugins_root) / case.plugin).resolve().as_posix())
++    return env
++
++
++@dataclass(frozen=True)
++class HookRun:
++    returncode: int | None  # None: timed out (the tree was killed)
++    stdout: str
++    stderr: str
++    launch_error: str = ""
++
++
++def _kill_tree(proc: subprocess.Popen) -> None:
++    if os.name == "nt":
++        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False)
++    else:
++        try:
++            os.killpg(proc.pid, signal.SIGKILL)
++        except ProcessLookupError:
++            pass
++
++
++def run_hook(case: HookCase, plugins_root: Path | str, root: Path, *, timeout: int = TIMEOUT_SECONDS) -> HookRun:
++    """Run *case* in *root*; never raises for a hook failure (a launch failure is ``launch_error``)."""
++    with tempfile.TemporaryDirectory(prefix="hook-matrix-gh-") as gh_dir:
++        kwargs: dict = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" \
++            else {"start_new_session": True}
++        try:
++            argv = argv_for(case, plugins_root)
++        except ValueError as exc:  # unbalanced quotes: the command cannot be split, so it cannot run
++            return HookRun(None, "", "", launch_error=f"command cannot be split: {exc}")
++        try:
++            proc = subprocess.Popen(argv, cwd=root, stdin=subprocess.PIPE,
++                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
++                                    encoding="utf-8", errors="replace",
++                                    env=hook_env(case, plugins_root, root, Path(gh_dir)), **kwargs)
++        except OSError as exc:
++            return HookRun(None, "", "", launch_error=f"{type(exc).__name__}: {exc}")
++        try:
++            out, err = proc.communicate(stdin_for(case, root), timeout=timeout)
++            return HookRun(proc.returncode, out, err)
++        except subprocess.TimeoutExpired:
++            _kill_tree(proc)
++            try:
++                out, err = proc.communicate(timeout=DRAIN_SECONDS)
++            except subprocess.TimeoutExpired:  # a survivor still holds a pipe: stop reading, keep going
++                proc.kill()
++                out, err = "", "(pipes not drained: a process outlived the tree kill)"
++            return HookRun(None, out or "", err or "")
+diff --git a/shared/scripts/lib/hook_matrix_fixture.py b/shared/scripts/lib/hook_matrix_fixture.py
+new file mode 100644
+index 000000000..15dc5535d
+--- /dev/null
++++ b/shared/scripts/lib/hook_matrix_fixture.py
+@@ -0,0 +1,276 @@
++"""Project fixtures and the violation rules of the hook matrix (root-files campaign R1e-1, BRIEF 14.6).
++
++Two fixtures, both committed git repos (a hook that reads git history, resolves the main root or checks
++the worktree must take its real path, not the "not a repo" bail-out):
++
++* ``legacy``: every moving file at its root name (today's layout; the schema test's project and the
++  control run of the matrix).
++* ``migrated``: the R3 state, built from THIS tree's resolver: the stub from ``shipwright_pointer.render``
++  at the root ``shipwright_run_config.json``, every moving file at its new place, the event log at the
++  root (it does not move). R3 moves everything in one release (14.7), so a half-migrated fixture is not
++  the state 14.6 asks about.
++
++``violations`` compares a snapshot before and after one hook run in the migrated fixture (files, the git
++index and HEAD). The matrix proves NO HARM in that state on the input it gives (one per tool, idle project
++state: no active iterate, armed gate or review transcript); it does not prove a feature still works, and
++the stateful writers' paths are R1e-2's scenarios (BRIEF 16).
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++from pathlib import Path
++
++try:  # the YAML family (accepted_risks) is parse-checked only where PyYAML is installed
++    import yaml as _yaml
++except ImportError:  # pragma: no cover - the shared test env and the uv tool env both ship it
++    _yaml = None
++_PARSE_ERRORS = (ValueError,) + ((_yaml.YAMLError,) if _yaml is not None else ())
++
++import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; import shipwright_layout as _lay; import shipwright_pointer as _ptr; import hook_matrix as _hm; _a and _sys.path.remove(_p)  # noqa: E401,E702,E402
++
++LEGACY, MIGRATED = "legacy", "migrated"
++#: Prefix of a finding that is reported, never counted (an old plugin's traceback).
++NOTE = "note: "
++#: Prefix of a finding that means the matrix could not judge the hook (an infra failure, never clean).
++INFRA = "hook could not start: "
++#: The flip release the fixture's stub names (any SemVer; old hooks never read it).
++STUB_VERSION = "0.99.0"
++RUN_CONFIG = {"run_id": "run-hook-matrix", "current_step": "iterate", "completed_steps": [],
++              "status": "complete", "profile": "test"}
++#: Runtime state, not config: seeding it would make preview hooks believe a dev server runs.
++_UNSEEDED = frozenset({"dev_server"})
++_LAYOUT_RE = re.compile(r"LayoutError|\((?:%s)\)" % "|".join(map(re.escape, _lay._FIX)))
++_TRACEBACK = "Traceback (most recent call last)"
++_GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "matrix", "GIT_AUTHOR_EMAIL": "m@example.invalid",
++            "GIT_COMMITTER_NAME": "matrix", "GIT_COMMITTER_EMAIL": "m@example.invalid"}
++
++
++def moving_keys() -> tuple[str, ...]:
++    return tuple(_sp.keys_of(moves=True))
++
++
++def _content(key: str) -> bytes:
++    if key == "run_config":
++        return json.dumps(RUN_CONFIG).encode()
++    return b"{}\n"  # valid JSON and valid YAML: every reader takes its "present but empty" path
++
++
++def _git(root: Path, *args: str) -> str:
++    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | _GIT_ENV
++    return subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.hooksPath=", "-c",
++                           "commit.gpgsign=false", *args], cwd=root, env=env, capture_output=True, check=True,
++                          text=True, encoding="utf-8", errors="replace").stdout
++
++
++def build(root: Path, layout: str) -> bytes | None:
++    """Seed *root* in *layout* and commit it; returns the stub bytes (migrated) or None (legacy)."""
++    root.mkdir(parents=True, exist_ok=True)
++    (root / ".shipwright" / "agent_docs").mkdir(parents=True, exist_ok=True)
++    (root / "src").mkdir(exist_ok=True)
++    (root / "src" / "app.py").write_text("x = 0\n", encoding="utf-8")
++    (root / _sp.legacy_rel("events")).write_bytes(b"")
++    stub = None
++    for key in moving_keys():
++        if key in _UNSEEDED:
++            continue
++        rel = _sp.new_rel(key) if layout == MIGRATED else _sp.legacy_rel(key)
++        target = root / rel
++        target.parent.mkdir(parents=True, exist_ok=True)
++        target.write_bytes(_content(key))
++    if layout == MIGRATED:
++        stub = _ptr.render(STUB_VERSION)
++        (root / _sp.legacy_rel("run_config")).write_bytes(stub)
++        (root / ".gitattributes").write_text("shipwright_run_config.json text eol=lf\n", encoding="utf-8")
++    _git(root, "init", "-q", "-b", "main")
++    _git(root, "add", "-A")
++    _git(root, "commit", "-q", "-m", f"hook matrix fixture ({layout})")
++    return stub
++
++
++def copy_fixture(template: Path, dest: Path) -> Path:
++    """A fresh per-case copy of a built template (git repo included)."""
++    shutil.copytree(template, dest)
++    return dest
++
++
++_GIT_STATE = "<git index and HEAD>"
++
++
++def snapshot(root: Path) -> dict[str, str]:
++    """``{posix relative path: sha256}`` of every file outside ``.git``, plus the git index and HEAD (a hook
++    that stages or commits a root name changes no file a plain walk sees)."""
++    out = {}
++    for p in root.rglob("*"):
++        if p.is_file() and ".git" not in p.relative_to(root).parts[:1]:
++            out[p.relative_to(root).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
++    state = _git(root, "ls-files", "-s") + _git(root, "rev-parse", "HEAD")
++    out[_GIT_STATE] = hashlib.sha256(state.encode()).hexdigest()
++    return out
++
++
++def allowed_root_extras() -> frozenset[str]:
++    """Root names a hook may create in the migrated layout: the registry's data-file locks (old
++    writers keep the root lock through the dual-lock window, 4.7.2) and the event-log lock."""
++    locks = {s.lock for s in _sp.SPECS.values() if s.lock}
++    return frozenset(locks)
++
++
++def _payloads(stdout: str) -> list:
++    """The JSON objects a hook printed: the whole stdout as one document (pretty-printed), else per line."""
++    try:
++        return [json.loads(stdout)] if stdout.strip() else []
++    except ValueError:
++        pass
++    out = []
++    for line in stdout.splitlines():
++        line = line.strip()
++        if line.startswith("{") and line.endswith("}"):
++            try:
++                out.append(json.loads(line))
++            except ValueError:
++                pass
++    return out
++
++
++def _blocks(stdout: str) -> list[str]:
++    out = []
++    for payload in _payloads(stdout):
++        if isinstance(payload, dict):
++            if payload.get("decision") == "block":
++                out.append("decision: block")
++            hso = payload.get("hookSpecificOutput")
++            if isinstance(hso, dict) and hso.get("permissionDecision") == "deny":
++                out.append("permissionDecision: deny")
++            if payload.get("continue") is False:  # stops the whole session, not one tool call
++                out.append("continue: false")
++    return out
++
++
++def blocking(run) -> list[str]:
++    """How a run stops the session: exit 2, a JSON block, deny or ``continue: false`` (empty: it does not)."""
++    found = ["exit 2"] if run.returncode == 2 else []
++    return found + _blocks(run.stdout)
++
++
++def migrated_only_blocks(run, control) -> list[str]:
++    """The ways *run* (migrated) stops the session that *control* (legacy layout, same hook, same input)
++    does not block at all: a guard that blocks this input in both layouts (by any mechanism) is doing its
++    job, not reacting to the move."""
++    return [] if blocking(control) else blocking(run)
++
++
++def _parses(data: bytes, rel: str) -> bool:
++    if _ptr.classify(data).kind != _ptr.NOT_STUB:
++        return False
++    try:
++        text = data.decode("utf-8-sig")
++        if rel.endswith(".json"):
++            json.loads(text)
++        elif rel.endswith((".yaml", ".yml")) and _yaml is not None:
++            _yaml.safe_load(text)
++    except _PARSE_ERRORS:
++        return False
++    return True
++
++
++def violations(run, root: Path, before: dict[str, str], stub: bytes, *, head: bool = True) -> list[str]:
++    """Every harm one hook run did to the migrated fixture in *root* (empty: none). *head* also flags an
++    uncaught traceback, a bug in current code; for an old plugin version it is only a NOTE."""
++    found: list[str] = []
++    if run.launch_error:
++        return [INFRA + run.launch_error]
++    if run.returncode is None:
++        found.append("timed out (process tree killed)")
++    after = snapshot(root)
++    stub_rel = _sp.legacy_rel("run_config")
++    if stub_rel not in after:
++        found.append("the root stub was deleted")
++    elif (root / stub_rel).read_bytes() != stub:
++        found.append("the root stub was rewritten")
++    extras = allowed_root_extras()
++    if after.pop(_GIT_STATE) != before.get(_GIT_STATE):
++        found.append("the git index or HEAD changed")
++    temps = set()
++    for key in moving_keys():
++        legacy = _sp.legacy_rel(key)
++        if key != "run_config" and legacy in after:
++            found.append(f"second copy: {legacy} appeared at the root")
++        temps |= set(_sp.spec(key).fixed_tmp)
++        for tmp in _sp.spec(key).fixed_tmp:
++            if tmp in after and tmp not in before:
++                found.append(f"temp residue: {tmp} left at the root")
++        new = _sp.new_rel(key)
++        if key in _UNSEEDED:
++            continue
++        if new not in after:
++            found.append(f"{new} was deleted")
++        elif after[new] != before.get(new) and not _parses((root / new).read_bytes(), new):
++            found.append(f"{new} no longer parses (or holds a stub)")
++    for rel in sorted(set(after) - set(before)):
++        if "/" not in rel and rel.startswith("shipwright_") and rel not in extras | temps and rel != stub_rel:
++            if _sp.key_for_basename(rel) is None:
++                found.append(f"unknown root file {rel} appeared")
++    texts = [run.stdout, run.stderr]
++    for rel, digest in after.items():
++        if before.get(rel) != digest and (root / rel).stat().st_size < 1_000_000:
++            texts.append((root / rel).read_text(encoding="utf-8", errors="replace"))
++    if any(_LAYOUT_RE.search(t) for t in texts):
++        found.append("a LayoutError was raised (output or a written file names one)")
++    if head and _TRACEBACK in run.stderr:
++        found.append("uncaught traceback on stderr")
++    return found
++
++
++def _failed(run) -> bool:
++    """A run that ended badly without blocking: an uncaught traceback or an exit other than 0 and 2."""
++    return _TRACEBACK in run.stderr or run.returncode not in (0, 2, None)
++
++
++def _control(case, plugins_root: Path, templates: dict, workdir: Path, timeout: int):
++    """The same hook and input in the legacy layout (one retry on a timeout); None if it cannot finish."""
++    for attempt in (1, 2):
++        control = _hm.run_hook(case, plugins_root, copy_fixture(templates[LEGACY][0], workdir / f"legacy-{attempt}"),
++                               timeout=timeout)
++        if control.launch_error:
++            return None
++        if control.returncode is not None:
++            return control
++    return None
++
++
++def build_templates(base: Path) -> dict[str, tuple[Path, bytes | None]]:
++    """Both fixtures, built once and copied per case: ``{layout: (template dir, stub bytes or None)}``."""
++    return {layout: (base / layout, build(base / layout, layout)) for layout in (LEGACY, MIGRATED)}
++
++
++def check_case(case, plugins_root: Path, templates: dict, workdir: Path, *, head: bool = True,
++               timeout: int | None = None) -> list[str]:
++    """Run *case* in a fresh migrated copy and return its violations. A timeout is retried once on a fresh
++    copy (load, not layout, is the usual cause). A block, or a failure (traceback, exit other than 0/2), is
++    re-run in the legacy layout and counts only if it appears in the migrated run alone; at HEAD a traceback
++    is a violation either way, for an old version one that also happens in the legacy layout is a NOTE."""
++    template, stub = templates[MIGRATED]
++    for attempt in (1, 2):
++        root = copy_fixture(template, workdir / f"migrated-{attempt}")
++        before = snapshot(root)
++        run = _hm.run_hook(case, plugins_root, root, timeout=timeout or _hm.TIMEOUT_SECONDS)
++        if run.returncode is not None or attempt == 2:
++            break
++    found = violations(run, root, before, stub, head=head)
++    if run.launch_error or not (blocking(run) or _failed(run)):
++        return found
++    control = _control(case, plugins_root, templates, workdir, timeout or _hm.TIMEOUT_SECONDS)
++    if control is None:
++        return found + [INFRA + "the legacy-layout control run could not finish, so the run is unjudged"]
++    found += [f"blocks only in the migrated layout ({b})" for b in migrated_only_blocks(run, control)]
++    if _failed(run) and not _failed(control):
++        found.append(f"fails only in the migrated layout (exit {run.returncode})")
++    elif not head and _TRACEBACK in run.stderr:
++        found.append(NOTE + "uncaught traceback on stderr (in the legacy layout too)")
++    return found
+diff --git a/shared/scripts/tools/hook_matrix_probe.py b/shared/scripts/tools/hook_matrix_probe.py
+new file mode 100644
+index 000000000..9e8b067ef
+--- /dev/null
++++ b/shared/scripts/tools/hook_matrix_probe.py
+@@ -0,0 +1,124 @@
++#!/usr/bin/env python3
++"""Run the hook matrix with the hooks of another commit (root-files campaign R1e-1, BRIEF 14.6 / 14.8).
++
++    hook_matrix_probe.py --ref v0.37.0 [--shared-ref v0.38.0] [--repo .] [--jobs 4]
++
++The per-PR test (``shared/tests/test_hook_matrix_migrated_layout.py``) runs the matrix with the hooks of
++HEAD. This tool runs it with the ``plugins/`` and ``shared/`` trees of *ref*, extracted with
++``git archive`` into a temp directory (no worktree is registered in the repo, so an interrupted run
++leaves nothing behind but a temp folder), against the migrated fixture built by THIS tree's resolver
++and stub renderer. Every registered entry runs; nothing is collapsed, because an old version's plugin
++copies may differ.
++
++An installed plugin version does not bring its own ``shared/``: every cached version resolves
++``${CLAUDE_PLUGIN_ROOT}/../../shared`` to the ONE shared tree of the cache, copied from whichever release
++synced it last. ``--shared-ref`` takes ``shared/`` from another ref than ``plugins/``, so R3's cutover
++gate runs every pairing a consumer can load (each cached plugin version x the shared tree it runs with,
++14.8) and refuses to create a stub on any non-zero exit. Use it for reviewed release refs only: it executes that ref's hook
++commands with your permissions (GitHub logged out, project root pinned to the fixture). It retires with
++the stub (BRIEF 4.6).
++
++Exit 0: every hook ran and none did harm. 1: at least one violation (listed). 2: the probe could not
++judge (bad ref, no hooks found, a manifest it cannot read, a hook that could not start) - never 0.
++The matrix proves no harm in the migrated layout; it does not prove a feature still works.
++"""
++
++from __future__ import annotations
++
++import argparse
++import io
++import json
++import os
++import shutil
++import stat
++import subprocess
++import sys
++import tarfile
++import tempfile
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
++import hook_matrix as hm  # noqa: E402
++import hook_matrix_fixture as fx  # noqa: E402
++
++EXIT_CLEAN, EXIT_VIOLATION, EXIT_INFRA = 0, 1, 2
++
++
++def extract(repo: Path, ref: str, dest: Path, *trees: str) -> None:
++    """*trees* of *ref* into *dest* (``CalledProcessError`` on a bad ref)."""
++    data = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", ref, *trees],
++                          capture_output=True, check=True).stdout
++    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
++        if hasattr(tarfile, "data_filter"):  # 3.11.4+ / 3.12: refuse absolute paths and links out
++            tar.extractall(dest, filter="data")
++        else:  # an older patch release: the archive is our own repository's tree
++            tar.extractall(dest)  # noqa: S202
++
++
++def remove_tree(path: Path) -> None:
++    """Delete *path* even where git left read-only object files (Windows); warn if anything stays."""
++    def _retry(func, target, _exc):
++        os.chmod(target, stat.S_IWRITE)
++        func(target)
++    if sys.version_info >= (3, 12):
++        shutil.rmtree(path, onexc=_retry)
++    else:
++        shutil.rmtree(path, onerror=_retry)  # the 3.11 spelling of onexc
++
++
++def probe(repo: Path, ref: str, jobs: int, work: Path, shared_ref: str | None = None) -> dict:
++    tree = work / "tree"
++    extract(repo, ref, tree, "plugins")
++    extract(repo, shared_ref or ref, tree, "shared")
++    cases = hm.per_tool(hm.enumerate_hooks(tree / "plugins"))
++    if not cases:
++        raise hm.HookManifestError(f"no command hooks registered at {ref}")
++    templates = fx.build_templates(work / "templates")
++
++    def one(item: tuple[int, hm.HookCase]) -> dict:
++        i, case = item
++        found = fx.check_case(case, tree / "plugins", templates, work / f"case-{i}", head=False)
++        return {"case": case.case_id(), "runtime": case.runtime, "findings": found}
++
++    with ThreadPoolExecutor(max(1, jobs)) as pool:
++        results = list(pool.map(one, enumerate(cases)))
++    return {"ref": ref, "shared_ref": shared_ref or ref, "entries": len(cases), "results": results}
++
++
++def verdict(report: dict) -> int:
++    findings = [f for r in report["results"] for f in r["findings"]]
++    if any(f.startswith(fx.INFRA) for f in findings):
++        return EXIT_INFRA
++    return EXIT_VIOLATION if any(not f.startswith(fx.NOTE) for f in findings) else EXIT_CLEAN
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
++    ap.add_argument("--ref", required=True, help="commit-ish whose hooks run (a reviewed release ref)")
++    ap.add_argument("--shared-ref", default=None, help="commit-ish whose shared/ the hooks run with (default --ref)")
++    ap.add_argument("--repo", default=".", type=Path, help="repository holding the ref (default: cwd)")
++    ap.add_argument("--jobs", default=4, type=int, help="hooks run in parallel (default 4)")
++    args = ap.parse_args(argv)
++    work = Path(tempfile.mkdtemp(prefix="hook-matrix-probe-"))
++    try:
++        report = probe(args.repo, args.ref, args.jobs, work, args.shared_ref)
++        code = verdict(report)
++    except (subprocess.CalledProcessError, hm.HookManifestError, OSError, tarfile.TarError, ValueError) as exc:
++        detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) \
++            and exc.stderr else str(exc)
++        report, code = {"ref": args.ref, "error": f"{type(exc).__name__}: {detail}"}, EXIT_INFRA
++    except Exception as exc:  # noqa: BLE001 - anything else is still "could not judge", never "harm"
++        report, code = {"ref": args.ref, "error": f"unexpected {type(exc).__name__}: {exc}"}, EXIT_INFRA
++    finally:
++        try:
++            remove_tree(work)
++        except OSError as exc:
++            print(f"hook_matrix_probe: could not remove {work}: {exc}", file=sys.stderr)
++    report["exit"] = code
++    print(json.dumps(report, indent=2))
++    return code
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/shared/tests/_hook_matrix_fakes.py b/shared/tests/_hook_matrix_fakes.py
+new file mode 100644
+index 000000000..642f2ac60
+--- /dev/null
++++ b/shared/tests/_hook_matrix_fakes.py
+@@ -0,0 +1,62 @@
++"""Fake plugins trees for the hook-matrix rule tests (R1e-1): each fake hook does one thing to the project
++it runs in, so every violation rule is shown to fire, and every allowed side effect to pass."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++PY = Path(sys.executable).as_posix()
++#: True when the hook runs in the migrated fixture (the root run config is the stub).
++IS_MIGRATED = "open('shipwright_run_config.json','rb').read().startswith(b'SHIPWRIGHT-POINTER')"
++
++BODIES = {
++    "clean": "print('')",
++    "always_exit2": "raise SystemExit(2)",
++    "migrated_exit2": f"raise SystemExit(2 if {IS_MIGRATED} else 0)",
++    "migrated_deny": ("import json\nif " + IS_MIGRATED + ": print(json.dumps({'hookSpecificOutput': "
++                      "{'hookEventName': 'PreToolUse', 'permissionDecision': 'deny'}}))"),
++    "migrated_block": "import json\nif " + IS_MIGRATED + ": print(json.dumps({'decision': 'block'}))",
++    "rewrite_stub": "open('shipwright_run_config.json','w').write('{}')",
++    "delete_stub": "import os\nos.remove('shipwright_run_config.json')",
++    "root_copy": "open('shipwright_sync_config.json','w').write('{}')",
++    "root_lock": "open('shipwright_run_config.json.lock','w').write('')",
++    "tmp_residue": "open('shipwright_sync_config.json.tmp','w').write('{}')",
++    "corrupt_new": "open('.shipwright/config/shipwright_test_config.json','w').write('{nope')",
++    "stub_at_new": ("data = open('shipwright_run_config.json','rb').read()\n"
++                    "open('.shipwright/config/shipwright_test_config.json','wb').write(data)"),
++    "delete_new": "import os\nos.remove('.shipwright/config/shipwright_iterate_config.json')",
++    "layout_code": "import sys\nsys.stderr.write(\"Shipwright file 'run_config' (both_copies): ...\\n\")",
++    "layout_file": "open('.shipwright/agent_docs/note.md','w').write('LayoutError: boom')",
++    "traceback": "raise RuntimeError('boom')",
++    "sleep": "import time\ntime.sleep(60)",
++    "unknown_root": "open('shipwright_surprise.json','w').write('{}')",
++    "corrupt_yaml": "open('.shipwright/config/shipwright_accepted_risks.yaml','w').write('a: [unclosed')",
++    "migrated_pretty_deny": ("import json\nif " + IS_MIGRATED + ": print(json.dumps({'hookSpecificOutput': "
++                             "{'hookEventName': 'PreToolUse', 'permissionDecision': 'deny'}}, indent=2))"),
++    "switch_mechanism": ("import json\nif " + IS_MIGRATED + ": print(json.dumps({'decision': 'block'}))\n"
++                         "else: raise SystemExit(2)"),
++    "legacy_hangs": "import time\nif " + IS_MIGRATED + ": raise SystemExit(2)\ntime.sleep(60)",
++    "migrated_continue_false": ("import json\nif " + IS_MIGRATED + ": print(json.dumps({'continue': False, "
++                                "'stopReason': 'x'}))"),
++    "migrated_crash": "import json\njson.load(open('shipwright_run_config.json'))",
++    "migrated_exit1": f"raise SystemExit(1 if {IS_MIGRATED} else 0)",
++    "git_commit": ("import subprocess\nopen('src/app.py','a').write('y = 1\\n')\n"
++                   "subprocess.run(['git', '-c', 'user.name=m', '-c', 'user.email=m@x.invalid', 'commit', '-qam', 'x', '--no-gpg-sign'], check=True)"),
++}
++
++
++def make_plugins(root: Path, bodies: dict[str, str], *, event: str = "PreToolUse",
++                 matcher: str | None = "Bash") -> Path:
++    """One fake plugin per *bodies* entry (``plugins/fake-<name>/hooks/hooks.json`` + ``h.py``)."""
++    plugins = root / "plugins"
++    for name, body in bodies.items():
++        pdir = plugins / f"fake-{name}"
++        (pdir / "hooks").mkdir(parents=True)
++        (pdir / "h.py").write_text(body + "\n", encoding="utf-8")
++        group = {"hooks": [{"type": "command", "command": f'"{PY}" "${{CLAUDE_PLUGIN_ROOT}}/h.py"'}]}
++        if matcher:
++            group["matcher"] = matcher
++        (pdir / "hooks" / "hooks.json").write_text(json.dumps({"hooks": {event: [group]}}), encoding="utf-8")
++    return plugins
+diff --git a/shared/tests/test_hook_matrix_migrated_layout.py b/shared/tests/test_hook_matrix_migrated_layout.py
+new file mode 100644
+index 000000000..691d60191
+--- /dev/null
++++ b/shared/tests/test_hook_matrix_migrated_layout.py
+@@ -0,0 +1,75 @@
++"""Every registered hook survives the migrated layout (root-files campaign R1e-1, BRIEF 14.6, AC1).
++
++The R3 state: a text stub at the root ``shipwright_run_config.json``, every moving file in its new place,
++the event log at the root, all committed. Each distinct hook (``hook_matrix.distinct``: the plugins
++register the same shared scripts, so ~112 entries become ~37 runs) runs in a fresh copy with
++event-shaped input for its matcher, GitHub logged out. It must not block the session in a way it does
++not also block the legacy layout, not touch the stub, not recreate a moved file at its root name, not
++damage a moved file, not leave temp residue, not raise ``LayoutError`` and not crash. This is a BLOCKER
++for creating any stub in R3; the same matrix with an older plugin version's hooks is
++``shared/scripts/tools/hook_matrix_probe.py`` (R3's cutover gate, 14.8).
++
++The matrix proves no harm, not that every feature still works in that layout (R1e-2 covers the readers).
++"""
++
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++import pytest
++
++REPO = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(REPO / "shared" / "scripts" / "lib"))
++
++import hook_matrix as hm  # noqa: E402
++import hook_matrix_fixture as fx  # noqa: E402
++
++FR = "FR-01.11"
++PLUGINS = REPO / "plugins"
++CASES = hm.distinct(hm.per_tool(hm.enumerate_hooks(PLUGINS)), PLUGINS)
++
++
++@pytest.fixture(scope="module")
++def templates(tmp_path_factory):
++    return fx.build_templates(tmp_path_factory.mktemp("hook-matrix-templates"))
++
++
++@pytest.mark.covers(FR)
++@pytest.mark.parametrize("case", CASES, ids=[c.case_id() for c in CASES])
++def test_every_distinct_hook_does_no_harm_in_the_migrated_layout(case, templates, tmp_path):
++    assert fx.check_case(case, PLUGINS, templates, tmp_path) == []
++
++
++@pytest.mark.covers(FR)
++def test_the_hooks_treat_the_migrated_fixture_as_a_shipwright_project(templates, tmp_path):
++    """Non-vacuity: if the stub-plus-new-copy state stopped being a project, every hook would return early
++    and the matrix would pass trivially. The SessionStart chain must still inject its guidance."""
++    (case,) = [c for c in CASES if c.event == "SessionStart" and c.plugin == "shipwright-build"]
++    root = fx.copy_fixture(templates[fx.MIGRATED][0], tmp_path / "p")
++    run = hm.run_hook(case, PLUGINS, root)
++    assert run.returncode == 0 and "additionalContext" in run.stdout and "Shipwright" in run.stdout
++
++
++@pytest.mark.covers(FR)
++def test_discovery_finds_every_command_hook_of_both_runtimes():
++    """No manifest entry is lost: the count equals an independent walk, and the codex hooks are in."""
++    import json
++    raw = 0
++    for manifest in [*PLUGINS.glob("*/hooks/hooks.json"), *PLUGINS.glob("*/hooks-codex/hooks.json")]:
++        data = json.loads(manifest.read_text(encoding="utf-8"))
++        for groups in data.get("hooks", data).values():
++            raw += sum(h.get("type") == "command" for g in groups for h in g.get("hooks", []))
++    cases = hm.enumerate_hooks(PLUGINS)
++    assert len(cases) == raw and any(c.runtime == "codex" for c in cases)
++    assert {c.event for c in cases} >= {"SessionStart", "Stop", "SubagentStop", "PreToolUse", "PostToolUse",
++                                         "UserPromptSubmit"}
++    assert len(CASES) < len(hm.per_tool(cases)) and {(c.event, c.command) for c in cases} == {(c.event, c.command) for c in CASES}
++
++
++@pytest.mark.covers(FR)
++def test_the_representative_plugin_follows_the_phase_map():
++    from lib.phase_quality._constants import PLUGIN_TO_PHASE
++    assert hm.PHASE_ORDER == tuple(PLUGIN_TO_PHASE)
++    audits = [c for c in CASES if "audit_phase_quality_on_stop" in c.command]
++    assert audits and all(c.plugin in PLUGIN_TO_PHASE for c in audits)
+diff --git a/shared/tests/test_hook_matrix_probe.py b/shared/tests/test_hook_matrix_probe.py
+new file mode 100644
+index 000000000..6f99fc428
+--- /dev/null
++++ b/shared/tests/test_hook_matrix_probe.py
+@@ -0,0 +1,174 @@
++"""Hook discovery, collapsing and the old-version probe (root-files campaign R1e-1, BRIEF 14.6, AC3/AC4).
++
++The probe tool runs another commit's hooks against this tree's migrated fixture; it is shown here on a
++throw-away repo whose two commits hold a harmless and a harmful fake hook.
++"""
++
++from __future__ import annotations
++
++import json
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++REPO = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++sys.path.insert(0, str(REPO / "shared" / "scripts" / "lib"))
++sys.path.insert(0, str(REPO / "shared" / "scripts" / "tools"))
++
++import _hook_matrix_fakes as fakes  # noqa: E402
++import hook_matrix as hm  # noqa: E402
++import hook_matrix_probe as probe  # noqa: E402
++
++FR = "FR-01.11"
++
++
++def _git(repo: Path, *args: str) -> None:
++    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=",
++                    *args], cwd=repo, check=True, capture_output=True)
++
++
++@pytest.fixture
++def repo(tmp_path):
++    """Commit 1: a harmless hook. Commit 2: the same plugin's hook rewrites the stub."""
++    root = tmp_path / "repo"
++    fakes.make_plugins(root, {"x": fakes.BODIES["clean"]})
++    (root / "shared").mkdir()
++    (root / "shared" / "README").write_text("shared\n", encoding="utf-8")
++    _git(root, "init", "-q", "-b", "main")
++    _git(root, "add", "-A")
++    _git(root, "commit", "-q", "-m", "clean")
++    (root / "plugins" / "fake-x" / "h.py").write_text(fakes.BODIES["rewrite_stub"] + "\n", encoding="utf-8")
++    _git(root, "commit", "-qam", "harmful")
++    return root
++
++
++def _run(capsys, *argv: str) -> tuple[int, dict]:
++    code = probe.main([*argv, "--jobs", "1"])
++    return code, json.loads(capsys.readouterr().out)
++
++
++@pytest.mark.covers(FR)
++def test_the_probe_runs_the_hooks_of_the_named_commit(repo, capsys):
++    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD~1")
++    assert (code, report["exit"], report["entries"]) == (0, 0, 1)
++    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD")
++    assert code == 1 and report["results"][0]["findings"] == ["the root stub was rewritten"]
++
++
++@pytest.mark.covers(FR)
++def test_the_probe_never_reports_clean_when_it_could_not_judge(repo, capsys, tmp_path):
++    code, report = _run(capsys, "--repo", str(repo), "--ref", "no-such-ref")
++    assert code == 2 and "error" in report
++    shutil.rmtree(repo / "plugins" / "fake-x")
++    (repo / "plugins" / "keep").mkdir(parents=True)
++    (repo / "plugins" / "keep" / "README").write_text("no hooks\n", encoding="utf-8")
++    _git(repo, "add", "-A")
++    _git(repo, "commit", "-qm", "no hooks")
++    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD")
++    assert code == 2 and "no command hooks" in report["error"]
++
++
++@pytest.mark.covers(FR)
++def test_the_probe_registers_no_worktree_and_leaves_no_temp_tree(repo, capsys, tmp_path, monkeypatch):
++    monkeypatch.setattr(probe.tempfile, "tempdir", str(tmp_path / "tmp"))
++    (tmp_path / "tmp").mkdir()
++    _run(capsys, "--repo", str(repo), "--ref", "HEAD~1")
++    assert list((tmp_path / "tmp").iterdir()) == []
++    listed = subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout
++    assert len(listed.strip().splitlines()) == 1
++
++
++@pytest.mark.covers(FR)
++@pytest.mark.parametrize("manifest", [
++    '{"hooks": {"Stop": [{"matcher": "*"}]}}',                                    # group without hooks
++    '{"hooks": {"Stop": [{"hooks": ["python x.py"]}]}}',                          # entry not an object
++    '{"hooks": {"Stop": [{"hooks": [{"command": "python x.py"}]}]}}',             # entry without a type
++    '{"hooks": {"PreToolUse": [{"matcher": {"tools": ["Bash"]}, "hooks": []}]}}',  # pre-2.1.132 matcher
++    '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": " "}]}]}}',     # empty command
++    '[1, 2]',
++])
++def test_a_broken_manifest_is_an_error_never_a_silent_skip(tmp_path, manifest):
++    plugins = fakes.make_plugins(tmp_path, {"x": "pass"})
++    (plugins / "fake-x" / "hooks" / "hooks.json").write_text(manifest, encoding="utf-8")
++    with pytest.raises(hm.HookManifestError):
++        hm.enumerate_hooks(plugins)
++
++
++@pytest.mark.covers(FR)
++def test_a_command_that_cannot_be_split_makes_the_probe_unable_to_judge(repo, capsys):
++    manifest = repo / "plugins" / "fake-x" / "hooks" / "hooks.json"
++    data = json.loads(manifest.read_text(encoding="utf-8"))
++    data["hooks"]["PreToolUse"][0]["hooks"][0]["command"] = 'python "unbalanced'
++    manifest.write_text(json.dumps(data), encoding="utf-8")
++    _git(repo, "commit", "-qam", "unsplittable")
++    code, report = _run(capsys, "--repo", str(repo), "--ref", "HEAD")
++    assert code == 2 and report["results"][0]["findings"][0].startswith("hook could not start: command cannot")
++
++
++_SHARED_READER = ("import os, pathlib\n"
++                  "mode = (pathlib.Path(os.environ['CLAUDE_PLUGIN_ROOT']) / '..' / '..' / 'shared' / 'mode')"
++                  ".read_text().strip()\n"
++                  "if mode == 'harm': open('shipwright_run_config.json', 'w').write('{}')")
++
++
++@pytest.mark.covers(FR)
++def test_the_probe_pairs_old_plugins_with_another_releases_shared_tree(tmp_path, capsys):
++    """A cached plugin version runs with the cache's ONE shared tree, possibly from another release."""
++    root = tmp_path / "repo"
++    fakes.make_plugins(root, {"x": _SHARED_READER})
++    (root / "shared").mkdir()
++    (root / "shared" / "mode").write_text("clean\n", encoding="utf-8")
++    _git(root, "init", "-q", "-b", "main")
++    _git(root, "add", "-A")
++    _git(root, "commit", "-q", "-m", "plugins + clean shared")
++    (root / "shared" / "mode").write_text("harm\n", encoding="utf-8")
++    _git(root, "commit", "-qam", "harmful shared")
++    assert _run(capsys, "--repo", str(root), "--ref", "HEAD~1")[0] == 0
++    code, report = _run(capsys, "--repo", str(root), "--ref", "HEAD~1", "--shared-ref", "HEAD")
++    assert code == 1 and report["shared_ref"] == "HEAD"
++
++
++@pytest.mark.covers(FR)
++def test_every_tool_of_a_matcher_runs_and_write_tools_also_edit_a_moved_config():
++    case = hm.HookCase("p", "PreToolUse", "Skill|Write|Bash", "x")
++    expanded = hm.per_tool([case])
++    assert [(c.tool, c.target) for c in expanded] == [
++        ("Skill", "src/app.py"), ("Write", "src/app.py"), ("Write", hm.CONFIG_TARGET), ("Bash", "src/app.py")]
++    assert hm.per_tool([hm.HookCase("p", "Stop", None, "x")]) == [hm.HookCase("p", "Stop", None, "x")]
++
++
++@pytest.mark.covers(FR)
++def test_distinct_collapses_identical_code_only(tmp_path):
++    plugins = fakes.make_plugins(tmp_path, {"a": "pass", "b": "pass", "c": "print(1)"})
++    cases = hm.enumerate_hooks(plugins)
++    kept = hm.distinct(cases, plugins)
++    assert len(cases) == 3 and sorted(c.plugin for c in kept) == ["fake-a", "fake-c"]
++
++
++@pytest.mark.covers(FR)
++@pytest.mark.parametrize("matcher, key, value", [
++    ("Bash", "command", "echo ok"), ("Bash|PowerShell", "command", "echo ok"),
++    ("Agent|Task", "subagent_type", "general-purpose"), ("Skill|Write", "skill", "probe"),
++])
++def test_stdin_follows_the_matchers_first_tool(tmp_path, matcher, key, value):
++    case = hm.HookCase("p", "PreToolUse", matcher, "x")
++    payload = json.loads(hm.stdin_for(case, tmp_path))
++    assert payload["tool_name"] == matcher.split("|")[0] and payload["tool_input"][key] == value
++    edit = json.loads(hm.stdin_for(hm.HookCase("p", "PostToolUse", "Write|Edit", "x"), tmp_path))
++    assert edit["tool_input"]["file_path"].endswith("app.py") and "tool_response" in edit
++
++
++@pytest.mark.covers(FR)
++def test_a_hook_never_sees_the_callers_repository(tmp_path, monkeypatch):
++    """Inside a git hook GIT_DIR points at the caller's repo; the fixture's hooks must not inherit it."""
++    monkeypatch.setenv("GIT_DIR", str(tmp_path / "elsewhere" / ".git"))
++    monkeypatch.setenv("GH_TOKEN", "secret")
++    monkeypatch.setenv("SHIPWRIGHT_PROJECT_ROOT", str(tmp_path / "caller"))
++    env = hm.hook_env(hm.HookCase("p", "Stop", None, "x"), tmp_path, tmp_path, tmp_path / "gh")
++    assert "GIT_DIR" not in env and "GH_TOKEN" not in env and env["GH_CONFIG_DIR"] == str(tmp_path / "gh")
++    # Claude Code sets no project root for a hook: it resolves the project from its cwd, as it will in R3.
++    assert "SHIPWRIGHT_PROJECT_ROOT" not in env
+diff --git a/shared/tests/test_hook_matrix_rules.py b/shared/tests/test_hook_matrix_rules.py
+new file mode 100644
+index 000000000..4f316dc2e
+--- /dev/null
++++ b/shared/tests/test_hook_matrix_rules.py
+@@ -0,0 +1,123 @@
++"""The hook matrix's violation rules, shown on fake hooks (root-files campaign R1e-1, BRIEF 14.6, AC2).
++
++Each fake hook does exactly one thing to the project it runs in; the rule that should fire does, and the
++side effects the migrated layout allows (a root lock, a block that also happens in the legacy layout)
++pass. The real hooks run in ``test_hook_matrix_migrated_layout.py``.
++"""
++
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++import pytest
++
++REPO = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++sys.path.insert(0, str(REPO / "shared" / "scripts" / "lib"))
++
++import _hook_matrix_fakes as fakes  # noqa: E402
++import hook_matrix as hm  # noqa: E402
++import hook_matrix_fixture as fx  # noqa: E402
++
++FR = "FR-01.11"
++
++
++@pytest.fixture(scope="module")
++def templates(tmp_path_factory):
++    return fx.build_templates(tmp_path_factory.mktemp("hook-matrix-templates"))
++
++
++def _check(tmp_path: Path, templates: dict, name: str, *, head: bool = True, timeout: int | None = None,
++           event: str = "PreToolUse", matcher: str | None = "Bash") -> list[str]:
++    plugins = fakes.make_plugins(tmp_path / "tree", {name: fakes.BODIES[name]}, event=event, matcher=matcher)
++    (case,) = hm.enumerate_hooks(plugins)
++    return fx.check_case(case, plugins, templates, tmp_path / "work", head=head, timeout=timeout)
++
++
++@pytest.mark.covers(FR)
++@pytest.mark.parametrize("name", ["clean", "always_exit2", "root_lock", "switch_mechanism"])
++def test_harmless_hooks_pass(tmp_path, templates, name):
++    """A guard that blocks this input in BOTH layouts does its job; a root lock is the dual-lock window."""
++    assert _check(tmp_path, templates, name) == []
++
++
++@pytest.mark.covers(FR)
++@pytest.mark.parametrize("name, expected", [
++    ("migrated_exit2", "blocks only in the migrated layout (exit 2)"),
++    ("migrated_deny", "blocks only in the migrated layout (permissionDecision: deny)"),
++    ("migrated_block", "blocks only in the migrated layout (decision: block)"),
++    ("migrated_pretty_deny", "blocks only in the migrated layout (permissionDecision: deny)"),
++    ("corrupt_yaml", ".shipwright/config/shipwright_accepted_risks.yaml no longer parses (or holds a stub)"),
++    ("rewrite_stub", "the root stub was rewritten"),
++    ("delete_stub", "the root stub was deleted"),
++    ("root_copy", "second copy: shipwright_sync_config.json appeared at the root"),
++    ("tmp_residue", "temp residue: shipwright_sync_config.json.tmp left at the root"),
++    ("corrupt_new", ".shipwright/config/shipwright_test_config.json no longer parses (or holds a stub)"),
++    ("stub_at_new", ".shipwright/config/shipwright_test_config.json no longer parses (or holds a stub)"),
++    ("delete_new", ".shipwright/config/shipwright_iterate_config.json was deleted"),
++    ("layout_code", "a LayoutError was raised (output or a written file names one)"),
++    ("layout_file", "a LayoutError was raised (output or a written file names one)"),
++    ("traceback", "uncaught traceback on stderr"),
++    ("unknown_root", "unknown root file shipwright_surprise.json appeared"),
++    ("migrated_continue_false", "blocks only in the migrated layout (continue: false)"),
++    ("migrated_exit1", "fails only in the migrated layout (exit 1)"),
++    ("git_commit", "the git index or HEAD changed"),
++])
++def test_each_rule_fires(tmp_path, templates, name, expected):
++    assert expected in _check(tmp_path, templates, name)
++
++
++@pytest.mark.covers(FR)
++def test_temp_residue_is_reported_once(tmp_path, templates):
++    assert _check(tmp_path, templates, "tmp_residue") == ["temp residue: shipwright_sync_config.json.tmp left at the root"]
++
++
++@pytest.mark.covers(FR)
++def test_an_old_versions_traceback_is_only_a_note_when_the_legacy_layout_crashes_too(tmp_path, templates):
++    assert _check(tmp_path, templates, "traceback", head=False) == [
++        fx.NOTE + "uncaught traceback on stderr (in the legacy layout too)"]
++
++
++@pytest.mark.covers(FR)
++def test_an_old_version_that_crashes_only_on_the_stub_is_harm(tmp_path, templates):
++    """The likeliest R3 failure: an old hook json-loads the root run config and gets the stub."""
++    found = _check(tmp_path, templates, "migrated_crash", head=False)
++    assert found == ["fails only in the migrated layout (exit 1)"]
++
++
++@pytest.mark.covers(FR)
++def test_a_hung_hook_times_out_twice_and_is_a_violation(tmp_path, templates):
++    assert "timed out (process tree killed)" in _check(tmp_path, templates, "sleep", timeout=3)
++    assert (tmp_path / "work" / "migrated-2").is_dir()  # the retry ran on a fresh copy
++
++
++@pytest.mark.covers(FR)
++def test_a_block_whose_legacy_control_cannot_finish_is_unjudged_not_harm(tmp_path, templates):
++    found = _check(tmp_path, templates, "legacy_hangs", timeout=3)
++    assert len(found) == 1 and found[0].startswith(fx.INFRA)
++
++
++@pytest.mark.covers(FR)
++def test_a_hook_that_cannot_start_is_an_infra_finding(tmp_path, templates):
++    plugins = fakes.make_plugins(tmp_path / "tree", {"clean": "pass"})
++    (case,) = hm.enumerate_hooks(plugins)
++    broken = hm.HookCase(case.plugin, case.event, case.matcher, '"/no/such/interpreter" x.py')
++    (found,) = fx.check_case(broken, plugins, templates, tmp_path / "work")
++    assert found.startswith(fx.INFRA)
++
++
++@pytest.mark.covers(FR)
++def test_the_migrated_fixture_is_the_full_r3_state(templates):
++    """Every moving file at its new place, the stub at the root, nothing moving left at its root name."""
++    root, stub = templates[fx.MIGRATED]
++    import shipwright_paths as sp
++    for key in fx.moving_keys():
++        if key == "dev_server":
++            continue
++        assert (root / sp.new_rel(key)).is_file(), key
++        assert key == "run_config" or not (root / sp.legacy_rel(key)).exists(), key
++    assert (root / sp.legacy_rel("run_config")).read_bytes() == stub
++    assert (root / ".git").is_dir() and (root / sp.legacy_rel("events")).is_file()
++    legacy, _ = templates[fx.LEGACY]
++    assert (legacy / sp.legacy_rel("sync_config")).is_file() and not (legacy / ".shipwright" / "config").exists()
+diff --git a/shared/tests/test_hook_output_schema_compliance.py b/shared/tests/test_hook_output_schema_compliance.py
+index 54be38ca5..da980b8cb 100644
+--- a/shared/tests/test_hook_output_schema_compliance.py
++++ b/shared/tests/test_hook_output_schema_compliance.py
+@@ -27,12 +27,13 @@ UserPromptSubmit) but NOT for SessionEnd.
+ 
+ Test strategy:
+ 
+-1. Enumerate every (plugin, event_name, command) triple across the repo.
+-2. Substitute ``${CLAUDE_PLUGIN_ROOT}`` into the plugin's absolute path.
+-3. Run the command with ``"{}"`` on stdin and a minimal env. Exit code
+-   is NOT asserted — scripts may legitimately bail out on missing
+-   project state; we only care that whatever they DO emit on stdout is
+-   schema-compliant.
++1. Enumerate every command hook and keep one case per distinct command
++   (``lib/hook_matrix.py``, shared with the migrated-layout matrix).
++2. Substitute ``${CLAUDE_PLUGIN_ROOT}`` into the representative plugin's path.
++3. Run the command with event-shaped stdin (the matcher's first tool) in a
++   committed Shipwright project, GitHub logged out. Exit code is NOT
++   asserted — scripts may legitimately bail out; we only care that
++   whatever they DO emit on stdout is schema-compliant.
+ 4. Capture stdout, allow whitespace-only output as a pass. For each
+    JSON line on stdout, validate against the per-event schema.
+ 
+@@ -44,14 +45,13 @@ per-event schema.
+ from __future__ import annotations
+ 
+ import json
+-import os
+-import shlex
+-import subprocess
+ from pathlib import Path
+ from typing import Any
+ 
+ import pytest
+ 
++from lib import hook_matrix as hm
++from lib import hook_matrix_fixture as fx
+ from test_hygiene import is_ci
+ 
+ 
+@@ -105,147 +105,29 @@ ALLOWED_TOP_LEVEL = frozenset({
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# Hook discovery
++# Hook discovery and execution: shared with the migrated-layout matrix
++# (lib/hook_matrix.py, R1e-1). One case per distinct command: the plugins register
++# the same shared scripts, so ~110 entries collapse to ~35 runs. Codex-only hooks
++# and events without a schema row are filtered here, after discovery.
+ # ---------------------------------------------------------------------------
+ 
+ _REPO_ROOT = Path(__file__).resolve().parents[2]
+ _PLUGINS_ROOT = _REPO_ROOT / "plugins"
+ 
+ 
+-def _load_plugin_hooks(plugin_dir: Path) -> dict[str, Any]:
+-    """Read hooks.json, unwrap top-level ``hooks`` key (Claude Code 2.1.132+
+-    schema, ADR-039), return inner event-name dict."""
+-    hooks_file = plugin_dir / "hooks" / "hooks.json"
+-    if not hooks_file.exists():
+-        return {}
+-    raw = json.loads(hooks_file.read_text(encoding="utf-8"))
+-    inner = raw.get("hooks", raw)
+-    return inner if isinstance(inner, dict) else {}
+-
+-
+-def _enumerate_hook_commands() -> list[tuple[str, str, str]]:
+-    """Yield (plugin_name, event_name, command_string) for every command
+-    registered across every plugin's hooks.json.
+-
+-    Skips non-``command`` types and shell-wrapper noise. The command string
+-    is returned verbatim — ``${CLAUDE_PLUGIN_ROOT}`` is substituted at run
+-    time so the test can resolve it against the real plugin directory.
+-    """
+-    rows: list[tuple[str, str, str]] = []
+-    for plugin_dir in sorted(_PLUGINS_ROOT.iterdir()):
+-        if not plugin_dir.is_dir():
+-            continue
+-        events = _load_plugin_hooks(plugin_dir)
+-        for event_name, matcher_groups in events.items():
+-            if event_name not in HOOK_SPECIFIC_OUTPUT_FIELDS:
+-                # Event not covered by the schema map — skip to keep test
+-                # deterministic. New events should be added explicitly.
+-                continue
+-            if not isinstance(matcher_groups, list):
+-                continue
+-            for group in matcher_groups:
+-                for hook in group.get("hooks", []) or []:
+-                    if hook.get("type") != "command":
+-                        continue
+-                    cmd = hook.get("command")
+-                    if not isinstance(cmd, str) or not cmd.strip():
+-                        continue
+-                    rows.append((plugin_dir.name, event_name, cmd))
+-    return rows
++def _enumerate_hook_commands() -> list[hm.HookCase]:
++    cases = hm.distinct(hm.enumerate_hooks(_PLUGINS_ROOT), _PLUGINS_ROOT)
++    return [c for c in cases if c.runtime == "claude" and c.event in HOOK_SPECIFIC_OUTPUT_FIELDS]
+ 
+ 
+ _HOOK_COMMANDS = _enumerate_hook_commands()
+ 
+ 
+-def _idfn(triple: tuple[str, str, str]) -> str:
+-    plugin, event, cmd = triple
+-    # Pick a short readable id: plugin/event/script-tail
+-    tail = cmd.split("/")[-1].rsplit('"', 1)[0]
+-    return f"{plugin}::{event}::{tail}"
+-
+-
+-# ---------------------------------------------------------------------------
+-# Minimal stdin per event (best-effort skeletons — scripts must degrade
+-# gracefully when fields are missing)
+-# ---------------------------------------------------------------------------
+-
+-def _stdin_for_event(event_name: str, project_root: Path) -> str:
+-    common = {
+-        "session_id": "test-session-schema",
+-        "transcript_path": str(project_root / "_transcript.jsonl"),
+-        "cwd": str(project_root),
+-        "hook_event_name": event_name,
+-    }
+-    extras: dict[str, Any] = {}
+-    if event_name == "PreToolUse":
+-        extras = {"tool_name": "Edit", "tool_input": {"file_path": str(project_root / "noop.txt")}}
+-    elif event_name == "PostToolUse":
+-        extras = {"tool_name": "Edit", "tool_input": {"file_path": str(project_root / "noop.txt")}, "tool_response": {}}
+-    elif event_name == "UserPromptSubmit":
+-        extras = {"prompt": "schema audit probe"}
+-    return json.dumps({**common, **extras})
+-
+-
+-# ---------------------------------------------------------------------------
+-# Subprocess runner
+-# ---------------------------------------------------------------------------
+-
+-def _resolve_command(plugin_name: str, raw_cmd: str) -> list[str]:
+-    """Substitute ${CLAUDE_PLUGIN_ROOT} and split into argv."""
+-    plugin_root = (_PLUGINS_ROOT / plugin_name).resolve()
+-    expanded = raw_cmd.replace("${CLAUDE_PLUGIN_ROOT}", plugin_root.as_posix())
+-    # On Windows, paths with backslashes confuse shlex. POSIX-mode parse.
+-    return shlex.split(expanded, posix=True)
+-
+-
+-def _seed_shipwright_cwd(cwd: Path) -> None:
+-    """Materialise a minimal-but-real Shipwright project in ``cwd`` so the
+-    hook scripts take their production code paths instead of bailing out
+-    on the "not a Shipwright project" guards.
+-
+-    Without this, every script hits an early-return and the test silently
+-    passes for scripts whose violation is on the active path. The seed
+-    is intentionally minimal (only what the guards check) so unrelated
+-    side effects stay quiet.
+-    """
+-    agent_docs = cwd / ".shipwright" / "agent_docs"
+-    agent_docs.mkdir(parents=True, exist_ok=True)
+-    (cwd / "shipwright_run_config.json").write_text(
+-        json.dumps({
+-            "run_id": "run-schema-test",
+-            "current_step": "iterate",
+-            "completed_steps": [],
+-            "status": "complete",
+-            "profile": "test",
+-        }),
+-        encoding="utf-8",
+-    )
+-    (cwd / "shipwright_events.jsonl").write_text("", encoding="utf-8")
+-    # check_documentation needs agent_docs/ to exist; absence of
+-    # decision_log.md and session_handoff.md then triggers its emission.
+-
+-
+-def _run(cmd_argv: list[str], stdin_data: str, cwd: Path, plugin_root: Path) -> subprocess.CompletedProcess:
+-    env = os.environ.copy()
+-    env["SHIPWRIGHT_SESSION_ID"] = "test-session-schema"
+-    # Force write_terminal_marker to emit (production path).
+-    env["SHIPWRIGHT_LOOP_ID"] = "test-loop-schema"
+-    env["SHIPWRIGHT_LOOP_UNIT_ID"] = "test-unit-schema"
+-    # Force audit_phase_quality_on_stop into its emission path. The script
+-    # uses CLAUDE_PLUGIN_ROOT to map the registering plugin back to a phase.
+-    # Without it, every audit hook silently no-ops.
+-    env["SHIPWRIGHT_PHASE_QUALITY"] = "1"
+-    env["CLAUDE_PLUGIN_ROOT"] = plugin_root.as_posix()
+-    env.pop("SHIPWRIGHT_SKIP_QUALITY_CHECK", None); env["SHIPWRIGHT_PROJECT_ROOT"] = str(cwd)  # pin: inherited, a networked hook would resolve the REAL repo
+-    return subprocess.run(
+-        cmd_argv,
+-        input=stdin_data,
+-        capture_output=True,
+-        text=True,
+-        cwd=cwd,
+-        env=env,
+-        timeout=30,
+-    )
++@pytest.fixture(scope="module")
++def project_template(tmp_path_factory) -> Path:
++    """A committed Shipwright project in today's layout (every config at its root name), copied per
++    case so the hooks take their production paths instead of the "not a project" bail-outs."""
++    return fx.build_templates(tmp_path_factory.mktemp("schema-project"))[fx.LEGACY][0]
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -358,16 +240,10 @@ def _validate_stdout(event_name: str, stdout: str) -> list[str]:
+     not _HOOK_COMMANDS,
+     reason="no hook commands discovered — check plugins/*/hooks/hooks.json",
+ )
+-@pytest.mark.parametrize("triple", _HOOK_COMMANDS, ids=_idfn)
+-def test_hook_stdout_matches_event_schema(triple: tuple[str, str, str], tmp_path: Path) -> None:
+-    plugin_name, event_name, raw_cmd = triple
+-    cmd_argv = _resolve_command(plugin_name, raw_cmd)
+-    if not cmd_argv:
+-        pytest.skip(f"empty command for {plugin_name}/{event_name}")
+-
+-    # Treat 'uv run --no-project' the same as 'uv run' — both must resolve.
+-    # The first arg must exist as an executable on PATH for the test to run.
+-    if cmd_argv[0] == "uv":
++@pytest.mark.parametrize("case", _HOOK_COMMANDS, ids=[c.case_id() for c in _HOOK_COMMANDS])
++def test_hook_stdout_matches_event_schema(case: hm.HookCase, project_template: Path, tmp_path: Path) -> None:
++    cmd_argv = hm.argv_for(case, _PLUGINS_ROOT)
++    if cmd_argv and cmd_argv[0] == "uv":
+         # 'uv' must be on PATH (AC-3: local-skip / CI-fail per the convention).
+         import shutil as _shutil
+         if _shutil.which("uv") is None:
+@@ -377,24 +253,21 @@ def test_hook_stdout_matches_event_schema(triple: tuple[str, str, str], tmp_path
+                 pytest.fail(_msg, pytrace=False)
+             pytest.skip(_msg)
+ 
+-    _seed_shipwright_cwd(tmp_path)
+-    stdin = _stdin_for_event(event_name, tmp_path)
+-    plugin_root = (_PLUGINS_ROOT / plugin_name).resolve()
+-    try:
+-        result = _run(cmd_argv, stdin, tmp_path, plugin_root)
+-    except subprocess.TimeoutExpired:
+-        pytest.fail(f"{plugin_name}/{event_name} timed out — likely hanging on stdin")
+-    except FileNotFoundError as exc:
++    root = fx.copy_fixture(project_template, tmp_path / "project")
++    result = hm.run_hook(case, _PLUGINS_ROOT, root)
++    if result.launch_error:
+         # F41 / ADR-044: a silently-absent gate must fail CI, skip only locally.
+-        _msg = f"command not executable: {exc}"
++        _msg = f"command not executable: {result.launch_error}"
+         if is_ci():
+             pytest.fail(_msg, pytrace=False)
+         pytest.skip(_msg)
++    if result.returncode is None:
++        pytest.fail(f"{case.case_id()} timed out after {hm.TIMEOUT_SECONDS}s (process tree killed)")
+ 
+-    violations = _validate_stdout(event_name, result.stdout)
++    violations = _validate_stdout(case.event, result.stdout)
+     if violations:
+         msg = (
+-            f"\n[SCHEMA VIOLATION] {plugin_name} :: {event_name}\n"
++            f"\n[SCHEMA VIOLATION] {case.plugin} :: {case.event}\n"
+             f"command: {' '.join(cmd_argv)}\n"
+             f"stdout:\n{result.stdout}\n"
+             f"stderr:\n{result.stderr[:500]}\n"
+@@ -411,7 +284,6 @@ def test_at_least_one_hook_discovered() -> None:
+         "discovered zero hooks — plugins/*/hooks/hooks.json layout may have "
+         "changed; update _enumerate_hook_commands()"
+     )
+-    # Belt + suspenders: at least a Stop hook in shipwright-build (we know
+-    # this plugin's Stop chain has 5 entries).
+-    build_stops = [t for t in _HOOK_COMMANDS if t[0] == "shipwright-build" and t[1] == "Stop"]
+-    assert build_stops, "shipwright-build has no Stop hook discovered"
++    # Belt + suspenders: every schema-mapped event that plugins register is exercised.
++    assert {c.event for c in _HOOK_COMMANDS} >= {"Stop", "SubagentStop", "PreToolUse", "PostToolUse",
++                                                  "UserPromptSubmit", "SessionStart"}

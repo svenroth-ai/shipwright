@@ -212,6 +212,7 @@ def test_vitest_module_pattern_carries_both_ci_branches() -> None:
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_hook_schema_filenotfound_handler_is_ci_gated() -> None:
     """F41 (audit-3 WP11b): the per-hook-command FileNotFoundError handler in
     test_hook_output_schema_compliance.py must fail in CI, not silently skip.
@@ -226,7 +227,8 @@ def test_hook_schema_filenotfound_handler_is_ci_gated() -> None:
 
     # Locate the FileNotFoundError handler and assert it is CI-gated before
     # the local-skip (the handler body spans a handful of lines).
-    marker = "except FileNotFoundError as exc:"
+    # The spawn error is caught in hook_matrix.run_hook and surfaces as `result.launch_error` (R1e-1).
+    marker = "if result.launch_error:"
     assert marker in text, (
         f"{hook_test.name} no longer has a `{marker}` handler — F41 guard is "
         f"looking at the wrong site; update this test."

@@ -1,0 +1,190 @@
+{
+  "run_id": "iterate-2026-11-29-r1e1-hook-matrix",
+  "date": "2026-12-02T08:06:42.998223Z",
+  "event_at": "2026-12-01T19:45:06.594251+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/r1e1-hook-matrix",
+  "spec": ".shipwright/planning/iterate/2026-11-29-r1e1-hook-matrix.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-11-29-r1e1-hook-matrix",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 every distinct registered hook does no harm in the migrated fixture at HEAD",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_every_distinct_hook_does_no_harm_in_the_migrated_layout PASSED"
+      },
+      {
+        "behavior": "AC1 canary: the hooks treat the migrated fixture as a Shipwright project",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_hooks_treat_the_migrated_fixture_as_a_shipwright_project PASSED"
+      },
+      {
+        "behavior": "AC1 the migrated fixture is the full R3 state",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_the_migrated_fixture_is_the_full_r3_state PASSED"
+      },
+      {
+        "behavior": "AC2 harmless hooks pass (root lock, a block in both layouts, a switched block mechanism)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_harmless_hooks_pass PASSED"
+      },
+      {
+        "behavior": "AC2 each violation rule fires on a fake hook",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_each_rule_fires PASSED"
+      },
+      {
+        "behavior": "AC2 temp residue is reported once",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_temp_residue_is_reported_once PASSED"
+      },
+      {
+        "behavior": "AC2 an old version's traceback in both layouts is only a note",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_an_old_versions_traceback_is_only_a_note_when_the_legacy_layout_crashes_too PASSED"
+      },
+      {
+        "behavior": "AC2 an old version crashing only on the stub is harm",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_an_old_version_that_crashes_only_on_the_stub_is_harm PASSED"
+      },
+      {
+        "behavior": "AC2 a different failure in each layout is harm",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_a_different_failure_in_each_layout_is_harm PASSED"
+      },
+      {
+        "behavior": "AC2 a hung hook times out twice and is a violation",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_a_hung_hook_times_out_twice_and_is_a_violation PASSED"
+      },
+      {
+        "behavior": "AC2 a block whose legacy control cannot finish is unjudged",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_a_block_whose_legacy_control_cannot_finish_is_unjudged_not_harm PASSED"
+      },
+      {
+        "behavior": "AC2 a hook that cannot start is an infra finding",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_rules.py::test_a_hook_that_cannot_start_is_an_infra_finding PASSED"
+      },
+      {
+        "behavior": "AC3 the probe runs the hooks of the named commit (exit 0 clean, 1 harm)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_probe_runs_the_hooks_of_the_named_commit PASSED"
+      },
+      {
+        "behavior": "AC3 the probe never reports clean when it could not judge",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_probe_never_reports_clean_when_it_could_not_judge PASSED"
+      },
+      {
+        "behavior": "AC3 the probe registers no worktree and leaves no temp tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_probe_registers_no_worktree_and_leaves_no_temp_tree PASSED"
+      },
+      {
+        "behavior": "AC3 an unsplittable command makes the probe unable to judge",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_a_command_that_cannot_be_split_makes_the_probe_unable_to_judge PASSED"
+      },
+      {
+        "behavior": "AC3 old plugins pair with another release's shared tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_probe_pairs_old_plugins_with_another_releases_shared_tree PASSED"
+      },
+      {
+        "behavior": "AC3 the plugin mirror comes from its own ref",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_probe_reads_the_plugin_mirror_from_its_own_ref PASSED"
+      },
+      {
+        "behavior": "AC4 discovery finds every command hook of both runtimes",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_discovery_finds_every_command_hook_of_both_runtimes PASSED"
+      },
+      {
+        "behavior": "AC4 a broken manifest is an error, never a silent skip",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_a_broken_manifest_is_an_error_never_a_silent_skip PASSED"
+      },
+      {
+        "behavior": "AC4 every matcher tool runs; write tools also edit a moved config",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_every_tool_of_a_matcher_runs_and_write_tools_also_edit_a_moved_config PASSED"
+      },
+      {
+        "behavior": "AC4 the moved-config edit survives the collapse",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_the_moved_config_edit_survives_the_collapse PASSED"
+      },
+      {
+        "behavior": "AC4 collapse merges identical code only; representative follows the phase map",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_distinct_collapses_identical_code_only PASSED"
+      },
+      {
+        "behavior": "AC4 representative plugin follows PLUGIN_TO_PHASE",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_the_representative_plugin_follows_the_phase_map PASSED"
+      },
+      {
+        "behavior": "AC4 stdin follows the matcher's tool",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_stdin_follows_the_matchers_first_tool PASSED"
+      },
+      {
+        "behavior": "AC4 a hook never sees the caller's repository or project root",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_probe.py::test_a_hook_never_sees_the_callers_repository PASSED"
+      },
+      {
+        "behavior": "AC4 the schema test runs on the shared discovery",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_output_schema_compliance.py::test_hook_stdout_matches_event_schema PASSED"
+      },
+      {
+        "behavior": "integration: every real registered hook runs as a subprocess in a committed git fixture in the R3 layout, with a legacy-layout control run",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_hook_matrix_migrated_layout.py::test_every_distinct_hook_does_no_harm_in_the_migrated_layout PASSED"
+      },
+      {
+        "behavior": "no runtime behaviour changes (tests and a diagnostic tool only)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (26132 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 29,
+      "tested": 29,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/hook_matrix_probe.py --ref HEAD --repo .",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": ".shipwright/runs/iterate-2026-11-29-r1e1-hook-matrix/surface_verification.json",
+    "timestamp": "2026-12-02T08:03:28.327Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "touches_io_boundary"
+  ]
+}

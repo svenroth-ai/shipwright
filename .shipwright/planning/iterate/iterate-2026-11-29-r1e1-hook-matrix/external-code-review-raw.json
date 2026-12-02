@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec | Severity: high\n  File: `shared/scripts/lib/hook_matrix.py` \u2014 `distinct()` (key tuple `(case.runtime, case.event, case.tool, case.command, _code_digest)`)\n  Finding: The collapse key omits the edit target, but the spec defines `distinct`'s key as \"(runtime, event, tool, **edit target**, command text, sha256\u2026)\". In `test_hook_matrix_migrated_layout.py`, `hm.distinct(hm.per_tool(...))` is applied to per-tool-expanded cases, so each write-tool case and its `CONFIG_TARGET` twin (identical event/tool/command/code) collapse into one, and the setdefault keeps the `src/app.py` case (insertion order + stable sort). **Every moved-config-edit case is silently dropped from the HEAD matrix** \u2014 the very scenario R1e-1 exists to guard (a hook branching on the edited path, e.g. a config-edit guard) is never exercised at HEAD. This also explains the internal count contradiction: the docstrings say \"~112 entries become about 37\" while the spec/BRIEF say 56 distinct cases \u2014 37 is the count *after* the config targets are wrongly collapsed. The probe (which skips `distinct`) does run them, so only the per-PR blocker test is affected.\n  Suggestion: Add `case.target` to the `distinct` key (it is a frozen dataclass field, one-line fix), and add a regression test that `len(distinct(per_tool(...)))` keeps both targets for a write-tool case. The count in the docstrings will then match the spec's 56.\n\n- Category: test | Severity: medium\n  File: `shared/tests/test_hook_matrix_probe.py` \u2014 `test_every_tool_of_a_matcher_runs_and_write_tools_also_edit_a_moved_config`\n  Finding: This test pins `per_tool`'s expansion but never checks that the expansion *survives* `distinct`; combined with the bug above, the HEAD test could lose all config-edit cases and no test would fail. `test_discovery_finds_every_command_hook_of_both_runtimes`'s assertion `len(CASES) < len(hm.per_tool(cases))` also passes with the targets collapsed.\n  Suggestion: Assert that for every write-tool case in `per_tool(cases)` there exists a case in `distinct(per_tool(cases))` with the same (event, tool, command) and `target == hm.CONFIG_TARGET`.\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/hook_matrix.py` \u2014 `stdin_for`, SubagentStop branch\n  Finding: `agent_type` is only set when `case.matcher` is truthy; a SubagentStop hook registered without a matcher gets no `agent_type`/`subagent_type`, so a hook branching on it takes its \"absent\" path untested. Spec says \"SubagentStop gets the agent type\" without this qualifier.\n  Suggestion: Emit a default `agent_type` (e.g. `\"general-purpose\"`) when the matcher is None.\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/hook_matrix_fixture.py` \u2014 `_LAYOUT_RE`\n  Finding: If `_lay._FIX` were ever empty, the pattern degrades to `LayoutError|\\(\\)` and `()` in any hook output would be reported as a `LayoutError`. Latent, not currently reachable.\n  Suggestion: Guard or assert `_FIX` is non-empty at import.\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/hook_matrix_fixture.py` \u2014 `violations`, second-copy check\n  Finding: `dev_server` is unseeded but still a moving key, so a hook that legitimately writes the runtime file at its root name (e.g. anything touching dev-server state during the run) is flagged as \"second copy\" even though R3 keeps that file at the root until runtime moves it. Arguably intended strictness; worth confirming it can't false-positive on real hooks before R3.\n\nOverall: the probe, the rules and the rule tests are solid and genuinely exercise the spec's acceptance criteria, but the HEAD matrix \u2014 the per-PR BLOCKER \u2014 silently drops every moved-config-edit case because `distinct`'s key is missing the edit target the spec names; fix that and the count discrepancy before ship.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** spec  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/hook_matrix.py:156`  \n  **Finding** The deduplication key omits the edit target. `per_tool()` queues the `src/app.py` case first, so `distinct()` drops the moved-config case for every write tool in the HEAD matrix. A hook that blocks only edits to a migrated config can therefore pass AC1.  \n  **Suggestion** Include `case.target` in the key and test that both targets survive deduplication.\n\n- **Category** spec  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:271`  \n  **Finding** The probe treats any legacy failure as equivalent to any migrated failure. If a legacy hook exits 1 without a traceback and the migrated run raises an uncaught exception while reading the stub, `_failed()` is true for both. The probe incorrectly reports a legacy traceback and can exit 0.  \n  **Suggestion** Compare traceback presence separately from nonzero exits. Add a fake hook that exits 1 in legacy and raises only in migrated, and assert that the probe exits 1.\n\n- **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:220`  \n  **Finding** The matrix skips every changed file of 1 MB or more when searching for layout errors. A hook can write a `LayoutError` into a large event log and still pass. The regex also requires parentheses around registry codes, so a code recorded as a JSON field value escapes detection.  \n  **Suggestion** Scan changed files with bounded-memory reads and match registry codes at token boundaries. Add coverage for a large event log and a structured error record.\n\n- **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/hook_matrix_fixture.py:174`  \n  **Finding** When PyYAML is unavailable, the CLI can report clean after a hook writes malformed but UTF-8-decodable YAML to a moved file. The fallback checks encoding and silently skips YAML parsing.  \n  **Suggestion** Ensure the CLI runs with PyYAML or return exit 2 when YAML validation is required and the parser is unavailable.\n\n- **Category** bug  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/hook_matrix.py:206`  \n  **Finding** On Windows, a launcher can exit while its child still holds the captured pipes open. `communicate()` times out, but `taskkill` targets the now-exited launcher's PID and its failure is ignored. The bounded drain lets the matrix return while the child can keep writing to the fixture.  \n  **Suggestion** Use a Windows Job Object or equivalent process containment that survives launcher exit. Test that a child holding a pipe is terminated after the launcher exits.\n\n**Overall assessment \u2014 ship-with-fixes.** The matrix and probe are viable, but the HEAD suite drops a required scenario and the probe can report clean for a migration-only crash.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-11-29-r1e1-hook-matrix",
+    "at": "2026-11-29T08:44:02.232189+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
