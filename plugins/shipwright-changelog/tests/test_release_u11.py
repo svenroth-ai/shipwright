@@ -141,10 +141,12 @@ def test_an_origin_without_the_branch_is_a_notice_not_a_stop(tmp_path, plugin_ro
 
 def test_the_fetch_asks_no_question_and_hides_the_remote_address(plugin_root, tmp_path):
     fake = ok_runner(setup={"stdout": json.dumps({**SETUP, "branch": "main"})},
-                     **{"trunk-fetch": {"exit": 128, "stderr": "fatal: unable to access 'https://user:tok@host/o/r.git/'"}})
+                     **{"trunk-fetch": {"exit": 128, "stderr": "fatal: unable to access 'https://user:tok@host/o/r.git/'"},
+                        "trunk-on-origin": {"exit": 128, "stderr": "fatal: unable to access 'https://user:tok@host/o/r.git/'"}})
     code, out = release_prepare.prepare(Recorder(fake, tmp_path), plugin_root, clock=lambda: NOW)
     assert code == 1 and out["reason"] == "trunk_fetch_failed"
-    assert fake.opts["trunk-fetch"]["env"]["GIT_TERMINAL_PROMPT"] == "0"
+    assert fake.opts["trunk-fetch"]["env"]["GIT_TERMINAL_PROMPT"] == "0" and fake.opts["trunk-on-origin"]["env"]["GIT_TERMINAL_PROMPT"] == "0"
+    assert "tok" not in json.dumps(out) and "Make origin reachable" in out["message"]
     fetch = next(c for c in out["commands"] if c["key"] == "trunk-fetch")
     assert "tok" not in fetch["stderr"] and "user:tok" not in json.dumps(out)
 

@@ -108,6 +108,7 @@
           "plugins/shipwright-changelog/tests/test_release_push_rule.py",
           "plugins/shipwright-changelog/tests/test_release_stop3_commit.py",
           "plugins/shipwright-changelog/tests/test_release_sync_five_formats.py",
+          "plugins/shipwright-changelog/tests/test_release_u11.py",
           "plugins/shipwright-changelog/tests/test_setup_changelog_version_suggestion.py",
           "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py"
         ],

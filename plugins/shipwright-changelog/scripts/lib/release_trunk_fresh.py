@@ -33,14 +33,16 @@ def check(rec: Recorder, trunk: str) -> tuple[dict[str, Any] | None, list[str]]:
     if fetched.exit != 0:
         start = len(rec.results)
         listed = rec.run("trunk-on-origin", ["git", "-c", "credential.interactive=never", "ls-remote", "--exit-code", "--heads", "origin", f"refs/heads/{trunk}"],
-                         env=release_event.LOOKUP_ENV, timeout=FETCH_TIMEOUT)
+                         env=release_event.LOOKUP_ENV, timeout=release_event.LOOKUP_TIMEOUT)
         rec.scrub_last("", "")
         release_publish.redact(rec, start)
         if listed.exit == 2:  # origin answers and has no such branch (a new remote, a local-only develop): nothing it holds can be missing
             return None, [f"Notice: origin has no {trunk} branch, so the release range was not checked against one"]
+        advice = ("origin answered but the local fetch failed (see the fetch error), so fix the local repository" if listed.exit == 0
+                  else "Make origin reachable")
         return {"trunk": trunk, "fetch_exit": fetched.exit, "reason": "trunk_fetch_failed",
                 "message": f"origin/{trunk} could not be fetched (exit {fetched.exit}), so it is not known whether the local {trunk} holds every commit origin has: "
-                           "a release now could cover only part of the range. Nothing in the work tree or its branches was changed. Make origin reachable, then run prepare again."}, []
+                           f"a release now could cover only part of the range. Nothing in the work tree or its branches was changed. {advice}, then run prepare again."}, []
     counts = rec.run("trunk-ahead-behind", ["git", "rev-list", "--left-right", "--count", f"HEAD...refs/remotes/origin/{trunk}"])
     words = counts.stdout.split()
     if counts.exit != 0 or len(words) != 2 or not all(w.isdigit() for w in words):
