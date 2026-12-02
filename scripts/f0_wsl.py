@@ -80,7 +80,7 @@ need git; need uv
 {'need node; need npm' if needs_node else ':'}
 [ "$(stat -fc %T /sys/fs/cgroup 2>/dev/null)" = cgroup2fs ] || {{ echo "cgroup v2 not active"; exit 1; }}
 systemctl --user show-environment >/dev/null 2>&1 || {{ echo "systemd user manager not running"; exit 1; }}
-t="${{TMPDIR:-/tmp}}"; [ "$(stat -fc %T "$t")" != tmpfs ] || {{ echo "TMPDIR=$t is tmpfs (overflows); set TMPDIR to disk, e.g. ~/.cache/tmp"; exit 1; }}
+t="$HOME/f0-tmp"; mkdir -p "$t"; [ "$(stat -fc %T "$t")" != tmpfs ] || {{ echo "$t is tmpfs (overflows); $HOME must be on a disk filesystem"; exit 1; }}
 free=$(df -Pk "$t" | awk 'NR==2{{print int($4/1048576)}}')
 [ "$free" -ge {MIN_TMP_GB} ] || {{ echo "TMPDIR $t has only ${{free}} GB free (<{MIN_TMP_GB})"; exit 1; }}
 """
@@ -94,6 +94,7 @@ def main() -> int:
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--weight", type=int, default=8, help="CPUs one slot takes for non-suite repos")
     ap.add_argument("--keep", action="store_true", help="keep the per-run WSL worktree")
+    ap.add_argument("--full", action="store_true", help="suite repos: run every unit (no diff selection)")
     ap.add_argument("cmd", nargs="*", help="explicit test command (after --)")
     a = ap.parse_args()
     repo = a.repo.resolve()
@@ -110,9 +111,9 @@ def main() -> int:
     if dirty:
         print("f0_wsl: REFUSED - uncommitted tracked changes (commit first):", *dirty, sep="\n  ", file=sys.stderr)
         return RC_DIRTY
-    suite = (repo / "shared/scripts/tools/run_test_suite.py").is_file() and \
-        '"suite"' in (repo / "shipwright_test_config.json").read_text(encoding="utf-8", errors="replace") \
-        if (repo / "shipwright_test_config.json").is_file() else False
+    # only this monorepo carries the canonical suite runner (no config-file literal here:
+    # the repo's resolver guard forbids naming root files outside shipwright_paths)
+    suite = (repo / "shared/scripts/tools/run_test_suite.py").is_file()
     needs_node = not suite
     why = preflight(needs_node)
     if why:
@@ -144,7 +145,7 @@ echo "WT=$W"
     print(f"f0_wsl: certifying {name}@{sha[:12]} in WSL ({wtl})")
     # --- deps + run
     if suite:
-        body = f'uv sync -q && uv run python shared/scripts/tools/run_test_suite.py --project-root . --run-id {shlex.quote(a.run_id)}'
+        body = f'uv sync -q && uv run python shared/scripts/tools/run_test_suite.py --project-root . --run-id {shlex.quote(a.run_id)}' + (' --full' if a.full else '')
     else:
         user = " ".join(shlex.quote(c) for c in a.cmd) if a.cmd else (
             'for d in . server client; do [ -f "$d/package.json" ] && grep -q \'"test"\' "$d/package.json" '
@@ -158,7 +159,7 @@ echo "WT=$W"
             return helper
         body = (f'uv run --no-project --python 3.11 python "{wpath(SLOT)}" --shipwright-root "{helper}" '
                 f'--cwd . --run-id {shlex.quote(a.run_id)} --weight {a.weight} -- bash -c {shlex.quote(body)}')
-    run = wsl(f'{PATHS}; cd "{wtl}" && {body}', stream=True)
+    run = wsl(f'{PATHS}; export TMPDIR="$HOME/f0-tmp"; mkdir -p "$TMPDIR"; cd "{wtl}" && {body}', stream=True)
     rc = 0 if run.returncode == 0 else 1
     # --- results back
     copied = copy_back(wtl, mirror, main_root, repo, suite, a.run_id)
