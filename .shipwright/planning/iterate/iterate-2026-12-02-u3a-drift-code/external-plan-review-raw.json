@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: approach \u2014 Severity: medium**\n**Finding:** D1 requires \"S5 change-point when ACs are contiguous, else leave-one-out centroid; choose by the shuffled fixture and record the choice in the ADR.\" The mini-plan defers this decision (\"S5 change point kept as the alternative\") but the choice gates whether FR-01.01-shuffled routes. If the chosen signal fails the shuffled fixture, the unit's done-criteria fail late. Also, using the shuffled fixture to choose is exactly the tuning the \"don't tune on held-out\" constraint worries about \u2014 the spec is fine (shuffle fixture is not held-out), but the ADR should state explicitly which fixtures were used for the choice vs which were held out, so a reviewer can verify the boundary.\n**Suggestion:** Run the signal-selection experiment first as a spike; record the decision in the ADR before writing the D1 code paths, and drop the unchosen signal's code (don't ship both \"kept as alternative\" paths).\n\n**Category: approach \u2014 Severity: medium**\n**Finding:** The S5 change-point signal is order-dependent by nature; the spec says the second signal must be \"order-free.\" Presumably S5 is only valid when ACs are contiguous (i.e., order carries signal), but this is a subtle spec tension the mini-plan doesn't resolve. If both signals are needed conjunctively (term burst AND second signal), and the second signal switches on contiguity, the shuffled fixture can only pass with the centroid variant.\n**Suggestion:** In the ADR, state the invariance requirement explicitly: the chosen second signal must route both the in-order and shuffled FR-01.01 fixtures with the same thresholds. If S5 cannot satisfy that, eliminate it now rather than at implementation time.\n\n**Category: dependency \u2014 Severity: medium**\n**Finding:** D3 dedup depends on I10's data shape via `group_i_clusters.splittable_full`, but I11 is advisory-only and \"never fails\" while I10 presumably can fail. If I10 doesn't run (disabled, or no clusters emitted), the dedup path has no I10 evidence \u2014 the plan doesn't say whether I11 then reports D1-only findings or suppresses them. Given the spec says \"one finding per FR with both evidences attached,\" silently suppressing when I10 is absent would lose real drift signal.\n**Suggestion:** Define the fallback: if I10 evidence is missing, emit the D1 finding with D1 evidence only (flagged as \"I10 evidence unavailable\"), and pin this in a test with an I10-absent fixture.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** Stdlib TF-IDF on a small corpus (FR-01.01's ~38 ACs vs a handful of FRs and CAP sentences) is degenerate: with ~10-15 documents, IDF variance is noisy, and single-document \"other FR\" classes make D2's per-AC fit scores unstable. The plan mentions no smoothing or minimum-corpus handling.\n**Suggestion:** State in the ADR the TF-IDF variant (sublinear? smoothed IDF? cosine vs raw?) and add a guard for near-empty corpora (e.g., a repo with 2 FRs) \u2014 likely just \"not applicable\" below a minimum document count, consistent with the no-intent.md behavior.\n\n**Category: risk \u2014 Severity: low**\n**Finding:** `ac_drift.json` as \"the one config file for every threshold\" \u2014 if the compliance plugin ships its own defaults or the audit check reads the config by absolute/relative path, a sweep run from a different project root will silently miss it. Also unclear whether the file lives in the repo (versioned, correct) or is generated.\n**Suggestion:** Resolve the config relative to the project root passed to the audit runner, version it, and fail loud (skip with \"config missing\" note, not silent defaults) when absent.\n\n**Category: risk \u2014 Severity: low**\n**Finding:** Fixtures copy text from webui and leadwright repos (\"do not edit those repos\"). Fine, but copies rot silently \u2014 when the real repos change, the held-out fixtures no longer measure real recall. This is inherent to the constraint, but should be dated/note in the ADR so the U3c precision measurement isn't confused by stale copies.\n**Suggestion:** Record fixture source commit hashes in the fixture files or ADR.\n\n**Category: over-production \u2014 Severity: low**\n**Finding:** Splitting D1/D3 into `ac_drift.py` and D2 into `ac_drift_fit.py` is reasonable, but \"precision/recall helper\" for a sweep-only report risks growing into a general metrics module. Keep it to a function returning (tp, fp, fn) counts.\n**Suggestion:** No structural change needed; just resist a generic metrics lib.\n\n## Overall Assessment\n\nThe approach is sound and appropriately scoped: pure stdlib, advisory-only wiring, one config, held-out discipline are all right. The main revision needed is resolving the D1 second-signal choice (spec/plan ambiguity around S5 vs order-freedom) before coding, and defining the I10-absent fallback for D3 dedup.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** risk \u00b7 **Severity:** high  \n   **Finding:** The plan adds I11 to `group_i.py` without identifying the sweep-only execution gate. Advisory severity controls whether a finding fails the audit. If iterate also uses `group_i.py`, it could still run the detector and surface its findings before U3c approval.  \n   **Suggestion:** Name the sweep entry point or mode gate in the plan. Verify that the ordinary audit path skips I11 and the sweep path emits its findings as advisory.\n\n2. **Category:** approach \u00b7 **Severity:** medium  \n   **Finding:** The plan says D1 routes the ordered and shuffled fixtures, but omits the rule that both signals must agree on each flagged AC and that the FR must meet both routing thresholds. It also selects leave-one-out without stating how the shuffled fixture supports that choice.  \n   **Suggestion:** Document the second-signal decision in the ADR using the ordered and shuffled results. Test that only ACs flagged by both signals count, and that an FR below either six flagged ACs or 25% does not route.\n\n3. **Category:** edge-case \u00b7 **Severity:** medium  \n   **Finding:** D2 has no defined source for identifying new or changed ACs. The plan also leaves open what happens when `intent.md` is absent, the expected state in Shipwright until U2b.  \n   **Suggestion:** Specify the sweep baseline and how the sweep identifies changed ACs. Keep FR-to-FR scoring available when intent is missing, and report the CAP and non-goal comparisons as `not applicable`. Add a test through the sweep entry point for that case.\n\n4. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** Reusing `splittable_full` can avoid recomputation, but it does not by itself prevent duplicate findings if I10 and I11 each emit a result. The plan also leaves the standalone I10 behavior implicit.  \n   **Suggestion:** Merge at the point that owns audit output, keyed by FR identity. Test the emitted findings for I10-only, D1-only, and overlapping cases. For overlap, assert one finding with both evidence sets and preserve I10\u2019s existing severity and failure behavior.\n\n5. **Category:** approach \u00b7 **Severity:** medium  \n   **Finding:** Pinning D2 precision and recall as floors does not establish how the held-out results will be measured without influencing threshold selection. Aggregate floors can also obscure a complete miss on one of the two seeded FRs.  \n   **Suggestion:** Freeze the configuration before the first held-out run. Record TP, FP, and FN counts and precision and recall for each held-out fixture, state how zero denominators are handled, and verify that both seeded FRs route. Record the selected in-process tests and measured cost in the ADR.\n\nThe stdlib detector is a sound approach for this advisory change once the plan specifies the sweep gate, D2 inputs, and finding merge. Local read commands were blocked, so the campaign brief and current audit call sites could not be verified independently.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-02-u3a-drift-code",
+    "at": "2026-12-02T07:39:20.435430+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

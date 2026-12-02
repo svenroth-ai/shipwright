@@ -43,26 +43,31 @@ def _hit(r: dict) -> str:
 
 def splittable_report(project_root: Path) -> tuple[str, str]:
     """``(status, detail)`` for I10: ``("pass", ...)`` always when readable, ``("skip", "could not read ...")`` when not."""
+    return splittable_full(project_root)[:2]
+
+
+def splittable_full(project_root: Path) -> tuple[str, str, dict[str, str]]:
+    """``(status, detail, {fr: evidence text})``: I10's report plus the per-FR evidence the drift check (I11, D3) attaches."""
     try:
         catalog_lib = load_shared_lib("ac_catalog")
         evidence_lib = load_shared_lib("fr_cluster_evidence")
         clusters_lib = load_shared_lib("fr_clusters")
     except ImportError as exc:  # ModuleNotFoundError included: a loader fault, not an unreadable catalog
-        return "skip", f"I10 broken (cannot load its modules): {type(exc).__name__}: {str(exc)[:120]}"
+        return "skip", f"I10 broken (cannot load its modules): {type(exc).__name__}: {str(exc)[:120]}", {}
     try:
         catalog = catalog_lib.load_catalog(project_root)
         if catalog.get("unparsed"):
-            return "skip", "could not read: no spec.md at all, or a spec.md has text but no requirement this check can parse - nothing was examined"
+            return "skip", "could not read: no spec.md at all, or a spec.md has text but no requirement this check can parse - nothing was examined", {}
         acs = catalog["acs"]  # a catalog of an unexpected shape raises KeyError/TypeError: caught below as an internal error
         tests, files = evidence_lib.collect_evidence(project_root, set(acs))
     except (OSError, UnicodeError, RuntimeError) as exc:
-        return "skip", f"could not read: {type(exc).__name__}: {str(exc)[:120]}"
+        return "skip", f"could not read: {type(exc).__name__}: {str(exc)[:120]}", {}
     except (KeyError, TypeError, AttributeError) as exc:
-        return "skip", f"I10 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}"
+        return "skip", f"I10 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}", {}
     try:
         report = clusters_lib.cluster_frs(acs, tests, files)
     except Exception as exc:  # noqa: BLE001 - advisory, never red: a fault in this check's own logic is its own skip, not a crash
-        return "skip", f"I10 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}"
+        return "skip", f"I10 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}", {}
     hits = [_hit(r) for r in report if r["verdict"] == "yes"]
     none = sum(r["verdict"] == "no evidence" for r in report)
     partial = sum(r["verdict"] == "partial evidence" for r in report)
@@ -72,4 +77,4 @@ def splittable_report(project_root: Path) -> tuple[str, str]:
     thin = f"{none} of {len(report)} with no evidence"
     thin += f", {partial} with too little evidence (fewer than half the criteria named by a test)" if partial else ""
     parts.append(thin + " (code cannot say, not clean)")
-    return "pass", "advisory — " + "; ".join(parts)
+    return "pass", "advisory — " + "; ".join(parts), {r["fr"]: _hit(r) for r in report if r["verdict"] == "yes"}

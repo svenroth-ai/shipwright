@@ -51,7 +51,8 @@ from scripts.audit.audit_adapters import (
     Finding,
     load_shared_lib,
 )
-from scripts.audit.group_i_clusters import splittable_report
+from scripts.audit.group_i_clusters import splittable_full
+from scripts.audit.group_i_drift import drift_report
 from scripts.audit.group_i_criteria import frs_with_malformed_criteria, frs_without_criteria
 from scripts.audit.group_i_rewritability import rewritability_detail
 from scripts.audit.group_i_tbd_age import DEFAULT_THRESHOLD_DAYS, frs_with_stale_tbd
@@ -87,6 +88,7 @@ _CHECKS: tuple[tuple[str, str, str], ...] = (
     ("I8", "Stale TBD acceptance-criteria placeholder", "MEDIUM"),
     ("I9", "Requirement with no linked rationale (M7 Rewritability)", "LOW"),
     ("I10", "FR can still be split into separate capabilities", "LOW"),
+    ("I11", "FR carries criteria that drift away from it (drift check D1-D3)", "LOW"),
 )
 
 #: I5's, I6's, I7's, I8's and I9's display names, bound by NAME rather than by
@@ -98,6 +100,7 @@ _I7_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I7")
 _I8_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I8")
 _I9_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I9")
 _I10_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I10")
+_I11_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I11")
 
 #: I1/I2/I3 are prose heuristics over legacy specs, so they report WITHOUT
 #: ``status="fail"``: a failing finding feeds ``AuditReport.any_fail``, which
@@ -138,7 +141,8 @@ _I10_NAME = next(name for cid, name, _sev in _CHECKS if cid == "I10")
 #: expected and must never cost a build.
 #: I10 is advisory because the cut is a judgement (code shows what is connected,
 #: not what is one capability) and legacy catalogs must not redden CI.
-_ADVISORY_CHECKS = frozenset({"I1", "I2", "I3", "I6", "I7", "I8", "I9", "I10"})
+#: I11 is advisory because the drift check is lexical: it routes an FR for a reading, it never proves drift.
+_ADVISORY_CHECKS = frozenset({"I1", "I2", "I3", "I6", "I7", "I8", "I9", "I10", "I11"})
 
 
 def _finding(check_id: str, name: str, severity: str, status: str, detail: str) -> Finding:
@@ -262,6 +266,7 @@ def run(
             "no Name column in this spec shape — §5 name fence not applicable",
         )
 
+    i10_status, i10_detail, i10_evidence = splittable_full(project_root)
     return [
         i1,
         _report("I2", _CHECKS[1][1], "LOW", described, "FR description(s) carrying implementation detail"),
@@ -278,5 +283,6 @@ def run(
                 frs_with_stale_tbd(project_root, rows, threshold_days=DEFAULT_THRESHOLD_DAYS),
                 f"FR(s) with a TBD placeholder open >= {DEFAULT_THRESHOLD_DAYS} days"),
         _rewritability_finding(project_root, rows),
-        _finding("I10", _I10_NAME, "LOW", *splittable_report(project_root)),
+        _finding("I10", _I10_NAME, "LOW", i10_status, i10_detail),
+        _finding("I11", _I11_NAME, "LOW", *drift_report(project_root, i10_evidence)),
     ]
