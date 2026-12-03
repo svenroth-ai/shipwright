@@ -77,7 +77,7 @@ def _truth_table(inv: dict, d: dict) -> list[str]:
         for combo in itertools.product(*(d["truth_table_axes"][a] for a in names)):
             c = cells.get((combo, q))
             what = BEHAVIOUR_WORDS.get(c.get("behaviour"), c.get("behaviour")) if c else "not recorded"
-            out.append("| " + " | ".join([*combo, str(what)]) + " |")
+            out.append("| " + " | ".join(str(c).replace("|", "/") for c in [*combo, what]) + " |")
         out.append("")
     return out + ["Approve this table under `truth_table`."] + [""]
 
@@ -90,7 +90,7 @@ def _pins(pins: dict) -> list[str]:
            "changes only with your sign-off."]
     if files:
         out += ["", "| Test file | Tests that break |", "|---|---|"]
-        out += [f"| {f} | {', '.join(t) if isinstance(t, list) else t} |".replace("\n", " ") for f, t in sorted(files.items())]
+        out += [f"| {f.replace('|', '/')} | {', '.join(t).replace('|', '/') if isinstance(t, list) else t} |".replace("\n", " ") for f, t in sorted(files.items())]
     return out + [""]
 
 
@@ -109,9 +109,9 @@ def _weight(rows: list[dict]) -> list[str]:
            "with it and, in the same way as for findings, whether to do it **take along**, **later** or **no**:", "",
            "- **keep**: keep it and write down the promise it protects.",
            "- **remove**: remove it in the fix wave (only a gate that is not a hook, and not shared with another plugin: those can only be kept).",
-           "- **remove, conditional on a promise test**: remove it only if a promise test that proves the same thing exists, is locked and passes the probe by then; "
+           "- **remove, conditional on a promise test**: remove it only if a promise test that proves the same thing exists by then, is protected against silent change, and passes the automatic check that it really fails when the gate is taken away; "
            "name the planned test (in the answer file: action `remove_conditional` and `tp_test` set to the test's full name, for example `plugins/x/tests/test_y.py::test_z`). "
-           "If that test does not exist, is not locked or fails the check by then, the row becomes **later**. A promise test does not exist yet at this point.",
+           "If that test does not exist, is not protected or fails that check by then, the row becomes **later**. A promise test does not exist yet at this point.",
            "- A hook can only be kept."]
     if not rows:
         out += ["", "None: every gate and hook of the plugin names what it protects."]

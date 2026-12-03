@@ -35,7 +35,7 @@ __all__ = ["APPROVALS", "INTENTS", "ACTIONS", "ELIGIBLE_KINDS", "fingerprint", "
 
 INTENTS = ("take along", "later", "no")
 ACTIONS = ("keep", "remove", "remove_conditional")
-ELIGIBLE_KINDS = frozenset({"hook", "verifier", "ci_job", "guard", "check"})   # gates, verifiers, checks and hooks only
+ELIGIBLE_KINDS = frozenset({"hook", "verifier", "ci_job", "guard", "check", "other"})   # every kind conversion_weight_sources can emit   # gates, verifiers, checks and hooks only
 APPROVALS = ("truth_table", "pins", "promise_list", "l3_budget", "canary")
 
 
@@ -47,6 +47,9 @@ def weight_rows(weight_report: dict, known: dict[str, str] | None = None) -> lis
     odd = sorted({str(e.get("kind")) for e in entries} - ELIGIBLE_KINDS - {"test"})
     if odd:   # ordinary tests never enter removal here (P18: only the orphan list); any other new kind needs a decision, not a silent guess
         raise ValueError(f"weight.json holds entries of kind {', '.join(odd)}; the gate-1 weight list knows only {', '.join(sorted(ELIGIBLE_KINDS))}")
+    dupes = sorted({e["id"] for e in entries if sum(x["id"] == e["id"] for x in entries) > 1})
+    if dupes:   # two entries under one id would share one W row and one answer
+        raise ValueError(f"weight.json lists an entry id twice: {', '.join(dupes)}")
     pool = sorted((e for e in entries if e.get("weight_without_promise") and e.get("kind") in ELIGIBLE_KINDS), key=lambda e: e["id"])
     ids = {entry: wid for wid, entry in (known or {}).items()}
     used = set(ids.values())
@@ -117,7 +120,7 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
     if data.get("plugin") != plugin:
         errs.append(f"plugin is {data.get('plugin')!r}, this campaign converts {plugin!r}")
     if t0_fingerprint is not None and data.get("t0_fingerprint") != t0_fingerprint:
-        errs.append("t0_fingerprint does not match the outputs of T0 or the findings file (one of them changed after the document was rendered; render again and answer again)")
+        errs.append("t0_fingerprint does not match the outputs of T0 or the findings file (one of them, or the definition, changed after the document was rendered: rename this answers file, run the gate document command with --template again and answer again)")
     extra = sorted(set(data) - {"version", "plugin", "t0_fingerprint", "approvals", "findings", "weight", "expectations"})
     if extra:
         errs.append(f"unknown top-level field(s): {', '.join(extra)}")

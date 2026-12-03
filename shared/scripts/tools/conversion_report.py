@@ -69,14 +69,21 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
     except (OSError, UnicodeDecodeError) as exc:
         raise Unusable(f"cannot read {findings}: {exc}") from exc
     report, found = analyse(ftext), {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}   # W-nn is the weight id space
+    if any(i.startswith("W-") for i in report.findings):   # W-nn is the weight id space: such a row gets no answer here, and says so
+        print("conversion_report: warning: the findings file holds W-nn rows; they are answered as weight rows, not as findings", file=sys.stderr)
     if report.errors or report.repeated_ids or set(found) != {i for i in report.findings if not i.startswith("W-")}:
         raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or (f"an id heads two findings: {', '.join(report.repeated_ids)}" if report.repeated_ids else "its findings differ from the disposition reader's")) + "); fix the file first")
     return {**{k: _read_json(t0_dir / f) for k, f in T0_FILES.items()}, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
             "finding_titles": found, "findings_text": ftext}
 
 
-def _fp(inp: dict) -> str:
-    return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["findings_text"]})
+_RENDERED_FIELDS = ("plugin", "scope_frs", "truth_table_axes", "scenarios", "model_for_real_runs", "outward_commands")   # what the document asks approval for
+
+
+def _fp(d: dict, inp: dict) -> str:
+    """Everything the approvals rest on: T0's outputs, the findings text, the criteria wording and the definition fields the document renders."""
+    return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["findings_text"], "ac_texts": inp["ac_texts"],
+                                             "definition": {k: d.get(k) for k in _RENDERED_FIELDS}})
 
 
 def _write_new(path: Path, text: str) -> bool:
@@ -91,6 +98,13 @@ def _write_new(path: Path, text: str) -> bool:
     return True
 
 
+def _protected(out: Path, t0: Path, repo_root: Path, definition: dict, template: str | None) -> bool:
+    """True when writing the document to ``out`` would overwrite the answers, a T0 output or the findings file."""
+    mine = out.resolve()
+    named = {(t0 / DECISIONS_FILE).resolve(), (repo_root / definition["findings_file"]).resolve(), *([Path(template).resolve()] if template else [])}
+    return mine in named or (mine.parent == t0.resolve() and mine.suffix == ".json")
+
+
 def _shown(path: Path, repo_root: Path) -> str:
     """The path as the operator should read it: repo-relative when inside the repository (an absolute temp or home path says nothing)."""
     try:
@@ -101,10 +115,10 @@ def _shown(path: Path, repo_root: Path) -> str:
 
 def cmd_gate1(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
-    name = _shown(t0 / DECISIONS_FILE, repo_root)
+    name = _shown(Path(a.template) if a.template else t0 / DECISIONS_FILE, repo_root)   # the file the answers really go into
     text = conversion_gate1.render(definition=d, decisions_name=name, **{k: v for k, v in inp.items() if k != "findings_text"})
-    if a.out and Path(a.out).resolve() in {(t0 / DECISIONS_FILE).resolve(), *([Path(a.template).resolve()] if a.template else [])}:
-        raise Unusable("--out must not be the answers file")   # checked before anything is written
+    if a.out and _protected(Path(a.out), t0, repo_root, d, a.template):
+        raise Unusable("--out must not be the answers file, a T0 output or the findings file")   # checked before anything is written
     for problem in plain_language_problems(text):   # data copied from the plugin may carry shorthand: say so, never silently
         print(f"conversion_report: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
@@ -116,7 +130,7 @@ def cmd_gate1(a, d, repo_root, t0, view) -> int:
         sys.stdout.write(text)
     if a.template is not None:   # after the document, so a failed document leaves no file behind
         rows = conversion_decisions.weight_rows(inp["weight"])
-        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
+        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp))
         target = Path(a.template or t0 / DECISIONS_FILE)
         if not _write_new(target, json.dumps(empty, indent=2, ensure_ascii=False) + "\n"):
             print(f"conversion_report: {target} already exists and is kept as it is (the answers in it are not touched)", file=sys.stderr)
@@ -128,7 +142,7 @@ def cmd_decisions(a, d, repo_root, t0, view) -> int:
     rows = conversion_decisions.weight_rows(inp["weight"])
     path = Path(a.file) if a.file else t0 / DECISIONS_FILE
     data = _read_json(path)
-    problems = conversion_decisions.validate(data, d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
+    problems = conversion_decisions.validate(data, d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp))
     approvals = data.get("approvals") if isinstance(data.get("approvals"), dict) else {}
     summary = {"valid": not problems, "problems": problems, "all_approved": not problems and all(v == "yes" for v in approvals.values())}
     if not problems:

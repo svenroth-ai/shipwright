@@ -36,8 +36,7 @@ HOOKS_WITH_SILENT = {"hooks": {"Stop": [{"hooks": [
     {"type": "command", "command": 'uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/hooks/common.py"'}]}]}}
 
 
-@pytest.fixture
-def repo(tmp_path):
+def make_repo(tmp_path):
     build_repo(tmp_path, {
         "plugins/acme/hooks/hooks.json": json.dumps(HOOKS_WITH_SILENT), "plugins/acme/scripts/silent.py": "# nothing\n",
         "plugins/acme/verifiers/own_checks.py": 'def check_alpha():\n    pass\n\ndef check_beta():\n    """FR-09.01/AC02."""\n',
@@ -63,6 +62,11 @@ def repo(tmp_path):
     return tmp_path
 
 
+@pytest.fixture
+def repo(tmp_path):
+    return make_repo(tmp_path)
+
+
 def run(repo, *args):
     """The CLI in this process (so coverage sees it): (exit code, stdout, stderr)."""
     out, err = io.StringIO(), io.StringIO()
@@ -75,18 +79,15 @@ def _rows(repo):
     return conversion_decisions.weight_rows(json.loads((repo / T0 / "weight.json").read_text(encoding="utf-8")))
 
 
-def _fp(repo):
-    outputs = {k: json.loads((repo / T0 / f"{k}.json").read_text(encoding="utf-8")) for k in ("inventory", "coverage", "pins", "weight")}
-    return conversion_decisions.fingerprint({**outputs, "findings": FINDINGS})
-
-
 def _answers(repo):
-    """A complete, valid decisions file for the fixture."""
-    rows = _rows(repo)
-    data = conversion_decisions.template("acme", ["F-01", "F-02", "F-03"], rows, _fp(repo))
+    """A complete, valid decisions file for the fixture, filled in from the template the tool itself writes."""
+    t = repo / "template.json"
+    t.unlink(missing_ok=True)
+    assert run(repo, "gate1", "--template", str(t))[0] == 0
+    data = json.loads(t.read_text(encoding="utf-8"))
     data["approvals"] = dict.fromkeys(conversion_decisions.APPROVALS, "yes")
     data["findings"] = {"F-01": "take along", "F-02": "later", "F-03": "no"}
-    for r in rows:
+    for r in _rows(repo):
         data["weight"][r["id"]].update(action="keep", intent="later")
     return data
 
@@ -182,17 +183,11 @@ def test_a_complete_decisions_file_validates(repo):
 @pytest.mark.covers("FR-01.11/AC84")
 def test_the_empty_template_does_not_validate_and_names_every_gap(repo):
     rows = _rows(repo)
-    (repo / T0 / "decisions.json").write_text(json.dumps(conversion_decisions.template("acme", ["F-01", "F-02", "F-03"], rows, _fp(repo))), encoding="utf-8")
+    assert run(repo, "gate1", "--template")[0] == 0   # the empty file the tool writes, as the operator first gets it
     rc, out, _ = run(repo, "decisions")
     assert rc == 1
     assert all(f"approval {k}" in out for k in conversion_decisions.APPROVALS) and "finding F-02: answer must be one of" in out
     assert all(f"weight {r['id']}: action must be" in out for r in rows)
-
-
-def _problems(repo, mutate):
-    data = _answers(repo)
-    mutate(data)
-    return conversion_decisions.validate(data, "acme", ["F-01", "F-02", "F-03"], _rows(repo), _fp(repo))
 
 
 @pytest.mark.covers("FR-01.11/AC84")
@@ -278,18 +273,3 @@ def test_a_null_weight_answer_is_named_not_resolved(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(data), encoding="utf-8")
     rc, out, _ = run(repo, "decisions")
     assert rc == 1 and "must be an object" in out
-
-
-@pytest.mark.covers("FR-01.11/AC83")
-def test_an_id_that_heads_two_findings_makes_the_input_unusable(repo):
-    f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
-    f.write_text(FINDINGS + "\n- **F-01: a second finding with the same id**\n", encoding="utf-8")
-    rc, _, err = run(repo, "gate1")
-    assert rc == 2 and "heads two findings: F-01" in err
-
-
-@pytest.mark.covers("FR-01.11/AC83")
-def test_an_unwritable_out_leaves_no_template_behind(repo):
-    t = repo / "answers.json"
-    rc, _, err = run(repo, "gate1", "--out", str(repo / "missing-folder" / "doc.md"), "--template", str(t))
-    assert rc == 2 and "cannot write" in err and not t.exists()

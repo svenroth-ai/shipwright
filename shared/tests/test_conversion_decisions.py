@@ -107,3 +107,11 @@ def test_every_answer_pair_resolves_to_its_one_outcome():
             assert ("tp_test" in got) == (action == "remove_conditional")
     assert cd.resolve(answers())["findings"] == {"F-01": "fix", "F-02": "later", "F-03": "nothing"}
 
+
+
+@pytest.mark.covers("FR-01.11/AC84")
+def test_every_kind_the_weight_sources_can_emit_is_accepted_and_a_repeated_entry_id_is_refused():
+    kinds = ("hook", "verifier", "ci_job", "guard", "other")
+    assert len(cd.weight_rows({"entries": [_entry(f"e-{k}", k) for k in kinds]})) == len(kinds)
+    with pytest.raises(ValueError, match="twice"):
+        cd.weight_rows({"entries": [_entry("same"), _entry("same")]})
