@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-__all__ = ["VALUES", "Report", "analyse"]
+__all__ = ["VALUES", "Report", "analyse", "titles"]
 
 _ID = r"(?:D\d+|[FW]-\d+)"
 _ROW = re.compile(rf"^\s*\|\s*({_ID})\s*\|")
@@ -124,3 +124,20 @@ def analyse(text: str) -> Report:
                 report.malformed[fid] = bad
     report.orphans = sorted(set(answers) - seen)
     return report
+
+
+def titles(text: str) -> dict[str, str]:
+    """``{finding id: its first line of words}`` in file order, read the same way :func:`analyse` finds findings (G7: the gate-1 document)."""
+    out: dict[str, str] = {}
+    fence = ""
+    for raw in text.splitlines():
+        fm = _FENCE.match(raw)
+        if fm and not fence:
+            fence = fm.group(1)
+        elif fence:
+            if fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= len(fence) and not fm.group(2).strip():
+                fence = ""
+        elif (m := _ROW.match(raw) or _BULLET.match(raw)) and m.group(1) not in out:
+            rest = raw[m.end():].split("|")[0] if raw.lstrip().startswith("|") else raw[m.end():]   # a table row: its second cell
+            out[m.group(1)] = re.sub(r"\s+", " ", re.sub(r"[*`]", " ", rest)).strip(" :-.")[:160] or m.group(1)
+    return out

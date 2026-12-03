@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""The conversion reports of a generated plugin conversion campaign (campaign dfp-generator, unit G7).
+
+    uv run shared/scripts/tools/conversion_report.py gate1     --definition <file> [--repo-root .] [--use-pin] [--t0-dir DIR] [--out FILE] [--template FILE]
+    uv run shared/scripts/tools/conversion_report.py decisions --definition <file> [--repo-root .] [--use-pin] [--t0-dir DIR] [--file FILE] [--json]
+
+``gate1`` renders the one document the operator answers after T0 (``lib.conversion_gate1``): inventory, promise list, truth table, pins,
+questions, findings, the weight list with its ``W-nn`` ids, model runs and canary. It reads T0's four outputs (``inventory.json``,
+``coverage.json``, ``pins.json``, ``weight.json``) from ``--t0-dir`` (default: the folder ``conversion_campaign.py init`` names for T0), the
+findings file and the requirements text; it prints the document (or writes ``--out``). ``--template [FILE]`` also writes an empty decisions file
+(default ``<t0-dir>/decisions.json``; refused if the file exists). ``decisions`` validates the answers (default ``<t0-dir>/decisions.json``) and names each problem.
+
+Exit 0 = rendered / valid, 1 = the decisions file is incomplete or wrong, 2 = unusable input (no definition, a T0 output missing, unreadable file).
+Writes only the files named by ``--out`` and ``--template``; never anything else.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).resolve().parent.parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+
+from lib import conversion_decisions, conversion_gate1  # noqa: E402
+from lib.conversion_coverage import spec_ac_texts  # noqa: E402
+from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
+from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
+from lib.findings_disposition import titles  # noqa: E402
+
+T0_FILES = {"inventory": "inventory.json", "coverage": "coverage.json", "pins": "pins.json", "weight": "weight.json"}   # = conversion_campaign_units.T0_OUTPUTS
+DECISIONS_FILE = "decisions.json"
+
+
+class Unusable(Exception):
+    """An input is missing or unreadable (exit 2)."""
+
+
+def t0_dir_for(definition: dict, repo_root: Path, given: str | None) -> Path:
+    """``--t0-dir``, else the folder ``conversion_campaign.py init`` names for T0 (same rule as ``conversion_campaign_units.t0_dir``; a test pins them)."""
+    if given:
+        return Path(given)
+    return repo_root / f".shipwright/planning/campaigns/dfp-{str(definition['plugin']).removeprefix('shipwright-')}-t0"
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise Unusable(f"cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise Unusable(f"{path} is not a JSON object")
+    return data
+
+
+def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
+    missing = [str(t0_dir / f) for f in T0_FILES.values() if not (t0_dir / f).is_file()]
+    if missing:
+        raise Unusable("T0 has not produced its outputs yet: " + ", ".join(missing))
+    findings = repo_root / definition["findings_file"]
+    if not findings.is_file():   # T0 must have written it; a wrong path would otherwise read as "no findings" and be approved
+        raise Unusable(f"the findings file {findings} does not exist (T0 writes it; an empty file means no findings)")
+    try:
+        ftext = findings.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Unusable(f"cannot read {findings}: {exc}") from exc
+    return {**{k: _read_json(t0_dir / f) for k, f in T0_FILES.items()}, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
+            "finding_titles": {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}}   # W-nn is the weight id space
+
+
+def _fp(inp: dict) -> str:
+    return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["finding_titles"]})
+
+
+def _write_new(path: Path, text: str) -> None:
+    try:
+        with open(path, "x", encoding="utf-8") as fh:   # never overwrite an answer file
+            fh.write(text)
+    except OSError as exc:
+        raise Unusable(f"cannot create {path}: {exc}") from exc
+
+
+def _shown(path: Path, repo_root: Path) -> str:
+    """The path as the operator should read it: repo-relative when inside the repository (an absolute temp or home path says nothing)."""
+    try:
+        return path.resolve().relative_to(repo_root).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def cmd_gate1(a, d, repo_root, t0, view) -> int:
+    inp = load_inputs(d, repo_root, t0, view)
+    name = _shown(t0 / DECISIONS_FILE, repo_root)
+    text = conversion_gate1.render(definition=d, decisions_name=name, **inp)
+    if a.template is not None:
+        rows = conversion_decisions.weight_rows(inp["weight"])
+        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
+        _write_new(Path(a.template or t0 / DECISIONS_FILE), json.dumps(empty, indent=2, ensure_ascii=False) + "\n")
+    if a.out:
+        if Path(a.out).resolve() in {(t0 / DECISIONS_FILE).resolve(), *([Path(a.template).resolve()] if a.template else [])}:
+            raise Unusable("--out must not be the answers file")
+        Path(a.out).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def cmd_decisions(a, d, repo_root, t0, view) -> int:
+    inp = load_inputs(d, repo_root, t0, view)
+    rows = conversion_decisions.weight_rows(inp["weight"])
+    path = Path(a.file) if a.file else t0 / DECISIONS_FILE
+    data = _read_json(path)
+    problems = conversion_decisions.validate(data, d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
+    approvals = data.get("approvals") if isinstance(data.get("approvals"), dict) else {}
+    summary = {"valid": not problems, "problems": problems, "all_approved": not problems and all(v == "yes" for v in approvals.values())}
+    if not problems:
+        summary["resolved"] = conversion_decisions.resolve(data)   # the one reading G8 and G9 use; what a "no" approval stops is G8's decision
+    if a.json:
+        print(json.dumps(summary, indent=2))
+    elif problems:
+        print("\n".join(problems))
+    else:
+        print("decisions file is valid" + ("" if summary["all_approved"] else " (at least one approval is no; the generator's extend decides what that stops)"))
+    return 1 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("command", choices=["gate1", "decisions"])
+    ap.add_argument("--definition", required=True)
+    ap.add_argument("--repo-root", default=".")
+    ap.add_argument("--use-pin", action="store_true")
+    ap.add_argument("--t0-dir")
+    ap.add_argument("--out", help="gate1: write the document here instead of printing it")
+    ap.add_argument("--template", nargs="?", const="", help="gate1: also write an empty decisions file (default <t0-dir>/decisions.json; refused if it exists)")
+    ap.add_argument("--file", help="decisions: the answer file (default <t0-dir>/decisions.json)")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        repo_root = Path(a.repo_root).resolve()
+        d = load_definition(a.definition, a.repo_root, use_pin=a.use_pin)
+        view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
+        fn = {"gate1": cmd_gate1, "decisions": cmd_decisions}[a.command]
+        return fn(a, d, repo_root, t0_dir_for(d, repo_root, a.t0_dir), view)
+    except (DefinitionError, ViewError, Unusable, ValueError, OSError, KeyError, TypeError) as exc:
+        print(f"conversion_report: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
