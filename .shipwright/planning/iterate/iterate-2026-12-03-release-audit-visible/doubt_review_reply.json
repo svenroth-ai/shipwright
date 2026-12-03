@@ -1,0 +1,20 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "the failing count is shown",
+      "disproof_attempt": "release.py echoes a command's stderr only on failure, so a green verify-evidence buried the line in the JSON.",
+      "what_would_resolve_it": "Fixed: release.py echoes the audit line from verify-evidence (test in the changelog root), spec design 3a, docs."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "M new in triage tells where the failures are",
+      "disproof_attempt": "the backlog is one rolling bundle, amended not appended.",
+      "what_would_resolve_it": "Fixed: appended plus amended, reworded."
+    }
+  ]
+}
