@@ -162,10 +162,18 @@ def path_for_write(key: str, root: Path | str) -> Path:
     write cannot fail on a missing ``.shipwright/config/`` (a reader never calls this: it must not create
     folders in a repo it only inspects)."""
     p = path(key, root)
-    base = Path(root)
-    if p.parent != base and base.is_dir():  # a root-resident file or a missing project root creates nothing
-        p.parent.mkdir(parents=True, exist_ok=True)  # R3-3 adds the symlink containment check before writers move here
+    ensure_parent(p, root)
     return p
+
+
+def ensure_parent(p: Path, root: Path | str) -> None:
+    """Create the folder of *p* when it lies strictly inside the existing project *root* (the new place of a
+    moved file). Creates nothing for a root-resident file, a missing project root or a path outside the
+    root, so a writer behaves exactly as before while its file is still at the root. R3-3 adds the symlink
+    containment check before writers ship with the switch on."""
+    base = root if isinstance(root, Path) else Path(root)  # reuse: a faked os.name breaks Path() on 3.11
+    if base.is_dir() and p.parent != base and base in p.parent.parents:
+        p.parent.mkdir(parents=True, exist_ok=True)
 
 
 def json_path_or_none(name: str, root: Path | str) -> Path | None:

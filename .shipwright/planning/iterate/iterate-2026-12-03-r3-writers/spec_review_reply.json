@@ -1,0 +1,7 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "findings": [],
+  "summary": "AC1-AC4 and design 1-4 met; nothing outside the spec."
+}

@@ -1,0 +1,48 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "existing tests pass unchanged",
+      "disproof_attempt": "the LayoutError inventory test no longer saw two scripts that call only path_for_write.",
+      "what_would_resolve_it": "Fixed: FUNCS and the frozen-constant scan name path_for_write."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "every writer is safe with the switch on",
+      "disproof_attempt": "a never-migrated repo could start a partial migration at the new place.",
+      "what_would_resolve_it": "Recorded as an R3-4 rule: the flipped resolver stops at the real root run_config first."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "folder creation is enough",
+      "disproof_attempt": "a stale .gitignore block would ignore the new config file.",
+      "what_would_resolve_it": "Recorded as an R3-4 precondition."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "inert off",
+      "disproof_attempt": "six bare mkdir calls lacked the root guard.",
+      "what_would_resolve_it": "Fixed: ensure_parent."
+    },
+    {
+      "severity": "low",
+      "lens": "skew",
+      "claim_under_doubt": "inert on every installed combination",
+      "disproof_attempt": "a plugin with an older shared tree lacks path_for_write.",
+      "what_would_resolve_it": "Accepted and recorded: cache sync is a hard R3-4 step."
+    },
+    {
+      "severity": "low",
+      "lens": "scope",
+      "claim_under_doubt": "handlers need no change",
+      "disproof_attempt": "BRIEF 12.11(b)/12.12(d) items are still open.",
+      "what_would_resolve_it": "Listed in the spec as R3-3/R3-4 obligations."
+    }
+  ]
+}

@@ -52,7 +52,10 @@ def read_config(skill: str, project_root: str | Path) -> dict[str, Any]:
 
 def write_config(skill: str, project_root: str | Path, data: dict[str, Any]) -> Path:
     """Write a skill's config file. Creates or overwrites."""
-    path = get_config_path(skill, project_root)
+    if skill in CONFIG_KEYS:
+        path = _sp.path_for_write(CONFIG_KEYS[skill], project_root)
+    else:
+        path = get_config_path(skill, project_root)  # validates the skill; the event log stays at the root
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 

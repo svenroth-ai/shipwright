@@ -20,7 +20,7 @@ pytestmark = pytest.mark.covers("FR-01.11")
 
 REPO = Path(__file__).resolve().parents[2]
 CALL = re.compile(r"(?:_sp|shipwright_paths|\bsp)\.(?:path|json_path_or_none)\s*\(")
-FUNCS = ("path", "json_path_or_none")
+FUNCS = ("path", "path_for_write", "json_path_or_none")
 SKIP_PARTS = ("/tests/", "/testkit/", "/.worktrees/", "/node_modules/", "/.venv/")
 
 V = "F11 verifier: an unreadable layout is an error and a STOP, with the fix text in the message"

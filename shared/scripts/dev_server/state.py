@@ -67,7 +67,7 @@ def _load_state(cwd: Path) -> dict | None:
 
 def _save_state(cwd: Path, state: dict) -> None:
     """Non-atomic save (used for tests; production path uses _save_state_atomic)."""
-    state_path = _sp.path("dev_server", cwd)
+    state_path = _sp.path_for_write("dev_server", cwd)
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 

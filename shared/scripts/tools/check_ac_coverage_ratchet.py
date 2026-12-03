@@ -222,6 +222,7 @@ def _run_gate(project_root: Path, baseline_path: Path, write: bool,
     unbound = {_ac_str(k) for k in state.unbound}
 
     if write:
+        _sp.ensure_parent(baseline_path, project_root)  # the new place may not exist yet (R3)
         _write_baseline(baseline_path, unbound)
         return _emit({
             "gate": "ac_coverage_ratchet", "status": "baseline_written",

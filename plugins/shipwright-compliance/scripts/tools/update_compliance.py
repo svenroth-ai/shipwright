@@ -286,7 +286,7 @@ def main() -> int:
     if phase not in phases_covered:
         phases_covered.append(phase)
     config["phases_covered"] = phases_covered
-
+    _sp.ensure_parent(config_path, project_root)  # the new place may not exist yet (R3)
     config_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Routine regens refresh the dashboard et al. but NOT the detective
