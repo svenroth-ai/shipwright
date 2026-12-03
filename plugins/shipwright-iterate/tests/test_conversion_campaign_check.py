@@ -189,3 +189,15 @@ def test_a_local_and_a_remote_ref_of_one_name_are_both_read(tmp_path):
     git(root, "checkout", "-q", "main")
     git(root, "branch", "-q", "-f", "feature/x", "main")   # the local ref is behind: it holds nothing, the remote one does
     assert [r["source"] for r in _report(root, d)["overlap"]] == ["branch:feature/x"]
+
+
+@COVERS
+def test_a_committed_rename_out_of_the_plugin_on_a_branch_blocks_and_a_one_letter_file_counts(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    git(root, "checkout", "-q", "-b", "feature/mv")
+    git(root, "mv", "plugins/shipwright-grade/tests/keep.txt", "docs-keep.txt")
+    git(root, "commit", "-q", "-m", "move out")
+    git(root, "checkout", "-q", "main")
+    assert [r["files"] for r in _report(root, d)["overlap"]] == [["plugins/shipwright-grade/tests/keep.txt"]]
+    assert ck._status_paths("?? a\0 M plugins/x/b.py\0R  new.py\0old.py\0") == ["a", "plugins/x/b.py", "new.py", "old.py"]

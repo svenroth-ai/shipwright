@@ -41,5 +41,6 @@ A resumed session that reaches `next-batch` and gets exit 7 again does the same:
 - T0's tool outputs live in `.shipwright/planning/campaigns/<slug>-t0/` (tracked, merged with T0's PR; G7 renders the gate document from there).
 - An interrupted `init` is recovered by hand, never by running `init` again (it refuses an existing campaign): its error names the
   `gate_hold.py status|set` commands. A loop without a hold must get one before campaign mode starts, or the loop finalizes after T0.
+- **A STRICT-STOP while the hold is open and every unit is merged** (exit 6 at 3a, a bookkeeping failure after the T0 merge) must not run step 4's `finalize`: it would close the loop under the hold and `extend` refuses a finalized loop for good. Drain nothing (every unit is already terminal), release the session lock, report, and stop; `finalize` runs only after the operator abandons the campaign (`gate_hold.py clear --reason ...`).
 - A hold on a finalized loop (T0 failed) is inert: `gate_hold.py status` prints `finalized: true` beside it.
 - Clearing a hold appends the old hold with `cleared_at` and the reason to `gate_hold_history` in `loop_state.json`.

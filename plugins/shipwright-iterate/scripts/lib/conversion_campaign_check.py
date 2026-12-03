@@ -121,7 +121,7 @@ def _status_paths(porcelain_z: str) -> list[str]:
     while i < len(parts):
         entry = parts[i]
         i += 1
-        if len(entry) < 4:
+        if len(entry) < 3:
             continue
         paths.append(entry[3:])
         if entry[0] in "RC" or entry[1] in "RC":   # the next field is the source path
@@ -152,8 +152,8 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
         # What the ref changed since it forked (three dots) that still differs from the base tip (two dots): a branch
         # already squash-merged changed files the base now holds in the same content, and is no overlap. Every ref tip
         # is read (a local and a remote ref of one name may differ); their findings are merged under the name.
-        rc, diff = run(["git", "diff", "--name-only", f"{base}...{ref}"], repo_root)
-        rc2, now = run(["git", "diff", "--name-only", base, ref], repo_root)
+        rc, diff = run(["git", "diff", "--name-only", "--no-renames", f"{base}...{ref}"], repo_root)
+        rc2, now = run(["git", "diff", "--name-only", "--no-renames", base, ref], repo_root)
         if rc != 0 or rc2 != 0:
             unread.append(f"branch {ref} (git diff failed: {(diff if rc else now).strip()[:120]})")
             continue
@@ -168,7 +168,8 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
         if not line.startswith("worktree "):
             continue
         wt = line[len("worktree "):]
-        if _is_own(wt, own) or Path(wt).resolve() == root_here or wt in ignore_refs or Path(wt).as_posix() in ignore_refs:
+        if (_is_own(Path(wt).name, own) or Path(wt).resolve() == root_here
+                or wt in ignore_refs or Path(wt).as_posix() in {Path(x).as_posix() for x in ignore_refs}):
             continue
         rc2, st = run(["git", "-C", wt, "status", "--porcelain", "-z", "--untracked-files=all"], repo_root)
         if rc2 != 0:

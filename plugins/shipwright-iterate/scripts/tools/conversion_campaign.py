@@ -61,8 +61,8 @@ STATE_REL = ".shipwright/loop_state.json"
 
 
 def _find_definition(plugin: str, repo_root: Path, given: str | None) -> Path:
-    if given:
-        return Path(given)
+    if given:   # a relative path is read from the current directory when it exists there, else from the repository root
+        return Path(given) if Path(given).exists() or Path(given).is_absolute() else repo_root / given
     for name in dict.fromkeys((plugin, f"shipwright-{plugin}")):
         if default_path(name, repo_root).is_file():
             return default_path(name, repo_root)
@@ -122,8 +122,8 @@ def _run_loop_init(repo_root: Path, state: Path, status: Path) -> tuple[int, str
     argv = [sys.executable, str(SHARED_SCRIPTS / "lib" / "autonomous_loop.py"), "init", "--state", str(state),
             "--units-from", str(status), "--kind", "sub_iterate", "--branch-strategy", "serial",
             "--root-session-id", os.environ.get("SHIPWRIGHT_ROOT_SESSION_ID", "")]
-    r = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True, timeout=120)
-    return r.returncode, (r.stdout + r.stderr).strip()
+    r = subprocess.run(argv, cwd=str(repo_root), capture_output=True, timeout=120)
+    return r.returncode, (r.stdout + r.stderr).decode("utf-8", errors="replace").strip()
 
 
 def cmd_init(args) -> int:
@@ -147,12 +147,12 @@ def cmd_init(args) -> int:
         print(f"conversion_campaign init: refused, {campaign_dir if campaign_dir.exists() else state} already exists "
               f"(init writes a new campaign; it never overwrites or resumes one). {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
-    units = cunits.units_for(definition, slug, _definition_ref(path, repo_root))
     ref = _definition_ref(path, repo_root)
     if ref.startswith("/") or ref[1:2] == ":":
         print(f"conversion_campaign init: refused, the definition {path} is outside the repository; the generated unit would name a "
               "path no other checkout has", file=sys.stderr)
         return EXIT_BLOCKED
+    units = cunits.units_for(definition, slug, ref)
     try:
         written = init_campaign(repo_root, slug, f"Convert {definition['plugin']} to deterministic-first (generated from its definition).",
                                 units, "serial")
@@ -175,10 +175,12 @@ def cmd_init(args) -> int:
         print(f"conversion_campaign init: the loop is initialized but the gate hold could not be set: {exc}. {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
     loop_id = json.loads(state.read_text(encoding="utf-8")).get("loop_id")
-    result = {"campaign": slug, "loop_id": loop_id, "campaign_dir": str(campaign_dir), "state": str(state), "units": [u["id"] for u in units],
+    unverified = [f"{p['check']}: {p['message']}" for p in report["problems"] if p["severity"] == "advisory"]
+    result = {"campaign": slug, "loop_id": loop_id, "unverified": unverified, "campaign_dir": str(campaign_dir), "state": str(state), "units": [u["id"] for u in units],
               "gate_hold": hold, "skipped_checks": report["skipped"]}
     print(json.dumps(result, indent=2) if args.json else
-          f"initialized campaign {slug} (loop {loop_id}): unit(s) {', '.join(result['units'])}; gate hold set ({hold['set_at']}). Start it with campaign mode.")
+          f"initialized campaign {slug} (loop {loop_id}): unit(s) {', '.join(result['units'])}; gate hold set ({hold['set_at']}). Start it with campaign mode."
+          + "".join(f"{chr(10)}  not verified: {u}" for u in unverified))
     return EXIT_OK
 
 

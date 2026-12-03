@@ -90,7 +90,7 @@ def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
     assert r.returncode == 7, r.stderr
     out = json.loads(r.stdout)
     assert out["gate_hold"] is True and out["done"] is False and out["campaign"] == SLUG and "age" in out
-    # a fresh process sees the same flag (a new session), and a repeated init resumes without touching it
+    # a fresh process sees the same flag (a new session), and a repeated init is refused and leaves the hold's set_at untouched
     assert _init(started) == 1
     assert json.loads(state_path.read_text(encoding="utf-8"))["gate_hold"]["set_at"] == state["gate_hold"]["set_at"]
     assert _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1").returncode == 7
@@ -147,3 +147,11 @@ def test_init_refuses_a_definition_outside_the_repository(tmp_path, capsys):
     outside.write_text((root / "plugins/shipwright-grade/conversion_definition.json").read_text(encoding="utf-8"), encoding="utf-8")
     assert cc.main(["init", "grade", "--repo-root", str(root), "--definition", str(outside)]) == 1
     assert "outside the repository" in capsys.readouterr().err and not _paths(root)[0].exists()
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_init_says_which_start_conditions_were_not_verified(tmp_path, capsys):
+    root = tmp_path / "campaign-dfp-grade"
+    make_repo(root)   # no cache-sync script in the fixture repo: an advisory, not a block
+    assert _init(root) == 0
+    assert any("cache-sync" in u for u in json.loads(capsys.readouterr().out)["unverified"])
