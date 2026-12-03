@@ -1,6 +1,6 @@
 """Opt-in reproduction of the pilot's 13 pinned files / 30 failing tests (campaign dfp-generator, G5).
 
-Deliberately NOT tagged ``covers``: it is skipped unless SHIPWRIGHT_REPRODUCE_PINS is set, and the keystone AC gate
+Tagged ``covers_none("tooling")`` (infrastructure class): it is skipped unless SHIPWRIGHT_REPRODUCE_PINS is set, and the keystone AC gate
 rejects an AC whose only evidence is a skipped test. AC78 is covered by the enabled tests in the sibling files.
 """
 
@@ -16,6 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared" / "scripts
 
 from lib import conversion_pins  # noqa: E402
 from shared.tests.test_conversion_p0_fixture import PINS, ROOT, _pinned, needs_commit  # noqa: E402
+
+
+pytestmark = pytest.mark.covers_none("tooling")  # proves no product requirement; opt-in tool reproduction
 
 
 @needs_commit
