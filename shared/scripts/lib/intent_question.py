@@ -208,10 +208,11 @@ def _note_after_stand(preview: str) -> str:
 
 
 def mark_oversize(question: dict) -> dict:
-    """A copy of a question marked as possibly cut on screen. The mark reaches the record through the header: the recorder
-    keeps the header as the record's ``group`` (``Intent: CAPs`` becomes ``Intent: CAP!`` and the group ``cap!``; the
-    header stays within its 12 characters). The note also sits in the question text and right after the Stand line of
-    every preview, for the human."""
+    """A copy of a question marked as possibly cut on screen, for the human: the note sits in the question text and right after
+    the Stand line of every preview, and the header's last character becomes ``!`` (``Intent: CAPs`` becomes ``Intent: CAP!``,
+    still within 12 characters). The record does NOT carry the OVERSIZE fact: the recorder never verifies an over-limit question
+    text (``visible_problem``), and the changed header does not match any rebuilt question, so the record is unverified and says
+    why. The ``group`` of such a record is the changed header, which is incidental and nothing reads it as a mark."""
     marked = {**question, "header": question["header"][:11] + "!",
               "question": f"{question['question']}\n{OVERSIZE_NOTE}"}
     if isinstance(question.get("preview"), str):

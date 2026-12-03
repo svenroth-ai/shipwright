@@ -6,6 +6,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 from lib import intent_confirmation as ic
 from lib.intent_parser import parse_intent
 
@@ -66,3 +68,10 @@ def one(root):
 def confirm(root, text, **kw):
     put(root, text)
     hook.handle_payload(payload("PostToolUse", root, text=text, **kw))
+
+
+@pytest.fixture
+def verifier_only(monkeypatch):
+    """These tests drive the verifier, the chain and the F11 rule with ad hoc question shapes no builder makes; the recompute gate
+    (U2b-2) has its own file, ``test_intent_recompute.py``, with questions built by the real builders."""
+    monkeypatch.setattr(ic, "bind", lambda check, *_a, **_k: check)

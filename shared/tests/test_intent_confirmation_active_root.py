@@ -8,11 +8,14 @@ from pathlib import Path
 import pytest
 
 from lib.intent_active_root import active_root
+from lib.intent_active_root import resolve_active_root
 from lib.intent_confirmation_rule import evaluate
-from lib.iterate_entry import sanitize_run_id_for_filename
+from lib.iterate_entry import entry_file_for, sanitize_run_id_for_filename
+from shared.tests._intent_confirmation_fixtures import verifier_only  # noqa: F401  (a fixture, used through usefixtures)
 from shared.tests._intent_confirmation_fixtures import CAP1, INT1, drops, hook, intent, payload, put
 
 pytestmark = pytest.mark.covers("FR-01.11/AC72")
+pytestmark = [pytestmark, pytest.mark.usefixtures("verifier_only")]
 
 SESSION = "c7be30c9-d0a8-4936-98b6-bb359d9e8446"
 
@@ -195,7 +198,45 @@ def test_the_hook_says_so_when_the_pointed_tree_has_no_intent_and_stays_quiet_fo
     assert "has no intent.md" in capsys.readouterr().err and drops(campaign) == {}
     _point(main, main / ".worktrees/gone")
     hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
-    assert "broken or cannot be tied" in capsys.readouterr().err
+    assert "not a linked worktree" in capsys.readouterr().err
     (campaign / ".shipwright/planning/intent.md").unlink()                      # no intent here: an ordinary question
     hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
     assert capsys.readouterr().err == ""
+
+
+# ---------------------------------------------------------------------------- U2b-2: every refusal names its reason
+def test_a_pointer_to_the_main_checkout_is_refused_with_a_named_reason(trees):
+    main, campaign, _unit = trees
+    _point(main, main)
+    root, why = resolve_active_root(campaign, SESSION)
+    assert root is None and "main checkout" in why
+    assert active_root(campaign, SESSION) is None
+
+
+def test_a_pointer_left_after_a_finished_run_is_refused_and_a_running_one_is_not(trees):
+    main, campaign, unit = trees
+    d = main / ".shipwright/iterate_active"
+    d.mkdir(parents=True, exist_ok=True)
+    pointer = d / f"{sanitize_run_id_for_filename(SESSION)}.json"
+    pointer.write_text(json.dumps({"worktree_path": str(unit), "session_id": SESSION, "run_id": "iterate-2026-12-03-x"}), encoding="utf-8")
+    assert resolve_active_root(campaign, SESSION) == (unit.resolve(), "run pointer")          # the run is still going: no entry yet
+    entry = entry_file_for(unit, "iterate-2026-12-03-x")
+    entry.parent.mkdir(parents=True)
+    entry.write_text("{}", encoding="utf-8")                                                   # F5c wrote the run's iterate entry: it is over
+    root, why = resolve_active_root(campaign, SESSION)
+    assert root is None and "finished run" in why and "iterate-2026-12-03-x" in why
+
+
+def test_the_hook_prints_the_named_reason_and_records_nothing_for_a_refused_pointer(trees, capsys):
+    main, campaign, _unit = trees
+    put(campaign, intent(CAP1))
+    _point(main, main)
+    hook.handle_payload(payload("PostToolUse", campaign, session=SESSION, text=intent(CAP1)))
+    assert "names the main checkout" in capsys.readouterr().err and drops(campaign) == {} and drops(main) == {}
+
+
+def test_the_pointer_must_name_this_session_as_its_owner_with_a_named_reason(trees):
+    main, campaign, unit = trees
+    _point(main, unit, owner="another-session")
+    root, why = resolve_active_root(campaign, SESSION)
+    assert root is None and "names another session" in why

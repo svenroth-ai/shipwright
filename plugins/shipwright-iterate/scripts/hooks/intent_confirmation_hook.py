@@ -216,16 +216,16 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
         return None
     if tool != "AskUserQuestion" or not (isinstance(cwd, str) and isinstance(tuid, str) and _SAFE.fullmatch(tuid)):
         return None
-    from lib.intent_active_root import active_root
-    from lib.intent_confirmation import INTENT_REL, append_records, build_records, now_ts
+    from lib.intent_active_root import resolve_active_root
+    from lib.intent_confirmation import DE_REL, INTENT_REL, append_records, build_records, now_ts
 
     session = str(payload.get("session_id") or "")
     root = asked_in = project_root(cwd)
     if root is not None:
-        root = active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
+        root, why = resolve_active_root(root, session)     # the run's own worktree, not the asking session's cwd (U2b)
         if (asked_in / INTENT_REL).is_file():     # a note only when this tree has an intent.md (an intent question could lose a record); other trees stay silent
             if root is None:
-                print("intent_confirmation_hook: the run pointer of this session is broken or cannot be tied to this unit; nothing recorded", file=sys.stderr)
+                print(f"intent_confirmation_hook: {why}; nothing recorded", file=sys.stderr)
             elif not (root / INTENT_REL).is_file():
                 print(f"intent_confirmation_hook: the run's worktree {root} has no intent.md; nothing recorded", file=sys.stderr)
     if root is None or not (root / INTENT_REL).is_file():
@@ -233,9 +233,14 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     if event != "PostToolUse":
         return None
     text = (root / INTENT_REL).read_text(encoding="utf-8")
+    try:
+        de_text = (root / DE_REL).read_text(encoding="utf-8")      # the committed German sidecar: the only source of German lines (U2b-2)
+    except OSError:
+        de_text = None
     records = build_records(tool_input, payload.get("tool_response"), text, ts=now_ts(), session_id=session,
                             tool_use_id=tuid, dwell_s=dwell_seconds(payload, tuid, clock()),
-                            permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None)
+                            permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None,
+                            de_text=de_text)
     append_records(root, session, tuid, records, slug=re.sub(r"[^A-Za-z0-9._-]", "-", root.name)[:60])
     return None
 

@@ -251,7 +251,7 @@ def test_all_with_a_later_call_needs_the_plan_too(tmp_path, capsys):
     assert "--plan" in capsys.readouterr().err
 
 
-def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_mark(tmp_path, capsys):
+def test_an_oversize_preview_needs_an_opt_in_and_its_record_is_unverified_without_the_oversize_fact(tmp_path, capsys):
     text = format_intent(make_doc(caps=["x" * (PREVIEW_MAX_CHARS + 10)]))
     huge = project(tmp_path, text)
     capsys.readouterr()
@@ -264,4 +264,4 @@ def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_ma
     assert all(o["preview"].split("\n")[2] == OVERSIZE_NOTE for o in q["options"])       # right after the Stand line: a cut panel keeps it
     (rec,) = records_for([q], text, {q["question"]: "Accept"})
     assert not rec["verified"] and "longer than" in rec["verify_note"]                   # an oversize question text is never evidence
-    assert rec["group"] == "cap!"                                                         # the mark reaches the record
+    assert OVERSIZE_NOTE not in json.dumps(rec)                                           # the record does not carry the OVERSIZE fact (only the human sees the note)

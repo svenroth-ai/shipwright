@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 sys.path.append(str(Path(__file__).resolve().parent))   # the sibling helper module (appended, as test_intent_question.py does)
-from _intent_question_helpers import SAMPLE, load_cli, make_doc, records_for  # noqa: E402
+from _intent_question_helpers import SAMPLE, load_cli, make_doc  # noqa: E402
+from _intent_question_helpers import records_for as _records_for  # noqa: E402
 
 from lib import intent_confirmation as ic
 from lib.intent_labels import LABELS  # noqa: E402
@@ -30,6 +31,11 @@ CLI = load_cli("intent_confirm_question")
 def _de(doc: dict) -> dict:
     return {e["id"]: {"name": e.get("name") and f"{e['name']} auf Deutsch", "text": f"Deutscher Text zu {e['id']}."}
             for key in GROUPS.values() for e in doc[key]}
+
+
+def records_for(questions, text, answers, rendered=True, de=None):
+    """The recorder's verdict, with the German sidecar the tests' questions are built from (the hook reads it from the tree)."""
+    return _records_for(questions, text, answers, rendered, de=de or _de(parse_intent(text)))
 
 
 def _questions(doc: dict, lang: str = "de") -> list[dict]:
@@ -101,12 +107,12 @@ def ic_text(doc: dict) -> str:
     return out
 
 
-def test_the_german_line_is_information_only_a_changed_translation_does_not_unverify_and_is_never_bound():
+def test_the_german_line_is_bound_to_the_committed_sidecar_a_changed_translation_does_not_verify():
     doc, text = _sample()
     q = next(q for q in _questions(doc) if q["header"] == "Intent: CAPs")
     reworded = {**q, "question": q["question"].replace("Deutscher Text zu CAP-01.", "Etwas ganz anderes.")}
     (rec,) = records_for([reworded], text, {reworded["question"]: "Annehmen"})
-    assert rec["verified"]                      # the binding is the verbatim line, which is unchanged: stated in the ADR as the accepted limit
+    assert not rec["verified"] and "recompute mismatch in question_text" in rec["verify_note"]      # since U2b-2 the German line is bound to the committed sidecar
 
 
 def test_german_text_is_required_and_may_not_pose_as_an_element_line():
@@ -168,7 +174,7 @@ def test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs()
     calls = split_calls(qs)
     assert len(calls) <= 2 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs)
     answers = {q["question"]: ("Annehmen" if not q["multiSelect"] else ", ".join(o["label"] for o in q["options"])) for q in qs}
-    recs = records_for(qs, text, answers)
+    recs = records_for(qs, text, answers, de=de)
     assert all(r["verified"] for r in recs), [r["verify_note"] for r in recs]
     assert {e["id"] for r in recs for e in r["elements"]} == {e["id"] for key in GROUPS.values() for e in doc[key]}
     assert all(e["id"] in de for key in GROUPS.values() for e in doc[key])          # every element has its German line

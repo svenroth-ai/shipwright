@@ -5,7 +5,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import patch
 
 from lib import intent_confirmation as ic
 from lib.intent_question import group_questions
@@ -40,16 +42,25 @@ def as_visible(question: dict) -> dict:
             "options": [{k: v for k, v in o.items() if k != "preview"} for o in question["options"]]}
 
 
-def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True) -> list[dict]:
+def _ungated(check, *_args, **_kw):
+    return check
+
+
+def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True, de: dict | None = None) -> list[dict]:
     """The recorder's own verdict on a dialog: what the PostToolUse hook would write for these answers.
 
     ``rendered=True`` shows a preview-shaped question as its question text (see ``as_visible``); ``False`` keeps the previews as
-    previews, which the recorder must leave unverified."""
+    previews, which the recorder must leave unverified. ``de`` is the German sidecar the hook would read. A preview-shaped question
+    turned into text by ``as_visible`` is a shape no builder makes, so the recompute gate (U2b-2) is switched off for it and only
+    the older verifier is exercised; every question built with ``lang="de"|"en"`` goes through the gate."""
+    artificial = rendered and any(as_visible(q) is not q for q in questions)
     if rendered:
         answers = {as_visible(q)["question"]: a for q in questions for k, a in answers.items() if k == q["question"]}
         questions = [as_visible(q) for q in questions]
     questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
-    return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u", dwell_s=None)
+    with patch.object(ic, "bind", _ungated) if artificial else nullcontext():
+        return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u",
+                                dwell_s=None, de_text=json.dumps(de) if de else None)
 
 
 def all_questions(doc: dict) -> list[dict]:

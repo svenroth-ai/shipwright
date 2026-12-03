@@ -28,14 +28,18 @@ import re
 import time
 from pathlib import Path
 
+from lib.intent_confirm_lock import acquire as _lock
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
+from lib.intent_recompute import bind, question_sha256
 from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
 CONFIRM_DIR_REL = ".shipwright/intent-confirmations.d"
 INTENT_REL = ".shipwright/planning/intent.md"
-WRITER = "intent_confirmation_hook/1"
+WRITER = "intent_confirmation_hook/2"       # /2 (U2b-2): the record carries question_sha256 and the question was recomputed
+OLD_WRITERS = ("intent_confirmation_hook/1",)       # still a chained record, but never read as verified
+DE_REL = ".shipwright/planning/intent.de.json"
 
 ACCEPTING = ("accept", "select")
 
@@ -69,6 +73,13 @@ def doc_digest(doc: dict) -> str:
 
 def short_digest(doc: dict) -> str:
     return doc_digest(doc)[:6]
+
+
+def is_verified(rec: dict) -> bool:
+    """A record counts as verified only when the current writer wrote it with the hash of the question it recomputed (U2b-2):
+    a record of an older writer, or one without ``question_sha256``, is read as unverified."""
+    return (rec.get("verified") is True and rec.get("writer") == WRITER
+            and re.fullmatch(r"[0-9a-f]{64}", str(rec.get("question_sha256") or "")) is not None)
 
 
 def line_hash(line: str) -> str:
@@ -163,7 +174,7 @@ def _split_answer(answer: str, labels: list[str], multi: bool) -> tuple[list[str
 
 
 def build_records(tool_input: dict, tool_response: object, intent_text: str, *, ts: str, session_id: str,
-                  tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None) -> list[dict]:
+                  tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None, de_text: str | None = None) -> list[dict]:
     """One record per intent-confirmation question of one AskUserQuestion call (chain fields are added on append).
 
     A question counts as a confirmation question when its header starts with "Intent" or its text or a preview carries the
@@ -201,6 +212,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen and not bad_text else {
                 "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
+            check = bind(check, q, intent_text, de_text)      # the question must equal the one rebuilt from the file (U2b-2)
             for bad in (bad_text, "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
                 check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
         else:
@@ -228,7 +240,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             "ts": ts, "session_id": session_id, "tool_use_id": tool_use_id, "question_index": index,
             "group": _group(header, [e["id"] for e in elements]), "doc_digest": check["doc_digest"],
             "verified": check["verified"], "verify_note": check["note"], "mode": mode,
-            "answer_label": " | ".join(chosen) or None, "other_text": other or None, "action": action,
+            "question_sha256": question_sha256(str(q.get("question") or "")), "answer_label": " | ".join(chosen) or None, "other_text": other or None, "action": action,
             "dwell_s": dwell_s, "permission_mode": permission_mode, "elements": elements, "writer": WRITER,
         })
     return records
@@ -241,23 +253,6 @@ def now_ts() -> str:
 
 def dump(record: dict) -> str:
     return json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def _lock(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(200):
-        try:
-            return os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            try:
-                if time.time() - path.stat().st_mtime > 30:   # a crashed holder: move it away atomically, then drop it
-                    gone = path.with_name(f"{path.name}.stale{os.getpid()}")
-                    os.replace(path, gone)
-                    gone.unlink()
-            except OSError:
-                pass
-            time.sleep(0.025)
-    return None
 
 
 def append_records(root: Path, session_id: str, tool_use_id: str, records: list[dict], slug: str = "") -> int:
