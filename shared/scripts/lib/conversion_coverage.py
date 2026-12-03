@@ -11,27 +11,43 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["coverage", "spec_acs"]
+__all__ = ["coverage", "spec_ac_texts", "spec_acs"]
 
 _PLANNING = ".shipwright/planning"
 _ANY_HEAD = re.compile(r"^#{1,4}" + chr(92) + "s", re.M)   # any heading of FR level or higher ends an FR section
 _AC = re.compile(r"\[(AC\d+)\]")
+_AC_LINE = re.compile(r"^\s*[-*]\s+(?:\([A-Z]\)\s+)?\[(AC\d+)\]\s*")
 _FR_HEAD = re.compile(r"^#{2,4}\s+(FR-\d+\.\d+)\b", re.M)
+
+
+def _ac_sections(view, frs: list[str]):
+    """Yield ``(FR id, section text)`` of every requested FR section of every split spec (an FR may sit in several splits)."""
+    for split in view.list_dir(_PLANNING):
+        text = view.read(f"{_PLANNING}/{split}/spec.md") if split != "iterate" else None
+        if not text:
+            continue
+        for h in _FR_HEAD.finditer(text):
+            if h.group(1) in frs:
+                nxt = _ANY_HEAD.search(text, h.end())
+                yield h.group(1), text[h.end():nxt.start() if nxt else len(text)]
 
 
 def spec_acs(view, frs: list[str]) -> dict[str, list[str]]:
     """``{FR id: [AC ids in the spec]}`` for the requested FRs (an FR the spec does not hold maps to ``[]``)."""
     out: dict[str, list[str]] = {fr: [] for fr in frs}
-    for split in view.list_dir(_PLANNING):
-        text = view.read(f"{_PLANNING}/{split}/spec.md") if split != "iterate" else None
-        if not text:
-            continue
-        heads = list(_FR_HEAD.finditer(text))
-        for i, h in enumerate(heads):
-            if h.group(1) in out:
-                nxt = _ANY_HEAD.search(text, h.end())
-                end = nxt.start() if nxt else len(text)
-                out[h.group(1)] = sorted(set(out[h.group(1)]) | set(_AC.findall(text[h.end():end])))   # merge over splits
+    for fr, body in _ac_sections(view, frs):
+        out[fr] = sorted(set(out[fr]) | set(_AC.findall(body)))   # merge over splits
+    return out
+
+
+def spec_ac_texts(view, frs: list[str]) -> dict[str, str]:
+    """``{"FR-xx.yy/ACnn": the criterion's own words}`` (the rest of its line), for the gate-1 document (G7)."""
+    out: dict[str, str] = {}
+    for fr, body in _ac_sections(view, frs):
+        for line in body.splitlines():
+            m = _AC_LINE.search(line)
+            if m:
+                out.setdefault(f"{fr}/{m.group(1)}", re.sub(r"\s+", " ", line[m.end():]).strip())
     return out
 
 

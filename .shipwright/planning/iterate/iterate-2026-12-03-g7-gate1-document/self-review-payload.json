@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"gate1 renders inventory, promise list with the fewer-than-half count, truth table, pins, questions, findings, weight list with W-nn ids and conditional rows, model runs and canary; decisions validates; AC83 and AC84 added"},
+{"name":"Error Handling","verdict":"pass","note":"a missing T0 output or findings file exits 2 naming the file; unknown weight kinds raise; the template never overwrites; a stale fingerprint is named"},
+{"name":"Security Basics","verdict":"pass","note":"no shell, no network; writes only the files named by out and template; out cannot clobber the answers file; the file's authorship by the operator is a documented limit for G8"},
+{"name":"Test Quality","verdict":"pass","note":"19 tests in the shared root cover every section, each wrong answer, tamper cases for the plain-language check, ids that stay stable, and one iterate-root test pins the T0 folder rule; every test carries a covers tag and none is skipped"},
+{"name":"Performance Basics","verdict":"pass","note":"pure rendering of four small JSON files; no heavy run"},
+{"name":"Naming & Structure","verdict":"pass","note":"new modules all under 300 lines; no capped file grew; two small additive functions in findings_disposition and conversion_coverage"},
+{"name":"Affected Boundaries","verdict":"pass","note":"consumes T0's four JSON outputs (producer conversion_tools, folder rule of conversion_campaign_units pinned by a test) and produces decisions.json for G8 and G9; round trip: template, fill, validate, resolve run end to end through the CLI"}
+]}

@@ -1,0 +1,84 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-03-g7-gate1-document",
+    "date": "2026-12-03",
+    "unit": {
+      "status": "passed",
+      "passed": 16672,
+      "skipped": 58,
+      "total": 16730
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 4,
+      "total": 4
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_conversion_report.py shared/tests/test_conversion_report_guards.py shared/tests/test_conversion_decisions.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 31,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-03-g7-gate1-document/surface_verification.json",
+      "timestamp": "2026-12-03T12:37:33.768Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "gate1 renders every section with W-nn ids, conditional rows, the fewer-than-half warning, pins, L3 line and canary",
+          "disposition": "tested",
+          "evidence": "test_conversion_report.py render tests PASSED"
+        },
+        {
+          "behavior": "the document is plain language: forbidden shorthand absent, every used term explained",
+          "disposition": "tested",
+          "evidence": "test_conversion_report.py plain-language tests PASSED"
+        },
+        {
+          "behavior": "the decisions file validates; every missing, invalid, stale or forbidden answer is named; hook and shared rows cannot be removed",
+          "disposition": "tested",
+          "evidence": "test_conversion_decisions.py + test_conversion_report.py decisions tests PASSED"
+        },
+        {
+          "behavior": "the answers file is never overwritten, a resumed gate renders again, --out cannot hit answers/T0 outputs/findings file, an unwritable --out leaves no template",
+          "disposition": "tested",
+          "evidence": "test_conversion_report.py + test_conversion_report_guards.py PASSED"
+        },
+        {
+          "behavior": "the fingerprint refuses answers written for other T0 outputs, findings, criteria wording or definition fields",
+          "disposition": "tested",
+          "evidence": "test_conversion_report_guards.py::test_answers_for_another_budget_or_canary_are_refused PASSED"
+        },
+        {
+          "behavior": "T0 file names and folder rule equal conversion_campaign_units",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_report_t0_contract.py (3 tests) PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 6,
+        "tested": 6,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    }
+  }
+}
