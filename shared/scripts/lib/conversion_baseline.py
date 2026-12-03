@@ -1,0 +1,113 @@
+"""The enforcement baseline and the probe records (campaign dfp-generator, unit G9).
+
+**Enforcement baseline** (brief G9): the required checks of ``ci.yml``, the guards ``verify_local.py`` mirrors, the hooks of ``hooks.json``, every
+constitution rule's enforcing gate, the CODEOWNERS sensitive paths, and the frozen ``REQUIRED`` set of the pilot's freeze test
+(``docs/hooks-and-pipeline.md``, "The lock (stop 2, P2-op)"). :func:`baseline_hits` says which of those a weight entry belongs to; the wave checker
+refuses a removal that hits any of them unless a promise test replaces it and a probe record proves that test goes red when the gate's condition is
+broken. It recomputes the hits itself, from the repository and the entry, and does not trust T0's ``removable`` flag.
+
+**Execution points** (:data:`REPLACEABLE`): a promise test runs in F0 and in CI, so it can replace only a gate that runs there: a required ``ci.yml``
+job (CI) and a ``verify_local`` guard (F0). A hook is keep-only; an F11 verifier and any other kind run elsewhere, so no promise test replaces them.
+
+**Probe records** (``probe_records.json`` beside the decisions file): ``{"version": 1, "records": [{"test_id", "broken_condition", "red_run_id"}]}``.
+The code checks the shape and that the record names the very test the row names; it cannot check that the named run really happened and was red
+(that evidence lives in CI or the F0 report): stated limit, the recorded run id is what a reviewer follows. Pure functions over a repository view.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+
+from lib.conversion_weight import codeowners_anchor, constitution_rules
+
+__all__ = ["REPLACEABLE", "baseline_hits", "load_context", "probe_for", "probe_problems", "required_paths"]
+
+#: kind of a weight entry -> where it runs; only these two run where a promise test runs (F0, CI)
+REPLACEABLE = {"ci_job": "ci", "guard": "f0"}
+_FREEZE_TEST = "{root}/tests/golden/test_trace_freeze.py"
+
+
+def required_paths(source: str | None) -> set[str]:
+    """The string members of the module-level ``REQUIRED = (...)`` of the freeze test (names resolved to earlier string constants)."""
+    if not source:
+        return set()
+    tree = ast.parse(source)
+    consts: dict[str, str] = {}
+    found: set[str] = set()
+    for node in tree.body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
+            continue
+        name, value = node.targets[0].id, node.value
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            consts[name] = value.value
+        elif name == "REQUIRED" and isinstance(value, (ast.Tuple, ast.List)):
+            for el in value.elts:
+                if isinstance(el, ast.Constant) and isinstance(el.value, str):
+                    found.add(el.value)
+                elif isinstance(el, ast.Name) and el.id in consts:
+                    found.add(consts[el.id])
+    return found
+
+
+def load_context(definition: dict, view, required_checks=None) -> dict:
+    """The facts :func:`baseline_hits` needs, read once: required checks, the constitution's gate paths, CODEOWNERS text, the frozen set.
+
+    Which checks are *required* is configured at the host (a ruleset), not in the repository, so the caller names them. When it names none
+    (``required_checks`` is ``None``) every ``ci.yml`` job counts as required: the safe reading, because it only ever asks for more proof."""
+    owners = [t for s in definition.get("enforcement_sources", []) if s.get("kind") == "codeowners" for t in [view.read(s["path"])] if t]
+    freeze = view.read(_FREEZE_TEST.format(root=definition["plugin_root"]))
+    return {"required_checks": None if required_checks is None else set(required_checks), "constitution": constitution_rules(view), "codeowners": owners,
+            "required": required_paths(freeze), "plugin_root": definition["plugin_root"]}
+
+
+def baseline_hits(entry: dict, ctx: dict) -> list[str]:
+    """Which parts of the enforcement baseline a weight entry belongs to (an empty list: it is outside the baseline)."""
+    path = entry.get("script") or entry.get("source") or ""
+    hits = [a for a in entry.get("anchors", []) if a.split(":", 1)[0] in ("required_check", "constitution", "codeowners")]
+    if entry.get("kind") == "hook":
+        hits.append("hook:hooks.json")
+    required = ctx.get("required_checks")
+    if entry.get("kind") == "ci_job" and (required is None or entry.get("name") in required):
+        hits.append(f"required_check:{entry['name']}")
+    if entry.get("kind") == "guard" or str(entry.get("source", "")).endswith("verify_local.py"):
+        hits.append("verify_local_guard")
+    hits += [f"constitution:{r}" for r in ctx.get("constitution", {}).get(path, [])]
+    if path in ctx.get("required", ()):
+        hits.append("freeze_required")
+    for text in ctx.get("codeowners", []):
+        hit = codeowners_anchor(text, path, ctx.get("plugin_root"))
+        if hit:
+            hits.append(f"codeowners:{hit}")
+    return sorted(set(hits))
+
+
+def probe_problems(data: object) -> list[str]:
+    """One line per problem of a probe records file; an empty list means every record is complete."""
+    if data is None:
+        return []
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("records"), list):
+        return ['probe_records.json must be {"version": 1, "records": [...]}']
+    out = []
+    for i, r in enumerate(data["records"]):
+        if not isinstance(r, dict):
+            out.append(f"record {i}: not an object")
+            continue
+        out += [f"record {i}: {k} is missing or empty" for k in ("test_id", "broken_condition", "red_run_id") if not (isinstance(r.get(k), str) and r[k].strip())]
+        out += [f"record {i}: unknown field {k}" for k in sorted(set(r) - {"test_id", "broken_condition", "red_run_id", "row"})]
+    return out
+
+
+def probe_for(test_id: str | None, data: object, row: str | None = None) -> dict | None:
+    """The complete probe record that names exactly ``test_id`` (and, when it names a row, that ``row``), else None."""
+    if not test_id or probe_problems(data) or not data:
+        return None
+    for r in data["records"]:
+        if r["test_id"] == test_id and r.get("row") in (None, row):
+            return r
+    return None
+
+
+def read_json(text: str | None):
+    """Parsed JSON of a file's text, ``None`` for a missing file; a malformed file raises ValueError (never read as 'no probes')."""
+    return None if text is None else json.loads(text.lstrip("﻿"))

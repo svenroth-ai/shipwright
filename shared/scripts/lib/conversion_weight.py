@@ -15,7 +15,7 @@ import re
 from lib.conversion_definition import known_fr_ids
 from lib.conversion_weight_sources import entries_for
 
-__all__ = ["codeowners_anchor", "weight_inventory"]
+__all__ = ["codeowners_anchor", "constitution_rules", "weight_inventory"]
 
 _FR_AC = re.compile(r"\bFR-\d+\.\d+(?:[/.]AC\d+)?\b")
 _CONVENTIONS = "shared/config/conventions.json"
@@ -52,7 +52,7 @@ def codeowners_anchor(text: str, rel: str, plugin_root: str | None = None) -> st
     return hit if hit and _specific(hit) else None
 
 
-def _constitution_rules(view) -> dict[str, list[str]]:
+def constitution_rules(view) -> dict[str, list[str]]:
     """``{script path: [rule ids]}`` from the constitution register (empty in a repository without one)."""
     text = view.read(_CONVENTIONS)
     if text is None:
@@ -73,7 +73,7 @@ def _constitution_rules(view) -> dict[str, list[str]]:
 def weight_inventory(definition: dict, view, required_checks: set[str] | frozenset[str] = frozenset()) -> dict:
     """``{"entries": [...], "counts": {...}}``; each entry carries ``anchors``, ``weight_without_promise`` and ``removable``."""
     known, spec_seen = known_fr_ids(view)
-    rules = _constitution_rules(view)
+    rules = constitution_rules(view)
     owners = [t for s in definition["enforcement_sources"] if s["kind"] == "codeowners" for t in [view.read(s["path"])] if t]
     out, entries = [], entries_for(definition, view)
     hook_scripts = {e["script"] for e in entries if e["kind"] == "hook" and e["script"]}   # a hook's script is keep-only under any other kind too

@@ -1,0 +1,121 @@
+"""Collect the facts of one wave unit's change from git (campaign dfp-generator, unit G9).
+
+``collect`` compares the working tree of a repository with ``base`` (tracked changes and untracked files) and returns the ``change`` that
+``conversion_wave.check`` reads, so the checker is fed by the repository and not by what a unit says about itself:
+
+* ``moves``: every changed path that the freeze lock (``golden.lock.json``) froze, as ``{scenario: <path>, field: "sha256", before, after}`` (the form
+  ``golden_trace.freeze_problems`` reads, with the locked hash and the hash of the file now, CRLF read as LF; the checker requires the delta to name both,
+  so one delta cannot cover a file that also holds another edit), and every changed, added or removed entry of ``promise.lock.json`` as ``{scenario: "<path>::<test>"}``;
+  ``REQUIRED`` files and trace files are in the freeze lock, so they are covered by the first rule;
+* ``deltas``: the entries ADDED to ``approved_deltas.json`` since ``base`` (the file only grows: ``deltas_dropped`` lists entries that were changed or
+  removed, which the checker refuses); added, removed or changed entries of ``golden.lock.json`` and of the freeze test's ``REQUIRED`` tuple are moves too;
+* ``gone``: ids of the weight entries (``conversion_weight_sources``: hooks, CI jobs, verifiers, guards of the definition's ``enforcement_sources``) that
+  existed at ``base`` and no longer exist, so a gate edited out of ``ci.yml`` or ``hooks.json`` is a removal even though no file was deleted;
+* ``removals``: each deleted file; a unit that removes a gate names the row and its promise test in ``removals_file`` (a JSON list the unit writes:
+  ``[{"row", "promise_test"?}]``), and the deleted files are attached to that row;
+* ``bloat`` before and after, ``file_lines`` of every changed or added ``.py`` file (the 300-line cap), ``docs_updated`` (``docs/hooks-and-pipeline.md``),
+  and ``ac_items`` of the unit's own AC record.
+
+Only ``git`` is run, read-only. A file that cannot be read (a binary, a bad JSON where JSON is required) is an error, never an empty fact.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+from lib.conversion_baseline import required_paths
+from lib.conversion_weight_sources import entries_for
+
+__all__ = ["collect"]
+
+_BLOAT = "shipwright_bloat_baseline.json"
+_DOCS = "docs/hooks-and-pipeline.md"
+
+
+def _git(root: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=120)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args[:2])} failed: {(r.stderr or '').strip()[:200]}")
+    return r.stdout
+
+
+def _show(root: Path, base: str, rel: str) -> str | None:
+    r = subprocess.run(["git", "-C", str(root), "show", f"{base}:{rel}"], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _json(text: str | None, what: str):
+    try:
+        return None if text is None else json.loads(text.lstrip("﻿"))
+    except ValueError as exc:
+        raise ValueError(f"{what} is not valid JSON: {exc}") from exc
+
+
+def _changes(root: Path, base: str) -> dict[str, str]:
+    """``{path: A|M|D}`` of the working tree against ``base``, untracked files as ``A``."""
+    out: dict[str, str] = {}
+    parts = [p for p in _git(root, "diff", "--name-status", "--no-renames", "-z", base).split("\0") if p]
+    for status, path in zip(parts[::2], parts[1::2]):
+        out[path] = status[0]
+    out.update({p: "A" for p in _git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if p})
+    return out
+
+
+def _sha(path: Path) -> str | None:
+    """sha256 of the file with CRLF read as LF (the freeze test's hash), ``None`` when it is gone."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if path.is_file() else None
+
+
+def _lock_entries(root: Path, base: str, rel: str) -> tuple[dict, dict]:
+    old = _json(_show(root, base, rel), f"{rel} at {base}") or {}
+    new_text = (root / rel).read_text(encoding="utf-8") if (root / rel).is_file() else None
+    return old, _json(new_text, rel) or {}
+
+
+def _ac_items(root: Path, run_id: str | None) -> list[dict]:
+    path = root / ".shipwright" / "planning" / "iterate" / str(run_id) / "ac-record.jsonl"
+    if not run_id or not path.is_file():
+        return []
+    recs = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return list(max(recs, key=lambda r: r.get("seq", 0)).get("items", [])) if recs else []
+
+
+def _entry_ids(definition: dict | None, view) -> set[str]:
+    return {e["id"] for e in entries_for(definition, view)} if definition else set()
+
+
+def collect(root: Path | str, base: str, unit: str, golden_dir: str, run_id: str | None = None, removals_file: str | None = None,
+            definition: dict | None = None, base_view=None, now_view=None) -> dict:
+    """The ``change`` of ``unit`` (see the module text). ``golden_dir`` is the repo-relative folder of ``golden.lock.json`` and the promise lock.
+
+    ``definition`` with the two views (at ``base`` and now) enables ``gone``; without them ``gone`` is empty (a caller that omits them says so)."""
+    root = Path(root)
+    changed = _changes(root, base)
+    old_g, new_g = (x.get("files", {}) for x in _lock_entries(root, base, f"{golden_dir}/golden.lock.json"))   # {"files": {path: sha256}, "version": 1}
+    old_p, new_p = (x.get("promises", {}) for x in _lock_entries(root, base, f"{golden_dir}/promise.lock.json"))   # {"promises": {"path::test": ...}, ...}
+    frozen_paths = {p for p in changed if p in old_g} | {k for k in set(old_g) | set(new_g) if old_g.get(k) != new_g.get(k)}
+    moves = [{"scenario": p, "field": "sha256", "before": old_g.get(p), "after": _sha(root / p)} for p in sorted(frozen_paths)]
+    moves += [{"scenario": k, "field": None} for k in sorted(set(old_p) | set(new_p)) if old_p.get(k) != new_p.get(k)]
+    freeze = f"{golden_dir}/test_trace_freeze.py"
+    old_r = required_paths(_show(root, base, freeze))
+    new_r = required_paths((root / freeze).read_text(encoding="utf-8") if (root / freeze).is_file() else None)
+    moves += [{"scenario": f"REQUIRED:{k}", "field": None} for k in sorted(old_r ^ new_r)]
+    dpath = root / golden_dir / "approved_deltas.json"
+    now_d = _json(dpath.read_text(encoding="utf-8"), str(dpath)) if dpath.is_file() else []
+    old_d = _json(_show(root, base, f"{golden_dir}/approved_deltas.json"), "approved_deltas.json at the base") or []
+    now_d, old_d = (d if isinstance(d, list) else [] for d in (now_d, old_d))
+    removed_files = sorted(p for p, s in changed.items() if s == "D")
+    rows = _json(Path(removals_file).read_text(encoding="utf-8"), removals_file) if removals_file else []
+    removals = [{**r, "files": removed_files} for r in rows]
+    if removed_files and not rows:
+        removals = [{"row": None, "files": removed_files}]   # a deletion nobody attached to a row: the checker refuses it
+    bloat_new = (root / _BLOAT).read_text(encoding="utf-8") if (root / _BLOAT).is_file() else None
+    lines = {p: len((root / p).read_text(encoding="utf-8", errors="replace").splitlines()) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py") and (root / p).is_file()}
+    # the unit's AC record only counts when it is part of this diff
+    return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d],
+            "ac_items": _ac_items(root, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
+            "bloat": {"before": (_json(_show(root, base, _BLOAT), _BLOAT) or {}).get("entries", []), "after": (_json(bloat_new, _BLOAT) or {}).get("entries", [])},
+            "file_lines": lines, "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}
