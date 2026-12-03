@@ -58,8 +58,8 @@ def weight_rows(weight_report: dict, known: dict[str, str] | None = None) -> lis
             ids[e["id"]] = f"W-{nxt:02d}"
             used.add(ids[e["id"]])
     rows = [{"id": ids[e["id"]], "entry": e["id"], "kind": e["kind"], "name": e["name"], "source": e["source"],
-             "shared": bool(e.get("shared")), "removable": bool(e.get("removable")) and not e.get("shared")} for e in pool]
-    return sorted(rows, key=lambda r: r["id"])
+             "shared": bool(e.get("shared")), "removable": bool(e.get("removable")) and not e.get("shared") and e["kind"] != "hook"} for e in pool]   # a mislabelled weight.json cannot make a hook removable
+    return sorted(rows, key=lambda r: int(r["id"][2:]))
 
 
 def fingerprint(t0_outputs: dict) -> str:
@@ -82,10 +82,10 @@ def _weight_problems(answers: dict, rows: list[dict]) -> list[str]:
     for wid in sorted(set(answers) - set(by_id)):
         errs.append(f"weight {wid}: not a row of the weight list")
     for wid, row in by_id.items():
-        a = answers.get(wid)
-        if a is None:
+        if wid not in answers:
             continue
-        if not isinstance(a, dict):
+        a = answers[wid]
+        if not isinstance(a, dict):   # also a JSON null: an empty answer is a missing one
             errs.append(f"weight {wid}: the answer must be an object with entry, action and intent")
             continue
         extra = sorted(set(a) - {"entry", "action", "intent", "tp_test"})

@@ -29,7 +29,8 @@ from lib import conversion_decisions, conversion_gate1  # noqa: E402
 from lib.conversion_coverage import spec_ac_texts  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
-from lib.findings_disposition import titles  # noqa: E402
+from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
+from lib.findings_disposition import analyse, titles  # noqa: E402
 
 T0_FILES = {"inventory": "inventory.json", "coverage": "coverage.json", "pins": "pins.json", "weight": "weight.json"}   # = conversion_campaign_units.T0_OUTPUTS
 DECISIONS_FILE = "decisions.json"
@@ -67,12 +68,15 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
         ftext = findings.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Unusable(f"cannot read {findings}: {exc}") from exc
+    report, found = analyse(ftext), {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}   # W-nn is the weight id space
+    if report.errors or set(found) != {i for i in report.findings if not i.startswith("W-")}:
+        raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or "its findings differ from the disposition reader's") + "); fix the file first")
     return {**{k: _read_json(t0_dir / f) for k, f in T0_FILES.items()}, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
-            "finding_titles": {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}}   # W-nn is the weight id space
+            "finding_titles": found, "findings_text": ftext}
 
 
 def _fp(inp: dict) -> str:
-    return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["finding_titles"]})
+    return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["findings_text"]})
 
 
 def _write_new(path: Path, text: str) -> None:
@@ -94,14 +98,16 @@ def _shown(path: Path, repo_root: Path) -> str:
 def cmd_gate1(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
     name = _shown(t0 / DECISIONS_FILE, repo_root)
-    text = conversion_gate1.render(definition=d, decisions_name=name, **inp)
+    text = conversion_gate1.render(definition=d, decisions_name=name, **{k: v for k, v in inp.items() if k != "findings_text"})
+    if a.out and Path(a.out).resolve() in {(t0 / DECISIONS_FILE).resolve(), *([Path(a.template).resolve()] if a.template else [])}:
+        raise Unusable("--out must not be the answers file")   # checked before anything is written
     if a.template is not None:
         rows = conversion_decisions.weight_rows(inp["weight"])
         empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
         _write_new(Path(a.template or t0 / DECISIONS_FILE), json.dumps(empty, indent=2, ensure_ascii=False) + "\n")
+    for problem in plain_language_problems(text):   # data copied from the plugin may carry shorthand: say so, never silently
+        print(f"conversion_report: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
-        if Path(a.out).resolve() in {(t0 / DECISIONS_FILE).resolve(), *([Path(a.template).resolve()] if a.template else [])}:
-            raise Unusable("--out must not be the answers file")
         Path(a.out).write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
@@ -145,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
         fn = {"gate1": cmd_gate1, "decisions": cmd_decisions}[a.command]
         return fn(a, d, repo_root, t0_dir_for(d, repo_root, a.t0_dir), view)
-    except (DefinitionError, ViewError, Unusable, ValueError, OSError, KeyError, TypeError) as exc:
+    except (DefinitionError, ViewError, Unusable, ValueError, OSError) as exc:
         print(f"conversion_report: {exc}", file=sys.stderr)
         return 2
 

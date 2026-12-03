@@ -50,7 +50,7 @@ def _promises(cov: dict, texts: dict[str, str]) -> list[str]:
     out += ["", "| Promise | In words | Tests today |", "|---|---|---|"]
     out += [f"| {k} | {texts.get(k, '(the text could not be read from the requirements)').replace('|', '/')} | {len(v)} |" for k, v in sorted(acs.items())]
     n, total = len(covered), len(acs)
-    out += ["", f"**{n} of {total}** promises have a test today ({100 * n // total} %)."]
+    out += ["", f"**{n} of {total}** promises have a test today ({100 * n // total} %). This only shows which promises a test names; it does not show that the test passes or proves the promise, and no promise test has been run against the unchanged plugin yet."]
     if n * 2 < total:
         out.append("**Fewer than half** are tested today. The rule is that fewer than half with a passing promise test against the unchanged plugin means the "
                    "lock protects little, and you decide whether to go on. Say so under `promise_list`.")
@@ -90,7 +90,7 @@ def _pins(pins: dict) -> list[str]:
            "changes only with your sign-off."]
     if files:
         out += ["", "| Test file | Tests that break |", "|---|---|"]
-        out += [f"| {f} | {len(t) if isinstance(t, list) else t} |" for f, t in sorted(files.items())]
+        out += [f"| {f} | {', '.join(t) if isinstance(t, list) else t} |".replace("\n", " ") for f, t in sorted(files.items())]
     return out + [""]
 
 
@@ -110,7 +110,8 @@ def _weight(rows: list[dict]) -> list[str]:
            "- **keep**: keep it and write down the promise it protects.",
            "- **remove**: remove it in the fix wave (only a gate that is not a hook, and not shared with another plugin: those can only be kept).",
            "- **remove, conditional on a promise test**: remove it only if a promise test that proves the same thing exists, is locked and passes the probe by then; "
-           "name the planned test. If that test does not exist, the row becomes **later**. A promise test does not exist yet at this point.",
+           "name the planned test (in the answer file: action `remove_conditional` and `tp_test` set to the test's full name, for example `plugins/x/tests/test_y.py::test_z`). "
+           "If that test does not exist, is not locked or fails the check by then, the row becomes **later**. A promise test does not exist yet at this point.",
            "- A hook can only be kept."]
     if not rows:
         out += ["", "None: every gate and hook of the plugin names what it protects."]
@@ -140,7 +141,7 @@ def _runs(d: dict) -> list[str]:
     return out + [""]
 
 
-def _questions(d: dict, cov: dict) -> list[str]:
+def _questions(cov: dict) -> list[str]:
     return ["## 5. Questions for you", "",
             "Answer each key under `approvals` in the decisions file with yes or no.", "",
             "| Key | What yes means |", "|---|---|",
@@ -160,7 +161,7 @@ def render(*, definition: dict, inventory: dict, coverage: dict, pins: dict, wei
             "One document, one answer file. Until you answer, the campaign waits. After you answer, it runs by itself and stops only for a real conflict.",
             f"Answers go into `{decisions_name}` (check it with the `decisions` command of this tool); the file holds one answer per question, finding and row below.", ""]
     body = head + _inventory(inventory, coverage) + _promises(coverage, ac_texts) + _truth_table(inventory, definition) + _pins(pins) \
-        + _questions(definition, coverage) + _findings(finding_titles) + _weight(rows) + _runs(definition) \
+        + _questions(coverage) + _findings(finding_titles) + _weight(rows) + _runs(definition) \
         + ["## 9. How to answer", "", "1. Run this tool's `gate1` command with `--template` (no name needed) once to get the answer file with every answer empty; it is never overwritten.",
            "2. Fill in every answer; nothing may stay empty.", "3. Run the `decisions` command; it names whatever is missing or wrong. The answers must be your own: nobody else may fill the file in for you.", ""]
     text = "\n".join(body)

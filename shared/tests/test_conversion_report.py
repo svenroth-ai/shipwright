@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import copy
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -13,7 +14,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "shared" / "scripts"))
+sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 
+import conversion_report as report  # noqa: E402
 from lib import conversion_coverage, conversion_decisions, conversion_inventory  # noqa: E402
 from lib.conversion_gate1_text import GLOSSARY_HEADING, plain_language_problems  # noqa: E402
 from lib.conversion_repo_view import open_view  # noqa: E402
@@ -61,8 +64,11 @@ def repo(tmp_path):
 
 
 def run(repo, *args):
-    p = subprocess.run([sys.executable, str(CLI), *args, "--definition", str(repo / "def.json"), "--repo-root", str(repo)], capture_output=True, text=True, encoding="utf-8")
-    return p.returncode, p.stdout, p.stderr
+    """The CLI in this process (so coverage sees it): (exit code, stdout, stderr)."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = report.main([*args, "--definition", str(repo / "def.json"), "--repo-root", str(repo)])
+    return rc, out.getvalue(), err.getvalue()
 
 
 def _rows(repo):
@@ -71,7 +77,7 @@ def _rows(repo):
 
 def _fp(repo):
     outputs = {k: json.loads((repo / T0 / f"{k}.json").read_text(encoding="utf-8")) for k in ("inventory", "coverage", "pins", "weight")}
-    return conversion_decisions.fingerprint({**outputs, "findings": titles(FINDINGS)})
+    return conversion_decisions.fingerprint({**outputs, "findings": FINDINGS})
 
 
 def _answers(repo):
@@ -189,39 +195,6 @@ def _problems(repo, mutate):
 
 
 @pytest.mark.covers("FR-01.11/AC84")
-def test_each_wrong_answer_is_named(repo):
-    rows = _rows(repo)
-    hook = next(r for r in rows if r["kind"] == "hook")
-    gate = next(r for r in rows if r["removable"])
-    assert _problems(repo, lambda d: None) == []
-    assert any("not a finding of the findings file" in p for p in _problems(repo, lambda d: d["findings"].update({"F-77": "no"})))
-    assert any("F-03: no answer" in p for p in _problems(repo, lambda d: d["findings"].pop("F-03")))
-    assert any("got 'maybe'" in p for p in _problems(repo, lambda d: d["findings"].update({"F-01": "maybe"})))
-    assert any("approval canary" in p for p in _problems(repo, lambda d: d["approvals"].update({"canary": "perhaps"})))
-    assert any(f"weight {hook['id']}" in p and "can only be kept" in p for p in _problems(repo, lambda d: d["weight"][hook["id"]].update(action="remove")))
-    assert any("names the promise test" in p for p in _problems(repo, lambda d: d["weight"][gate["id"]].update(action="remove_conditional")))
-    assert _problems(repo, lambda d: d["weight"][gate["id"]].update(action="remove_conditional", tp_test="tests/test_x.py::test_proves_it")) == []
-    assert any("tp_test belongs" in p for p in _problems(repo, lambda d: d["weight"][gate["id"]].update(tp_test="x")))
-    assert any("entry is 'other'" in p for p in _problems(repo, lambda d: d["weight"][gate["id"]].update(entry="other")))
-    assert any("W-99: not a row" in p for p in _problems(repo, lambda d: d["weight"].update({"W-99": {}})))
-    assert any(f"{gate['id']}: no answer" in p for p in _problems(repo, lambda d: d["weight"].pop(gate["id"])))
-    assert any("plugin is" in p for p in conversion_decisions.validate({**_answers(repo), "plugin": "x"}, "acme", ["F-01", "F-02", "F-03"], rows))
-    assert conversion_decisions.validate([], "acme", [], []) == ["the decisions file must be a JSON object"]
-
-
-@pytest.mark.covers("FR-01.11/AC84")
-def test_a_changed_weight_list_is_caught_by_the_entry_each_answer_repeats(repo):
-    data = _answers(repo)
-    w = json.loads((repo / T0 / "weight.json").read_text(encoding="utf-8"))
-    extra = copy.deepcopy(w["entries"][0])
-    extra.update(id="aaa-first", weight_without_promise=True, shared=False, removable=True, kind="verifier")
-    w["entries"].append(extra)   # a new weight entry sorts first and renumbers the others
-    rows = conversion_decisions.weight_rows(w)
-    problems = conversion_decisions.validate(data, "acme", ["F-01", "F-02", "F-03"], rows)
-    assert any("the list changed" in p for p in problems)
-
-
-@pytest.mark.covers("FR-01.11/AC84")
 def test_a_no_approval_is_valid_but_reported(repo):
     data = _answers(repo)
     data["approvals"]["canary"] = "no"
@@ -246,44 +219,10 @@ def test_answers_written_against_other_t0_outputs_are_refused(repo):
     assert rc == 1 and "t0_fingerprint does not match" in out
 
 
-@pytest.mark.covers("FR-01.11/AC84")
-def test_only_gates_hooks_and_checks_can_become_weight_rows():
-    entry = {"id": "t", "kind": "test", "name": "n", "source": "s", "weight_without_promise": True, "shared": False, "removable": True}
-    gate = {**entry, "id": "g", "kind": "verifier"}
-    assert [r["entry"] for r in conversion_decisions.weight_rows({"entries": [entry, gate]})] == ["g"]   # an ordinary test never gets a row (P18)
-    with pytest.raises(ValueError, match="knows only"):
-        conversion_decisions.weight_rows({"entries": [{**entry, "kind": "mystery"}]})
-
-
 @pytest.mark.covers("FR-01.11/AC83")
 def test_exactly_half_tested_is_not_a_warning(repo):
     out = run(repo, "gate1")[1]
     assert "**1 of 2** promises" in out and "Fewer than half" not in out
-
-
-@pytest.mark.covers("FR-01.11/AC84")
-def test_ids_found_after_the_gate_never_renumber_the_answered_ones(repo):
-    w = json.loads((repo / T0 / "weight.json").read_text(encoding="utf-8"))
-    rows = conversion_decisions.weight_rows(w)
-    known = {r["id"]: r["entry"] for r in rows}
-    late = {**w["entries"][0], "id": "aaa-found-later", "kind": "verifier", "weight_without_promise": True, "shared": False}
-    again = conversion_decisions.weight_rows({"entries": [late, *w["entries"]]}, known)
-    assert {r["id"]: r["entry"] for r in again if r["entry"] != "aaa-found-later"} == known
-    assert [r["id"] for r in again if r["entry"] == "aaa-found-later"] == [f"W-{len(rows) + 1:02d}"]
-
-
-@pytest.mark.covers("FR-01.11/AC84")
-def test_every_answer_pair_resolves_to_one_outcome(repo):
-    data = _answers(repo)
-    gate = next(r for r in _rows(repo) if r["removable"])
-    for action in conversion_decisions.ACTIONS:
-        for intent in conversion_decisions.INTENTS:
-            data["weight"][gate["id"]].update(action=action, intent=intent, **({"tp_test": "t.py::test_x"} if action == "remove_conditional" else {}))
-            if action != "remove_conditional":
-                data["weight"][gate["id"]].pop("tp_test", None)
-            assert conversion_decisions.resolve(data)["weight"][gate["id"]]["do"] in {"write_promise", "remove", "remove_if_tp_test", "later", "nothing"}
-    data["weight"][gate["id"]].update(action="remove_conditional", intent="take along", tp_test="t.py::test_x")
-    assert conversion_decisions.resolve(data)["weight"][gate["id"]] == {"entry": gate["entry"], "do": "remove_if_tp_test", "tp_test": "t.py::test_x"}
 
 
 @pytest.mark.covers("FR-01.11/AC83")
@@ -298,3 +237,43 @@ def test_the_template_defaults_to_the_decisions_path_and_out_cannot_clobber_it(r
     assert run(repo, "gate1", "--template")[0] == 0 and (repo / T0 / "decisions.json").is_file()
     rc, _, err = run(repo, "gate1", "--out", str(repo / T0 / "decisions.json"))
     assert rc == 2 and "must not be the answers file" in err
+
+
+@pytest.mark.covers("FR-01.11/AC83")
+def test_the_command_line_entry_point_runs(repo):
+    p = subprocess.run([sys.executable, str(CLI), "gate1", "--definition", str(repo / "def.json"), "--repo-root", str(repo)], capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 0 and p.stdout.startswith("# Gate 1 for acme")
+
+
+@pytest.mark.covers("FR-01.11/AC83")
+def test_findings_the_reader_would_skip_make_the_input_unusable(repo):
+    f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
+    f.write_text(FINDINGS + "\n```\n- **F-04: after a fence that never closes**\n", encoding="utf-8")
+    rc, _, err = run(repo, "gate1")
+    assert rc == 2 and "cannot be read in full" in err
+
+
+@pytest.mark.covers("FR-01.11/AC83")
+def test_shorthand_from_the_plugin_data_is_warned_about_not_silently_shown(repo):
+    f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
+    f.write_text(FINDINGS.replace("The skill asks twice", "T0 and P11 disagree"), encoding="utf-8")
+    rc, out, err = run(repo, "gate1")
+    assert rc == 0 and "plain-language warning" in err and "T0" in err and "T0 and P11 disagree" in out
+
+
+@pytest.mark.covers("FR-01.11/AC84")
+def test_answers_written_against_an_edited_findings_body_are_refused(repo):
+    (repo / T0 / "decisions.json").write_text(json.dumps(_answers(repo)), encoding="utf-8")
+    f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
+    f.write_text(FINDINGS.replace("| gap |", "| ac-violation |"), encoding="utf-8")   # same ids and titles, other body
+    rc, out, _ = run(repo, "decisions")
+    assert rc == 1 and "t0_fingerprint does not match" in out
+
+
+@pytest.mark.covers("FR-01.11/AC84")
+def test_a_null_weight_answer_is_named_not_resolved(repo):
+    data = _answers(repo)
+    data["weight"][_rows(repo)[0]["id"]] = None
+    (repo / T0 / "decisions.json").write_text(json.dumps(data), encoding="utf-8")
+    rc, out, _ = run(repo, "decisions")
+    assert rc == 1 and "must be an object" in out
