@@ -190,7 +190,6 @@ def test_a_baseline_red_test_is_named_and_the_run_is_not_cut_short_by_a_configur
     monkeypatch.setattr(conversion_pins, "_run_tree", fake_tree)
     conversion_pins.break_and_run(DEFINITION, repo, only_files=["shared/tests/test_b.py"])
     assert "--maxfail=1000000" in seen["cmd"] and "--continue-on-collection-errors" in seen["cmd"]
-    rep = {"x": 1}
     monkeypatch.setattr(conversion_pins, "_run_root", lambda wt, root, files, timeout: ([("shared/tests/test_b.py", "red")], "ok"))
     rep = conversion_pins.break_and_run(DEFINITION, repo, baseline=True)
     assert rep["baseline_failed"] == {"shared/tests/test_b.py": ["red"]} and rep["tests"] == 0
