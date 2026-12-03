@@ -1229,7 +1229,7 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC76] Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.
 - (E) [AC77] Given a person answers a confirmation question about the product intent, when the question that was shown differs in even one character from the question rebuilt from the intent file, the German texts and the version marker, then the answer is not recorded as confirmed and the reason names the part that differs.
 - (E) [AC78] Given a confirmation question lets the person tick several items, when the items are anything other than non-goals, then the answer is not recorded as confirmed.
-- (E) [AC79] Given a confirmation is recorded, then the record holds a fingerprint of the question that was shown, and a record that lacks it or was written by an older version of the recorder is read as not verified.
+- (E) [AC79] Given a confirmation is recorded, when the record is written, then it holds a fingerprint of the question that was shown, and a record that lacks it or was written by an older version of the recorder is read as not verified.
 - (E) [AC80] Given the pointer to the running change names the main working copy, or a change that has already finished, when a confirmation answer arrives, then nothing is recorded and the reason is printed.
 - (E) [AC81] Given two processes find the same abandoned lock on the confirmation records at the same moment, when both try to take it over, then only one of them holds it afterwards.
 
