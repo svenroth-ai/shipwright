@@ -18,6 +18,7 @@ from pathlib import Path
 __all__ = ["CommitView", "TreeView", "ViewError", "open_view"]
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
+_SKIP_DIRS = ("__pycache__", "node_modules", ".git")
 
 
 class ViewError(Exception):
@@ -64,6 +65,25 @@ class TreeView:
         p = self._at(rel)
         return sorted(c.name for c in p.iterdir()) if p is not None and p.is_dir() else []
 
+    def grep_files(self, pattern: str, roots: list[str], suffix: str = ".py", literals: list[str] | None = None) -> list[str]:
+        """Files under ``roots`` (repo-relative, sorted) ending in ``suffix`` whose text matches the regular expression ``pattern``."""
+        rx, out = re.compile(pattern), []
+
+        def walk(rel: str) -> None:
+            p = self._at(rel)
+            if p is None:
+                return
+            if p.is_dir():
+                for n in sorted(c.name for c in p.iterdir()):
+                    if n not in _SKIP_DIRS:
+                        walk(f"{rel}/{n}")
+            elif rel.endswith(suffix) and rx.search(p.read_text(encoding="utf-8", errors="replace")):
+                out.append(rel)
+
+        for r in roots:
+            walk(r)
+        return sorted(set(out))
+
 
 class CommitView:
     """The tree of ``commit`` in the git repository at ``root``."""
@@ -73,6 +93,7 @@ class CommitView:
             raise ViewError(f"base_commit {commit!r} is not a full 40-character commit id")
         self.root = Path(root).resolve()
         self.commit = commit
+        self._blobs: dict[str, str | None] = {}
         if self._git("cat-file", "-t", f"{commit}^{{commit}}").returncode != 0:
             raise ViewError(f"commit {commit} is not available in the repository at {self.root} (shallow clone?)")
 
@@ -94,16 +115,42 @@ class CommitView:
         return self._kind(rel) == "tree"
 
     def read(self, rel: str) -> str | None:
+        if rel in self._blobs:
+            return self._blobs[rel]
         if self._kind(rel) != "blob":
             return None
         done = self._git("cat-file", "blob", f"{self.commit}:{rel}")   # the raw blob: no textconv
-        return done.stdout if done.returncode == 0 else None
+        text = done.stdout if done.returncode == 0 else None
+        self._blobs[rel] = text   # a commit never changes: a scan that re-reads a file costs nothing the second time
+        return text
 
     def list_dir(self, rel: str) -> list[str]:
         if self._kind(rel) != "tree":
             return []
         done = self._git("ls-tree", "--name-only", "-z", f"{self.commit}:{rel}")   # -z: no quoting of non-ASCII names
         return sorted(n for n in done.stdout.split("\0") if n) if done.returncode == 0 else []
+
+    def grep_files(self, pattern: str, roots: list[str], suffix: str = ".py", literals: list[str] | None = None) -> list[str]:
+        """As the working-tree view, from ONE ``git grep`` (a per-file read of whole test roots would be thousands of processes).
+
+        ``literals`` (plain strings every match must contain one of; the callers pass them, a guess from regex source can pick a character class) are searched as fixed strings to find candidates; each candidate is
+        then checked with ``re``, so the answer is the same as the working-tree view's.
+        """
+        rx = re.compile(pattern)
+        done = self._git("grep", "-l", "-z", "-I", "-F", *[x for lit in (literals or _literals(pattern)) for x in ("-e", lit)], self.commit, "--", *[f"{r}/" for r in roots])
+        if done.returncode not in (0, 1):   # 1 = no match; anything else is a failure, never an empty answer
+            raise ViewError(f"git grep failed in {self.root}: {(done.stderr or '').strip()[:200]}")
+        files = [n.split(":", 1)[1] for n in done.stdout.split("\0") if ":" in n]   # each hit is "<commit>:<path>"
+        return sorted(f for f in files if f.endswith(suffix) and rx.search(self.read(f) or ""))
+
+
+def _literals(pattern: str) -> list[str]:
+    """Candidate filter for ``git grep -F``: the longest plain run of each top-level alternative of ``pattern``.
+
+    Meant for the patterns these tools build (escaped names, ids, lookarounds), which have no optional group holding the only
+    literal; a branch with no run of 3 characters falls back to "every file" (``re`` decides afterwards either way)."""
+    runs = [max(re.findall(r"[A-Za-z0-9_-]{3,}", alt) or [""], key=len) for alt in pattern.split("|")]
+    return [""] if "" in runs else runs
 
 
 def open_view(root: Path | str, commit: str | None = None) -> TreeView | CommitView:

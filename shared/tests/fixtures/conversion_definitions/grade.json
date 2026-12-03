@@ -1,32 +1,85 @@
 {
-  "version": 1,
+  "version": 2,
   "plugin": "shipwright-grade",
   "plugin_root": "plugins/shipwright-grade",
   "group": "replay-and-scanners",
-  "scope_frs": ["FR-01.18"],
+  "scope_frs": [
+    "FR-01.18"
+  ],
   "skill_path": "plugins/shipwright-grade/skills/grade/SKILL.md",
+  "prose_inputs": [
+    "plugins/shipwright-grade/skills/grade/SKILL.md"
+  ],
   "runtime_inputs": [
     "plugins/shipwright-grade/scripts/tools/grade.py",
     "plugins/shipwright-grade/scripts/lib",
     "plugins/shipwright-grade/tests/contracts/grade-report-1.0.json"
   ],
-  "test_roots": ["plugins/shipwright-grade/tests"],
-  "enforcement_sources": [
-    {"kind": "ci_workflow", "path": ".github/workflows/ci.yml", "match": "grade\\.py"},
-    {"kind": "ci_workflow", "path": ".github/workflows/grade-empirical.yml"},
-    {"kind": "guard", "path": "scripts/verify_contract_surface.py", "match": "shipwright-grade"},
-    {"kind": "codeowners", "path": ".github/CODEOWNERS"}
+  "test_roots": [
+    "plugins/shipwright-grade/tests"
   ],
-  "outward_commands": ["git clone --depth 1 (remote targets only)", "gh api (only with --allow-network)"],
-  "other_plugin_callers": ["scripts/verify_contract_surface.py"],
+  "enforcement_sources": [
+    {
+      "kind": "ci_workflow",
+      "path": ".github/workflows/ci.yml",
+      "match": "grade\\.py"
+    },
+    {
+      "kind": "ci_workflow",
+      "path": ".github/workflows/grade-empirical.yml"
+    },
+    {
+      "kind": "guard",
+      "path": "scripts/verify_contract_surface.py",
+      "match": "shipwright-grade"
+    },
+    {
+      "kind": "codeowners",
+      "path": ".github/CODEOWNERS"
+    }
+  ],
+  "outward_commands": [
+    "git clone --depth 1 (remote targets only)",
+    "gh api (only with --allow-network)"
+  ],
+  "other_plugin_callers": [
+    "scripts/verify_contract_surface.py"
+  ],
   "truth_table_axes": {
-    "target": ["local_path", "remote_url"],
-    "network": ["local_only", "allow_network"]
+    "target": [
+      "local_path",
+      "remote_url"
+    ],
+    "network": [
+      "local_only",
+      "allow_network"
+    ]
   },
   "scenarios": [
-    {"id": "S1", "title": "a local path is graded without anything leaving the machine", "axes": {"target": "local_path", "network": "local_only"}},
-    {"id": "S2", "title": "a local path is graded with GitHub enrichment on request", "axes": {"target": "local_path", "network": "allow_network"}},
-    {"id": "S3", "title": "a public GitHub address is cloned and graded with enrichment on by default", "axes": {"target": "remote_url", "network": "allow_network"}}
+    {
+      "id": "S1",
+      "title": "a local path is graded without anything leaving the machine",
+      "axes": {
+        "target": "local_path",
+        "network": "local_only"
+      }
+    },
+    {
+      "id": "S2",
+      "title": "a local path is graded with GitHub enrichment on request",
+      "axes": {
+        "target": "local_path",
+        "network": "allow_network"
+      }
+    },
+    {
+      "id": "S3",
+      "title": "a public GitHub address is cloned and graded with enrichment on by default",
+      "axes": {
+        "target": "remote_url",
+        "network": "allow_network"
+      }
+    }
   ],
   "unit_profile": "thin",
   "model_for_real_runs": "none",

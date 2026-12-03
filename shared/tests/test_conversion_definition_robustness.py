@@ -46,9 +46,9 @@ def test_a_malformed_registry_is_a_problem(tmp_path, registry):
     assert "no 'plugins' list" in _messages(validate(GOOD, repo))
 
 
-def test_match_on_a_directory_is_a_problem(tmp_path):
+def test_match_on_a_directory_narrows_by_file_name_and_must_find_one(tmp_path):   # G5: a directory source is allowed
     d = {**GOOD, "enforcement_sources": [{"kind": "hooks", "path": "tools/acme/skill", "match": "x"}]}
-    assert "not a readable file" in _messages(validate(d, _repo(tmp_path)))
+    assert "no file name in 'tools/acme/skill' matches 'x'" in _messages(validate(d, _repo(tmp_path)))
 
 
 def test_a_dangling_link_inside_the_repository_is_no_evidence(tmp_path):
