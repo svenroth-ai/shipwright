@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 the recompute-equality gate should exist; it is a small, pure addition to an existing mechanism, not a new standing mechanism.\n\n2. **The smallest thing that would do** \u2014 Option 2 as proposed: rebuild the expected question from the same sources with the same builders, require exact equality before recording, and store `question_sha256` plus the writer-version bump. That is already the smallest honest fix; options 1 and 4 leave the inversion bug live (4 merely defers detection to a later pass, which still trusts the record in the meantime), option 3 adds a signing key and signature-check machinery for what equality of a deterministic rebuild already gives, and option 5 removes the operator's ability to phrase questions \u2014 a much bigger foreclose for a problem equality-checking solves.\n\n3. **What it costs to keep** \u2014 the recorder and the dialog builders must stay byte-identical: every future change to question prose, headers, options or the sidecar format now has to update both sides in lockstep or the gate silently refuses to record. The failure mode is visible (records stop being written, with a named field), so it self-announces, which is the right shape. The hash field and writer-version are permanent record-format obligations.\n\n4. **What it forecloses** \u2014 essentially none identified; if anything it makes free-form question phrasing slightly harder (any deviation from the recomputed question is refused), which is the intended constraint.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The three hardening changes (stale-lock takeover, pointer refusals, confirm-then-demote) are bundled with the gate but are a separate problem with separate risk; the gate is worth shipping even if they slipped.\n- Suggestion: Keep the recompute-equality gate as the unit's core; treat the lock/pointer hardening as independently severable so a delay there cannot block the record-trustworthiness fix this unit exists for.\n\nNo other findings. The mechanism is proportionate, absorbs into existing code paths, and fails loud rather than silent.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Take option 2. The existing recorder should verify the complete question before treating a tick as acceptance.\n\nReuse the shared builder to reconstruct the question in the hook, require exact equality across the text, header, selection mode, and options, and store the question-text hash in the existing versioned record.\n\nThe ongoing obligation is to keep the dialog and recorder on the same question-building contract whenever wording, translations, or options change.\n\nThis forecloses ad hoc wording and option changes in dialogs whose answers must count as verified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-u2b-2-recompute-gate",
+    "at": "2026-12-03T06:26:58.421632+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

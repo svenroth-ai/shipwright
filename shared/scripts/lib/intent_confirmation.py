@@ -16,26 +16,32 @@ in another shape (for example ``OLD - CAP-01 ...``): only the on-disk version ma
 verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line. Only the question text counts as shown: an option preview may not be rendered, so
 an element or digest seen only in a preview never verifies a record (3f-bis).
 
-Pure and stdlib-only; the one IO function is :func:`append_records`.
+The one IO function is :func:`append_records` (the German sidecar is read by the hook, not here).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import time
 from pathlib import Path
 
+from lib.intent_confirm_lock import acquire as _lock
+from lib.intent_confirm_lock import release as _release
+from lib.intent_confirm_lock import token_of as _token_of
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
+from lib.intent_call_check import mark_contradictions, neighbour_problem, response_problem
+from lib.intent_recompute import bind, question_sha256, recompute_problem
 from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
 CONFIRM_DIR_REL = ".shipwright/intent-confirmations.d"
 INTENT_REL = ".shipwright/planning/intent.md"
-WRITER = "intent_confirmation_hook/1"
+WRITER = "intent_confirmation_hook/2"       # /2 (U2b-2): the record carries question_sha256 and the question was recomputed
+OLD_WRITERS = ("intent_confirmation_hook/1",)       # still a chained record, but never read as verified
+DE_REL = ".shipwright/planning/intent.de.json"
 
 ACCEPTING = ("accept", "select")
 
@@ -69,6 +75,13 @@ def doc_digest(doc: dict) -> str:
 
 def short_digest(doc: dict) -> str:
     return doc_digest(doc)[:6]
+
+
+def is_verified(rec: dict) -> bool:
+    """A record counts as verified only when the current writer wrote it with the hash of the question it recomputed (U2b-2):
+    a record of an older writer, or one without ``question_sha256``, is read as unverified."""
+    return (rec.get("verified") is True and rec.get("writer") == WRITER
+            and re.fullmatch(r"[0-9a-f]{64}", str(rec.get("question_sha256") or "")) is not None)
 
 
 def line_hash(line: str) -> str:
@@ -162,8 +175,14 @@ def _split_answer(answer: str, labels: list[str], multi: bool) -> tuple[list[str
     return [lab for lab in labels if lab in chosen], rest.strip(" ,;\n")
 
 
+def _is_confirmation(q: dict) -> bool:
+    """A confirmation question: its header starts with "Intent" or its text or a preview carries the ``Stand`` digest line."""
+    return bool(re.match(r"\s*intent\b", str(q.get("header") or ""), re.I)
+                or any(_DIGEST_RE.search(t) for t in [*preview_texts(q), str(q.get("question") or "")]))
+
+
 def build_records(tool_input: dict, tool_response: object, intent_text: str, *, ts: str, session_id: str,
-                  tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None) -> list[dict]:
+                  tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None, de_text: str | None = None) -> list[dict]:
     """One record per intent-confirmation question of one AskUserQuestion call (chain fields are added on append).
 
     A question counts as a confirmation question when its header starts with "Intent" or its text or a preview carries the
@@ -175,14 +194,14 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
     if not isinstance(answers, dict):
         return []
     records: list[dict] = []
-    asked = [q.get("question") for q in tool_input.get("questions") or [] if isinstance(q, dict)]
-    for index, q in enumerate(tool_input.get("questions") or []):
-        if not isinstance(q, dict) or not isinstance(answers.get(q.get("question")), str):
+    qs = tool_input.get("questions") or []
+    asked = [q.get("question") for q in qs if isinstance(q, dict)]
+    problems = {i: recompute_problem(q, intent_text, de_text) for i, q in enumerate(qs) if isinstance(q, dict) and _is_confirmation(q)}
+    for index, q in enumerate(qs):
+        if not isinstance(q, dict) or not isinstance(answers.get(q.get("question")), str) or index not in problems:
             continue
         texts = preview_texts(q)
         header = str(q.get("header") or "")
-        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in [*texts, str(q.get("question") or "")])):
-            continue
         options = [o.get("label") for o in q.get("options") or [] if isinstance(o, dict) and isinstance(o.get("label"), str)]
         multi = bool(q.get("multiSelect"))
         chosen, other = _split_answer(answers[q["question"]], options, multi)
@@ -201,8 +220,10 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen and not bad_text else {
                 "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
-            for bad in (bad_text, "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
+            for bad in (problems[index], neighbour_problem(qs, problems, index), bad_text,      # the question must equal the one rebuilt from the file, and so must its neighbours (U2b-2)
+                        "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None,
+                        response_problem(tool_input, tool_response)):
+                check = bind(check, bad)
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
             mode, elements = "digest_only", []
@@ -228,10 +249,10 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             "ts": ts, "session_id": session_id, "tool_use_id": tool_use_id, "question_index": index,
             "group": _group(header, [e["id"] for e in elements]), "doc_digest": check["doc_digest"],
             "verified": check["verified"], "verify_note": check["note"], "mode": mode,
-            "answer_label": " | ".join(chosen) or None, "other_text": other or None, "action": action,
+            "question_sha256": question_sha256(str(q.get("question") or "")), "answer_label": " | ".join(chosen) or None, "other_text": other or None, "action": action,
             "dwell_s": dwell_s, "permission_mode": permission_mode, "elements": elements, "writer": WRITER,
         })
-    return records
+    return mark_contradictions(records)
 
 
 def now_ts() -> str:
@@ -241,23 +262,6 @@ def now_ts() -> str:
 
 def dump(record: dict) -> str:
     return json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def _lock(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(200):
-        try:
-            return os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            try:
-                if time.time() - path.stat().st_mtime > 30:   # a crashed holder: move it away atomically, then drop it
-                    gone = path.with_name(f"{path.name}.stale{os.getpid()}")
-                    os.replace(path, gone)
-                    gone.unlink()
-            except OSError:
-                pass
-            time.sleep(0.025)
-    return None
 
 
 def append_records(root: Path, session_id: str, tool_use_id: str, records: list[dict], slug: str = "") -> int:
@@ -270,6 +274,7 @@ def append_records(root: Path, session_id: str, tool_use_id: str, records: list[
     fd = _lock(lock)
     if fd is None:
         return 0           # no lock, no append: a split chain is worse than a missing record (F11 reds that)
+    token = _token_of(lock)
     try:
         raw = target.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") if target.is_file() else ""   # CRLF-safe: the chain hashes LF lines
         if raw and not raw.endswith("\n"):
@@ -289,8 +294,4 @@ def append_records(root: Path, session_id: str, tool_use_id: str, records: list[
             fh.write(("\n".join(out) + "\n").encode("utf-8"))
         return len(out)
     finally:
-        os.close(fd)
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+        _release(lock, fd, token)      # unlinks only this holder's own lock file (a taken-over holder never deletes the new one)

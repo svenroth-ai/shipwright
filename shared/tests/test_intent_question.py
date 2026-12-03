@@ -129,8 +129,9 @@ def test_diff_question_shows_old_as_information_new_verbatim_and_verifies():
     assert "- CAP-01 Collection: Keep and tag recipes in a personal collection. [confirmed]" in preview.split("\n")
     assert "Newly included: tagging now" in preview and "FRs this moves: FR-01.02" in preview and "Newly excluded" not in preview
     assert [o["label"] for o in q["options"]] == ["Take the new version", "Keep the old one"]
-    (rec,) = records_for([q], new_text, {q["question"]: "Take the new version"})
-    assert rec["verified"] and rec["action"] == "accept"
+    (visible,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "CAP-01, CAP-02", "moves": "FR-01.02, FR-01.03"}}, None, "en")
+    (rec,) = records_for([visible], new_text, {visible["question"]: "Take the new version"}, rendered=False)      # the real gate, no bypass
+    assert rec["verified"] and rec["action"] == "accept", rec["verify_note"]
     with pytest.raises(ValueError):
         diff_questions(old, new, stand, ["CAP-09"])
     (fresh,) = diff_questions(None, new, stand, ["CAP-02"])
@@ -251,7 +252,7 @@ def test_all_with_a_later_call_needs_the_plan_too(tmp_path, capsys):
     assert "--plan" in capsys.readouterr().err
 
 
-def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_mark(tmp_path, capsys):
+def test_an_oversize_preview_needs_an_opt_in_and_its_record_is_unverified_without_the_oversize_fact(tmp_path, capsys):
     text = format_intent(make_doc(caps=["x" * (PREVIEW_MAX_CHARS + 10)]))
     huge = project(tmp_path, text)
     capsys.readouterr()
@@ -264,4 +265,4 @@ def test_an_oversize_preview_needs_an_opt_in_and_the_record_group_carries_the_ma
     assert all(o["preview"].split("\n")[2] == OVERSIZE_NOTE for o in q["options"])       # right after the Stand line: a cut panel keeps it
     (rec,) = records_for([q], text, {q["question"]: "Accept"})
     assert not rec["verified"] and "longer than" in rec["verify_note"]                   # an oversize question text is never evidence
-    assert rec["group"] == "cap!"                                                         # the mark reaches the record
+    assert OVERSIZE_NOTE not in json.dumps(rec)                                           # the record does not carry the OVERSIZE fact (only the human sees the note)

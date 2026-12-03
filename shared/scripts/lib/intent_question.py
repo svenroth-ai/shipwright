@@ -50,6 +50,14 @@ MULTI_GROUPS = ("non_goals",)
 _HEADERS = {"intent": "Intent", "non_goals": "Intent: NGs", "capabilities": "Intent: CAPs", "scenarios": "Intent: SCNs"}
 _TITLES = {"intent": "Purpose", "non_goals": "Non-goals", "capabilities": "Capabilities", "scenarios": "Key scenarios"}
 DIFF_HEADER = "Intent diff"
+#: The only information lines a change question may carry (the recorder reads them from here: a line that starts otherwise is refused).
+NOTE_LABELS = (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves"))
+OLD_NOTE_FILE = "OLD from a file supplied by the assistant, not from git history"
+
+
+def info_notes(extra: dict) -> list[str]:
+    """The information lines of one change question, in builder order: one ``Label: value`` line per label that has a value."""
+    return [f"{label}: {_one_line(extra[key])}" for key, label in NOTE_LABELS if extra.get(key)]
 
 ACCEPT_OPTIONS = (
     ("Accept", "Yes, this is right. It is recorded as confirmed."),
@@ -178,14 +186,12 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
             raise ValueError(f"{eid} has the same text as before: there is no change to confirm")
         if lang is not None:       # the visible-text shape: everything in the question text, no preview
             from lib.intent_question_visible import visible_diff
-            notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                     (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+            notes = info_notes(extra)
             questions.append(visible_diff(eid, old, on_disk[eid], stand, notes + ([old_note] if old_note else []), lang, de))
             continue
         old_line = ("OLD " + format_element(old)[2:]) if old else "OLD (this element is new, there is no earlier text)"
         body = [old_line, "NEW (the text in the file now):", format_element(on_disk[eid])]
-        notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                 (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+        notes = info_notes(extra)
         notes += [old_note] if old_note else []
         if notes:
             body += ["", "Information, not part of your decision (written by the assistant):", *notes]
@@ -208,10 +214,11 @@ def _note_after_stand(preview: str) -> str:
 
 
 def mark_oversize(question: dict) -> dict:
-    """A copy of a question marked as possibly cut on screen. The mark reaches the record through the header: the recorder
-    keeps the header as the record's ``group`` (``Intent: CAPs`` becomes ``Intent: CAP!`` and the group ``cap!``; the
-    header stays within its 12 characters). The note also sits in the question text and right after the Stand line of
-    every preview, for the human."""
+    """A copy of a question marked as possibly cut on screen, for the human: the note sits in the question text and right after
+    the Stand line of every preview, and the header's last character becomes ``!`` (``Intent: CAPs`` becomes ``Intent: CAP!``,
+    still within 12 characters). The record does NOT carry the OVERSIZE fact: the recorder never verifies an over-limit question
+    text (``visible_problem``), and the changed header does not match any rebuilt question, so the record is unverified and says
+    why. The ``group`` of such a record is the changed header, which is incidental and nothing reads it as a mark."""
     marked = {**question, "header": question["header"][:11] + "!",
               "question": f"{question['question']}\n{OVERSIZE_NOTE}"}
     if isinstance(question.get("preview"), str):
@@ -221,9 +228,23 @@ def mark_oversize(question: dict) -> dict:
     return marked
 
 
-def split_calls(questions: list[dict]) -> list[dict]:
-    """Spread questions over dialogs of at most four; each call is exactly one AskUserQuestion input."""
-    return [{"questions": questions[i:i + MAX_QUESTIONS_PER_CALL]} for i in range(0, len(questions), MAX_QUESTIONS_PER_CALL)]
+def split_calls(questions: list[dict], alone=lambda q: False) -> list[dict]:
+    """Spread questions over dialogs of at most four; each call is exactly one AskUserQuestion input. A question for which ``alone(q)``
+    holds (a change question with information lines: the recorder unverifies its neighbours) gets a call of its own."""
+    calls: list[list[dict]] = []
+    batch: list[dict] = []
+    for q in questions:
+        if alone(q):
+            calls += [batch] if batch else []
+            calls.append([q])
+            batch = []
+            continue
+        batch.append(q)
+        if len(batch) == MAX_QUESTIONS_PER_CALL:
+            calls.append(batch)
+            batch = []
+    calls += [batch] if batch else []
+    return [{"questions": c} for c in calls]
 
 
 __all__ = ["DIFF_HEADER", "GROUPS", "MAX_MULTI_OPTIONS", "MAX_QUESTIONS_PER_CALL", "PREVIEW_MAX_CHARS",
