@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shipwright.dev/schemas/conversion_definition.schema.json",
+  "title": "Plugin conversion definition",
+  "description": "One file per plugin that describes the plugin once, so a conversion campaign can be generated from it (campaign dfp-generator, unit G4). Shape only; the facts (do these paths exist, are these FR ids real) are checked by shared/scripts/lib/conversion_definition.py. NOT a second registry: shared/config/plugin_conversion.json stays the Tz registry of check_plugin_conversion.py; this file links to it by plugin name and skill path and never copies its a_items, b_items or seeded lists. Every path is repo-relative, POSIX, with no '..', no drive, no glob and no trailing slash. A plugin that is the whole repository (plugin_root '.') is not supported yet. outward_commands is descriptive text only and is never to be run as written. 'match' patterns are trusted input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "plugin", "plugin_root", "group", "scope_frs", "skill_path", "runtime_inputs", "test_roots",
+    "enforcement_sources", "outward_commands", "other_plugin_callers", "truth_table_axes", "scenarios",
+    "unit_profile", "model_for_real_runs", "findings_file"
+  ],
+  "properties": {
+    "$schema": {"type": "string"},
+    "version": {"const": 1, "description": "Format version of this definition file."},
+    "plugin": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The plugin's name, e.g. shipwright-grade. The key into shared/config/plugin_conversion.json."},
+    "plugin_root": {"$ref": "#/$defs/relpath", "description": "Repo-relative directory of the plugin. In this monorepo plugins/<plugin>; a customer repository has no plugins/<name>/ and says where its plugin lives."},
+    "group": {"type": "string", "minLength": 1, "description": "The CI group (suite.ci_groups.groups key) that runs the plugin's own test roots."},
+    "scope_frs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^FR-\\d+\\.\\d+$"}, "description": "The requirements the conversion may touch; an AC outside them stops the campaign (P17a)."},
+    "skill_path": {"$ref": "#/$defs/relpath", "description": "The plugin's SKILL.md. Must lie under plugin_root."},
+    "runtime_inputs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "Files and directories the plugin reads or runs at runtime (scripts, references, schemas). Each must exist."},
+    "test_roots": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "The test roots the prose-pin search runs, one root per pytest process (P11). Each must exist."},
+    "enforcement_sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Where the plugin's gates, verifiers, checks and hooks are found (the weight inventory, G5). Each path must exist; when 'match' is given, the file must contain it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path"],
+        "properties": {
+          "kind": {"enum": ["hooks", "verifier_registry", "ci_workflow", "guard", "codeowners", "other"]},
+          "path": {"$ref": "#/$defs/relpath"},
+          "match": {"type": "string", "minLength": 1, "maxLength": 200, "description": "A regular expression that names the plugin in this file (for a shared file such as ci.yml)."}
+        }
+      }
+    },
+    "outward_commands": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}, "description": "Commands that leave the machine or change shared state (git push, gh pr create, ...). They stay visible to the pre-tool guard (P4). Free text, never checked against the repository."},
+    "other_plugin_callers": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "Files outside plugin_root that call into the plugin. Each must exist."},
+    "truth_table_axes": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+      "description": "The axes of the decision truth table (P6), axis name to its values, e.g. autonomy: [guided, autonomous, unattended]. Empty for a plugin that asks nothing and has no modes."
+    },
+    "scenarios": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "The named scenarios the replay and the model runs cover. A scenario's axes may only use axes and values of truth_table_axes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+          "title": {"type": "string", "minLength": 1},
+          "axes": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "unit_profile": {"enum": ["full", "thin"], "description": "full: every conversion unit; thin: the reduced set for a small or read-only plugin."},
+    "model_for_real_runs": {"enum": ["opus", "sonnet", "haiku", "fable", "none"], "description": "The model tier of the real (L3) runs; none for a plugin without a model step."},
+    "findings_file": {"$ref": "#/$defs/relpath", "pattern": "\\.md$", "description": "Where the campaign's findings report lives (G3 format). An output: the file need not exist yet."},
+    "base_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Optional. Pins the definition to a commit: every fact is then checked against that commit's tree, not the working tree. Used by fixtures that must keep describing an older state of a plugin."}
+  },
+  "$defs": {
+    "relpath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*//)(?!.*/$)(?!.*(?:^|/)\\.\\.?(?:/|$))[^\\\\:*?\"<>|\\u0000-\\u001f]+$"
+    }
+  }
+}

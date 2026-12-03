@@ -84,6 +84,15 @@ Any value may end with one note in parentheses (`PR #1109 (P8a)`); `operator dec
 
 `shared/scripts/checks/check_findings_closed.py --file <FINDINGS.md>` (or `--project-root <repo>` for every `*-FINDINGS.md` under `.shipwright/planning/campaigns/`) prints the open ids and exits 1 while any is open; `--advisory` always exits 0. In the F11 verifier list it is advisory (`check_findings_closed`, a warning only when the branch changes such a file); in the generator's final report (G9) it blocks.
 
+## Plugin definition file (generator campaign, unit G4)
+
+A generated conversion campaign starts from one definition per plugin, `plugins/<name>/conversion_definition.json` (a customer repository names its own path and sets `plugin_root`). Shape: `shared/schemas/conversion_definition.schema.json`; checks and loader: `shared/scripts/lib/conversion_definition.py` (`validate`, `load_definition`). Fields: `plugin`, `plugin_root`, `group`, `scope_frs`, `skill_path`, `runtime_inputs`, `test_roots`, `enforcement_sources`, `outward_commands`, `other_plugin_callers`, `truth_table_axes`, `scenarios`, `unit_profile` (`full` or `thin`), `model_for_real_runs`, `findings_file`, `version`, and the optional `base_commit`.
+
+- **Facts are checked, not trusted.** Every path it names must exist (`findings_file` is an output and need not). By default every fact is read from the working tree; `use_pin=True` (fixtures) reads a definition's `base_commit` tree instead.
+- **Monorepo-only checks run only where their source exists:** `scope_frs` against the spec, `test_roots` and `group` against `suite.ci_groups`, and the registry link below. A customer repository validates without them. A source that is present but unreadable is a problem, never a skip.
+- **A link, not a second registry.** `shared/config/plugin_conversion.json` stays the Tz registry of `check_plugin_conversion.py` (a_items, b_items, seeded tests). The definition never copies those lists; when the registry has an entry for the plugin, its `skill` must equal `skill_path`.
+- **Worked fixtures** in `shared/tests/fixtures/conversion_definitions/`: `grade.json` (pinned to the commit this format was built on) and `changelog_p0.json` (pinned to the changelog pilot's P0 base commit, `92dfee901`, the fixture unit G5 reproduces the pilot's numbers on). A shallow clone that lacks a pinned commit gets a named problem, and the fixture test skips.
+
 ## Start conditions (summary; normative: programme brief section 2)
 
 1. ac-at-start Q1 merged, checked against artifacts (`pre_build_ac_check.py` at F11, the AC record written before the build); a conversion unit records only kind `unchanged` per kept AC, listing every observable file; any other kind, or an unlisted `exempt` item, is a STRICT-STOP; an AC outside `scope_frs` is a STRICT-STOP. The record proves what the runner declared, never that it is true: the trace freeze (P9) and the promise lock (P21) catch a mislabelled unit.
