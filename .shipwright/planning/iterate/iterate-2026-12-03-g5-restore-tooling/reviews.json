@@ -97,27 +97,17 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "low",
-          "category": null,
-          "file": ".shipwright/compliance/test-traceability.json",
-          "line": 55278,
-          "finding": "This generated file still lists the removed test shared/tests/test_conversion_p0_fixture.py::test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests (lines 55278 and 83453). Its change is uncommitted in the working tree. It is generated, not hand-written, so the next compliance regeneration should drop the entry. Make sure no stale copy of this file gets committed.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T08:41:51.708419+00:00",
+      "completed_at": "2026-12-03T08:58:28.375876+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
     },
     "doubt": {
       "review_type": "doubt",
@@ -129,20 +119,20 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: no record claims CI-gated test evidence for the reproduction — I searched the whole worktree for the removed test name and for SHIPWRIGHT_REPRODUCE_PINS, including uncommitted files.",
+          "finding": "Claim under doubt: G5's evidence is intact after this commit — The diff does not touch any evidence record. Commit c0dc6270f is titled 'G5 spec, code and doubt review records at the final code head'. f04ad57de then changed code (shared/tests/test_conversion_tools_more.py), so the head moved after those records were written.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T08:41:51.853059+00:00",
+      "completed_at": "2026-12-03T08:58:28.514284+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
     },
     "external_code": {
       "review_type": "external_code",
@@ -293,14 +283,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T08:41:51.570571+00:00",
+      "completed_at": "2026-12-03T08:58:28.190767+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
     },
     "plan_internal": {
       "review_type": "plan_internal",
