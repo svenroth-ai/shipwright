@@ -35,7 +35,7 @@
       {
         "behavior": "the changelog fixture at the pilot's P0 commit reproduces 13 files and 30 tests",
         "disposition": "tested",
-        "evidence": "shared/tests/test_conversion_p0_reproduce.py::test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests PASSED (SHIPWRIGHT_REPRODUCE_PINS=1) (opt-in, skipped in CI and not gating any AC (covers_none tooling); run by hand: 6 passed, and the CLI run printed: 30 failing tests in 13 files)"
+        "evidence": "shared/tests/test_conversion_p0_fixture.py::test_the_recorded_pin_list_is_the_pilots_13_files_and_30_tests PASSED (the recorded list); the reproduction itself is an operator command, not a pytest test: `conversion_tools.py pins break --use-pin --only-from changelog_p0_pins.json` was run by hand and printed: 30 failing tests in 13 files"
       },
       {
         "behavior": "the weight inventory lists hooks, verifiers, CI jobs and guards, each anchored or flagged; shared entries and hooks are never removable; ordinary tests are not listed",
