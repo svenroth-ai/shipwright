@@ -40,3 +40,11 @@ An interactive question loop (answers die with the session; the gate can be open
   1. The fingerprint covers files the campaign edits after gate 1 (disposition lines, weight.json, criteria wording). Intended: `decisions` is read once, at gate time, by G8's `extend`, which must record the resolved outcomes; G9 reads that record, not the live command. G8 must carry this as an AC.
   2. Step 5 of the gate-hold reference assumes the campaign worktree holds T0's merged outputs. Not proven by this unit: it fails loud (exit 2, "T0 has not produced its outputs") if not. G8 or the orchestrator must sync the worktree to merged main before step 5, and must keep decisions.json (it is untracked there) until `extend` has read it.
 - Review cap: the runner may spawn each reviewer type three times. The final code head 2680dfd was reviewed by doubt only; code was last reviewed at 874784f and spec at cd1da89. The changes since are small fixes answering those reviews; 3f-bis should re-run both.
+
+## Follow-ups recorded after the orchestrator's final review (not fixed here)
+
+- Pins that encode recorded decisions are not separated from other pins: needs a field in T0's pins.json (follow-up for T0/G8).
+- The P19 "fewer than half" count uses criteria that a test marker names, not passing tests.
+- `weight_rows(report, known)`: G8/G9 must report rows that disappear and refuse two ids for one entry.
+- Disposition lines written after gate 1 change the findings fingerprint, so G8 must read `decisions` ONCE at gate time and record the result.
+- Fixed in the final code commit: the document and the answers share a printed check code; findings files with W-nn rows, repeated answer keys and wrong-shaped T0 outputs are refused; --out also protects the definition and any .json (any case) in the T0 folder; pipes and newlines in truth-table cells; UTF-8 on stdout/stderr when run as a script.
