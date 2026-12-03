@@ -43,7 +43,7 @@ _SHARED_SCRIPTS = str(_find_shared_scripts())
 if _SHARED_SCRIPTS not in sys.path:
     sys.path.insert(0, _SHARED_SCRIPTS)
 
-from lib.gate_hold import retry_on_permission_error  # noqa: E402
+from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.add_units import LockTimeout, status_lock  # noqa: E402  (status.json is written under loop.lock, like the loop's own writers)
 from lib.campaign_status import (  # noqa: E402
     all_subs_complete,
@@ -61,9 +61,7 @@ def _load_status(campaign_dir: Path) -> dict:
 
 def _save_status(campaign_dir: Path, status: dict) -> None:
     status_path = campaign_dir / "status.json"
-    tmp = status_path.with_name("status.json.tmp")   # replaced atomically: a reader never sees a torn file
-    tmp.write_text(json.dumps(status, indent=2, ensure_ascii=False), encoding="utf-8")
-    retry_on_permission_error(lambda: tmp.replace(status_path))   # a reader holding the file open makes a Windows replace fail for a moment
+    durable_atomic_write(status_path, json.dumps(status, indent=2, ensure_ascii=False))   # own temp file per writer; atomic, and retried while a Windows reader holds the file
 
 
 # Producer-owned campaign lifecycle: draft -> active -> complete.

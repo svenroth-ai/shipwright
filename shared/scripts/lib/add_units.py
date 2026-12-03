@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -40,6 +39,7 @@ from file_lock import LockTimeout, file_lock  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.campaign_graph import id_charset_ok, validate_dependency_graph  # noqa: E402
+from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.gate_hold import clear_in_state, retry_on_permission_error  # noqa: E402
 from lib.loop_state import _load_units_from, now_iso  # noqa: E402
 
@@ -78,12 +78,7 @@ def _read_json(path: Path) -> dict:
 
 def _write_atomic(path: Path, text: str) -> None:
     """Replace ``path`` atomically; the bytes are flushed to disk first, so an earlier store is durable before a later one is written."""
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8", newline="") as fh:   # newline="": a unit spec is written byte for byte (the same text compares equal on a retry)
-        fh.write(text)
-        fh.flush()
-        os.fsync(fh.fileno())
-    retry_on_permission_error(lambda: tmp.replace(path))
+    durable_atomic_write(path, text)   # own temp file per writer; written byte for byte (the same text compares equal on a retry)
 
 
 def _spec_name(u: dict) -> str:
