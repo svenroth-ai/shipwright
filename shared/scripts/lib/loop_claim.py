@@ -5,9 +5,9 @@ for why the split). Campaign ``campaign-dag-scheduler`` R4. Batch-parallel
 sibling of ``autonomous_loop.py``'s single-unit ``cmd_next``/``cmd_record``;
 NEVER touches `kind == "section"` state.
 
-Single CLI entry point for all six commands (``next-batch``, ``readiness``, ``release``,
-``mark``, ``mark-running``, ``mark-merged``) — ``main()`` dispatches the last
-three into ``lib.loop_mark``, so a caller never needs to know about the
+Single CLI entry point for all seven commands (``next-batch``, ``readiness``, ``release``,
+``mark``, ``mark-running``, ``mark-merged``, ``add-units``) — ``main()`` dispatches the
+mark ones into ``lib.loop_mark`` and ``add-units`` into ``lib.add_units``, so a caller never needs to know about the
 internal module split.
 
 - ``next-batch`` — computes the bounded ready set (reusing
@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_lock import LockTimeout, file_lock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from lib.add_units import cmd_add_units, register_parser  # noqa: E402
 from lib.campaign_session_lock import DEFAULT_STALE_AFTER_SECONDS  # noqa: E402
 from lib.gate_hold import GATE_HOLD_EXIT, hold_report  # noqa: E402
 from lib.campaign_unit_worktree import (  # noqa: E402
@@ -508,8 +509,10 @@ def main() -> int:
     p_mark.add_argument("--confirm-no-task-running", action="store_true")
     p_mark.add_argument("--campaign-worktree", default=None, help="required for --status merged")
 
+    register_parser(sub)   # add-units (G8)
     args = parser.parse_args()
     cmd_map = {
+        "add-units": cmd_add_units,
         "next-batch": cmd_next_batch,
         "readiness": cmd_readiness,
         "release": cmd_release,

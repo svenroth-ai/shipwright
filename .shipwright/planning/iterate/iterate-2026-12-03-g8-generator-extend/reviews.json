@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g8-generator-extend",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:58:09.669583+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "add_units` refuses when there is \"no hold to clear,\" which couples the general-purpose append command to the hold lifecycle. After this extend, the loop has no hold, so `add_units` can never be used again (e.g., a later operator-initiated append) without re-introducing a hold. The brief describes `add_units` as a general command for loop units; this design makes it G8-single-use.",
+          "suggestion": "Make hold-clearing an explicit flag (e.g., `--clear-hold`) or a parameter; refuse only when the flag is set and no hold exists. `conversion_extend.py` always passes it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Making `campaign_progress.py` take `status_lock(campaign_dir)` (loop.lock, 30s timeout, traceback on timeout) changes an existing, frequently-used command's failure mode. A traceback on lock contention is hostile to operators, and any other writer of `status.json`/`campaign.md` not covered by the lock remains a lost-update window.",
+          "suggestion": "Convert the timeout to a clean error message with the lock holder's identity (if the lock records it), and grep the repo for all writers of `status.json` to confirm the lock actually covers them before declaring the concurrency AC satisfied.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Crash-window semantics of the write order need one clarification: units become claimable from `status.json`, but the hold is cleared in `loop_state.json` (written last). If some other code path (or a stale claim) reads claimability from `status.json` alone, a unit could be claimed between the `status.json` write and the `loop_state.json` write. The plan asserts the invariant but should state where claimability is checked.",
+          "suggestion": "Confirm `loop_claim.py`'s claim path consults the hold (loop_state.json) before granting, and add a test that claims during the append window are refused while the hold is present.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Re-run healing: after a crash between the spec-file and `campaign.md` writes, a retry finds \"existing spec files\" — the refusal is for differing files, so byte-identical retry heals. But if the operator re-runs extend with a corrected decisions file after a partial append, the spec files will differ and the retry is refused with leftover partial state, and the hold is still set — the loop is stuck.",
+          "suggestion": "On refusal-for-differing-files, emit a recovery hint (e.g., \"leftover units from an interrupted append exist; either re-run with the identical answers or clean units X, Y\") rather than a bare refusal.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Session lock fresh\" is used as a readiness check but \"fresh\" is undefined here — staleness threshold, and behavior when the loop has been running long enough that the lock is stale by design.",
+          "suggestion": "State the threshold in the plan or reference the existing rule that defines it (presumably from G6/G7) so the test can assert it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Wave units carry only `depends_on: [Tz]`. If a fix finding's resolution touches code covered by a specific extraction unit, ordering is still safe (Tz depends on everything), but if Tz fails its checks, the wave units block indefinitely with no operator signal.",
+          "suggestion": "Ensure the loop's existing blocked/failed reporting surfaces this; if not, note the operator escape hatch (abandon or re-plan) in the gate-hold doc section being written.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "confirmed-by` is an unverified free-text string recorded with the check record. That's an acknowledged stated limit, but the record's hash of the decisions copy is only meaningful if the hash is of the validated copy — the plan says validated, good. No injection risk since unit text is quoted as data. No further concern; just make sure `--confirmed-by` is echoed in output so the audit trail is visible.",
+          "suggestion": "Include the confirmed-by value and decisions hash in the extend summary output.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"Campaign status `complete` becomes `active`\" — the reactivation is done by the append. But if extend is refused (e.g., a `no` answer) after T0 merged and update-status marked the campaign complete, the campaign sits `complete` while the loop is held — a confusing state for `campaign_progress.py` consumers.",
+          "suggestion": "Only flip `complete → active` as part of the successful append write (which the ordering implies); verify the refusal paths leave the status untouched and test that state.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T14:06:28.015541+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach** — Severity: medium\n  **Finding:** `add_units` refuses when there is \"no hold to clear,\" which couples the general-purpose append command to the hold lifecycle. After this extend, the loop has no hold, so `add_units` can never be used again (e.g., a later operator-initiated append) without re-introducing a hold. The brief describes `add_units` as a general command for loop units; this design makes it G8-single-use.\n  **Suggestion:** Make hold-clearing an explicit flag (e.g., `--clear-hold`) or a parameter; refuse only when the flag is set and no hold exists. `conversion_extend.py` always passes it.\n\n- **Category: risk** — Severity: medium\n  **Finding:** Making `campaign_progress.py` take `status_lock(campaign_dir)` (loop.lock, 30s timeout, traceback on timeout) changes an existing, frequently-used command's failure mode. A traceback on lock contention is hostile to operators, and any *other* writer of `status.json`/`campaign.md` not covered by the lock remains a lost-update window.\n  **Suggestion:** Convert the timeout to a clean error message with the lock holder's identity (if the lock records it), and grep the repo for all writers of `status.json` to confirm the lock actually covers them before declaring the concurrency AC satisfied.\n\n- **Category: edge-case** — Severity: medium\n  **Finding:** Crash-window semantics of the write order need one clarification: units become claimable from `status.json`, but the hold is cleared in `loop_state.json` (written last). If some other code path (or a stale claim) reads claimability from `status.json` alone, a unit could be claimed between the `status.json` write and the `loop_state.json` write. The plan asserts the invariant but should state where claimability is *checked*.\n  **Suggestion:** Confirm `loop_claim.py`'s claim path consults the hold (loop_state.json) before granting, and add a test that claims during the append window are refused while the hold is present.\n\n- ** […truncated]\n\n[openai] 1. **Risk · High**  \n   **Finding.** Writing `loop_state.json` last protects the held `extend` path, but the generic `add-units` command also needs to support a running loop. If the process dies after replacing `status.json`, the lock is released and the next claim can load the new units while `loop_state.json` still reflects the old state. An earlier crash can also leave unit specs or `campaign.md` ahead of the status file. Atomic replacement protects each file individually.  \n   **Suggestion.** Define a commit and recovery protocol that runs before claims and status updates consume the stores. Test it by terminating the append process at each write boundary, then invoking a normal claim or status update before retrying the append.\n\n2. **Edge-case · High**  \n   **Finding.** The plan promises retry recovery while also refusing duplicate IDs and a missing hold. If the process stops after writing `status.json`, retry encounters duplicate IDs. If the append completes but the caller loses the result, retry also encounters a cleared hold. Reusing the decisions record alone cannot distinguish these cases from a conflicting append.  \n   **Suggestion.** Persist the intended append identity before the first write, with the canonical unit payload and expected hold identity. Use it to resume a matching interrupted append or return success for a matching completed append. Keep duplicate-ID refusal for unrelated submissions.\n\n3. **Risk · Medium**  \n   **Finding.** `extend` checks readiness before calling the lock-protected append. A hold clear and reinstatement or another `extend` between those steps could leave the append acting on a different gate state from the one it validated. Checking that some hold exists leaves that gap open.  \n   **Suggestion.** Pass the validated gate identity and expected loop state into the append and recheck them under `loop.lock` before the first mutation. Keep decisions-file validation outside the lock and test that a stale `extend` f […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/campaign_status_io.py",
+          "line": 70,
+          "finding": "`except RuntimeError` is broader than LockTimeout: a RecursionError or other RuntimeError bug in the projection is now reported as a per-campaign 'error' instead of a traceback. This is defensible because add_units imports LockTimeout as top-level `file_lock`, which may be a different module object than lib.file_lock, so catching the class by name is fragile; the stderr line still names the exception. Optional: also print type(exc).__name__ so a real bug can be told apart from a lock timeout.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_campaign_status_lock.py",
+          "line": 81,
+          "finding": "The timeout test replaces status_lock with a stub that raises, so it never exercises a real file_lock contention or timeout through loop_lock_for's path. Optional: hold file_lock on <tmp>/.shipwright/loop.lock in the test and patch the timeout to a small value, to prove that the real lock path and the real exception type are caught end to end.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T16:06:29.897001+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f6a226df2e6ac7a29edc749ade9788a58f289e43"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the new lock cannot stall finalize — Find a loop.lock holder that keeps the lock long enough to use up finalize's 30 s wait. loop_mark cmd_mark --status merged runs `git fetch origin` (timeout=60) while it holds loop.lock (shared/scripts/lib/loop_mark.py:184-231).",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a lock timeout in the churn resolver is harmless — Run resolve_churn_conflicts while the loop holds the lock for more than 30 s, with a conflicting tracked campaign status.json.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: every status.json writer that can collide with add-units uses the same lock — Look for a layout where status_lock takes no lock or locks a different file, and for a campaign that git tracks.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the iterate's records match the code at f6a226df2 — Check the ADR and docs against the new locked writer.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T16:06:30.045967+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f6a226df2e6ac7a29edc749ade9788a58f289e43"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py (~line 133, the `read_hold(state) is None` branch)",
+          "line": null,
+          "finding": "The \"already extended\" fast path does `done = _load_json(record_path)[\"units\"]` with no exception handling. A torn `decisions.resolved.json` (the very case the code handles cleanly when the hold still exists, a few lines later, via `except (OSError, ValueError)`) or a record missing the `units` key raises an unhandled `JSONDecodeError`/`KeyError` traceback here. So the record-tampering resilience the spec demands (AC88 \"a repeated run … uses the record\") depends on which branch you land in: intact hold → clean refusal, cleared hold → crash.",
+          "suggestion": "Wrap this read in the same `try/except (OSError, ValueError, KeyError)` as the resume path, returning the \"delete the record and extend again\" refusal.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py (`_record_answers`, the `no`-approval return)",
+          "line": null,
+          "finding": "On a `no` approval, `_record_answers` returns `(None, why)` without `copy.unlink()`, so `decisions.recorded.json` is left in the campaign directory after a refused run. AC88 says the refusal happens \"with nothing written\". Every other invalid-answers path unlinks the copy; only the `no` path leaks it.",
+          "suggestion": "Delete the copy before the `no` return (or delete it in `extend` whenever `_record_answers` returns `None`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-iterate/tests/test_conversion_extend.py (`_refused`, ~line 96)",
+          "line": null,
+          "finding": "The \"nothing written\" assertion checks only `_stores()` (loop state, status.json, campaign.md, specs) and `decisions.resolved.json` — it does not check `decisions.recorded.json`. That is exactly why the `no`-path copy leak above passes the test: the test is weaker than the AC it claims to cover.",
+          "suggestion": "Add `decisions.recorded.json` to the \"nothing written\" snapshot in `_refused` (after the copy-leak is fixed).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/add_units.py (`_plan`, spec comparison)",
+          "line": null,
+          "finding": "spec.read_bytes().decode(\"utf-8\")` raises `UnicodeDecodeError` (a `ValueError`) if a leftover spec file is not valid UTF-8. `cmd_add_units` catches `ValueError` (clean exit 1), but `conversion_extend.extend` only catches `Refused`/`LockTimeout`, so this state produces a raw traceback from `extend`.",
+          "suggestion": "Catch the decode error in `_plan` and re-raise as `Refused` (\"leftover spec is not UTF-8 text; remove it by hand\").",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/add_units.py (`add_units` / `_plan`)",
+          "line": null,
+          "finding": "The status-row healing comparison checks only `(slug, depends_on)`. A leftover `status.json` row whose `status` is not `pending` (possible after a hand edit, since crash-appends always write pending) is \"healed\" while keeping its old status, leaving status.json and `loop_state.json` disagreeing on state for that id, contrary to the \"stores agree\" intent of AC86. Also, a healing retry appends a second `units_appended` entry and reports already-present ids under `\"added\"`.",
+          "suggestion": "Include `status` in the healing comparison (refuse a non-pending leftover), and on a healing retry report only genuinely new ids.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py (`_validate`, `_t0_merged_here`)",
+          "line": null,
+          "finding": "Both `subprocess.run(..., timeout=...)` calls let `subprocess.TimeoutExpired` escape uncaught; `extend` turns it into a traceback instead of the clean refusal contract every other failure path follows.",
+          "suggestion": "Catch `TimeoutExpired` around both calls and route through `_refuse`.  Checked and found sound: the write order (specs → campaign.md → status.json → loop_state last) and hold-cleared-in-same-write; the under-lock refusals (kind/finalized/duplicates/case-fold/claim-carrying fields/graph); the `--clear-gate-hold` flag addressing the external review's \"single-use command\" concern; the answers read-once/record/resume-tamper-check flow (except the branch noted above); the injection guards (`_inline` backtick/control-char refusal, `_BLOCK_RE`, `_ID_RE`, `slug_part`); the `status_lock` sharing plus the mismatched-lock refusal; the atomic-write changes in `campaign_progress` and `campaign_status_io` (existing callers see identical output bytes, so no regression there); and the test quality, which is genuinely behavioral — interrupted-at-each-write-boundary with a claim in between, real-process concurrency, byte-equality against `init_campaign` output, and tampered-record refusals.  Overall: the implementation is solid and matches the spec closely; ship-with-fixes — the unguarded record read in the no-hold branch, the `no`-approval copy leak, and the matching test gap are the concrete changes to make first.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/add_units.py",
+          "line": 140,
+          "finding": "AC86 requires refusing conflicting campaign rows. The Markdown check treats any matching ID as a completed write. If `campaign.md` already contains `T1` with a different slug, title, or dependency list, the append succeeds and makes `T1` claimable while the campaign table still describes a different unit. The status check at line 161 has the same gap for fields such as `spec_path`, `status`, and claim or completion metadata. The conflict test changes only the slug and dependencies, so it misses both cases.",
+          "suggestion": "Compare each existing Markdown and status row with the expected append row before writing. Add refusal tests for a conflicting Markdown row and for a status row whose slug and dependencies match but whose spec path or lifecycle fields differ.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `shared/scripts/lib/add_units.py",
+          "line": 177,
+          "finding": "Sharing `loop.lock` does not establish that the campaign directory belongs to the loop. Two sibling campaign directories in the same worktree resolve to the same lock. Passing the active loop state with a sibling campaign directory can write the new spec and campaign rows into that sibling, add the unit to the active loop, and clear the active loop’s hold.",
+          "suggestion": "Under `loop.lock`, verify the campaign directory against the loop’s campaign identity, using its existing unit spec paths if needed. Add a test that passes a sibling campaign directory under the same lock and verifies that both campaigns remain untouched.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 167,
+          "finding": "extend` checks that every unit is merged before recording answers, then commits the append under a separate lock acquisition. During validation, a concurrent `add-units` can add a different pending unit and leave the hold set. `extend` will then succeed and clear the hold even though AC88 requires refusal while any unit is unmerged. A hold that was cleared and replaced during the same window can also be cleared by the stale invocation.",
+          "suggestion": "Pass the expected hold and loop readiness conditions into the append and recheck them under `loop.lock` before writing. Test an intervening append and an intervening hold replacement.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 157,
+          "finding": "AC88 requires a refusal with nothing written. `extend` acquires the campaign session lock before validating the answers, and `_record_answers` leaves `decisions.recorded.json` behind when any approval is `no`. A rejected invocation can therefore leave a recorded copy and acquire or refresh the lock that a subsequent operator session needs. The refusal tests check the campaign stores and resolved record but omit the copied answers and session lock.",
+          "suggestion": "Validate a temporary snapshot and publish the durable answers copy only after the approval checks pass. Preserve the prior session-lock state on refusal and extend the tests to check both artifacts.  Overall assessment: Ship-with-fixes. The write order keeps partially appended units out of the claimable set, but campaign identity, conflict detection, and gate readiness need to be enforced at commit time. This was a static review of the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T15:03:56.705196+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug — Severity: medium\n  File: plugins/shipwright-iterate/scripts/lib/conversion_extend.py (~line 133, the `read_hold(state) is None` branch)\n  Finding: The \"already extended\" fast path does `done = _load_json(record_path)[\"units\"]` with no exception handling. A torn `decisions.resolved.json` (the very case the code handles cleanly when the hold still exists, a few lines later, via `except (OSError, ValueError)`) or a record missing the `units` key raises an unhandled `JSONDecodeError`/`KeyError` traceback here. So the record-tampering resilience the spec demands (AC88 \"a repeated run … uses the record\") depends on which branch you land in: intact hold → clean refusal, cleared hold → crash.\n  Suggestion: Wrap this read in the same `try/except (OSError, ValueError, KeyError)` as the resume path, returning the \"delete the record and extend again\" refusal.\n\n- Category: spec — Severity: medium\n  File: plugins/shipwright-iterate/scripts/lib/conversion_extend.py (`_record_answers`, the `no`-approval return)\n  Finding: On a `no` approval, `_record_answers` returns `(None, why)` **without** `copy.unlink()`, so `decisions.recorded.json` is left in the campaign directory after a refused run. AC88 says the refusal happens \"with nothing written\". Every other invalid-answers path unlinks the copy; only the `no` path leaks it.\n  Suggestion: Delete the copy before the `no` return (or delete it in `extend` whenever `_record_answers` returns `None`).\n\n- Category: test — Severity: medium\n  File: plugins/shipwright-iterate/tests/test_conversion_extend.py (`_refused`, ~line 96)\n  Finding: The \"nothing written\" assertion checks only `_stores()` (loop state, status.json, campaign.md, specs) and `decisions.resolved.json` — it does not check `decisions.recorded.json`. That is exactly why the `no`-path copy leak above passes the test: the test is weaker than the AC it claims to cover.\n  Suggestion: Add `decisions.recorded.json` to the \"nothing written\"  […truncated]\n\n[openai] 1. **Category:** spec  \n   **Severity:** high  \n   **File:line** — `shared/scripts/lib/add_units.py:140`  \n   **Finding:** AC86 requires refusing conflicting campaign rows. The Markdown check treats any matching ID as a completed write. If `campaign.md` already contains `T1` with a different slug, title, or dependency list, the append succeeds and makes `T1` claimable while the campaign table still describes a different unit. The status check at line 161 has the same gap for fields such as `spec_path`, `status`, and claim or completion metadata. The conflict test changes only the slug and dependencies, so it misses both cases.  \n   **Suggestion:** Compare each existing Markdown and status row with the expected append row before writing. Add refusal tests for a conflicting Markdown row and for a status row whose slug and dependencies match but whose spec path or lifecycle fields differ.\n\n2. **Category:** bug  \n   **Severity:** high  \n   **File:line** — `shared/scripts/lib/add_units.py:177`  \n   **Finding:** Sharing `loop.lock` does not establish that the campaign directory belongs to the loop. Two sibling campaign directories in the same worktree resolve to the same lock. Passing the active loop state with a sibling campaign directory can write the new spec and campaign rows into that sibling, add the unit to the active loop, and clear the active loop’s hold.  \n   **Suggestion:** Under `loop.lock`, verify the campaign directory against the loop’s campaign identity, using its existing unit spec paths if needed. Add a test that passes a sibling campaign directory under the same lock and verifies that both campaigns remain untouched.\n\n3. **Category:** bug  \n   **Severity:** high  \n   **File:line** — `plugins/shipwright-iterate/scripts/lib/conversion_extend.py:167`  \n   **Finding:** `extend` checks that every unit is merged before recording answers, then commits the append under a separate lock acquisition. During validation, a concurrent `add-units` can add […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T16:06:29.635779+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f6a226df2e6ac7a29edc749ade9788a58f289e43"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:11:41.902435+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:07:55.258029+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
