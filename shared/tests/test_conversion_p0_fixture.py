@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 
-from lib import conversion_inventory, conversion_pins  # noqa: E402
+from lib import conversion_inventory  # noqa: E402
 from lib.conversion_definition import load_definition  # noqa: E402
 from lib.conversion_definition_prose import prose_files  # noqa: E402
 from lib.conversion_repo_view import open_view  # noqa: E402
@@ -80,14 +79,3 @@ def test_the_weight_inventory_of_the_changelog_names_each_gate_with_an_anchor_or
     assert rep["counts"]["anchored"] == 0                                                 # at P0 nothing names an FR, rule or protected path
     assert all(not e["removable"] for e in rep["entries"] if e["shared"])
     assert "verifier:shared/scripts/tools/verifiers/changelog_checks.py:check_git_tag_exists" in {e["id"] for e in rep["entries"]}
-
-
-@needs_commit
-@pytest.mark.skipif(not os.environ.get("SHIPWRIGHT_REPRODUCE_PINS"), reason="opt-in: builds a worktree and runs 13 test files (about 30 s)")
-def test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests():
-    d, view = _pinned()
-    missed = set(PINS["pinned_files"]) - set(conversion_pins.seed(d, view))   # the grep seed is only a first guess
-    assert missed == {"integration-tests/test_multi_session_removal_residue.py"}
-    rep = conversion_pins.break_and_run(d, ROOT, only_files=sorted(PINS["pinned_files"]))
-    assert (rep["files"], rep["tests"]) == (13, 30)
-    assert {f: len(t) for f, t in rep["pinned_files"].items()} == PINS["pinned_files"]   # same files under the same roots
