@@ -1,0 +1,1 @@
+- (2026-12-03) A checker that a unit runs on itself must read every authority input (answers, weight list, promise lock, definition) at the branch point or refuse the unit editing it; reviewers found four such inputs one round at a time.

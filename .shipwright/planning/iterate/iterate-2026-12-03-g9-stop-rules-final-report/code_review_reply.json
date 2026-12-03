@@ -1,0 +1,56 @@
+{
+  "section": "iterate-2026-12-03-g9-stop-rules-final-report (dfp-generator G9), final round, commit 7884837b2",
+  "verdict": "pass_with_findings",
+  "summary": "The round-2 delta does what it says. Each record's unit AND the checked unit must now be wave units. One answers file edited alone is refused by check and final. Shrinking REQUIRED and editing the definition are refused. A relative --t0-dir no longer crashes. The final.py comprehension was rewritten into plain loops and is equivalent. The docs change only restores LF line endings; the text is the same. I found no crashes: CommitView.read returns None for a directory source, and the falsy filter drops it. I found no dead code; the new `from lib import conversion_decisions` is used. Three findings are worth fixing: two medium ones in the new 'a workflow still names this file' deletion check, which can refuse a legitimate unit, and a gap in the answers-equality check, which `stop` skips when decisions.recorded.json is missing. The rest are small.",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_wave.py",
+      "line": 75,
+      "finding": "False refusals in the baseline_refs deletion check: `path.rsplit('/', 1)[-1] in s` is a plain substring test of the file name against the whole text of ci.yml, verify_local.py, the verifier registry and CODEOWNERS. collect() puts EVERY deleted file of the diff into r['files'], so a gate's own test, fixture or helper is refused whenever its name appears inside a longer name: deleting plugins/acme/scripts/checks.py hits 'acme_checks.py', utils.py hits 'test_utils.py', and __init__.py or conftest.py hit any mention. A legitimate Ww unit is blocked with a misleading 'the gate that runs it would point at a missing file'. The new test only shows that a name nobody uses passes ('gone.py').",
+      "suggestion": "Match the full repo-relative path on word boundaries, or tokenize the .py/.json paths from the text the way _SCRIPT does in conversion_weight_sources. Drop the bare file-name fallback. Add a test with a colliding name (checks.py vs acme_checks.py)."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/tools/conversion_wave.py",
+      "line": 131,
+      "finding": "baseline_refs is read from base_view, the branch point. The hazard is a file that a workflow or guard still names AFTER the change. A unit that removes its own approved step from ci.yml or verify_local.py and, in the same diff, deletes a second file that step named is refused, although nothing would point at a missing file at head. The real dangling case is also never checked: a file named at head, including a step left behind for the entry's own script.",
+      "suggestion": "Build baseline_refs from the head view so the question becomes 'is it still named after this change'."
+    },
+    {
+      "severity": "medium",
+      "category": "security",
+      "file": "shared/scripts/tools/conversion_wave.py",
+      "line": 89,
+      "finding": "_answers compares the two answers files only when decisions.recorded.json exists. check and final still refuse a missing recorded file through _closure, but cmd_stop does not call _closure. Deleting decisions.recorded.json and editing decisions.resolved.json alone therefore bypasses the new 'edited alone' refusal for `stop`, whose approved_ids decide which cited lock changes do not stop. The answers folder is gitignored (an ADR limit), so the files are not tamper-proof anyway, but the stated check is incomplete.",
+      "suggestion": "In _answers, raise Unusable when resolved exists and recorded does not. Extend the CLI test to cover `stop` and the case where recorded was deleted."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "docs/plugin-conversion-rules.md",
+      "line": 119,
+      "finding": "The `check` bullet does not list this round's new refusals: REQUIRED-set shrink, an edit to the conversion definition, deleting a file a workflow or guard still names, and answers files that disagree (which also applies to stop and final). The `stop` bullet says a REQUIRED change that cites an approved id does not stop inside a wave unit, while the checker now refuses any REQUIRED drop without exception.",
+      "suggestion": "Add one clause each to the check bullet."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/conversion_wave.py",
+      "line": 122,
+      "finding": "t0_rel now resolves a relative --t0-dir against repo_root. The other T0 reads in the same command (_closure's t0/weight.json and t0/probe_records.json) and in final still resolve against the current directory.",
+      "suggestion": "Normalize t0 once, in _load, so every reader uses the same folder."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/conversion_wave.py",
+      "line": 77,
+      "finding": "The refusal says 'a workflow or local guard file still names', but baseline_refs also holds the text of codeowners and verifier_registry sources. The message misleads the person reading the refusal. The `ref` list is also used only for its truthiness.",
+      "suggestion": "Use neutral wording and any(...) instead of building a list."
+    }
+  ],
+  "notes": "Scope: the round-2 delta plus the call sites it touches. Checked and fine: extend writes resolved from the same resolve() the new equality test uses, so a real operator run passes it. A BOM in the recorded copy is handled (utf-8-sig). A malformed recorded file raises KeyError, which main maps to exit 2. No tests were run (review only)."
+}
