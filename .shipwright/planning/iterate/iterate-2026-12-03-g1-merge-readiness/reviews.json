@@ -33,75 +33,29 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 4,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
-          "line": 1412,
-          "finding": "Inline comment on the routing line omits exit 2 (error); behaviour correct since || STRICT-STOP catches every non-zero exit.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 187,
-          "finding": "decide() does not catch ImportError or IndexError; CLI main() turns any exception into exit 2 so it fails closed, but a library caller would see a raise instead of a stop.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/tests/test_campaign_merge.py",
-          "line": 137,
-          "finding": "Test gap: missing updated_at branch and absent PR Review status are not pinned by a test; both fail closed.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 126,
-          "finding": "_review_reasons docstring runs past line width and is hard to follow.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T01:13:45.320712+00:00",
+      "completed_at": "2026-12-03T01:17:01.283454+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
+      "reviewed_commit": "566272cfbea773cfb946516593fbf3d5c00ef75e"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 8,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: the sibling review's commit.oid proves the comment describes the pinned head — GitHub stamps the PR head at submission; a push during an older head's review plus an unfinished review on the new head can show the older head's reasons. Now disclosed as best effort in the docstring, the reference and AC72.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: a visible admin_warning keeps the admin merge inside the grant — The warning lists rules that exist, not unmet ones; the exit-10 recipe now says an unmet listed rule voids the grant: STRICT-STOP.",
+          "finding": "Claim under doubt: merge (exit 0) is only returned when every GitHub-required check is green on the pinned head — Tried never-reported contexts, empty or unreadable rules, forged or duplicate same-name checks, unknown or new states, pending exit 8, empty --required, head moving between reads, flips after the read and malformed rules payloads; each ends in stop or exit 2, and the merge path is a non-admin, head-pinned merge.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -110,7 +64,7 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: a forged comment has no sibling review — Now exactly one bot comment and exactly one bot CHANGES_REQUESTED review inside the window are required, so a forged extra makes it ambiguous.",
+          "finding": "Claim under doubt: The merge of main and the AC72 to AC74 renumbering broke nothing in the tool, tests or routing — Checked the 3g routing line, shared import signatures after the merge, and the AC tags against spec [AC74]; all consistent.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -119,56 +73,20 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: the branch rules are read completely — The rules endpoint is read with --paginate --slurp; linear history and lock branch added.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: github-actions comment plus review come from the PR Review workflow — A PR that adds its own workflow can post both as github-actions; only when the real review posted no comment.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: the exit-10 text covers the case where the agent cannot tell whether a rule is met — It says STRICT-STOP when a listed rule is not satisfied, not when unverifiable.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: gh pr view comments/reviews are complete — May be capped on very long PRs; fail-safe in most cases.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: the notice describes what the tool proves — The notice is more conservative than needed; not unsafe.",
+          "finding": "Claim under doubt: The review_red_only reasons always belong to the pinned head — A push during an older head's review plus an unfinished review on the new head can show older reasons; disclosed as best effort, affects only the advisory exit-10 path, never exit 0.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T01:06:13.214702+00:00",
+      "completed_at": "2026-12-03T01:17:01.423512+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "20561c34636647a345c4640f162facfe98a83807"
+      "reviewed_commit": "566272cfbea773cfb946516593fbf3d5c00ef75e"
     },
     "external_code": {
       "review_type": "external_code",
@@ -229,14 +147,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T01:13:45.197954+00:00",
+      "completed_at": "2026-12-03T01:17:01.141899+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
+      "reviewed_commit": "566272cfbea773cfb946516593fbf3d5c00ef75e"
     },
     "plan_internal": {
       "review_type": "plan_internal",
