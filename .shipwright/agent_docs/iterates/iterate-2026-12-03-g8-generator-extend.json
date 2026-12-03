@@ -1,0 +1,99 @@
+{
+  "run_id": "iterate-2026-12-03-g8-generator-extend",
+  "date": "2026-12-03T15:42:28.675153Z",
+  "event_at": "2026-12-03T15:37:45.653542+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-dfp-generator--G8",
+  "spec": ".shipwright/planning/adr/iterate-2026-12-03-g8-generator-extend.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g8-generator-extend",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "add-units appends to a running loop as pending unclaimed units and clears the hold in the same write",
+        "disposition": "tested",
+        "evidence": "test_add_units.py::test_append_to_a_running_loop PASSED"
+      },
+      {
+        "behavior": "add-units refuses a claimed, duplicate, case-folded, cyclic, finalized, non-sub_iterate or malformed append and writes nothing",
+        "disposition": "tested",
+        "evidence": "test_add_units.py::test_refusals_write_nothing (16 cases) PASSED"
+      },
+      {
+        "behavior": "a wave unit is not offered until Tz is merged",
+        "disposition": "tested",
+        "evidence": "test_add_units.py::test_a_wave_unit_stays_blocked_until_tz_is_merged PASSED"
+      },
+      {
+        "behavior": "the three stores agree after an append and equal what init writes",
+        "disposition": "tested",
+        "evidence": "test_add_units.py::test_the_three_stores_agree_after_an_append + test_campaign_append_units.py::test_an_appended_unit_is_byte_for_byte_what_init_writes PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "update-status and an append lose no update (real processes, lock held while they start)",
+        "disposition": "tested",
+        "evidence": "test_campaign_append_units.py::test_concurrent_update_status_and_append_lose_no_update PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "an append interrupted at each of the four writes leaves no claimable half unit and a retry heals",
+        "disposition": "tested",
+        "evidence": "test_add_units.py::test_an_interrupted_append_leaves_no_claimable_half_unit_and_a_retry_heals (4 cases) PASSED"
+      },
+      {
+        "behavior": "leftover rows and specs with other content, a sibling campaign directory, a foreign lock layout are refused",
+        "disposition": "tested",
+        "evidence": "test_add_units.py leftover, sibling and lock tests PASSED"
+      },
+      {
+        "behavior": "extend: the full lifecycle T0 merged, hold, gate document, decisions, extend, next unit claimable",
+        "disposition": "tested",
+        "evidence": "test_conversion_extend.py::test_the_full_lifecycle PASSED"
+      },
+      {
+        "behavior": "extend refuses unmerged, foreign merge, no operator name, no answer, stale file, finalized loop, other live session, unquotable text and leaves nothing behind",
+        "disposition": "tested",
+        "evidence": "test_conversion_extend.py refusal tests PASSED"
+      },
+      {
+        "behavior": "extend resumes from the record, refuses a torn, tampered, re-answered or inventory-changed record",
+        "disposition": "tested",
+        "evidence": "test_conversion_extend.py resume tests PASSED"
+      },
+      {
+        "behavior": "the unit builder orders Ts/T1/Tp/T2..Tn/Tw/Tr/Tz/wave units and quotes free text as data",
+        "disposition": "tested",
+        "evidence": "test_campaign_append_units.py::test_the_unit_builder_orders_units_and_quotes_free_text PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest plugins/shipwright-iterate/tests/test_conversion_extend.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 10,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g8-generator-extend/surface_verification.json",
+    "timestamp": "2026-12-03T15:27:49.964Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
