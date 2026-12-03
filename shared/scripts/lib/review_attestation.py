@@ -84,6 +84,11 @@ def _blocking(row: dict) -> bool:
 MISSING, STALE, CURRENT = "missing", "stale", "current"
 
 
+def record_rel(run_id: str) -> str:
+    """The record's repo-relative path (layout module; no filesystem resolution)."""
+    return record_path(Path(), run_id).as_posix()
+
+
 def _load_reviews(root: Path, run_id: str, head: str) -> tuple[dict | None, str]:
     """``(reviews, reason)``. The record is read from the commit being merged, not the
     working tree: a row written after the last commit would otherwise attest a tree
@@ -91,8 +96,8 @@ def _load_reviews(root: Path, run_id: str, head: str) -> tuple[dict | None, str]
     if not _SHA_RE.fullmatch(head or ""):
         return None, "head is not a full commit SHA"
     try:
-        rel = record_path(root, run_id).resolve().relative_to(root.resolve()).as_posix()
-    except (ReviewRecordError, ValueError) as exc:
+        rel = record_rel(run_id)
+    except ReviewRecordError as exc:
         return None, f"no review record path for this run: {exc}"
     shown = _git(root, "show", f"{head}:{rel}")
     if shown.returncode != 0:
@@ -167,5 +172,8 @@ def review_states(project_root: Path | str, run_id: str, head: str,
     for review_type, reviewer in _STAGES.items():
         problem = _pass_problem(root, review_type, reviews.get(review_type) or {}, reviewer, head)
         states[review_type] = problem or (CURRENT, f"{review_type} passed at a reviewed commit that is current")
-    states["doubt"] = _doubt_state(root, reviews.get("doubt") or {}, head, diff_lines)
+    state, reason = _doubt_state(root, reviews.get("doubt") or {}, head, diff_lines)
+    if state == CURRENT:  # attest's success text speaks of spec and code too; this row stands alone
+        reason = "doubt did not apply below the threshold, or passed at a reviewed commit that is current"
+    states["doubt"] = (state, reason)
     return states

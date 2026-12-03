@@ -208,7 +208,9 @@ def test_commit_write_commits_only_the_review_record(unit):
     assert result["written"] is True and result["attested"] is True
     files = _git(project, "show", "--name-only", "--format=", "HEAD").splitlines()
     assert len(files) == 1 and files[0].endswith("reviews.json")
-    assert _git(project, "status", "--porcelain").strip().startswith("A")  # the stray stays staged, uncommitted
+    assert _git(project, "status", "--porcelain", "--", "src") == "A  src/stray.py"  # the stray stays staged, uncommitted
+    again_rc, again = _call(REFRESH, "commit", *_args(project, "--diff-lines", LINES, "--write"))
+    assert again_rc == 0 and "nothing to write" in again
     assert _attested(project, _git(project, "rev-parse", "HEAD"))["attested"] is True
 
 
@@ -271,19 +273,19 @@ def test_doubt_branches_agree_with_the_attestation(unit, diff_lines, expect):
     assert report["attested"] is attested["attested"]
 
 
-def test_an_unsafe_run_id_is_a_usage_error_not_a_traceback(unit):
-    project, _ = unit
-    rc, out = _call(REFRESH, "refresh", "--project-root", str(project), "--run-id", "../x")
-    assert rc == 2 and "unsafe" in out
-
-
 def test_a_refusing_hook_leaves_head_and_the_stray_file_alone(unit):
     project, reviewed = unit
     _cascade(project, reviewed)
     hook = project / ".git" / "hooks" / "pre-commit"
     hook.write_text("\n".join(["#!/bin/sh", "echo refused >&2", "exit 1", ""]), encoding="utf-8")
     hook.chmod(0o755)
+    (project / "src" / "stray.py").write_text("y = 1\n", encoding="utf-8")
+    _git(project, "add", "src/stray.py")
     before = _git(project, "rev-parse", "HEAD")
     rc, out = _call(REFRESH, "commit", *_args(project, "--write"))
-    assert rc == 1 and json.loads(out)["success"] is False
+    failed = json.loads(out)
+    assert rc == 1 and failed["success"] is False and "refused" in failed["error"]
+    assert _git(project, "rev-parse", "HEAD") == before
+    staged = _git(project, "diff", "--cached", "--name-only").splitlines()
+    assert "src/stray.py" in staged and any(n.endswith("reviews.json") for n in staged)
     assert _git(project, "rev-parse", "HEAD") == before

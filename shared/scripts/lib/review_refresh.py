@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 
 from lib.review_attestation import (
-    CURRENT, STALE, _SHA_RE, _code_changes, _git, _load_reviews, review_states,
+    CURRENT, STALE, _SHA_RE, _code_changes, _git, _load_reviews, attest, record_rel, review_states,
 )
 from lib.model_tier_config import TIERS
 from lib.review_payloads import CANONICAL_PAYLOAD_BASENAMES
@@ -50,7 +50,10 @@ def _evidence(root: Path, reviewed: str, head: str, files: list[str]) -> str | N
                 "reviewed content is identical (a squash or rebase rewrote the commits, not the files)")
     if files:
         return None
-    named = _git(root, "diff", "--name-only", "--no-renames", f"{reviewed}..{head}").stdout.split()
+    done = _git(root, "diff", "--name-only", "--no-renames", f"{reviewed}..{head}")
+    if done.returncode != 0:
+        return f"the comparison of reviewed commit {reviewed[:12]} with head {head[:12]} failed"
+    named = [n for n in done.stdout.splitlines() if n]
     return (f"no code file differs between reviewed commit {reviewed[:12]} and head {head[:12]}; "
             f"{len(named)} non-code path(s) differ (e.g. {', '.join(named[:3])}): the reviewed code is "
             "present at head, the commits are not related")
@@ -79,7 +82,7 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
     states = review_states(root, run_id, head, diff_lines)
     reviews = (_load_reviews(root, run_id, head)[0]) or {}
     report: dict = {"head": head, "reviews": {},
-                    "attested": all(state == CURRENT for state, _ in states.values()),
+                    "attested": attest(root, run_id, head, diff_lines)[0],
                     "note": "the orchestrator decides; a record line re-binds a pass whose reviewed code is "
                             "unchanged at head. Lines are POSIX-shell (Bash), not PowerShell"}
     for review_type, (state, reason) in states.items():
@@ -122,7 +125,7 @@ def temp_commit(project_root: Path | str, run_id: str, message: str) -> tuple[st
     path = record_path(root, run_id)
     if not path.is_file():
         return None, f"no reviews.json at {path}"
-    rel = path.resolve().relative_to(root.resolve()).as_posix()
+    rel = record_rel(run_id)
     blob = _git(root, "hash-object", "-w", "--path", rel, "--", str(path))
     if blob.returncode != 0:
         return None, f"git hash-object failed: {blob.stderr.strip()}"

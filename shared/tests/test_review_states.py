@@ -85,7 +85,9 @@ def test_every_row_problem_gives_the_same_answer_in_attest_and_in_the_states(uni
         assert {v[0] for v in states.values()} == {"current"}
     else:
         assert reason in why
-        assert state in {v[0] for v in states.values()} and why in {v[1] for v in states.values()}
+        target = name.split()[0]  # the review the case damaged; the other two stay current
+        assert states[target] == (state, why)
+        assert {t: v[0] for t, v in states.items() if t != target} == {t: "current" for t in states if t != target}
 
 
 def test_a_head_that_is_not_a_sha_and_an_unsafe_run_id_are_missing_not_a_crash(unit):

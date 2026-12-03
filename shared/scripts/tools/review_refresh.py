@@ -5,9 +5,10 @@
 
 ``refresh`` prints one JSON object: per review ``state`` (``current | stale | missing``),
 the ``reason`` and, for a stale one, the ``files`` that changed and an ``evidence`` line
-when the head tree equals the reviewed tree (a squash); for every review that is not
-current, the exact ``record_review_pass.py`` line. It decides nothing: whether to
-re-record is the orchestrator's call. The attestation rule is ``lib.review_attestation``'s.
+when the head carries the reviewed code (a squash). Only a stale review whose reviewed code
+is unchanged at head (or only ``docs/`` moved) gets the exact ``record_review_pass.py`` line
+that re-binds its pass; changed code or a missing review gets ``next_step`` (re-run the
+reviewer) and no line. It decides nothing: whether to re-record is the orchestrator's call. The attestation rule is ``lib.review_attestation``'s.
 
 ``commit`` builds a temporary commit object (HEAD + the working-tree ``reviews.json``, in
 a temporary index; no ref moves, nothing is pushed) and prints the attestation result
@@ -38,13 +39,19 @@ from lib.review_refresh import refresh_report, temp_commit  # noqa: E402
 _SUBJECT = "chore(reviews): refresh the review record"
 
 
-def _head(root: Path, given: str | None) -> str:
-    return given or _git(root, "rev-parse", "HEAD").stdout.strip()
+def _head(root: Path, given: str | None) -> str | None:
+    """A full SHA: ``given`` resolved (a short SHA or ``HEAD`` is fine), else ``HEAD``; ``None`` if git cannot."""
+    done = _git(root, "rev-parse", "--verify", "--quiet", f"{given or 'HEAD'}^{{commit}}")
+    return done.stdout.strip() if done.returncode == 0 else None
 
 
 def _cmd_refresh(args: argparse.Namespace) -> int:
     root = Path(args.project_root)
-    print(json.dumps(refresh_report(root, args.run_id, _head(root, args.head), args.diff_lines), indent=2))
+    head = _head(root, args.head)
+    if head is None:
+        print(json.dumps({"success": False, "error": f"cannot resolve {args.head or 'HEAD'} to a commit"}))
+        return 1
+    print(json.dumps(refresh_report(root, args.run_id, head, args.diff_lines), indent=2))
     return 0
 
 
@@ -59,6 +66,10 @@ def _cmd_commit(args: argparse.Namespace) -> int:
     out: dict = {"temporary_commit": sha, "attested": attested, "reason": reason, "written": False}
     if args.write:
         path = str(record_path(root, args.run_id))
+        if _git(root, "diff", "--quiet", "HEAD", "--", path).returncode == 0 and _git(
+                root, "ls-files", "--error-unmatch", "--", path).returncode == 0:
+            print(json.dumps({**out, "note": "reviews.json already equals HEAD's copy: nothing to write"}, indent=2))
+            return 0
         steps = (("add", "--", path), ("commit", "--only", "-q", "-m", message, "--", path))
         for step in steps:
             done = _git(root, *step)
@@ -66,7 +77,7 @@ def _cmd_commit(args: argparse.Namespace) -> int:
                 print(json.dumps({**out, "success": False, "error": f"git {step[0]} failed: "
                                   f"{(done.stderr or done.stdout).strip()}"}))
                 return 1
-        new_head = _head(root, None)
+        new_head = _head(root, None) or ""
         out.update(written=True, head=new_head)
         out["attested"], out["reason"] = attest(root, args.run_id, new_head, args.diff_lines)
     print(json.dumps(out, indent=2))
