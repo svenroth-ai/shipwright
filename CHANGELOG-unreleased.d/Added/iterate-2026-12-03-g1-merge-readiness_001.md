@@ -1,0 +1,1 @@
+feat(iterate): campaign merge readiness - a new campaign_merge tool answers merge, review_red_only or stop for a campaign PR (only GitHub's required checks can block, the review reasons printed belong to the current head, the tool never merges) and a thin close that records a merged unit through the existing writers

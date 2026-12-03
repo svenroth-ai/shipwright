@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-03-g1-merge-readiness",
+  "date": "2026-12-03",
+  "section": "Iterate - change: campaign merge readiness",
+  "title": "Merge readiness tool: a verdict, never a merge",
+  "context": "Campaign step 3g stopped on any red check, even when PR Review was the only blocker and the operator holds a standing admin-merge grant.",
+  "decision": "campaign_merge.py answers merge, review_red_only or stop and prints the literal merge command; close wraps the existing mark-merged and update-status writers.",
+  "consequences": "A review-only red no longer stops blind: the orchestrator reads the head's own review reasons first. A review that left no comment for this head stops the unit.",
+  "rationale": "The gate posts one description for a model block and an unfinished review, so the tool reports and a person judges; only required checks block.",
+  "rejected": "Doing nothing (openai reject): contradicts the normative G1 scope and operator decision 5b. More shell in the line-capped 3g.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md"
+}
