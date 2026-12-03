@@ -28,40 +28,66 @@ _FREEZE_TEST = "{root}/tests/golden/test_trace_freeze.py"
 
 
 def _module_scope(tree: ast.Module):
-    """Every node that runs in module scope (function, class and lambda bodies are other scopes and are not entered)."""
-    stack: list[ast.AST] = list(tree.body)
+    """``(node, in_class_body)`` for every node that runs when the module is imported: function bodies and lambda bodies are other scopes and are not
+    entered, but what is evaluated at definition time is (decorators, defaults, annotations, return types, class bases and keywords, and a class body)."""
+    stack: list[tuple[ast.AST, bool]] = [(n, False) for n in tree.body]
     while stack:
-        node = stack.pop()
-        yield node
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            stack.extend(node.decorator_list)
-        elif not isinstance(node, ast.Lambda):
-            stack.extend(ast.iter_child_nodes(node))
+        node, in_class = stack.pop()
+        yield node, in_class
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            args = node.args
+            parts = [*args.defaults, *[d for d in args.kw_defaults if d is not None]]
+            if not isinstance(node, ast.Lambda):
+                every = [*args.posonlyargs, *args.args, *args.kwonlyargs, *[x for x in (args.vararg, args.kwarg) if x]]
+                parts += [*node.decorator_list, *[x.annotation for x in every if x.annotation], *([node.returns] if node.returns else [])]
+            stack.extend((x, in_class) for x in parts)
+        elif isinstance(node, ast.ClassDef):
+            stack.extend((x, in_class) for x in [*node.decorator_list, *node.bases, *[k.value for k in node.keywords]])
+            stack.extend((x, True) for x in node.body)
+        else:
+            stack.extend((x, in_class) for x in ast.iter_child_nodes(node))
 
 
 def _names_required(node: ast.AST) -> bool:
     return any(isinstance(x, ast.Name) and x.id == "REQUIRED" for x in ast.walk(node))
 
 
+def _targets(node: ast.AST) -> list[ast.AST]:
+    """What a statement or comprehension assigns to or deletes."""
+    if isinstance(node, (ast.Assign, ast.Delete)):
+        return list(getattr(node, "targets"))
+    if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.For, ast.AsyncFor, ast.comprehension)):
+        return [node.target]
+    if isinstance(node, (ast.With, ast.AsyncWith)):
+        return [i.optional_vars for i in node.items if i.optional_vars is not None]
+    return []
+
+
+def _binds_required(node: ast.AST, in_class: bool) -> bool:
+    """Whether this module-time node binds the name itself (a class body binds a class attribute instead, so a plain name there is not a hit)."""
+    if isinstance(node, ast.Name):
+        return node.id == "REQUIRED" and isinstance(node.ctx, (ast.Store, ast.Del)) and not in_class
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return node.name == "REQUIRED" and not in_class
+    if isinstance(node, ast.alias):
+        return (node.asname or node.name.split(".")[0]) == "REQUIRED" and not in_class
+    if isinstance(node, (ast.MatchAs, ast.MatchStar)):
+        return node.name == "REQUIRED" and not in_class
+    return isinstance(node, ast.MatchMapping) and node.rest == "REQUIRED" and not in_class
+
+
 def _bindings_of_required(tree: ast.Module) -> list[ast.AST]:
-    """Every textual place that binds or edits the module-level name ``REQUIRED``: a plain or compound assignment, loop or ``with`` target, walrus,
-    import, def or class of that name, ``del``, an item or attribute assignment on it, and a ``global REQUIRED`` declaration anywhere (a function that
-    declares it can rebind it). A local name or parameter called ``REQUIRED`` inside a function is another variable and is not a hit. The runtime sees
-    the last binding that runs, so the reader refuses any shape it cannot read as one literal."""
-    hits: list[ast.AST] = []
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Global, ast.Nonlocal)) and "REQUIRED" in node.names:
+    """Every textual place that binds or edits the module-level name ``REQUIRED``: a plain or compound assignment, loop, ``with`` or comprehension
+    target, walrus, import, def or class of that name, a ``match`` capture, ``del``, an item or attribute assignment on it (also inside an unpacking
+    target, and in a class body, which runs at import), and a ``global REQUIRED`` declaration anywhere (a function that declares it can rebind it). A
+    local name or parameter called ``REQUIRED`` inside a function is another variable and is not a hit. The runtime sees the last binding that
+    runs, so the reader refuses any shape it cannot read as one literal."""
+    hits: list[ast.AST] = [n for n in ast.walk(tree) if isinstance(n, (ast.Global, ast.Nonlocal)) and "REQUIRED" in n.names]
+    for node, in_class in _module_scope(tree):
+        if _binds_required(node, in_class):
             hits.append(node)
-    for node in _module_scope(tree):
-        if isinstance(node, ast.Name) and node.id == "REQUIRED" and isinstance(node.ctx, (ast.Store, ast.Del)):
-            hits.append(node)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == "REQUIRED":
-            hits.append(node)
-        elif isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) == "REQUIRED":
-            hits.append(node)
-        else:
-            targets = [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.For, ast.AsyncFor)) else getattr(node, "targets", []) if isinstance(node, (ast.Assign, ast.Delete)) else []
-            hits += [t for t in targets if isinstance(t, (ast.Subscript, ast.Attribute)) and _names_required(t)]
+        for target in _targets(node):
+            hits += [x for x in ast.walk(target) if isinstance(x, (ast.Subscript, ast.Attribute)) and _names_required(x)]
     return hits
 
 

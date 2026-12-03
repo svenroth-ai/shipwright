@@ -50,6 +50,7 @@ def closure(findings_text: str, decisions: dict, weight_report: dict) -> dict:
     gate1 = decisions.get("findings") if isinstance(decisions.get("findings"), dict) else {}
     new = [i for i in rep.open if i not in gate1]   # a finding that gate 1 never listed appeared after it: it defaults to later (the spec), exactly like a new weight row
     still_open = [i for i in rep.open if i in gate1]
+    problems += [f"{i} was listed at gate 1 but is no longer in the findings file" for i in gate1 if i not in rep.findings]
     return {"ok": not (still_open or problems or without), "open_findings": still_open, "findings_problems": problems,
             "weight_without_decision": without, "weight_default_later": late, "findings_default_later": new}
 

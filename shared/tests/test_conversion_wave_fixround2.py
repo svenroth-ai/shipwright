@@ -73,7 +73,7 @@ def test_a_wave_unit_may_write_only_its_own_removal_file():
     c = ctx(t0_rel=T0)
     assert wave.check(change("Ww-W-01", touched=[f"{T0}/removed/W-01.json"]), c)["ok"]
     for other in (f"{T0}/savings.json", f"{T0}/removed/W-02.json"):
-        refused(change("Ww-W-01", touched=[other]), c, "only its own removal row")
+        refused(change("Ww-W-01", touched=[other]), c, "under T0's folder")
 
 
 def test_the_orphan_list_reads_a_missing_file_as_open_and_any_other_shape_as_unusable(tmp_path):

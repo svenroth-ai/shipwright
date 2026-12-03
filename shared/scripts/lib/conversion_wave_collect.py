@@ -22,6 +22,7 @@ Only ``git`` is run, read-only. A file that cannot be read (a binary, a bad JSON
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import subprocess
@@ -94,6 +95,15 @@ def _line_count(root: Path, head: str, rel: str) -> int:
     return len(text.splitlines())
 
 
+def _findings_lines(root: Path, base: str, head: str, rel: str | None) -> list[str]:
+    """The changed lines of the findings file between ``base`` and ``head``, each as ``-old`` or ``+new`` (empty when unchanged or not named)."""
+    if not rel:
+        return []
+    old, new = _show(root, base, rel) or "", _show(root, head, rel) or ""
+    diff = difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0)
+    return [x for x in list(diff)[2:] if x[:1] in "+-"]   # the first two lines are the file headers; hunk headers start with "@@"
+
+
 def _entry_ids(definition: dict | None, view) -> set[str]:
     return {e["id"] for e in entries_for(definition, view)} if definition else set()
 
@@ -129,4 +139,4 @@ def collect(root: Path | str, base: str, head: str, unit: str, golden_dir: str, 
     return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped,
             "ac_items": _ac_items(root, head, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
             "bloat": {"before": (_json(_show(root, base, bloat_then), bloat_then) or {}).get("entries", []), "after": (_json(_show(root, head, bloat_now), bloat_now) or {}).get("entries", [])},
-            "file_lines": lines, "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}
+            "file_lines": lines, "findings_lines": _findings_lines(root, base, head, (definition or {}).get("findings_file")), "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}

@@ -187,7 +187,7 @@ def test_a_unit_released_by_the_red_twice_rule_is_reported_and_does_not_block_th
     merged = {"id": "Tz", "status": "merged"}
     by_rule = {"id": "T2", "status": "failed", "decided_by": "rule", "failure_reason": "red twice"}
     doc, problems = render([merged, by_rule])
-    assert problems == [] and "## Units that were released" in doc and "released by the rule that stops a unit failing twice" in doc
+    assert problems == [] and "## Units that were released" in doc and "failed after a retry: treated as released" in doc
     no_marker = {"id": "T3", "status": "held"}
     _doc, problems = render([merged, no_marker])
     assert problems == ["unit T3 is held, not merged"]   # a release nobody recorded as the rule's still blocks

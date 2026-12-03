@@ -123,14 +123,13 @@ def cmd_check(a) -> int:
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
     state = _state(a, repo_root)
     base = a.base or "origin/main"
+    head = None if a.change else conversion_wave_collect.head_commit(repo_root)   # resolved once: the pull request carries this commit, not the working tree
+    head_view = view if a.change else open_view(a.repo_root, head)
     if not a.change:   # everything the verdict reads from the repository must be what HEAD carries
-        head_now = open_view(a.repo_root, conversion_wave_collect.head_commit(repo_root))
         for path, what in ((Path(a.definition), "the definition"), (repo_root / d["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list"),
                            *(((t0 / "probe_records.json", "the probe records"),) if (t0 / "probe_records.json").is_file() else ())):
-            same_as_head(repo_root, head_now, path.resolve(), what)
+            same_as_head(repo_root, head_view, path.resolve(), what)
     sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
-    head = None if a.change else conversion_wave_collect.head_commit(repo_root)   # the pull request carries this commit, not the working tree
-    head_view = view if a.change else open_view(a.repo_root, head)
     base_view = view if a.change else open_view(a.repo_root, sha)   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
     golden = a.golden_dir or f"{d['plugin_root']}/tests/golden"
     try:
@@ -142,7 +141,7 @@ def cmd_check(a) -> int:
         raise Unusable(f"{t0_rel}/weight.json does not exist at {sha[:9]}")
     lock_json = json.loads((base_view.read(f"{golden}/promise.lock.json") or "{}").lstrip("\ufeff"))
     ctx = {"resolved": record["resolved"], "entries": entries_with_aliases(weight_text, entries_for(d, base_view)), "t0_rel": t0_rel,
-           "base_entries": entries_for(d, base_view), "definition_rel": rel_in(repo_root, a.definition),
+           "base_entries": entries_for(d, base_view), "definition_rel": rel_in(repo_root, a.definition), "findings_rel": d["findings_file"],
            "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": opt(t0 / "probe_records.json"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],

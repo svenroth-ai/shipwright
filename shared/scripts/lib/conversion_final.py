@@ -135,7 +135,7 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded (Tz writes `tz`; the orchestrator measures `after_wave` after the last wave unit has merged)"]
     if orphans is None:
         problems.append('orphans.json is missing: the orphan list was not prepared (Tz writes {"orphans": [...]}, an empty list when there are none)')
-    elif not isinstance(orphans, list) or any(not isinstance(o, str) for o in orphans):
+    elif not isinstance(orphans, list) or any(not isinstance(o, str) for o in orphans):   # a library caller's own value: the command validates the file before it gets here
         problems.append('orphans.json must be {"orphans": [<test names>]}')
         orphans = []
     rep = analyse(findings_text)
@@ -150,7 +150,7 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     out += [f"- {i}: found after the first approval, left for later" for i in closure.get("findings_default_later", [])]
     if released:
         out += ["", "## Units that were released", "", "These units failed or were put on hold and are not part of the result. Read them before you accept it:",
-                *[f"- {unit_label(u['id'])}: {u.get('failure_reason') or u.get('status')}" + (" (released by the rule that stops a unit failing twice)" if u["id"] in by_rule else "") for u in released]]
+                *[f"- {unit_label(u['id'])}: {u.get('failure_reason') or u.get('status')}" + (" (failed after a retry: treated as released)" if u["id"] in by_rule else "") for u in released]]
     out += ["", "## Gates and checks that protected no promise", "", *(_gate_rows([r for r in rows if r["id"] not in bad_do], resolved, closure["weight_default_later"], units) if rows else ["There were none."])]
     out += ["", "## What I need from you", ""]
     if problems:

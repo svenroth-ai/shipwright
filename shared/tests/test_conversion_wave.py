@@ -280,8 +280,8 @@ def test_a_unit_may_not_edit_t0s_weight_list_or_orphan_list_but_may_write_its_ow
     refused(change("Ww-W-01", touched=[f"{t0}/orphans.json"]), c, "never edits T0's own result")
     got = wave.check(change("Ww-W-01", touched=[f"{t0}/probe_records.json", f"{t0}/removed/W-01.json"]), c)
     assert got["ok"]
-    refused(change("Ww-W-01", touched=[f"{t0}/savings.json"]), c, "only its own removal row")
-    refused(change("Ww-W-01", touched=[f"{t0}/removed/W-02.json"]), c, "only its own removal row")
+    refused(change("Ww-W-01", touched=[f"{t0}/savings.json"]), c, "under T0's folder")
+    refused(change("Ww-W-01", touched=[f"{t0}/removed/W-02.json"]), c, "under T0's folder")
 
 
 def test_a_deletion_that_another_gate_runs_is_refused_and_so_is_replacing_a_gate_that_is_also_constitution_or_codeowners_protected():

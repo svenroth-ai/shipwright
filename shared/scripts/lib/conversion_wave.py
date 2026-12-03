@@ -153,6 +153,28 @@ def _bloat(change: dict, removed: set[str], out: list[str]) -> None:
             out.append(f"{p}: {n} lines, over {top} (the 300-line cap is unchanged; a baselined file may not grow)")
 
 
+def _t0_problems(touched: list, t0: str, own: str, removes: bool) -> list[str]:
+    """Under T0's folder a wave unit may write only ``probe_records.json`` and, when it removes a gate, its own ``removed/<row>.json`` (an allowlist)."""
+    if not t0:
+        return []
+    mine = f"{t0}/removed/{own}.json"
+    out = [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in touched
+           if p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]
+    out += [f"{p}: under T0's folder a wave unit writes only probe_records.json and, when it removes a gate, its own {mine}" for p in touched
+            if p.startswith(t0 + "/") and p not in (f"{t0}/probe_records.json", mine) and p.rsplit("/", 1)[-1] not in ("weight.json", "orphans.json")]
+    if mine in touched and not removes:
+        out.append(f"{mine}: only a unit that removes a gate (answered remove, and not falling back to later) writes a removal row")
+    if removes and mine not in touched:
+        out.append(f"{own}: a removing unit writes its row to {mine} (`final` reads the removals from there)")
+    return out
+
+
+def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
+    """``lines`` are the diff lines of the findings file (``-old`` / ``+new``): only the disposition line of the unit's own id may change."""
+    own_line = re.compile(rf"^\s*(?:[-*]\s+)?Disposition:\s*{re.escape(own)}\s*:")
+    return [f"{rel or 'the findings file'}: a wave unit may change only the disposition line of its own id ({own}); changed: {str(x)[1:][:80]!r}" for x in lines if not own_line.match(str(x)[1:])]
+
+
 def check(change: dict, ctx: dict) -> dict:
     """``{"ok", "unit", "refusals", "fallback_later"}`` for one wave unit's change; nothing is written."""
     out: list[str] = []
@@ -203,11 +225,7 @@ def check(change: dict, ctx: dict) -> dict:
     out += [f"{p}: dropped from the freeze test's REQUIRED set (a wave unit may add to the frozen harness set, never shrink it)" for p in change.get("required_dropped") or []]
     d_rel = ctx.get("definition_rel")
     out += [f"{p}: a wave unit never edits the conversion definition (it names which gates the checker watches)" for p in change.get("touched") or [] if d_rel and p == d_rel]
-    t0 = (ctx.get("t0_rel") or "").rstrip("/")
-    mine = f"{t0}/removed/{own}.json"
-    out += [f"{p}: a wave unit writes only its own removal row ({mine}), never the measurements or another unit's row" for p in change.get("touched") or []
-            if t0 and (p == f"{t0}/savings.json" or (p.startswith(f"{t0}/removed/") and p != mine))]
-    out += [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in change.get("touched") or []
-            if t0 and p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]
+    out += _t0_problems(change.get("touched") or [], (ctx.get("t0_rel") or "").rstrip("/"), own, removes_gate and not flags["fallback_later"])
+    out += _findings_problems(change.get("findings_lines") or [], own, ctx.get("findings_rel"))
     out += [f"probe_records.json: {p}" for p in probe_problems(ctx.get("probes"))]
     return {"ok": not out, "unit": change["unit"], "refusals": out, "fallback_later": flags["fallback_later"]}

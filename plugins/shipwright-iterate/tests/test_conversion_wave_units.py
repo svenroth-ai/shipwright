@@ -21,7 +21,7 @@ def test_every_fix_wave_unit_names_the_checker_with_its_own_id_and_the_command_e
     dec = {"findings": {"F-01": "fix"}, "weight": {"W-02": {"entry": "e", "do": "remove"}, "W-03": {"entry": "e3", "do": "write_promise"}}}
     specs = {u["id"]: u["spec"] for u in eunits.units_after_gate(d, "dfp-x", "d.json", {}, dec)}
     for unit in ("Wf-F-01", "Ww-W-02", "Ww-W-03"):
-        assert f"conversion_wave.py check --definition d.json --base origin/main --run-id <your run id> --campaign-dir <campaign_worktree>/.shipwright/planning/iterate/campaigns/dfp-x --state <state_path> --unit {unit}`" in specs[unit]
+        assert f"conversion_wave.py check --definition d.json --base origin/main --run-id <your run id> --campaign-dir <campaign_worktree>/.shipwright/planning/iterate/campaigns/dfp-x --state <state_path> --t0-dir .shipwright/planning/campaigns/dfp-x-t0 --unit {unit}`" in specs[unit]
         assert "Commit first" in specs[unit] and "`<campaign_worktree>` and `<state_path>` are in your brief" in specs[unit]   # the answers and the loop state are not in the unit's own worktree
     assert (ROOT / "shared" / "scripts" / "tools" / "conversion_wave.py").is_file()   # the command the text names
     assert "conversion_wave.py check" not in specs["Tz"]
