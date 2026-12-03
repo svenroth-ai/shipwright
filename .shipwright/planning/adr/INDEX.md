@@ -252,3 +252,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The golden replay runs the live merge line (D116)](iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
 - [A hand release does not start over a running automatic release](iterate-2026-12-02-u9-q3-refuse-concurrent-release-refuse-hand-release.md)
 - [Merge readiness for campaign PRs: a verdict tool and a thin close](iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md)
+- [Review refresh after a squash or merge (dfp-generator G2)](iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md)
