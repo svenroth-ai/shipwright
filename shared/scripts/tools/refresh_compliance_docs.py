@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 # UNCONDITIONAL — see the note in `tools/compliance_refresh_produce.py` (ADR-045).
@@ -40,6 +41,7 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.compliance_audit_spawn import spawn_compliance_audit  # noqa: E402
 from lib.compliance_refresh import REFRESH_SET, release_commit_note  # noqa: E402
+from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
 from lib.events_sentinel import evidence_refusal  # noqa: E402
 from source_state import parse_banner_line, safe_commit, safe_run_id  # noqa: E402
 from tools.compliance_delivery import deliver_pr, preflight_pr  # noqa: E402
@@ -179,11 +181,19 @@ def main(argv: list[str] | None = None) -> int:
         report = verify_commit(root, sha)
         if report["status"] == "verified" and args.release_audit:
             lifecycle = Path(__file__).resolve().parent / "audit_compliance_lifecycle.py"
-            audit = spawn_compliance_audit(
-                ["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "release",
-                 "--project-root", str(root), "--commit", sha],
-            )
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                summary_path = Path(tmp) / "audit-summary.json"
+                audit = spawn_compliance_audit(
+                    ["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "release",
+                     "--project-root", str(root), "--commit", sha, "--summary-out", str(summary_path)],
+                )
+                findings = read_summary(summary_path)
             report["release_compliance_audit"] = audit
+            if audit["ran"]:
+                # The audit never blocks on its findings (operator decision 2026-12-03); it must not be overlooked.
+                if findings:
+                    audit["findings_summary"] = findings
+                sys.stderr.write(summary_line(findings) + "\n")
             if not audit["ran"]:
                 sys.stderr.write(
                     f"[compliance] release audit did not complete: "

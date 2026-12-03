@@ -1,0 +1,13 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "findings": [
+    {
+      "severity": "low",
+      "ac": "AC3",
+      "detail": "write() caught only OSError/TypeError/ValueError (fixed: any exception); the older-audit-tool wording in the spec was wrong (fixed: tools sit side by side)."
+    }
+  ],
+  "summary": "AC1-AC3 and design 1-4 met; nothing outside the spec."
+}
