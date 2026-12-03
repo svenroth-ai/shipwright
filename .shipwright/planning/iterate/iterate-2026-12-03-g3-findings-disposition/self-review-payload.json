@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"format pinned in the rules document, pilot file migrated (130 answered, 51 open), check reads it and reports its open rows, synthetic and pilot tests; AC76 added"},
+{"name":"Error Handling","verdict":"pass","note":"unreadable file, no input and a fence that never closes exit 2; malformed values and duplicate lines keep a finding open; the verifier tells a deleted file from a read failure"},
+{"name":"Security Basics","verdict":"pass","note":"read-only, no shell, no network; ids and values are matched, never executed"},
+{"name":"Test Quality","verdict":"pass","note":"32 tests incl. a real git repo for the verifier and the pilot file against an independent id count; one fixed expectation (130 answered, 51 open)"},
+{"name":"Performance Basics","verdict":"pass","note":"one pass over the text"},
+{"name":"Naming & Structure","verdict":"pass","note":"new lib, check and verifier modules, each under 300 lines; claim registry and docs table updated; no bloat entry"},
+{"name":"Affected Boundaries","verdict":"pass","note":"the migrated pilot file was read back through the CLI and the library and agreed; a semicolon inside a note was found splitting a value and fixed in the data"}
+]}

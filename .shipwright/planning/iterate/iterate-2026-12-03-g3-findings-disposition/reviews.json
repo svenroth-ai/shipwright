@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g3-findings-disposition",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T04:09:34.126894+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan pins one `Disposition:` line per finding, but its closure rule accepts multiple well-formed lines for the same ID. Two contradictory dispositions could therefore pass the eventual G9 gate.",
+          "suggestion": "Require exactly one disposition line per finding within the documented ID scope. Use the proposed value list for multiple valid references, and report duplicate lines and unknown IDs as validation issues.  2. Category edge-case · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan leaves placement unspecified. Putting a standalone line after each table row can break a Markdown table. Allowing lines anywhere without defining their scope can let an example or a line from another section close a finding.",
+          "suggestion": "Specify where disposition lines go for tables and lists, how IDs resolve across sections, and how fenced examples are ignored. Test those cases against representative excerpts from the pilot.  3. Category risk · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "FIXED`, `closed`, and `Done` can describe a change in status without establishing which permitted disposition applies. The plan also gives an expected count of 51 open findings, but matching the count alone could hide a wrongly closed row and a wrongly open one.",
+          "suggestion": "Tie each migrated disposition to an explicit record for that finding. Leave ambiguous cases open and verify the exact set of open IDs against an independently reviewed list.  4. Category dependency · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The CLI and verifier lack a stated contract for distinguishing open findings from an unreadable file or malformed document. An advisory wrapper that treats every nonzero exit alike could let G9 later mistake an input failure for an ordinary closure result. A deleted file is a practical trigger under branch-based selection.",
+          "suggestion": "Define the exit and JSON semantics together. Cover an open finding, invalid input, and a deleted or renamed file, and ensure advisory mode preserves the distinction in its output. Keep the final-report integration in G9.  The disposition-line format and read-only checker are proportionate. The normative brief and pilot file were unavailable in this review, so the expected 51 open findings and conformance with sections 0 and 5 remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-03T04:09:34.283068+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  Parsing \"the file's own FIXED/closed/Done wording\" to infer dispositions (work item 4) is the riskiest part of the plan. English prose (\"fixed in a later commit\", \"this was a false positive\") is ambiguous, and a mis-inferred disposition silently closes a finding the operator intended to stay open — the exact failure G3 exists to prevent. Suggestion: require that inferred dispositions come only from machine-checkable sources (PR numbers in commit logs, explicit operator-decision records), and have the check flag anything inferred from prose wording as \"needs confirmation\" rather than closed.\n\n- **Category: edge-case — Severity: medium**\n  \"Closed = at least one line and every value well formed\" doesn't cover a finding with multiple `Disposition:` lines, or a `Disposition:` line whose id doesn't match any finding (typo'd id, or a finding deleted after disposition was recorded). Both states are real after migration edits. Suggestion: define behavior for duplicate disposition lines (error? last wins?) and for orphan ids (report them as anomalies in the check output), and test both.\n\n- **Category: edge-case — Severity: medium**\n  The `later` value interacts with the G9 blocking semantics ambiguously: if `later` counts as \"closed,\" then the final report can be satisfied while 51 real findings are deferred — likely defeating the brief's intent. If `later` counts as \"open,\" the check must say so explicitly. Suggestion: confirm against brief section 5 (operator decisions) which way G9 treats `later`, and make the check's output distinguish `later` rows from unanswered rows so G9 can decide.\n\n- **Category: edge-case — Severity: low**\n  Id formats `D<n>` (no zero padding?) vs `F-<nn>`/`W-<nn>` (two digits) invite ambiguity — is `D1` the same as `D01`? Migration and the check must agree. Suggestion: pin the canonical form in the format section of `docs/plugin-conversion-rules.md` and normalize or reject mi […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding:** The plan pins one `Disposition:` line per finding, but its closure rule accepts multiple well-formed lines for the same ID. Two contradictory dispositions could therefore pass the eventual G9 gate.  \n   **Suggestion:** Require exactly one disposition line per finding within the documented ID scope. Use the proposed value list for multiple valid references, and report duplicate lines and unknown IDs as validation issues.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding:** The plan leaves placement unspecified. Putting a standalone line after each table row can break a Markdown table. Allowing lines anywhere without defining their scope can let an example or a line from another section close a finding.  \n   **Suggestion:** Specify where disposition lines go for tables and lists, how IDs resolve across sections, and how fenced examples are ignored. Test those cases against representative excerpts from the pilot.\n\n3. **Category** risk · **Severity** medium  \n   **Finding:** `FIXED`, `closed`, and `Done` can describe a change in status without establishing which permitted disposition applies. The plan also gives an expected count of 51 open findings, but matching the count alone could hide a wrongly closed row and a wrongly open one.  \n   **Suggestion:** Tie each migrated disposition to an explicit record for that finding. Leave ambiguous cases open and verify the exact set of open IDs against an independently reviewed list.\n\n4. **Category** dependency · **Severity** medium  \n   **Finding:** The CLI and verifier lack a stated contract for distinguishing open findings from an unreadable file or malformed document. An advisory wrapper that treats every nonzero exit alike could let G9 later mistake an input failure for an ordinary closure result. A deleted file is a practical trigger under branch-based selection.  \n   **Suggestion:** Define the exit and JSON semantics together. Cove […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/findings_disposition.py",
+          "line": 31,
+          "finding": "The fence matcher misses fenced examples inside Markdown blockquotes. If an example shows `> ` followed by a fence and then `> Disposition: D1: accepted`, it is ignored by accident because the answer matcher also rejects `>`. But a fence nested in a list can cause the opposite error: after an unclosed nested fence, a dedented real finding ends the Markdown list and its code block, while the checker stays in fence mode, skips the finding, and reports a read error.",
+          "suggestion": "Track the Markdown container when opening a fence and end the fence when that container ends. Cover nested examples followed by real findings in synthetic tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/findings_disposition.py",
+          "line": 98,
+          "finding": "The reader silently collapses findings with the same ID. If a table row and a separate bullet both use `D1`, a single `Disposition: D1: accepted` closes both and the CLI exits 0. A copy-and-paste ID collision can therefore hide an unanswered finding.",
+          "suggestion": "Report repeated finding IDs as ambiguous and fail the blocking check until each finding has a unique ID.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_findings_disposition.py",
+          "line": 120,
+          "finding": "Recording a valid answer for any of the 51 open pilot findings breaks the test because it requires exactly 130 answers. The test already derives the expected open IDs independently, so these fixed counts make normal campaign updates fail CI.",
+          "suggestion": "Keep the independent comparison against the live pilot file and put fixed migration counts in a snapshot fixture if they need to be preserved.  Overall assessment: ship-with-fixes. The diff adds the format, pilot migration, and advisory verifier. Fix the parser and test issues before shipping, especially the duplicate-ID false pass. Workspace access was blocked, so I reviewed the supplied diff and could not verify the normative brief or run the tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-03T04:46:47.493650+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review\n\nThe spec (G3) requires: a pinned format, `check_findings_closed.py`, the pilot file migrated to it, the format written into the rules document, synthetic tests, and an advisory F11 verifier entry. All of these are present: the format is pinned in `docs/plugin-conversion-rules.md`, the reader lives in `lib/findings_disposition.py` with a CLI wrapper and an F11 claim check wired into `CLAIM_CHECKS`, AC76 is added, and the pilot file carries ~130 disposition lines with 51 findings left open (deliberately — the spec asks the check to *report* open rows, not to close them).\n\nI traced the migration lines against the reader's value shapes (`PR #1109, #1110 (P8a)`, `operator decision: ... (STOP3-REPORT, 2026-11-27)`, multi-value lines like `D113: PR #1122, #1154, #1137; later (...)`, `D92`/`D96`/`D100` with `PR #n; operator decision: ...`) — all parse under the pinned regexes, including the semicolon splitting and the one-level-nested parenthetical note. The fence handling (same char, at least as long, no trailing text) matches the pinned rules and is tested. The verifier reads committed bytes via `git show`, so untrusted working-tree state can't feed it, and subprocess args are list-form (no injection).\n\nFindings:\n\n- Category: test — Severity: low — `shared/tests/test_findings_disposition.py` (verifier tests)\n  The verifier's error path is untested: a changed FINDINGS file with an unclosed code fence (analyse `errors` non-empty) never exercises the `rep.orphans or rep.duplicates or rep.errors` branch of `findings_closed_check.py`. A regression that drops errors from the note (or from the WARNING) would pass the suite. Add one seeded-repo case with a stray fence.\n\n- Category: edge-case — Severity: low — `shared/scripts/checks/check_findings_closed.py` (`find_files` / `main`)\n  `--project-root` on a repo with no campaigns folder globs an empty list and exits 2 with \"no findings file given or found\", indistinguishable from a bad argument. Safe (never a […truncated]\n\n[openai] - **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/findings_disposition.py:31`\n- **Finding:** The fence matcher misses fenced examples inside Markdown blockquotes. If an example shows `> ` followed by a fence and then `> Disposition: D1: accepted`, it is ignored by accident because the answer matcher also rejects `>`. But a fence nested in a list can cause the opposite error: after an unclosed nested fence, a dedented real finding ends the Markdown list and its code block, while the checker stays in fence mode, skips the finding, and reports a read error.\n- **Suggestion:** Track the Markdown container when opening a fence and end the fence when that container ends. Cover nested examples followed by real findings in synthetic tests.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/findings_disposition.py:98`\n- **Finding:** The reader silently collapses findings with the same ID. If a table row and a separate bullet both use `D1`, a single `Disposition: D1: accepted` closes both and the CLI exits 0. A copy-and-paste ID collision can therefore hide an unanswered finding.\n- **Suggestion:** Report repeated finding IDs as ambiguous and fail the blocking check until each finding has a unique ID.\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `shared/tests/test_findings_disposition.py:120`\n- **Finding:** Recording a valid answer for any of the 51 open pilot findings breaks the test because it requires exactly 130 answers. The test already derives the expected open IDs independently, so these fixed counts make normal campaign updates fail CI.\n- **Suggestion:** Keep the independent comparison against the live pilot file and put fixed migration counts in a snapshot fixture if they need to be preserved.\n\n**Overall assessment: ship-with-fixes.** The diff adds the format, pilot migration, and advisory verifier. Fix the parser and test issues before shipping, especially the duplicate-ID false pass. Workspace […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T04:09:34.438312+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T04:09:34.620004+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

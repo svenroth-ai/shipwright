@@ -253,3 +253,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [A hand release does not start over a running automatic release](iterate-2026-12-02-u9-q3-refuse-concurrent-release-refuse-hand-release.md)
 - [Merge readiness for campaign PRs: a verdict tool and a thin close](iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md)
 - [Review refresh after a squash or merge (dfp-generator G2)](iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md)
+- [Findings disposition: one answer line per finding](iterate-2026-12-03-g3-findings-disposition-findings-disposition.md)

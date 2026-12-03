@@ -1,0 +1,84 @@
+{
+  "run_id": "iterate-2026-12-03-g3-findings-disposition",
+  "date": "2026-12-03T04:46:42.812633Z",
+  "event_at": "2026-12-03T04:10:47.126764+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-dfp-generator--G3",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G3-findings-disposition.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g3-findings-disposition",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a finding is closed only with exactly one well-formed Disposition line, otherwise open; two lines, an unknown value or a missing line leave it open",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_open_findings_are_named_and_closed_ones_are_not, ::test_a_malformed_value_keeps_the_finding_open_and_is_reported, ::test_two_lines_for_one_finding_leave_it_open_and_later_is_listed_apart PASSED"
+      },
+      {
+        "behavior": "every allowed value shape is accepted and other values are refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_every_allowed_value_shape_is_accepted, ::test_other_values_are_refused PASSED"
+      },
+      {
+        "behavior": "fenced lines, tilde fences, a fence that never closes, orphan lines",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_lines_in_a_code_fence_count_for_nothing, ::test_a_fence_that_never_closes_is_an_error_and_a_tilde_fence_counts, ::test_a_line_naming_no_finding_is_an_orphan_and_closes_nothing PASSED"
+      },
+      {
+        "behavior": "the CLI exits 0 closed, 1 open, 2 unreadable or fence error, and reads the campaigns folder",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_cli_exit_codes_and_advisory, ::test_cli_project_root_reads_the_campaigns_folder PASSED"
+      },
+      {
+        "behavior": "the migrated pilot file reports exactly its open rows (181 findings, 130 answered, 51 open)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_the_pilot_file_reports_exactly_its_open_rows PASSED"
+      },
+      {
+        "behavior": "the advisory F11 verifier warns only when a changed FINDINGS file has open findings, passes when closed, skips otherwise",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_the_verifier_warns_only_when_a_findings_file_is_changed_and_open, ::test_the_verifier_passes_when_every_finding_is_closed, ::test_the_verifier_skips_without_a_commit_or_a_findings_file PASSED"
+      },
+      {
+        "behavior": "a longer code fence is not closed by a shorter one, PRs is not a value, an unreadable file does not hide the others",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_a_longer_fence_is_not_closed_by_a_shorter_one, ::test_an_unreadable_file_does_not_hide_the_others, ::test_other_values_are_refused PASSED"
+      },
+      {
+        "behavior": "an id that heads two findings stays open even with an answer; the verifier names a fence that never closes",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_findings_disposition.py::test_an_id_that_heads_two_findings_stays_open_even_with_an_answer, ::test_the_verifier_names_a_fence_that_never_closes PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_findings_disposition.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 37,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g3-findings-disposition/surface_verification.log",
+    "timestamp": "2026-12-03T04:46:35.828Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}

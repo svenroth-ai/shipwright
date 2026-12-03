@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/findings_disposition.py:31`\n- **Finding:** The fence matcher misses fenced examples inside Markdown blockquotes. If an example shows `> ` followed by a fence and then `> Disposition: D1: accepted`, it is ignored by accident because the answer matcher also rejects `>`. But a fence nested in a list can cause the opposite error: after an unclosed nested fence, a dedented real finding ends the Markdown list and its code block, while the checker stays in fence mode, skips the finding, and reports a read error.\n- **Suggestion:** Track the Markdown container when opening a fence and end the fence when that container ends. Cover nested examples followed by real findings in synthetic tests.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/findings_disposition.py:98`\n- **Finding:** The reader silently collapses findings with the same ID. If a table row and a separate bullet both use `D1`, a single `Disposition: D1: accepted` closes both and the CLI exits 0. A copy-and-paste ID collision can therefore hide an unanswered finding.\n- **Suggestion:** Report repeated finding IDs as ambiguous and fail the blocking check until each finding has a unique ID.\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `shared/tests/test_findings_disposition.py:120`\n- **Finding:** Recording a valid answer for any of the 51 open pilot findings breaks the test because it requires exactly 130 answers. The test already derives the expected open IDs independently, so these fixed counts make normal campaign updates fail CI.\n- **Suggestion:** Keep the independent comparison against the live pilot file and put fixed migration counts in a snapshot fixture if they need to be preserved.\n\n**Overall assessment: ship-with-fixes.** The diff adds the format, pilot migration, and advisory verifier. Fix the parser and test issues before shipping, especially the duplicate-ID false pass. Workspace access was blocked, so I reviewed the supplied diff and could not verify the normative brief or run the tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review\n\nThe spec (G3) requires: a pinned format, `check_findings_closed.py`, the pilot file migrated to it, the format written into the rules document, synthetic tests, and an advisory F11 verifier entry. All of these are present: the format is pinned in `docs/plugin-conversion-rules.md`, the reader lives in `lib/findings_disposition.py` with a CLI wrapper and an F11 claim check wired into `CLAIM_CHECKS`, AC76 is added, and the pilot file carries ~130 disposition lines with 51 findings left open (deliberately \u2014 the spec asks the check to *report* open rows, not to close them).\n\nI traced the migration lines against the reader's value shapes (`PR #1109, #1110 (P8a)`, `operator decision: ... (STOP3-REPORT, 2026-11-27)`, multi-value lines like `D113: PR #1122, #1154, #1137; later (...)`, `D92`/`D96`/`D100` with `PR #n; operator decision: ...`) \u2014 all parse under the pinned regexes, including the semicolon splitting and the one-level-nested parenthetical note. The fence handling (same char, at least as long, no trailing text) matches the pinned rules and is tested. The verifier reads committed bytes via `git show`, so untrusted working-tree state can't feed it, and subprocess args are list-form (no injection).\n\nFindings:\n\n- Category: test \u2014 Severity: low \u2014 `shared/tests/test_findings_disposition.py` (verifier tests)\n  The verifier's error path is untested: a changed FINDINGS file with an unclosed code fence (analyse `errors` non-empty) never exercises the `rep.orphans or rep.duplicates or rep.errors` branch of `findings_closed_check.py`. A regression that drops errors from the note (or from the WARNING) would pass the suite. Add one seeded-repo case with a stray fence.\n\n- Category: edge-case \u2014 Severity: low \u2014 `shared/scripts/checks/check_findings_closed.py` (`find_files` / `main`)\n  `--project-root` on a repo with no campaigns folder globs an empty list and exits 2 with \"no findings file given or found\", indistinguishable from a bad argument. Safe (never a false pass) but a caller can't tell \"no such directory\" from \"nothing to check\". Consider distinguishing the message.\n\n- Category: edge-case \u2014 Severity: low \u2014 `shared/scripts/tools/verifiers/findings_closed_check.py` (note assembly)\n  When only `rep.errors` is non-empty, the note still interpolates the empty `rep.orphans` and `rep.duplicates` lists, producing \"naming no finding [], findings with two lines [], a code fence is never closed\u2026\". Cosmetic but makes the operator-facing warning noisy; build the parts conditionally.\n\n- Category: test \u2014 Severity: low \u2014 `shared/tests/test_findings_disposition.py::test_the_pilot_file_reports_exactly_its_open_rows`\n  The hard-coded counts (181 / 130 / 51) are an intentional pin, and the expectation is computed independently of the reader \u2014 that part is good. But the id-extraction regex `^(?:\\| |- \\*\\*)(D\\d+)\\b` is a *second, weaker* reader: it would miss an id form the real reader accepts (e.g. an indented bullet or `*`-bulleted finding), silently redefining \"exactly its open rows\" as \"what the test regex sees\". Acceptable as a pin; worth a comment so a future divergence is investigated rather than \"fixed\" by editing the test regex.\n\nNo correctness, security, or regression defects found: `analyse` handles duplicates\u2192open, orphans, empty values, fences (including tilde, longer-closing, mismatched-char, and never-closed), and order-independence (a Disposition line before its finding still counts); the CLI's exit-code contract (0/1/2, `--advisory` still 2 on unreadable input) matches the documented one; the pilot test passes `malformed == {}`, `orphans == []`, `duplicates == []` against the real migrated file, so the migration itself is validated.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g3-findings-disposition",
+    "at": "2026-12-03T04:38:22.909130+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
