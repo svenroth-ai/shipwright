@@ -97,169 +97,52 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 10,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "medium",
-          "category": null,
-          "file": "shared/tests/test_conversion_p0_fixture.py",
-          "line": 40,
-          "finding": "Acceptance criterion 'reproduce 13 files / 30 tests at P0': the default suite only checks changelog_p0_pins.json against itself, which is circular. The real reproduction is opt-in (SHIPWRIGHT_REPRODUCE_PINS) and runs only the 13 recorded files (only_files), so it can confirm the count but cannot find a pin outside that list. Record the evidence of the opt-in run (output and commit) in the iterate records, or state plainly that the full-root discovery run (about 75 min) was not done.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json",
-          "line": 28,
-          "finding": "The fixture removes the ci_workflow enforcement source (.github/workflows/ci.yml). The spec says enforcement_sources include 'the ci.yml jobs that name the plugin'. The weight test then asserts kinds == {hook, verifier}. If ci.yml at 92dfee901 has no changelog job, record that reason in the fixture or the ADR. Otherwise the inventory silently leaves out CI gates.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": "shared/scripts/tools/conversion_tools.py",
-          "line": 65,
-          "finding": "On Linux/WSL with the block pool, heavy_test_slot returns a scoped grant (track_scope set) and does not set SHIPWRIGHT_F0_LEASE_HELD. conversion_pins._run_tree starts pytest with its own Popen instead of run_scoped_test, so the child is not bound to the slot. A nested runner inside the tests may then queue on the pool the parent already holds. Start the child through run_scoped_test, or pass the grant marker into the child environment explicitly.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
           "severity": "low",
           "category": null,
-          "file": "shared/scripts/lib/conversion_pins.py",
-          "line": 80,
-          "finding": "After the kill in _run_tree, proc.communicate() has no timeout. If taskkill or killpg does not reach every descendant that holds the pipes, the cleanup path can hang forever. Add a bounded timeout there.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/lib/conversion_weight_sources.py",
-          "line": 136,
-          "finding": "entries_for marks a gate 'shared' when its file name appears anywhere in the caller text, as a plain substring. 'run.py' therefore also matches 'rerun.py'. The error is in the safe direction (the gate is never wrongly made removable), but a word-boundary or path match would be more precise.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/lib/conversion_coverage.py",
-          "line": 17,
-          "finding": "_ANY_HEAD builds the regex with chr(92) instead of a raw string r'^#{1,4}\\s'. This is obfuscated for no reason; the neighbouring patterns use raw strings.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/lib/conversion_pins.py",
-          "line": 132,
-          "finding": "Paths from --only-from are checked only by covered_by prefix. A path like 'shared/tests/../../x.py' passes and is handed to pytest, which runs it outside the root. The input comes from the operator, but normalizing the path and rejecting '..' is cheap.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/tests/test_conversion_tools_more.py",
-          "line": 195,
-          "finding": "Dead test code: 'rep = {\"x\": 1}' is overwritten on the next line, and monkeypatch.setenv('SHIPWRIGHT_PROJECT_ROOT', ...) in the same test is never asserted on.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/tests/test_conversion_tools_more.py",
-          "line": 225,
-          "finding": "The fake Popen lambda 'seen.setdefault(\"env\", kw[\"env\"]) and P()' returns the env dict instead of P() when that env is empty. The test only works by accident; use an explicit function.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/lib/conversion_inventory.py",
-          "line": 43,
-          "finding": "The expected_cells docstring says 'axis values in axis order', but the code sorts the axis names. A cell that carries an axis the definition does not declare is ignored without a message.",
+          "file": ".shipwright/compliance/test-traceability.json",
+          "line": 55278,
+          "finding": "This generated file still lists the removed test shared/tests/test_conversion_p0_fixture.py::test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests (lines 55278 and 83453). Its change is uncommitted in the working tree. It is generated, not hand-written, so the next compliance regeneration should drop the entry. Make sure no stale copy of this file gets committed.",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T08:14:19.689259+00:00",
+      "completed_at": "2026-12-03T08:41:51.708419+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "52e80942902337bc038d454cb4a497cf66983b6f"
+      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "medium",
-          "category": "boundary & contract / concurrency",
-          "file": "shared/scripts/tools/conversion_tools.py (_pins) + shared/scripts/lib/conversion_pins.py (_run_tree)",
-          "line": null,
-          "finding": "Claim under doubt: Keeping SHIPWRIGHT_F0_LEASE_HELD in the scrubbed env means the pytest children run on the slot `pins break` holds, so nested heavy runners never queue on the pool again. — This is only true on Windows and non-systemd hosts. On Linux or WSL2 with the block pool (uses_block_pool() true), heavy_test_slot gets a grant with track_scope set. suite_host_resources.py:173-175 then yields WITHOUT setting os.environ[F0_LEASE_HELD] ('scoped callers pass the parent marker only to their contained child'). conversion_tools._pins starts the children with a plain Popen (conversion_pins._run_tree) instead of run_process(..., scope_slot=(grant.ticket, grant.track_scope)). So on that host: (a) the slot is held while the pytest processes run outside its cgroup scope, so the pool's CPU accounting does not cover them; (b) no marker reaches the children, so a nested heavy_test_slot inside a test queues on the same pool for a second slot. That is the case the module warns 'could never end' when the pool is full. The fix round's test (test_the_pytest_environment_drops_live_project_pointers_but_keeps_the_held_slot) only shows that an existing marker survives. It does not show that one exists on a scoped host. scripts/f0_wsl_slot.py:34-40 is the correct pattern: set env[F0_LEASE_HELD] from the grant and run through run_process with scope_slot. WSL is the documented F0 host, so an operator running `pins break` there hits this path.",
-          "suggestion": "Pass the grant into break_and_run. When grant.track_scope is set, run each root through run_process with scope_slot and set the marker in the child env (as f0_wsl_slot.py does). Otherwise always set F0_LEASE_HELD=f'conversion-pins:{grant.weight}' in the child env. Or refuse the scoped path explicitly and state the limit in the ADR.",
-          "source": "doubt-reviewer"
-        },
-        {
           "severity": "low",
-          "category": "concurrency & ordering",
-          "file": "shared/scripts/lib/conversion_pins.py (_run_tree)",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: A timeout, Ctrl+C or any error kills the whole tree and _run_tree returns promptly, so the finally block removes the worktree. — After taskkill /T or killpg, _run_tree calls proc.communicate() with NO timeout. If a grandchild escaped the group (a test that spawns a detached daemon in a new session or process group, or a block-pool manager start), it keeps the inherited stdout/stderr pipes open. communicate() then blocks forever: the run that was meant to end as 'timed out' hangs instead, and the worktree cleanup in the finally block never runs. The same inherited pipe also turns a normal pytest exit into a 7200 s TimeoutExpired.",
-          "suggestion": "Give the post-kill communicate() a bounded timeout (e.g. 30 s), then close the pipes, or write output to temp files instead of PIPE. Or rebut: no test in the plugin roots starts a detached process.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling / reversibility",
-          "file": "shared/scripts/lib/conversion_pins.py (_run_tree env; break_and_run git calls)",
-          "line": null,
-          "finding": "Claim under doubt: The env scrub ensures the tests in the throwaway hold no pointer to the operator's live project. — The scrub removes SHIPWRIGHT_*, CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_ROOT, but keeps GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and GIT_COMMON_DIR. When the tool runs from a git hook or a wrapper that exports them, the `git worktree add` call and every test that runs git in its own temp repo act on the live repository's git dir and index. host_resource_lease.repository_identity already scrubs exactly these four variables for this reason. This goes beyond the accepted limit that the worktree shares refs, stash and config: it is the live index and work tree.",
-          "suggestion": "Also drop GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and GIT_COMMON_DIR in the child env and for the git worktree add/remove/rev-parse calls, or name the limit in the ADR.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/conversion_weight.py (_specific / codeowners_anchor)",
-          "line": null,
-          "finding": "Claim under doubt: Blanket CODEOWNERS rules anchor nothing; only a pattern naming a specific path is a promise. — _specific() accepts any wildcard-free pattern with 2 or more segments. A directory blanket like `shared/scripts/` or `plugins/shipwright-changelog/scripts/` therefore counts as specific. The plugin-root exclusion catches only the root itself and directories above it, not subdirectories. Such a line would anchor every gate below it and hide weight without a promise. The current .github/CODEOWNERS has no such line (`plugins/*/scripts/` is a wildcard, `shared/` has 1 segment), so the P0 fixture counts are unaffected. This is a latent gap for customer repositories and future CODEOWNERS edits.",
-          "suggestion": "Treat a pattern ending in '/' (a directory) as specific only when it names a single file's directory, or never. Or document that any directory pattern of 2+ segments counts as an anchor.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "concurrency",
-          "file": "shared/tests/test_conversion_p0_fixture.py",
-          "line": null,
-          "finding": "Claim under doubt: Every heavy local run of the break takes a host-pool slot first. — test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests calls conversion_pins.break_and_run directly, without heavy_test_slot. Under F0 the unit's marker covers it. Run by hand with SHIPWRIGHT_REPRODUCE_PINS=1 outside F0, it starts 13 test files in subprocesses with no slot. Small (about 30 s), opt-in.",
-          "suggestion": "Wrap the call in heavy_test_slot, or accept it as an opt-in limit.",
+          "finding": "Claim under doubt: no record claims CI-gated test evidence for the reproduction — I searched the whole worktree for the removed test name and for SHIPWRIGHT_REPRODUCE_PINS, including uncommitted files.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T07:44:50.629889+00:00",
+      "completed_at": "2026-12-03T08:41:51.853059+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "52e80942902337bc038d454cb4a497cf66983b6f"
+      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
     },
     "external_code": {
       "review_type": "external_code",
@@ -410,14 +293,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T08:14:19.574557+00:00",
+      "completed_at": "2026-12-03T08:41:51.570571+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "52e80942902337bc038d454cb4a497cf66983b6f"
+      "reviewed_commit": "6052cc734ebe7aacb2211918c6e9e3d8e43dc631"
     },
     "plan_internal": {
       "review_type": "plan_internal",
