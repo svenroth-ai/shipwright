@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: approach | Severity: medium**\nThe `conversion_repo_view.py` abstraction (working tree vs. git tree via `cat-file`/`ls-tree`) is the riskiest part of the plan. It doubles the code surface (two view implementations, all checks must go through the indirection) for what may be one use case: validating a pinned fixture against a historical commit. Consider validating the pinned fixtures once (or in CI against the pinned commit) using the working tree, and only build the tree-view if a concrete requirement forces it. If the brief genuinely requires validating against arbitrary commits, keep it \u2014 but confirm the requirement before building it.\n\n**Category: edge-case | Severity: medium**\nPath existence checks via `git ls-tree` need careful handling of: (a) files vs. directories (a skill_path pointing at a file, a test_root pointing at a directory), (b) empty/renamed paths at the pinned commit vs. today's tree \u2014 the `changelog_p0.json` fixture pinned to `92dfee901` may reference paths that were moved since, so the validator's tree view must be tested against that commit specifically, not just synthetic commits. (c) case sensitivity on macOS/Windows working-tree checks \u2014 a path that \"exists\" case-insensitively will fail on Linux CI.\n\n**Category: edge-case | Severity: medium**\n`load_definition` raising \"one error with every problem\" \u2014 good \u2014 but the plan should specify behavior for: duplicate scenario names, `runtime_inputs` colliding with skill-declared inputs (if checkable), and `unit_profile: thin` definitions that omit test roots entirely (does the test-root check skip for `thin`?). Decide and test each.\n\n**Category: risk | Severity: medium**\nFixtures pinned to commits means tests fail when run in shallow clones (GitHub Actions `fetch-depth: 1` by default) \u2014 `cat-file` on `92dfee901` will fail. Either document a `fetch-depth: 0` CI requirement now, or make the pinned-commit test skip gracefully when the commit is absent. This is a classic silent breakage.\n\n**Category: dependency | Severity: low**\nThe mini-plan doesn't name the JSON Schema validator library. Draft 2020-12 support is uneven (e.g., older `jsonschema` versions); pin a version that supports `additionalProperties: false` plus the custom path pattern correctly, and note the pattern is enforced in the validator code, not only as a regex in the schema.\n\n**Category: security | Severity: low**\nIf `base_commit` (or any field) is ever used in a `git` shell command, use argument arrays (`subprocess.run([...])`), never string interpolation. The path pattern rejecting `..` is good; also reject absolute paths and `~` if not already covered by \"no drive\" (drive implies Windows-only; make sure POSIX absolute paths like `/etc` are also rejected).\n\n**Category: edge-case | Severity: low**\nThe monorepo-optional checks need a deterministic \"source absent\" detector \u2014 define it exactly (e.g., `shared/spec.md` missing vs. `suite.ci_groups` key missing vs. empty). A customer repo that has a *partial* monorepo layout (spec present but no ci_groups) should be an explicit test, not an assumed case.\n\n## Overall Assessment\n\nSound approach with the right call separating the definition from `plugin_conversion.json`; the main revisions needed are confirming the git-tree-view abstraction is actually required, handling shallow-clone test environments, and pinning the schema validator dependency explicitly.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** high  \n   **Finding.** The changelog fixture depends on commit `92dfee901` being available in CI and wherever G5 consumes it. The plan does not say how those environments obtain that commit. A shallow checkout can fail validation before any fixture assertions run.  \n   **Suggestion.** Store the full commit ID and ensure the fixture-test checkout and G5 both have access to it. Report an unavailable commit explicitly and cover that case in the tests.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The plan leaves the snapshot boundary implicit. If a pinned definition checks paths at P0 but reads FR IDs, CI groups, or the conversion registry from the working tree, unrelated edits can change whether the same fixture passes.  \n   **Suggestion.** Resolve all repository facts and source-presence checks against the same snapshot. Test that changing a metadata source in the working tree leaves the pinned validation result unchanged.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan says to skip checks when their sources are absent, but leaves two distinct cases undefined. A present source may be malformed or unreadable, and a valid conversion registry may lack an entry for a plugin that has yet to be converted.  \n   **Suggestion.** Report unreadable or malformed sources. For a valid registry, check skill agreement when a matching entry exists and add a test for an unconverted plugin in the monorepo.\n\n4. **Category** security \u00b7 **Severity** medium  \n   **Finding.** A repo-relative path pattern still permits a working-tree symlink or junction to point outside the repository. An existence check can then accept a file outside the checkout as repository evidence, and a subsequent read can follow the same link.  \n   **Suggestion.** Enforce repository containment before checking or reading working-tree paths. Define how pinned validation treats Git symlink entries, and test an outward-pointing link.\n\nSeparating the definition from the conversion registry is sound. Local command execution was blocked, so I could not verify the normative brief or repository conventions. The plan needs explicit snapshot semantics and a reliable way to supply the pinned commit before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g4-plugin-definition",
+    "at": "2026-12-03T05:26:21.454436+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

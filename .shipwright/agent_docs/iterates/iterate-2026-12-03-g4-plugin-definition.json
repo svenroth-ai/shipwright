@@ -1,0 +1,89 @@
+{
+  "run_id": "iterate-2026-12-03-g4-plugin-definition",
+  "date": "2026-12-03T05:39:26.420560Z",
+  "event_at": "2026-12-03T05:39:00.797692+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-generator--G4",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G4-plugin-definition.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g4-plugin-definition",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a valid definition passes, also in a customer repository that has no spec, no CI group list and no registry",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_a_valid_definition_in_a_customer_repo_validates_without_monorepo_sources PASSED"
+      },
+      {
+        "behavior": "every missing required field and every wrong field value is refused and named",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_each_missing_required_field_is_named, ::test_each_wrong_field_is_refused PASSED"
+      },
+      {
+        "behavior": "every named path that does not exist is reported with its pointer; the findings file is an output and need not exist",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_each_missing_path_is_named_with_its_pointer, ::test_findings_file_is_an_output_and_need_not_exist PASSED"
+      },
+      {
+        "behavior": "skill outside plugin root, a file as test root, scenario axes and duplicate ids, match pattern found and compiling",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_skill_outside_plugin_root_and_a_file_as_test_root_are_refused, ::test_scenarios_must_use_declared_axes_and_unique_ids, ::test_a_match_pattern_must_be_found_and_compile PASSED"
+      },
+      {
+        "behavior": "monorepo-only checks (FR ids, CI groups, registry link) run only when their source exists; a present but unreadable source or spec is a problem",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_an_unknown_fr_is_refused_only_when_a_spec_is_present, ::test_test_roots_and_group_must_be_registered_when_ci_groups_exist, ::test_the_registry_entry_is_linked_never_copied, ::test_an_unreadable_test_config_is_a_problem_not_a_skip, ::test_a_spec_with_text_but_no_readable_requirement_is_a_problem_not_a_skip PASSED"
+      },
+      {
+        "behavior": "a pinned definition is checked against its commit, not the working tree; an unavailable commit is named; the default reads the working tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_a_pinned_definition_is_checked_against_its_commit_not_the_working_tree, ::test_an_unavailable_commit_is_a_problem, ::test_a_pinned_result_does_not_move_with_the_working_tree_metadata PASSED"
+      },
+      {
+        "behavior": "path spelling is exact and a link out of the repository is no evidence",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_a_path_must_match_in_exact_case, ::test_a_link_out_of_the_repository_is_not_evidence (skipped where symlinks are unavailable)"
+      },
+      {
+        "behavior": "the loader returns the data or raises one error with every problem; a view failing mid-check becomes a problem",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_load_definition_returns_the_data_or_raises_every_problem, ::test_a_view_that_fails_mid_check_becomes_a_problem PASSED"
+      },
+      {
+        "behavior": "the worked grade fixture and the changelog definition pinned to the pilot's P0 base commit validate",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition.py::test_the_worked_fixtures_validate_against_their_pinned_commit, ::test_the_changelog_fixture_is_pinned_to_the_pilots_p0_base_commit, ::test_the_grade_fixture_also_matches_the_live_plugin PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_conversion_definition.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 73,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g4-plugin-definition/surface_verification.log",
+    "timestamp": "2026-12-03T05:37:31.775Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g4-plugin-definition",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T05:39:40.383820+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T05:27:28.562861+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: approach | Severity: medium**\nThe `conversion_repo_view.py` abstraction (working tree vs. git tree via `cat-file`/`ls-tree`) is the riskiest part of the plan. It doubles the code surface (two view implementations, all checks must go through the indirection) for what may be one use case: validating a pinned fixture against a historical commit. Consider validating the pinned fixtures once (or in CI against the pinned commit) using the working tree, and only build the tree-view if a concrete requirement forces it. If the brief genuinely requires validating against arbitrary commits, keep it — but confirm the requirement before building it.\n\n**Category: edge-case | Severity: medium**\nPath existence checks via `git ls-tree` need careful handling of: (a) files vs. directories (a skill_path pointing at a file, a test_root pointing at a directory), (b) empty/renamed paths at the pinned commit vs. today's tree — the `changelog_p0.json` fixture pinned to `92dfee901` may reference paths that were moved since, so the validator's tree view must be tested against that commit specifically, not just synthetic commits. (c) case sensitivity on macOS/Windows working-tree checks — a path that \"exists\" case-insensitively will fail on Linux CI.\n\n**Category: edge-case | Severity: medium**\n`load_definition` raising \"one error with every problem\" — good — but the plan should specify behavior for: duplicate scenario names, `runtime_inputs` colliding with skill-declared inputs (if checkable), and `unit_profile: thin` definitions that omit test roots entirely (does the test-root check skip for `thin`?). Decide and test each.\n\n**Category: risk | Severity: medium**\nFixtures pinned to commits means tests fail when run in shallow clones (GitHub Actions `fetch-depth: 1` by default) — `cat-file` on `92dfee901` will fail. Either document a `fetch-depth: 0` CI requirement now, or make the pinned-commit test skip gracefully when the commit is absent. This is […truncated]\n\n[openai] 1. **Category** dependency · **Severity** high  \n   **Finding.** The changelog fixture depends on commit `92dfee901` being available in CI and wherever G5 consumes it. The plan does not say how those environments obtain that commit. A shallow checkout can fail validation before any fixture assertions run.  \n   **Suggestion.** Store the full commit ID and ensure the fixture-test checkout and G5 both have access to it. Report an unavailable commit explicitly and cover that case in the tests.\n\n2. **Category** risk · **Severity** medium  \n   **Finding.** The plan leaves the snapshot boundary implicit. If a pinned definition checks paths at P0 but reads FR IDs, CI groups, or the conversion registry from the working tree, unrelated edits can change whether the same fixture passes.  \n   **Suggestion.** Resolve all repository facts and source-presence checks against the same snapshot. Test that changing a metadata source in the working tree leaves the pinned validation result unchanged.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** The plan says to skip checks when their sources are absent, but leaves two distinct cases undefined. A present source may be malformed or unreadable, and a valid conversion registry may lack an entry for a plugin that has yet to be converted.  \n   **Suggestion.** Report unreadable or malformed sources. For a valid registry, check skill agreement when a matching entry exists and add a test for an unconverted plugin in the monorepo.\n\n4. **Category** security · **Severity** medium  \n   **Finding.** A repo-relative path pattern still permits a working-tree symlink or junction to point outside the repository. An existence check can then accept a file outside the checkout as repository evidence, and a subsequent read can follow the same link.  \n   **Suggestion.** Enforce repository containment before checking or reading working-tree paths. Define how pinned validation treats Git symlink entries, and test an outward-poi […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_repo_view.py",
+          "line": 87,
+          "finding": "CommitView builds `<commit>:<rel>`. git resolves that path from the top of the repository, not from the `-C` directory, while TreeView resolves `rel` from `repo_root`. If `repo_root` is a subdirectory of a git repository, validating with use_pin=True checks different paths than validating without it. The fixtures use the real top of the repository, so nothing breaks today, and the failure would be loud (missing paths), not silent.",
+          "suggestion": "Use `<commit>:./<rel>` or refuse a root that is not the top of the repository.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 183,
+          "finding": "Retired keys (`known_broken`) are now removed for every view, the working tree included. ci_groups.load refuses that key, while ci_groups_at removes it only when reading an older base. So a working-tree map that CI would reject passes here. No test covers the removal.",
+          "suggestion": "Remove retired keys only when `view.commit` is set; add a parametrized case.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 194,
+          "finding": "The own-root check runs only when `d['group'] in registered.values()`. A group that exists but carries only tasks never shows up in root_to_group(), so a plugin root registered in another group is not reported.",
+          "suggestion": "Use the set of known group ids instead.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_conversion_definition.py",
+          "line": 228,
+          "finding": "test_a_view_that_fails_mid_check_becomes_a_problem only checks that the ViewError text appears; it would still pass if validate stopped at the first failure.",
+          "suggestion": "Add an extra missing path and assert it is still reported.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_repo_view.py",
+          "line": 5,
+          "finding": "Out-of-date docstring: it says the view never runs anything but git cat-file|show|ls-tree; `show` is no longer called.",
+          "suggestion": "Change it to 'git cat-file|ls-tree'.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 247,
+          "finding": "load_definition reads the file with encoding='utf-8'. A definition saved with a byte-order mark fails with 'Unexpected UTF-8 BOM' and is reported as unreadable JSON (Windows only).",
+          "suggestion": "Read with encoding='utf-8-sig'.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 39,
+          "finding": "Non-blocking duplication: _FR_ROW and _FR_HEAD are new copies of requirement-id parsing that exists in other lib modules.",
+          "suggestion": "Optional: reuse a parser if it is a drop-in fit.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T05:52:49.351506+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "791cd61313767242c631bbd9527679f19c53075c",
+      "reviewer_notes": "There are no high or medium findings in round 2. Every round-1 fix listed is in head 791cd6131 and looks correct."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json",
+          "line": null,
+          "finding": "Claim under doubt: changelog_p0.json is the fixture G5 can reproduce the pilot's P0 numbers from (13 pinned files, 30 failing tests) — The P0 report says P0 replaced SKILL.md and 'the nine references other than release-notes-prompt.md' with PLACEHOLDER. The fixture's runtime_inputs mix the whole references directory (which includes release-notes-prompt.md) with two Python files. The schema cannot say which inputs are prose that may be replaced and which are code or excluded. It also has no field for the 'pin patterns' the brief lists as a G5 input. A G5 'break the prose' that takes skill_path + runtime_inputs at face value would also blank release-notes-prompt.md and the .py files, so its counts would differ from P0. G5 then either fails its Done-when or hardcodes the exclusion. Because the schema has version const 1 and additionalProperties false, G5 cannot add the field without editing G4's contract.",
+          "suggestion": "Either add a prose-vs-code distinction now (a prose_inputs list or an exclusion list) and pin release-notes-prompt.md as excluded. Or record in the G5 spec or the ADR that G5 owns a schema extension for this, and that runtime_inputs must not drive the placeholder step.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_conversion_definition.py",
+          "line": null,
+          "finding": "Claim under doubt: test_the_worked_fixtures_validate_against_their_pinned_commit proves the changelog fixture is right — The group check and the registry check both skip when their source is absent at the pinned tree. 92dfee901 is from 2026-11-14 (P0). suite.ci_groups arrived at the end of November, so at the pin the test config almost certainly has no ci_groups. That means group 'changelog' and the registration of the five test_roots go unchecked. The test is green partly because those checks are skipped. The same applies to shared/config/plugin_conversion.json if it did not exist yet at 92dfee901. The only live-tree check of this fixture asserts just the absence of the registry clash, not validate(...) == []. I could not run git to confirm the state at the pin; this is inferred from dates.",
+          "suggestion": "Have validate report which monorepo checks were skipped, and assert the expected set. Or add a test that the unpinned changelog fixture validates cleanly against ROOT, as is already done for grade.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json",
+          "line": null,
+          "finding": "Claim under doubt: the changelog fixture's enforcement_sources let G5 build the weight inventory 'located through the definition' — Three of the four entries are shared files with no match: the verifier registry, ci.yml and CODEOWNERS. The brief (G5 weight inventory) asks for 'the ci.yml jobs that name the plugin'. The grade fixture uses match for exactly this, but the changelog fixture does not, so the definition gives G5 no way to narrow the shared files to changelog's entries. Either G5's count takes in other plugins' verifiers and jobs, or G5 adds changelog-specific filtering outside the definition. The validator also accepts a shared file with no match.",
+          "suggestion": "Add match patterns to the shared-file entries, after checking each matches at 92dfee901. Optionally warn about a non-plugin-owned enforcement source with no match.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/tests/test_conversion_definition.py",
+          "line": null,
+          "finding": "Claim under doubt: the change is local to shared/ — test_the_grade_fixture_also_matches_the_live_plugin validates grade.json against the live tree with no pin. A grade-only PR does not select shared/tests in F0's diff-driven run, so it goes green locally and then fails a shared test in CI with no obvious link. test_the_real_registry_shape_is_matched fails with a bare StopIteration if the changelog entry leaves plugin_conversion.json. The drift detection is intended, but it reaches further than shared/.",
+          "suggestion": "Accept it and document it (until G6), or add the fixtures directory to suite.selection. Replace the bare next() with an explicit assertion message.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_repo_view.py",
+          "line": null,
+          "finding": "Claim under doubt: an unpinned check of the working tree gives the same answer as CI — TreeView treats any file system entry as evidence: untracked or gitignored files and empty directories, which git cannot track. A definition naming a test root that exists only as an empty local directory validates on the author's machine and fails in a fresh CI clone.",
+          "suggestion": "Document it, or for the unpinned view in a git repository, require the path to be tracked.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": null,
+          "finding": "Claim under doubt: an own test root in the wrong CI group is always refused — _group_problems flags an own root only when d['group'] in registered.values(). If the named group exists but owns no roots, an own root registered under another group passes with no problem. This is a narrow false green.",
+          "suggestion": "Compare against the set of group ids, or drop the guard.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": null,
+          "finding": "Claim under doubt: scope_frs are checked to be the plugin's requirements — _fr_ids takes FR ids from every split's spec.md. A changelog definition naming grade's FR-01.18 validates clean. The brief only asks that FR ids 'exist', so this matches the spec, but P17a's 'an AC outside scope stops the campaign' then rests on a list that is checked only for existence.",
+          "suggestion": "Accept it as per the spec, and state that the validator checks existence only, not ownership.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T05:55:40.978612+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "791cd61313767242c631bbd9527679f19c53075c"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/conversion_definition.py (`_registry_problems`)",
+          "line": null,
+          "finding": "The registry link check assumes `shared/config/plugin_conversion.json` has the shape `{\"plugins\": [{\"plugin\": ..., \"skill\": ...}]}`. The brief describes the real registry as holding \"a_items, b_items, seeded tests\" — its actual shape is not shown in the diff. If the real registry is keyed differently (e.g. per-plugin top-level keys, or no `skill` field per entry), `reg.get(\"plugins\", [])` is always empty and the \"its skill must equal skill_path\" link check never fires, silently — the AC would be vacuously satisfied. All registry tests use a fabricated shape, so a broken link check passes.",
+          "suggestion": "Verify against the real `shared/config/plugin_conversion.json` and add a test fixture mirroring its actual shape (or at minimum a test that a registry whose entries exist in the real format is actually matched).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_definition.py (`_json_at` usage in `_registry_problems`)",
+          "line": null,
+          "finding": "A registry that is present, valid JSON, but not an object (e.g. a list) is silently skipped (`not isinstance(reg, dict)` → return `[]`), contradicting the stated rule \"a source that is present but unreadable is a problem, never a skip.\" Same for `_group_problems` when `cfg` parses but `suite` is not a dict.",
+          "suggestion": "Report a problem when the source is present and JSON but structurally wrong for the expected reader.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_definition.py (`_match_problem`)",
+          "line": null,
+          "finding": "When the enforcement source `path` exists but is a directory (or unreadable), `view.read` returns `None` and the `match` requirement is silently unchecked. The definition claims the file \"must contain\" the pattern, so this should be a named problem, not a pass.",
+          "suggestion": "If `match` is given and the path is not a readable file, emit a problem.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_definition.py (`_group_problems`)",
+          "line": null,
+          "finding": "except Exception` around `_sp.rel_at` is broader than the documented `LayoutError / GitReadError`; it will convert genuine programming errors (e.g. `TypeError` from an unexpected argument) into a definition \"problem\" instead of surfacing as a crash, and the test suite would still pass.",
+          "suggestion": "Catch the specific exception types the locator raises.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_definition.py (`_fr_ids` / `_fr_problems`)",
+          "line": null,
+          "finding": "_fr_ids` only reads `<split>/spec.md` one level under `.shipwright/planning/` and hardcodes the skip of `iterate`. A repo whose spec lives deeper (or whose split dir name is `iterate` by coincidence) is silently mis-handled; also a customer repo that happens to contain `.shipwright/planning/<x>/spec.md` prose-only will fail closed with \"no requirement id could be read\" even though it is not a spec repo — arguably correct fail-closed behavior, but worth confirming against the brief's intent.",
+          "suggestion": "Document/confirm the one-level spec discovery rule against the brief (section 0/5) and note the fail-closed customer-repo edge.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_conversion_definition.py (`test_the_registry_entry_is_linked_never_copied`)",
+          "line": null,
+          "finding": "The final assertion (`\"a_items\" not in schema properties`) is vacuous: `a_items` was never a schema property, and none of the fixtures use the real registry format (see the spec finding above).",
+          "suggestion": "Replace with a test against the real registry's entry shape.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 172,
+          "finding": "Syntactically valid test configuration can crash the validator. For example, `\"ci_groups\": null` causes `.get(\"groups\")` to raise `AttributeError`, and `\"roots\": null` causes iteration to raise `TypeError`. The loader lets those exceptions escape instead of raising `DefinitionError` with a diagnostic.",
+          "suggestion": "Check the types of `suite`, `ci_groups`, `groups`, and each group's `roots` before using them. Return a `Problem` for malformed values and skip the check when the relevant section is absent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 192,
+          "finding": "A present conversion registry with `\"plugins\": null` raises an uncaught `TypeError`. An object or string in `plugins` can silently bypass the registry check because iteration yields values that the filter discards.",
+          "suggestion": "Require `plugins` to be a list of registry entries in a present registry and return a diagnostic when its shape is invalid.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_repo_view.py",
+          "line": 51,
+          "finding": "A dangling symlink whose target is inside the repository counts as an existing path. `_at()` checks the directory entry and resolves it without requiring the target to exist. A deleted runtime script can therefore pass validation through a dangling link.",
+          "suggestion": "Require the resolved target to exist after checking repository containment. Add a test for an in-repository symlink whose target has been deleted.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_definition.py",
+          "line": 107,
+          "finding": "An enforcement source with a `match` expression passes when its path is an existing directory. The existence check succeeds, `view.read()` returns `None`, and the matcher emits no problem. This lets a definition claim a guard pattern without a file containing it.",
+          "suggestion": "Require a readable file when `match` is supplied and report a problem if an existing source cannot provide text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/schemas/conversion_definition.schema.json",
+          "line": 69,
+          "finding": "The path pattern rejects `plugin_root: \".\"`, so a customer repository whose plugin occupies the repository root cannot express its layout. Changing the schema alone would still leave the validator expecting skill and test paths prefixed with `./`.",
+          "suggestion": "Allow `.` specifically for `plugin_root`, resolve it to the repository root in both views, and handle root-level skill and test paths in the containment checks.  Overall assessment: ship-with-fixes. The schema and loader are in place, but malformed repository metadata can crash validation and missing enforcement evidence can pass it.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T05:43:54.648109+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: medium\n  File: shared/scripts/lib/conversion_definition.py (`_registry_problems`)\n  Finding: The registry link check assumes `shared/config/plugin_conversion.json` has the shape `{\"plugins\": [{\"plugin\": ..., \"skill\": ...}]}`. The brief describes the real registry as holding \"a_items, b_items, seeded tests\" — its actual shape is not shown in the diff. If the real registry is keyed differently (e.g. per-plugin top-level keys, or no `skill` field per entry), `reg.get(\"plugins\", [])` is always empty and the \"its skill must equal skill_path\" link check never fires, silently — the AC would be vacuously satisfied. All registry tests use a fabricated shape, so a broken link check passes.\n  Suggestion: Verify against the real `shared/config/plugin_conversion.json` and add a test fixture mirroring its actual shape (or at minimum a test that a registry whose entries exist in the real format is actually matched).\n\n- Category: bug | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_json_at` usage in `_registry_problems`)\n  Finding: A registry that is present, valid JSON, but not an object (e.g. a list) is silently skipped (`not isinstance(reg, dict)` → return `[]`), contradicting the stated rule \"a source that is present but unreadable is a problem, never a skip.\" Same for `_group_problems` when `cfg` parses but `suite` is not a dict.\n  Suggestion: Report a problem when the source is present and JSON but structurally wrong for the expected reader.\n\n- Category: bug | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_match_problem`)\n  Finding: When the enforcement source `path` exists but is a directory (or unreadable), `view.read` returns `None` and the `match` requirement is silently unchecked. The definition claims the file \"must contain\" the pattern, so this should be a named problem, not a pass.\n  Suggestion: If `match` is given and the path is not a readable file, emit a problem.\n\n-  […truncated]\n\n[openai] I reviewed the supplied diff against the G4 scope and acceptance criteria. Local file access was blocked, so I could not read the normative brief, verify the fixture pins against Git history, or run the tests.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.py:172`  \n  **Finding:** Syntactically valid test configuration can crash the validator. For example, `\"ci_groups\": null` causes `.get(\"groups\")` to raise `AttributeError`, and `\"roots\": null` causes iteration to raise `TypeError`. The loader lets those exceptions escape instead of raising `DefinitionError` with a diagnostic.  \n  **Suggestion:** Check the types of `suite`, `ci_groups`, `groups`, and each group's `roots` before using them. Return a `Problem` for malformed values and skip the check when the relevant section is absent.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.py:192`  \n  **Finding:** A present conversion registry with `\"plugins\": null` raises an uncaught `TypeError`. An object or string in `plugins` can silently bypass the registry check because iteration yields values that the filter discards.  \n  **Suggestion:** Require `plugins` to be a list of registry entries in a present registry and return a diagnostic when its shape is invalid.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_repo_view.py:51`  \n  **Finding:** A dangling symlink whose target is inside the repository counts as an existing path. `_at()` checks the directory entry and resolves it without requiring the target to exist. A deleted runtime script can therefore pass validation through a dangling link.  \n  **Suggestion:** Require the resolved target to exist after checking repository containment. Add a test for an in-repository symlink whose target has been deleted.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.p […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T05:50:34.883639+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "791cd61313767242c631bbd9527679f19c53075c",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC77",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_definition.py:213",
+          "reason": "Shape errors are all reported with JSON pointers. Missing paths are named per pointer. The FR, ci_groups and registry checks each skip when their source is absent, so a customer repo passes. One doubt: the fact checks run only after the shape check passes, so a definition with both kinds of error names its missing paths only after its shape is fixed; a reasonable two-step check.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T05:29:51.966221+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T05:28:11.458550+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

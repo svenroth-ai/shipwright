@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec | Severity: medium\n  File: shared/scripts/lib/conversion_definition.py (`_registry_problems`)\n  Finding: The registry link check assumes `shared/config/plugin_conversion.json` has the shape `{\"plugins\": [{\"plugin\": ..., \"skill\": ...}]}`. The brief describes the real registry as holding \"a_items, b_items, seeded tests\" \u2014 its actual shape is not shown in the diff. If the real registry is keyed differently (e.g. per-plugin top-level keys, or no `skill` field per entry), `reg.get(\"plugins\", [])` is always empty and the \"its skill must equal skill_path\" link check never fires, silently \u2014 the AC would be vacuously satisfied. All registry tests use a fabricated shape, so a broken link check passes.\n  Suggestion: Verify against the real `shared/config/plugin_conversion.json` and add a test fixture mirroring its actual shape (or at minimum a test that a registry whose entries exist in the real format is actually matched).\n\n- Category: bug | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_json_at` usage in `_registry_problems`)\n  Finding: A registry that is present, valid JSON, but not an object (e.g. a list) is silently skipped (`not isinstance(reg, dict)` \u2192 return `[]`), contradicting the stated rule \"a source that is present but unreadable is a problem, never a skip.\" Same for `_group_problems` when `cfg` parses but `suite` is not a dict.\n  Suggestion: Report a problem when the source is present and JSON but structurally wrong for the expected reader.\n\n- Category: bug | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_match_problem`)\n  Finding: When the enforcement source `path` exists but is a directory (or unreadable), `view.read` returns `None` and the `match` requirement is silently unchecked. The definition claims the file \"must contain\" the pattern, so this should be a named problem, not a pass.\n  Suggestion: If `match` is given and the path is not a readable file, emit a problem.\n\n- Category: bug | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_group_problems`)\n  Finding: `except Exception` around `_sp.rel_at` is broader than the documented `LayoutError / GitReadError`; it will convert genuine programming errors (e.g. `TypeError` from an unexpected argument) into a definition \"problem\" instead of surfacing as a crash, and the test suite would still pass.\n  Suggestion: Catch the specific exception types the locator raises.\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/lib/conversion_definition.py (`_fr_ids` / `_fr_problems`)\n  Finding: `_fr_ids` only reads `<split>/spec.md` one level under `.shipwright/planning/` and hardcodes the skip of `iterate`. A repo whose spec lives deeper (or whose split dir name is `iterate` by coincidence) is silently mis-handled; also a customer repo that happens to contain `.shipwright/planning/<x>/spec.md` prose-only will fail closed with \"no requirement id could be read\" even though it is not a spec repo \u2014 arguably correct fail-closed behavior, but worth confirming against the brief's intent.\n  Suggestion: Document/confirm the one-level spec discovery rule against the brief (section 0/5) and note the fail-closed customer-repo edge.\n\n- Category: test | Severity: low\n  File: shared/tests/test_conversion_definition.py (`test_the_registry_entry_is_linked_never_copied`)\n  Finding: The final assertion (`\"a_items\" not in schema properties`) is vacuous: `a_items` was never a schema property, and none of the fixtures use the real registry format (see the spec finding above).\n  Suggestion: Replace with a test against the real registry's entry shape.\n\n## Verified-good aspects\n\n- Two-tier validation (shape-then-facts), all-problems collection, `base_commit` pinning with `use_pin` gating, exact-case path checks, symlink containment in `TreeView`, commit-id format enforcement, shallow-clone skip for fixtures, and the monorepo-only-check skipping all match the brief and are genuinely tested (the mutation tests check pointers, not just non-empty results).\n- No injection risk: subprocess uses argument lists; the commit view only accepts 40-hex ids; `match` is length-capped and explicitly documented as trusted input.\n\n## Overall assessment\n\nThe core validator, view abstraction, and tests are solid and spec-conformant; the one real gap is that the registry link check \u2014 the AC's central \"a link, not a second registry\" requirement \u2014 is implemented and tested only against an assumed registry shape that may not match the actual `plugin_conversion.json`, so it could silently never apply. Ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "I reviewed the supplied diff against the G4 scope and acceptance criteria. Local file access was blocked, so I could not read the normative brief, verify the fixture pins against Git history, or run the tests.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.py:172`  \n  **Finding:** Syntactically valid test configuration can crash the validator. For example, `\"ci_groups\": null` causes `.get(\"groups\")` to raise `AttributeError`, and `\"roots\": null` causes iteration to raise `TypeError`. The loader lets those exceptions escape instead of raising `DefinitionError` with a diagnostic.  \n  **Suggestion:** Check the types of `suite`, `ci_groups`, `groups`, and each group's `roots` before using them. Return a `Problem` for malformed values and skip the check when the relevant section is absent.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.py:192`  \n  **Finding:** A present conversion registry with `\"plugins\": null` raises an uncaught `TypeError`. An object or string in `plugins` can silently bypass the registry check because iteration yields values that the filter discards.  \n  **Suggestion:** Require `plugins` to be a list of registry entries in a present registry and return a diagnostic when its shape is invalid.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_repo_view.py:51`  \n  **Finding:** A dangling symlink whose target is inside the repository counts as an existing path. `_at()` checks the directory entry and resolves it without requiring the target to exist. A deleted runtime script can therefore pass validation through a dangling link.  \n  **Suggestion:** Require the resolved target to exist after checking repository containment. Add a test for an in-repository symlink whose target has been deleted.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `shared/scripts/lib/conversion_definition.py:107`  \n  **Finding:** An enforcement source with a `match` expression passes when its path is an existing directory. The existence check succeeds, `view.read()` returns `None`, and the matcher emits no problem. This lets a definition claim a guard pattern without a file containing it.  \n  **Suggestion:** Require a readable file when `match` is supplied and report a problem if an existing source cannot provide text.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `shared/schemas/conversion_definition.schema.json:69`  \n  **Finding:** The path pattern rejects `plugin_root: \".\"`, so a customer repository whose plugin occupies the repository root cannot express its layout. Changing the schema alone would still leave the validator expecting skill and test paths prefixed with `./`.  \n  **Suggestion:** Allow `.` specifically for `plugin_root`, resolve it to the repository root in both views, and handle root-level skill and test paths in the containment checks.\n\n**Overall assessment: ship-with-fixes.** The schema and loader are in place, but malformed repository metadata can crash validation and missing enforcement evidence can pass it.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g4-plugin-definition",
+    "at": "2026-12-03T05:40:04.683931+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
