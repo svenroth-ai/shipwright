@@ -44,7 +44,8 @@ class TreeView:
                 return None
             cur = cur / seg
         real = cur.resolve()
-        return cur if real == self.root or self.root in real.parents else None
+        inside = real == self.root or self.root in real.parents
+        return cur if inside and real.exists() else None   # a dangling link is no evidence
 
     def exists(self, rel: str) -> bool:
         return self._at(rel) is not None

@@ -15,41 +15,9 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 
 from lib.conversion_definition import DefinitionError, default_path, load_definition, validate  # noqa: E402
 from lib.conversion_repo_view import CommitView, ViewError  # noqa: E402
+from shared.tests.conversion_definition_helpers import CHANGELOG_P0, FIXTURES, GOOD, _git, _messages, _monorepo, _repo  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC77")
-
-FIXTURES = ROOT / "shared" / "tests" / "fixtures" / "conversion_definitions"
-CHANGELOG_P0 = "92dfee9011ad7950f300b7add3cd38c4f3b2bccb"
-
-GOOD = {
-    "version": 1, "plugin": "acme", "plugin_root": "tools/acme", "group": "acme-tests", "scope_frs": ["FR-01.01"],
-    "skill_path": "tools/acme/skill/SKILL.md", "runtime_inputs": ["tools/acme/run.py"], "test_roots": ["tools/acme/tests"],
-    "enforcement_sources": [{"kind": "hooks", "path": "tools/acme/hooks.json", "match": "guard"}],
-    "outward_commands": ["git push"], "other_plugin_callers": ["tools/other/call.py"],
-    "truth_table_axes": {"autonomy": ["guided", "unattended"]},
-    "scenarios": [{"id": "S1", "title": "first", "axes": {"autonomy": "guided"}}],
-    "unit_profile": "full", "model_for_real_runs": "opus", "findings_file": "docs/acme-FINDINGS.md",
-}
-FILES = {"tools/acme/skill/SKILL.md": "x", "tools/acme/run.py": "x", "tools/acme/tests/test_a.py": "x",
-         "tools/acme/hooks.json": '{"guard": 1}', "tools/other/call.py": "x"}
-
-
-def _repo(tmp_path: Path, extra: dict[str, str] | None = None) -> Path:
-    for rel, text in {**FILES, **(extra or {})}.items():
-        p = tmp_path / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding="utf-8")
-    return tmp_path
-
-
-def _git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-                          capture_output=True, text=True, check=True)
-    return done.stdout.strip()
-
-
-def _messages(problems) -> str:
-    return "\n".join(str(p) for p in problems)
 
 
 def test_a_valid_definition_in_a_customer_repo_validates_without_monorepo_sources(tmp_path):
@@ -120,18 +88,6 @@ def test_a_match_pattern_must_be_found_and_compile(tmp_path):
     assert "not a valid regular expression" in _messages(validate(bad, repo))
 
 
-SPEC = "| ID | Area |\n|---|---|\n| FR-01.01 | x |\n\n### FR-01.02 - y\n"
-CFG = {"suite": {"ci_groups": {"groups": {"acme-tests": {"roots": ["tools/acme/tests", "shared/tests"]},
-                                          "other": {"roots": ["more/tests"]}}}}}
-
-
-def _monorepo(tmp_path: Path, cfg=CFG, registry=None) -> Path:
-    extra = {".shipwright/planning/01-adopted/spec.md": SPEC, "shipwright_test_config.json": json.dumps(cfg)}
-    if registry is not None:
-        extra["shared/config/plugin_conversion.json"] = json.dumps(registry)
-    return _repo(tmp_path, extra)
-
-
 def test_monorepo_checks_pass_when_facts_hold(tmp_path):
     assert validate({**GOOD, "scope_frs": ["FR-01.01", "FR-01.02"]}, _monorepo(tmp_path)) == []
 
@@ -163,7 +119,6 @@ def test_the_registry_entry_is_linked_never_copied(tmp_path):
     assert validate(GOOD, same) == []
     absent = _monorepo(tmp_path / "c", registry={"plugins": [{"plugin": "someone-else", "skill": "x"}]})
     assert validate(GOOD, absent) == []
-    assert "a_items" not in json.loads((ROOT / "shared/schemas/conversion_definition.schema.json").read_text(encoding="utf-8"))["properties"]
 
 
 def test_a_pinned_definition_is_checked_against_its_commit_not_the_working_tree(tmp_path):

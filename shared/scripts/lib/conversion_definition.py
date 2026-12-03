@@ -26,6 +26,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from lib import shipwright_paths as _sp
+from lib.shipwright_layout import LayoutError
 from lib.conversion_repo_view import ViewError, open_view
 
 __all__ = ["DefinitionError", "Problem", "SCHEMA_PATH", "default_path", "load_definition", "validate"]
@@ -103,7 +104,10 @@ def _match_problem(i: int, src: dict, view) -> list[Problem]:
     except re.error as exc:
         return [Problem(f"/enforcement_sources/{i}/match", f"not a valid regular expression: {exc}")]
     text = view.read(src["path"])
-    if text is not None and not rx.search(text):
+    if text is None:
+        return [Problem(f"/enforcement_sources/{i}/path", f"{src['path']!r} is not a readable file, so 'match' cannot be checked")] \
+            if view.exists(src["path"]) else []   # a missing path is already reported
+    if not rx.search(text):
         return [Problem(f"/enforcement_sources/{i}/match", f"{src['path']!r} does not contain {src['match']!r}")]
     return []
 
@@ -165,12 +169,19 @@ def _fr_problems(d: dict, view) -> list[Problem]:
 def _group_problems(d: dict, view) -> list[Problem]:
     try:
         rel = _sp.rel_at("test_config", view.commit, view.root)
-    except Exception as exc:   # LayoutError / GitReadError: present but not readable as one file
+    except (LayoutError, OSError, ViewError) as exc:   # two copies / unfinished move / git unreadable (GitReadError is an OSError)
         return [Problem("", f"the test configuration could not be located: {exc}")]
     cfg, problem = _json_at(view, rel, "the test configuration")
-    groups = ((cfg or {}).get("suite") or {}).get("ci_groups", {}).get("groups") if isinstance(cfg, dict) else None
-    if problem or not isinstance(groups, dict):
-        return [problem] if problem else []   # no suite.ci_groups here (a customer repo, an older commit): skipped
+    if problem or cfg is None:
+        return [problem] if problem else []   # absent: a customer repo, skipped
+    suite = cfg.get("suite") if isinstance(cfg, dict) else None
+    ci = suite.get("ci_groups") if isinstance(suite, dict) else None
+    if ci is None:
+        return []                             # no suite.ci_groups here (a customer repo, an older commit): skipped
+    groups = ci.get("groups") if isinstance(ci, dict) else None
+    if not isinstance(groups, dict) or any(not isinstance(g, dict) or not isinstance(g.get("roots", []), list)
+                                           for g in groups.values()):
+        return [Problem("", f"suite.ci_groups in the test configuration ({rel}) does not have the expected shape")]
     registered = {r for g in groups.values() if isinstance(g, dict) for r in g.get("roots", [])}
     out = []
     if d["group"] not in groups:
@@ -187,9 +198,12 @@ def _group_problems(d: dict, view) -> list[Problem]:
 
 def _registry_problems(d: dict, view) -> list[Problem]:
     reg, problem = _json_at(view, REGISTRY_REL, "the conversion registry")
-    if problem or not isinstance(reg, dict):
+    if problem or reg is None:
         return [problem] if problem else []
-    entry = next((p for p in reg.get("plugins", []) if isinstance(p, dict) and p.get("plugin") == d["plugin"]), None)
+    plugins = reg.get("plugins") if isinstance(reg, dict) else None
+    if not isinstance(plugins, list):
+        return [Problem("", f"the conversion registry ({REGISTRY_REL}) has no 'plugins' list")]
+    entry = next((p for p in plugins if isinstance(p, dict) and p.get("plugin") == d["plugin"]), None)
     if entry and entry.get("skill") != d["skill_path"]:
         return [Problem("/skill_path", f"the conversion registry names skill {entry.get('skill')!r} for {d['plugin']}, "
                                          f"the definition {d['skill_path']!r}: one of them is wrong")]
