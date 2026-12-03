@@ -1,0 +1,40 @@
+{
+  "section": "r3-writers",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "test-gap",
+      "file": "plugins/shipwright-compliance/scripts/tools/update_compliance.py",
+      "finding": "No test for the update_compliance write.",
+      "suggestion": "Fixed: a switch-on test."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/events_sentinel.py",
+      "finding": "Bare mkdir changed behaviour while off (missing project root).",
+      "suggestion": "Fixed: one ensure_parent rule below an existing root."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "plugins/shipwright-build/scripts/lib/config.py",
+      "finding": "path_for_write needs the shared tree of this release.",
+      "suggestion": "Accepted: cache sync is a hard step; recorded in the spec."
+    },
+    {
+      "severity": "low",
+      "category": "test-gap",
+      "file": "shared/tests/test_writers_create_new_place.py",
+      "finding": "Ratchet and fr_split tests called private helpers.",
+      "suggestion": "Fixed: the ratchet test drives _run_gate; fr_split uses ensure_parent in apply."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/config.py",
+      "finding": "Long conditional in write_config.",
+      "suggestion": "Fixed."
+    }
+  ]
+}

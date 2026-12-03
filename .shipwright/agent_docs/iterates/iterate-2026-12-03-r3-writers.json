@@ -1,0 +1,84 @@
+{
+  "run_id": "iterate-2026-12-03-r3-writers",
+  "date": "2026-12-03T13:57:57.448301Z",
+  "event_at": "2026-12-03T13:05:47.404803+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/r3-writers",
+  "spec": ".shipwright/planning/iterate/2026-12-03-r3-writers.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-r3-writers",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 write_config creates the new folder for every config skill",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_write_config_creates_the_folder[project] PASSED"
+      },
+      {
+        "behavior": "AC1 the event log stays at the root",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_the_event_log_stays_at_the_root PASSED"
+      },
+      {
+        "behavior": "AC1 the dev-server record goes to runtime",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_the_dev_server_record_goes_to_runtime PASSED"
+      },
+      {
+        "behavior": "AC1 the sync config layout key is written at the new place",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_the_sync_config_layout_key_is_written_at_the_new_place PASSED"
+      },
+      {
+        "behavior": "AC1 the AC coverage baseline is written at the new place",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_the_ac_coverage_baseline_is_written_at_the_new_place PASSED"
+      },
+      {
+        "behavior": "AC1 ensure_parent creates only below an existing project root",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_ensure_parent_creates_only_below_an_existing_project_root PASSED"
+      },
+      {
+        "behavior": "AC2 a missing project root is not invented while off",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_writers_create_new_place.py::test_the_layout_key_writer_creates_nothing_for_a_missing_project_root PASSED"
+      },
+      {
+        "behavior": "nothing else changes (full F0 suite)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (18918 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_writers_create_new_place.py -q",
+    "exit_code": 0,
+    "tests_run": 20,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-r3-writers/surface_verification.json",
+    "timestamp": "2026-12-03T13:57:48.444Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "cross_split"
+  ]
+}

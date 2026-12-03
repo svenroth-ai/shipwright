@@ -138,7 +138,7 @@ def _is_guarded_fallback(n: ast.AST) -> bool:
 #: a root joined with any of these bypasses ``path()`` (``name()`` / ``legacy_rel()`` give a root-file name too)
 _JOINED = frozenset({"rel", "name", "legacy_rel"})
 #: a module constant bound to any of these is frozen at import (``name()`` gives a basename: matching, not a path)
-_FROZEN = frozenset({"rel", "legacy_rel", "path", "main_path"})
+_FROZEN = frozenset({"rel", "legacy_rel", "path", "path_for_write", "main_path"})
 _WRAPPERS = {"Path", "PurePath", "PurePosixPath", "PureWindowsPath", "str"}
 #: only these receivers are seen (``m.rel`` via another module alias or attribute access is a blind spot, BRIEF 12.10d)
 _RECEIVERS = {"_sp", "sp", "shipwright_paths"}

@@ -35,5 +35,5 @@ def load_build_config(project_root: str | Path) -> dict[str, Any]:
 
 def save_build_config(project_root: str | Path, config: dict[str, Any]) -> None:
     """Save build config."""
-    path = _sp.path("build_config", Path(project_root))
+    path = _sp.path_for_write("build_config", Path(project_root))
     path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
