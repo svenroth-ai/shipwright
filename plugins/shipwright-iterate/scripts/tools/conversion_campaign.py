@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Start a plugin conversion campaign from its definition (campaign dfp-generator, unit G6).
 
-    conversion_campaign.py check <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--json]
-    conversion_campaign.py init  <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]...
+    conversion_campaign.py check <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--ignore-ref REF]... [--json]
+    conversion_campaign.py init  <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--ignore-ref REF]...
                                           [--campaign-slug SLUG] [--allow-root] [--json]
 
 ``check`` runs programme section 2 (Q1 artifacts, cache sync, cluster report per FR, overlap with open branches and
@@ -91,6 +91,7 @@ def _load(args) -> tuple[dict, Path, Path, str] | None:
 def _render(report: dict) -> str:
     lines = [f"conversion campaign check for {report['plugin']}: " + ("ok" if report["ok"] else "BLOCKED")]
     lines += [f"  skipped (operator's choice): {s}" for s in report["skipped"]]
+    lines += [f"  ignored (operator's choice): {r}" for r in report.get("ignored_refs", [])]
     for r in report.get("cluster", []):
         lines.append(f"  {r['fr']}: {r['ac_count']} criteria, splittable = {r['verdict']}")
     for r in report.get("overlap", []):
@@ -177,7 +178,7 @@ def cmd_init(args) -> int:
     loop_id = json.loads(state.read_text(encoding="utf-8")).get("loop_id")
     unverified = [f"{p['check']}: {p['message']}" for p in report["problems"] if p["severity"] == "advisory"]
     result = {"campaign": slug, "loop_id": loop_id, "unverified": unverified, "campaign_dir": str(campaign_dir), "state": str(state), "units": [u["id"] for u in units],
-              "gate_hold": hold, "skipped_checks": report["skipped"]}
+              "gate_hold": hold, "skipped_checks": report["skipped"], "ignored_refs": report["ignored_refs"]}
     print(json.dumps(result, indent=2) if args.json else
           f"initialized campaign {slug} (loop {loop_id}): unit(s) {', '.join(result['units'])}; gate hold set ({hold['set_at']}). Start it with campaign mode."
           + "".join(f"{chr(10)}  not verified: {u}" for u in unverified))

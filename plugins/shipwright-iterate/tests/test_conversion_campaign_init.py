@@ -112,8 +112,9 @@ def test_init_refuses_a_root_that_is_not_the_campaign_worktree_unless_told(tmp_p
 def test_t0_outputs_live_on_a_tracked_path_and_a_second_init_names_the_recovery(started, capsys):
     scope = json.loads(GOLDEN.read_text(encoding="utf-8"))[0]["scope"]
     assert ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json" in scope and "iterate/campaigns/dfp-grade/t0" not in scope
-    ignored = subprocess.run(["git", "-C", str(started), "check-ignore", "-q", ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json"])
-    assert ignored.returncode == 1   # not ignored: it reaches T0's PR
+    ignored = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[3]), "check-ignore", "-q",
+                              ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json"])
+    assert ignored.returncode == 1   # the real .gitignore does not hide it: it reaches T0's PR
     capsys.readouterr()
     assert _init(started) == 1
     assert "gate_hold.py set --state" in capsys.readouterr().err

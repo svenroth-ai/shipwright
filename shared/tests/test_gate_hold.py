@@ -75,6 +75,20 @@ def test_a_hold_with_an_unmerged_unit_is_the_ordinary_terminal_case(tmp_path, ca
 
 
 @pytest.mark.covers("FR-01.11/AC82")
+def test_a_t0_held_only_for_an_unconfirmed_merge_still_holds_the_gate(tmp_path, capsys):
+    path = _state(tmp_path)
+    state = _read(path)
+    state["units"][0].update(status="held", reason_code="merge_confirmation_timeout")
+    path.write_text(json.dumps(state), encoding="utf-8")
+    gate_hold.set_hold(path, campaign="c")
+    assert _next(path) == 7
+    state["units"][0]["reason_code"] = "ac_question_requires_operator"
+    path.write_text(json.dumps(state), encoding="utf-8")
+    capsys.readouterr()
+    assert _next(path) == 2   # a real hold is still the ordinary terminal case
+
+
+@pytest.mark.covers("FR-01.11/AC82")
 def test_a_pending_unit_is_still_claimed_under_a_hold(tmp_path, capsys):
     path = _state(tmp_path, statuses=("merged", "pending"))
     gate_hold.set_hold(path, campaign="c")

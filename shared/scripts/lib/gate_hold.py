@@ -34,7 +34,7 @@ from file_lock import LockTimeout, file_lock  # noqa: E402
 
 __all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "hold_report", "read_hold", "set_hold"]
 
-#: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4 and 6 are taken.
+#: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4, 5 and 6 are taken.
 GATE_HOLD_EXIT = 7
 KEY = "gate_hold"
 #: A hold older than this is flagged ``stale`` in every report. Nothing ever releases it on age.
@@ -90,15 +90,23 @@ def _humanize(seconds: int | None) -> str:
     return f"{days}d {hours}h" if days else f"{hours}h {rest // 60}m"
 
 
+def _is_merged(unit: dict) -> bool:
+    if unit.get("status") == "merged":
+        return True
+    return unit.get("status") == "held" and unit.get("reason_code") in ("merge_confirmation_timeout", "drain_timeout")
+
+
 def hold_report(state: dict, now: datetime | None = None) -> dict | None:
     """What ``next-batch`` prints when the hold applies, else ``None``.
 
     It applies only when the flag is set and the loop holds units that are ALL merged: a unit that failed or was held
-    is the ordinary all-terminal case (drain and finalize), and no gate follows it.
+    is the ordinary all-terminal case (drain and finalize), and no gate follows it. A unit held with a reason code
+    that only means "the merge was not confirmed in time" (its PR may be merged; step 4 reconciles it to merged) counts
+    as merged, so the loop is not finalized under the gate.
     """
     hold = read_hold(state)
     units = state.get("units") or []
-    if hold is None or not units or any(u.get("status") != "merged" for u in units):
+    if hold is None or not units or any(not _is_merged(u) for u in units):
         return None
     age = _age_seconds(hold, now or _now())
     return {
