@@ -32,16 +32,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+          "line": 1412,
+          "finding": "Inline comment on the routing line omits exit 2 (error); behaviour correct since || STRICT-STOP catches every non-zero exit.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 187,
+          "finding": "decide() does not catch ImportError or IndexError; CLI main() turns any exception into exit 2 so it fails closed, but a library caller would see a raise instead of a stop.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/tests/test_campaign_merge.py",
+          "line": 137,
+          "finding": "Test gap: missing updated_at branch and absent PR Review status are not pinned by a test; both fail closed.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 126,
+          "finding": "_review_reasons docstring runs past line width and is hard to follow.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-03T01:06:13.545641+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "sub-iterate-runner",
+      "completed_at": "2026-12-03T01:12:59.678290+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
     },
     "doubt": {
       "review_type": "doubt",
@@ -186,16 +224,17 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T01:06:13.372064+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "sub-iterate-runner",
+      "completed_at": "2026-12-03T01:13:12.671165+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
     },
     "plan_internal": {
       "review_type": "plan_internal",
