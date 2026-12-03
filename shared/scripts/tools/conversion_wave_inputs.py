@@ -5,9 +5,22 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conversion_report import Unusable, _read_json as read_json
+from conversion_report import Unusable, _no_duplicate_keys, _read_json as read_json
 
-__all__ = ["entries_with_aliases", "opt", "orphans", "rel_in", "same_as_head", "savings"]
+__all__ = ["parse_json", "entries_with_aliases", "opt", "orphans", "rel_in", "same_as_head", "savings"]
+
+
+def parse_json(text: str | None, what: str) -> dict | None:
+    """The JSON object in ``text`` read by the same rules as ``read_json`` (BOM stripped, a repeated key is an error); ``None`` for a file that is not there."""
+    if text is None:
+        return None
+    try:
+        data = json.loads(text.lstrip("\ufeff"), object_pairs_hook=_no_duplicate_keys)
+    except ValueError as exc:
+        raise Unusable(f"cannot read {what}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise Unusable(f"{what} is not a JSON object")
+    return data
 
 
 def opt(path: Path) -> dict | None:

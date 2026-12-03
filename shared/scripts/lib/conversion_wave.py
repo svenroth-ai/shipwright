@@ -216,7 +216,10 @@ def check(change: dict, ctx: dict) -> dict:
     dropped = _dicts(change, "deltas_dropped")
     out += [f"delta for {d.get('scenario')}/{d.get('field')} does not cite {own}: each wave unit writes its own deltas citing its own id" for d in deltas if own not in (d.get("cites") or [])]
     out += [f"{m.get('scenario')} ({m.get('field') or 'any field'}) moved with no approved delta citing {own} (a frozen file's delta must also name its before and after hash)" for m in moves if not _tied(m, deltas, own)]
-    if not [i for i in ac_items if i.get("kind") in ("change", "remove")]:
+    nothing_changed = not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped"))
+    if do == "remove_if_tp_test" and nothing_changed:   # a conditional row that falls back to later deletes and moves nothing: there is no change an ac-at-start item could authorize
+        flags["fallback_later"] = True
+    elif not [i for i in ac_items if i.get("kind") in ("change", "remove")]:
         out.append("no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)")
     gone = list(change.get("gone") or [])   # gates that no longer exist in an enforcement source (ci.yml job, hook, guard, verifier)
     own_entry = res.get("weight", {}).get(own, {}).get("entry") if prefix == "Ww" else None

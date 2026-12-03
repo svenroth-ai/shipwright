@@ -33,7 +33,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
-from conversion_wave_inputs import entries_with_aliases, opt, orphans, rel_in, same_as_head, savings  # noqa: E402
+from conversion_wave_inputs import entries_with_aliases, opt, orphans, parse_json, rel_in, same_as_head, savings  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
 from lib import conversion_decisions  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
@@ -127,7 +127,7 @@ def cmd_check(a) -> int:
     head_view = view if a.change else open_view(a.repo_root, head)
     if not a.change:   # everything the verdict reads from the repository must be what HEAD carries
         for path, what in ((Path(a.definition), "the definition"), (repo_root / d["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list"),
-                           *(((t0 / "probe_records.json", "the probe records"),) if (t0 / "probe_records.json").is_file() else ())):
+                           *(((t0 / "probe_records.json", "the probe records"),) if (t0 / "probe_records.json").is_file() or head_view.read(rel_in(repo_root, str(t0 / "probe_records.json")) or "") is not None else ())):
             same_as_head(repo_root, head_view, path.resolve(), what)
     sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
     base_view = view if a.change else open_view(a.repo_root, sha)   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
@@ -143,7 +143,8 @@ def cmd_check(a) -> int:
     ctx = {"resolved": record["resolved"], "entries": entries_with_aliases(weight_text, entries_for(d, base_view)), "t0_rel": t0_rel,
            "base_entries": entries_for(d, base_view), "definition_rel": rel_in(repo_root, a.definition), "findings_rel": d["findings_file"],
            "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
-           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": opt(t0 / "probe_records.json"), "probes_base": json.loads(base_view.read(f"{t0_rel}/probe_records.json") or "null"),
+           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": parse_json(head_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at HEAD"),
+           "probes_base": parse_json(base_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at the branch point"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
     known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}

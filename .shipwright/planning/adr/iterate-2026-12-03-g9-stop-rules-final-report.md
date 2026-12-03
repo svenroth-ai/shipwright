@@ -103,9 +103,15 @@ Extending the freeze test and the bloat hook to know wave units (welds campaign 
 
 ## Fix round 4 (code at 59ce462bd)
 
-- High (regression of round 3): a `remove_if_tp_test` unit that falls back to later by deleting nothing was asked for a row file and could never exit 0. The row file is now required only when there is a removal (`removes_gate and removals and not fallback_later`); a row file without a removal is still refused; an answered `remove` that removes nothing is refused ("was told to remove"): accepted-and-fixed, four tests.
+- High (regression of round 3): a `remove_if_tp_test` unit that falls back to later by deleting nothing was asked for a row file and could never exit 0. The row file is now required only when there is a removal (`removes_gate and removals and not fallback_later`); a row file without a removal is still refused; an answered `remove` that removes nothing is refused ("was answered remove but nothing was removed"): accepted-and-fixed, four tests.
 - Doubt low-medium: `probe_records.json` is diffed against the branch point (`ctx["probes_base"]`); only a removing unit may touch it and only records of its own row may be added, changed or dropped: accepted-and-fixed (about 10 lines, so done in code). Probe authenticity itself stays a stated limit (the code cannot check that the named run was red).
 - Findings diff fails closed: a findings file that cannot be read at HEAD raises (exit 2); the diff uses `SequenceMatcher` opcodes, so content lines that look like diff headers are kept: accepted-and-fixed. The error is a `RuntimeError` because the library cannot import the tool's `Unusable`; the command maps both to exit 2.
 - `except E as REQUIRED` is a hit; `list(node.targets)`; the checker's module docstring lists the new keys and refusals: accepted-and-fixed.
 - Stated limits: `--t0-dir` is one of the flags the runner chooses (like `--base` and `--required-check`): the command echoes it in `inputs`, and the generated text passes the slug-derived path, but nothing forces a runner to use it. The REQUIRED scan refuses an index named `REQUIRED` in a subscript target (`d[REQUIRED] = 1`), which is over-refusal on the safe side.
+
+## Fix round 5 (code at 96a743bfa)
+
+- Doubt medium / code low: a `remove_if_tp_test` unit that deletes and moves nothing (no removal, no gate gone, no move, delta, dropped delta or dropped REQUIRED entry) has no change an ac-at-start item could authorize, so the AC-item rule is skipped for it and the result carries `fallback_later: true` (the runner records the row `later`). The same unit with any of those still needs its item; a non-conditional unit always does. Tests run with `ac_items` empty at library and command level: accepted-and-fixed.
+- Probe records are read from HEAD (not disk) and the same-as-HEAD guard runs when the file exists on disk or at HEAD, so a file deleted locally is refused; the branch-point side is parsed by the same reader (BOM, repeated key, named error): accepted-and-fixed.
+- Docstring and ADR wording aligned with the code (`except ... as` name; the refusal text): accepted-and-fixed.
 

@@ -80,7 +80,7 @@ def _binds_required(node: ast.AST, in_class: bool) -> bool:
 
 def _bindings_of_required(tree: ast.Module) -> list[ast.AST]:
     """Every textual place that binds or edits the module-level name ``REQUIRED``: a plain or compound assignment, loop, ``with`` or comprehension
-    target, walrus, import, def or class of that name, a ``match`` capture, ``del``, an item or attribute assignment on it (also inside an unpacking
+    target, walrus, import, def or class of that name, an ``except ... as`` name, a ``match`` capture, ``del``, an item or attribute assignment on it (also inside an unpacking
     target, and in a class body, which runs at import), and a ``global REQUIRED`` declaration anywhere (a function that declares it can rebind it). A
     local name or parameter called ``REQUIRED`` inside a function is another variable and is not a hit. The runtime sees the last binding that
     runs, so the reader refuses any shape it cannot read as one literal."""

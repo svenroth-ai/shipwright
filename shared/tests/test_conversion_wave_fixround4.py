@@ -29,7 +29,7 @@ def conditional(**kw):
 
 def test_a_conditional_row_that_deletes_nothing_falls_back_to_later_and_exits_clean():
     out = wave.check(change("Ww-W-03", touched=[]), conditional())
-    assert out["ok"] is True and out["fallback_later"] is False, out
+    assert out["ok"] is True and out["fallback_later"] is True, out   # the runner records the row later
 
 
 def test_the_same_unit_writing_a_row_file_without_a_removal_is_refused():
