@@ -2,18 +2,21 @@
 """Stop rules, fix-wave checker, closure check and final report of a generated plugin conversion (campaign dfp-generator, unit G9).
 
     uv run shared/scripts/tools/conversion_wave.py stop    --observation FILE --definition FILE [--campaign-slug SLUG]
-    uv run shared/scripts/tools/conversion_wave.py check   --unit Ww-W-02 --definition FILE --base REF [--run-id ID] [--removals FILE] [--change FILE]
+    uv run shared/scripts/tools/conversion_wave.py check   --unit Ww-W-02 --definition FILE --base REF --campaign-dir DIR --state FILE [--run-id ID] [--removals FILE] [--change FILE]
     uv run shared/scripts/tools/conversion_wave.py closure --definition FILE
     uv run shared/scripts/tools/conversion_wave.py final   --definition FILE [--out FILE] [--prs FILE]
 
-Common: ``--repo-root .``, ``--use-pin``, ``--t0-dir DIR`` (default: the T0 folder), ``--campaign-slug`` (default ``dfp-<plugin>``).
+Common: ``--repo-root .`` (the worktree whose git facts are read), ``--use-pin``, ``--t0-dir DIR`` (default: the T0 folder), ``--campaign-slug`` (default ``dfp-<plugin>``),
+``--campaign-dir DIR`` (the campaign folder holding ``decisions.*.json`` and ``status.json``; default: under ``--repo-root``) and ``--state FILE`` (``loop_state.json``).
+Both of those are gitignored and live only in the campaign worktree: a unit runs in its own worktree, so it passes them explicitly, while ``--repo-root`` stays its own.
 
 ``stop`` prints the stops an observation raises (``lib.conversion_stops``); ``check`` reads one wave unit's change from git (``--base``) or from
 ``--change`` and prints the refusals (``lib.conversion_wave``); ``closure`` says whether every finding has an answer and every gate a decision;
 ``final`` renders the report (``lib.conversion_final``) and refuses to call the campaign closed while closure or a record is open. Files read beside
-the decisions file (``--t0-dir``): ``weight.json``, ``probe_records.json``, ``savings.json``, ``orphans.json`` (``{"orphans": [...]}``). From the
-campaign folder: ``decisions.resolved.json`` (what the operator approved, written by ``extend``) and ``decisions.recorded.json``. The loop state is
-``.shipwright/loop_state.json``. Exit 0 = clean / closed, 1 = a stop, refusal or open point, 2 = unusable input. Writes only ``--out``.
+the decisions file (``--t0-dir``): ``weight.json``, ``probe_records.json``, ``savings.json`` (Tz writes ``tz``, the last wave unit ``after_wave`` and
+``removed``), ``orphans.json`` (``{"orphans": [...]}``, written by Tz, empty when there are none; a missing file is an open point). From the
+campaign folder: ``decisions.resolved.json`` (what the operator approved, written by ``extend``) and ``decisions.recorded.json``. ``check`` reads the
+change as commit ``HEAD`` against the branch point: commit first, an uncommitted edit is not read. Exit 0 = clean / closed, 1 = a stop, refusal or open point, 2 = unusable input. Writes only ``--out``.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
 from lib import conversion_decisions  # noqa: E402
+from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.conversion_decisions import weight_rows  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
@@ -51,7 +55,19 @@ def _load(a):
     view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
     slug = a.campaign_slug or "dfp-" + str(d["plugin"]).removeprefix("shipwright-")
     t0 = t0_dir_for(d, repo_root, a.t0_dir)
-    return d, repo_root, view, (t0 if t0.is_absolute() else repo_root / t0), repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug
+    campaign = Path(a.campaign_dir).resolve() if a.campaign_dir else repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug
+    return d, repo_root, view, (t0 if t0.is_absolute() else repo_root / t0), campaign
+
+
+def _state_path(a, repo_root: Path) -> Path:
+    return Path(a.state) if a.state else repo_root / ".shipwright" / "loop_state.json"
+
+
+def _state(a, repo_root: Path) -> dict:
+    path = _state_path(a, repo_root)
+    if not path.is_file():
+        raise Unusable(f"{path} does not exist: loop_state.json is gitignored and lives in the campaign worktree, so pass --state FILE")
+    return read_json(path)
 
 
 def _closure(d, repo_root, t0, campaign):
@@ -67,7 +83,7 @@ def _closure(d, repo_root, t0, campaign):
 
 def _merge_base(repo_root: Path, base: str) -> str:
     def git(*args):
-        return subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+        return subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
     r = git("merge-base", base, "HEAD")
     sha = r.stdout.strip()
     if r.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
@@ -89,7 +105,7 @@ def _answers(campaign: Path) -> dict | None:
         return None
     if recorded is None:
         raise Unusable("decisions.resolved.json without decisions.recorded.json: the answers were not recorded by extend")
-    if recorded is not None and resolved.get("resolved") != conversion_decisions.resolve(recorded):
+    if resolved.get("resolved") != conversion_decisions.resolve(recorded):
         raise Unusable("decisions.resolved.json does not match what decisions.recorded.json resolves to: one of the two answers files was edited alone")
     return resolved
 
@@ -99,7 +115,7 @@ def cmd_stop(a) -> int:
     # the definition and the record are the authority: an observation may repeat them, never override them
     d, repo_root, view, _t0, campaign = _load(a)
     record = _answers(campaign) or {}   # no answers yet: nothing is approved, so no lock change is exempt
-    truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, view)["required"]),
+    truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, open_view(a.repo_root))["required"]),   # the current tree, never the pinned commit
              "approved_ids": conversion_wave.approved_ids(record.get("resolved", {})), "golden_dir": f"{d['plugin_root']}/tests/golden"}
     clash = sorted(k for k, v in truth.items() if k in obs and obs[k] != v)
     if clash:
@@ -116,9 +132,11 @@ def cmd_check(a) -> int:
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
-    state = read_json(Path(a.state) if a.state else repo_root / ".shipwright" / "loop_state.json")
+    state = _state(a, repo_root)
     base = a.base or "origin/main"
     sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
+    head = None if a.change else conversion_wave_collect.head_commit(repo_root)   # the pull request carries this commit, not the working tree
+    head_view = view if a.change else open_view(a.repo_root, head)
     base_view = view if a.change else open_view(a.repo_root, sha)   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
     golden = a.golden_dir or f"{d['plugin_root']}/tests/golden"
     try:
@@ -131,13 +149,21 @@ def cmd_check(a) -> int:
     lock_json = json.loads((base_view.read(f"{golden}/promise.lock.json") or "{}").lstrip("\ufeff"))
     ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in json.loads(weight_text.lstrip("\ufeff"))["entries"]}, "t0_rel": t0_rel,
            "base_entries": entries_for(d, base_view), "definition_rel": _rel_in(repo_root, a.definition),
-           "head_refs": [t for t in (view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],
+           "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": _opt(t0 / "probe_records.json"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
-    change = read_json(Path(a.change)) if a.change else conversion_wave_collect.collect(repo_root, sha, a.unit, golden, a.run_id, a.removals, d, base_view, open_view(a.repo_root))
+    known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}
+    unknown = sorted(set(a.required_check) - known)
+    if unknown:
+        raise Unusable(f"--required-check {', '.join(map(repr, unknown))} matches no ci.yml job (job key or reported check name): a name that matches nothing would silently weaken the check")
+    change = read_json(Path(a.change)) if a.change else conversion_wave_collect.collect(repo_root, sha, head, a.unit, golden, a.run_id, a.removals, d, base_view, head_view)
     change.setdefault("unit", a.unit)
-    out = {**conversion_wave.check(change, ctx), "inputs": {"base": base, "merge_base": sha, "golden_dir": golden, "change": "change-file" if a.change else "git"}}
+    # every flag that can weaken the verdict is echoed, so the printed result says what it was checked with
+    inputs = {"base": base, "merge_base": sha, "head": head, "golden_dir": golden, "change": a.change or "git", "definition": a.definition, "t0_dir": t0_rel,
+              "state": str(_state_path(a, repo_root)), "campaign_dir": str(campaign), "required_check": a.required_check or "every ci.yml job", "removals": a.removals,
+              "run_id": a.run_id, "use_pin": a.use_pin}
+    out = {**conversion_wave.check(change, ctx), "inputs": inputs}
     if a.change:
         out["attested"] = False   # the facts were written by the caller, not read from git: this exit code proves nothing about the repository
     print(json.dumps(out, indent=2))
@@ -154,6 +180,8 @@ def cmd_closure(a) -> int:
 def _pr_of(repo_root: Path, commit: str | None) -> str | None:
     if not commit:
         return None
+    if not re.fullmatch(r"[0-9a-fA-F]{7,64}", commit):   # a loop-state value is data: never let it read as a git option
+        return None
     r = subprocess.run(["git", "-C", str(repo_root), "log", "-1", "--format=%s", commit], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
     m = re.search(r"\(#(\d+)\)\s*$", r.stdout.strip()) if r.returncode == 0 else None
     return f"#{m.group(1)}" if m else None
@@ -166,20 +194,21 @@ def cmd_final(a) -> int:
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     weight = read_json(t0 / "weight.json")
-    state = read_json(Path(a.state) if a.state else repo_root / ".shipwright" / "loop_state.json")
+    state = _state(a, repo_root)
     given = read_json(Path(a.prs)) if a.prs else {}
     prs = {u["id"]: given.get(u["id"]) or _pr_of(repo_root, u.get("merged_commit")) or "none recorded" for u in state["units"]}
     status = _opt(campaign / "status.json") or {}
     results = {u["id"]: (u.get("tests_passed"), u.get("tests_total")) for u in status.get("sub_iterates", []) if u.get("tests_total")}
     known = {wid: x["entry"] for wid, x in (recorded.get("weight") or {}).items() if isinstance(x, dict) and x.get("entry")}
-    orphans = (_opt(t0 / "orphans.json") or {}).get("orphans", [])
+    raw = _opt(t0 / "orphans.json")
+    orphans = None if raw is None else raw.get("orphans") if isinstance(raw, dict) else "malformed"   # a missing file is an open point, never "no orphans"
     doc, problems = conversion_final.render(plugin=d["plugin"], units=state["units"], prs=prs, results=results, findings_text=text, titles=titles(text), closure=closed,
                                             resolved=record.get("resolved") or {"findings": {}, "weight": {}}, rows=weight_rows(weight, known),
                                             savings=_opt(t0 / "savings.json"), orphans=orphans, probes=_opt(t0 / "probe_records.json"))
     for problem in plain_language_problems(doc):
         print(f"conversion_wave: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
-        Path(a.out).write_text(doc, encoding="utf-8")
+        durable_atomic_write(Path(a.out), doc)
     else:
         sys.stdout.write(doc)
     return 1 if problems else 0
@@ -193,7 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--use-pin", action="store_true")
     ap.add_argument("--t0-dir")
     ap.add_argument("--campaign-slug")
-    ap.add_argument("--state", help="loop_state.json (default <repo-root>/.shipwright/loop_state.json)")
+    ap.add_argument("--state", help="loop_state.json of the campaign worktree (gitignored: a unit worktree does not hold it; default <repo-root>/.shipwright/loop_state.json)")
+    ap.add_argument("--campaign-dir", help="the campaign folder with decisions.recorded.json, decisions.resolved.json and status.json (default: under --repo-root)")
     ap.add_argument("--observation", help="stop: the observation JSON")
     ap.add_argument("--unit", help="check: the wave unit id, Wf-F-nn or Ww-W-nn")
     ap.add_argument("--base", help="check: the ref the change is read against (default origin/main)")

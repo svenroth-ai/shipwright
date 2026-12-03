@@ -27,32 +27,56 @@ REPLACEABLE = {"ci_job": "ci", "guard": "f0"}
 _FREEZE_TEST = "{root}/tests/golden/test_trace_freeze.py"
 
 
+def _bindings_of_required(tree: ast.Module) -> list[ast.AST]:
+    """Every place that binds the name ``REQUIRED`` anywhere in the module (assignment of any kind, loop or ``with`` target, walrus, import, def,
+    class, parameter, ``del``, ``global``): the runtime sees the last one, so the reader refuses any shape it cannot read as one literal."""
+    hits: list[ast.AST] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id == "REQUIRED" and isinstance(node.ctx, (ast.Store, ast.Del)):
+            hits.append(node)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == "REQUIRED":
+            hits.append(node)
+        elif isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) == "REQUIRED":
+            hits.append(node)
+        elif isinstance(node, ast.arg) and node.arg == "REQUIRED":
+            hits.append(node)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and "REQUIRED" in node.names:
+            hits.append(node)
+    return hits
+
+
 def required_paths(source: str | None) -> set[str]:
-    """The string members of the module-level ``REQUIRED = (...)`` of the freeze test (names resolved to earlier string constants)."""
+    """The string members of the module-level ``REQUIRED = (...)`` of the freeze test (names resolved to earlier string constants).
+
+    Fail closed: the name may be bound exactly once, by a top-level plain assignment of one literal tuple or list whose members are strings or
+    earlier string constants. Any other binding (annotated or augmented assignment, one inside an ``if``, ``del``, a non-literal value, a starred
+    member) raises, because the runtime reads whatever binding runs last and this reader would read something else."""
     if not source:
         return set()
     try:
         tree = ast.parse(source)
     except SyntaxError as exc:
         raise ValueError(f"the freeze test does not parse: {exc}") from None
+    hits = _bindings_of_required(tree)
+    if not hits:
+        return set()
+    top = [n for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "REQUIRED"]
+    if len(hits) != 1 or len(top) != 1 or not isinstance(top[0].value, (ast.Tuple, ast.List)):
+        raise ValueError("the freeze test must bind REQUIRED exactly once, at module level, to one literal tuple or list (any other binding is read differently by the runtime)")
     consts: dict[str, str] = {}
-    found: set[str] = set()
-    seen_required = False
     for node in tree.body:
-        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
-            continue
-        name, value = node.targets[0].id, node.value
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
-            consts[name] = value.value
-        elif name == "REQUIRED" and isinstance(value, (ast.Tuple, ast.List)):
-            if seen_required:
-                raise ValueError("the freeze test assigns REQUIRED more than once (the runtime reads the last assignment, this reader would read the union)")
-            seen_required = True
-            for el in value.elts:
-                if isinstance(el, ast.Constant) and isinstance(el.value, str):
-                    found.add(el.value)
-                elif isinstance(el, ast.Name) and el.id in consts:
-                    found.add(consts[el.id])
+        if node is top[0]:
+            break
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            consts[node.targets[0].id] = node.value.value
+    found: set[str] = set()
+    for el in top[0].value.elts:
+        if isinstance(el, ast.Constant) and isinstance(el.value, str):
+            found.add(el.value)
+        elif isinstance(el, ast.Name) and el.id in consts:
+            found.add(consts[el.id])
+        else:
+            raise ValueError("a member of the freeze test's REQUIRED is neither a string nor an earlier string constant")
     return found
 
 
@@ -74,7 +98,7 @@ def baseline_hits(entry: dict, ctx: dict) -> list[str]:
     if entry.get("kind") == "hook":
         hits.append("hook:hooks.json")
     required = ctx.get("required_checks")
-    if entry.get("kind") == "ci_job" and (required is None or entry.get("name") in required):
+    if entry.get("kind") == "ci_job" and (required is None or {entry.get("name"), *entry.get("aliases", [])} & required):   # the job key or the name GitHub reports as the check
         hits.append(f"required_check:{entry['name']}")
     if entry.get("kind") == "guard" or str(entry.get("source", "")).endswith("verify_local.py"):
         hits.append("verify_local_guard")

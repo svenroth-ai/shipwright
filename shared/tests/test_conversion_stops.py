@@ -24,7 +24,8 @@ FULL = {k: [] for k in ("replay_vs_model", "trace_moves", "approved_deltas", "un
 
 
 def test_a_clean_observation_stops_nothing_and_a_missing_fact_is_never_read_as_nothing():
-    assert stops.evaluate(FULL) == []
+    got = stops.evaluate(FULL)
+    assert got == []
     with pytest.raises(ValueError, match="missing fact.*lock_trips"):
         stops.evaluate({k: v for k, v in FULL.items() if k != "lock_trips"})
     with pytest.raises(ValueError, match="missing fact"):
@@ -121,4 +122,5 @@ def test_an_unknown_observation_key_is_refused_so_a_typo_cannot_read_as_nothing_
 def test_every_condition_names_its_source():
     assert set(stops.CONDITIONS) == {"replay_model_disagreement", "trace_moved_without_delta", "unit_red_twice", "t1_tp_red", "p17a_unclear",
                                      "ac_record_kind", "ac_outside_scope", "promise_lock_trip"}
-    assert all(v for v in stops.CONDITIONS.values())
+    got = stops.CONDITIONS.values()
+    assert all(v for v in got)

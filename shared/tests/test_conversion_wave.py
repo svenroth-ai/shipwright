@@ -62,21 +62,25 @@ def refused(chg, c=None, text=""):
 def test_a_lock_or_required_change_with_a_cited_approved_id_passes_and_without_one_is_refused():
     delta = {"scenario": "plugins/acme/tests/golden/S1.trace.json", "field": "sha256", "before": "a", "after": "b", "approver": "op", "date": "d", "cites": ["F-01"]}
     move = {"scenario": delta["scenario"], "field": "sha256"}
-    assert wave.check(change(moves=[move], deltas=[delta]), ctx())["ok"]
+    got = wave.check(change(moves=[move], deltas=[delta]), ctx())
+    assert got["ok"]
     refused(change(moves=[move]), text="moved with no approved delta citing F-01")   # a moved trace field without a delta
     refused(change(moves=[move], deltas=[{**delta, "cites": []}]), text="does not cite F-01")
     lock = {"scenario": "plugins/acme/tests/golden/test_promise_a.py::test_x", "field": None}   # a lock entry
-    assert wave.check(change(moves=[lock], deltas=[{**lock, "cites": ["F-01"]}]), ctx())["ok"]
+    got = wave.check(change(moves=[lock], deltas=[{**lock, "cites": ["F-01"]}]), ctx())
+    assert got["ok"]
     refused(change(moves=[lock]), text="no approved delta citing F-01")
     req = {"scenario": "shared/testkit/golden_trace.py", "field": "sha256"}   # a REQUIRED file
-    assert wave.check(change(moves=[req], deltas=[{**req, "cites": ["F-01"]}]), ctx())["ok"]
+    got = wave.check(change(moves=[req], deltas=[{**req, "cites": ["F-01"]}]), ctx())
+    assert got["ok"]
     refused(change(moves=[req], deltas=[{**req, "cites": ["F-02"]}]), text="does not cite F-01")   # a cited id that is not this unit's
 
 
 def test_a_frozen_files_delta_must_name_the_same_before_and_after_hash_as_the_move():
     move = {"scenario": "t/S1.trace.json", "field": "sha256", "before": "b0", "after": "a1"}
     delta = {"scenario": "t/S1.trace.json", "field": "sha256", "before": "b0", "after": "a1", "cites": ["F-01"]}
-    assert wave.check(change(moves=[move], deltas=[delta]), ctx())["ok"]
+    got = wave.check(change(moves=[move], deltas=[delta]), ctx())
+    assert got["ok"]
     refused(change(moves=[move], deltas=[{**delta, "after": "other"}]), text="before and after hash")   # one delta cannot cover a file that also holds another edit
     refused(change(moves=[move], deltas=[{**delta, "before": "x"}]), text="before and after hash")
 
@@ -100,7 +104,8 @@ def test_a_wave_unit_needs_its_own_ac_at_start_item_and_the_answer_must_be_take_
 def test_the_wave_starts_only_after_tz_is_merged_and_the_closure_check_passed():
     refused(change(), ctx(tz_merged=False), "Tz is not")
     refused(change(), ctx(closure_ok=False), "closure check")
-    assert wave.check(change(), ctx())["ok"]
+    got = wave.check(change(), ctx())
+    assert got["ok"]
 
 
 def test_removing_an_enforcement_baseline_gate_without_a_failing_probe_is_refused():
@@ -110,7 +115,8 @@ def test_removing_an_enforcement_baseline_gate_without_a_failing_probe_is_refuse
     other = {"version": 1, "records": [{**PROBE["records"][0], "test_id": "other::test"}]}
     refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes=other), "no complete probe record")
     refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes={"version": 1, "records": [{"test_id": TEST_ID, "broken_condition": "", "red_run_id": "r"}]}), "broken_condition")
-    assert wave.check(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx())["ok"]   # with the probe it passes
+    got = wave.check(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx())
+    assert got["ok"]   # with the probe it passes
 
 
 def test_every_enforcement_baseline_member_needs_the_probe_and_only_ci_jobs_and_guards_can_be_replaced():
@@ -121,18 +127,21 @@ def test_every_enforcement_baseline_member_needs_the_probe_and_only_ci_jobs_and_
     res = {**RESOLVED, "weight": {"W-03": {"entry": "e-guard", "do": "remove"}}}
     c = ctx(resolved=res, entries={**ENTRIES, "e-guard": guard})
     refused(removal("Ww-W-03", "W-03"), c, "names no promise test")   # a verify_local guard is baseline
-    assert wave.check(removal("Ww-W-03", "W-03", promise_test=TEST_ID), c)["ok"]
+    got = wave.check(removal("Ww-W-03", "W-03", promise_test=TEST_ID), c)
+    assert got["ok"]
 
 
 def test_a_gate_outside_the_baseline_needs_only_the_gate_one_approval():
-    assert wave.check(removal("Ww-W-01", "W-01"), ctx())["ok"]
+    got = wave.check(removal("Ww-W-01", "W-01"), ctx())
+    assert got["ok"]
 
 
 def test_a_gate_edited_out_of_its_file_is_a_removal_with_every_removal_rule():
     # W-02 (the required CI job) vanished from ci.yml: no file was deleted, so the unit names no removal, yet the rules apply
     gone = change("Ww-W-02", gone=["e-ci"], docs_updated=True)
     refused(gone, text="names no promise test")
-    assert wave.check({**gone, "removals": [{"row": "W-02", "files": [], "promise_test": TEST_ID}]}, ctx())["ok"]
+    got = wave.check({**gone, "removals": [{"row": "W-02", "files": [], "promise_test": TEST_ID}]}, ctx())
+    assert got["ok"]
     refused(change("Ww-W-01", gone=["e-ci"], docs_updated=True), text="not this unit's own row")   # another gate vanished under W-01's unit
     refused(change("Wf-F-01", gone=["e-ci"]), text="a finding fix removes nothing")
     hook_gone = change("Ww-W-04", gone=["e-hook"], docs_updated=True)
@@ -142,7 +151,8 @@ def test_a_gate_edited_out_of_its_file_is_a_removal_with_every_removal_rule():
 def test_a_deleted_file_that_belongs_to_the_baseline_is_not_covered_by_an_unrelated_row():
     refused(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "scripts/verify_local.py")), text="deletes scripts/verify_local.py")
     refused(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/protected.py",)), text="enforcement baseline (codeowners")
-    assert wave.check(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "plugins/acme/tests/test_old.py")), ctx())["ok"]   # its own file and a test
+    got = wave.check(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "plugins/acme/tests/test_old.py")), ctx())
+    assert got["ok"]   # its own file and a test
 
 
 def test_an_earlier_approved_delta_may_not_be_changed_or_removed():
@@ -151,7 +161,8 @@ def test_an_earlier_approved_delta_may_not_be_changed_or_removed():
 
 def test_a_wave_unit_never_touches_the_decisions_file_and_a_baseline_test_must_be_promise_locked():
     refused(change(touched=["plugins/x/a.py", ".shipwright/planning/campaigns/dfp-x-t0/decisions.json"]), text="decisions file")
-    assert wave.check(change(touched=["plugins/x/a.py"]), ctx())["ok"]
+    got = wave.check(change(touched=["plugins/x/a.py"]), ctx())
+    assert got["ok"]
     out = refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(lock_tests=set()), "is not promise-locked")
     assert out["fallback_later"] is False   # a plain removal is refused, not demoted
 
@@ -167,7 +178,8 @@ def test_a_hook_a_shared_gate_an_anchored_gate_and_a_keep_row_are_never_removed(
 
 
 def test_a_conditional_removal_needs_its_test_promise_locked_and_probed_else_it_falls_back_to_later():
-    assert wave.check(removal("Ww-W-03", "W-03"), ctx())["ok"]
+    got = wave.check(removal("Ww-W-03", "W-03"), ctx())
+    assert got["ok"]
     out = refused(removal("Ww-W-03", "W-03"), ctx(lock_tests=set()), "falls back to later")
     assert out["fallback_later"] is True
     out = refused(removal("Ww-W-03", "W-03"), ctx(probes=None), "no complete probe record")
@@ -182,7 +194,8 @@ def test_the_stale_bloat_entry_is_dropped_in_the_same_diff_lowering_is_allowed_r
     refused(kept, text="its bloat-baseline entry stays")
     dropped = copy.deepcopy(kept)
     dropped["bloat"]["after"] = [{"path": "a.py", "limit": 300, "current": 310}]   # entry dropped, another one lowered
-    assert wave.check(dropped, ctx())["ok"]
+    got = wave.check(dropped, ctx())
+    assert got["ok"]
     raised = copy.deepcopy(dropped)
     raised["bloat"]["after"] = [{"path": "a.py", "limit": 300, "current": 331}]
     refused(raised, text="bloat baseline is raised")
@@ -194,9 +207,11 @@ def test_the_stale_bloat_entry_is_dropped_in_the_same_diff_lowering_is_allowed_r
 def test_the_300_line_cap_is_unchanged_and_a_baselined_file_may_not_grow():
     entry = {"path": "big.py", "limit": 300, "current": 400}
     refused(change(file_lines={"new.py": 301}), text="over 300")
-    assert wave.check(change(file_lines={"new.py": 300}), ctx())["ok"]
+    got = wave.check(change(file_lines={"new.py": 300}), ctx())
+    assert got["ok"]
     refused(change(file_lines={"big.py": 401}, bloat={"before": [entry], "after": [entry]}), text="over 400")
-    assert wave.check(change(file_lines={"big.py": 390}, bloat={"before": [entry], "after": [{**entry, "current": 390}]}), ctx())["ok"]
+    got = wave.check(change(file_lines={"big.py": 390}, bloat={"before": [entry], "after": [{**entry, "current": 390}]}), ctx())
+    assert got["ok"]
 
 
 def test_a_removed_gate_needs_the_pipeline_docs_updated_in_the_same_diff():
@@ -209,33 +224,53 @@ def test_the_freeze_tests_required_set_is_read_from_the_real_freeze_test():
     text = (ROOT / "plugins" / "shipwright-changelog" / "tests" / "golden" / "test_trace_freeze.py").read_text(encoding="utf-8")
     required = bl.required_paths(text)
     assert "shared/testkit/golden_trace.py" in required and "plugins/shipwright-changelog/tests/golden/oracle.py" in required and len(required) > 10
-    assert bl.required_paths(None) == set()
+    got = bl.required_paths(None)
+    assert got == set()
 
 
 def test_baseline_hits_name_each_part_of_the_baseline_and_a_free_gate_has_none():
     free = bl.baseline_hits(ENTRIES["e-fix"], BASELINE)
     assert free == []
-    assert bl.baseline_hits(ENTRIES["e-ci"], BASELINE) == ["required_check:acme-tests"]
+    got = bl.baseline_hits(ENTRIES["e-ci"], BASELINE)
+    assert got == ["required_check:acme-tests"]
     other = {**ENTRIES["e-ci"], "name": "other-job"}
-    assert bl.baseline_hits(other, BASELINE) == [] and bl.baseline_hits(other, {**BASELINE, "required_checks": None}) == ["required_check:other-job"]   # unnamed: every job counts
-    assert bl.baseline_hits(ENTRIES["e-hook"], BASELINE) == ["hook:hooks.json"]
-    assert bl.baseline_hits(ENTRIES["e-guard"], BASELINE) == ["verify_local_guard"]
-    assert bl.baseline_hits(ENTRIES["e-const"], BASELINE) == ["constitution:no-secrets"]
-    assert bl.baseline_hits(ENTRIES["e-owner"], BASELINE)[0].startswith("codeowners:")
-    assert bl.baseline_hits({"kind": "verifier", "source": "shared/testkit/golden_trace.py", "name": "x"}, BASELINE) == ["freeze_required"]
+    got1 = bl.baseline_hits(other, BASELINE)
+    got2 = bl.baseline_hits(other, {**BASELINE, "required_checks": None})
+    assert got1 == [] and got2 == ["required_check:other-job"]   # unnamed: every job counts
+    got = bl.baseline_hits(ENTRIES["e-hook"], BASELINE)
+    assert got == ["hook:hooks.json"]
+    got = bl.baseline_hits(ENTRIES["e-guard"], BASELINE)
+    assert got == ["verify_local_guard"]
+    got = bl.baseline_hits(ENTRIES["e-const"], BASELINE)
+    assert got == ["constitution:no-secrets"]
+    got = bl.baseline_hits(ENTRIES["e-owner"], BASELINE)
+    assert got[0].startswith("codeowners:")
+    got = bl.baseline_hits({"kind": "verifier", "source": "shared/testkit/golden_trace.py", "name": "x"}, BASELINE)
+    assert got == ["freeze_required"]
 
 
 def test_probe_records_are_complete_and_name_the_test_and_the_row():
-    assert bl.probe_for(TEST_ID, PROBE, "W-02")["red_run_id"] == "f0-run-17"
-    assert bl.probe_for(TEST_ID, None) is None and bl.probe_for(None, PROBE) is None
+    got = bl.probe_for(TEST_ID, PROBE, "W-02")
+    assert got["red_run_id"] == "f0-run-17"
+    got1 = bl.probe_for(TEST_ID, None)
+    got2 = bl.probe_for(None, PROBE)
+    assert got1 is None and got2 is None
     named = {"version": 1, "records": [{**PROBE["records"][0], "row": "W-05"}]}
-    assert bl.probe_for(TEST_ID, named, "W-02") is None and bl.probe_for(TEST_ID, named, "W-05") is not None
-    assert bl.probe_problems({"version": 2}) and bl.probe_problems({"version": 1, "records": [{"test_id": "t"}]}) and bl.probe_problems(None) == []
+    got1 = bl.probe_for(TEST_ID, named, "W-02")
+    got2 = bl.probe_for(TEST_ID, named, "W-05")
+    assert got1 is None and got2 is not None
+    got1 = bl.probe_problems({"version": 2})
+    got2 = bl.probe_problems({"version": 1, "records": [{"test_id": "t"}]})
+    got3 = bl.probe_problems(None)
+    assert got1 and got2 and got3 == []
 
 
 def test_approved_ids_are_the_take_along_answers_only():
-    assert wave.approved_ids(RESOLVED) == ["F-01", "W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", "W-09", "W-10"]
-    assert wave.unit_target("Ww-W-02") == ("Ww", "W-02") and wave.unit_target("Ww-F-02") is None
+    got = wave.approved_ids(RESOLVED)
+    assert got == ["F-01", "W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", "W-09", "W-10"]
+    got1 = wave.unit_target("Ww-W-02")
+    got2 = wave.unit_target("Ww-F-02")
+    assert got1 == ("Ww", "W-02") and got2 is None
 
 
 def test_a_unit_may_not_edit_t0s_weight_list_or_orphan_list_but_may_write_its_own_evidence():
@@ -243,7 +278,8 @@ def test_a_unit_may_not_edit_t0s_weight_list_or_orphan_list_but_may_write_its_ow
     c = ctx(t0_rel=t0)
     refused(change("Ww-W-01", touched=[f"{t0}/weight.json"]), c, "never edits T0's own result")
     refused(change("Ww-W-01", touched=[f"{t0}/orphans.json"]), c, "never edits T0's own result")
-    assert wave.check(change("Ww-W-01", touched=[f"{t0}/probe_records.json", f"{t0}/savings.json"]), c)["ok"]
+    got = wave.check(change("Ww-W-01", touched=[f"{t0}/probe_records.json", f"{t0}/savings.json"]), c)
+    assert got["ok"]
 
 
 def test_a_deletion_that_another_gate_runs_is_refused_and_so_is_replacing_a_gate_that_is_also_constitution_or_codeowners_protected():
@@ -260,33 +296,3 @@ def test_a_conditional_row_without_a_named_test_falls_back_to_later():
     res = {**RESOLVED, "weight": {**RESOLVED["weight"], "W-03": {"entry": "e-fix", "do": "remove_if_tp_test"}}}
     out = refused(removal("Ww-W-03", "W-03"), ctx(resolved=res), "names no promise test")
     assert out["fallback_later"] is True
-
-
-def test_a_unit_may_not_edit_the_definition_shrink_required_or_delete_a_file_a_workflow_still_names():
-    refused(change("Wf-F-01", touched=["plugins/acme/conversion_definition.json"]), ctx(definition_rel="plugins/acme/conversion_definition.json"), "never edits the conversion definition")
-    refused(change("Wf-F-01", required_dropped=["shared/testkit/golden_trace.py"]), ctx(), "never shrink it")
-    c = ctx(head_refs=["steps:\n  - run: python scripts/check_ci_gate.py\n"])
-    refused(removal("Ww-W-01", "W-01", files=("scripts/check_ci_gate.py",)), c, "still names")
-    assert wave.check(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/gone.py",)), c)["ok"]
-    assert wave.check(removal("Ww-W-01", "W-01", files=("scripts/ci_gate.py", "check_ci_gate.pyc")), c)["ok"]   # a name that only occurs inside a longer one is not named
-
-
-def test_a_finding_fix_may_delete_its_own_dead_files_but_not_a_gates_and_required_is_read_like_the_runtime():
-    dead = change("Wf-F-01", removals=[{"row": None, "files": ["plugins/acme/scripts/dead_helper.py"]}])
-    assert wave.check(dead, ctx())["ok"]
-    c = ctx(head_refs=["run: python scripts/check_ci_gate.py\n"])
-    refused(change("Wf-F-01", removals=[{"row": None, "files": ["scripts/check_ci_gate.py"]}]), c, "still names")
-    keep = change("Ww-W-07", removals=[{"row": None, "files": ["plugins/acme/scripts/split_me.py"]}])
-    assert wave.check(keep, ctx())["ok"]   # a keep + write-the-promise unit may split a file
-    assert bl.required_paths('A = "a.py"\nREQUIRED = (A, "b.py")\n') == {"a.py", "b.py"}
-    with pytest.raises(ValueError, match="more than once"):
-        bl.required_paths('REQUIRED = ("a.py", "b.py")\nREQUIRED = ("a.py",)\n')
-    with pytest.raises(ValueError, match="does not parse"):
-        bl.required_paths("REQUIRED = (")
-
-
-def test_a_probe_record_counts_only_for_the_row_it_names():
-    other_gate = {"version": 1, "records": [{"test_id": TEST_ID, "row": "W-09", "broken_condition": "x", "red_run_id": "r"}]}
-    refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes=other_gate), "no complete probe record")   # a probe for another gate's row proves nothing here
-    no_row = {"version": 1, "records": [{"test_id": TEST_ID, "broken_condition": "x", "red_run_id": "r"}]}
-    refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes=no_row), "no complete probe record")

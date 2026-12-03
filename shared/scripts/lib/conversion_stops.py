@@ -92,6 +92,14 @@ def lock_change_exempt(path: str, cites: object, approved_ids: object, required:
     return frozen and tied
 
 
+def _items(obs: dict, key: str) -> list[dict]:
+    """The list under ``key``, every member an object: anything else is a named refusal, never an AttributeError."""
+    value = obs.get(key) or []
+    if not isinstance(value, list) or any(not isinstance(x, dict) for x in value):
+        raise ValueError(f"observation key {key!r} must be a list of objects")
+    return value
+
+
 def _delta_hit(move: dict, deltas: list[dict]) -> bool:
     return any(d.get("scenario") == move.get("scenario") and d.get("field") == move.get("field") for d in deltas if isinstance(d, dict))
 
@@ -100,7 +108,7 @@ def _ac_problems(obs: dict) -> list[dict]:
     out = []
     listed = set(obs.get("listed_exempt") or [])
     scope = set(obs.get("scope_frs") or [])
-    for rec in obs.get("ac_records") or []:
+    for rec in _items(obs, "ac_records"):
         kind, ac = rec.get("kind"), str(rec.get("ac"))
         wave = all(_WAVE_UNIT.match(str(u)) for u in (rec.get("unit", obs.get("unit")), obs.get("unit")))   # the record's unit AND the checked unit must be a wave unit: only it writes the ac-at-start change/remove item (P21)
         allowed = {"unchanged", "change", "remove"} if wave else {"unchanged"}
@@ -125,13 +133,13 @@ def evaluate(obs: dict, partial: bool = False) -> list[dict]:
     if missing and not partial:
         raise ValueError(f"missing fact(s): {', '.join(missing)} (say \"nothing\" with an empty list or false; a missing fact is never read as nothing to stop)")
     out: list[dict] = []
-    for d in obs.get("replay_vs_model") or []:
+    for d in _items(obs, "replay_vs_model"):
         out.append(_stop("replay_model_disagreement", f"scenario {d.get('scenario')}, field {d.get('field')}: replay and model differ; the operator picks today's behaviour"))
-    deltas = obs.get("approved_deltas") or []
-    for m in obs.get("trace_moves") or []:
+    deltas = _items(obs, "approved_deltas")
+    for m in _items(obs, "trace_moves"):
         if not _delta_hit(m, deltas):
             out.append(_stop("trace_moved_without_delta", f"scenario {m.get('scenario')}, field {m.get('field')}: moved with no approved delta"))
-    units = obs.get("units") or []
+    units = _items(obs, "units")
     for u in units:
         reds = int(u.get("red_count") or 0)
         if u.get("id") in ("T1", "Tp") and (reds >= 1 or u.get("status") == "red"):
@@ -139,12 +147,12 @@ def evaluate(obs: dict, partial: bool = False) -> list[dict]:
         if reds >= 2:
             deps = dependents(units, u["id"])
             out.append(_stop("unit_red_twice", f"unit {u['id']} failed {reds} times; released with {', '.join(deps) or 'no dependents'}", "release_with_dependents"))
-    for item in obs.get("p17a") or []:
+    for item in _items(obs, "p17a"):
         cls = item.get("class")
         if cls == "unclear" or cls not in _CLASSES:
             out.append(_stop("p17a_unclear", f"{item.get('item')}: class {cls!r} (bug and new need no question; anything else is asked)"))
     out += _ac_problems(obs)
-    for t in obs.get("lock_trips") or []:
+    for t in _items(obs, "lock_trips"):
         if not lock_change_exempt(t.get("path", ""), t.get("cites"), obs.get("approved_ids"), obs.get("required"),
                                   bool(_WAVE_UNIT.match(str(obs.get("unit")))), obs.get("golden_dir")):
             out.append(_stop("promise_lock_trip", f"{t.get('path')}: the lock tripped and the change is not an authorized one"))

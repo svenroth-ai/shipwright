@@ -3,7 +3,8 @@
 **Closure** is what must be true before the fix wave starts and again before the final report: every finding has exactly one well-formed answer line
 (``findings_disposition``, G3), and every row of the weight list has a decision. A row that gate 1 answered has a valid ``action`` and ``intent`` in the
 decisions file. A row found after gate 1 (``conversion_decisions.weight_rows`` numbers it past the answered ones) is not in the decisions file and
-defaults to ``later``: it is listed as such, never removed (the operator may answer it at stop 3). A row that IS in the file but without a valid
+defaults to ``later``: it is listed as such, never removed (the operator may answer it at stop 3). The same holds for a finding the decisions file never
+listed (it appeared after gate 1): it is listed in ``findings_default_later`` and does not hold the closure open; a finding gate 1 DID list and that still has no answer line does. A row that IS in the file but without a valid
 answer is a row without a decision and refuses closure. :func:`closure` only reads; it names every open thing.
 
 **Savings** (P24, with the amendment of decision 5a): ``savings.json`` holds two measurements, ``tz`` (taken at Tz) and ``after_wave`` (after the
@@ -35,7 +36,7 @@ def _decided(answer: object) -> bool:
 
 
 def closure(findings_text: str, decisions: dict, weight_report: dict) -> dict:
-    """``{"ok", "open_findings", "findings_problems", "weight_without_decision", "weight_default_later"}``.
+    """``{"ok", "open_findings", "findings_problems", "weight_without_decision", "weight_default_later", "findings_default_later"}``.
 
     ``findings_problems`` holds what makes the findings file unreadable or inconsistent (a stray answer line, a repeated id, an unclosed fence)."""
     rep = analyse(findings_text)
@@ -46,8 +47,11 @@ def closure(findings_text: str, decisions: dict, weight_report: dict) -> dict:
     late = sorted(r["id"] for r in rows if r["id"] not in answered)
     problems = list(rep.errors) + [f"{i} heads two findings" for i in rep.repeated_ids] + [f"{i} has more than one answer line" for i in rep.duplicates] \
         + [f"{i} has a malformed answer: {'; '.join(v)}" for i, v in rep.malformed.items()] + [f"an answer line names {i}, which is not a finding" for i in rep.orphans]
-    return {"ok": not (rep.open or problems or without), "open_findings": list(rep.open), "findings_problems": problems,
-            "weight_without_decision": without, "weight_default_later": late}
+    gate1 = decisions.get("findings") if isinstance(decisions.get("findings"), dict) else {}
+    new = [i for i in rep.open if i not in gate1]   # a finding that gate 1 never listed appeared after it: it defaults to later (the spec), exactly like a new weight row
+    still_open = [i for i in rep.open if i in gate1]
+    return {"ok": not (still_open or problems or without), "open_findings": still_open, "findings_problems": problems,
+            "weight_without_decision": without, "weight_default_later": late, "findings_default_later": new}
 
 
 def savings_problems(data: object) -> list[str]:

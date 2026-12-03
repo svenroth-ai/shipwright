@@ -45,7 +45,7 @@ def make_repo(tmp_path):
     data["weight"] = {r["id"]: {"entry": r["entry"], "action": "keep", "intent": "later"} for r in rows}
     data["findings"] = {"F-01": "take along", "F-02": "later"}
     data["approvals"] = dict.fromkeys(cd.APPROVALS, "yes")
-    for rel, obj in {f"{T0}/weight.json": weight, f"{T0}/savings.json": SAVINGS, f"{CAMPAIGN}/decisions.recorded.json": data,
+    for rel, obj in {f"{T0}/weight.json": weight, f"{T0}/savings.json": SAVINGS, f"{T0}/orphans.json": {"orphans": []}, f"{CAMPAIGN}/decisions.recorded.json": data,
                      f"{CAMPAIGN}/decisions.resolved.json": {"resolved": cd.resolve(data)}, ".shipwright/loop_state.json": {"units": [{"id": "Tz", "status": "merged"}, {"id": "Wf-F-01", "status": "merged"}]},
                      "def.json": d}.items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +72,8 @@ def test_the_closure_and_final_commands_end_to_end(tmp_path):
     rc, out, _ = run(repo, "final", "--out", str(repo / "report.md"))
     assert rc == 1 and "finding F-02 has no answer line" in (repo / "report.md").read_text(encoding="utf-8")
     (repo / CAMPAIGN / "decisions.recorded.json").unlink()
-    assert run(repo, "closure")[0] == 2
+    got = run(repo, "closure")
+    assert got[0] == 2
 
 
 def test_the_check_command_reads_a_change_file_and_exits_by_the_verdict(tmp_path):
@@ -85,11 +86,19 @@ def test_the_check_command_reads_a_change_file_and_exits_by_the_verdict(tmp_path
     rc, out, _ = run(repo, "check", "--unit", "Wf-F-01", "--change", str(chg))
     assert rc == 1 and len(json.loads(out)["refusals"]) == 2
     (repo / ".shipwright/loop_state.json").write_text(json.dumps({"units": [{"id": "Tz", "status": "running"}]}), encoding="utf-8")
-    assert "Tz is not" in run(repo, "check", "--unit", "Wf-F-01", "--change", str(chg))[1]
+    got = run(repo, "check", "--unit", "Wf-F-01", "--change", str(chg))
+    assert "Tz is not" in got[1]
 
 
 def git(root, *args):
     subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True, stdin=subprocess.DEVNULL)
+
+
+def commit(root, message="change"):
+    """Commit everything in a scratch repository and return the new HEAD (the collector reads commits, never the working tree)."""
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", message)
+    return collect.head_commit(root)
 
 
 def test_the_collector_reads_moves_deltas_removals_bloat_and_lines_from_git(tmp_path):
@@ -104,8 +113,7 @@ def test_the_collector_reads_moves_deltas_removals_bloat_and_lines_from_git(tmp_
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("x\n", encoding="utf-8")
     git(tmp_path, "init", "-q")
-    git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-q", "-m", "base")
+    base = commit(tmp_path, "base")
     (tmp_path / f"{g}/S1.trace.json").write_text("changed\n", encoding="utf-8")
     (tmp_path / "old.py").unlink()
     (tmp_path / "docs/hooks-and-pipeline.md").write_text("edited\n", encoding="utf-8")
@@ -115,7 +123,8 @@ def test_the_collector_reads_moves_deltas_removals_bloat_and_lines_from_git(tmp_
     (tmp_path / "shipwright_bloat_baseline.json").write_text(json.dumps({"entries": []}), encoding="utf-8")
     rem = tmp_path / "rem.json"
     rem.write_text(json.dumps([{"row": "W-01", "promise_test": "t::t"}]), encoding="utf-8")
-    c = collect.collect(tmp_path, "HEAD", "Ww-W-01", g, removals_file=str(rem))
+    head = commit(tmp_path)
+    c = collect.collect(tmp_path, base, head, "Ww-W-01", g, removals_file=str(rem))
     after = hashlib.sha256(b"changed\n").hexdigest()
     assert {"scenario": f"{g}/S1.trace.json", "field": "sha256", "before": "aaa", "after": after} in c["moves"] and {"scenario": f"{g}/test_promise_a.py::test_x", "field": None} in c["moves"]
     assert len(c["moves"]) == 2   # the unfrozen files that changed are not moves
@@ -125,9 +134,13 @@ def test_the_collector_reads_moves_deltas_removals_bloat_and_lines_from_git(tmp_
     rec = tmp_path / ".shipwright/planning/iterate/r1/ac-record.jsonl"
     rec.parent.mkdir(parents=True)
     rec.write_text(json.dumps({"seq": 1, "items": [{"kind": "change", "ac": "x"}]}) + "\n", encoding="utf-8")
-    assert collect.collect(tmp_path, "HEAD", "Ww-W-01", g, run_id="r1")["ac_items"] == [{"kind": "change", "ac": "x"}]   # the record is part of this diff
-    assert collect.collect(tmp_path, "HEAD", "Ww-W-01", g, run_id="r2")["ac_items"] == []   # another run's record is not
-    assert collect.collect(tmp_path, "HEAD", "Ww-W-01", g)["removals"] == [{"row": None, "files": ["old.py"]}]   # a deletion nobody attached to a row
+    head = commit(tmp_path)
+    got = collect.collect(tmp_path, base, head, "Ww-W-01", g, run_id="r1")
+    assert got["ac_items"] == [{"kind": "change", "ac": "x"}]   # the record is part of this diff
+    got = collect.collect(tmp_path, base, head, "Ww-W-01", g, run_id="r2")
+    assert got["ac_items"] == []   # another run's record is not
+    got = collect.collect(tmp_path, base, head, "Ww-W-01", g)
+    assert got["removals"] == [{"row": None, "files": ["old.py"]}]   # a deletion nobody attached to a row
 
 
 def test_the_stop_command_fills_scope_and_approved_ids_from_the_definition_and_the_record(tmp_path):
@@ -143,8 +156,7 @@ def test_the_stop_command_fills_scope_and_approved_ids_from_the_definition_and_t
 def test_the_check_command_reads_git_and_the_baseline_at_the_base_commit(tmp_path):
     repo = make_repo(tmp_path)
     git(repo, "init", "-q")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
+    commit(repo, "base")
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "HEAD")
     assert rc == 1, err   # nothing changed since the base: no ac-at-start item, and nothing else is wrong
     assert json.loads(out)["refusals"] == ["no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)"]
@@ -154,8 +166,12 @@ def test_the_check_command_reads_git_and_the_baseline_at_the_base_commit(tmp_pat
     data = json.loads(w.read_text(encoding="utf-8"))
     data["entries"][0]["kind"] = "other"
     w.write_text(json.dumps(data), encoding="utf-8")
-    rc, out, _ = run(repo, "check", "--unit", "Wf-F-01", "--base", "HEAD")
+    base = collect.head_commit(repo)
+    commit(repo, "disguise")
+    rc, out, _ = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
     assert any("never edits T0's own result" in r for r in json.loads(out)["refusals"])
+    got = collect.head_commit(repo)
+    assert json.loads(out)["inputs"]["head"] == got and json.loads(out)["inputs"]["required_check"] == "every ci.yml job"
     rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "no-such-ref")   # an unresolvable base never falls back to the current tree
     assert rc == 2 and "cannot resolve the branch point" in err
 
@@ -168,9 +184,11 @@ def test_the_stop_command_refuses_an_observation_that_overrides_the_definition(t
     rc, _out, err = run(repo, "stop", "--observation", str(obs))
     assert rc == 2 and "approved_ids differ" in err
     obs.write_text(json.dumps({**base, "scope_frs": ["FR-99.01"]}), encoding="utf-8")
-    assert run(repo, "stop", "--observation", str(obs))[0] == 2
+    got = run(repo, "stop", "--observation", str(obs))
+    assert got[0] == 2
     obs.write_text(json.dumps({**base, "scope_frs": ["FR-09.01"], "approved_ids": ["F-01"]}), encoding="utf-8")   # repeating the truth is fine
-    assert run(repo, "stop", "--observation", str(obs))[0] == 0
+    got = run(repo, "stop", "--observation", str(obs))
+    assert got[0] == 0
 
 
 def test_the_collector_finds_the_bloat_baseline_in_its_new_place_at_base_and_now(tmp_path):
@@ -178,10 +196,9 @@ def test_the_collector_finds_the_bloat_baseline_in_its_new_place_at_base_and_now
     (tmp_path / new).parent.mkdir(parents=True)
     (tmp_path / new).write_text(json.dumps({"entries": [{"path": "old.py", "limit": 300, "current": 320}]}), encoding="utf-8")
     git(tmp_path, "init", "-q")
-    git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-q", "-m", "base")
+    base = commit(tmp_path, "base")
     (tmp_path / new).write_text(json.dumps({"entries": []}), encoding="utf-8")
-    c = collect.collect(tmp_path, "HEAD", "Ww-W-01", "plugins/acme/tests/golden")
+    c = collect.collect(tmp_path, base, commit(tmp_path), "Ww-W-01", "plugins/acme/tests/golden")
     assert c["bloat"]["before"][0]["path"] == "old.py" and c["bloat"]["after"] == []
 
 
@@ -196,9 +213,7 @@ def test_the_collector_sees_added_deltas_a_gate_edited_out_of_its_file_and_lock_
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(obj if isinstance(obj, str) else json.dumps(obj), encoding="utf-8")
     git(tmp_path, "init", "-q")
-    git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-q", "-m", "base")
-    sha = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    sha = commit(tmp_path, "base")
     new_delta = {"scenario": "y", "field": "g", "cites": ["F-01"]}
     (tmp_path / f"{g}/approved_deltas.json").write_text(json.dumps([old_delta, new_delta]), encoding="utf-8")
     lock = json.loads((tmp_path / f"{g}/golden.lock.json").read_text(encoding="utf-8"))
@@ -208,13 +223,15 @@ def test_the_collector_sees_added_deltas_a_gate_edited_out_of_its_file_and_lock_
     ci = (tmp_path / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     (tmp_path / ".github/workflows/ci.yml").write_text(ci.replace("  acme-tests:\n    runs-on: x\n    steps:\n      - run: pytest plugins/acme\n", ""), encoding="utf-8")
     d = {**DEFINITION, "findings_file": "f.md"}
-    c = collect.collect(tmp_path, sha, "Ww-W-01", g, definition=d, base_view=open_view(tmp_path, sha), now_view=open_view(tmp_path))
+    head = commit(tmp_path)
+    c = collect.collect(tmp_path, sha, head, "Ww-W-01", g, definition=d, base_view=open_view(tmp_path, sha), now_view=open_view(tmp_path, head))
     assert c["deltas"] == [new_delta] and c["deltas_dropped"] == []   # only what the unit added: the earlier entry is not its own
     assert c["gone"] == ["ci_job:.github/workflows/ci.yml:acme-tests"]
     scen = {m["scenario"] for m in c["moves"]}
     assert f"{g}/b.trace.json" in scen and "REQUIRED:r1.py" in scen
     (tmp_path / f"{g}/approved_deltas.json").write_text(json.dumps([new_delta]), encoding="utf-8")   # the earlier approval is gone
-    assert collect.collect(tmp_path, sha, "Ww-W-01", g)["deltas_dropped"] == [old_delta]
+    got = collect.collect(tmp_path, sha, commit(tmp_path), "Ww-W-01", g)
+    assert got["deltas_dropped"] == [old_delta]
 
 
 def test_the_stop_command_needs_the_definition_prints_the_stops_and_exits_one(tmp_path):
@@ -225,7 +242,8 @@ def test_the_stop_command_needs_the_definition_prints_the_stops_and_exits_one(tm
     rc, out, _ = run(repo, "stop", "--observation", str(obs))
     assert rc == 1 and json.loads(out)["stops"][0]["condition"] == "p17a_unclear"
     obs.write_text(json.dumps(base), encoding="utf-8")
-    assert run(repo, "stop", "--observation", str(obs))[0] == 0
+    got = run(repo, "stop", "--observation", str(obs))
+    assert got[0] == 0
     obs.write_text('{"nope": 1}', encoding="utf-8")   # an unknown or missing fact is refused, never read as nothing to stop
     rc, _out, err = run(repo, "stop", "--observation", str(obs))
     assert rc == 2 and "nope" in err

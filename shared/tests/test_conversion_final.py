@@ -59,7 +59,8 @@ def test_closure_refuses_a_weight_row_without_a_decision_and_defaults_a_late_row
     assert not out["ok"] and out["weight_without_decision"] == ["W-02"]
     gone = decisions()
     gone["weight"]["W-07"] = {"entry": "zz", "action": "keep", "intent": "later"}   # an answer for a row the list no longer holds
-    assert cc.closure(CLOSED, gone, weight_report())["weight_without_decision"] == ["W-07"]
+    got = cc.closure(CLOSED, gone, weight_report())
+    assert got["weight_without_decision"] == ["W-07"]
     answered = decisions()
     del answered["weight"]["W-02"]   # a row found after gate 1: not in the answers, never removed, defaults to later
     late = cc.closure(CLOSED, answered, weight_report())
@@ -67,8 +68,10 @@ def test_closure_refuses_a_weight_row_without_a_decision_and_defaults_a_late_row
 
 
 def test_savings_need_both_measurements_and_complete_removals():
-    assert cc.savings_problems(SAVINGS) == []
-    assert any("after_wave measurement is missing" in p for p in cc.savings_problems({k: v for k, v in SAVINGS.items() if k != "after_wave"}))
+    got = cc.savings_problems(SAVINGS)
+    assert got == []
+    got = cc.savings_problems({k: v for k, v in SAVINGS.items() if k != "after_wave"})
+    assert any("after_wave measurement is missing" in p for p in got)
     bad = copy.deepcopy(SAVINGS)
     bad["tz"]["tests"] = "many"
     bad["removed"][0]["runtime_source"] = None
@@ -78,8 +81,11 @@ def test_savings_need_both_measurements_and_complete_removals():
     assert any("tz.tests" in p for p in problems) and any("runtime_source" in p for p in problems) and any("keep-only" in p for p in problems)
     hook = copy.deepcopy(SAVINGS)
     hook["removed"][1].update(kind="hook", runtime_seconds=None, runtime_source=None)   # untimed is the normal case, a removed hook is still refused
-    assert any("keep-only" in p for p in cc.savings_problems(hook))
-    assert cc.savings_problems(None) and cc.removal_totals(SAVINGS["removed"]) == {"lines": 72, "gates": 2, "runtime_seconds": 2.5, "runtime_measured": 1, "runtime_not_measured": 1}
+    got = cc.savings_problems(hook)
+    assert any("keep-only" in p for p in got)
+    got1 = cc.savings_problems(None)
+    got2 = cc.removal_totals(SAVINGS["removed"])
+    assert got1 and got2 == {"lines": 72, "gates": 2, "runtime_seconds": 2.5, "runtime_measured": 1, "runtime_not_measured": 1}
 
 
 def render(findings=CLOSED, savings=SAVINGS, orphans=(), units=None, dec=None, probes=None):
@@ -111,7 +117,8 @@ def test_the_final_report_shows_the_probe_evidence_of_a_guarding_gate_removal():
     probes = {"version": 1, "records": [{"test_id": "t/test_p.py::test_x", "broken_condition": "the job is deleted", "red_run_id": "f0-17"}]}
     doc, problems = render(probes=probes)
     assert problems == [] and "- test t/test_p.py::test_x went red when: the job is deleted (run f0-17)" in doc and "cannot check that the run named was really red" in doc
-    assert "Evidence kept" not in render()[0]
+    got = render()
+    assert "Evidence kept" not in got[0]
     assert plain_language_problems(doc) == []
 
 
@@ -128,8 +135,10 @@ def test_the_final_report_does_not_close_over_open_findings_gates_without_decisi
     assert "finding F-02 has no answer line" in problems and "The campaign cannot be closed yet" in doc and "Should they be removed" not in doc
     d = decisions()
     d["weight"]["W-01"] = {"entry": "a", "action": None, "intent": None}
-    assert "gate W-01 has no decision" in render(dec=d, orphans=["x.py"])[1]
-    assert "unit Tz is running, not merged" in render(units=[{"id": "Tz", "status": "running"}])[1]
+    got = render(dec=d, orphans=["x.py"])
+    assert "gate W-01 has no decision" in got[1]
+    got = render(units=[{"id": "Tz", "status": "running"}])
+    assert "unit Tz is running, not merged" in got[1]
     doc, problems = render(savings=None)
     assert any("savings.json is missing" in p for p in problems) and "Nothing to answer until" in doc
     half = {k: v for k, v in SAVINGS.items() if k != "after_wave"}
