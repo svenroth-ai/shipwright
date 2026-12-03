@@ -34,14 +34,14 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "low",
           "category": null,
-          "file": "shared/scripts/tools/conversion_report.py",
-          "line": 190,
-          "finding": "The KeyError/TypeError/AttributeError handler wraps the whole command, so a real programming error anywhere in cmd_gate1 or cmd_decisions also exits 2 and is reported as 'a T0 output or the answers file has an unexpected shape', without a traceback. The exception type and message are still printed, so the risk is mainly that a real bug gets blamed on the input. Narrowing it to the shape-dependent reads (render, weight_rows, template) would make it precise.",
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": 144,
+          "finding": "An implicit join across lines remains inside a list literal: \"...It leaves the machine, \" \"so it stays visible...\" + (...). As I recall the rule, CodeQL flags only a plain string that is itself an element of the list, and here the element is a + expression, so this would not be flagged. It still fails your 'no remaining implicit concatenation' check. Adding an explicit + would make it consistent.",
           "suggestion": null,
           "source": "code-reviewer"
         },
@@ -49,78 +49,42 @@
           "severity": "low",
           "category": null,
           "file": "shared/scripts/lib/conversion_gate1.py",
-          "line": 129,
-          "finding": "Duplication (D): the pins table still strips pipes and newlines inline with c.replace('|','/').replace('\\n',' '), the same logic the new _cell helper holds. Calling _cell here would remove about 1 line, keep one escape rule and leave behaviour unchanged.",
+          "line": 93,
+          "finding": "Implicit multi-line joins also remain at lines 93-95 (_pins list) and 139-142 (_runs list), both starting with an f-string, and at lines 55-56 (inside an out.append(...) call, not a list). The rendered text is correct. Python parses each f-string chain as a single f-string, so the list-concatenation rule should not flag them, but the file now mixes explicit and implicit joins.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": null,
-          "file": "shared/scripts/tools/conversion_report.py",
-          "line": 143,
-          "finding": "_fp(d, inp) is computed twice in cmd_gate1, once for render (line 129) and once for the template. Computing it once into a local would guarantee the document and the template carry the same code and avoid hashing twice.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/lib/conversion_gate1.py",
-          "line": 162,
-          "finding": "fingerprint defaults to \"\", so a caller that leaves it out gets a document that prints an empty check code (``) without any error. The only caller passes it today. Making the parameter required would make that mistake impossible.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/tests/test_conversion_report_guards.py",
-          "line": 222,
-          "finding": "The test name says axis names with pipes are covered, but only the question text gets a pipe, and the assertion just checks that 'a/b' appears somewhere in the output. Add a pipe to an axis name and assert on the rendered table header or row.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "docs/plugin-conversion-rules.md",
-          "line": 109,
-          "finding": "The paragraph now has two separate 'Known limits:' lists, and the second repeats part of the first (pins that protect a recorded decision; the test-marker count). Merge them into one list.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": "shared/scripts/tools/conversion_report.py",
-          "line": 196,
-          "finding": "_stream.reconfigure assumes sys.stdout and sys.stderr are TextIOWrapper objects. Under pythonw they are None, and a redirected wrapper may not have reconfigure, so this line would fail before main runs. A hasattr guard would remove the risk; how likely it is depends on how the tool is launched.",
+          "file": "shared/tests/test_conversion_decisions.py",
+          "line": 53,
+          "finding": "Asserts still call problems(lambda d: ...update(...)) at lines 53, 56, 57, 59-64, 67 and 68. Each mutates only a fresh local answers() copy, so this is harmless. As I recall, CodeQL's assert-side-effect rule does not include dict.update, which would explain why only the two pop calls were alerted. They are not 'no side-effecting call in an assert' in the strict sense; hoisting them as well is optional and would only matter for consistency.",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T13:08:34.449516+00:00",
+      "completed_at": "2026-12-03T13:24:38.135313+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "low",
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: stale answers are refused (the document and the template carry the same check code) — Run 'gate1 --out doc.md' with no --template, then the operator reads doc.md. T0 is run again while the gate is held, and then the operator runs 'gate1 --template' (step 1 of the document's own instructions).",
+          "finding": "Claim under doubt: The `+` joins keep the same list elements and strings, with no spaces added or dropped — I checked every changed join. _findings: the list keeps 3 elements and the text ends 'conversion), ' + '**later**', so the single space is kept. _weight: the 'what to do ' + 'with it' join is followed by a comma and then the separate element \"\", so the list still has 9 elements. The remove_conditional bullet joins 3 literals with + and ends with one trailing comma, so it is still one element. The spaces before each join, after 'away; ' and after '...test_z`). ', are unchanged. No `+` sits next to a comma or a parenthesised group in a way that could change grouping.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -129,7 +93,7 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: --out can never overwrite the answers file — An earlier run used 'gate1 --template answers/x.json' (a path outside the T0 folder). A later run uses 'gate1 --out answers/x.json' without --template.",
+          "finding": "Claim under doubt: Splitting the two asserts does not change what the tests prove — problems(mutate) calls answers() and then cd.template(...) each time, so pop('F-03') and pop(GATE['id']) only change a throwaway dict. The module-level ROWS and GATE are only read: pop(GATE['id']) uses GATE's id as a key and does not change GATE. The checks run in the same order and with the same predicates as before. The only difference in meaning is under python -O: before, the asserts were skipped there, so the change was skipped too; now the change runs, but nothing reads its result.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -138,29 +102,20 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: an operator can approve gate 1 from the rendered document alone — Give gate1 an inventory.json that T0's own check (_truth_table_problems) would reject: a duplicate cell, a cell whose question is not in truth_table.questions, or a cell with an axis value the definition does not list.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: G8 reads the decisions once at gate time, which is safe — G8 extend validates the answers, writes the first Disposition lines into the findings file, then crashes and resumes.",
+          "finding": "Claim under doubt: No other CodeQL implicit-concatenation-in-list patterns are left in conversion_gate1.py — Three spots still use adjacent literals. Lines 93-95 (_pins) and 139-142 (_runs) are lists whose concatenation starts with an f-string. Lines 144-145 (canary): the plain literal pair is an operand of a `+` expression, not a direct list element. Line 55 is a call argument, not a list. My reading is that py/implicit-string-concatenation-in-list flags only a plain string constant that is itself a list element. I did not run CodeQL.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T13:08:34.690578+00:00",
+      "completed_at": "2026-12-03T13:24:38.270531+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
     },
     "external_code": {
       "review_type": "external_code",
@@ -284,14 +239,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T13:08:34.336887+00:00",
+      "completed_at": "2026-12-03T13:24:38.010561+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
     },
     "plan_internal": {
       "review_type": "plan_internal",
