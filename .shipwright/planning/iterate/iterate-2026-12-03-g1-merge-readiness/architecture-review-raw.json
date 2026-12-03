@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a read-only decision tool that reuses existing attribution logic and delegates to existing writers adds one thin standing mechanism, and it is the right size.\n\n2. **The smallest thing that would do.** What is proposed: one pure decision module returning `merge | review_red_only | stop` plus the literal merge command, plus a thin `close` wrapper over `mark-merged` and `update-status`. Crucially it adds no new state, no new data location, no scheduled anything \u2014 the only standing obligations are the module's own verdict table and the reference file's accuracy.\n\n3. **What it costs to keep.** The verdict mapping (which review-gate failure strings mean `review_red_only` vs `stop`) is now a standing invariant: if `pr_review_gate_verdict.py` gains or renames a failure string, this tool silently mis-buckets it. That coupling is the real ongoing cost and should be named in the module \u2014 but it is small and test-covered.\n\n4. **What it forecloses.** none identified.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: The four review-gate failure strings are duplicated knowledge \u2014 the truth lives in `pr_review_gate_verdict.py` and this new module must mirror it. When the gate adds a string, `merge-readiness` will fail open or closed depending on luck, and nothing will notice.\n- Suggestion: In `decide_gate`'s module (or a shared constant), export the failure strings and import them in `merge-readiness` rather than re-typing them; make \"unknown failure string\" an explicit tested outcome (stop) rather than incidental behavior.\n\nOption 3 (do nothing) is not free either: the operator hand-reads the PR every time a review-only red occurs, which is exactly the error-prone standing behavior this replaces. Option 1 fights a line-capped doc. Option 2 is correct.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Keep the existing stop in 3g and leave the decision with the operator under the existing grant.\n\n**Smallest change.** Use option 3. The operator reads the review reasons on the PR, and the campaign records the merge through its existing `mark-merged` and `update-status` calls.\n\n**Cost to keep.** The proposed tool would require the iterate plugin to keep its verdicts aligned with the review gate\u2019s status descriptions and keep a second entry point for campaign close in sync with the existing writers.\n\n**What it forecloses.** Changes to the review gate\u2019s status descriptions would require coordination with the iterate plugin.\n\nThe workspace brief was inaccessible, so this assessment uses the supplied specification and architecture brief.\n\n**Findings**\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The new classifier adds a permanent dependency on the review gate\u2019s wording while the exception still requires someone to read the review reasons and decide whether to proceed. The brief gives no frequency or delay that justifies maintaining that dependency.  \nSuggestion: Keep 3g\u2019s existing stop, handle the exception under the existing operator grant, and call the existing close writers directly.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g1-merge-readiness",
+    "at": "2026-12-02T23:20:26.503867+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "reject"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": true,
+    "comparable": true,
+    "requires_resolution": true,
+    "reason": "reviewers contradict each other: glm=approve, openai=reject"
+  }
+}

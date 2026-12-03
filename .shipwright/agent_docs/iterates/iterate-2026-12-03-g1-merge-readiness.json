@@ -1,0 +1,85 @@
+{
+  "run_id": "iterate-2026-12-03-g1-merge-readiness",
+  "date": "2026-12-03T01:06:12.152116Z",
+  "event_at": "2026-12-03T01:05:55.367830+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-dfp-generator--G1",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G1-merge-readiness.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g1-merge-readiness",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "verdict table: all green, review-only red, machinery failures, unknown description, other red, pending, head moved, behind, conflicting, merged, attribution failure",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge.py::test_verdict_table PASSED"
+      },
+      {
+        "behavior": "only GitHub's required checks block; required context that never reported, unreadable rules, duplicates keep the worst state, non-required reported",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge.py::test_a_required_context_that_never_reported_is_a_stop_not_review_red_only, test_either_rules_source_failing_or_adding_a_context_blocks_the_admin_path, test_only_the_documented_unprotected_answer_counts_as_no_classic_protection, test_duplicate_check_names_keep_the_worst_state and test_non_required_checks_do_not_block_but_are_reported PASSED"
+      },
+      {
+        "behavior": "review reasons belong to the head's own run, bot author only, quoted as data; otherwise stop",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge.py::test_reasons_of_another_head_are_never_printed and test_the_review_run_must_be_named_by_the_status and test_latest_comment_inside_the_heads_run_wins_and_a_named_sha_buys_nothing PASSED"
+      },
+      {
+        "behavior": "malformed or failed gh (non-JSON, missing fields, non-zero, timeout, missing gh) is a stop, never a merge",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge.py::test_malformed_or_failed_gh_is_a_stop_never_a_merge and plugins/shipwright-iterate/tests/test_campaign_merge_cli.py::test_gh_that_times_out_or_is_missing_becomes_a_stop PASSED"
+      },
+      {
+        "behavior": "gate failure descriptions pinned by calling decide_gate; the workflow's other descriptions stop",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge.py::test_gate_failure_descriptions_classify_as_the_tool_expects and test_the_workflows_other_descriptions_are_unknown_and_stop PASSED"
+      },
+      {
+        "behavior": "CLI exit codes 0/10/20/2 and head-pin mismatch",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge_cli.py::test_cli_exit_codes_and_pin_mismatch PASSED"
+      },
+      {
+        "behavior": "close refuses an unmerged PR or another branch's PR, writes mark-merged then update-status, prints a retry command on a partial failure and the retry finishes",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge_cli.py::test_close_refuses_an_unmerged_pr_and_writes_nothing, test_close_partial_failure_prints_retry_and_the_retry_finishes, test_close_refuses_a_pr_of_another_branch PASSED"
+      },
+      {
+        "behavior": "close works across components: the tool, the real loop_claim.py mark-merged and the real campaign_progress.py update-status, and a safe re-run",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_merge_cli.py::test_close_against_the_real_writers PASSED (drives the real loop_claim.py and campaign_progress.py)"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest plugins/shipwright-iterate/tests/test_campaign_merge.py plugins/shipwright-iterate/tests/test_campaign_merge_cli.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 61,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-generator--G1\\.shipwright\\runs\\iterate-2026-12-03-g1-merge-readiness\\surface_verification.log",
+    "timestamp": "2026-12-03T01:05:54.636Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ]
+}

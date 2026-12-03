@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: approach / Severity: medium** \u2014 The mini-plan decides to treat *all* checks as required (\"all checks treated as required, conservative\"), but the brief's scope is normative and says `review_red_only` applies only when the sole failing *required* check is PR Review. A failing optional/informational check would produce `stop` where the brief demands a different verdict. Since the brief wins, this needs resolving: either plan how you determine required-ness (likely `gh api` for the branch protection / required check contexts, not `gh pr checks` alone) or get an explicit operator decision recorded that all checks count as required.\n- **Category: edge-case / Severity: medium** \u2014 Check states beyond green/red: `gh pr checks` reports `pending` and `skipping`/neutral states. The AC lists a \"pending\" test case, but the plan doesn't state what verdict pending maps to (presumably `stop` with reason \"checks incomplete\", not an error). Make the state mapping explicit in the reference doc so pending/skipping/unknown aren't silently treated as green.\n- **Category: edge-case / Severity: low** \u2014 Conflicts/behind-base: `mergeable_state` has more values than MERGEABLE/DIRTY (e.g., `BLOCKED`, `UNKNOWN` while GitHub computes). Specify that `UNKNOWN`/`HAS_HOOKS` etc. yield `stop` with the raw state as reason, so the tool never guesses `merge` on ambiguous state.\n- **Category: approach / Severity: low** \u2014 \"Reasons from the review's PR comment\": the plan doesn't say which comment is authoritative when a PR has multiple review comments (re-reviews, waiver comments). Pin a selection rule \u2014 e.g., the comment belonging to the latest completed review via `review_attribution`'s own ordering \u2014 or you'll print stale reasons.\n- **Category: risk / Severity: low** \u2014 The gate-string pinning test (item 4) is a good mitigation for drift, but make it pin by importing `decide_gate`'s output for synthetic inputs rather than hardcoding literal strings twice; otherwise the test and the tool both hardcode and can drift together independently of the gate source.\n- **Category: risk / Severity: low** \u2014 `close` as a wrapper over `mark-merged` + `update-status`: if `mark-merged` succeeds and `update-status` fails, status.json and loop state diverge. Either document that `close` reports partial completion and can be re-run idempotently, or run update-status first. Also make sure `close` forwards the writers' full arg surface (or is a strict `exec`-style passthrough) so it doesn't become a flag-maintenance burden.\n- **Category: edge-case / Severity: low** \u2014 Tests with a stubbed `gh` should include malformed cases (non-JSON output, missing check fields, empty review comment) so a parsing bug can't surface as `merge` rather than `stop`.\n- **Category: security / Severity: low** \u2014 Low concern overall: the tool never merges and prints the command with the head SHA; just ensure the printed command quotes the PR number/SHA strictly (it's operator-supplied input) and the exit codes (0/10/20) are documented in the reference file so callers can't misread 10 as success.\n\n**Overall assessment**: The architecture is right \u2014 pure decision core, reuse of `review_attribution`, no merge authority in the tool, thin `close`. The one item that must be resolved before implementation is the required-vs-all-checks contradiction with the normative brief; the rest are refinement-level.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding** Treating every check in the rollup as required changes the verdict. An optional failure can block an otherwise mergeable PR or prevent `review_red_only` when `PR Review` is the sole failing required check.  \n   **Suggestion** Reuse the required-check selection from 3g if available. Otherwise, use GitHub\u2019s required-check view for the verdict and fetch the `PR Review` description separately. Add a case with an optional red check.\n\n2. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** A matching gate description does not establish that the printed reasons came from the review of the requested head. An incomplete run may have no comment, and a previous run\u2019s comment could still be present. The operator could then act on stale reasons or have none to read.  \n   **Suggestion** Specify how the attribution result ties the displayed reasons to the current head and gate run. If current reasons are unavailable or ambiguous, return `stop` and withhold the conditional admin command. Test a missing comment and a stale comment from a prior head.\n\n3. **Category** risk \u00b7 **Severity** high  \n   **Finding** The 3g handoff is underspecified. If the existing `--watch` failure still takes the strict-stop path before readiness runs, `review_red_only` is unreachable during normal operation.  \n   **Suggestion** Spell out the routing for all three exit codes after a failed watch and verify that 3g reaches the new branch while preserving the existing identity and merged-state checks.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** `close` performs two writes. If `mark-merged` succeeds and `update-status` fails, the plan leaves recovery undefined. A retry could fail at the first writer before repairing campaign status.  \n   **Suggestion** Check how the existing writers handle replay. Define a retry path that can finish the status update after the same PR\u2019s claim has already been marked merged, and test that partial failure.\n\nThe read-only verdict and delegation to existing writers are sound. The required-check selection, current-review evidence, 3g routing, and partial-write recovery need to be specified before implementation. Local command execution was blocked, so I could not verify the rev 6 brief or the existing writer behavior.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g1-merge-readiness",
+    "at": "2026-12-02T23:20:26.470413+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

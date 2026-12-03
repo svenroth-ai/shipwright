@@ -1409,7 +1409,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            [ "$(jq -r .headRefName <<<"$pr_identity")" = "$pinned_pr_head_ref" ] || STRICT-STOP
            [ "$(jq -r .baseRefName <<<"$pr_identity")" = "$pinned_pr_base_ref" ] || STRICT-STOP
            uv run "{shared_root}/scripts/checks/check_campaign_session_lock.py" touch --campaign-worktree "{project_root}" --session-id "$SHIPWRIGHT_SESSION_ID" || LOCK-LOST  # as 3a — NOT step 4; --watch below is UNBOUNDED, 3a's heartbeat alone can't cover it
-           gh pr checks "$pr_url" --watch || STRICT-STOP   # as 3f: do not merge, do not build the next; surface to the user. Merged subs stay durable.
+           gh pr checks "$pr_url" --watch || uv run "{plugin_root}/scripts/tools/campaign_merge.py" merge-readiness --pr-url "$pr_url" --head "$head_sha" --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" --project-root "{project_root}" --campaign-worktree "{project_root}" --loop-id "{loop_id}" || STRICT-STOP   # exit 0 = merge, continue; 10 = review_red_only, 20 = stop: both STRICT-STOP, see campaign-step-3g-merge-readiness.md
            # Re-check this unit's own status FRESH, right before merging
            # (Tier-3 review, R5b round 15, blocking): the watch above is
            # UNBOUNDED — campaign_drain.py's own bounded drain can force
