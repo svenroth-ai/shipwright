@@ -15,12 +15,13 @@
 | D5 | gap | FR-01.09 AC04 | the proposed version comes from commit messages only (`setup-changelog.py` imports `parse_all_commits`, `suggest_version_bump`; no drop is read), so a break recorded only in a drop file gives minor or patch | AC04: a change that breaks compatibility raises the first number | read breaking markers from drops as well |
 | D6 | not a finding | FR-01.09 AC01 | opening the PR is `prompt-only (judgement)` (req3-06 D7) | - | stays a literal command in the prompt |
 | D7 | contradiction | FR-01.09 AC01, AC11 | `gh pr create` (`:330`) runs before `git push origin HEAD` (`:346`); `git push --tags origin main` (`:365`) from a feature branch, or after an autonomous merge, pushes a stale local `main`; with a squash merge the tag's commit is not on `main` | the request is opened for a pushed head; tags point at commits `main` has | push the head before opening the PR; push the tag alone, not a local `main` |
+Disposition: D5: PR #1158 (a pending note can be marked breaking and raises the major version)
 
 Disposition: D1: PR #1100, #1102 (F7: no prose calls update-step)
-Disposition: D2: PR #1100 (F1a and F1b)
+Disposition: D2: PR #1100, #1136, #1137 (F1a and F1b for hand runs, U5 and U6 for driven runs)
 Disposition: D3: PR #935, #1004
 Disposition: D6: accepted (the row records it is not a finding)
-Disposition: D7: PR #1109
+Disposition: D7: PR #1100, #1109, #1129 (push order, tag push from a branch, tag on a squash merge)
 
 ## New findings from P0 (inventory against FR-01.09, the guide, and the code)
 
@@ -242,7 +243,7 @@ banner -> `release_prepare.BANNER` (S19, now a `notices` line); plugin root -> t
 ## P8a (2026-11-25): the contradiction and bug fixes D7, D8, D12, D24 (operator re-scope)
 
 - **D72 (P8a): the operator re-scope of P8.** Operator, 2026-11-25 (chat): "eins zu eins rüber, aber deterministisch; Fehler fixen; wo unsicher fragen; neue sinnvolle Sachen notieren und nach der Kampagne umsetzen" (port one to one, only deterministic; fix bugs; where unsure, ask; note new useful things and build them after the campaign). Also: no repo-setting changes. So P8a builds only the bug and contradiction fixes F2 (D12), F3 (D7), F5 (D24) and the Q2 contradiction (D8). **Dropped from P8a:** Q1 (tag only after the merge): today's behaviour stays; the auto-merge half of Q2. **Follow-ups after the campaign (confirmed by the operator):** Q3 (refuse a hand-run while an automatic run is going) and Q9 (an explicit breaking-change marker). The stop-2 rule (a hand-invoked guided release waits for the merge before it pushes its tag, P4/P5, D44 for a driven run) stays as built. An earlier instruction to this unit (tag, then auto-merge) was withdrawn by the operator before anything was committed.
-  Disposition: D72: operator decision: the P8 re-scope of 2026-11-25
+  Disposition: D72: operator decision: the P8 re-scope of 2026-11-25 (the operator's words are quoted in this finding)
 - **D73 (P8a, Q2/D8): the merge rule is read from the code, not decided.** The code already decides it: `release_verify._pr_check` and `waits_for_merge` (a driven run never merges; a hand-invoked `autonomous`/`unattended` run merges at once with `gh pr merge --merge --delete-branch`; any other hand-invoked run leaves the PR open and waits). `SKILL.md` Step 7 said that; `references/first-actions.md` said the PR is "not auto-merged" for every run. Only `first-actions.md` changed: it now states the same rule and points at Step 7 and the closing verify. No STRICT-STOP was needed because the code decides it. No merge behaviour changed.
   Disposition: D73: PR #1109
 - **D74 (P8a, F2/D12): the preview is a dry run, the write comes after Accept.** Old order: the real `aggregate` (writes `CHANGELOG.md`, consumes the drops, files upgrade-note drops) ran before the Step 5 question, so Cancel had already written. New order in `SKILL.md`: Step 4 is only the `--dry-run` call; Step 5 asks; Accept runs the real call; Edit changes the pending drop file (never `CHANGELOG.md`) and repeats the dry run; Cancel ends the release with nothing written. `release_prepare` now also defers the upgrade-note drop when only the preview question asks (before: only the version and out-of-sequence questions deferred it), so a Cancel after the preview leaves no new drop file. Scenarios S18a (cancel: the tree digest equals the one before the release, no real `aggregate` ran) and S18b (edit: the reworded drop is in the second preview and in the notes) prove it. The one escape of the prompt-mechanics registry (the Step 4 dry-run plus real pair in one block) is gone: `escape_budget` 1 -> 0.
@@ -431,11 +432,11 @@ Disposition: D120: later
 Disposition: D121: accepted
 Disposition: D123: PR #1156
 Disposition: D124: later (not decided, back with the operator: followups brief section 5)
-Disposition: D125: operator decision: confirmed by Sven 2026-12-02, 30 days stays
+Disposition: D125: operator decision: confirmed by Sven 2026-12-02, 30 days stays (recorded in this row)
 Disposition: D126: accepted
 Disposition: D131: later
 Disposition: D132: later
-Disposition: D133: PR #1152
+Disposition: D133: PR #1152; later (the helper's PATH rule needs an approved golden delta)
 Disposition: D134: PR #1152
 Disposition: D135: PR #1154
 Disposition: D136: PR #1154
@@ -462,7 +463,7 @@ Disposition: D163: accepted
 Disposition: D164: PR #1158
 Disposition: D165: PR #1158
 Disposition: D167: later
-Disposition: D168: accepted
+Disposition: D168: accepted; later (a durable changelog-based guard for item 1)
 Disposition: D170: PR #1162
 Disposition: D171: PR #1162
 Disposition: D172: PR #1162

@@ -69,27 +69,144 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/2026-10-25-dfp-pilot-changelog-FINDINGS.md",
+          "line": 434,
+          "finding": "The migration breaks the rule it pins: two operator decision lines (D125, D72) cite no record in their note; the checker cannot see this because it checks only the shape of an answer.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/findings_disposition.py",
+          "line": 32,
+          "finding": "A Disposition line written slightly wrong (dash instead of colon, bold, lower case, blockquote) is dropped without a word; the finding stays open so nothing is closed by mistake, but the author gets no hint why.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/checks/check_findings_closed.py",
+          "line": 53,
+          "finding": "The error dict for an unreadable file copies every key of Report.as_dict() by hand; a field added later would be missing there.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/findings_closed_check.py",
+          "line": 59,
+          "finding": "The warning text inserts Python lists directly and always prints all three groups even when only one is non-empty.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/findings_disposition.py",
+          "line": 26,
+          "finding": "valid_value is public and imported by tests but not in __all__; operator_decisions is decided with startswith while the other groups use the VALUES patterns.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-03T04:54:07.668985+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98ae7cd569ecc83e90103a8bec32576dc39fbff3",
+      "reviewer_notes": "No blocking findings: all five are low severity. Architecture-rules block checked, files under the 300 line limit, verifier registered and documented."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract (record grounding)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the migrated dispositions are grounded in the campaign records (claim 4) — D2 read 'PR #1100 (F1a and F1b)'. P4 (#1100) fixed the hand-invoked guided run; the driven half (D44, D72) was closed by the follow-ups campaign U5/U6 (#1136, #1137). So the D2 line credited #1100 with a fix the record shows it left open for driven runs.",
+          "suggestion": "Disposition: D2: PR #1100, #1136, #1137 (F1b for hand runs; U5/U6 for driven runs)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract (record grounding)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the migrated dispositions are grounded (claim 4) — D7 has three parts and PR #1109 fixes only one; D133 and D168 drop a follow-up their rows name.",
+          "suggestion": "D7: PR #1100, #1109, #1129. D133 and D168: append '; later (...)'.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling (what the checker cannot see)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: check_findings_closed reports exactly the pilot file's open findings (claim 1) — Holds for id-shaped findings (D1 to D181 all recognised, no fences). Findings with no id, or in a shape the format does not recognise, are absent, not open.",
+          "suggestion": "State that a finding without an id in one of the two shapes is invisible, so the generator must always emit ids",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility / accidental closure",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: nothing can close a finding by accident (claim 2) — An HTML comment holding a bare Disposition line, a 4-space indented code block, and a backtick opener whose info text holds a backtick can close or hide findings. None occur in the pilot file today.",
+          "suggestion": "Skip comment regions and reject such an opener, or document both as known limits",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract (docs vs code)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: --advisory never fails a caller — The rules document says --advisory always exits 0; the CLI returns 2 for an unreadable file or an unclosed fence before it looks at --advisory. The F11 path is safe (WARNING, strict_exempt, crash-wrapped).",
+          "suggestion": "Reword the document",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency/robustness (regex cost)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: no regex pitfall such as catastrophic backtracking (claim 2) — The note pattern is linear; the line pattern is quadratic only on adversarial whitespace; negligible for agent-written files.",
+          "suggestion": "Capture and strip in code, or accept",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling (under-closure, informational)",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the pilot migration answers every finding the records already answer — D5 is answered by U10 (D158/D159); D10, D11, D14, D17 may be superseded by P3 to P5 (not verified); D13 is covered by D61.",
+          "suggestion": "Add D5: PR #1158 and check the others",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-03T04:54:07.811930+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98ae7cd569ecc83e90103a8bec32576dc39fbff3"
     },
     "external_code": {
       "review_type": "external_code",
@@ -137,15 +254,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-03T04:54:07.514184+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98ae7cd569ecc83e90103a8bec32576dc39fbff3"
     },
     "plan_internal": {
       "review_type": "plan_internal",
