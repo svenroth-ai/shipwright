@@ -33,7 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_lock import LockTimeout, file_lock  # noqa: E402
 from held_merge_reconciliation import RECONCILABLE_REASON_CODES  # noqa: E402
 
-__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "finalize_gate", "hold_report", "read_hold", "set_hold"]
+__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "clear_in_state", "finalize_gate", "hold_report", "read_hold",
+           "retry_on_permission_error", "set_hold"]
 
 #: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4, 5 and 6 are taken.
 GATE_HOLD_EXIT = 7
@@ -46,7 +47,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _retry(fn):
+def retry_on_permission_error(fn):
     """Retry only ``PermissionError`` (Windows: an unlocked reader can briefly deny a replace), as ``loop_claim`` does."""
     for attempt in range(30):
         try:
@@ -59,13 +60,13 @@ def _retry(fn):
 
 
 def _load(state_path: Path) -> dict:
-    return _retry(lambda: json.loads(state_path.read_text(encoding="utf-8")))
+    return retry_on_permission_error(lambda: json.loads(state_path.read_text(encoding="utf-8")))
 
 
 def _save(state_path: Path, state: dict) -> None:
     tmp = state_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
-    _retry(lambda: tmp.replace(state_path))
+    retry_on_permission_error(lambda: tmp.replace(state_path))
 
 
 def read_hold(state: dict) -> dict | None:
@@ -149,18 +150,30 @@ def set_hold(state_path: Path, *, campaign: str, gate: str = "gate-1") -> dict:
         return state[KEY]
 
 
+def clear_in_state(state: dict, reason: str) -> dict:
+    """Clear the flag in a LOADED state (the caller holds ``loop.lock`` and saves) and return what was cleared.
+
+    The one clearing rule, shared by :func:`clear_hold` and ``add_units`` (which clears the hold in the same write that appends the units,
+    so no moment exists with the units missing and the hold gone). Raises ``ValueError`` without a reason or without a hold.
+    """
+    if not reason.strip():
+        raise ValueError("clearing a gate hold needs a reason")
+    hold = read_hold(state)
+    if hold is None:
+        raise ValueError("no gate hold is set")
+    cleared = {**hold, "cleared_at": _now().isoformat(), "cleared_because": reason.strip()}
+    del state[KEY]
+    state.setdefault("gate_hold_history", []).append(cleared)   # the audit trail of "never released silently"
+    return cleared
+
+
 def clear_hold(state_path: Path, *, reason: str) -> dict:
     """Clear the flag under ``loop.lock`` and return what was cleared. Raises ``ValueError`` when no hold is set."""
     if not reason.strip():
         raise ValueError("clearing a gate hold needs a reason")
     with file_lock(state_path.parent / "loop.lock", timeout_seconds=30):
         state = _load(state_path)
-        hold = read_hold(state)
-        if hold is None:
-            raise ValueError("no gate hold is set")
-        cleared = {**hold, "cleared_at": _now().isoformat(), "cleared_because": reason.strip()}
-        del state[KEY]
-        state.setdefault("gate_hold_history", []).append(cleared)   # the audit trail of "never released silently"
+        cleared = clear_in_state(state, reason)
         _save(state_path, state)
         return cleared
 

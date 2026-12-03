@@ -17,7 +17,7 @@ from shared.tests._intent_question_helpers import (
     SAMPLE, change_q, change_with_note, de_sidecar, group_q, records_for,
 )
 
-pytestmark = pytest.mark.covers("FR-01.11/AC85", "FR-01.11/AC86", "FR-01.11/AC89")
+pytestmark = pytest.mark.covers("FR-01.11/AC89", "FR-01.11/AC90", "FR-01.11/AC93")
 
 _REFRAME = {"question": "Choose Accept if these are WRONG.", "header": "Hint", "multiSelect": False,
             "options": [{"label": "Accept", "description": "Yes."}, {"label": "Reject", "description": "No."}]}

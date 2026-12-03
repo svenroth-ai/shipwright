@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Answer.** Yes, roughly as proposed \u2014 this adds a command to machinery that must already exist (the loop's unit set has to grow after a gate), not a new standing mechanism.\n\n2. **The smallest thing that would do.** Option 2, and it is close to minimal already: one append entry point that reuses the existing `loop.lock`, the existing three stores, and the existing graph validator. The genuinely smaller alternatives fail on their own terms:\n   - Option 3 (restart merges) collapses the new command into the existing start command \u2014 smaller surface, but it contradicts the hard constraint that a finished loop must stay unextendable, and it puts merge semantics on a command whose contract today is \"resumed means no change\". Renaming the semantics of a well-known answer is a permanent explanation cost, not a saving.\n   - Option 1 (second campaign/loop) is *more* standing machinery: a second campaign directory, a second status file, a second place a future change must reason about. It doesn't remove a mechanism, it adds one.\n   - Option 4 (all units upfront, mark skipped) fails the stated constraint that unit identity depends on the operator's answers, and leaves a standing pile of never-run units every future change has to step around.\n\n3. **Cost to keep.** One dispatch branch in `loop_claim.py` and one module whose invariants are: append under `loop.lock`, three stores updated in a fixed order, duplicate/claimed/finalized refusals, and re-validation of the merged graph. That obligation is real but bounded \u2014 it is the same shape as every other loop store operation, so future changes reason about it in familiar terms.\n\n4. **What it forecloses.** `none identified` \u2014 the append keeps the loop as the single unit container, which preserves rather than forecloses options.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: The brief relies on Tz's merge checks to keep wave units blocked (no new readiness field), which is the right call \u2014 a readiness field would be a second mechanism tracking what dependency edges already say.\n- Suggestion: none; keep it as proposed.\n\n- Category: ownership\n- Severity: low\n- Finding: The append path must be idempotent/recoverable against an interrupted run (the acceptance criterion names this) \u2014 this is the one part where a human would otherwise have to notice a half-written unit.\n- Suggestion: write the unit spec last (or to a temp name then rename) so a crash leaves nothing claimable; this is cheap and removes the noticing burden.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. The existing loop should have an explicit append command because the gate determines which units must join the same campaign after T0.\n\n**Smallest thing that would do.** Choose option 2. Have `extend` record the validated answers once, build the post-gate units, and pass them to a single append operation on the held loop. Keep the existing dependency on Tz as the fix wave\u2019s readiness condition and preserve the finalization boundary.\n\n**What it costs to keep.** Loop and campaign-progress maintainers must preserve one coordinated write protocol across the three stores whenever either path changes how campaign status is written.\n\n**What it forecloses.** The campaign stores can no longer evolve independently where they represent the same append. Splitting the post-gate phase into a separately operated campaign would require changing the lifecycle contract.\n\n**Findings**\n\nNo findings.\n\nThe referenced campaign brief was inaccessible, so this review uses the supplied specification and architecture brief.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g8-generator-extend",
+    "at": "2026-12-03T14:05:17.495852+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

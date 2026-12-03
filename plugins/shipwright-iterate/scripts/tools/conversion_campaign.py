@@ -2,6 +2,7 @@
 """Start a plugin conversion campaign from its definition (campaign dfp-generator, unit G6).
 
     conversion_campaign.py check <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--ignore-ref REF]... [--json]
+    conversion_campaign.py extend <plugin> --confirmed-by NAME --session-id ID [--t0-dir DIR] [--decisions FILE] [--allow-root]
     conversion_campaign.py init  <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--ignore-ref REF]...
                                           [--campaign-slug SLUG] [--allow-root] [--json]
 
@@ -17,6 +18,9 @@ the campaign directory is gitignored, so a campaign written elsewhere is invisib
 beside them, then ``autonomous_loop.py init``, then sets the gate hold (``lib.gate_hold``): the loop stays open after T0
 merges, ``next-batch`` answers exit 7, and ``extend`` (G8) continues after gate 1. It refuses a campaign directory or a
 loop state that already exists. Exit 0 = done, 1 = refused or failed part-way (the message names what was written).
+
+``extend`` runs after gate 1 (``lib.conversion_extend``): it reads the validated decisions file once, appends Ts (only if T0 planned a test seam), T1, Tp,
+T2..Tn (one per extraction block of T0's inventory), Tw, Tr, Tz and the fix-wave units (after Tz) to the held loop, and clears the hold in the same write.
 
 Reference: ``skills/iterate/references/campaign-step-gate-hold.md``.
 """
@@ -52,6 +56,7 @@ except ImportError:
 
 import conversion_campaign_check as ccheck  # noqa: E402
 import conversion_campaign_units as cunits  # noqa: E402
+import conversion_extend as cextend  # noqa: E402
 from campaign_init import init_campaign  # noqa: E402
 from lib.conversion_definition import DefinitionError, default_path, load_definition  # noqa: E402
 from lib.gate_hold import LockTimeout, set_hold  # noqa: E402  (LockTimeout of the module that raises it)
@@ -186,10 +191,23 @@ def cmd_init(args) -> int:
     return EXIT_OK
 
 
+def cmd_extend(args) -> int:
+    loaded = _load(args)
+    if loaded is None:
+        return EXIT_UNUSABLE
+    definition, repo_root, path, slug = loaded
+    if repo_root.name != f"campaign-{slug}" and not args.allow_root:
+        print(f"conversion_campaign extend: refused, {repo_root} is not the campaign worktree campaign-{slug}", file=sys.stderr)
+        return EXIT_BLOCKED
+    return cextend.extend(definition=definition, repo_root=repo_root, definition_file=str(path), definition_ref=_definition_ref(path, repo_root), slug=slug,
+                          confirmed_by=args.confirmed_by, session_id=args.session_id, shared_scripts=SHARED_SCRIPTS, use_pin=args.use_pin,
+                          t0_dir=Path(args.t0_dir) if args.t0_dir else None, decisions_file=Path(args.decisions) if args.decisions else None)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("check", cmd_check), ("init", cmd_init)):
+    for name, fn in (("check", cmd_check), ("init", cmd_init), ("extend", cmd_extend)):
         sp = sub.add_parser(name)
         sp.add_argument("plugin", help="plugin name, e.g. grade or shipwright-grade")
         sp.add_argument("--definition", default=None, help="definition file (default: plugins/<plugin>/conversion_definition.json)")
@@ -198,7 +216,14 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--skip", action="append", default=[], choices=ccheck.CHECKS, help="do not run this check (repeatable)")
         sp.add_argument("--ignore-ref", action="append", default=[], help="a branch or ref the overlap check should not count (repeatable)")
         sp.add_argument("--json", action="store_true")
-        if name == "init":
+        if name == "extend":
+            sp.add_argument("--campaign-slug", default=None)
+            sp.add_argument("--allow-root", action="store_true", help="run in a root that is not .worktrees/campaign-<slug>")
+            sp.add_argument("--confirmed-by", required=True, help="the operator who wrote the decisions file (recorded; an agent never writes it)")
+            sp.add_argument("--session-id", required=True, help="this session's id: the campaign session lock is taken fresh under it")
+            sp.add_argument("--t0-dir", default=None, help="T0's output folder (default: the one init names)")
+            sp.add_argument("--decisions", default=None, help="the decisions file (default <t0-dir>/decisions.json)")
+        elif name == "init":
             sp.add_argument("--campaign-slug", default=None)
             sp.add_argument("--allow-root", action="store_true", help="run in a root that is not .worktrees/campaign-<slug>")
         else:

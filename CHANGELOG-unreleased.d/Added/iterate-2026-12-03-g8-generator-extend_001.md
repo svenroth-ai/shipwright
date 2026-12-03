@@ -1,0 +1,1 @@
+feat(conversion): extend appends the units after gate 1 (seams if planned, harness, promises, extraction blocks, thin skill, ratchet, conversion check, fix wave) to the held campaign loop, through a new add-units command that keeps the three campaign stores in step
