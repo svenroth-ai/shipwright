@@ -59,7 +59,8 @@ def test_a_missing_or_malformed_summary_reads_as_none(tmp_path):
     assert summary_lib.read(bad) is None
     bad.write_text(json.dumps({"failing": True}), encoding="utf-8")   # a bool is not a count
     assert summary_lib.read(bad) is None
-    assert summary_lib.write(tmp_path / "no" / "such" / "dir.json", _result(1)) is False   # best effort, no raise
+    written = summary_lib.write(tmp_path / "no" / "such" / "dir.json", _result(1))   # best effort, no raise
+    assert written is False
 
 
 @pytest.mark.covers("FR-01.10")
@@ -84,7 +85,8 @@ def test_refresh_shows_the_audit_findings_and_still_exits_zero(tmp_path, monkeyp
 
     def fake_spawn(argv, **kw):
         out = Path(argv[argv.index("--summary-out") + 1])
-        assert summary_lib.write(out, _result(failing, appended=failing))
+        written = summary_lib.write(out, _result(failing, appended=failing))
+        assert written
         return {"ran": True, "detail": "x"}
 
     monkeypatch.setattr(docs, "spawn_compliance_audit", fake_spawn)
@@ -102,13 +104,15 @@ def test_refresh_says_so_when_the_audit_left_no_summary(tmp_path, monkeypatch, c
     monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
     monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "verified"})
     monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": True, "detail": "old tool"})
-    assert docs.main(["--project-root", str(tmp_path), "--verify-commit", SHA, "--release-audit"]) == 0
+    code = docs.main(["--project-root", str(tmp_path), "--verify-commit", SHA, "--release-audit"])
+    assert code == 0
     assert "summary is unavailable" in capsys.readouterr().err
 
 
 @pytest.mark.covers("FR-01.10")
 def test_a_result_of_an_unexpected_shape_never_raises_out_of_write(tmp_path):
-    assert summary_lib.write(tmp_path / "s.json", {"findings": "not a dict", "mirror": []}) is False
+    written = summary_lib.write(tmp_path / "s.json", {"findings": "not a dict", "mirror": []})
+    assert written is False
 
 
 @pytest.mark.covers("FR-01.10")
