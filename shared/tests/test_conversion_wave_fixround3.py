@@ -104,6 +104,7 @@ FORMS = [
     "match {}:\n    case {**REQUIRED}:\n        pass\n",
     "match 1:\n    case int() as REQUIRED:\n        pass\n",
     "import os as REQUIRED\n",
+    "try:\n    pass\nexcept Exception as REQUIRED:\n    pass\n",
 ]
 
 

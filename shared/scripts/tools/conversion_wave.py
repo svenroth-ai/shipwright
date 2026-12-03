@@ -143,7 +143,7 @@ def cmd_check(a) -> int:
     ctx = {"resolved": record["resolved"], "entries": entries_with_aliases(weight_text, entries_for(d, base_view)), "t0_rel": t0_rel,
            "base_entries": entries_for(d, base_view), "definition_rel": rel_in(repo_root, a.definition), "findings_rel": d["findings_file"],
            "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
-           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": opt(t0 / "probe_records.json"),
+           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": opt(t0 / "probe_records.json"), "probes_base": json.loads(base_view.read(f"{t0_rel}/probe_records.json") or "null"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
     known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}

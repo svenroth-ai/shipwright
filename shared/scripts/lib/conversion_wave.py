@@ -18,8 +18,12 @@ brief forbids; it only reports, it never edits. It refuses:
 
 ``change`` keys: ``unit``; ``moves`` ``[{scenario, field?}]``; ``deltas`` (the entries ADDED to ``approved_deltas.json``); ``ac_items`` ``[{kind, ac}]``;
 ``removals`` ``[{row, files, promise_test?}]``; ``gone`` (gate entry ids that vanished from an enforcement source); ``deltas_dropped``; ``touched`` (every changed path; a decisions file among them is refused); ``bloat`` ``{before, after}`` (lists of baseline entries); ``file_lines`` ``{path: lines}``;
-``docs_updated``. ``ctx``: ``resolved`` (``conversion_decisions.resolve``), ``entries`` (T0's weight entries by id), ``baseline``
-(``conversion_baseline.load_context``), ``probes``, ``lock_tests`` (ids of promise-locked tests), ``tz_merged``, ``closure_ok``. Pure functions.
+``docs_updated``; ``findings_lines`` (the diff lines of the findings file, ``-old`` / ``+new``). ``ctx``: ``resolved`` (``conversion_decisions.resolve``),
+``entries`` (T0's weight entries by id), ``baseline`` (``conversion_baseline.load_context``), ``probes`` (and ``probes_base``, the records at the branch point),
+``lock_tests`` (ids of promise-locked tests), ``tz_merged``, ``closure_ok``, ``t0_rel`` (T0's folder), ``definition_rel`` and ``findings_rel`` (repo paths a
+unit may not edit or may change only on its own line). Two more refusals: under T0's folder a unit writes only ``probe_records.json`` (records of its own
+row, removing units only) and its own ``removed/<row>.json`` (a removing unit must write it; a row file without a removal is refused); in the findings file
+only the disposition line of the unit's own id may change. Pure functions.
 """
 
 from __future__ import annotations
@@ -169,6 +173,17 @@ def _t0_problems(touched: list, t0: str, own: str, removes: bool) -> list[str]:
     return out
 
 
+def _probe_diff_problems(base: object, head: object, own: str, removes: bool) -> list[str]:
+    """Records added, changed or dropped between the branch point and HEAD may belong only to the unit's own row, and only a removing unit may touch the file."""
+    def records(data: object) -> list:
+        recs = data.get("records") if isinstance(data, dict) else None
+        return recs if isinstance(recs, list) else []
+    old, new = records(base), records(head)
+    moved = [r for r in new if r not in old] + [r for r in old if r not in new]
+    foreign = [r for r in moved if not removes or not (isinstance(r, dict) and r.get("row") == own)]
+    return [f"probe_records.json: a wave unit may add or change only records of its own row ({own}), and only a removing unit may touch the file"] if foreign else []
+
+
 def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
     """``lines`` are the diff lines of the findings file (``-old`` / ``+new``): only the disposition line of the unit's own id may change."""
     own_line = re.compile(rf"^\s*(?:[-*]\s+)?Disposition:\s*{re.escape(own)}\s*:")
@@ -225,7 +240,12 @@ def check(change: dict, ctx: dict) -> dict:
     out += [f"{p}: dropped from the freeze test's REQUIRED set (a wave unit may add to the frozen harness set, never shrink it)" for p in change.get("required_dropped") or []]
     d_rel = ctx.get("definition_rel")
     out += [f"{p}: a wave unit never edits the conversion definition (it names which gates the checker watches)" for p in change.get("touched") or [] if d_rel and p == d_rel]
-    out += _t0_problems(change.get("touched") or [], (ctx.get("t0_rel") or "").rstrip("/"), own, removes_gate and not flags["fallback_later"])
+    removes = removes_gate and bool(removals) and not flags["fallback_later"]   # a conditional row that falls back to later by deleting nothing writes no row
+    if removes_gate and do == "remove" and not removals:
+        out.append(f"{own} was answered remove but nothing was removed: no file deleted, no gate gone from an enforcement source, no --removals row")
+    out += _t0_problems(change.get("touched") or [], (ctx.get("t0_rel") or "").rstrip("/"), own, removes)
+    if "probes_base" in ctx:
+        out += _probe_diff_problems(ctx["probes_base"], ctx.get("probes"), own, removes)
     out += _findings_problems(change.get("findings_lines") or [], own, ctx.get("findings_rel"))
     out += [f"probe_records.json: {p}" for p in probe_problems(ctx.get("probes"))]
     return {"ok": not out, "unit": change["unit"], "refusals": out, "fallback_later": flags["fallback_later"]}

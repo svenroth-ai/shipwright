@@ -212,6 +212,7 @@ def test_the_collector_sees_added_deltas_a_gate_edited_out_of_its_file_and_lock_
     for rel, obj in base_files.items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(obj if isinstance(obj, str) else json.dumps(obj), encoding="utf-8")
+    (tmp_path / "f.md").write_text("| F-01 | One |\nDisposition: F-01: later\n", encoding="utf-8")   # the findings file the definition names
     git(tmp_path, "init", "-q")
     sha = commit(tmp_path, "base")
     new_delta = {"scenario": "y", "field": "g", "cites": ["F-01"]}

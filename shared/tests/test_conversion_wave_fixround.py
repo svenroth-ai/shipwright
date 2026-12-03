@@ -122,9 +122,9 @@ def test_an_observation_with_a_member_that_is_not_an_object_is_refused_by_name(k
 # --- D10: an existing bloat entry is only lowered or deleted ---------------------------------------------------------------------------------------
 
 def bloat(before, after, lines=None, removed=()):
-    chg = change("Ww-W-01", bloat={"before": before, "after": after}, file_lines=lines or {})
+    chg = change("Ww-W-07", bloat={"before": before, "after": after}, file_lines=lines or {})   # a keep + write-the-promise unit: no removal is required of it
     if removed:
-        chg["removals"] = [{"row": "W-01", "files": list(removed)}]
+        chg["removals"] = [{"row": None, "files": list(removed)}]
     return messages(chg)
 
 

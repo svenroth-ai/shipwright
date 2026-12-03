@@ -55,7 +55,7 @@ def _names_required(node: ast.AST) -> bool:
 def _targets(node: ast.AST) -> list[ast.AST]:
     """What a statement or comprehension assigns to or deletes."""
     if isinstance(node, (ast.Assign, ast.Delete)):
-        return list(getattr(node, "targets"))
+        return list(node.targets)
     if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.For, ast.AsyncFor, ast.comprehension)):
         return [node.target]
     if isinstance(node, (ast.With, ast.AsyncWith)):
@@ -71,6 +71,8 @@ def _binds_required(node: ast.AST, in_class: bool) -> bool:
         return node.name == "REQUIRED" and not in_class
     if isinstance(node, ast.alias):
         return (node.asname or node.name.split(".")[0]) == "REQUIRED" and not in_class
+    if isinstance(node, ast.ExceptHandler):
+        return node.name == "REQUIRED" and not in_class
     if isinstance(node, (ast.MatchAs, ast.MatchStar)):
         return node.name == "REQUIRED" and not in_class
     return isinstance(node, ast.MatchMapping) and node.rest == "REQUIRED" and not in_class

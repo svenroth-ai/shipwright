@@ -99,9 +99,16 @@ def _findings_lines(root: Path, base: str, head: str, rel: str | None) -> list[s
     """The changed lines of the findings file between ``base`` and ``head``, each as ``-old`` or ``+new`` (empty when unchanged or not named)."""
     if not rel:
         return []
-    old, new = _show(root, base, rel) or "", _show(root, head, rel) or ""
-    diff = difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0)
-    return [x for x in list(diff)[2:] if x[:1] in "+-"]   # the first two lines are the file headers; hunk headers start with "@@"
+    new = _show(root, head, rel)
+    if new is None:   # the file the unit is held to cannot be read at HEAD: never read as an empty file on both sides
+        raise RuntimeError(f"cannot read the findings file {rel} at {head[:9]}")
+    old = (_show(root, base, rel) or "").splitlines()   # absent at the branch point: a newly added file, every line is an addition
+    a, b = old, new.splitlines()
+    out: list[str] = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag != "equal":
+            out += [f"-{x}" for x in a[i1:i2]] + [f"+{x}" for x in b[j1:j2]]
+    return out
 
 
 def _entry_ids(definition: dict | None, view) -> set[str]:

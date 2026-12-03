@@ -19,7 +19,7 @@ from lib import conversion_final as cf  # noqa: E402
 from lib import conversion_stops as stops  # noqa: E402
 from lib import conversion_wave as wave  # noqa: E402
 from lib import conversion_wave_collect as collect  # noqa: E402
-from shared.tests.test_conversion_wave import change, ctx, refused  # noqa: E402
+from shared.tests.test_conversion_wave import change, ctx, refused, removal  # noqa: E402
 from shared.tests.test_conversion_wave_fixround import render  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC94", "FR-01.11/AC95", "FR-01.11/AC96")
@@ -71,7 +71,7 @@ def test_removal_rows_are_collected_from_one_file_per_unit(tmp_path):
 
 def test_a_wave_unit_may_write_only_its_own_removal_file():
     c = ctx(t0_rel=T0)
-    assert wave.check(change("Ww-W-01", touched=[f"{T0}/removed/W-01.json"]), c)["ok"]
+    assert wave.check({**removal("Ww-W-01", "W-01"), "touched": [f"{T0}/removed/W-01.json"]}, c)["ok"]
     for other in (f"{T0}/savings.json", f"{T0}/removed/W-02.json"):
         refused(change("Ww-W-01", touched=[other]), c, "under T0's folder")
 
