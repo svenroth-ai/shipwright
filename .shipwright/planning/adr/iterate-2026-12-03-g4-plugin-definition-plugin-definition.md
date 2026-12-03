@@ -36,3 +36,11 @@ Taken: a spec with text but no readable requirement is a problem, not a skip; a 
 5. Performance Basics: pass. The pinned view is a git call per question, fine for a fixture.
 6. Naming & Structure: pass. Two lib modules under 300 lines, one schema, no bloat entry.
 7. Affected Boundaries: pass. Both fixtures were loaded through the loader against their pinned commits and the working tree.
+
+## External code review (glm and openai) and the cascade
+
+External code review: both `revise`; taken: a malformed test config or registry is a problem, not a crash; a dangling link and `match` on a non-file are problems; the real registry shape is tested; a vacuous assertion removed. Not taken: `plugin_root: "."` (recorded as unsupported in the schema).
+
+Cascade at head 791cd6131 (opus). Spec: PASS (three rounds; the first two at earlier heads). Code: round 1 found no high; its mediums were taken (the repository's own `ci_groups.parse`, a present-but-null map is a problem, non-string roots, raw `cat-file blob`, per-check error isolation, escaped scenario pointers). Round 2: seven low findings, accepted as known limits: a subdirectory repository root with the pinned view, retired CI-map keys are stripped for the working tree too, an own-root check that skips a group with no roots, a weak mid-check test, a stale docstring, a byte-order mark in a definition file, a second FR-id regular expression.
+
+Doubt (no high, three medium, four low). Rebutted or deferred, with reason: (1) `runtime_inputs` must not drive G5's placeholder step; G5 owns a schema extension that names the prose inputs and the pin patterns (the schema version then moves to 2), the pilot's P0 numbers are G5's acceptance. (2) At the pinned commit the CI-group and registry checks are skipped because those files did not exist then; the unpinned changelog fixture also validates clean against the current tree (checked by hand), and the grade fixture is tested both ways. (3) `match` patterns on the shared files of the changelog fixture: G5 narrows them when it builds the weight inventory; the entries were not verified to match at the pinned commit, so none was added. Low: the grade fixture test also reads the live tree (drift detector until G6 moves the real definition into the plugin), an unpinned check counts untracked files, and `scope_frs` is checked for existence, not ownership.
