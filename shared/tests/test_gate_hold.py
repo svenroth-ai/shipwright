@@ -159,3 +159,36 @@ def test_the_cli_sets_and_clears_the_hold_for_the_recovery_path(tmp_path):
     assert run("set", "--campaign", "dfp-x").returncode == 0 and _read(path)["gate_hold"]["campaign"] == "dfp-x"
     assert run("clear", "--reason", "abandoned at the gate").returncode == 0 and "gate_hold" not in _read(path)
     assert run("clear", "--reason", "again").returncode == 1   # nothing to clear
+
+
+def _finalize(path: Path) -> int:
+    from lib.autonomous_loop import cmd_finalize
+    return cmd_finalize(argparse.Namespace(state=str(path)))
+
+
+@pytest.mark.covers("FR-01.11/AC82")
+def test_finalize_refuses_under_a_hold_with_the_distinct_code_and_leaves_the_state_alone(tmp_path, capsys):
+    path = _state(tmp_path)
+    claimed = _read(path)
+    claimed["units"][0]["attempt_id"] = "a0"   # a unit that went through a claim: finalize takes the strict sub_iterate branch
+    path.write_text(json.dumps(claimed), encoding="utf-8")
+    gate_hold.set_hold(path, campaign="c")
+    before = _read(path)
+    assert _finalize(path) == gate_hold.GATE_HOLD_EXIT
+    assert "gate_hold" in capsys.readouterr().err and _read(path) == before and "finalized" not in before
+    gate_hold.clear_hold(path, reason="operator abandoned the campaign")
+    assert _finalize(path) == 0 and _read(path)["finalized"] is True   # without the hold, finalize works as before
+
+
+@pytest.mark.covers("FR-01.11/AC82")
+def test_a_t0_with_an_unconfirmed_merge_is_reported_as_such_and_the_code_sets_agree(tmp_path):
+    from held_merge_reconciliation import RECONCILABLE_REASON_CODES
+    path = _state(tmp_path)
+    state = _read(path)
+    state["units"][0].update(status="held", reason_code=sorted(RECONCILABLE_REASON_CODES)[0])
+    path.write_text(json.dumps(state), encoding="utf-8")
+    gate_hold.set_hold(path, campaign="c")
+    assert gate_hold.hold_report(_read(path))["merge_unconfirmed"] == ["U0"]
+    merged = _state(tmp_path / "m")
+    gate_hold.set_hold(merged, campaign="c")
+    assert gate_hold.hold_report(_read(merged))["merge_unconfirmed"] == []

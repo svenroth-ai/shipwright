@@ -15,6 +15,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "tools"
 import conversion_campaign as cc  # noqa: E402
 from _conversion_campaign_helpers import make_repo  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _cluster_report(monkeypatch):
+    """The fixture repo has no requirement catalog: inject the cluster report the way the check tests do."""
+    import tools.fr_cluster_report as fcr   # shared/scripts is on sys.path once the tool is imported
+    monkeypatch.setattr(fcr, "build_report", lambda r: [{"fr": "FR-01.18", "verdict": "no", "ac_count": 8, "reason": "whole"}])
+
+
 GOLDEN = Path(__file__).resolve().parent / "fixtures" / "conversion_campaign" / "units_grade.json"
 LOOP_CLAIM = Path(__file__).resolve().parents[3] / "shared" / "scripts" / "lib" / "loop_claim.py"
 SLUG = "dfp-grade"
@@ -156,3 +164,14 @@ def test_init_says_which_start_conditions_were_not_verified(tmp_path, capsys):
     make_repo(root)   # no cache-sync script in the fixture repo: an advisory, not a block
     assert _init(root) == 0
     assert any("cache-sync" in u for u in json.loads(capsys.readouterr().out)["unverified"])
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_a_failing_cluster_report_blocks_init_unless_skipped_on_purpose(tmp_path, monkeypatch, capsys):
+    import tools.fr_cluster_report as fcr
+    monkeypatch.setattr(fcr, "build_report", lambda r: 1 / 0)
+    root = tmp_path / "campaign-dfp-grade"
+    make_repo(root)
+    assert _init(root) == 1 and not _paths(root)[0].exists()
+    assert "could not be built" in capsys.readouterr().out
+    assert _init(root, "--skip", "cluster") == 0

@@ -84,7 +84,8 @@ def cluster_problems(definition: dict, repo_root: str, build_report) -> tuple[li
     try:
         report = build_report(repo_root)
     except Exception as exc:  # noqa: BLE001 - an unreadable catalog must not look like "nothing to split"
-        return [], [_problem("cluster", "advisory", f"the cluster report could not be built ({type(exc).__name__}: {exc})")]
+        return [], [_problem("cluster", "blocking", f"the cluster report could not be built ({type(exc).__name__}: {exc}); "
+                             "a splittable requirement would go unseen (skip the cluster check on purpose with --skip cluster)")]
     by_fr = {r["fr"]: r for r in report if isinstance(r, dict) and "fr" in r}
     rows, problems = [], []
     for fr in definition["scope_frs"]:
@@ -152,8 +153,8 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
         # What the ref changed since it forked (three dots) that still differs from the base tip (two dots): a branch
         # already squash-merged changed files the base now holds in the same content, and is no overlap. Every ref tip
         # is read (a local and a remote ref of one name may differ); their findings are merged under the name.
-        rc, diff = run(["git", "diff", "--name-only", "--no-renames", f"{base}...{ref}"], repo_root)
-        rc2, now = run(["git", "diff", "--name-only", "--no-renames", base, ref], repo_root)
+        rc, diff = run(["git", "diff", "--name-only", "--no-renames", f"{base}...{ref}", "--"], repo_root)
+        rc2, now = run(["git", "diff", "--name-only", "--no-renames", base, ref, "--"], repo_root)
         if rc != 0 or rc2 != 0:
             unread.append(f"branch {ref} (git diff failed: {(diff if rc else now).strip()[:120]})")
             continue

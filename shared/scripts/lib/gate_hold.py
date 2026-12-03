@@ -31,8 +31,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_lock import LockTimeout, file_lock  # noqa: E402
+from held_merge_reconciliation import RECONCILABLE_REASON_CODES  # noqa: E402
 
-__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "hold_report", "read_hold", "set_hold"]
+__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "finalize_gate", "hold_report", "read_hold", "set_hold"]
 
 #: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4, 5 and 6 are taken.
 GATE_HOLD_EXIT = 7
@@ -54,6 +55,7 @@ def _retry(fn):
             if attempt == 29:
                 raise
             time.sleep(min(0.1, 0.005 * (attempt + 1)))
+    raise AssertionError("unreachable: the last attempt returns or raises")
 
 
 def _load(state_path: Path) -> dict:
@@ -93,7 +95,7 @@ def _humanize(seconds: int | None) -> str:
 def _is_merged(unit: dict) -> bool:
     if unit.get("status") == "merged":
         return True
-    return unit.get("status") == "held" and unit.get("reason_code") in ("merge_confirmation_timeout", "drain_timeout")
+    return unit.get("status") == "held" and unit.get("reason_code") in RECONCILABLE_REASON_CODES
 
 
 def hold_report(state: dict, now: datetime | None = None) -> dict | None:
@@ -109,12 +111,25 @@ def hold_report(state: dict, now: datetime | None = None) -> dict | None:
     if hold is None or not units or any(not _is_merged(u) for u in units):
         return None
     age = _age_seconds(hold, now or _now())
+    unconfirmed = [u.get("id") for u in units if u.get("status") != "merged"]
     return {
         "gate_hold": True, "gate": hold.get("gate", "gate-1"), "campaign": hold.get("campaign"),
+        "merge_unconfirmed": unconfirmed,   # held with a timeout code: report "merge unconfirmed", reconcile first
         "set_at": hold["set_at"], "age_seconds": age, "age": _humanize(age),
         "stale": age is not None and age >= STALE_AFTER_SECONDS,
         "reason": "Gate hold: every unit is merged and the operator's gate is open. Stop; do not drain or finalize.",
     }
+
+
+def finalize_gate(state: dict, summarize):
+    """``(error, summary)`` for ``finalize``'s locked decision: refuse (exit ``GATE_HOLD_EXIT``) while the hold applies.
+
+    A finalized loop can never be extended, so no STRICT-STOP path may close the loop under an open gate.
+    """
+    hold = hold_report(state)
+    if hold is not None:
+        return {"error": "gate_hold", "detail": "finalize refused: the loop is held open at an operator gate (gate_hold.py clear --reason ... releases it)", **hold}, None
+    return summarize(state)
 
 
 def set_hold(state_path: Path, *, campaign: str, gate: str = "gate-1") -> dict:

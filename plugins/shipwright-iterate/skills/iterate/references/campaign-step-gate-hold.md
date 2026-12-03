@@ -23,11 +23,14 @@ Exit 7 is in the exit-code table of `campaign-dependency-graphs.md`.
 ## What the orchestrator does on exit 7
 
 1. **Stop cleanly.** Do NOT run `campaign_drain.py`, do NOT run `finalize`, and do not treat it as STRICT-STOP: nothing failed.
-2. Release the session lock normally (`check_campaign_session_lock.py release ...`, the command step 4 uses). The lock is a lease tied to one
+2. Run the held-merge reconciliation first (`held_merge_reconciliation.py`, the step 4 command): a T0 held with
+   `merge_confirmation_timeout` or `drain_timeout` may have merged since. Read the report's `merge_unconfirmed` list: when it is
+   not empty, report "T0 merge unconfirmed" (name the unit), never "T0 merged".
+3. Release the session lock normally (`check_campaign_session_lock.py release ...`, the command step 4 uses). The lock is a lease tied to one
    session id and cannot be held across a gate; `extend`, possibly in a new session, acquires it fresh.
-3. Report to the operator in plain words: the campaign, that T0 is merged, that the campaign waits for gate 1, and the hold's `age`.
+4. Report to the operator in plain words: the campaign, that T0 is merged (or unconfirmed, see 2), that the campaign waits for gate 1, and the hold's `age`.
    A hold with `stale: true` is reported as open for days, with the same words; the orchestrator never clears it.
-4. When the gate-document command exists (G7: `conversion_report.py gate1`), run it here and hand its output to the operator.
+5. When the gate-document command exists (G7: `conversion_report.py gate1`), run it here and hand its output to the operator.
    The operator's answers go into the decisions file; G8's `extend` reads it, clears the hold and appends the next units.
 
 A resumed session that reaches `next-batch` and gets exit 7 again does the same: report, release, stop.
@@ -41,7 +44,8 @@ A resumed session that reaches `next-batch` and gets exit 7 again does the same:
 - T0's tool outputs live in `.shipwright/planning/campaigns/<slug>-t0/` (tracked, merged with T0's PR; G7 renders the gate document from there).
 - An interrupted `init` is recovered by hand, never by running `init` again (it refuses an existing campaign): its error names the
   `gate_hold.py status|set` commands. A loop without a hold must get one before campaign mode starts, or the loop finalizes after T0.
-- **A STRICT-STOP while the hold is open and every unit is merged** (exit 6 at 3a, a bookkeeping failure after the T0 merge) must not run step 4's `finalize`: it would close the loop under the hold and `extend` refuses a finalized loop for good. Drain nothing (every unit is already terminal), release the session lock, report, and stop; `finalize` runs only after the operator abandons the campaign (`gate_hold.py clear --reason ...`).
+- **`finalize` refuses under a hold, in code.** `autonomous_loop.py finalize` exits **7** (stderr names `gate_hold`, the state is untouched) while the hold applies, so a STRICT-STOP after T0 merged (exit 6 at 3a, a 3h/3i bookkeeping failure, the reconciliation `|| STRICT-STOP` arm) cannot close the loop under the gate. Step 4 reads exit 7 as "the loop stays open": go on to the session-lock release line, report the hold, stop. `finalize` runs only after the operator abandons the campaign (`gate_hold.py clear --reason ...`).
 - A unit `held` with `merge_confirmation_timeout` or `drain_timeout` (its PR may well be merged) counts as merged for the hold: exit 7, not exit 2; reconcile it (held-merge reconciliation) before `extend`. A unit held for any other reason, and a failed one, is the ordinary terminal case.
 - A hold on a finalized loop (T0 failed) is inert: `gate_hold.py status` prints `finalized: true` beside it.
+- A crash between the T0 write and the hold (`UNITS.json` present, no `gate_hold` in `gate_hold.py status`) is detected with that status command and repaired with `gate_hold.py set`.
 - Clearing a hold appends the old hold with `cleared_at` and the reason to `gate_hold_history` in `loop_state.json`.

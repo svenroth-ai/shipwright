@@ -273,7 +273,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
    .shipwright/loop_state.json`) — this single call performs BOTH the
    `pending`/`claimed -> held` sweep (`reason_code: "swept_never_started"`)
    AND the bounded wait for `{running, merging}` described in "STRICT-STOP /
-   Draining" below; (3) THEN proceed to step 4 (Finalize).
+   Draining" below; (3) THEN proceed to step 4 (Finalize; under an open gate hold `finalize` exits 7, the loop stays open, see campaign-step-gate-hold.md).
 
    **Tier-3 review, R5b round 19, blocking: per-unit HOLD demotions are a
    different, narrower outcome and must never be called a STRICT-STOP.**
@@ -1632,7 +1632,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
    `gh` query fails is left exactly as the drain recorded it — this pass only
    ever CORRECTS a stale `held` into `merged`, never the reverse.
    ```bash
-   uv run ... finalize --state .shipwright/loop_state.json || STRICT-STOP
+   uv run ... finalize --state .shipwright/loop_state.json || [ $? -eq 7 ] || STRICT-STOP   # 7 = gate hold: the loop stays open; go on to release, report the hold, stop
    uv run "{shared_root}/scripts/checks/check_campaign_session_lock.py" release --campaign-worktree "{project_root}" --session-id "$SHIPWRIGHT_SESSION_ID" || STRICT-STOP
    ```
    **Ordering, revised (campaign-dag-scheduler R5b): drain, THEN finalize, THEN

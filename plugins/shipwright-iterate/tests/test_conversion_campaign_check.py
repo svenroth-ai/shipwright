@@ -64,7 +64,8 @@ def test_a_splittable_requirement_blocks_and_thin_evidence_does_not(tmp_path):
     thin = _report(tmp_path / "r", d, build_report=lambda r: [{"fr": "FR-01.18", "verdict": "no evidence", "ac_count": 8, "reason": ""}])
     assert thin["ok"] and any("too little test evidence" in p["message"] for p in thin["problems"])
     boom = _report(tmp_path / "r", d, build_report=lambda r: 1 / 0)
-    assert boom["ok"] and "could not be built" in boom["problems"][-1]["message"]
+    assert not boom["ok"] and "could not be built" in boom["problems"][-1]["message"]
+    assert _report(tmp_path / "r", d, build_report=lambda r: 1 / 0, skip=("cluster",))["ok"]
 
 
 @pytest.mark.covers("FR-01.11/AC80")

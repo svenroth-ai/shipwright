@@ -116,7 +116,8 @@ def cmd_check(args) -> int:
 
 def _recovery(state: Path, slug: str) -> str:
     return (f"Recovery: `gate_hold.py status --state {state}`; a loop without a hold gets one with "
-            f"`gate_hold.py set --state {state} --campaign {slug}`; a half-written campaign directory is removed by hand")
+            f"`gate_hold.py set --state {state} --campaign {slug}`; a crash between the T0 write and the hold shows as UNITS.json present "
+            "with no gate_hold in the status output; a half-written campaign directory is removed by hand")
 
 
 def _run_loop_init(repo_root: Path, state: Path, status: Path) -> tuple[int, str]:
