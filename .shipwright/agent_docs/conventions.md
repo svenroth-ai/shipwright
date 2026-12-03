@@ -630,6 +630,7 @@ Python 3.11+ with uv as package manager. All scripts are invoked via uv run. Hoo
 - (2026-11-28) iterate — a merge proof by equal trees alone admits `commit-tree <release tree> -p <moved base>`: tie the merge commit to its parents per method; and a release CLI calling gh must go through the test seam (release_seams.gh_command), a bare gh in the scratch is the logged-out stub. [→ iterate-2026-11-28-u3-push-tag-squash-proof]
 - (2026-12-02) changelog — a golden fixture's fetch URL is a fake, network-fenced address, so any NEW git call that reaches origin fails in the CLI-driver scenarios: the driver runs the release code with a runner that points only that call at the local bare repo (git cannot do it per command by config alone, get-url expands insteadOf too). [→ iterate-2026-12-02-u11-release-session-findings]
 - (2026-12-02) confirmation-hook - a campaign wave shares ONE run-pointer file per session (last writer wins): any reader that follows it must skip a pointer naming a sibling unit and must not trust one it cannot tie to the caller. Visible-text questions: only the question text is certainly rendered. [-> iterate-2026-12-02-u2b-draft-shipwright-intent]
+- (2026-12-03) iterate/campaign — an ADR spec file in .shipwright/planning/adr/ must reach INDEX.md in the same commit (write_decision_drop refreshes it): committing the file first reds F0 on a stale index; a command that may run again on resume (gate document) must keep an existing answers file, never fail on it. → iterate-2026-12-03-g7-gate1-document
 
 ## Contributing
 
