@@ -14,7 +14,7 @@ from shared.tests._intent_question_helpers import SAMPLE, records_for
 from lib.intent_parser import parse_intent
 from lib.intent_question import group_questions
 
-pytestmark = pytest.mark.covers("FR-01.11/AC73")
+pytestmark = pytest.mark.covers("FR-01.11/AC81")
 
 
 def _stale(path: Path) -> None:

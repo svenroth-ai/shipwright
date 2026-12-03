@@ -19,7 +19,7 @@ from lib.intent_recompute import question_sha256, recompute_problem
 from shared.tests._intent_confirmation_fixtures import hook
 from shared.tests._intent_question_helpers import SAMPLE, make_doc, records_for
 
-pytestmark = pytest.mark.covers("FR-01.11/AC73")
+pytestmark = pytest.mark.covers("FR-01.11/AC73", "FR-01.11/AC77", "FR-01.11/AC78", "FR-01.11/AC79")
 
 
 def _de(doc):
