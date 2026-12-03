@@ -25,7 +25,7 @@ def _args(**kw):
     return Namespace(**{**base, **kw})
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_cli_exit_codes_and_pin_mismatch():
     gh = fake_gh()
     good = lambda *a, **k: {"ok": True, "detail": "x", "pin": {"shipped_head": HEAD}}  # noqa: E731
@@ -49,7 +49,7 @@ SHA = "d" * 40
 MERGED_GH = lambda a: json.dumps({"state": "MERGED", "mergeCommit": {"oid": SHA}, "headRefName": "b"})  # noqa: E731
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_refuses_an_unmerged_pr_and_writes_nothing():
     calls = []
     gh = lambda a: json.dumps({"state": "OPEN", "mergeCommit": None, "headRefName": "b"})  # noqa: E731
@@ -57,7 +57,7 @@ def test_close_refuses_an_unmerged_pr_and_writes_nothing():
     assert code == 20 and out["closed"] is False and calls == [] and "is OPEN" in out["error"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_calls_mark_merged_then_update_status():
     calls = []
 
@@ -70,7 +70,7 @@ def test_close_calls_mark_merged_then_update_status():
     assert "update-status" in calls[1] and "complete" in calls[1]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_stops_when_mark_merged_fails_without_updating_status():
     calls = []
 
@@ -81,7 +81,7 @@ def test_close_stops_when_mark_merged_fails_without_updating_status():
     assert code == 2 and out["step"] == "mark-merged" and len(calls) == 1
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_partial_failure_prints_retry_and_the_retry_finishes(tmp_path):
     state = tmp_path / "loop_state.json"
     state.write_text(json.dumps({"units": [{"id": "G1", "status": "merging"}]}), encoding="utf-8")
@@ -104,7 +104,7 @@ def test_close_partial_failure_prints_retry_and_the_retry_finishes(tmp_path):
     assert len(calls) == 1 and "update-status" in calls[0]  # mark-merged is not repeated
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_refuses_a_unit_merged_at_another_commit(tmp_path):
     state = tmp_path / "s.json"
     state.write_text(json.dumps({"units": [{"id": "G1", "status": "merged",
@@ -115,14 +115,14 @@ def test_close_refuses_a_unit_merged_at_another_commit(tmp_path):
     assert code == 2 and "already merged" in out["error"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_refuses_a_pr_of_another_branch():
     gh = lambda a: json.dumps({"state": "MERGED", "mergeCommit": {"oid": SHA}, "headRefName": "other"})  # noqa: E731
     code, out = cm.cmd_close(_close_args("missing.json"), gh=gh, run=lambda c: None)
     assert code == 20 and "another PR" in out["error"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 @pytest.mark.parametrize("exc", [subprocess.TimeoutExpired("gh", 60), FileNotFoundError("gh")])
 def test_gh_that_times_out_or_is_missing_becomes_a_stop(monkeypatch, exc):
     def boom(*a, **k):
@@ -134,7 +134,7 @@ def test_gh_that_times_out_or_is_missing_becomes_a_stop(monkeypatch, exc):
     assert out["verdict"] == "stop" and "could not read" in out["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_the_workflows_other_descriptions_are_unknown_and_stop():
     for d in ("head moved during review - re-run required", "a second producer is claiming this context",
               "gate decision script produced no output"):
@@ -142,7 +142,7 @@ def test_the_workflows_other_descriptions_are_unknown_and_stop():
         assert verdict(fake_gh(required=REVIEW_RED, desc=d))["verdict"] == "stop"
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_against_the_real_writers(tmp_path):
     """Integration: `close` drives the real loop_claim.py and campaign_progress.py."""
     from campaign_init import init_campaign
@@ -167,7 +167,7 @@ def _proc(rc, out="", err=""):
     return subprocess.CompletedProcess([], rc, out, err)
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_gh_api_http_errors_raise_even_though_gh_prints_the_error_body_on_stdout(monkeypatch):
     body = json.dumps({"message": "Not Found", "status": "404"})
     monkeypatch.setattr(cm.subprocess, "run", lambda *a, **k: _proc(1, body, "gh: Not Found (HTTP 404)"))
@@ -181,7 +181,7 @@ def test_gh_api_http_errors_raise_even_though_gh_prints_the_error_body_on_stdout
         cm._gh(["pr", "view", "7"])
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_a_500_from_branch_protection_stops_with_real_gh_behaviour(monkeypatch):
     def run(cmd, **k):
         gh = fake_gh(required=REVIEW_RED, desc=BLOCKED)
@@ -194,7 +194,7 @@ def test_a_500_from_branch_protection_stops_with_real_gh_behaviour(monkeypatch):
     assert out["verdict"] == "stop" and "could not read" in out["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_every_gh_call_names_the_prs_own_repo():
     seen = []
 
@@ -212,7 +212,7 @@ def test_every_gh_call_names_the_prs_own_repo():
     assert bad[0] == 2 and "--pr-url" in bad[1]["error"]
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 @pytest.mark.parametrize("argv, code", [
     (["merge-readiness", "--pr-url", "https://github.com/o/r/pull/7", "--head", HEAD, "--state", "s",
       "--unit-id", "G1", "--project-root", "p", "--campaign-worktree", "c", "--loop-id", "l"], 0),
@@ -226,14 +226,14 @@ def test_main_prints_json_and_returns_the_contract_exit_code(monkeypatch, capsys
     assert json.loads(capsys.readouterr().out)["verdict"] in ("merge", "error")
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_main_rejects_a_missing_flag_with_argparse_exit_2():
     with pytest.raises(SystemExit) as exc:
         cm.main(["close"])
     assert exc.value.code == 2
 
 
-@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.covers("FR-01.11/AC74")
 def test_close_names_the_prs_own_repo_and_rejects_a_bad_url():
     seen = []
 

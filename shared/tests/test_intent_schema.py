@@ -122,3 +122,13 @@ def test_a_status_token_inside_the_text_is_rejected() -> None:
     doc["non_goals"][0] = {"id": m[1], "text": m[3], "status": m[4]}
     assert m[3] == "[confirmed] Not a delivery service" and m[4] == "assumption"
     assert not jsonschema.Draft202012Validator(SCHEMA).is_valid(doc)
+
+
+def test_a_bad_status_parses_and_is_flagged_by_the_schema_but_brackets_in_the_text_are_refused() -> None:
+    head = "---\nintent_version: 1\nproduct: P\n---\n\n## Intent\n\n"
+    doc = _parse(head + "- INT-01: Cooks keep recipes. [maybe]\n")
+    assert doc["intent"][0]["status"] == "maybe"
+    assert not jsonschema.Draft202012Validator(SCHEMA).is_valid(doc)
+    for text in ("Cooks [keep](x) recipes.", "Cooks keep ] recipes."):
+        with pytest.raises(ValueError, match="could hide text"):
+            _parse(head + f"- INT-01: {text} [confirmed]\n")

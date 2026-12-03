@@ -7,7 +7,7 @@ Work:
 2. `plugins/shipwright-iterate/scripts/tools/campaign_merge.py`: `merge-readiness` (reuses `lib.review_attribution.verify`, exit 0/10/20) and `close` (refuses a PR GitHub does not report MERGED; then `loop_claim.py mark-merged` and `campaign_progress.py update-status`).
 3. New reference `campaign-step-3g-merge-readiness.md`; one comment-only edit of the existing `--watch` line in `campaign-mode.md` (1708 lines stay 1708).
 4. Table-driven tests with a stubbed `gh`, plus a test pinning the gate description strings to the gate's source.
-5. New AC FR-01.11/AC72 (adopted spec), changelog drop, decision drop.
+5. New AC FR-01.11/AC74 (adopted spec), changelog drop, decision drop.
 
 Decisions: the review is never judged by the tool: only the description "review blocked or did not complete" yields `review_red_only`, with the review's PR comment printed; the three machinery failures yield `stop`. Admin merge appears only as `merge_command_if_granted`.
 Risk: a gate string drifting (test pins it); a red PR Review plus another red check (stop); required-vs-optional checks (all checks treated as required, conservative).

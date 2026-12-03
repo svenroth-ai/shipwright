@@ -276,8 +276,9 @@
 - **Element** — One human-owned entry of `intent.md`: the intent text, each
   non-goal, each CAP, each SCN. Carries `confirmed | assumption`, last on its
   line (`- NG-01: text [confirmed]`). An agent never sets `confirmed` and never
-  changes an element's status or text outside the recorded confirmation or change
-  flow; it may add new elements as `assumption`; without a record a `confirmed`
+  changes the status or text of a `confirmed` element outside the recorded
+  confirmation or change flow; `assumption` elements may be added and reworded
+  freely (no record needed); without a record a `confirmed`
   is read as `assumption` and reported, never edited. An id is never reused once
   confirmed; F11 refuses a reworded `confirmed` element without a change-flow
   record. A missing `intent.md` means "no intent declared". FRs and ACs carry no status.

@@ -1,0 +1,98 @@
+{
+  "run_id": "iterate-2026-12-02-u2b-draft-shipwright-intent",
+  "date": "2026-12-02T20:26:49.687994Z",
+  "event_at": "2026-12-02T20:24:47.945034+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-U2b-draft-shipwright-intent",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-02-u2b-draft-shipwright-intent.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-02-u2b-draft-shipwright-intent",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "FR-01.11/AC72: a record lands in the pointed worktree, not the cwd tree; the F11 rule accepts it there; no pointer keeps the cwd tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_record_lands_in_the_pointed_worktree_not_the_cwd_tree / test_the_record_is_accepted_by_the_f11_rule_in_the_pointed_tree / test_without_a_pointer_the_cwd_tree_is_used_as_before PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "a broken, foreign, stale or unlinked pointer records nothing; the pointer is authoritative also when the dialog showed the cwd tree's text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_a_stale_foreign_or_unlinked_pointer_writes_to_neither_tree / test_the_pointer_is_authoritative_even_when_the_dialog_showed_the_cwd_trees_text / test_a_pointer_owned_by_another_session_records_nothing PASSED"
+      },
+      {
+        "behavior": "campaign wave: a sibling's pointer (live or stale) never redirects a unit's answer; an unprovable wave caller records nothing; a relative gitdir link is read against the worktree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_a_unit_of_a_wave_is_never_redirected_to_a_sibling_unit_that_wrote_the_shared_pointer / test_a_stale_sibling_pointer_does_not_swallow_a_units_own_answer / test_a_wave_caller_that_is_no_unit_records_nothing_when_the_pointer_cannot_be_tied_to_it / test_a_relative_gitdir_link_is_read_against_the_worktree_not_the_process_cwd PASSED"
+      },
+      {
+        "behavior": "FR-01.11/AC73: visible-text questions carry the lines in the question text and verify with no preview, in German and English; a forged line, wrong digest, missing Stand line and mid-sentence lie stay unverified",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_the_recorder_verifies_every_visible_question_with_no_preview_at_all / test_a_contradicting_line_mid_sentence_in_the_question_text_still_fails PASSED"
+      },
+      {
+        "behavior": "a preview cannot complete a visible question; a question text with an HTML comment or tag, lone CR, control/format/bidi/line-separator character or over 3000 characters is never verified; a German name cannot inject a line",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_a_preview_cannot_supply_what_the_visible_question_text_lacks / test_a_question_text_that_could_hide_content_is_not_evidence / test_a_german_name_with_a_line_break_cannot_inject_a_line PASSED"
+      },
+      {
+        "behavior": "a visible question is recognised by its Stand line whatever its header; CLI default is English without a sidecar and German with one; unknown German labels are refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_a_visible_question_is_recognised_by_its_stand_line_even_with_another_header / test_cli_default_is_english_without_the_sidecar_and_german_with_it PASSED"
+      },
+      {
+        "behavior": "the real Shipwright intent builds, verifies and fits one dialog (call 1) of at most 4 questions; gate P is green on the real files",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs PASSED; gate P run on the real files"
+      },
+      {
+        "behavior": "constitution relaxation consistent in CLAUDE.md, constitution.md, guide, register, conventions.json and glossary",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_register.py PASSED (12 tests)"
+      },
+      {
+        "behavior": "F0 certified full run of all 18 units in WSL on the final code",
+        "disposition": "tested",
+        "evidence": "f0.py run: 18 of 18 units PASS, 29297 passed, 107 skipped, 0 failed; diff coverage 94%"
+      },
+      {
+        "behavior": "live AskUserQuestion payload shape and a real hook record at a dialog",
+        "disposition": "untestable",
+        "reason_code": "requires-interactive-tty",
+        "reason": "needs the real dialog in the main session after merge and a plugin-cache sync; it is the first step of U2b-2"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_intent_question_visible.py shared/tests/test_intent_confirmation_active_root.py shared/tests/test_intent_question.py shared/tests/test_intent_confirmation.py -q",
+    "exit_code": 0,
+    "tests_run": 99,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2b\\.shipwright\\runs\\iterate-2026-12-02-u2b-draft-shipwright-intent\\surface_verification.log",
+    "timestamp": "2026-12-02T20:19:54.106Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_auth",
+    "touches_migrations"
+  ]
+}
