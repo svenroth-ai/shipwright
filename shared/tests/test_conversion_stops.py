@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
-import io
-import json
 import sys
 from pathlib import Path
 
@@ -14,7 +11,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 
-import conversion_wave as cli  # noqa: E402
 from lib import conversion_stops as stops  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC94")
@@ -71,8 +67,8 @@ def test_the_unclear_p17a_case_stops_and_a_bug_or_new_behaviour_does_not():
 
 
 def test_a_record_kind_other_than_unchanged_or_an_unlisted_exempt_item_stops_the_unit():
-    def rec(kind, ac="FR-09.01/AC01"):
-        return {"unit": "T2", "ac": ac, "kind": kind}
+    def rec(kind, ac="FR-09.01/AC01", unit="T2"):
+        return {"unit": unit, "ac": ac, "kind": kind}
 
     base = {"scope_frs": ["FR-09.01"]}
     assert conds({**base, "ac_records": [rec("unchanged")]}) == []
@@ -81,8 +77,9 @@ def test_a_record_kind_other_than_unchanged_or_an_unlisted_exempt_item_stops_the
     assert conds({**base, "ac_records": [rec("exempt", "item-1")]}) == ["ac_record_kind"]
     assert conds({**base, "ac_records": [rec("exempt", "item-1")], "listed_exempt": ["item-1"]}) == []
     wave = {**base, "unit": "Wf-F-01"}   # a wave unit writes the ac-at-start change/remove item (P21), but still no `add`
-    assert conds({**wave, "ac_records": [rec("change"), rec("remove")]}) == []
-    assert conds({**wave, "ac_records": [rec("add")]}) == ["ac_record_kind"]
+    assert conds({**wave, "ac_records": [rec("change", unit="Wf-F-01"), rec("remove", unit="Ww-W-02")]}) == []
+    assert conds({**wave, "ac_records": [rec("change", unit="T2")]}) == ["ac_record_kind"]   # a conversion unit's own record may not say change, whichever unit is being checked
+    assert conds({**wave, "ac_records": [rec("add", unit="Wf-F-01")]}) == ["ac_record_kind"]
 
 
 def test_an_ac_outside_scope_frs_stops():
@@ -124,22 +121,3 @@ def test_every_condition_names_its_source():
     assert set(stops.CONDITIONS) == {"replay_model_disagreement", "trace_moved_without_delta", "unit_red_twice", "t1_tp_red", "p17a_unclear",
                                      "ac_record_kind", "ac_outside_scope", "promise_lock_trip"}
     assert all(v for v in stops.CONDITIONS.values())
-
-
-def test_the_stop_command_prints_the_stops_and_exits_one(tmp_path):
-    obs = tmp_path / "obs.json"
-    obs.write_text(json.dumps({**FULL, "p17a": [{"item": "x", "class": "unclear"}]}), encoding="utf-8")
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        rc = cli.main(["stop", "--observation", str(obs)])
-    assert rc == 1 and json.loads(out.getvalue())["stops"][0]["condition"] == "p17a_unclear"
-    obs.write_text(json.dumps(FULL), encoding="utf-8")
-    with contextlib.redirect_stdout(io.StringIO()):
-        assert cli.main(["stop", "--observation", str(obs)]) == 0
-    obs.write_text("{}", encoding="utf-8")   # a missing fact is refused, never read as nothing to stop
-    with contextlib.redirect_stderr(io.StringIO()) as err:
-        assert cli.main(["stop", "--observation", str(obs)]) == 2
-    assert "missing fact" in err.getvalue()
-    obs.write_text('{"nope": 1}', encoding="utf-8")
-    with contextlib.redirect_stderr(io.StringIO()):
-        assert cli.main(["stop", "--observation", str(obs)]) == 2

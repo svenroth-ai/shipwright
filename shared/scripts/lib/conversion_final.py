@@ -101,6 +101,9 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     merged = {u["id"] for u in units if u.get("status") == "merged"}
     problems += [f"the removal of {r.get('row')} is in savings.json but its fix-wave unit Ww-{r.get('row')} is not merged" for r in (savings or {}).get("removed", [])
                  if isinstance(r, dict) and f"Ww-{r.get('row')}" not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
+    have = {u["id"] for u in units}
+    problems += [f"{i}: answered {a}, but the loop has no fix-wave unit {w}" for kind, w_, ids in (("findings", "Wf-", resolved["findings"]), ("weight", "Ww-", resolved["weight"])) for i, v in ids.items()
+                 for a, w in [((v if kind == "findings" else v.get("do")), f"{w_}{i}")] if a in (("fix",) if kind == "findings" else ("write_promise", "remove", "remove_if_tp_test")) and w not in have]
     bad_do = [r["id"] for r in rows if resolved["weight"].get(r["id"], {}).get("do", "later") not in _DO]
     problems += [f"gate {i} has an answer this report does not know" for i in bad_do]
     problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded"]

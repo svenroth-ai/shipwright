@@ -46,7 +46,7 @@ def make_repo(tmp_path):
     data["findings"] = {"F-01": "take along", "F-02": "later"}
     data["approvals"] = dict.fromkeys(cd.APPROVALS, "yes")
     for rel, obj in {f"{T0}/weight.json": weight, f"{T0}/savings.json": SAVINGS, f"{CAMPAIGN}/decisions.recorded.json": data,
-                     f"{CAMPAIGN}/decisions.resolved.json": {"resolved": cd.resolve(data)}, ".shipwright/loop_state.json": {"units": [{"id": "Tz", "status": "merged"}]},
+                     f"{CAMPAIGN}/decisions.resolved.json": {"resolved": cd.resolve(data)}, ".shipwright/loop_state.json": {"units": [{"id": "Tz", "status": "merged"}, {"id": "Wf-F-01", "status": "merged"}]},
                      "def.json": d}.items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(json.dumps(obj), encoding="utf-8")
@@ -80,7 +80,7 @@ def test_the_check_command_reads_a_change_file_and_exits_by_the_verdict(tmp_path
     chg = repo / "change.json"
     chg.write_text(json.dumps({"unit": "Wf-F-01", "ac_items": [{"kind": "change", "ac": "x"}]}), encoding="utf-8")
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--change", str(chg))
-    assert rc == 0 and json.loads(out)["ok"] is True, err
+    assert rc == 0 and json.loads(out)["ok"] is True and json.loads(out)["attested"] is False, err   # facts the caller wrote prove nothing about the repository
     chg.write_text(json.dumps({"unit": "Wf-F-01", "ac_items": [], "moves": [{"scenario": "s", "field": "f"}]}), encoding="utf-8")
     rc, out, _ = run(repo, "check", "--unit", "Wf-F-01", "--change", str(chg))
     assert rc == 1 and len(json.loads(out)["refusals"]) == 2
@@ -148,6 +148,16 @@ def test_the_check_command_reads_git_and_the_baseline_at_the_base_commit(tmp_pat
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "HEAD")
     assert rc == 1, err   # nothing changed since the base: no ac-at-start item, and nothing else is wrong
     assert json.loads(out)["refusals"] == ["no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)"]
+    assert json.loads(out)["inputs"]["change"] == "git" and "attested" not in json.loads(out)
+    # the unit edits T0's weight list (to disguise its gate): refused, and the answer is read from the branch point anyway
+    w = repo / T0 / "weight.json"
+    data = json.loads(w.read_text(encoding="utf-8"))
+    data["entries"][0]["kind"] = "other"
+    w.write_text(json.dumps(data), encoding="utf-8")
+    rc, out, _ = run(repo, "check", "--unit", "Wf-F-01", "--base", "HEAD")
+    assert any("never edits T0's own result" in r for r in json.loads(out)["refusals"])
+    rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "no-such-ref")   # an unresolvable base never falls back to the current tree
+    assert rc == 2 and "cannot resolve the branch point" in err
 
 
 def test_the_stop_command_refuses_an_observation_that_overrides_the_definition(tmp_path):
@@ -205,3 +215,20 @@ def test_the_collector_sees_added_deltas_a_gate_edited_out_of_its_file_and_lock_
     assert f"{g}/b.trace.json" in scen and "REQUIRED:r1.py" in scen
     (tmp_path / f"{g}/approved_deltas.json").write_text(json.dumps([new_delta]), encoding="utf-8")   # the earlier approval is gone
     assert collect.collect(tmp_path, sha, "Ww-W-01", g)["deltas_dropped"] == [old_delta]
+
+
+def test_the_stop_command_needs_the_definition_prints_the_stops_and_exits_one(tmp_path):
+    repo = make_repo(tmp_path)
+    base = {k: [] for k in ("replay_vs_model", "trace_moves", "approved_deltas", "units", "p17a", "listed_exempt", "ac_records", "lock_trips")} | {"unit": "T2"}
+    obs = repo / "obs.json"
+    obs.write_text(json.dumps({**base, "p17a": [{"item": "x", "class": "unclear"}]}), encoding="utf-8")
+    rc, out, _ = run(repo, "stop", "--observation", str(obs))
+    assert rc == 1 and json.loads(out)["stops"][0]["condition"] == "p17a_unclear"
+    obs.write_text(json.dumps(base), encoding="utf-8")
+    assert run(repo, "stop", "--observation", str(obs))[0] == 0
+    obs.write_text('{"nope": 1}', encoding="utf-8")   # an unknown or missing fact is refused, never read as nothing to stop
+    rc, _out, err = run(repo, "stop", "--observation", str(obs))
+    assert rc == 2 and "nope" in err
+    with contextlib.redirect_stderr(io.StringIO()) as err, pytest.raises(SystemExit):   # without --definition the observation would approve itself: refused
+        cli.main(["stop", "--observation", str(obs)])
+    assert "--definition" in err.getvalue()

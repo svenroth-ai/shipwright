@@ -35,6 +35,7 @@ from lib import conversion_baseline, conversion_closure, conversion_final, conve
 from lib.conversion_decisions import weight_rows  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
+from lib.conversion_weight_sources import entries_for  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
 from lib.findings_disposition import titles  # noqa: E402
 
@@ -62,17 +63,27 @@ def _closure(d, repo_root, t0, campaign):
     return text, recorded, conversion_closure.closure(text, recorded, read_json(t0 / "weight.json"))
 
 
+def _merge_base(repo_root: Path, base: str) -> str:
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+    r = git("merge-base", base, "HEAD")
+    sha = r.stdout.strip()
+    if r.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+        raise Unusable(f"cannot resolve the branch point of {base!r} and HEAD ({(r.stderr or r.stdout).strip()[:200]}): the checker will not fall back to the current tree")
+    return sha
+
+
 def cmd_stop(a) -> int:
     obs = read_json(Path(a.observation))
-    if a.definition:   # the definition and the record are the authority: an observation may repeat them, never override them
-        d, repo_root, view, _t0, campaign = _load(a)
-        record = _opt(campaign / "decisions.resolved.json") or {}
-        truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, view)["required"]),
-                 "approved_ids": conversion_wave.approved_ids(record.get("resolved", {})), "golden_dir": f"{d['plugin_root']}/tests/golden"}
-        clash = sorted(k for k, v in truth.items() if k in obs and obs[k] != v)
-        if clash:
-            raise ValueError(f"the observation's {', '.join(clash)} differ from the definition and the recorded answers; leave them out and the command fills them in")
-        obs.update(truth)
+    # the definition and the record are the authority: an observation may repeat them, never override them
+    d, repo_root, view, _t0, campaign = _load(a)
+    record = _opt(campaign / "decisions.resolved.json") or {}   # no answers yet: nothing is approved, so no lock change is exempt
+    truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, view)["required"]),
+             "approved_ids": conversion_wave.approved_ids(record.get("resolved", {})), "golden_dir": f"{d['plugin_root']}/tests/golden"}
+    clash = sorted(k for k, v in truth.items() if k in obs and obs[k] != v)
+    if clash:
+        raise ValueError(f"the observation's {', '.join(clash)} differ from the definition and the recorded answers; leave them out and the command fills them in")
+    obs.update(truth)
     stops = conversion_stops.evaluate(obs)
     print(json.dumps({"stops": stops}, indent=2))
     return 1 if stops else 0
@@ -86,17 +97,24 @@ def cmd_check(a) -> int:
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
     state = read_json(Path(a.state) if a.state else repo_root / ".shipwright" / "loop_state.json")
     base = a.base or "origin/main"
-    sha = subprocess.run(["git", "-C", str(repo_root), "rev-parse", f"{base}^{{commit}}"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60).stdout.strip()
-    base_view = open_view(a.repo_root, sha) if re.fullmatch(r"[0-9a-f]{40}", sha) and not a.change else view   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
+    sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
+    base_view = view if a.change else open_view(a.repo_root, sha)   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
     golden = a.golden_dir or f"{d['plugin_root']}/tests/golden"
-    lock_text = (repo_root / golden / "promise.lock.json")
-    ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in read_json(t0 / "weight.json")["entries"]},
+    t0_rel = t0.resolve().relative_to(repo_root).as_posix()
+    weight_text = base_view.read(f"{t0_rel}/weight.json")   # T0's own result and the promise lock as they stood at the branch point: a unit cannot rewrite either to pass
+    if weight_text is None:
+        raise Unusable(f"{t0_rel}/weight.json does not exist at {sha[:9]}")
+    lock_json = json.loads(base_view.read(f"{golden}/promise.lock.json") or "{}")
+    ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in json.loads(weight_text.lstrip("\ufeff"))["entries"]}, "t0_rel": t0_rel,
+           "base_entries": entries_for(d, base_view),
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": _opt(t0 / "probe_records.json"),
-           "lock_tests": set(read_json(lock_text).get("promises", {})) if lock_text.is_file() else set(), "closure_ok": closed["ok"],
+           "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
-    change = read_json(Path(a.change)) if a.change else conversion_wave_collect.collect(repo_root, base, a.unit, golden, a.run_id, a.removals, d, base_view, open_view(a.repo_root))
+    change = read_json(Path(a.change)) if a.change else conversion_wave_collect.collect(repo_root, sha, a.unit, golden, a.run_id, a.removals, d, base_view, open_view(a.repo_root))
     change.setdefault("unit", a.unit)
-    out = conversion_wave.check(change, ctx)
+    out = {**conversion_wave.check(change, ctx), "inputs": {"base": base, "merge_base": sha, "golden_dir": golden, "change": "change-file" if a.change else "git"}}
+    if a.change:
+        out["attested"] = False   # the facts were written by the caller, not read from git: this exit code proves nothing about the repository
     print(json.dumps(out, indent=2))
     return 0 if out["ok"] else 1
 
@@ -119,7 +137,9 @@ def _pr_of(repo_root: Path, commit: str | None) -> str | None:
 def cmd_final(a) -> int:
     d, repo_root, _view, t0, campaign = _load(a)
     text, recorded, closed = _closure(d, repo_root, t0, campaign)
-    record = _opt(campaign / "decisions.resolved.json") or {}
+    record = _opt(campaign / "decisions.resolved.json")
+    if record is None:
+        raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     weight = read_json(t0 / "weight.json")
     state = read_json(Path(a.state) if a.state else repo_root / ".shipwright" / "loop_state.json")
     given = read_json(Path(a.prs)) if a.prs else {}
@@ -160,9 +180,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="final: write the report here")
     ap.add_argument("--prs", help="final: JSON {unit id: PR number text}; default is read from the merge commit subject")
     a = ap.parse_args(argv)
-    need = {"stop": a.observation, "check": a.unit, "closure": a.definition, "final": a.definition}
-    if not need[a.command] or (a.command in ("check",) and not a.definition):
-        ap.error(f"{a.command} needs " + {"stop": "--observation", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
+    need = {"stop": a.observation and a.definition, "check": a.unit and a.definition, "closure": a.definition, "final": a.definition}
+    if not need[a.command]:
+        ap.error(f"{a.command} needs " + {"stop": "--observation and --definition", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
     try:
         return {"stop": cmd_stop, "check": cmd_check, "closure": cmd_closure, "final": cmd_final}[a.command](a)
     except (DefinitionError, ViewError, Unusable, ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError) as exc:

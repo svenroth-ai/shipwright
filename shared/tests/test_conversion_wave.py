@@ -236,3 +236,27 @@ def test_probe_records_are_complete_and_name_the_test_and_the_row():
 def test_approved_ids_are_the_take_along_answers_only():
     assert wave.approved_ids(RESOLVED) == ["F-01", "W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", "W-09", "W-10"]
     assert wave.unit_target("Ww-W-02") == ("Ww", "W-02") and wave.unit_target("Ww-F-02") is None
+
+
+def test_a_unit_may_not_edit_t0s_weight_list_or_orphan_list_but_may_write_its_own_evidence():
+    t0 = ".shipwright/planning/campaigns/dfp-acme-t0"
+    c = ctx(t0_rel=t0)
+    refused(change("Ww-W-01", touched=[f"{t0}/weight.json"]), c, "never edits T0's own result")
+    refused(change("Ww-W-01", touched=[f"{t0}/orphans.json"]), c, "never edits T0's own result")
+    assert wave.check(change("Ww-W-01", touched=[f"{t0}/probe_records.json", f"{t0}/savings.json"]), c)["ok"]
+
+
+def test_a_deletion_that_another_gate_runs_is_refused_and_so_is_replacing_a_gate_that_is_also_constitution_or_codeowners_protected():
+    other = ctx(base_entries=list(ENTRIES.values()))
+    refused(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "plugins/acme/scripts/protected.py")), other, "")
+    shared_script = {**ENTRIES["e-guard"], "id": "e-other", "script": "plugins/acme/scripts/shared_helper.py"}
+    refused(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/shared_helper.py",)), ctx(base_entries=[shared_script]), "another gate (e-other) runs")
+    both = {**ENTRIES["e-ci"], "source": "scripts/verify_local.py", "kind": "guard", "name": "acme-tests"}   # a guard that is also a required check name AND frozen
+    c = ctx(entries={**ENTRIES, "e-ci": both}, baseline={**BASELINE, "constitution": {"scripts/verify_local.py": ["no-secrets"]}})
+    refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), c, "only a required CI job or a verify_local guard can be replaced")
+
+
+def test_a_conditional_row_without_a_named_test_falls_back_to_later():
+    res = {**RESOLVED, "weight": {**RESOLVED["weight"], "W-03": {"entry": "e-fix", "do": "remove_if_tp_test"}}}
+    out = refused(removal("Ww-W-03", "W-03"), ctx(resolved=res), "names no promise test")
+    assert out["fallback_later"] is True

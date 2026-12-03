@@ -14,7 +14,6 @@ import json
 import posixpath
 import re
 
-
 from lib.conversion_definition_prose import covered_by
 
 __all__ = ["entries_for"]

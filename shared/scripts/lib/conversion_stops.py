@@ -97,12 +97,13 @@ def _delta_hit(move: dict, deltas: list[dict]) -> bool:
 
 
 def _ac_problems(obs: dict) -> list[dict]:
-    out, wave = [], bool(_WAVE_UNIT.match(str(obs.get("unit"))))
-    allowed = {"unchanged", "change", "remove"} if wave else {"unchanged"}   # a wave unit writes the ac-at-start change/remove item (P21)
+    out = []
     listed = set(obs.get("listed_exempt") or [])
     scope = set(obs.get("scope_frs") or [])
     for rec in obs.get("ac_records") or []:
         kind, ac = rec.get("kind"), str(rec.get("ac"))
+        wave = bool(_WAVE_UNIT.match(str(rec.get("unit", obs.get("unit")))))   # each record's own unit decides: only a wave unit writes the ac-at-start change/remove item (P21)
+        allowed = {"unchanged", "change", "remove"} if wave else {"unchanged"}
         if kind == "exempt":
             if ac not in listed:
                 out.append(_stop("ac_record_kind", f"unit {rec.get('unit')}: exempt item {ac} is not on the list of approved exemptions"))

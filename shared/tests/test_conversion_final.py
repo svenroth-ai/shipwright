@@ -156,3 +156,12 @@ def test_a_gate_found_after_gate_1_is_reported_as_left_for_later():
     del d["weight"]["W-02"]
     doc, problems = render(dec=d)
     assert problems == [] and "found after the first approval: left for later" in doc
+
+
+def test_an_approved_row_whose_wave_unit_is_missing_from_the_loop_is_an_open_point():
+    d = decisions()
+    resolved = cd.resolve({**d, "findings": {"F-01": "take along", "F-02": "later"}})
+    rows = cd.weight_rows(weight_report())
+    _doc, problems = cf.render(plugin="acme", units=[], prs={}, results={}, findings_text=CLOSED, titles={}, closure=cc.closure(CLOSED, d, weight_report()), resolved=resolved,
+                               rows=rows, savings={**SAVINGS, "removed": []}, orphans=[])
+    assert "F-01: answered fix, but the loop has no fix-wave unit Wf-F-01" in problems

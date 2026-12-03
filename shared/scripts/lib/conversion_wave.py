@@ -70,8 +70,11 @@ def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict)
     if entry is None:
         out.append(f"{own}: entry {ans.get('entry')!r} is not in T0's weight list")
         return
-    for path in r.get("files", []):   # a deletion is attributed to the row, or it must not belong to the baseline itself
+    for path in r.get("files", []):   # a deletion is attributed to the row, or it must not belong to the baseline itself or to another gate
         if path not in (entry.get("source"), entry.get("script")):
+            owners = sorted(e["id"] for e in ctx.get("base_entries", []) if e.get("id") != entry.get("id") and path in (e.get("source"), e.get("script")))
+            if owners:
+                out.append(f"{own}: deletes {path}, which another gate ({', '.join(owners)}) runs: the gate would point at a missing file")
             hits = baseline_hits({"kind": "other", "source": path, "name": path, "anchors": []}, ctx["baseline"])
             if hits:
                 out.append(f"{own}: deletes {path}, which is not this gate's own file and belongs to the enforcement baseline ({', '.join(hits)})")
@@ -85,14 +88,15 @@ def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict)
     test = ans.get("tp_test") or r.get("promise_test")
     if ans.get("tp_test") and r.get("promise_test") not in (None, ans["tp_test"]):
         out.append(f"{own}: the removal names test {r['promise_test']!r}, gate 1 named {ans['tp_test']!r}")
-    if hits and entry.get("kind") not in REPLACEABLE:
+    if hits and (entry.get("kind") not in REPLACEABLE or any(not h.startswith(("required_check:", "verify_local_guard")) for h in hits)):
         out.append(f"{own}: touches the enforcement baseline ({', '.join(hits)}) and runs where no promise test runs (only a required CI job or a verify_local guard can be replaced)")
         return
     if not (hits or do == "remove_if_tp_test"):
         return
     why = f"touches the enforcement baseline ({', '.join(hits)})" if hits else "is conditional on its promise test"
     if not test:
-        out.append(f"{own}: {why} and names no promise test")
+        out.append(f"{own}: {why} and names no promise test" + ("; the row falls back to later" if do == "remove_if_tp_test" else ""))
+        flags["fallback_later"] = do == "remove_if_tp_test"
     elif test not in ctx.get("lock_tests", ()):
         out.append(f"{own}: promise test {test!r} is not promise-locked" + ("; the row falls back to later" if do == "remove_if_tp_test" else ""))
         flags["fallback_later"] = do == "remove_if_tp_test"
@@ -160,5 +164,8 @@ def check(change: dict, ctx: dict) -> dict:
     if removals and not change.get("docs_updated"):
         out.append("a removed gate needs docs/hooks-and-pipeline.md updated in the same diff")
     out += [f"{p}: a wave unit never touches the operator's decisions file" for p in change.get("touched") or [] if p.rsplit("/", 1)[-1].startswith("decisions")]
+    t0 = (ctx.get("t0_rel") or "").rstrip("/")
+    out += [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in change.get("touched") or []
+            if t0 and p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]
     out += [f"probe_records.json: {p}" for p in probe_problems(ctx.get("probes"))]
     return {"ok": not out, "unit": change["unit"], "refusals": out, "fallback_later": flags["fallback_later"]}

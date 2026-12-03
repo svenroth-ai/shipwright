@@ -17,7 +17,6 @@ The code checks the shape and that the record names the very test the row names;
 from __future__ import annotations
 
 import ast
-import json
 
 from lib.conversion_weight import codeowners_anchor, constitution_rules
 
@@ -106,8 +105,3 @@ def probe_for(test_id: str | None, data: object, row: str | None = None) -> dict
         if r["test_id"] == test_id and r.get("row") in (None, row):
             return r
     return None
-
-
-def read_json(text: str | None):
-    """Parsed JSON of a file's text, ``None`` for a missing file; a malformed file raises ValueError (never read as 'no probes')."""
-    return None if text is None else json.loads(text.lstrip("﻿"))
