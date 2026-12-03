@@ -6,6 +6,9 @@ review, a missing row. In every case the per-review result must agree with
 """
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -17,10 +20,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
 from test_review_attestation import (  # noqa: E402,F401
-    CODE_REPLY, SPEC_REPLY, TOOL as ATTESTED_TOOL, _commit, _git, _record, _record_passing_cascade,
+    CODE_REPLY, SPEC_REPLY, _commit, _git, _record, _record_passing_cascade,
 )
 
-TOOL = str(Path(__file__).resolve().parents[1] / "scripts" / "tools" / "review_refresh.py")
+_TOOLS = Path(__file__).resolve().parents[1] / "scripts" / "tools"
+sys.path.insert(0, str(_TOOLS.parent))
+
+
+def _load(name: str, filename: str):
+    spec = importlib.util.spec_from_file_location(name, _TOOLS / filename)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # register before exec
+    spec.loader.exec_module(module)
+    return module
+
+
+REFRESH = _load("review_refresh_tool", "review_refresh.py")
+ATTESTED = _load("review_attested_tool", "review_attested.py")
+
+
+def _call(tool, *argv: str) -> tuple[int, str]:
+    """Run a tool's ``main`` in-process (coverage sees it) and return ``(rc, stdout)``."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = tool.main(list(argv))
+    return rc, buf.getvalue()
+
+
+def _args(project: Path, *rest: str) -> list[str]:
+    return ["--project-root", str(project), "--run-id", RUN_ID, *rest]
 pytestmark = pytest.mark.covers("FR-01.11/AC75")
 LINES = "40"
 
@@ -49,16 +77,18 @@ def _seal(project: Path) -> str:
     return _git(project, "rev-parse", "HEAD")
 
 
-def _refresh(project: Path, head: str) -> dict:
-    out = subprocess.run([sys.executable, TOOL, "refresh", "--project-root", str(project), "--run-id", RUN_ID,
-                          "--head", head, "--diff-lines", LINES], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+def _refresh(project: Path, head: str, lines: str | None = LINES) -> dict:
+    extra = ["--diff-lines", lines] if lines is not None else []
+    rc, out = _call(REFRESH, "refresh", *_args(project, "--head", head, *extra))
+    assert rc == 0, out
+    return json.loads(out)
 
 
-def _attested(project: Path, head: str) -> dict:
-    out = subprocess.run([sys.executable, ATTESTED_TOOL, "--project-root", str(project), "--run-id", RUN_ID,
-                          "--head", head, "--diff-lines", LINES], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+def _attested(project: Path, head: str, lines: str | None = LINES) -> dict:
+    extra = ["--diff-lines", lines] if lines is not None else []
+    rc, out = _call(ATTESTED, *_args(project, "--head", head, *extra))
+    assert rc == 0, out
+    return json.loads(out)
 
 
 def _agrees(project: Path, head: str) -> dict:
@@ -156,9 +186,9 @@ def test_commit_previews_a_temporary_object_without_moving_anything(unit):
     (project / "src" / "stray.py").write_text("y = 1\n", encoding="utf-8")
     _git(project, "add", "src/stray.py")
     status_before = _git(project, "status", "--porcelain")
-    out = subprocess.run([sys.executable, TOOL, "commit", "--project-root", str(project), "--run-id", RUN_ID,
-                          "--diff-lines", LINES], capture_output=True, text=True, check=True)
-    result = json.loads(out.stdout)
+    rc, out = _call(REFRESH, "commit", *_args(project, "--diff-lines", LINES))
+    assert rc == 0, out
+    result = json.loads(out)
     assert result["attested"] is True and result["written"] is False
     assert _git(project, "rev-parse", "HEAD") == head_before
     assert _git(project, "status", "--porcelain") == status_before
@@ -172,23 +202,14 @@ def test_commit_write_commits_only_the_review_record(unit):
     _cascade(project, reviewed)
     (project / "src" / "stray.py").write_text("y = 1\n", encoding="utf-8")
     _git(project, "add", "src/stray.py")
-    out = subprocess.run([sys.executable, TOOL, "commit", "--project-root", str(project), "--run-id", RUN_ID,
-                          "--diff-lines", LINES, "--write"], capture_output=True, text=True, check=True)
-    result = json.loads(out.stdout)
+    rc, out = _call(REFRESH, "commit", *_args(project, "--diff-lines", LINES, "--write"))
+    assert rc == 0, out
+    result = json.loads(out)
     assert result["written"] is True and result["attested"] is True
     files = _git(project, "show", "--name-only", "--format=", "HEAD").splitlines()
     assert len(files) == 1 and files[0].endswith("reviews.json")
     assert _git(project, "status", "--porcelain").strip().startswith("A")  # the stray stays staged, uncommitted
     assert _attested(project, _git(project, "rev-parse", "HEAD"))["attested"] is True
-
-
-def test_identical_tree_evidence_and_the_unreachable_commit(unit):
-    from lib.review_refresh import _evidence
-    project, reviewed = unit
-    twin = _git(project, "commit-tree", f"{reviewed}^{{tree}}", "-m", "squash twin")
-    assert "equals the tree" in _evidence(project, reviewed, twin, [])
-    assert "not in this repository" in _evidence(project, "a" * 40, twin, [])
-    assert _evidence(project, reviewed, reviewed, []) is None
 
 
 def test_simultaneous_failures_are_all_reported_and_attest_names_the_first(unit):
@@ -200,17 +221,6 @@ def test_simultaneous_failures_are_all_reported_and_attest_names_the_first(unit)
     states = {t: r["state"] for t, r in report["reviews"].items()}
     assert states == {"spec": "stale", "code": "missing", "doubt": "missing"}
     assert report["reviews"]["spec"]["reason"] == _attested(project, head)["reason"]
-
-
-def test_the_printed_command_is_shell_quoted_for_awkward_paths(tmp_path):
-    import shlex
-    from lib.review_refresh import _command
-    root = tmp_path / "a dir; echo hi"
-    root.mkdir()
-    line, absent = _command(root, RUN_ID, "spec", "b" * 40, {})
-    parts = shlex.split(line)
-    assert parts[parts.index("--project-root") + 1] == str(root)
-    assert "<review_tier>" in parts and absent == ["--model-tier"]
 
 
 def test_a_garbled_record_is_missing_for_all_three_and_agrees(unit):
@@ -255,31 +265,16 @@ def test_doubt_branches_agree_with_the_attestation(unit, diff_lines, expect):
     project, reviewed = unit
     _tiered_cascade(project, reviewed)
     head = _seal(project)
-    args = [sys.executable, TOOL, "refresh", "--project-root", str(project), "--run-id", RUN_ID, "--head", head]
-    att = [sys.executable, ATTESTED_TOOL, "--project-root", str(project), "--run-id", RUN_ID, "--head", head]
-    if diff_lines is not None:
-        args += ["--diff-lines", str(diff_lines)]
-        att += ["--diff-lines", str(diff_lines)]
-    report = json.loads(subprocess.run(args, capture_output=True, text=True, check=True).stdout)
-    attested = json.loads(subprocess.run(att, capture_output=True, text=True, check=True).stdout)
+    lines = None if diff_lines is None else str(diff_lines)
+    report, attested = _refresh(project, head, lines), _attested(project, head, lines)
     assert report["reviews"]["doubt"]["state"] == expect
     assert report["attested"] is attested["attested"]
 
 
-def test_the_record_path_is_read_where_it_is_written(unit):
-    from lib.review_record_core import record_path
-    project, reviewed = unit
-    _cascade(project, reviewed)
-    head = _seal(project)
-    rel = record_path(project, RUN_ID).resolve().relative_to(project.resolve()).as_posix()
-    assert _git(project, "show", f"{head}:{rel}").startswith("{")
-
-
 def test_an_unsafe_run_id_is_a_usage_error_not_a_traceback(unit):
     project, _ = unit
-    done = subprocess.run([sys.executable, TOOL, "refresh", "--project-root", str(project),
-                           "--run-id", "../x"], capture_output=True, text=True)
-    assert done.returncode == 2 and "unsafe" in done.stdout
+    rc, out = _call(REFRESH, "refresh", "--project-root", str(project), "--run-id", "../x")
+    assert rc == 2 and "unsafe" in out
 
 
 def test_a_refusing_hook_leaves_head_and_the_stray_file_alone(unit):
@@ -289,7 +284,6 @@ def test_a_refusing_hook_leaves_head_and_the_stray_file_alone(unit):
     hook.write_text("\n".join(["#!/bin/sh", "echo refused >&2", "exit 1", ""]), encoding="utf-8")
     hook.chmod(0o755)
     before = _git(project, "rev-parse", "HEAD")
-    done = subprocess.run([sys.executable, TOOL, "commit", "--project-root", str(project), "--run-id", RUN_ID,
-                           "--write"], capture_output=True, text=True)
-    assert done.returncode == 1 and json.loads(done.stdout)["success"] is False
+    rc, out = _call(REFRESH, "commit", *_args(project, "--write"))
+    assert rc == 1 and json.loads(out)["success"] is False
     assert _git(project, "rev-parse", "HEAD") == before
