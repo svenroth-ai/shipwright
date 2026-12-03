@@ -21,7 +21,7 @@ A unit lives in the spec file and the `campaign.md` row, in `status.json` and in
 ## Documented limits
 
 - The decisions file is the operator's confirmation (P17a). Code cannot tell who wrote it: `--confirmed-by` is required and recorded, and the reference tells the orchestrator to pass it only after the operator says the file is theirs.
-- Other writers of `status.json` (the per-unit finalize regeneration, the churn resolver) run in other worktrees or at merge time and are not under `loop.lock`.
+- Other writers of `status.json` (the per-unit finalize regeneration, the churn resolver) run in other worktrees or at merge time and take the same `loop.lock` as `add_units` (the shared `write_campaign_status`), each through its own temp file.
 - The session-lock staleness threshold is the existing default of `campaign_session_lock`.
 
 ## Alternatives rejected
@@ -86,7 +86,7 @@ A second campaign and loop for the later units (more standing machinery); mergin
 | The record's answers are not tied to the hashed copy (medium) | accepted-and-fixed: on resume the copy is read back and the resolved answers, expectations, check code and "all approvals yes" are re-derived from it and must equal the record; a test edits the answers and the units together |
 | Seam ids from T0's inventory reach the Ts spec raw (medium) | accepted-and-fixed: seam ids and scenario ids go through the same inline check |
 | update-status can wait behind `mark`'s git fetch for more than the 30 s lock wait (low) | rejected-with-reason: no deadlock, the callers retry, and a longer wait would make every other waiter slower; accepted as a stated limit |
-| `write_campaign_status` is still an unlocked writer (low) | accepted-as-documented: stated in this ADR (it runs for the finalize and churn flows in other worktrees) and its write is atomic |
+| `write_campaign_status` is an unlocked writer (low, found in review; later raised to medium by the final doubt round) | fixed in the final code commit: it now reads `campaign.md` and writes `status.json` under the same `loop.lock` (`status_lock`), through its own temp file per writer (the shared atomic write), so finalize and the churn resolver can no longer land a stale projection over an append. A lock timeout is reported per campaign and never blocks finalize (best effort, at most 30 s wait). Two changes in what is written: `status.json` has LF line endings on Windows, and the Windows replace retry budget is shorter (0.5 s, the shared primitive's) than the earlier hand-rolled 1.95 s |
 | Inventory read twice (low) | rejected-with-reason: it is a committed file at the merge commit the run checked; the record stores the units built from it and the resume rebuilds them |
 | Session lock stays held after a late refusal (low) | accepted-and-fixed in the reference: `--session-id` must be the orchestrator's own session |
 
@@ -111,4 +111,4 @@ Boundaries: the four stores of a unit (spec file, `campaign.md` row, `status.jso
 | Interrupt at each of the four writes, with a `next-batch` between | none | clean |
 | Answers file: tampered record, torn record, BOM, edited inventory, backtick and newline in free text | resume trusted the record's answers and the live inventory: both fixed | clean |
 
-Not probed: another worktree running `finalize` while an append runs (it writes `status.json` unlocked; atomic, stated limit); a Windows reader holding `status.json` open (covered only by the retry, not forced).
+Not probed: another worktree running `finalize` while an append runs (it now takes the same `loop.lock`; a wait of up to 30 s is possible and best effort); a Windows reader holding `status.json` open (covered only by the retry, not forced).
