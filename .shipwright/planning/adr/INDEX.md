@@ -258,3 +258,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Restored conversion tooling, driven by the plugin definition](iterate-2026-12-03-g5-restore-tooling-restore-tooling.md)
 - [Generator init: T0 only, and the gate-1 hold](iterate-2026-12-03-g6-generator-init-gate-hold.md)
 - [Gate-1 document and the decisions file](iterate-2026-12-03-g7-gate1-document.md)
+- [Appending units to a running loop, and the generator's extend](iterate-2026-12-03-g8-generator-extend.md)

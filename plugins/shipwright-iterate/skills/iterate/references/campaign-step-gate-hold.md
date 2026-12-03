@@ -9,8 +9,7 @@ take exit 2, drain, finalize and release the session lock, and `extend` refuses 
 
 `init` writes `gate_hold` into `loop_state.json` (`{"gate", "campaign", "set_at"}`), under `loop.lock`, the way `finalized`
 is written (`lib/gate_hold.py`). It is a field of the file, not of a session: it survives a new session and a repeated
-`autonomous_loop.py init`. Only an explicit `gate_hold.py clear --state ... --reason TEXT` removes it (G8's `extend` does that
-once the decisions file validates). Age never releases it. `gate_hold.py status --state ...` prints the flag and its age.
+`autonomous_loop.py init`. Only an explicit `gate_hold.py clear --state ... --reason TEXT` removes it (G8's `extend` clears it in the same write that appends the units). Age never releases it. `gate_hold.py status --state ...` prints the flag and its age.
 
 ## The exit code
 
@@ -49,3 +48,19 @@ A resumed session that reaches `next-batch` and gets exit 7 again does the same:
 - A hold on a finalized loop (T0 failed) is inert: `gate_hold.py status` prints `finalized: true` beside it.
 - A crash between the T0 write and the hold (`UNITS.json` present, no `gate_hold` in `gate_hold.py status`) is detected with that status command and repaired with `gate_hold.py set`.
 - Clearing a hold appends the old hold with `cleared_at` and the reason to `gate_hold_history` in `loop_state.json`.
+
+## After gate 1: `conversion_campaign.py extend` (dfp-generator G8)
+
+Run it **in the campaign worktree** once the operator has answered the gate document and says the decisions file is theirs:
+
+```bash
+uv run "{plugin_root}/scripts/tools/conversion_campaign.py" extend <plugin> --confirmed-by "<operator name>" --session-id "{session_id}"
+```
+
+- **Before it:** sync the campaign worktree to the merged main (T0's outputs are read from it; `extend` checks that T0's merge commit is an ancestor of HEAD) and run the held-merge reconciliation, so T0 is `merged`. Every unit must be `merged`.
+- **It never writes the answers.** The decisions file is the operator's confirmation (P17a); code cannot tell who wrote it, so `--confirmed-by` is required and recorded. Pass it only after the operator said the file is theirs. A runner or agent never fills the file in.
+- **What it does:** takes the campaign session lock under `--session-id` (a different live session refuses); copies the answers once to `decisions.recorded.json`, validates them with `conversion_report.py decisions`, and records the result, the check code and the file hash in `decisions.resolved.json` (campaign directory). A `no` approval refuses. It then appends Ts (only if T0 planned a seam), T1, Tp, T2..Tn (one per `cli:` block of the inventory), Tw, Tr, Tz and one fix-wave unit per "take along" finding and gate, each wave unit depending on Tz, with `loop_claim.py add-units`, which also clears the hold in the same write.
+- **Interrupted:** run the same command again. It uses the record, not the live file, and the append heals what the crash left.
+- **`add-units` itself** (`loop_claim.py add-units --state S --campaign-dir D --units-from FILE [--clear-gate-hold REASON]`) works on any running sub-iterate loop: it refuses a duplicate or claimed id, a cycle, a finalized loop. `campaign_progress.py update-status` takes the same `loop.lock`, so the two never lose each other's update. Exit 0 appended, 1 refused, 6 lock timeout.
+- **Reset after a refusal that repeats:** a re-run uses `decisions.resolved.json`, but only if its copy of the answers still hashes as recorded and its units are what those answers build. When `extend` refuses for that, or the append refuses for leftover rows of other units, delete `decisions.resolved.json` and `decisions.recorded.json` from the campaign directory (and the leftover unit files and rows the message names) and run `extend` again from the decisions file. A finished run that is run again prints `already_extended` and exits 0.
+- **`--session-id` is the orchestrator's own session:** `extend` takes the campaign session lock under it and does not release it when a later step refuses; a session id that is not the orchestrator's blocks the real one until the lock goes stale.

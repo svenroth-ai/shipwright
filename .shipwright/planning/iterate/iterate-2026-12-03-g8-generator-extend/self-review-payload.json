@@ -1,0 +1,8 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Every G8 requirement has code and a test: append command, refusals, wave blocking, three stores, concurrent update-status, interrupted append, lifecycle."},
+{"name":"Error Handling","verdict":"pass","note":"All refusals are typed (Refused, LockTimeout) with exit codes 1 and 6 and nothing is written before the plan passes; interrupted writes heal on retry."},
+{"name":"Security Basics","verdict":"pass","note":"Operator free text is quoted as data, inline text is checked for backticks and control characters, ids and block names are pattern-checked, unit dicts accept no claim fields."},
+{"name":"Test Quality","verdict":"pass","note":"Tests drive real processes and the real CLI, cover each write boundary of an interrupted append, and every one is tagged with its AC; no skipped test carries a tag."},
+{"name":"Performance Basics","verdict":"pass","note":"One lock hold per append, one pass over the units; no loops over external calls."},
+{"name":"Naming & Structure","verdict":"pass","note":"New logic lives in add_units.py, conversion_extend.py and conversion_extend_units.py, all under 300 lines; loop_claim.py stays under its 540 cap."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producers and consumers of loop_state.json, status.json, campaign.md and decisions files were identified; a byte-equality test against init_campaign output and a real concurrent-process test are the round-trip probes."}]}

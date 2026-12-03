@@ -43,6 +43,8 @@ _SHARED_SCRIPTS = str(_find_shared_scripts())
 if _SHARED_SCRIPTS not in sys.path:
     sys.path.insert(0, _SHARED_SCRIPTS)
 
+from lib.gate_hold import retry_on_permission_error  # noqa: E402
+from lib.add_units import LockTimeout, status_lock  # noqa: E402  (status.json is written under loop.lock, like the loop's own writers)
 from lib.campaign_status import (  # noqa: E402
     all_subs_complete,
     regenerate_campaign_status,
@@ -59,9 +61,9 @@ def _load_status(campaign_dir: Path) -> dict:
 
 def _save_status(campaign_dir: Path, status: dict) -> None:
     status_path = campaign_dir / "status.json"
-    status_path.write_text(
-        json.dumps(status, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    tmp = status_path.with_name("status.json.tmp")   # replaced atomically: a reader never sees a torn file
+    tmp.write_text(json.dumps(status, indent=2, ensure_ascii=False), encoding="utf-8")
+    retry_on_permission_error(lambda: tmp.replace(status_path))   # a reader holding the file open makes a Windows replace fail for a moment
 
 
 # Producer-owned campaign lifecycle: draft -> active -> complete.
@@ -89,9 +91,14 @@ def cmd_start(args: argparse.Namespace) -> int:
     owned by cmd_update_status (fires once every sub-iterate is complete).
     """
     campaign_dir = Path(args.campaign_dir)
-    status = _load_status(campaign_dir)
-    status["status"] = "active"
-    _save_status(campaign_dir, status)
+    try:
+        with status_lock(campaign_dir):
+            status = _load_status(campaign_dir)
+            status["status"] = "active"
+            _save_status(campaign_dir, status)
+    except LockTimeout as exc:
+        print(f"ERROR: loop.lock is held by another loop command ({exc}); nothing was written, retry in a moment", file=sys.stderr)
+        return 1
     print(json.dumps({"campaign": status.get("campaign"), "status": "active"}))
     return 0
 
@@ -105,6 +112,16 @@ def cmd_list_units(args: argparse.Namespace) -> int:
 
 
 def cmd_update_status(args: argparse.Namespace) -> int:
+    # The read-modify-write holds loop.lock: `add-units` (G8) appends rows to this same file under it, so neither loses the other's update.
+    try:
+        with status_lock(Path(args.campaign_dir)):
+            return _update_status_locked(args)
+    except LockTimeout as exc:
+        print(f"ERROR: loop.lock is held by another loop command ({exc}); nothing was written, retry in a moment", file=sys.stderr)
+        return 1
+
+
+def _update_status_locked(args: argparse.Namespace) -> int:
     campaign_dir = Path(args.campaign_dir)
     status = _load_status(campaign_dir)
 
@@ -181,7 +198,12 @@ def cmd_regenerate(args: argparse.Namespace) -> int:
     """
     campaign_dir = Path(args.campaign_dir)
     try:
-        status, summary = regenerate_campaign_status(campaign_dir, args.events_log)
+        with status_lock(campaign_dir):   # a projection written over a concurrent append would drop its rows
+            status, summary = regenerate_campaign_status(campaign_dir, args.events_log)
+            _save_status(campaign_dir, status)
+    except LockTimeout as e:
+        print(f"ERROR: loop.lock is held by another loop command ({e}); nothing was written, retry in a moment", file=sys.stderr)
+        return 1
     except (FileNotFoundError, ValueError) as e:
         # FileNotFoundError: campaign.md absent. ValueError: malformed skeleton
         # (no table / duplicate / empty id). Both are clean operator errors —
@@ -189,7 +211,6 @@ def cmd_regenerate(args: argparse.Namespace) -> int:
         # status.json no longer raises — the wrapper rebuilds with no baseline.)
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
-    _save_status(campaign_dir, status)
     summary["output_path"] = str(campaign_dir / "status.json")
     summary["campaign_status"] = status.get("status")
     print(json.dumps(summary, indent=2, ensure_ascii=False))

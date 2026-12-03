@@ -18,6 +18,7 @@ from pathlib import Path
 
 from lib.campaign_status import regenerate_campaign_status
 from lib.events_log import resolve_events_path
+from lib.gate_hold import retry_on_permission_error
 
 #: Canonical per-project campaigns directory (whole POSIX path so the
 #: artifact-path-canon lint reads `.shipwright/planning` as a unit, not a bare segment).
@@ -40,7 +41,9 @@ def write_campaign_status(campaign_dir, events_log) -> tuple[dict, dict]:
     status_path = campaign_dir / "status.json"
     if status_path.is_symlink():  # never write THROUGH a symlink (parity with finalize guard)
         raise FileNotFoundError(f"refusing symlinked status.json: {status_path}")
-    status_path.write_text(_serialize(status), encoding="utf-8")
+    tmp = status_path.with_name("status.json.tmp")   # atomic replace: a concurrent reader (or `add-units`) never sees a torn file
+    tmp.write_text(_serialize(status), encoding="utf-8")
+    retry_on_permission_error(lambda: tmp.replace(status_path))
     return status, summary
 
 
