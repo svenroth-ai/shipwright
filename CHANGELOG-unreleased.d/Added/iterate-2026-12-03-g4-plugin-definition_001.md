@@ -1,0 +1,1 @@
+A plugin's conversion can now be described once in a definition file (schema, checking loader, a worked grade example and the changelog pilot's starting point); every named path and requirement is checked against the repository, and the checks that need monorepo records are skipped where those do not exist.

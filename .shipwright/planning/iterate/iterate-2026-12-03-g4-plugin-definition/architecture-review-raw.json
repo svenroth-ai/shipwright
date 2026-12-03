@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a per-plugin definition file with its own schema and read-only validator (option B) is the right shape; it's not a running mechanism, it's a file format, and the alternatives are blocked by real constraints rather than taste.\n\n2. **The smallest thing that would do.** Exactly what's proposed: one schema, one read-only validator/loader (~230 lines), two checked-in definitions, nothing scheduled, no new service or credential. The alternatives don't get smaller: C (extend the existing registry) mixes \"already converted\" with \"about to be converted\" records and drags per-plugin scenario/test-root data into a registry that must stay usable; D (plugin manifests) can't exist in customer repos by the stated constraint \u2014 there is no `plugins/<name>/` folder there, so manifests can't be the carrier.\n\n3. **What it costs to keep.** A file format and a schema to keep correct as fields evolve, plus validator maintenance whenever the repo's facts (paths, FRs, test roots) drift. That cost is inherent to having any machine-readable definition at all \u2014 it isn't avoidable by choosing a different option, only by choosing A.\n\n4. **What it forecloses.** Field additions require schema changes forever after \u2014 a normal format-tax, not a structural lock-in. Otherwise none identified.\n\n5. **Findings**\n\n- Category: existence\n- Severity: low\n- Finding: The one existence-check worth making is against option A (do nothing): if the generator (later units) can't run without a machine-readable definition, A is not viable and the mechanism is necessary, not speculative.\n- Suggestion: Confirm G5+ actually consumes this loader directly; if the generator is the only consumer, keep the validator strictly read-only and resist adding any CI gate over definition files in this unit, so the mechanism stays a format rather than a standing check.\n\nNo findings on proportionality \u2014 230 lines of read-only library with no runtime footprint is proportionate to unblocking the whole campaign.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose B: a checked-in conversion definition should exist for each plugin undergoing generated conversion.\n\nUse one JSON file as the generator input, with a shared schema and read-only loader that checks repository paths. Reference the existing registry for converted status and reuse monorepo checks where their sources are available.\n\nPlugin maintainers own keeping definitions current as paths, commands, and scenarios change. Generator maintainers own schema compatibility. Validation at generator startup puts structural and path failures in front of the operator running the conversion.\n\n**What it forecloses**  \nnone identified\n\n**Findings**  \nNo findings.\n\nI based this verdict on the supplied architecture brief. Workspace access was blocked, so I could not verify sections 0, 5, and G4 of the normative campaign brief.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g4-plugin-definition",
+    "at": "2026-12-03T05:26:41.105324+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
