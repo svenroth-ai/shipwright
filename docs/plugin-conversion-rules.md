@@ -61,6 +61,29 @@ The operator's aim: fewer tests that run without anyone knowing what they protec
 
 *Amendment (decision 5a):* savings are measured at Tz and again after the last fix-wave unit.
 
+## Findings disposition format (generator campaign, unit G3)
+
+P17's findings report must end with every finding answered. Each finding gets one line, anywhere in the file (under its bullet, or in a block after its table):
+
+```
+Disposition: <finding-id>: <value>[; <value>...]
+```
+
+A finding is a table row whose first cell is its id, or a list item that starts with the id in bold (`- **D27: ...`). Ids are `D<n>` (the changelog pilot), `F-<nn>` (a finding of a generated campaign) and `W-<nn>` (a weight row). A value is exactly one of:
+
+| Value | Meaning |
+|---|---|
+| `unit <name>` | a campaign unit took it (`unit dfp-changelog-followups/U3`) |
+| `PR #<n>[, #<m>]` | merged PRs that fixed it |
+| `accepted` | seen and kept as it is; nothing to build |
+| `operator decision: <text>` | the operator decided, with the words recorded |
+| `card <id>` | a triage card carries it |
+| `later` | deliberately deferred |
+
+Any value may end with one note in parentheses (`PR #1109 (P8a)`); `operator decision:` takes the rest of the value as its text. A semicolon separates values, so neither a value nor a note contains one. A finding with several parts lists one value per part. A finding is **closed** when it has exactly one such line and every value on it has one of these shapes; otherwise it is **open** (no line, two lines, an unknown value, an empty value, or an id that heads two findings). The check lists the closed findings answered `later` apart, so a blocking caller can decide about them; the findings answered by an `operator decision:` and those handed to a `unit` or `card` (owned, not necessarily shipped) are listed apart too. `operator decision:` is written only where a dated operator record exists, and the note cites it; an agent's own observation is `accepted`. Only the shape of an answer is checked: the text of an operator decision is not compared with any record, and unit, PR and card ids are not looked up. A table row cannot carry a line under it, so a table's answers go in a block of `Disposition:` lines right after the table. An unreadable file is an error (exit 2), never zero open findings, and so is a code fence that never closes, which would hide the findings after it; a finding deleted from the file is not counted, which git history and review show. Do not invent an answer: where none is recorded in git history, a PR, an ADR or a decision of the operator, the finding stays open. Lines inside a code fence are examples and count for nothing (a fence closes only with the same character, at least as long, and no text after it). The check reads only the files directly in the campaigns folder, not subfolders. A `Disposition:` line naming no finding of the file is reported (a typo closes nothing).
+
+`shared/scripts/checks/check_findings_closed.py --file <FINDINGS.md>` (or `--project-root <repo>` for every `*-FINDINGS.md` under `.shipwright/planning/campaigns/`) prints the open ids and exits 1 while any is open; `--advisory` always exits 0. In the F11 verifier list it is advisory (`check_findings_closed`, a warning only when the branch changes such a file); in the generator's final report (G9) it blocks.
+
 ## Start conditions (summary; normative: programme brief section 2)
 
 1. ac-at-start Q1 merged, checked against artifacts (`pre_build_ac_check.py` at F11, the AC record written before the build); a conversion unit records only kind `unchanged` per kept AC, listing every observable file; any other kind, or an unlisted `exempt` item, is a STRICT-STOP; an AC outside `scope_frs` is a STRICT-STOP. The record proves what the runner declared, never that it is true: the trace freeze (P9) and the promise lock (P21) catch a mislabelled unit.
