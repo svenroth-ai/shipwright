@@ -50,7 +50,8 @@ def _load(a):
     d = load_definition(a.definition, a.repo_root, use_pin=a.use_pin)
     view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
     slug = a.campaign_slug or "dfp-" + str(d["plugin"]).removeprefix("shipwright-")
-    return d, repo_root, view, t0_dir_for(d, repo_root, a.t0_dir), repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug
+    t0 = t0_dir_for(d, repo_root, a.t0_dir)
+    return d, repo_root, view, (t0 if t0.is_absolute() else repo_root / t0), repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug
 
 
 def _closure(d, repo_root, t0, campaign):
@@ -86,6 +87,8 @@ def _answers(campaign: Path) -> dict | None:
     recorded, resolved = _opt(campaign / "decisions.recorded.json"), _opt(campaign / "decisions.resolved.json")
     if resolved is None:
         return None
+    if recorded is None:
+        raise Unusable("decisions.resolved.json without decisions.recorded.json: the answers were not recorded by extend")
     if recorded is not None and resolved.get("resolved") != conversion_decisions.resolve(recorded):
         raise Unusable("decisions.resolved.json does not match what decisions.recorded.json resolves to: one of the two answers files was edited alone")
     return resolved
@@ -128,7 +131,7 @@ def cmd_check(a) -> int:
     lock_json = json.loads((base_view.read(f"{golden}/promise.lock.json") or "{}").lstrip("\ufeff"))
     ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in json.loads(weight_text.lstrip("\ufeff"))["entries"]}, "t0_rel": t0_rel,
            "base_entries": entries_for(d, base_view), "definition_rel": _rel_in(repo_root, a.definition),
-           "baseline_refs": [t for t in (base_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],
+           "head_refs": [t for t in (view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": _opt(t0 / "probe_records.json"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}

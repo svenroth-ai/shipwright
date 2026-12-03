@@ -32,7 +32,7 @@ RESOLVED = {"findings": {"F-01": "fix", "F-02": "later"},
                        "W-04": {"entry": "e-hook", "do": "remove"}, "W-05": {"entry": "e-shared", "do": "remove"}, "W-06": {"entry": "e-anchored", "do": "remove"},
                        "W-07": {"entry": "e-fix", "do": "write_promise"}, "W-08": {"entry": "e-fix", "do": "later"}, "W-09": {"entry": "e-const", "do": "remove"},
                        "W-10": {"entry": "e-owner", "do": "remove"}}}
-PROBE = {"version": 1, "records": [{"test_id": TEST_ID, "broken_condition": "the CI job is deleted", "red_run_id": "f0-run-17"}]}
+PROBE = {"version": 1, "records": [{"test_id": TEST_ID, "row": w, "broken_condition": "the CI job is deleted", "red_run_id": "f0-run-17"} for w in ("W-01", "W-02", "W-03", "W-09", "W-10")]}
 BASELINE = {"required_checks": {"acme-tests"}, "constitution": {"shared/verifiers/rule_gate.py": ["no-secrets"]}, "codeowners": ["plugins/acme/scripts/protected.py @me\n"],
             "required": {"shared/testkit/golden_trace.py"}, "plugin_root": "plugins/acme"}
 
@@ -265,6 +265,28 @@ def test_a_conditional_row_without_a_named_test_falls_back_to_later():
 def test_a_unit_may_not_edit_the_definition_shrink_required_or_delete_a_file_a_workflow_still_names():
     refused(change("Wf-F-01", touched=["plugins/acme/conversion_definition.json"]), ctx(definition_rel="plugins/acme/conversion_definition.json"), "never edits the conversion definition")
     refused(change("Wf-F-01", required_dropped=["shared/testkit/golden_trace.py"]), ctx(), "never shrink it")
-    c = ctx(baseline_refs=["steps:\n  - run: python scripts/check_ci_gate.py\n"])
+    c = ctx(head_refs=["steps:\n  - run: python scripts/check_ci_gate.py\n"])
     refused(removal("Ww-W-01", "W-01", files=("scripts/check_ci_gate.py",)), c, "still names")
     assert wave.check(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/gone.py",)), c)["ok"]
+    assert wave.check(removal("Ww-W-01", "W-01", files=("scripts/ci_gate.py", "check_ci_gate.pyc")), c)["ok"]   # a name that only occurs inside a longer one is not named
+
+
+def test_a_finding_fix_may_delete_its_own_dead_files_but_not_a_gates_and_required_is_read_like_the_runtime():
+    dead = change("Wf-F-01", removals=[{"row": None, "files": ["plugins/acme/scripts/dead_helper.py"]}])
+    assert wave.check(dead, ctx())["ok"]
+    c = ctx(head_refs=["run: python scripts/check_ci_gate.py\n"])
+    refused(change("Wf-F-01", removals=[{"row": None, "files": ["scripts/check_ci_gate.py"]}]), c, "still names")
+    keep = change("Ww-W-07", removals=[{"row": None, "files": ["plugins/acme/scripts/split_me.py"]}])
+    assert wave.check(keep, ctx())["ok"]   # a keep + write-the-promise unit may split a file
+    assert bl.required_paths('A = "a.py"\nREQUIRED = (A, "b.py")\n') == {"a.py", "b.py"}
+    with pytest.raises(ValueError, match="more than once"):
+        bl.required_paths('REQUIRED = ("a.py", "b.py")\nREQUIRED = ("a.py",)\n')
+    with pytest.raises(ValueError, match="does not parse"):
+        bl.required_paths("REQUIRED = (")
+
+
+def test_a_probe_record_counts_only_for_the_row_it_names():
+    other_gate = {"version": 1, "records": [{"test_id": TEST_ID, "row": "W-09", "broken_condition": "x", "red_run_id": "r"}]}
+    refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes=other_gate), "no complete probe record")   # a probe for another gate's row proves nothing here
+    no_row = {"version": 1, "records": [{"test_id": TEST_ID, "broken_condition": "x", "red_run_id": "r"}]}
+    refused(removal("Ww-W-02", "W-02", promise_test=TEST_ID), ctx(probes=no_row), "no complete probe record")

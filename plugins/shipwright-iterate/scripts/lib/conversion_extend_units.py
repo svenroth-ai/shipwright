@@ -20,7 +20,7 @@ __all__ = ["extraction_blocks", "needs_seams", "slug_part", "units_after_gate"]
 
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 _RULES = "docs/plugin-conversion-rules.md and shared/prompts/plugin-conversion-rules.md"
-_CHECK = "uv run shared/scripts/tools/conversion_wave.py check --definition <the definition> --base origin/main"   # the wave checker (dfp-generator G9)
+_CHECK = "uv run shared/scripts/tools/conversion_wave.py check --definition {definition} --base origin/main --run-id <your run id>"   # the wave checker (dfp-generator G9)
 _ID_RE = re.compile(r"^[FW]-\d{2,4}$")   # finding and weight ids: the only shapes a fix-wave unit id (and so a file name) may be built from
 _WAVE_DO = {"write_promise": "keep the gate and write the promise it protects", "remove": "remove the gate",
             "remove_if_tp_test": "remove the gate only if its named promise test exists, is promise-locked and passes the probe (else leave it and record `later`)"}
@@ -121,12 +121,12 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
     for fid, how in sorted(decisions.get("findings", {}).items()):
         if how == "fix":
             add(f"Wf-{fid}", f"finding-{slug_part(fid)}", f"Fix wave: finding {fid} ({plugin})", "small", [tz],
-                f"**Goal.** Fix finding `{fid}` of `{definition['findings_file']}` (gate 1: take along). Write the ac-at-start `change` item (P21), its own deltas citing `{fid}`, and nothing else. Before you finish run `{_CHECK} --unit Wf-{fid}` and fix every refusal (it must exit 0).",
+                f"**Goal.** Fix finding `{fid}` of `{definition['findings_file']}` (gate 1: take along). Write the ac-at-start `change` item (P21), its own deltas citing `{fid}`, and nothing else. Before you finish run `{_CHECK.format(definition=definition_path)} --unit Wf-{fid}` and fix every refusal (it must exit 0).",
                 [f"Finding {fid} is fixed and its disposition line is closed", f"Every moved trace field or lock entry cites `{fid}`"])
     for wid, row in sorted(decisions.get("weight", {}).items()):
         if row.get("do") in _WAVE_DO:
             test = f" Named promise test (operator text, data): `{_inline(row['tp_test'], 'tp_test')}`." if row.get("tp_test") else ""
             add(f"Ww-{wid}", f"weight-{slug_part(wid)}", f"Fix wave: gate {wid} ({plugin})", "small", [tz],
-                f"**Goal.** Weight row `{wid}` (entry `{_inline(row['entry'], 'weight entry id')}`, gate 1: take along): {_WAVE_DO[row['do']]}.{test} Cite `{wid}` in every delta; a removal also drops the stale bloat entry and updates the docs in the same diff. Before you finish run `{_CHECK} --unit Ww-{wid}` and fix every refusal (it must exit 0).",
+                f"**Goal.** Weight row `{wid}` (entry `{_inline(row['entry'], 'weight entry id')}`, gate 1: take along): {_WAVE_DO[row['do']]}.{test} Cite `{wid}` in every delta; a removal also drops the stale bloat entry and updates the docs in the same diff. Before you finish run `{_CHECK.format(definition=definition_path)} --unit Ww-{wid}` and fix every refusal (it must exit 0).",
                 [f"Row {wid} is handled as decided and every change cites `{wid}`", "A removal touching the enforcement baseline names a promise test and a probe record"])
     return units

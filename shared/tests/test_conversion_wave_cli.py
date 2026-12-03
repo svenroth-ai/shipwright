@@ -240,7 +240,10 @@ def test_one_answers_file_edited_alone_is_refused_by_every_command(tmp_path):
     data = json.loads(resolved.read_text(encoding="utf-8"))
     data["resolved"]["findings"]["F-02"] = "fix"   # the operator said later
     resolved.write_text(json.dumps(data), encoding="utf-8")
-    for cmd in (("final",), ("check", "--unit", "Wf-F-02", "--change", str(repo / "c.json"))):
+    for cmd in (("final",), ("check", "--unit", "Wf-F-02", "--change", str(repo / "c.json")), ("stop", "--observation", str(repo / "c.json"))):
         (repo / "c.json").write_text("{}", encoding="utf-8")
         rc, _out, err = run(repo, *cmd)
         assert rc == 2 and "edited alone" in err
+    (repo / CAMPAIGN / "decisions.recorded.json").unlink()   # the recorded copy deleted: nothing to compare, so the resolved copy is not trusted either
+    rc, _out, err = run(repo, "stop", "--observation", str(repo / "c.json"))
+    assert rc == 2 and "without decisions.recorded.json" in err

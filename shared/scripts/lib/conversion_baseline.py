@@ -9,7 +9,7 @@ broken. It recomputes the hits itself, from the repository and the entry, and do
 **Execution points** (:data:`REPLACEABLE`): a promise test runs in F0 and in CI, so it can replace only a gate that runs there: a required ``ci.yml``
 job (CI) and a ``verify_local`` guard (F0). A hook is keep-only; an F11 verifier and any other kind run elsewhere, so no promise test replaces them.
 
-**Probe records** (``probe_records.json`` beside the decisions file): ``{"version": 1, "records": [{"test_id", "broken_condition", "red_run_id"}]}``.
+**Probe records** (``probe_records.json`` beside the decisions file): ``{"version": 1, "records": [{"test_id", "row", "broken_condition", "red_run_id"}]}``; a record counts for the row it names, never for another gate that happens to use the same test.
 The code checks the shape and that the record names the very test the row names; it cannot check that the named run really happened and was red
 (that evidence lives in CI or the F0 report): stated limit, the recorded run id is what a reviewer follows. Pure functions over a repository view.
 """
@@ -31,9 +31,13 @@ def required_paths(source: str | None) -> set[str]:
     """The string members of the module-level ``REQUIRED = (...)`` of the freeze test (names resolved to earlier string constants)."""
     if not source:
         return set()
-    tree = ast.parse(source)
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        raise ValueError(f"the freeze test does not parse: {exc}") from None
     consts: dict[str, str] = {}
     found: set[str] = set()
+    seen_required = False
     for node in tree.body:
         if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
             continue
@@ -41,6 +45,9 @@ def required_paths(source: str | None) -> set[str]:
         if isinstance(value, ast.Constant) and isinstance(value.value, str):
             consts[name] = value.value
         elif name == "REQUIRED" and isinstance(value, (ast.Tuple, ast.List)):
+            if seen_required:
+                raise ValueError("the freeze test assigns REQUIRED more than once (the runtime reads the last assignment, this reader would read the union)")
+            seen_required = True
             for el in value.elts:
                 if isinstance(el, ast.Constant) and isinstance(el.value, str):
                     found.add(el.value)
@@ -98,10 +105,10 @@ def probe_problems(data: object) -> list[str]:
 
 
 def probe_for(test_id: str | None, data: object, row: str | None = None) -> dict | None:
-    """The complete probe record that names exactly ``test_id`` (and, when it names a row, that ``row``), else None."""
+    """The complete probe record that names exactly ``test_id`` and that ``row``, else None (a record that names no row proves nothing about this gate)."""
     if not test_id or probe_problems(data) or not data:
         return None
     for r in data["records"]:
-        if r["test_id"] == test_id and r.get("row") in (None, row):
+        if r["test_id"] == test_id and r.get("row") == row:
             return r
     return None

@@ -58,6 +58,24 @@ def _tied(move: dict, deltas: list[dict], own: str) -> bool:
     return any(isinstance(d, dict) and same(d) for d in deltas)
 
 
+def _deleted_problems(files: list, own: str, entry: dict | None, ctx: dict) -> list[str]:
+    """Why deleting these files would break another gate (``entry``: this unit's own gate, whose files may go; ``None`` in a unit that removes no gate)."""
+    out, mine = [], (entry.get("source"), entry.get("script")) if entry else ()
+    for path in files:
+        if path in mine:
+            continue
+        named = re.compile(r"(?<![\w./-])" + re.escape(path) + r"(?![\w-])")   # the whole repo path, not a file name that merely occurs inside a longer one
+        if any(named.search(s) for s in ctx.get("head_refs", [])):
+            out.append(f"{own}: deletes {path}, which an enforcement source (workflow, guard list, registry, CODEOWNERS) still names after this change: whatever runs it would point at a missing file")
+        owners = sorted(e["id"] for e in ctx.get("base_entries", []) if (entry is None or e.get("id") != entry.get("id")) and path in (e.get("source"), e.get("script")))
+        if owners:
+            out.append(f"{own}: deletes {path}, which another gate ({', '.join(owners)}) runs: the gate would point at a missing file")
+        hits = baseline_hits({"kind": "other", "source": path, "name": path, "anchors": []}, ctx["baseline"])
+        if hits:
+            out.append(f"{own}: deletes {path}, which is not this gate's own file and belongs to the enforcement baseline ({', '.join(hits)})")
+    return out
+
+
 def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict) -> None:
     ans = ctx["resolved"]["weight"].get(own, {})
     entry = ctx["entries"].get(ans.get("entry"))
@@ -70,17 +88,7 @@ def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict)
     if entry is None:
         out.append(f"{own}: entry {ans.get('entry')!r} is not in T0's weight list")
         return
-    for path in r.get("files", []):   # a deletion is attributed to the row, or it must not belong to the baseline itself or to another gate
-        if path not in (entry.get("source"), entry.get("script")):
-            ref = [s for s in ctx.get("baseline_refs", []) if path in s or path.rsplit("/", 1)[-1] in s]
-            if ref:
-                out.append(f"{own}: deletes {path}, which a workflow or local guard file still names: the gate that runs it would point at a missing file")
-            owners = sorted(e["id"] for e in ctx.get("base_entries", []) if e.get("id") != entry.get("id") and path in (e.get("source"), e.get("script")))
-            if owners:
-                out.append(f"{own}: deletes {path}, which another gate ({', '.join(owners)}) runs: the gate would point at a missing file")
-            hits = baseline_hits({"kind": "other", "source": path, "name": path, "anchors": []}, ctx["baseline"])
-            if hits:
-                out.append(f"{own}: deletes {path}, which is not this gate's own file and belongs to the enforcement baseline ({', '.join(hits)})")
+    out += _deleted_problems(r.get("files", []), own, entry, ctx)   # a deletion is attributed to the row, or it must not belong to the baseline itself or to another gate
     if entry.get("kind") == "hook":
         out.append(f"{own}: a hook is keep-only")
     if entry.get("shared"):
@@ -158,13 +166,16 @@ def check(change: dict, ctx: dict) -> dict:
         removals = [{"row": own, "files": []}]   # edited out of its file: still a removal, with every removal rule
     out += [f"{p}: an earlier approved delta was changed or removed (approved deltas are append-only)" for p in
             [f"{d.get('scenario')}/{d.get('field')}" for d in change.get("deltas_dropped") or [] if isinstance(d, dict)]]
-    if prefix == "Wf" and (removals or gone):
-        out.append(f"a finding fix removes nothing: removals need a gate-1 weight row ({own} is a finding)")
-    elif prefix == "Ww":
+    removes_gate = prefix == "Ww" and do in ("remove", "remove_if_tp_test")
+    if removes_gate:
         for r in removals:
             _removal(r, own, do, ctx, out, flags)
+    else:   # a finding fix or a keep+promise unit removes no gate: it may delete its own files (a dead helper, a split file), but not a gate's
+        if gone or any(r.get("row") is not None for r in removals):
+            out.append(f"a finding fix removes nothing: removals need a gate-1 weight row answered remove ({own} is {'a finding' if prefix == 'Wf' else 'answered keep + write the promise'})")
+        out += _deleted_problems([f for r in removals for f in r.get("files", [])], own, None, ctx)
     _bloat(change, {f for r in removals for f in r.get("files", [])}, out)
-    if removals and not change.get("docs_updated"):
+    if removals and removes_gate and not change.get("docs_updated"):
         out.append("a removed gate needs docs/hooks-and-pipeline.md updated in the same diff")
     out += [f"{p}: a wave unit never touches the operator's decisions file" for p in change.get("touched") or [] if p.rsplit("/", 1)[-1].startswith("decisions")]
     out += [f"{p}: dropped from the freeze test's REQUIRED set (a wave unit may add to the frozen harness set, never shrink it)" for p in change.get("required_dropped") or []]
