@@ -2,7 +2,6 @@
   "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py",
   "shared/scripts/tools/tests/test_backfill_engine_units.py",
   "shared/tests/test_condense_release_notes.py",
-  "shared/tests/test_conversion_p0_reproduce.py",
   "shared/tests/test_external_review_codex_leg.py",
   "shared/tests/test_external_review_gpt_leg_provider.py",
   "shared/tests/test_external_review_openai_param.py",
