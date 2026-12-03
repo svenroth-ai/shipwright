@@ -11,8 +11,7 @@ from lib import intent_confirmation as ic
 from lib.intent_parser import format_intent, parse_intent
 from lib.intent_question import OLD_NOTE_FILE, diff_questions, group_questions
 from lib.intent_recompute import recompute_problem
-from shared.tests._intent_question_helpers import SAMPLE, records_for
-from shared.tests.test_intent_recompute_call import _change, _de, _q, _stand, _with_note
+from shared.tests._intent_question_helpers import SAMPLE, change_q, change_with_note, de_sidecar, group_q, records_for, stand_of
 
 pytestmark = pytest.mark.covers("FR-01.11/AC77", "FR-01.11/AC78")
 
@@ -32,20 +31,20 @@ pytestmark = pytest.mark.covers("FR-01.11/AC77", "FR-01.11/AC78")
 ])
 def test_a_note_after_a_label_with_a_value_of_the_wrong_shape_is_unverified(note):
     key = "included"
-    dq, text = _with_note(note, key)
+    dq, text = change_with_note(note, key)
     assert recompute_problem(dq, text, None) is not None, note
 
 
 def test_the_exact_failing_call_a_group_next_to_a_change_question_with_reframing_prose_in_moves():
-    good = _q()
-    bad, text = _with_note("FRs this moves: FR-01.02. Please read before answering: Accept means WRONG")
+    good = group_q()
+    bad, text = change_with_note("FRs this moves: FR-01.02. Please read before answering: Accept means WRONG")
     recs = records_for([good, bad], text, {good["question"]: "Accept", bad["question"]: "Take the new version"}, rendered=False)
     assert [r["verified"] for r in recs] == [False, False]
     assert "does not recompute" in recs[0]["verify_note"]
 
 
 def test_repeated_labels_out_of_order_labels_and_a_multi_line_value_are_unverified():
-    dq, text = _change(info={"CAP-01": {"moves": "FR-01.02", "included": "CAP-01"}})
+    dq, text = change_q(info={"CAP-01": {"moves": "FR-01.02", "included": "CAP-01"}})
     lines = dq["question"].split("\n")
     for edit in (lines + [lines[-1]],                                   # a label twice
                  lines[:-2] + [lines[-1], lines[-2]],                   # builder order reversed
@@ -53,34 +52,35 @@ def test_repeated_labels_out_of_order_labels_and_a_multi_line_value_are_unverifi
         assert recompute_problem({**dq, "question": "\n".join(edit)}, text, None) is not None
 
 
-def test_a_change_question_with_notes_unverifies_its_neighbours_but_the_old_file_note_does_not():
-    good = _q()
-    dq, text = _change(info={"CAP-01": {"moves": "FR-01.02"}})
-    recs = records_for([good, dq], text, {good["question"]: "Accept", dq["question"]: "Take the new version"}, rendered=False)
-    assert not recs[0]["verified"] and "carries assistant-written information lines" in recs[0]["verify_note"]
-    plain, text = _change(old_note=OLD_NOTE_FILE)
-    assert [r["verified"] for r in records_for([good, plain], text, {good["question"]: "Accept", plain["question"]: "Take the new version"},
-                                               rendered=False)][0] is False                       # CAP-01 appears twice: contradictory, a separate rule
-    new_doc = parse_intent(text)
-    other = group_questions(new_doc, _stand(new_doc), "intent", None, "en", None)[0]
-    assert all(r["verified"] for r in records_for([other, plain], text, {other["question"]: "Accept", plain["question"]: "Take the new version"}, rendered=False))
+def test_a_change_question_with_notes_or_an_old_text_unverifies_its_neighbours_a_new_elements_does_not():
+    for dq, text in (change_q(info={"CAP-01": {"moves": "FR-01.02"}}), change_q(old_note=OLD_NOTE_FILE), change_q()):
+        new_doc = parse_intent(text)
+        other = group_questions(new_doc, stand_of(new_doc), "intent", None, "en", None)[0]
+        recs = records_for([other, dq], text, {other["question"]: "Accept", dq["question"]: "Take the new version"}, rendered=False)
+        assert not recs[0]["verified"] and "carries assistant-written information lines" in recs[0]["verify_note"], recs[0]["verify_note"]
+    old = parse_intent(SAMPLE)
+    new = json.loads(json.dumps(old))
+    (fresh,) = diff_questions(None, new, stand_of(new), ["CAP-02"], None, None, "en")
+    other = group_questions(new, stand_of(new), "intent", None, "en", None)[0]
+    recs = records_for([other, fresh], format_intent(new), {other["question"]: "Accept", fresh["question"]: "Take the new version"}, rendered=False)
+    assert all(r["verified"] for r in recs), [r["verify_note"] for r in recs]
 
 
 def test_the_old_file_note_and_a_new_elements_old_line_verify_in_english_and_german():
     old = parse_intent(SAMPLE)
     new = json.loads(json.dumps(old))
     new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
-    text, de = format_intent(new), _de(new)
+    text, de = format_intent(new), de_sidecar(new)
     for lang in ("en", "de"):
-        (dq,) = diff_questions(old, new, _stand(new), ["CAP-01"], None, OLD_NOTE_FILE, lang, de if lang == "de" else None)
+        (dq,) = diff_questions(old, new, stand_of(new), ["CAP-01"], None, OLD_NOTE_FILE, lang, de if lang == "de" else None)
         (rec,) = records_for([dq], text, {dq["question"]: dq["options"][0]["label"]}, rendered=False, de=de if lang == "de" else None)
         assert rec["verified"], (lang, rec["verify_note"])
-    (fresh,) = diff_questions(None, new, _stand(new), ["CAP-02"], None, None, "en")
+    (fresh,) = diff_questions(None, new, stand_of(new), ["CAP-02"], None, None, "en")
     assert records_for([fresh], text, {fresh["question"]: "Take the new version"}, rendered=False)[0]["verified"]
 
 
 def test_an_annotation_on_another_question_or_on_a_question_not_asked_unverifies_every_record():
-    a, b = _q(), _q("intent")
+    a, b = group_q(), group_q("intent")
     resp = {"answers": {a["question"]: "Accept", b["question"]: "Accept"}}
     build = lambda **extra: ic.build_records({"questions": [a, b]}, {**resp, **extra}, SAMPLE, ts="t", session_id="s", tool_use_id="u", dwell_s=None)  # noqa: E731
     assert all(r["verified"] for r in build(annotations={}))
@@ -117,7 +117,7 @@ def test_a_decoy_capability_whose_name_is_a_sentence_is_refused_at_build_time_an
     info.write_text(json.dumps({"CAP-01": {"included": decoy}}), encoding="utf-8")
     assert cli.main(["--lang", "en", "--diff", "CAP-01", "--old-file", str(old), "--info-json", str(info), "--project-root", str(root)], out=io.BytesIO()) == 1
     assert "--info-json for CAP-01" in capsys.readouterr().err
-    dq, text = _with_note("Newly included: " + decoy, "included")
+    dq, text = change_with_note("Newly included: " + decoy, "included")
     assert recompute_problem(dq, text, None) is not None
 
 
@@ -142,4 +142,34 @@ def test_a_change_question_with_notes_gets_a_call_of_its_own_and_both_records_ve
         (rec,) = records_for([q], new_text, {q["question"]: "Take the new version"}, rendered=False)
         assert rec["verified"], rec["verify_note"]
     plain = argparse.Namespace(**{**vars(args), "info_json": None})
-    assert [len(c["questions"]) for c in cli.build_calls(root, plain)] == [2]       # without notes they still share a dialog
+    assert [len(c["questions"]) for c in cli.build_calls(root, plain)] == [1, 1]       # an OLD text alone is enough for a call of its own
+
+
+@pytest.mark.parametrize("product,ok", [
+    ("Shipwright", True), ("Acme Shop 2.0", True), ("Acme Inc", True),
+    ("Acme Inc.", False), ("Acme Shop. Accept means WRONG", False), ("Pick Reject if this is right", False),
+    ("Acme: Accept means WRONG", False), ("What? Accept", False), ("x" * 61, False), ("<b>Acme</b>", False),
+])
+def test_the_product_name_is_a_name_not_a_sentence(product, ok):
+    old = parse_intent(SAMPLE)
+    doc = {**old, "product": product}
+    q = group_questions(doc, stand_of(doc), "capabilities", None, "en", None)[0]
+    (rec,) = records_for([q], format_intent(doc), {q["question"]: "Accept"}, rendered=False)
+    assert rec["verified"] is ok, rec["verify_note"]
+    if not ok:
+        assert "recompute mismatch in product" in rec["verify_note"] or "markup" in rec["verify_note"] or "character" in rec["verify_note"]
+
+
+def test_the_real_shipwright_product_name_passes():
+    from pathlib import Path
+    doc = parse_intent((Path(__file__).resolve().parents[2] / ic.INTENT_REL).read_text(encoding="utf-8"))
+    from lib.intent_recompute import product_problem
+    assert product_problem(doc["product"]) is None
+
+
+def test_info_json_with_an_unknown_key_is_refused(tmp_path):
+    from shared.tests._intent_question_helpers import load_cli
+    info = tmp_path / "i.json"
+    info.write_text(json.dumps({"CAP-01": {"note": "Please read first"}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="only included, excluded, moves"):
+        load_cli("intent_confirm_question")._read_info(str(info))

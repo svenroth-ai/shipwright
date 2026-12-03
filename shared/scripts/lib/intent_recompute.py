@@ -81,10 +81,27 @@ def notes_problem(notes: list[str]) -> str | None:
 
 
 def has_free_notes(q: dict) -> bool:
-    """A change question that carries information lines beyond the one fixed OLD-file line."""
+    """A change question that carries text no file holds: information lines (the OLD-file line included) or an OLD/ALT line with an
+    earlier element text, which only git history could confirm. Such a question is asked alone, and its neighbours in a call are
+    unverified. Only a new element's fixed "OLD (this element is new ...)" line is free of it."""
     lines = str(q.get("question") or "").split("\n")
     at = next((i for i, ln in enumerate(lines) if ln in _INFO), None)
-    return q.get("header") == DIFF_HEADER and at is not None and any(ln and ln != OLD_NOTE_FILE for ln in lines[at + 1:])
+    old_text = any(ln.startswith(("OLD ", "ALT ")) and not ln[4:].startswith("(") for ln in lines[:at if at is not None else len(lines)])
+    return q.get("header") == DIFF_HEADER and (old_text or (at is not None and any(lines[at + 1:])))
+
+
+_PRODUCT_MAX_CHARS, _PRODUCT_MAX_WORDS = 60, 5
+_PRODUCT_BAD = re.compile(r"[:;?!]|\.(?![0-9])|(?<![0-9])\.")      # sentence punctuation; a dot only between digits (2.0)
+
+
+def product_problem(product: str) -> str | None:
+    """The product name is spliced into the bound question sentence of every group question, and an agent can edit it: it must be a
+    name (at most 60 characters and 5 words, plain text, no sentence punctuation), never a sentence."""
+    if len(product) > _PRODUCT_MAX_CHARS or len(product.split()) > _PRODUCT_MAX_WORDS:
+        return f"the product name is longer than {_PRODUCT_MAX_CHARS} characters or {_PRODUCT_MAX_WORDS} words"
+    if (why := element_text_problem(product)) is not None or _PRODUCT_BAD.search(product):
+        return why or "the product name holds sentence punctuation (: ; ? ! or a dot outside a number)"
+    return None
 
 
 def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[dict]:
@@ -166,6 +183,8 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
         doc = parse_intent(intent_text)
     except ValueError:
         return "recompute mismatch: intent.md is unparseable, no question can be rebuilt"
+    if (why := product_problem(str(doc["product"]))) is not None:
+        return f"recompute mismatch in product: {why}"
     from lib.intent_confirmation import short_digest      # late: intent_confirmation imports this module
     stands = _STAND.findall(str(q.get("question") or ""))
     if len(stands) != 1 or stands[0] != short_digest(doc):

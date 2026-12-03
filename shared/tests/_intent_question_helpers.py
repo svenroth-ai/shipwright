@@ -10,7 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lib import intent_confirmation as ic
-from lib.intent_question import group_questions
+from lib.intent_parser import format_intent, parse_intent
+from lib.intent_question import GROUPS, diff_questions, group_questions
 
 _TOOLS = Path(__file__).resolve().parents[1] / "scripts" / "tools"
 SAMPLE = (Path(__file__).parent / "fixtures" / "intent" / "sample_intent.md").read_bytes().decode("utf-8").replace("\r\n", "\n")
@@ -88,3 +89,35 @@ def project(tmp_path: Path, intent_text: str = SAMPLE) -> Path:
     (tmp_path / ".shipwright" / "compliance" / "test-traceability.json").write_text(json.dumps({"requirements": {
         "01::FR-01.01": {"id": "FR-01.01", "tests": {"unit": [{"id": "a"}, {"id": "b"}], "e2e": [{"id": "c"}]}}}}), encoding="utf-8")
     return tmp_path
+
+
+def stand_of(doc: dict) -> str:
+    return "Stand v1 · " + ic.short_digest(doc)
+
+
+def group_q(group: str = "capabilities", lang: str = "en", de: dict | None = None) -> dict:
+    """The first builder question of one group of the sample intent, in the visible-text shape."""
+    doc = parse_intent(SAMPLE)
+    return group_questions(doc, stand_of(doc), group, None, lang, de)[0]
+
+
+def de_sidecar(doc: dict) -> dict:
+    return {e["id"]: {"name": e.get("name") and f"{e['name']} auf Deutsch", "text": f"Deutscher Text zu {e['id']}."}
+            for key in GROUPS.values() for e in doc[key]}
+
+
+def change_q(old_note: str | None = None, info: dict | None = None) -> tuple[dict, str]:
+    """(the change question of CAP-01 with a reworded text, the new intent.md text)."""
+    old = parse_intent(SAMPLE)
+    new = json.loads(json.dumps(old))
+    new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
+    (dq,) = diff_questions(old, new, stand_of(new), ["CAP-01"], info, old_note, "en")
+    return dq, format_intent(new)
+
+
+def change_with_note(note: str, key: str = "moves") -> tuple[dict, str]:
+    """A change question whose one note line is replaced by ``note`` (a line the builder did not write)."""
+    dq, text = change_q(info={"CAP-01": {key: "x"}})
+    lines = dq["question"].split("\n")
+    lines[-1] = note
+    return {**dq, "question": "\n".join(lines)}, text

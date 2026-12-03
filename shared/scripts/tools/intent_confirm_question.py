@@ -58,9 +58,9 @@ def _old_from_ref(root: Path, ref: str) -> dict | None:
 
 def _read_info(path: str) -> dict:
     info = json.loads(Path(path).read_text(encoding="utf-8"))
-    ok = isinstance(info, dict) and all(isinstance(v, dict) and all(isinstance(t, str) for t in v.values()) for v in info.values())
+    ok = isinstance(info, dict) and all(isinstance(v, dict) and set(v) <= {"included", "excluded", "moves"} and all(isinstance(t, str) for t in v.values()) for v in info.values())
     if not ok:
-        raise ValueError("--info-json must map an element id to an object of strings (included, excluded, moves)")
+        raise ValueError("--info-json must map an element id to an object of strings (only included, excluded, moves)")
     return info
 
 
