@@ -32,94 +32,28 @@
     },
     "code": {
       "review_type": "code",
-      "status": "completed",
-      "findings_count": 6,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 150,
-          "finding": "M1: _review_reasons returns the newest marker comment inside the window; the review-run concurrency group is per head sha, so a previous head's run is not cancelled and its comment can land inside the current head's window. Suggest stop when more than one bot marker comment is inside the window.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 196,
-          "finding": "Branch protection needs an admin-readable token; without it every call is a stop and the reference does not say so.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 130,
-          "finding": "commits/{sha}/status and rules/branches/{base} read only the first page.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/tools/campaign_merge.py",
-          "line": 421,
-          "finding": "close checks the branch name but not the pinned PR node id; on the manual admin-merge path 3g's identity check does not run.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "architecture",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3g-merge-readiness.md",
-          "line": 36,
-          "finding": "The reference restates the state mapping and stop descriptions from the code; it can drift.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
-          "line": 170,
-          "finding": "The quote constants are defined after their first use.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T00:33:42.171404+00:00",
-      "disposition": null,
-      "recorded_by": "code-reviewer",
+      "completed_at": "2026-12-03T01:06:13.545641+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "sub-iterate-runner",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+      "reason_code": "delegated-to-orchestrator"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 8,
       "findings": [
         {
-          "severity": "high",
+          "severity": "medium",
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: review_reasons is the review's own text for this head — An edited or forged bot-authored comment inside the run window can be shown as the reasons; newest wins.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "high",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: review_red_only means only PR Review stands in the way, so --admin bypasses only that — The tool reads only required_status_checks rules; --admin also skips review, signature, deployment rules.",
+          "finding": "Claim under doubt: the sibling review's commit.oid proves the comment describes the pinned head — GitHub stamps the PR head at submission; a push during an older head's review plus an unfinished review on the new head can show the older head's reasons. Now disclosed as best effort in the docstring, the reference and AC72.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -128,16 +62,7 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: exit 0 only removes a false stop — A red check GitHub does not require now gives exit 0; AC72 wording says stop for any other red check.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: the manual admin path keeps 3g's re-checks — The exit-10 recipe omits the merging-status and lock re-checks.",
+          "finding": "Claim under doubt: a visible admin_warning keeps the admin merge inside the grant — The warning lists rules that exist, not unmet ones; the exit-10 recipe now says an unmet listed rule voids the grant: STRICT-STOP.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -146,20 +71,65 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: review_red_only is safe to act on under the standing grant — Not disproved; the solo-maintainer precondition is not checked by the tool.",
+          "finding": "Claim under doubt: a forged comment has no sibling review — Now exactly one bot comment and exactly one bot CHANGES_REQUESTED review inside the window are required, so a forged extra makes it ambiguous.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the branch rules are read completely — The rules endpoint is read with --paginate --slurp; linear history and lock branch added.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: github-actions comment plus review come from the PR Review workflow — A PR that adds its own workflow can post both as github-actions; only when the real review posted no comment.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the exit-10 text covers the case where the agent cannot tell whether a rule is met — It says STRICT-STOP when a listed rule is not satisfied, not when unverifiable.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: gh pr view comments/reviews are complete — May be capped on very long PRs; fail-safe in most cases.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the notice describes what the tool proves — The notice is more conservative than needed; not unsafe.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T00:39:15.849225+00:00",
+      "completed_at": "2026-12-03T01:06:13.214702+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+      "reviewed_commit": "20561c34636647a345c4640f162facfe98a83807"
     },
     "external_code": {
       "review_type": "external_code",
@@ -216,18 +186,16 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "completed",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T00:31:39.663601+00:00",
-      "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "completed_at": "2026-12-03T01:06:13.372064+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "sub-iterate-runner",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+      "reason_code": "delegated-to-orchestrator"
     },
     "plan_internal": {
       "review_type": "plan_internal",

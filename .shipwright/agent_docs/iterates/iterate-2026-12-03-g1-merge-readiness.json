@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-03-g1-merge-readiness",
-  "date": "2026-12-03T00:39:05.836060Z",
-  "event_at": "2026-12-03T00:38:48.688907+00:00",
+  "date": "2026-12-03T01:06:12.152116Z",
+  "event_at": "2026-12-03T01:05:55.367830+00:00",
   "type": "change",
   "complexity": "medium",
   "prior_source": "keyword",
@@ -71,7 +71,7 @@
     "exit_code": 0,
     "tests_run": 61,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-generator--G1\\.shipwright\\runs\\iterate-2026-12-03-g1-merge-readiness\\surface_verification.log",
-    "timestamp": "2026-12-03T00:13:31.161Z",
+    "timestamp": "2026-12-03T01:05:54.636Z",
     "attempts": 1
   },
   "declared_removals": [],

@@ -4,9 +4,9 @@
     "date": "2026-12-03",
     "unit": {
       "status": "passed",
-      "passed": 28899,
+      "passed": 28912,
       "skipped": 107,
-      "total": 29006
+      "total": 29019
     },
     "integration": {
       "status": "not_run"
@@ -30,7 +30,7 @@
       "exit_code": 0,
       "tests_run": 61,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-generator--G1\\.shipwright\\runs\\iterate-2026-12-03-g1-merge-readiness\\surface_verification.log",
-      "timestamp": "2026-12-03T00:13:31.161Z",
+      "timestamp": "2026-12-03T01:05:54.636Z",
       "attempts": 1
     },
     "test_completeness": {
