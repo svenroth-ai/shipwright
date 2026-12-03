@@ -1,0 +1,63 @@
+{
+  "section": "G5-restore-tooling-weight-inventory",
+  "verdict": "pass (no high findings; two medium findings worth fixing before merge)",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_pins.py",
+      "line": 543,
+      "finding": "`--baseline` drops the tests that already fail unbroken, and the report keeps only their count (`baseline_failures: len(known)`). Their names are never shown. This goes against a recorded learning in .shipwright/agent_docs/conventions.md (2026-11-05, iterate-2026-11-05-s0-harness-dormant-writer): a gate that subtracts 'also fails on the baseline' must still print those names, because hiding them hid a real failure once before. An operator cannot tell whether a pin was dropped because the test was already red for an unrelated reason.",
+      "suggestion": "Return the dropped (file, test) pairs, e.g. `baseline_failed: report(sorted(known))['pinned_files']`, and print them in the CLI's text output next to the pin list. Extend test_baseline_failures_are_not_pins to assert that the name 'already_red' appears in the report."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_pins.py",
+      "line": 508,
+      "finding": "Any exit code other than 0 or 1 raises 'did not finish'. pytest exits 2 when a collection error occurs ('Interrupted: N errors during collection'). A test file that reads SKILL.md or a reference at import time or in `parametrize` (for example, parametrizing over the prose's sections) will error at collection once the prose is a placeholder. That file is the strongest kind of pin, but on a whole-root run it aborts the entire root, so the operator gets no pin list for that root. The same happens in `--baseline` whenever any collection error already exists in the root. The 'never a silent pin list' intent is right, but here the tool fails in exactly the situation it exists to measure.",
+      "suggestion": "Pass `--continue-on-collection-errors` (pytest then exits 1 and writes the collection errors as <error> testcases in the junit report). Count a collection error that appears only in the broken run as a file-level pin. Name collection errors that also appear in the baseline explicitly, never drop them silently (same learning as above). Keep treating exits 3, 4 and 5 and a missing report as errors. Add a stubbed test where the broken run reports a collection error."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_weight.py",
+      "line": 770,
+      "finding": "`_specific` treats any pattern with two or more path segments as a named path. So a directory rule like `plugins/shipwright-security/`, `.github/workflows/` or `shared/scripts/` would count as an anchor for every gate under it. The plugin-root exemption only covers the plugin being converted. With today's CODEOWNERS this changes no entry (`shared/`, `.github/` and `plugins/*/...` are already blanket), but a future rule for another plugin's root, or a two-level shared directory, would quietly empty the weight list. The docstring promises that blanket rules anchor nothing.",
+      "suggestion": "Treat a directory pattern (one ending in '/') as specific only when it is deeper than a plugin root or a top-level shared tree, or only accept file patterns. Alternatively, write down the two-segment heuristic as a known limit in docs/plugin-conversion-rules.md."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_conversion_p0_fixture.py",
+      "line": 1631,
+      "finding": "The opt-in reproduction runs `break_and_run(..., only_files=sorted(PINS['pinned_files']))`. It can only confirm that the 13 recorded files still fail with 30 tests. It cannot find a pin outside the list, so AC78's 'finds the pilot's 13 test files and 30 failing tests' is only shown as 'the recorded list reproduces'. It is also skipped by default, so CI never runs it. The docs say this, but the AC wording claims more than the test proves.",
+      "suggestion": "Either reword AC78 and the docs to say 'reproduces the recorded pin list', or note in the fixture's pins JSON that the full-root discovery run is operator-run evidence (with its date and run id)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_coverage.py",
+      "line": 114,
+      "finding": "An FR's section in `spec_acs` runs until the next FR heading or the end of the file. Every `[ACnn]` after the last FR heading, including ones in later non-FR sections or appendices of the same spec.md, is credited to that last FR. That can create phantom uncovered ACs for the last FR in a split.",
+      "suggestion": "End a section at the next heading of the same or a higher level (any `^#{1,4}\\s`), not only at the next FR heading."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json",
+      "line": 1236,
+      "finding": "The changelog fixture drops its `ci_workflow` source (ci.yml), which the G4 fixture listed and which the G5 spec names among the sources ('the ci.yml jobs that name the plugin'). That is probably right: ci.yml has no changelog-specific job, so no match would hold. But the mini-plan's fixture step (5) does not mention the removal, so the fixture test's `kinds == {'hook', 'verifier'}` looks like a narrower result than the spec describes.",
+      "suggestion": "Add one line to the mini-plan or the fixture docs: ci.yml was dropped because no job names the changelog plugin at P0."
+    },
+    {
+      "severity": "low",
+      "category": "performance",
+      "file": "shared/scripts/lib/conversion_repo_view.py",
+      "line": 591,
+      "finding": "`TreeView.grep_files` calls `self._at(rel)` for every file it walks, and `_at` re-lists every ancestor directory to check the exact spelling. On a large test root (shared/tests has hundreds of files) that is roughly (number of files) × (siblings per ancestor) name comparisons, plus one `resolve()` per file. It is correct, only slow, and it runs for coverage and seed over whole roots.",
+      "suggestion": "Check containment once per root with `_at(root)`, then walk the directory with `os.walk` or `iterdir` and skip symlinks that leave the root, instead of calling `_at` for every file."
+    }
+  ],
+  "notes": "Architecture rules block read from C:/01_Development/shipwright/.worktrees/campaign-dfp-generator--G5/.shipwright/agent_docs/conventions.md (profile shipwright-monorepo). No violations found: the pytest command uses `uv run`, each root runs in its own pytest process, and no hooks.json is edited. The profile-id comparison was not done; I did not open .shipwright/profiles/shipwright-monorepo.json. Round-3 medium findings checked as fixed: an unparsable verifier source raises an error (_functions), a hooks source honours `match` (_hooks), and the killpg ProcessLookupError guard is in place. All are covered by tests in test_conversion_tools_more.py. The accepted items (docstring covers(...) counting as coverage, CI jobs always marked shared, one hook id per script per event, expanded fixture JSON, duplicate test helpers) were not re-raised. Change size is about 2000 diff lines including tests and fixtures; each source module stays under 160 LOC, so there is no bloat-baseline concern. No external LLM review was run, and I did not run any tests or tools (this reviewer had only read tools). Diff reviewed: C:/Users/SvenRoth/AppData/Local/Temp/claude/ba2c9fcfeaaf0c50/4131bb8c-7493-431e-b575-56ff8ef90710/scratchpad/g5.diff"
+}

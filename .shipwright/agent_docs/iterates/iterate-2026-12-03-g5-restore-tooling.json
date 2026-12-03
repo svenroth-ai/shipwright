@@ -1,0 +1,87 @@
+{
+  "run_id": "iterate-2026-12-03-g5-restore-tooling",
+  "date": "2026-12-03T08:06:48.429611Z",
+  "event_at": "2026-12-03T07:54:36.501138+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-generator--G5",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G5-restore-tooling-weight-inventory.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g5-restore-tooling",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the inventory check names missing, stale, unclassified and orphan prose sections and re-pins hashes without line numbers",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_a_consistent_inventory_reports_nothing, ::test_refresh_adds_new_sections_unclassified_and_repins_edited_hashes, ::test_each_broken_inventory_fact_is_named, ::test_sections_are_anchored_by_heading_path_and_hash_not_by_line PASSED"
+      },
+      {
+        "behavior": "coverage names every uncovered AC and scenario; marker-only; same on a commit view as on the working tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_coverage_names_the_uncovered_acs_and_scenarios, shared/tests/test_conversion_tools_more.py::test_coverage_is_the_same_on_a_commit_view_as_on_the_working_tree PASSED"
+      },
+      {
+        "behavior": "break the prose happens in a throwaway worktree, one root per process, live tree untouched, a run that does not finish is an error",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_breaking_the_prose_happens_in_a_throwaway_worktree_one_root_at_a_time, shared/tests/test_conversion_tools_more.py::test_a_failed_worktree_add_and_a_timeout_are_errors_the_cli_can_name PASSED"
+      },
+      {
+        "behavior": "baseline failures are named and not pins; maxfail and collection errors do not cut the run short; the environment is scrubbed but keeps the held slot",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_baseline_failures_are_not_pins, shared/tests/test_conversion_tools_more.py::test_a_baseline_red_test_is_named_and_the_run_is_not_cut_short_by_a_configured_maxfail, ::test_the_pytest_environment_drops_live_project_pointers_but_keeps_the_held_slot PASSED"
+      },
+      {
+        "behavior": "the changelog fixture at the pilot's P0 commit reproduces 13 files and 30 tests",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_p0_fixture.py::test_breaking_the_prose_reproduces_the_pilots_13_files_and_30_tests PASSED (SHIPWRIGHT_REPRODUCE_PINS=1) (opt-in; run by hand: 6 passed, and the CLI run printed: 30 failing tests in 13 files)"
+      },
+      {
+        "behavior": "the weight inventory lists hooks, verifiers, CI jobs and guards, each anchored or flagged; shared entries and hooks are never removable; ordinary tests are not listed",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_a_shared_gate_is_listed_but_never_removable_from_one_plugin, ::test_the_weight_list_holds_gates_not_ordinary_tests; shared/tests/test_conversion_p0_fixture.py::test_the_weight_inventory_of_the_changelog_names_each_gate_with_an_anchor_or_flags_it PASSED"
+      },
+      {
+        "behavior": "malformed hooks, CI, verifier and constitution sources are errors, never an empty list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools_more.py::test_a_malformed_hooks_file_is_an_error_not_an_empty_list, ::test_a_verifier_that_does_not_parse_is_an_error_and_a_hooks_match_narrows_the_list, ::test_a_malformed_constitution_register_is_an_error_not_a_silent_skip PASSED"
+      },
+      {
+        "behavior": "prose_inputs and prose_exclude: version 2 schema, the skill must be covered, exclusions inside the inputs, directory match by file name",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_definition_prose.py, shared/tests/test_conversion_definition.py PASSED"
+      },
+      {
+        "behavior": "CLI exit codes: 0 clean, 1 findings, 2 unusable input",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_tools.py::test_cli_weight_coverage_and_inventory_exit_codes, ::test_cli_refuses_an_invalid_definition PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_conversion_p0_fixture.py shared/tests/test_conversion_tools.py shared/tests/test_conversion_tools_more.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 48,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g5-restore-tooling/surface_verification.log",
+    "timestamp": "2026-12-03T08:06:48.043Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

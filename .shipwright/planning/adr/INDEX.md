@@ -255,3 +255,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Review refresh after a squash or merge (dfp-generator G2)](iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md)
 - [Findings disposition: one answer line per finding](iterate-2026-12-03-g3-findings-disposition-findings-disposition.md)
 - [Plugin definition: one checked description per plugin](iterate-2026-12-03-g4-plugin-definition-plugin-definition.md)
+- [Restored conversion tooling, driven by the plugin definition](iterate-2026-12-03-g5-restore-tooling-restore-tooling.md)

@@ -1,0 +1,1 @@
+- (2026-12-03) iterate/G5 — a tool that measures failures by breaking input must start its subprocesses with a scrubbed environment, a pinned maxfail override and collection errors allowed, and must print what it subtracts (baseline) by name; a count hides a red test. [→ iterate-2026-12-03-g5-restore-tooling]

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a generic, definition-driven conversion tool is a genuine standing mechanism (every plugin conversion runs it) and it should exist roughly as proposed.\n\n2. **The smallest thing that would do.** One command-line tool, three read-only queries (prose-pin search, coverage, weight inventory) computed on demand from the G4 definition file, plus a one-shot \"break the prose\" command run manually per conversion. No stored state, no new gate, no scheduled job: the tool writes nothing that has to be kept correct afterwards. Option 3 is the right pick \u2014 but only if the weight inventory stays a derived view, never a checked-in list that humans maintain.\n\n3. **What it costs to keep.** One tool and its tests, plus coupling to the G4 plugin-definition format: every change to the definition schema ripples into these queries. That is the whole obligation, and it is proportionate \u2014 the alternative (option 1) re-pays the pilot's throwaway-worktree-and-spreadsheet cost on every conversion, and option 2 multiplies the maintenance N times.\n\n4. **What it forecloses.** Nothing significant. Because the tool is read-only and derives its answers, it forecloses less than any option that stores results.\n\n- Category: proportionality\n- Severity: medium\n- Finding: The weight inventory becomes a standing mechanism of a much worse kind if its output is ever checked in or gated upon, rather than computed on demand. A stored inventory is a second copy of the truth that every future gate/hook change must remember to update, and nothing will notice when it drifts.\n- Suggestion: Specify that the inventory is only ever the tool's output at conversion time; no artifact it produces is committed, and no CI check diffs it against reality.\n\n- Category: existence\n- Severity: low\n- Finding: The \"break the prose\" procedure as a *command* is worth having, but it must stay a manual, operator-invoked step. If it ends up wired into CI or as a gate, it becomes a standing mechanism whose failures block unrelated work.\n- Suggestion: Document it explicitly as a one-shot diagnostic invoked by the conversion operator, and resist folding it into any pipeline.\n\n- Category: ownership\n- Severity: low\n- Finding: The tool depends on the G4 definition's shape (`enforcement_sources`, pin patterns, scenario names). If G4 evolves without this tool's tests failing, the inventory silently reports empty lists.\n- Suggestion: Add one canary assertion to the tool's own tests: on a real fixture it must find a non-zero number of gates and pins, so a schema drift fails loudly rather than yielding plausible zeroes.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. The shared conversion CLI should exist as proposed in option 3, because every plugin conversion needs the same measurements.\n2. Use one on-demand command driven by the G4 plugin definition to report prose inventory, test pins, coverage gaps, and enforcement anchors. Keep the inventory in the command\u2019s output and run the prose-breaking probe only during conversion.\n3. The tooling owner must keep the CLI aligned with the plugin definition, enforcement sources, and test runner. The conversion operator runs it as part of each conversion.\n4. Changes to enforcement source formats must account for the shared reader.\n\nNo findings. This assessment uses the supplied architecture brief and specification. Local access to the normative campaign brief was blocked.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g5-restore-tooling",
+    "at": "2026-12-03T06:59:08.682929+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
