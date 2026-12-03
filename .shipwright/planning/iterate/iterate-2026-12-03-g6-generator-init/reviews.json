@@ -123,16 +123,46 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/autonomous_loop.py",
+          "line": 506,
+          "finding": "When the first strict pass refuses because of the gate hold, cmd_finalize still retries once with sweep_first=True. The retry takes the lock again and rewrites loop_state.json with the same content. It is harmless but wasted work. Retrying only when error.get('gate_hold') is false would skip the redundant write.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/autonomous_loop.py",
+          "line": 528,
+          "finding": "finalize_gate is only consulted on the strict sub_iterate branch. A held loop whose units all carry new-vocabulary statuses but no attempt_id falls through to the legacy summary without the guard. The risk is low: that branch does not set finalized, and any unit that went through next-batch has an attempt_id. Still, the code does not fully match the doc's claim that finalize refuses under a hold in every case.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/gate_hold.py",
+          "line": 33,
+          "finding": "gate_hold imports held_merge_reconciliation as a bare module, while callers import lib.gate_hold. The module can therefore load under two names. Nothing breaks, since it is only a constant tuple, but it follows the bare file_lock import pattern rather than lib.*.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-03T10:16:14.186503+00:00",
-      "disposition": "spawn guard: code-reviewer was already spawned three times by this runner (last review at 0bfef18, three low findings, fixed in 3d48cd8); the final head needs the orchestrator's 3f-bis re-review",
-      "recorded_by": "none",
+      "completed_at": "2026-12-03T11:17:01.207514+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
     },
     "doubt": {
       "review_type": "doubt",
@@ -140,42 +170,42 @@
       "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
-          "category": "reversibility / hidden coupling",
-          "file": "shared/scripts/lib/autonomous_loop.py (cmd_finalize); plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md:266-276",
+          "severity": "low",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: (2) the hold cannot be lost or silently released — Only next-batch checks the hold. cmd_finalize (shared/scripts/lib/autonomous_loop.py:497) has no gate_hold check; the STRICT-STOP definition in campaign-mode.md always ends in drain then Finalize, and the exception exists only in campaign-step-gate-hold.md. Scenario: T0 merges, next-batch hits a loop.lock timeout (exit 6), the orchestrator finalizes under the hold and G8 extend can never reopen the loop.",
-          "suggestion": "cmd_finalize refuses while hold_report(state) is not None, or a one-line pointer to campaign-step-gate-hold.md inside the STRICT-STOP definition plus a prose test.",
+          "finding": "Claim under doubt: a campaign started with `conversion_campaign.py init` can never be finalized while the hold is set — Leave init without a hold: the process is killed between `_run_loop_init` and `set_hold` (plugins/shipwright-iterate/scripts/tools/conversion_campaign.py:167-178), or set_hold raises LockTimeout or ValueError. Then start campaign mode.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/gate_hold.py:_is_merged; campaign-step-gate-hold.md:41-45",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: (1) counting held/drain_timeout as merged creates no new hole — merge_confirmation_timeout is safe (3g saw MERGED). drain_timeout only means the merge may or may not land: a truly unmerged T0 held with drain_timeout keeps next-batch at exit 7, the exit-7 steps run no held_merge_reconciliation, and the report would say T0 is merged. Reachability is narrow (the session must stop between drain and finalize).",
-          "suggestion": "Limit _is_merged to merge_confirmation_timeout, or run held_merge_reconciliation first on the exit-7 path.",
+          "finding": "Claim under doubt: the hold keeps a generated campaign open at gate 1 — Finish T0 in a terminal state that is not merged but that the operator could resume: held with ac_question_requires_operator, held after an architecture-review reject, held with swept_never_started after an early STRICT-STOP, or failed. Then follow exit 2, drain and finalize.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "concurrency & ordering",
-          "file": "plugins/shipwright-iterate/scripts/tools/conversion_campaign.py:455-473",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: (3) init writes nothing on a repeated start — The exists-check and init_campaign are not atomic; two concurrent inits in one campaign worktree both write the same T0-only content; autonomous_loop init reports resumed and set_hold is idempotent. Benign. The blocked path is clean.",
-          "suggestion": "Accept (single operator, same content) or mkdir(exist_ok=False) before writing.",
+          "finding": "Claim under doubt: the campaign is not treated as closed while the gate is open — Hidden coupling: T0's F5b runs finalize_campaign_status. all_subs_complete then sets status.json's top-level status to 'complete' (shared/scripts/lib/campaign_status.py:355), and nothing ever moves it back.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T10:16:14.414348+00:00",
+      "completed_at": "2026-12-03T11:17:01.450960+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "3d48cd89b3135a0c3fe36822bd08beff02005ea2"
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
     },
     "external_code": {
       "review_type": "external_code",
@@ -277,16 +307,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T10:16:13.923899+00:00",
-      "disposition": "spawn guard: spec-reviewer was already spawned three times by this runner (rounds at 9fa66fa, a876846 and 0bfef18, last PASS at 0bfef18); the final head 3d48cd8 changed hold_report after that pass, so the orchestrator's 3f-bis re-review covers it",
-      "recorded_by": "none",
+      "completed_at": "2026-12-03T11:17:01.059085+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
     },
     "plan_internal": {
       "review_type": "plan_internal",
