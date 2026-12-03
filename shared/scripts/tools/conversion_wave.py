@@ -13,8 +13,7 @@ Both of those are gitignored and live only in the campaign worktree: a unit runs
 ``stop`` prints the stops an observation raises (``lib.conversion_stops``); ``check`` reads one wave unit's change from git (``--base``) or from
 ``--change`` and prints the refusals (``lib.conversion_wave``); ``closure`` says whether every finding has an answer and every gate a decision;
 ``final`` renders the report (``lib.conversion_final``) and refuses to call the campaign closed while closure or a record is open. Files read beside
-the decisions file (``--t0-dir``): ``weight.json``, ``probe_records.json``, ``savings.json`` (Tz writes ``tz``, the last wave unit ``after_wave`` and
-``removed``), ``orphans.json`` (``{"orphans": [...]}``, written by Tz, empty when there are none; a missing file is an open point). From the
+the decisions file (``--t0-dir``): ``weight.json``, ``probe_records.json``, ``savings.json`` (Tz writes ``tz``; the orchestrator measures ``after_wave`` after the last wave unit has merged, then runs ``final``), ``removed/W-nn.json`` (one row per removing wave unit, written by that unit), ``orphans.json`` (``{"orphans": [...]}``, written by Tz, empty when there are none; a missing file is an open point). From the
 campaign folder: ``decisions.resolved.json`` (what the operator approved, written by ``extend``) and ``decisions.recorded.json``. ``check`` reads the
 change as commit ``HEAD`` against the branch point: commit first, an uncommitted edit is not read. Exit 0 = clean / closed, 1 = a stop, refusal or open point, 2 = unusable input. Writes only ``--out``.
 """
@@ -34,6 +33,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
+from conversion_wave_inputs import entries_with_aliases, opt, orphans, rel_in, same_as_head, savings  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
 from lib import conversion_decisions  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
@@ -43,10 +43,6 @@ from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
 from lib.conversion_weight_sources import entries_for  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
 from lib.findings_disposition import titles  # noqa: E402
-
-
-def _opt(path: Path) -> dict | None:
-    return read_json(path) if path.is_file() else None
 
 
 def _load(a):
@@ -74,7 +70,7 @@ def _closure(d, repo_root, t0, campaign):
     findings = repo_root / d["findings_file"]
     if not findings.is_file():
         raise Unusable(f"the findings file {findings} does not exist")
-    recorded = _opt(campaign / "decisions.recorded.json")
+    recorded = opt(campaign / "decisions.recorded.json")
     if recorded is None:
         raise Unusable(f"{campaign / 'decisions.recorded.json'} is missing: extend has not recorded the operator's answers")
     text = findings.read_text(encoding="utf-8")
@@ -91,16 +87,9 @@ def _merge_base(repo_root: Path, base: str) -> str:
     return sha
 
 
-def _rel_in(repo_root: Path, given: str) -> str | None:
-    try:
-        return Path(given).resolve().relative_to(repo_root).as_posix()
-    except ValueError:
-        return None
-
-
 def _answers(campaign: Path) -> dict | None:
     """The operator's resolved answers, only when they equal what the recorded answers resolve to (one file rewritten alone is refused)."""
-    recorded, resolved = _opt(campaign / "decisions.recorded.json"), _opt(campaign / "decisions.resolved.json")
+    recorded, resolved = opt(campaign / "decisions.recorded.json"), opt(campaign / "decisions.resolved.json")
     if resolved is None:
         return None
     if recorded is None:
@@ -113,7 +102,7 @@ def _answers(campaign: Path) -> dict | None:
 def cmd_stop(a) -> int:
     obs = read_json(Path(a.observation))
     # the definition and the record are the authority: an observation may repeat them, never override them
-    d, repo_root, view, _t0, campaign = _load(a)
+    d, _repo, _view, _t0, campaign = _load(a)
     record = _answers(campaign) or {}   # no answers yet: nothing is approved, so no lock change is exempt
     truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, open_view(a.repo_root))["required"]),   # the current tree, never the pinned commit
              "approved_ids": conversion_wave.approved_ids(record.get("resolved", {})), "golden_dir": f"{d['plugin_root']}/tests/golden"}
@@ -134,6 +123,11 @@ def cmd_check(a) -> int:
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
     state = _state(a, repo_root)
     base = a.base or "origin/main"
+    if not a.change:   # everything the verdict reads from the repository must be what HEAD carries
+        head_now = open_view(a.repo_root, conversion_wave_collect.head_commit(repo_root))
+        for path, what in ((Path(a.definition), "the definition"), (repo_root / d["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list"),
+                           *(((t0 / "probe_records.json", "the probe records"),) if (t0 / "probe_records.json").is_file() else ())):
+            same_as_head(repo_root, head_now, path.resolve(), what)
     sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
     head = None if a.change else conversion_wave_collect.head_commit(repo_root)   # the pull request carries this commit, not the working tree
     head_view = view if a.change else open_view(a.repo_root, head)
@@ -147,10 +141,10 @@ def cmd_check(a) -> int:
     if weight_text is None:
         raise Unusable(f"{t0_rel}/weight.json does not exist at {sha[:9]}")
     lock_json = json.loads((base_view.read(f"{golden}/promise.lock.json") or "{}").lstrip("\ufeff"))
-    ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in json.loads(weight_text.lstrip("\ufeff"))["entries"]}, "t0_rel": t0_rel,
-           "base_entries": entries_for(d, base_view), "definition_rel": _rel_in(repo_root, a.definition),
+    ctx = {"resolved": record["resolved"], "entries": entries_with_aliases(weight_text, entries_for(d, base_view)), "t0_rel": t0_rel,
+           "base_entries": entries_for(d, base_view), "definition_rel": rel_in(repo_root, a.definition),
            "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
-           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": _opt(t0 / "probe_records.json"),
+           "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": opt(t0 / "probe_records.json"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
     known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}
@@ -194,17 +188,17 @@ def cmd_final(a) -> int:
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     weight = read_json(t0 / "weight.json")
+    measured = savings(t0)
     state = _state(a, repo_root)
     given = read_json(Path(a.prs)) if a.prs else {}
     prs = {u["id"]: given.get(u["id"]) or _pr_of(repo_root, u.get("merged_commit")) or "none recorded" for u in state["units"]}
-    status = _opt(campaign / "status.json") or {}
+    status = opt(campaign / "status.json") or {}
     results = {u["id"]: (u.get("tests_passed"), u.get("tests_total")) for u in status.get("sub_iterates", []) if u.get("tests_total")}
     known = {wid: x["entry"] for wid, x in (recorded.get("weight") or {}).items() if isinstance(x, dict) and x.get("entry")}
-    raw = _opt(t0 / "orphans.json")
-    orphans = None if raw is None else raw.get("orphans") if isinstance(raw, dict) else "malformed"   # a missing file is an open point, never "no orphans"
+    orphan_list = orphans(t0)
     doc, problems = conversion_final.render(plugin=d["plugin"], units=state["units"], prs=prs, results=results, findings_text=text, titles=titles(text), closure=closed,
                                             resolved=record.get("resolved") or {"findings": {}, "weight": {}}, rows=weight_rows(weight, known),
-                                            savings=_opt(t0 / "savings.json"), orphans=orphans, probes=_opt(t0 / "probe_records.json"))
+                                            savings=measured, orphans=orphan_list, probes=opt(t0 / "probe_records.json"))
     for problem in plain_language_problems(doc):
         print(f"conversion_wave: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
@@ -240,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"{a.command} needs " + {"stop": "--observation and --definition", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
     try:
         return {"stop": cmd_stop, "check": cmd_check, "closure": cmd_closure, "final": cmd_final}[a.command](a)
-    except (DefinitionError, ViewError, Unusable, ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
+    except (DefinitionError, ViewError, Unusable, ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
         print(f"conversion_wave: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 

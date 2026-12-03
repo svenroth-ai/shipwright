@@ -60,7 +60,9 @@ def _tied(move: dict, deltas: list[dict], own: str) -> bool:
 
 def _dicts(change: dict, key: str) -> list[dict]:
     """The list under ``key``, every member an object: anything else is a named refusal (``ValueError``), never an AttributeError."""
-    value = change.get(key) or []
+    if key not in change:
+        return []
+    value = change[key]
     if not isinstance(value, list) or any(not isinstance(x, dict) for x in value):
         raise ValueError(f"change key {key!r} must be a list of objects")
     return value
@@ -140,7 +142,7 @@ def _bloat(change: dict, removed: set[str], out: list[str]) -> None:
             continue
         if e.get("current", 0) > before[p].get("current", 0) or e.get("limit", 0) > before[p].get("limit", 0):
             out.append(f"{p}: the bloat baseline is raised (lowering is allowed, raising never)")
-        kept = sorted(k for k in set(e) | set(before[p]) if k not in ("current", "limit") and e.get(k) != before[p].get(k))
+        kept = sorted(k for k in set(e) | set(before[p]) if k not in ("current", "limit", "note") and e.get(k) != before[p].get(k))
         if kept:
             out.append(f"{p}: the bloat-baseline entry's {', '.join(kept)} changed (a wave unit may only lower current and limit, or delete the entry of a file it removed or brought under the cap)")
     out += [f"{p}: the bloat-baseline entry was deleted but the file is neither removed nor under the {CAP}-line cap" for p in sorted(set(before) - set(after) - removed)
@@ -202,6 +204,9 @@ def check(change: dict, ctx: dict) -> dict:
     d_rel = ctx.get("definition_rel")
     out += [f"{p}: a wave unit never edits the conversion definition (it names which gates the checker watches)" for p in change.get("touched") or [] if d_rel and p == d_rel]
     t0 = (ctx.get("t0_rel") or "").rstrip("/")
+    mine = f"{t0}/removed/{own}.json"
+    out += [f"{p}: a wave unit writes only its own removal row ({mine}), never the measurements or another unit's row" for p in change.get("touched") or []
+            if t0 and (p == f"{t0}/savings.json" or (p.startswith(f"{t0}/removed/") and p != mine))]
     out += [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in change.get("touched") or []
             if t0 and p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]
     out += [f"probe_records.json: {p}" for p in probe_problems(ctx.get("probes"))]

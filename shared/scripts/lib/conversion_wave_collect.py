@@ -87,6 +87,13 @@ def _ac_items(root: Path, head: str, run_id: str | None) -> list[dict]:
     return list(max(recs, key=lambda r: r.get("seq", 0)).get("items", [])) if recs else []
 
 
+def _line_count(root: Path, head: str, rel: str) -> int:
+    text = _show(root, head, rel)
+    if text is None:   # a file that cannot be read is an error, never a file of zero lines under the cap
+        raise RuntimeError(f"cannot read {rel} at {head[:9]} to count its lines")
+    return len(text.splitlines())
+
+
 def _entry_ids(definition: dict | None, view) -> set[str]:
     return {e["id"] for e in entries_for(definition, view)} if definition else set()
 
@@ -117,7 +124,7 @@ def collect(root: Path | str, base: str, head: str, unit: str, golden_dir: str, 
     if removed_files and not rows:
         removals = [{"row": None, "files": removed_files}]   # a deletion nobody attached to a row: the checker refuses it
     bloat_now, bloat_then = _sp.rel_at("bloat_baseline", head, root), _sp.rel_at("bloat_baseline", base, root)   # the layout module, never a root name
-    lines = {p: len((_show(root, head, p) or "").splitlines()) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py")}
+    lines = {p: _line_count(root, head, p) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py")}
     # the unit's AC record only counts when it is part of this diff
     return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped,
             "ac_items": _ac_items(root, head, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),

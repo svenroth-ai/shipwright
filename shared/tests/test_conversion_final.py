@@ -150,7 +150,7 @@ def test_released_units_are_listed_and_a_removal_without_a_merged_wave_unit_or_a
     units = [{"id": "T0", "status": "merged"}, {"id": "T2", "status": "failed", "failure_reason": "red twice"}]
     doc, problems = render(units=units)
     assert "## Units that were released" in doc and "red twice" in doc and "unit T2 is failed, not merged" in problems
-    assert "the removal of W-01 is in savings.json but its fix-wave unit Ww-W-01 is not merged" in problems   # the fixture's wave units are absent here
+    assert "the removal of W-01 is recorded (removed/W-01.json) but its fix-wave unit Ww-W-01 is not merged" in problems   # the fixture's wave units are absent here
     d = decisions()
     rows = cd.weight_rows(weight_report())
     odd = cd.resolve({**d, "findings": {"F-01": "take along", "F-02": "later"}})

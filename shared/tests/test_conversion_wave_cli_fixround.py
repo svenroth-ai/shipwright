@@ -70,8 +70,8 @@ def test_final_reports_a_missing_orphans_file_as_open_and_prints_the_orphans_it_
     rc, out, _err = run(repo, "final")
     assert rc == 0 and "tests/test_old.py::test_a" in out
     orphans.write_text(json.dumps({"orphans": "tests/test_old.py::test_a"}), encoding="utf-8")   # not a list of names
-    rc, out, _err = run(repo, "final")
-    assert rc == 1 and "orphans.json must be" in out
+    rc, _out, err = run(repo, "final")
+    assert rc == 2 and "orphans.json must be" in err
     orphans.write_text(json.dumps(["tests/test_old.py::test_a"]), encoding="utf-8")   # a bare list is not the documented shape
     rc, _out, err = run(repo, "final")
     assert rc == 2, err
@@ -81,7 +81,11 @@ def test_final_reports_a_missing_orphans_file_as_open_and_prints_the_orphans_it_
 
 def test_a_merged_commit_that_is_not_hex_never_reaches_git(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: calls.append(a) or pytest.fail("git must not run"))
+
+    def forbidden(*args, **kwargs):
+        calls.append(args)
+        raise AssertionError("git must not run")
+    monkeypatch.setattr(cli.subprocess, "run", forbidden)
     got = cli._pr_of(tmp_path, "--output=/tmp/x")
     assert got is None
     got = cli._pr_of(tmp_path, "main; rm")
@@ -165,3 +169,29 @@ def test_use_pin_still_reads_the_references_at_head_and_the_required_set_in_the_
                                "lock_trips": [{"path": "b.py", "cites": ["F-01"]}]}), encoding="utf-8")
     rc, out, err = run(repo, "stop", "--observation", str(obs), "--use-pin")
     assert rc == 0, (out, err)   # b.py is in the current REQUIRED and the unit cites its approved id: exempt (the pin does not list it)
+
+
+# --- the verdict reads what HEAD carries: definition, findings, T0's lists ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("target", ["def.json", ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md", f"{T0}/weight.json"])
+def test_an_uncommitted_edit_of_an_input_of_the_verdict_is_refused(tmp_path, target):
+    repo = make_repo(tmp_path)
+    git(repo, "init", "-q")
+    base = commit(repo, "base")
+    rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
+    assert rc == 1, err   # clean: the ordinary refusal (no ac item), not an unusable input
+    path = repo / target
+    path.write_text(path.read_text(encoding="utf-8") + (" " if target.endswith(".json") else "\nextra\n"), encoding="utf-8")
+    rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
+    assert rc == 2 and "differs from its committed version" in err
+
+
+def test_a_narrowed_definition_that_is_not_committed_is_refused(tmp_path):
+    repo = make_repo(tmp_path)
+    git(repo, "init", "-q")
+    base = commit(repo, "base")
+    definition = json.loads((repo / "def.json").read_text(encoding="utf-8"))
+    definition["enforcement_sources"] = definition["enforcement_sources"][:1]
+    (repo / "def.json").write_text(json.dumps(definition), encoding="utf-8")
+    rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
+    assert rc == 2 and "the definition def.json differs" in err

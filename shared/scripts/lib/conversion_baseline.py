@@ -27,30 +27,52 @@ REPLACEABLE = {"ci_job": "ci", "guard": "f0"}
 _FREEZE_TEST = "{root}/tests/golden/test_trace_freeze.py"
 
 
+def _module_scope(tree: ast.Module):
+    """Every node that runs in module scope (function, class and lambda bodies are other scopes and are not entered)."""
+    stack: list[ast.AST] = list(tree.body)
+    while stack:
+        node = stack.pop()
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            stack.extend(node.decorator_list)
+        elif not isinstance(node, ast.Lambda):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def _names_required(node: ast.AST) -> bool:
+    return any(isinstance(x, ast.Name) and x.id == "REQUIRED" for x in ast.walk(node))
+
+
 def _bindings_of_required(tree: ast.Module) -> list[ast.AST]:
-    """Every place that binds the name ``REQUIRED`` anywhere in the module (assignment of any kind, loop or ``with`` target, walrus, import, def,
-    class, parameter, ``del``, ``global``): the runtime sees the last one, so the reader refuses any shape it cannot read as one literal."""
+    """Every textual place that binds or edits the module-level name ``REQUIRED``: a plain or compound assignment, loop or ``with`` target, walrus,
+    import, def or class of that name, ``del``, an item or attribute assignment on it, and a ``global REQUIRED`` declaration anywhere (a function that
+    declares it can rebind it). A local name or parameter called ``REQUIRED`` inside a function is another variable and is not a hit. The runtime sees
+    the last binding that runs, so the reader refuses any shape it cannot read as one literal."""
     hits: list[ast.AST] = []
     for node in ast.walk(tree):
+        if isinstance(node, (ast.Global, ast.Nonlocal)) and "REQUIRED" in node.names:
+            hits.append(node)
+    for node in _module_scope(tree):
         if isinstance(node, ast.Name) and node.id == "REQUIRED" and isinstance(node.ctx, (ast.Store, ast.Del)):
             hits.append(node)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == "REQUIRED":
             hits.append(node)
         elif isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) == "REQUIRED":
             hits.append(node)
-        elif isinstance(node, ast.arg) and node.arg == "REQUIRED":
-            hits.append(node)
-        elif isinstance(node, (ast.Global, ast.Nonlocal)) and "REQUIRED" in node.names:
-            hits.append(node)
+        else:
+            targets = [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.For, ast.AsyncFor)) else getattr(node, "targets", []) if isinstance(node, (ast.Assign, ast.Delete)) else []
+            hits += [t for t in targets if isinstance(t, (ast.Subscript, ast.Attribute)) and _names_required(t)]
     return hits
 
 
 def required_paths(source: str | None) -> set[str]:
     """The string members of the module-level ``REQUIRED = (...)`` of the freeze test (names resolved to earlier string constants).
 
-    Fail closed: the name may be bound exactly once, by a top-level plain assignment of one literal tuple or list whose members are strings or
-    earlier string constants. Any other binding (annotated or augmented assignment, one inside an ``if``, ``del``, a non-literal value, a starred
-    member) raises, because the runtime reads whatever binding runs last and this reader would read something else."""
+    Fail closed on what the source text shows: the name may be bound exactly once, by a top-level plain assignment of one literal tuple or list whose
+    members are strings or earlier string constants. Any other textual binding or edit (annotated or augmented assignment, one inside an ``if``,
+    ``del``, an item or attribute assignment, a ``global`` declaration, a non-literal value, a starred member) raises. Stated limit: a change made at
+    run time (a mutating call on the list, ``globals()``, ``setattr``, ``exec``, rebinding a member constant) is not visible to a reader of the text;
+    it is the same class as a gate weakened in place."""
     if not source:
         return set()
     try:

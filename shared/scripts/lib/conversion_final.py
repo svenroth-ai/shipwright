@@ -15,6 +15,7 @@ import re
 
 from lib.conversion_closure import MEASURES, removal_totals, savings_problems
 from lib.conversion_gate1_text import glossary_section
+from lib.conversion_stops import dependents
 from lib.findings_disposition import analyse
 
 __all__ = ["render", "unit_label"]
@@ -86,9 +87,16 @@ def _answer(resolved: dict, row_id: str) -> dict:
     return answer if isinstance(answer, dict) else {}
 
 
-def _by_rule(unit: dict) -> bool:
-    """A unit the red-twice rule released (``decided_by: "rule"`` stamped on its loop row): terminal and reported, not an open point."""
-    return unit.get("status") in ("failed", "held") and unit.get("decided_by") == "rule"
+def released_ids(units: list[dict]) -> set[str]:
+    """The units the red-twice rule released (programme section 5): a unit that failed after a retry (``attempt`` of 1 or more) or carries
+    ``decided_by: "rule"``, and every unit that depends on it, directly or through others, that is not merged. They are terminal and reported, not open
+    points. Nothing has to stamp the loop rows: the loop's own attempt count and ``depends_on`` are the source."""
+    roots = {u["id"] for u in units if u.get("status") in ("failed", "held") and (u.get("decided_by") == "rule" or (u.get("status") == "failed" and int(u.get("attempt") or 0) >= 1))}
+    state = {u["id"]: u.get("status") for u in units}
+    out = set(roots)
+    for r in roots:
+        out |= {d for d in dependents(units, r) if state.get(d) != "merged"}
+    return out
 
 
 def _gate_rows(rows: list[dict], resolved: dict, late: list[str], units: list[dict]) -> list[str]:
@@ -108,10 +116,11 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed."""
     problems = [f"finding {i} has no answer line" for i in closure["open_findings"]] + closure["findings_problems"] \
         + [f"gate {i} has no decision" for i in closure["weight_without_decision"]]
-    released = [u for u in units if u.get("status") in ("failed", "held")]
-    problems += [f"unit {u['id']} is {u.get('status')}, not merged" for u in units if u.get("status") != "merged" and not _by_rule(u)]
+    by_rule = released_ids(units)
+    released = [u for u in units if u.get("status") in ("failed", "held") or u["id"] in by_rule]
+    problems += [f"unit {u['id']} is {u.get('status')}, not merged" for u in units if u.get("status") != "merged" and u["id"] not in by_rule]
     merged = {u["id"] for u in units if u.get("status") == "merged"}
-    problems += [f"the removal of {r.get('row')} is in savings.json but its fix-wave unit Ww-{r.get('row')} is not merged" for r in (savings or {}).get("removed", [])
+    problems += [f"the removal of {r.get('row')} is recorded (removed/{r.get('row')}.json) but its fix-wave unit Ww-{r.get('row')} is not merged" for r in (savings or {}).get("removed", [])
                  if isinstance(r, dict) and f"Ww-{r.get('row')}" not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
     have = {u["id"] for u in units}
     for i, v in resolved["findings"].items():
@@ -123,7 +132,7 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
             problems.append(f"{i}: answered {do}, but the loop has no fix-wave unit Ww-{i}")
     bad_do = [r["id"] for r in rows if _answer(resolved, r["id"]).get("do", "later") not in _DO]
     problems += [f"gate {i} has an answer this report does not know" for i in bad_do]
-    problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded (Tz writes `tz`, the last wave unit `after_wave` and `removed`)"]
+    problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded (Tz writes `tz`; the orchestrator measures `after_wave` after the last wave unit has merged)"]
     if orphans is None:
         problems.append('orphans.json is missing: the orphan list was not prepared (Tz writes {"orphans": [...]}, an empty list when there are none)')
     elif not isinstance(orphans, list) or any(not isinstance(o, str) for o in orphans):
@@ -141,7 +150,7 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     out += [f"- {i}: found after the first approval, left for later" for i in closure.get("findings_default_later", [])]
     if released:
         out += ["", "## Units that were released", "", "These units failed or were put on hold and are not part of the result. Read them before you accept it:",
-                *[f"- {unit_label(u['id'])}: {u.get('failure_reason') or u.get('status')}" + (" (released by the rule that stops a unit failing twice)" if _by_rule(u) else "") for u in released]]
+                *[f"- {unit_label(u['id'])}: {u.get('failure_reason') or u.get('status')}" + (" (released by the rule that stops a unit failing twice)" if u["id"] in by_rule else "") for u in released]]
     out += ["", "## Gates and checks that protected no promise", "", *(_gate_rows([r for r in rows if r["id"] not in bad_do], resolved, closure["weight_default_later"], units) if rows else ["There were none."])]
     out += ["", "## What I need from you", ""]
     if problems:

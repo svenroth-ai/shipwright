@@ -199,7 +199,7 @@ def test_a_unit_released_by_the_red_twice_rule_is_reported_and_does_not_block_th
 def test_a_misshapen_gate_answer_reads_as_no_answer_instead_of_crashing():
     res = {"findings": {}, "weight": {"W-01": "garbage"}}
     doc, problems = render([{"id": "Tz", "status": "merged"}], resolved=res)
-    assert "W-01" in doc and not any("Traceback" in p for p in problems)
+    assert "W-01" in doc and problems == []   # the garbage answer reads as later: no crash, no other open point
     got1 = cf._answer({}, "W-01")
     got2 = cf._answer({"weight": None}, "W-01")
     assert got1 == {} and got2 == {}

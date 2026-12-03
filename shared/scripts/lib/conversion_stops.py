@@ -94,7 +94,9 @@ def lock_change_exempt(path: str, cites: object, approved_ids: object, required:
 
 def _items(obs: dict, key: str) -> list[dict]:
     """The list under ``key``, every member an object: anything else is a named refusal, never an AttributeError."""
-    value = obs.get(key) or []
+    if key not in obs:
+        return []
+    value = obs[key]
     if not isinstance(value, list) or any(not isinstance(x, dict) for x in value):
         raise ValueError(f"observation key {key!r} must be a list of objects")
     return value

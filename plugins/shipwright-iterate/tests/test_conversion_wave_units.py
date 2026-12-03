@@ -33,8 +33,8 @@ def test_the_units_say_who_writes_which_part_of_savings_and_orphans_and_how_a_re
     dec = {"findings": {}, "weight": {"W-02": {"entry": "e", "do": "remove"}}}
     specs = {u["id"]: u["spec"] for u in eunits.units_after_gate(d, "dfp-x", "d.json", {}, dec)}
     t0 = ".shipwright/planning/campaigns/dfp-x-t0"
-    assert f"{t0}/savings.json" in specs["Tz"] and "`tz`" in specs["Tz"] and "`after_wave`" in specs["Tz"] and "`removed`" in specs["Tz"]
+    assert f"{t0}/savings.json" in specs["Tz"] and "`tz`" in specs["Tz"] and "The orchestrator measures `after_wave` after the last wave unit has merged" in specs["Tz"]
     assert f"{t0}/orphans.json" in specs["Tz"] and "an empty list when there are none" in specs["Tz"]
     wave_text = specs["Ww-W-02"]
     assert "--removals FILE" in wave_text and f"{t0}/probe_records.json" in wave_text and f"{t0}/savings.json" in wave_text
-    assert "`after_wave`" in wave_text and "after the last wave unit has merged" in wave_text   # who writes which, and when
+    assert f"{t0}/removed/W-02.json" in wave_text and "The orchestrator measures `after_wave`" in wave_text and "after the last wave unit has merged" in wave_text   # who writes which, and when
