@@ -1,0 +1,48 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "boundary",
+      "claim_under_doubt": "a symlink at the new place cannot send a writer outside",
+      "disproof_attempt": "a dangling leaf link was written through.",
+      "what_would_resolve_it": "Fixed: ensure_parent refuses a leaf link out of the project."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "ensure_parent only affects registry writers",
+      "disproof_attempt": "fr_split uses it for any target.",
+      "what_would_resolve_it": "Fixed: refusal only below .shipwright/."
+    },
+    {
+      "severity": "medium",
+      "lens": "concurrency",
+      "claim_under_doubt": "ignoring a stale root dev-server record is safe",
+      "disproof_attempt": "an old server could keep writing it.",
+      "what_would_resolve_it": "Recorded as an R3-4 pre-flight and migration obligation."
+    },
+    {
+      "severity": "low",
+      "lens": "skew",
+      "claim_under_doubt": "kwargs are safe with an older layout file",
+      "disproof_attempt": "a half-synced cache raises TypeError once flipped.",
+      "what_would_resolve_it": "Recorded: cache sync is a hard R3-4 step."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary",
+      "claim_under_doubt": "the config folder is closed",
+      "disproof_attempt": "case-folded folder name on a case-insensitive filesystem.",
+      "what_would_resolve_it": "Accepted: a phase session is not an adversary."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "regenerated covers test_results",
+      "disproof_attempt": "it does not.",
+      "what_would_resolve_it": "Recorded: tracked evidence stays loud; align the fix text in R3-4."
+    }
+  ]
+}

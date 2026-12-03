@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-r3-gates",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:44.358135+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:44.956795+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "test-gap",
+          "file": "shared/tests/test_r3_gates_containment.py",
+          "line": null,
+          "finding": "Stub retry test never reached the retry.",
+          "suggestion": "Fixed: counts reads of the root file and asserts the retry happened.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/shipwright_paths.py",
+          "line": null,
+          "finding": "Prefix check fails at a drive root.",
+          "suggestion": "Fixed: is_inside helper, used twice.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "test-gap",
+          "file": "shared/tests/test_r3_gates_containment.py",
+          "line": null,
+          "finding": "Real plan and design lists not exercised.",
+          "suggestion": "Fixed: both lists loaded in their own process.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/shipwright_layout.py",
+          "line": null,
+          "finding": "Retry lost pointer_too_new and pointer_edited.",
+          "suggestion": "Fixed.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/lib/phase_write_boundary.py",
+          "line": null,
+          "finding": "The folder itself as a link passed the blanket prefix.",
+          "suggestion": "Fixed.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:44.667874+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1efba53749157b7d4250c47f5f8d4a72346e451d"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a symlink at the new place cannot send a writer outside — a dangling leaf link was written through.",
+          "suggestion": "Fixed: ensure_parent refuses a leaf link out of the project.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: ensure_parent only affects registry writers — fr_split uses it for any target.",
+          "suggestion": "Fixed: refusal only below .shipwright/.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: ignoring a stale root dev-server record is safe — an old server could keep writing it.",
+          "suggestion": "Recorded as an R3-4 pre-flight and migration obligation.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "skew",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: kwargs are safe with an older layout file — a half-synced cache raises TypeError once flipped.",
+          "suggestion": "Recorded: cache sync is a hard R3-4 step.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the config folder is closed — case-folded folder name on a case-insensitive filesystem.",
+          "suggestion": "Accepted: a phase session is not an adversary.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: regenerated covers test_results — it does not.",
+          "suggestion": "Recorded: tracked evidence stays loud; align the fix text in R3-4.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:44.806166+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1efba53749157b7d4250c47f5f8d4a72346e451d"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:45.457430+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:44.512061+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1efba53749157b7d4250c47f5f8d4a72346e451d"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:45.129848+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T14:33:45.319408+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

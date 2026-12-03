@@ -1,0 +1,1 @@
+The new place .shipwright/config is now closed to a plan or design session and to symlinks that leave the project, preparing the move of the root files; nothing changes while the writer switch is off.
