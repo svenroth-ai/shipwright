@@ -30,3 +30,6 @@ High: a printed pass line could approve changed code. accepted-and-fixed: no rec
 
 ## Review cascade note
 spec and code reviewers passed at 305c55dd (only low findings); doubt ran three rounds (the third at 05f9ce0b). Two later code changes (reply gate, tier and single-base fixes) came after the spec and code passes and the runner spawn cap was reached, so the orchestrator's 3f-bis must re-run spec and code at the final head. The pre-existing rule that treats most `.shipwright/` files as non-code is unchanged.
+
+## Follow-up after the 3f-bis cascade (ddab6495)
+Doubt D1 (medium): after a squash the reply-ordering guard cannot tell a rejected reply from the recorded one (both share the squash commit). Fixed: the printed line also requires the reply file itself to say pass (verdict key, no high or critical finding); otherwise a next step names the reviewer to re-run. Also: an option-like `--head` is refused; tests added for the rejecting reply and the stale-doubt re-bind.
