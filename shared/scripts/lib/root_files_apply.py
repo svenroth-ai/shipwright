@@ -21,6 +21,7 @@ from lib import root_files_plan as _plan
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_pointer as _ptr; _a and _sys.path.remove(_p)  #
 
 IMPORT_FILES = ("CLAUDE.md", "AGENTS.md")
+_RUNTIME = ".shipwright/runtime/"   # state files the tool moves but never stages
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -74,7 +75,7 @@ def apply(root: Path, p: _plan.Plan, flip_version: str | None) -> dict:
     def drop(src: str, dst: str) -> dict | None:
         if (root / src).read_bytes() != (root / dst).read_bytes():   # changed since the plan: never delete it
             return stop("collision_midway", files=[src])
-        if (dst not in p.kept_unstaged and ".shipwright/runtime/" not in (src[:20], dst[:20]) and _tracked(root, src) and not _tracked(root, dst)
+        if (dst not in p.kept_unstaged and not (src.startswith(_RUNTIME) or dst.startswith(_RUNTIME)) and _tracked(root, src) and not _tracked(root, dst)
                 and _git(root, "add", "--", dst).returncode != 0):
             return stop("git_mv_failed", file=dst, error="the surviving copy could not be staged")
         if err := _remove(root, src):
@@ -130,11 +131,12 @@ def imports(root: Path, direction: str = _plan.FORWARD, *, rewrite: bool = False
         path = Path(root) / name
         if not path.exists() and not path.is_symlink():
             continue
+        if path.is_symlink() or not path.is_file():
+            found.append({"file": name, "skipped": "a symlink or not a regular file"})
+            continue
         try:
-            if path.is_symlink() or not path.is_file():
-                raise ValueError("symlink")
             text = path.read_bytes().decode("utf-8")
-        except (UnicodeDecodeError, ValueError):
+        except UnicodeDecodeError:
             found.append({"file": name, "skipped": "not a plain UTF-8 file"})
             continue
         for number, line in enumerate(text.split("\n"), 1):
