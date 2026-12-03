@@ -16,7 +16,6 @@ import conversion_campaign_check as ck  # noqa: E402
 from _conversion_campaign_helpers import git, make_repo  # noqa: E402
 
 COVERS = pytest.mark.covers("FR-01.11/AC80")
-OK_SYNC = lambda argv, cwd: (0, "in sync")  # noqa: E731
 
 
 def _report(root, definition, **kw):
@@ -136,3 +135,57 @@ def test_own_campaign_match_is_exact_and_an_ignored_ref_is_named(tmp_path):
     assert [r["source"] for r in rep["overlap"]] == ["branch:iterate/campaign-dfp-grade-v2"]   # only the exact own name is skipped
     ign = ck.run_check(d, str(root), own_slug="dfp-grade", build_report=lambda r: [], ignore_refs=("iterate/campaign-dfp-grade-v2",))
     assert ign["overlap"] == [] and ign["ignored_refs"] == ["iterate/campaign-dfp-grade-v2"]
+
+
+def _failing(match):
+    def run(argv, cwd):
+        return (128, "fatal: boom") if match(argv) else ck.run_cmd(argv, cwd)
+    return run
+
+
+@COVERS
+def test_a_git_read_that_fails_is_a_blocking_problem_not_a_clear_start(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    git(root, "checkout", "-q", "-b", "feature/x")
+    (root / "docs.md").write_text("z\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+    git(root, "checkout", "-q", "main")
+    bad_diff = _report(root, d, run=_failing(lambda a: a[:3] == ["git", "diff", "--name-only"]))
+    assert _blocking(bad_diff) == ["overlap"] and "branch feature/x" in bad_diff["problems"][-1]["message"]
+    assert _report(root, d, run=_failing(lambda a: a[:3] == ["git", "worktree", "list"]))["ok"] is False
+    git(root, "worktree", "add", "-q", "-b", "wip", str(tmp_path / "wt"), "main")
+    assert not _report(root, d, run=_failing(lambda a: "status" in a))["ok"]
+    ignored = ck.run_check(d, str(root), own_slug="dfp-grade", build_report=lambda r: [], ignore_refs=("feature/x", "wip", (tmp_path / "wt").as_posix()),
+                           run=_failing(lambda a: a[:3] == ["git", "diff", "--name-only"] and "feature/x" in a[-1]))
+    assert ignored["ok"]
+
+
+@COVERS
+def test_a_rename_out_of_the_plugin_and_an_untracked_new_file_both_count(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    other = tmp_path / "wt"
+    git(root, "worktree", "add", "-q", "-b", "wip", str(other), "main")
+    git(other, "mv", "plugins/shipwright-grade/tests/keep.txt", "docs-keep.txt")
+    rep = _report(root, d)
+    assert [r["files"] for r in rep["overlap"]] == [["plugins/shipwright-grade/tests/keep.txt"]]   # the old path leaves the plugin
+    git(other, "reset", "-q", "--hard")
+    (other / "plugins/shipwright-grade/scripts/lib/brand new.py").write_text("n\n", encoding="utf-8")
+    assert _report(root, d)["overlap"][0]["files"] == ["plugins/shipwright-grade/scripts/lib/brand new.py"]
+
+
+@COVERS
+def test_a_local_and_a_remote_ref_of_one_name_are_both_read(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root, with_remote=True)
+    git(root, "checkout", "-q", "-b", "feature/x")
+    (root / "plugins/shipwright-grade/scripts/lib/new.py").write_text("y\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "plugin change")
+    git(root, "push", "-q", "origin", "feature/x")
+    git(root, "fetch", "-q", "origin")
+    git(root, "checkout", "-q", "main")
+    git(root, "branch", "-q", "-f", "feature/x", "main")   # the local ref is behind: it holds nothing, the remote one does
+    assert [r["source"] for r in _report(root, d)["overlap"]] == ["branch:feature/x"]

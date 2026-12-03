@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -12,7 +13,6 @@ ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test", "GIT_COMMIT
 
 
 def git(root: Path, *args: str) -> str:
-    import os
     r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env={**os.environ, **ENV}, check=True)
     return r.stdout.strip()
 
@@ -33,8 +33,7 @@ def make_repo(root: Path, *, q1: bool = True, with_remote: bool = False) -> dict
     root.mkdir(parents=True, exist_ok=True)
     git(root, "init", "-q", "-b", "main")
     d = definition()
-    files = {p: "x\n" for p in _paths(d)}
-    for p in files:
+    for p in _paths(d):
         target = root / p
         if "." in Path(p).name:
             target.parent.mkdir(parents=True, exist_ok=True)

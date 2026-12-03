@@ -148,15 +148,23 @@ def cmd_init(args) -> int:
               f"(init writes a new campaign; it never overwrites or resumes one). {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
     units = cunits.units_for(definition, slug, _definition_ref(path, repo_root))
+    ref = _definition_ref(path, repo_root)
+    if ref.startswith("/") or ref[1:2] == ":":
+        print(f"conversion_campaign init: refused, the definition {path} is outside the repository; the generated unit would name a "
+              "path no other checkout has", file=sys.stderr)
+        return EXIT_BLOCKED
     try:
         written = init_campaign(repo_root, slug, f"Convert {definition['plugin']} to deterministic-first (generated from its definition).",
                                 units, "serial")
-    except ValueError as exc:
-        print(f"conversion_campaign init: campaign_init refused: {exc}", file=sys.stderr)
+    except (ValueError, OSError) as exc:
+        print(f"conversion_campaign init: campaign_init refused: {exc}. {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
     campaign_dir = Path(written["campaign_dir"])
-    (campaign_dir / "UNITS.json").write_text(json.dumps(units, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    rc, out = _run_loop_init(repo_root, state, Path(written["status_path"]))
+    try:
+        (campaign_dir / "UNITS.json").write_text(json.dumps(units, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        rc, out = _run_loop_init(repo_root, state, Path(written["status_path"]))
+    except (OSError, subprocess.SubprocessError) as exc:
+        rc, out = 1, f"{type(exc).__name__}: {exc}"
     if rc != 0:
         print(f"conversion_campaign init: the campaign files are written ({campaign_dir}) but autonomous_loop init failed "
               f"(exit {rc}): {out}. {_recovery(state, slug)}", file=sys.stderr)

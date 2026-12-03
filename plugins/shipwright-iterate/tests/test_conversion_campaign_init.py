@@ -67,7 +67,7 @@ def test_the_loop_accepts_the_campaign_and_claims_t0(started):
 
 @pytest.mark.covers("FR-01.11/AC81")
 def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsys):
-    cdir, state_path = _paths(started)
+    _, state_path = _paths(started)
     before = state_path.read_text(encoding="utf-8")
     assert _init(started) == 1 and "already exists" in capsys.readouterr().err
     assert state_path.read_text(encoding="utf-8") == before
@@ -109,7 +109,7 @@ def test_init_refuses_a_root_that_is_not_the_campaign_worktree_unless_told(tmp_p
 
 
 @pytest.mark.covers("FR-01.11/AC81")
-def test_t0_outputs_live_on_a_tracked_path_and_a_failed_init_names_the_recovery(started, tmp_path, capsys):
+def test_t0_outputs_live_on_a_tracked_path_and_a_second_init_names_the_recovery(started, capsys):
     scope = json.loads(GOLDEN.read_text(encoding="utf-8"))[0]["scope"]
     assert ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json" in scope and "iterate/campaigns/dfp-grade/t0" not in scope
     ignored = subprocess.run(["git", "-C", str(started), "check-ignore", "-q", ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json"])
@@ -117,3 +117,33 @@ def test_t0_outputs_live_on_a_tracked_path_and_a_failed_init_names_the_recovery(
     capsys.readouterr()
     assert _init(started) == 1
     assert "gate_hold.py set --state" in capsys.readouterr().err
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_a_part_way_failure_exits_1_and_names_the_recovery(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "campaign-dfp-grade"
+    make_repo(root)
+    monkeypatch.setattr(cc, "_run_loop_init", lambda *a: (1, "boom"))
+    assert _init(root) == 1
+    err = capsys.readouterr().err
+    assert "autonomous_loop init failed" in err and "gate_hold.py set --state" in err and _paths(root)[0].exists()
+    other = tmp_path / "x" / "campaign-dfp-grade"
+    make_repo(other)
+    monkeypatch.setattr(cc, "_run_loop_init", lambda *a: (_ for _ in ()).throw(subprocess.TimeoutExpired("x", 1)))
+    assert _init(other) == 1 and "TimeoutExpired" in capsys.readouterr().err
+    third = tmp_path / "y" / "campaign-dfp-grade"
+    make_repo(third)
+    monkeypatch.undo()
+    monkeypatch.setattr(cc, "set_hold", lambda *a, **k: (_ for _ in ()).throw(ValueError("no lock")))
+    assert _init(third) == 1 and "gate hold could not be set" in capsys.readouterr().err
+    assert _paths(third)[1].exists()   # the loop exists: the recovery command in the message applies
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_init_refuses_a_definition_outside_the_repository(tmp_path, capsys):
+    root = tmp_path / "campaign-dfp-grade"
+    make_repo(root)
+    outside = tmp_path / "def.json"
+    outside.write_text((root / "plugins/shipwright-grade/conversion_definition.json").read_text(encoding="utf-8"), encoding="utf-8")
+    assert cc.main(["init", "grade", "--repo-root", str(root), "--definition", str(outside)]) == 1
+    assert "outside the repository" in capsys.readouterr().err and not _paths(root)[0].exists()

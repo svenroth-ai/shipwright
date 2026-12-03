@@ -41,10 +41,11 @@ def _problem(check: str, severity: str, message: str) -> dict:
 def run_cmd(argv: list[str], cwd: str) -> tuple[int, str]:
     """Run a read-only command; ``(returncode, stdout + stderr)``. A missing program is ``(127, reason)``."""
     try:
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 127, f"{type(exc).__name__}: {exc}"
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
+    # bytes, decoded as utf-8: the locale code page (cp1252 on Windows) would mangle a path with a non-ASCII name
+    return r.returncode, (r.stdout + r.stderr).decode("utf-8", errors="replace")
 
 
 def touch_set(definition: dict) -> list[str]:
@@ -114,6 +115,22 @@ def _is_own(name: str, own: str) -> bool:
     return any(seg == own or seg.startswith(own + "--") for seg in re.split(r"[/\\]", name))
 
 
+def _status_paths(porcelain_z: str) -> list[str]:
+    """Every path named by ``git status --porcelain -z``: both sides of a rename or copy (the old path leaves the plugin)."""
+    parts, paths, i = porcelain_z.split("\0"), [], 0
+    while i < len(parts):
+        entry = parts[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        paths.append(entry[3:])
+        if entry[0] in "RC" or entry[1] in "RC":   # the next field is the source path
+            if i < len(parts) and parts[i]:
+                paths.append(parts[i])
+            i += 1
+    return paths
+
+
 def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runner,
                      ignore_refs: tuple[str, ...] = ()) -> tuple[list[dict], list[dict]]:
     """``(rows, problems)``: every other branch or worktree whose diff names a file in this plugin's touch set."""
@@ -126,34 +143,45 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
     rc, out = run(["git", "for-each-ref", f"--no-merged={base}", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"], repo_root)
     if rc != 0:
         return [], [_problem("overlap", "blocking", f"the branch list could not be read: {out.strip()[:200]}")]
-    rows, seen = [], set()
+    by_source: dict[str, set[str]] = {}
+    unread: list[str] = []
     for ref in _lines(out):
         name = ref.removeprefix("origin/")
-        if ref in _SKIP_REFS or name in seen or _is_own(name, own) or ref in ignore_refs or name in ignore_refs:
+        if ref in _SKIP_REFS or _is_own(name, own) or ref in ignore_refs or name in ignore_refs:
             continue
-        seen.add(name)
-        # What the branch changed since it forked (three dots) that still differs from the base tip (two dots): a branch
-        # already squash-merged changed files the base now holds in the same content, and is no overlap.
+        # What the ref changed since it forked (three dots) that still differs from the base tip (two dots): a branch
+        # already squash-merged changed files the base now holds in the same content, and is no overlap. Every ref tip
+        # is read (a local and a remote ref of one name may differ); their findings are merged under the name.
         rc, diff = run(["git", "diff", "--name-only", f"{base}...{ref}"], repo_root)
         rc2, now = run(["git", "diff", "--name-only", base, ref], repo_root)
-        hits = _hits(sorted(set(_lines(diff)) & set(_lines(now))), touch) if rc == 0 and rc2 == 0 else []
+        if rc != 0 or rc2 != 0:
+            unread.append(f"branch {ref} (git diff failed: {(diff if rc else now).strip()[:120]})")
+            continue
+        hits = _hits(sorted(set(_lines(diff)) & set(_lines(now))), touch)
         if hits:
-            rows.append({"source": f"branch:{name}", "files": hits})
+            by_source.setdefault(f"branch:{name}", set()).update(hits)
     rc, out = run(["git", "worktree", "list", "--porcelain"], repo_root)
     root_here = Path(repo_root).resolve()
+    if rc != 0:
+        unread.append(f"the worktree list ({out.strip()[:120]})")
     for line in _lines(out) if rc == 0 else []:
         if not line.startswith("worktree "):
             continue
         wt = line[len("worktree "):]
-        if _is_own(wt, own) or Path(wt).resolve() == root_here:
+        if _is_own(wt, own) or Path(wt).resolve() == root_here or wt in ignore_refs or Path(wt).as_posix() in ignore_refs:
             continue
-        rc2, st = run(["git", "-C", wt, "status", "--porcelain"], repo_root)
-        files = [ln[3:].split(" -> ")[-1].strip('"') for ln in st.splitlines() if len(ln) > 3] if rc2 == 0 else []
-        hits = _hits(files, touch)
+        rc2, st = run(["git", "-C", wt, "status", "--porcelain", "-z", "--untracked-files=all"], repo_root)
+        if rc2 != 0:
+            unread.append(f"worktree {wt} (git status failed: {st.strip()[:120]})")
+            continue
+        hits = _hits(_status_paths(st), touch)
         if hits:
-            rows.append({"source": f"worktree:{wt}", "files": hits})
+            by_source.setdefault(f"worktree:{wt}", set()).update(hits)
+    rows = [{"source": s, "files": sorted(f)} for s, f in sorted(by_source.items())]
     problems = [_problem("overlap", "blocking", f"{r['source']} has open changes in this plugin's files ({', '.join(r['files'][:3])}"
                          + (" ..." if len(r["files"]) > 3 else "") + "); merge or park it first") for r in rows]
+    problems += [_problem("overlap", "blocking", f"could not establish that nothing overlaps: {u}; fix it, ignore the ref with --ignore-ref, "
+                          "or skip the overlap check on purpose") for u in unread]
     return rows, problems
 
 
