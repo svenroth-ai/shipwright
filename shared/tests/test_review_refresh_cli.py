@@ -98,3 +98,28 @@ def test_a_malformed_record_is_an_error_line_not_a_traceback(unit):  # noqa: F81
     _git(project, "commit", "-qm", "malformed")
     rc, out = _call(REFRESH, "refresh", *_args(project))
     assert rc == 1 and json.loads(out)["success"] is False
+
+
+def test_a_reply_committed_after_the_record_stops_the_rebind_line(unit):  # noqa: F811
+    from lib.review_record_core import record_dir
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    _git(project, "add", "-A")
+    _git(project, "checkout", "-q", "--orphan", "squashed")
+    _git(project, "commit", "-qm", "squash")
+    (record_dir(project, RUN_ID) / "spec_review_reply.json").write_text('{"verdict": "REJECT"}', encoding="utf-8")
+    _git(project, "commit", "-aqm", "a later reply, never recorded")
+    spec = _call_refresh(project, _git(project, "rev-parse", "HEAD"))["spec"]
+    assert "record_command" not in spec and "reply" in spec["next_step"]
+
+
+def test_a_row_without_a_model_tier_gets_no_command(unit):  # noqa: F811
+    from test_review_attestation import _record_passing_cascade
+    project, reviewed = unit
+    _record_passing_cascade(project, reviewed)
+    _git(project, "add", "-A")
+    _git(project, "checkout", "-q", "--orphan", "squashed")
+    _git(project, "commit", "-qm", "squash")
+    spec = _call_refresh(project, _git(project, "rev-parse", "HEAD"))["spec"]
+    assert "record_command" not in spec and "model tier" in spec["next_step"]
+

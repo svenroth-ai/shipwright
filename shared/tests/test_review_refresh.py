@@ -109,8 +109,7 @@ def _write_replies(project: Path) -> None:
 
 
 def _cascade(project: Path, reviewed: str) -> None:
-    _record_passing_cascade(project, reviewed)
-    _write_replies(project)
+    _tiered_cascade(project, reviewed)
 
 
 def test_all_current_when_only_artifacts_changed(unit):
@@ -167,7 +166,7 @@ def test_a_squash_is_stale_with_an_evidence_line_for_the_orchestrator(unit):
     assert report["attested"] is False and spec["state"] == "stale"
     assert "not an ancestor" in spec["reason"] and spec["files"] == []
     assert "no code file differs" in spec["evidence"] and "non-code path" in spec["evidence"] and spec["reviewed_commit"] == reviewed
-    assert "record_command" in spec and spec["missing_args"] == ["--model-tier"]
+    assert "record_command" in spec
 
 
 def test_a_missing_row_is_missing_with_a_next_step(unit):
@@ -262,7 +261,6 @@ def test_the_printed_line_runs_and_rebinds_the_row_at_head(unit):
     _git(project, "commit", "-qm", "squash")
     head = _git(project, "rev-parse", "HEAD")
     spec = _refresh(project, head)["reviews"]["spec"]
-    assert "missing_args" not in spec
     # the reviewer's reply file must exist for the line to run
     reply = project / ".shipwright" / "planning" / "iterate" / RUN_ID / "spec_review_reply.json"
     reply.write_text(SPEC_REPLY, encoding="utf-8")

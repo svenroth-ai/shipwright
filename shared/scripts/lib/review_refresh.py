@@ -60,15 +60,14 @@ def _evidence(root: Path, reviewed: str, head: str, files: list[str]) -> str | N
             "present at head, the commits are not related")
 
 
-def _command(root: Path, run_id: str, review_type: str, head: str, row: dict) -> tuple[str, list[str]]:
-    """``(line, missing_args)``; a tier the row does not carry is named, never invented."""
-    tier = row.get("model_tier")
+def _command(root: Path, run_id: str, review_type: str, head: str, tier: str) -> str:
+    """The exact line (a valid ``tier`` is the caller's check: a tier is never invented)."""
     payload = record_dir(root, run_id) / CANONICAL_PAYLOAD_BASENAMES[review_type]
     parts = ["uv", "run", str(_RECORD_TOOL), "record", "--project-root", str(root), "--run-id", run_id,
              "--review-type", review_type, "--status", "completed", "--from", REVIEWERS[review_type],
              "--payload-file", str(payload), "--recorded-by", REVIEWERS[review_type],
-             "--verdict", "pass", "--reviewed-commit", head, "--model-tier", tier or "<review_tier>", "--force"]
-    return " ".join(shlex.quote(p) for p in parts), ([] if tier in TIERS else ["--model-tier"])
+             "--verdict", "pass", "--reviewed-commit", head, "--model-tier", tier, "--force"]
+    return " ".join(shlex.quote(p) for p in parts)
 
 
 def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
@@ -81,14 +80,18 @@ def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
 
 
 def _reply_differs(root: Path, run_id: str, review_type: str, head: str) -> bool:
-    """Does the reviewer's reply file on disk differ from the copy committed at ``head``?
+    """Is the reviewer's reply file not the one the committed row came from?
 
-    The printed line rebuilds the row from this file, so a newer, unrecorded reply must stop it."""
+    The printed line rebuilds the row from this file, so a newer reply must stop it: one on disk
+    that differs from ``head``'s copy, or a copy committed AFTER the record last changed."""
     path = record_dir(root, run_id) / CANONICAL_PAYLOAD_BASENAMES[review_type]
     if not path.is_file():
         return True
-    kept = _git(root, "ls-files", "--error-unmatch", "--", str(path)).returncode == 0
-    return not kept or _git(root, "diff", "--quiet", head, "--", str(path)).returncode != 0
+    if _git(root, "ls-files", "--error-unmatch", "--", str(path)).returncode != 0 or _git(
+            root, "diff", "--quiet", head, "--", str(path)).returncode != 0:
+        return True
+    last = [_git(root, "log", "-1", "--format=%H", head, "--", p).stdout.strip() for p in (path, record_path(root, run_id))]
+    return not all(last) or (last[0] != last[1] and _git(root, "merge-base", "--is-ancestor", *last).returncode != 0)
 
 
 def refresh_report(project_root: Path | str, run_id: str, head: str,
@@ -123,18 +126,18 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
                 entry["evidence"] = note
             rebind = not error and not files
             docs_only = not error and bool(files) and all(f.startswith("docs/") and f.endswith(".md") for f in files)
-        if (rebind or docs_only) and _working_row(root, run_id, review_type) != row:
+        if (rebind or docs_only) and row.get("model_tier") not in TIERS:
+            entry["next_step"] = "the row carries no valid model tier: recover it, or re-run the reviewer"
+        elif (rebind or docs_only) and _working_row(root, run_id, review_type) != row:
             entry["next_step"] = "the working-tree record differs from the committed one: commit or discard it first"
         elif (rebind or docs_only) and _reply_differs(root, run_id, review_type, head):
             entry["next_step"] = ("the reviewer's reply on disk is missing, untracked or differs from the committed one: "
                                   "record or discard it first")
         elif rebind or docs_only:
-            line, absent = _command(root, run_id, review_type, head, row)
-            entry["record_command" if rebind else "conditional_record_command"] = line
+            entry["record_command" if rebind else "conditional_record_command"] = _command(
+                root, run_id, review_type, head, row["model_tier"])
             entry["action"] = ("re-bind: the reviewed code is unchanged at head" if rebind else
                                "re-bind only if this docs change needs no new review: " + ", ".join(files[:3]))
-            if absent:
-                entry["missing_args"] = absent
         elif state != CURRENT:
             entry["next_step"] = f"re-run the {REVIEWERS[review_type]} at head, then record its new reply"
         report["reviews"][review_type] = entry
@@ -158,12 +161,15 @@ def temp_commit(project_root: Path | str, run_id: str, message: str) -> tuple[st
         return None, f"no review record path for this run: {exc}"
     if not path.is_file():
         return None, f"no reviews.json at {path}"
+    base = _git(root, "rev-parse", "--verify", "--quiet", "HEAD^{commit}").stdout.strip()  # one base for tree and parent
+    if not base:
+        return None, "HEAD does not resolve to a commit"
     blob = _git(root, "hash-object", "-w", "--path", rel, "--", str(path))
     if blob.returncode != 0:
         return None, f"git hash-object failed: {blob.stderr.strip()}"
     with tempfile.TemporaryDirectory() as tmp:
         index = str(Path(tmp) / "index")
-        steps = (("read-tree", "HEAD"),
+        steps = (("read-tree", base),
                  ("update-index", "--add", "--cacheinfo", f"100644,{blob.stdout.strip()},{rel}"))
         for step in steps:
             done = _tmp_git(root, index, *step)
@@ -172,7 +178,7 @@ def temp_commit(project_root: Path | str, run_id: str, message: str) -> tuple[st
         tree = _tmp_git(root, index, "write-tree")
         if tree.returncode != 0:
             return None, f"git write-tree failed: {tree.stderr.strip()}"
-    made = _git(root, "-c", "commit.gpgsign=false", "commit-tree", tree.stdout.strip(), "-p", "HEAD", "-m", message)
+    made = _git(root, "-c", "commit.gpgsign=false", "commit-tree", tree.stdout.strip(), "-p", base, "-m", message)
     if made.returncode != 0:
         return None, f"git commit-tree failed: {made.stderr.strip()}"
     return made.stdout.strip(), ""

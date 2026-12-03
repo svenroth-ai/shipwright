@@ -113,10 +113,9 @@ def test_the_printed_command_is_shell_quoted_for_awkward_paths(tmp_path):
     from lib.review_refresh import _command
     root = tmp_path / "a dir; echo hi"
     root.mkdir()
-    line, absent = _command(root, RUN_ID, "spec", "b" * 40, {})
-    parts = shlex.split(line)
+    parts = shlex.split(_command(root, RUN_ID, "spec", "b" * 40, "opus"))
     assert parts[parts.index("--project-root") + 1] == str(root)
-    assert "<review_tier>" in parts and absent == ["--model-tier"]
+    assert parts[parts.index("--model-tier") + 1] == "opus"
 
 
 def test_the_record_path_is_read_where_it_is_written(unit):
