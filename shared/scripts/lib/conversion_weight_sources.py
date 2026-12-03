@@ -14,7 +14,6 @@ import json
 import posixpath
 import re
 
-import yaml
 
 from lib.conversion_definition_prose import covered_by
 
@@ -58,6 +57,7 @@ def _hooks(src, d, view):
 
 def _ci(src, d, view):
     """One entry per job of the workflow's ``jobs`` mapping (parsed, so indentation, quoting and comments do not matter)."""
+    import yaml   # local: a consumer project may not have PyYAML, and only a ci_workflow source needs it
     try:
         jobs = (yaml.safe_load(view.read(src["path"]) or "") or {}).get("jobs") or {}
     except (yaml.YAMLError, AttributeError):

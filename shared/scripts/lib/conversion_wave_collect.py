@@ -26,12 +26,12 @@ import json
 import subprocess
 from pathlib import Path
 
+from lib import shipwright_paths as _sp
 from lib.conversion_baseline import required_paths
 from lib.conversion_weight_sources import entries_for
 
 __all__ = ["collect"]
 
-_BLOAT = "shipwright_bloat_baseline.json"
 _DOCS = "docs/hooks-and-pipeline.md"
 
 
@@ -112,10 +112,11 @@ def collect(root: Path | str, base: str, unit: str, golden_dir: str, run_id: str
     removals = [{**r, "files": removed_files} for r in rows]
     if removed_files and not rows:
         removals = [{"row": None, "files": removed_files}]   # a deletion nobody attached to a row: the checker refuses it
-    bloat_new = (root / _BLOAT).read_text(encoding="utf-8") if (root / _BLOAT).is_file() else None
+    bloat_now, bloat_then = _sp.rel_at("bloat_baseline", None, root), _sp.rel_at("bloat_baseline", base, root)   # the layout module, never a root name
+    bloat_new = (root / bloat_now).read_text(encoding="utf-8") if (root / bloat_now).is_file() else None
     lines = {p: len((root / p).read_text(encoding="utf-8", errors="replace").splitlines()) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py") and (root / p).is_file()}
     # the unit's AC record only counts when it is part of this diff
     return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d],
             "ac_items": _ac_items(root, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
-            "bloat": {"before": (_json(_show(root, base, _BLOAT), _BLOAT) or {}).get("entries", []), "after": (_json(bloat_new, _BLOAT) or {}).get("entries", [])},
+            "bloat": {"before": (_json(_show(root, base, bloat_then), bloat_then) or {}).get("entries", []), "after": (_json(bloat_new, bloat_now) or {}).get("entries", [])},
             "file_lines": lines, "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}

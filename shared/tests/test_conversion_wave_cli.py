@@ -163,6 +163,18 @@ def test_the_stop_command_refuses_an_observation_that_overrides_the_definition(t
     assert run(repo, "stop", "--observation", str(obs))[0] == 0
 
 
+def test_the_collector_finds_the_bloat_baseline_in_its_new_place_at_base_and_now(tmp_path):
+    new = ".shipwright/config/shipwright_bloat_baseline.json"
+    (tmp_path / new).parent.mkdir(parents=True)
+    (tmp_path / new).write_text(json.dumps({"entries": [{"path": "old.py", "limit": 300, "current": 320}]}), encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    (tmp_path / new).write_text(json.dumps({"entries": []}), encoding="utf-8")
+    c = collect.collect(tmp_path, "HEAD", "Ww-W-01", "plugins/acme/tests/golden")
+    assert c["bloat"]["before"][0]["path"] == "old.py" and c["bloat"]["after"] == []
+
+
 def test_the_collector_sees_added_deltas_a_gate_edited_out_of_its_file_and_lock_and_required_changes(tmp_path):
     build_repo(tmp_path)
     g = "plugins/acme/tests/golden"
