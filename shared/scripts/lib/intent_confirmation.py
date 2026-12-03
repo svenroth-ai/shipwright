@@ -32,7 +32,8 @@ from lib.intent_confirm_lock import release as _release
 from lib.intent_confirm_lock import token_of as _token_of
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
-from lib.intent_recompute import bind, neighbour_problem, question_sha256, recompute_problem
+from lib.intent_call_check import mark_contradictions, neighbour_problem, response_problem
+from lib.intent_recompute import bind, question_sha256, recompute_problem
 from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
@@ -192,7 +193,6 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
     answers = tool_response.get("answers") if isinstance(tool_response, dict) else None
     if not isinstance(answers, dict):
         return []
-    extra = sorted(str(k) for k in tool_response if k not in ("answers", "questions", "annotations"))      # the shape settled in U2a1; any other key is unexplained
     records: list[dict] = []
     qs = tool_input.get("questions") or []
     asked = [q.get("question") for q in qs if isinstance(q, dict)]
@@ -222,7 +222,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
             for bad in (problems[index], neighbour_problem(qs, problems, index), bad_text,      # the question must equal the one rebuilt from the file, and so must its neighbours (U2b-2)
                         "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None,
-                        f"the tool response holds an unexpected key: {', '.join(extra)}" if extra else None):
+                        response_problem(tool_input, tool_response, q)):
                 check = bind(check, bad)
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
@@ -252,7 +252,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             "question_sha256": question_sha256(str(q.get("question") or "")), "answer_label": " | ".join(chosen) or None, "other_text": other or None, "action": action,
             "dwell_s": dwell_s, "permission_mode": permission_mode, "elements": elements, "writer": WRITER,
         })
-    return records
+    return mark_contradictions(records)
 
 
 def now_ts() -> str:

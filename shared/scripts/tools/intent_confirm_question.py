@@ -29,7 +29,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
-from lib.intent_question import (GROUPS, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
+from lib.intent_question import (GROUPS, OLD_NOTE_FILE, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
                                  split_calls)
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, shown_length  # noqa: E402
 from lib.intent_visible_check import visible_problem  # noqa: E402
@@ -97,7 +97,7 @@ def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
         old_note = None
         if args.old_file:
             old = parse_intent(Path(args.old_file).read_text(encoding="utf-8"))
-            old_note = "OLD from a file supplied by the assistant, not from git history"
+            old_note = OLD_NOTE_FILE
         elif args.old_ref:
             old = _old_from_ref(root, args.old_ref)
         else:

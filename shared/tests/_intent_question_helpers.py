@@ -42,8 +42,10 @@ def as_visible(question: dict) -> dict:
             "options": [{k: v for k, v in o.items() if k != "preview"} for o in question["options"]]}
 
 
-def _ungated(*_args, **_kw):
-    return None      # no recompute problem: only the older verifier is exercised
+def _gate_except(texts: set[str]):
+    """The real recompute gate, switched off only for the questions whose text is in ``texts`` (the artificial ones)."""
+    real = ic.recompute_problem
+    return lambda q, *a, **k: None if q.get("question") in texts else real(q, *a, **k)
 
 
 def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True, de: dict | None = None) -> list[dict]:
@@ -51,14 +53,14 @@ def records_for(questions: list[dict], text: str, answers: dict[str, str], rende
 
     ``rendered=True`` shows a preview-shaped question as its question text (see ``as_visible``); ``False`` keeps the previews as
     previews, which the recorder must leave unverified. ``de`` is the German sidecar the hook would read. A preview-shaped question
-    turned into text by ``as_visible`` is a shape no builder makes, so the recompute gate (U2b-2) is switched off for it and only
+    turned into text by ``as_visible`` is a shape no builder makes, so the recompute gate (U2b-2) is switched off for that question alone and only
     the older verifier is exercised; every question built with ``lang="de"|"en"`` goes through the gate."""
-    artificial = rendered and any(as_visible(q) is not q for q in questions)
+    artificial = {as_visible(q)["question"] for q in questions if rendered and as_visible(q) is not q}      # per question, never "any"
     if rendered:
         answers = {as_visible(q)["question"]: a for q in questions for k, a in answers.items() if k == q["question"]}
         questions = [as_visible(q) for q in questions]
     questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
-    with patch.object(ic, "recompute_problem", _ungated) if artificial else nullcontext():
+    with patch.object(ic, "recompute_problem", _gate_except(artificial)) if artificial else nullcontext():
         return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u",
                                 dwell_s=None, de_text=json.dumps(de) if de else None)
 

@@ -129,8 +129,9 @@ def test_diff_question_shows_old_as_information_new_verbatim_and_verifies():
     assert "- CAP-01 Collection: Keep and tag recipes in a personal collection. [confirmed]" in preview.split("\n")
     assert "Newly included: tagging now" in preview and "FRs this moves: FR-01.02" in preview and "Newly excluded" not in preview
     assert [o["label"] for o in q["options"]] == ["Take the new version", "Keep the old one"]
-    (rec,) = records_for([q], new_text, {q["question"]: "Take the new version"})
-    assert rec["verified"] and rec["action"] == "accept"
+    (visible,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "tagging\nnow", "moves": "FR-01.02"}}, None, "en")
+    (rec,) = records_for([visible], new_text, {visible["question"]: "Take the new version"}, rendered=False)      # the real gate, no bypass
+    assert rec["verified"] and rec["action"] == "accept", rec["verify_note"]
     with pytest.raises(ValueError):
         diff_questions(old, new, stand, ["CAP-09"])
     (fresh,) = diff_questions(None, new, stand, ["CAP-02"])

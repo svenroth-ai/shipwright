@@ -50,6 +50,9 @@ MULTI_GROUPS = ("non_goals",)
 _HEADERS = {"intent": "Intent", "non_goals": "Intent: NGs", "capabilities": "Intent: CAPs", "scenarios": "Intent: SCNs"}
 _TITLES = {"intent": "Purpose", "non_goals": "Non-goals", "capabilities": "Capabilities", "scenarios": "Key scenarios"}
 DIFF_HEADER = "Intent diff"
+#: The only information lines a change question may carry (the recorder reads them from here: a line that starts otherwise is refused).
+NOTE_LABELS = (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves"))
+OLD_NOTE_FILE = "OLD from a file supplied by the assistant, not from git history"
 
 ACCEPT_OPTIONS = (
     ("Accept", "Yes, this is right. It is recorded as confirmed."),
@@ -179,13 +182,13 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
         if lang is not None:       # the visible-text shape: everything in the question text, no preview
             from lib.intent_question_visible import visible_diff
             notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                     (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+                     NOTE_LABELS if extra.get(key)]
             questions.append(visible_diff(eid, old, on_disk[eid], stand, notes + ([old_note] if old_note else []), lang, de))
             continue
         old_line = ("OLD " + format_element(old)[2:]) if old else "OLD (this element is new, there is no earlier text)"
         body = [old_line, "NEW (the text in the file now):", format_element(on_disk[eid])]
         notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                 (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves")) if extra.get(key)]
+                 NOTE_LABELS if extra.get(key)]
         notes += [old_note] if old_note else []
         if notes:
             body += ["", "Information, not part of your decision (written by the assistant):", *notes]

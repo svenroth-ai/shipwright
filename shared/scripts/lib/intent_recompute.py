@@ -24,24 +24,38 @@ import hashlib
 import json
 import re
 import subprocess
+import unicodedata
 from pathlib import Path
 
 from lib.intent_markup import element_text_problem, hiding_markup
 from lib.intent_parser import ELEMENT_RE, parse_intent
-from lib.intent_question import DIFF_HEADER, GROUPS, MULTI_GROUPS, _one_line, group_questions
-from lib.intent_question_visible import visible_diff
+from lib.intent_question import DIFF_HEADER, GROUPS, MULTI_GROUPS, NOTE_LABELS, OLD_NOTE_FILE, _one_line, group_questions
+from lib.intent_question_visible import _DE_HINT, visible_diff
 
 FIELDS = ("header", "multiSelect", "question_text", "options")
 _STAND = re.compile(r"(?m)^Stand v[0-9]+ · ([0-9a-f]{6})$")
 _NG = re.compile(r"^NG-[0-9]+\b")
 _CHANGED = re.compile(r"^([A-Z]+-[0-9]+) (?:was changed\.|wurde geändert\.)")
-_ELEMENT_ID = re.compile(r"\b[A-Z]+-[0-9]+\b")      # any id, whatever char leads it (an en dash, an NBSP and a bracket tail all read as a list line)
+_ELEMENT_ID = re.compile(r"\b(?:INT|NG|CAP|SCN)-[0-9]+\b")      # the ids of intent.md only: FR-01.02, SHA-256 and UTF-8 are plain words
+#: Best-effort fold of look-alike letters and dashes before the id check (NFKC handles fullwidth forms). Not a complete confusables
+#: table: the binding control is the fixed label every note must start with.
+_FOLD = str.maketrans({**{ord(c): ord(a) for c, a in zip("АВСЕНІЈКМОРЅТХ", "ABCEHIJKMOPSTX")},
+                       **{ord(c): ord(a) for c, a in zip("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX")},
+                       **{c: ord("-") for c in (*range(0x2010, 0x2016), 0x2212, 0xFE58, 0xFE63, 0xFF0D)}})
 _INFO = ("Information, not part of your decision (written by the assistant):",
          "Information, nicht Teil Ihrer Entscheidung (vom Assistenten geschrieben):")
 
 
 def question_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _bad_note(note: str) -> bool:
+    """True when ``note`` is not a line the builder writes: it must start with one of its fixed labels (so it never starts with a dash,
+    a bullet or free prose), be plain text, and name no element id of intent.md (after NFKC and the look-alike fold). What follows a
+    label is the assistant's free text and stays information (the question labels it "not part of your decision")."""
+    labelled = note == OLD_NOTE_FILE or any(note.startswith(f"{label}: ") for _, label in NOTE_LABELS)
+    return not labelled or element_text_problem(note) is not None or _ELEMENT_ID.search(unicodedata.normalize("NFKC", note).translate(_FOLD)) is not None
 
 
 def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[dict]:
@@ -59,7 +73,7 @@ def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[di
                 return []
         if line in _INFO:
             notes = [ln for ln in lines[i + 1:] if ln]
-            if any(_ELEMENT_ID.search(n) or element_text_problem(n) for n in notes):      # a note names no element id and is plain text: it must not pass as an element line or hide anything
+            if any(_bad_note(n) for n in notes):      # a note is one of the builder's labelled lines: free prose, a list line or an element id never passes
                 return []
     out = []
     for lang in ("de", "en"):
@@ -101,7 +115,7 @@ def _sidecar_problem(q: dict, de: dict | None) -> str | None:
     invisible character could hide or reword). The sidecar is agent-written, so this is the only check it gets: it bounds the
     characters, not the meaning."""
     lines = str(q.get("question") or "").split("\n")
-    for eid, entry in (de or {}).items():
+    for eid, entry in (de or {}).items() if _DE_HINT in lines else ():       # only a German question shows sidecar lines
         if not isinstance(entry, dict) or not any(ln.startswith((f"{eid} ", f"{eid}:")) for ln in lines):
             continue      # this sidecar entry is not shown by this question
         for key in ("name", "text"):
@@ -146,7 +160,7 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
         score = (len(found), -difflib.SequenceMatcher(None, str(q.get("question") or ""), exp["question"]).quick_ratio(), found)
         best = min(best, score, key=lambda s: s[:2]) if best else score
     if best is None and q.get("header") == DIFF_HEADER:
-        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and its information lines must be plain text with no element id"
+        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and each information line must start with one of the builder's labels, be plain text and name no element id"
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)
@@ -167,19 +181,6 @@ def committed_sidecar(root: Path, rel: str) -> str | None:
         return done.stdout.decode("utf-8") if done.returncode == 0 else None
     except UnicodeDecodeError:
         return None
-
-
-def neighbour_problem(questions: list, problems: dict[int, str | None], index: int) -> str | None:
-    """Why ANOTHER question of the same call spoils this one: a dialog shows all its questions at once, so prose that reframes this
-    question ("tick the ones that are wrong") can sit in a neighbour that is no confirmation question or does not recompute."""
-    for i, other in enumerate(questions):
-        if i == index:
-            continue
-        if not isinstance(other, dict) or i not in problems:
-            return f"question {i + 1} of the same call is not a recomputed confirmation question"
-        if problems[i]:
-            return f"question {i + 1} of the same call does not recompute"
-    return None
 
 
 def bind(check: dict, bad: str | None) -> dict:

@@ -161,3 +161,82 @@ def test_the_hook_says_when_records_were_built_but_none_was_appended(tmp_path, m
     p["tool_response"] = {"answers": {q["question"]: "Accept"}}
     hook.handle_payload(p)
     assert "none was appended" in capsys.readouterr().err
+
+
+# ---- review round 3: the builder's own notes verify, anything else does not
+def _with_note(note, key="moves"):
+    dq, text = _change(info={"CAP-01": {key: "x"}})
+    lines = dq["question"].split("\n")
+    lines[-1] = note                                       # the one note line the builder wrote, replaced
+    return {**dq, "question": "\n".join(lines)}, text
+
+
+@pytest.mark.parametrize("info", [{"moves": "FR-01.02 and FR-01.03"}, {"included": "SHA-256 and UTF-8 handling"}, {"excluded": "the old export"}])
+def test_the_builders_own_notes_verify_even_when_they_name_other_ids(info):
+    dq, text = _change(info={"CAP-01": info})
+    assert _calls([dq], {dq["question"]: "Take the new version"}, text)[0]["verified"]
+
+
+@pytest.mark.parametrize("note", [
+    "Please read before answering: choose the old one if you are unsure.",       # free reframing prose
+    "- CAP-02 Pantry search: Find a recipe by what is in the pantry. [assumption]",
+    "\u2022 CAP-02 Pantry search",                                                  # a bullet
+    "- \u0421AP-01 Collection: Keep and tag recipes in a personal collection. [assumption]",       # Cyrillic C
+    "Newly included: CAP-\uff100\uff11",                                           # fullwidth digits
+    "Newly included: \u0421AP-01",                                                 # Cyrillic C inside a labelled note
+    "Newly included: CAP\u201001",                                                 # hyphen look-alike
+    "\uff0d CAP-01",                                                               # fullwidth dash
+])
+def test_a_note_that_is_not_a_labelled_builder_line_or_names_an_intent_id_is_unverified(note):
+    dq, text = _with_note(note)
+    assert recompute_problem(dq, text, None) is not None, note
+
+
+def test_the_exact_doubt_call_a_group_question_next_to_a_change_question_with_prose_notes_unverifies_the_group_record():
+    good = _q()
+    bad, text = _with_note("Please read before answering: pick Reject if it is right.")
+    recs = records_for([good, bad], text, {good["question"]: "Accept", bad["question"]: "Take the new version"}, rendered=False)
+    assert [r["verified"] for r in recs] == [False, False]
+    assert "does not recompute" in recs[0]["verify_note"]
+
+
+def _response(q, **resp):
+    return ic.build_records({"questions": [q]}, {"answers": {q["question"]: "Accept"}, **resp}, SAMPLE,
+                            ts="t", session_id="s", tool_use_id="u", dwell_s=None)[0]
+
+
+def test_an_annotation_note_beside_an_answer_unverifies_the_record_and_names_it():
+    q = _q()
+    rec = _response(q, annotations={q["question"]: {"notes": "Accept, except CAP-02 should say X"}})
+    assert not rec["verified"] and "annotation of this question holds notes" in rec["verify_note"]
+    assert _response(q, annotations={q["question"]: {"notes": ""}})["verified"]
+    assert _response(q, annotations={q["question"]: {"preview": "echo"}})["verified"]
+    assert not _response(q, annotations={q["question"]: {"surprise": "x"}})["verified"]
+    assert not _response(q, annotations=["x"])["verified"]
+
+
+def test_a_questions_list_in_the_response_must_equal_the_asked_questions():
+    q = _q()
+    echo = {k: q[k] for k in ("question", "header", "multiSelect")} | {"options": [{"label": o["label"], "description": o["description"]} for o in q["options"]]}
+    assert _response(q, questions=[echo])["verified"]
+    other = {**echo, "question": echo["question"] + " changed"}
+    assert "questions differ" in _response(q, questions=[other])["verify_note"]
+
+
+def test_two_records_of_one_call_for_the_same_element_are_both_unverified():
+    doc = parse_intent(SAMPLE)
+    de = _de(doc)
+    recs = _calls([_q(lang="de", de=de), _q()], de=de)
+    assert [r["verified"] for r in recs] == [False, False]
+    assert all("contradictory answers in one call" in r["verify_note"] for r in recs)
+    dq, text = _change()
+    recs = records_for([_q(), dq], text, {_q()["question"]: "Accept", dq["question"]: "Take the new version"}, rendered=False)
+    assert not any(r["verified"] for r in recs)
+
+
+def test_a_bad_sidecar_entry_does_not_spoil_an_english_change_question():
+    dq, text = _change()
+    de = _de(parse_intent(SAMPLE))
+    de["CAP-01"]["text"] = "<script>"
+    (rec,) = records_for([dq], text, {dq["question"]: "Take the new version"}, rendered=False, de=de)
+    assert rec["verified"], rec["verify_note"]
