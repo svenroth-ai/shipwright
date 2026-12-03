@@ -234,7 +234,7 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     if event != "PostToolUse":
         return None
     text = (root / INTENT_REL).read_text(encoding="utf-8")
-    de_text = committed_sidecar(root, DE_REL)      # the German sidecar as COMMITTED at HEAD, never the editable working copy (U2b-2)
+    de_text = committed_sidecar(root, DE_REL) if "Stand v" in json.dumps(tool_input) else None      # only a confirmation question needs it; the German sidecar as COMMITTED at HEAD, never the editable working copy (U2b-2)
     records = build_records(tool_input, payload.get("tool_response"), text, ts=now_ts(), session_id=session,
                             tool_use_id=tuid, dwell_s=dwell_seconds(payload, tuid, clock()),
                             permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None,

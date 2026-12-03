@@ -100,8 +100,3 @@ def resolve_active_root(cwd_root: Path, session_id: str, main_root: Path | None 
         return wt, "run pointer"
     except (OSError, ValueError):
         return None, "the run pointer could not be read"
-
-
-def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) -> Path | None:
-    """The tree to record into, or ``None`` when the pointer is refused (see :func:`resolve_active_root` for the reason)."""
-    return resolve_active_root(cwd_root, session_id, main_root)[0]

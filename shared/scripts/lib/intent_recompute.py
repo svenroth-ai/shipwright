@@ -117,6 +117,8 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
             return None
         score = (len(found), -difflib.SequenceMatcher(None, str(q.get("question") or ""), exp["question"]).quick_ratio(), found)
         best = min(best, score, key=lambda s: s[:2]) if best else score
+    if best is None and q.get("header") == DIFF_HEADER:
+        return "recompute mismatch in question_text: a change question must name an element of intent.md and its OLD line must be that element's"
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)

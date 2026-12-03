@@ -8,8 +8,7 @@ with the moved file after the move: a file that is not the one seen stale was a 
 tries again. Residual limit (stated, not solved): a holder slower than the stale limit whose live lock is moved while a third process
 creates its own in the vacant path before the put-back; the put-back then fails and BOTH may hold the lock (a double hold, not a
 fail-closed skip). :func:`release` limits the damage: it unlinks the lock only when the file at the path is still the one this
-holder created, so a holder never deletes another holder's lock. mtime granularity
-is the file system's (100 ns on NTFS, ns on ext4); a coarse one only weakens the token, not the guard.
+holder created, so a holder never deletes another holder's lock. The real granularity is the kernel's coarse clock, and the token is sound because a stale lock's mtime is more than the stale limit old, so it never shares a tick with a new lock. A stale GUARD is dropped with a plain check-then-unlink, the same race in miniature (it exists only after a crashed taker; the token check inside still catches most interleavings).
 """
 
 from __future__ import annotations

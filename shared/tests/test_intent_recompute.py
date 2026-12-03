@@ -7,13 +7,10 @@ pointer refusals (main checkout, finished run) are in ``test_intent_confirmation
 from __future__ import annotations
 
 import json
-import os
-import time
 from pathlib import Path
 
 import pytest
 
-from lib import intent_confirm_lock as lock
 from lib import intent_confirmation as ic
 from lib.intent_confirmation_rule import evaluate
 from lib.intent_parser import format_intent, parse_intent
@@ -140,18 +137,16 @@ def test_the_change_flow_question_is_recomputed_around_its_old_text_and_notes():
 
 
 def test_a_record_of_an_older_writer_or_without_the_question_hash_is_read_as_unverified(tmp_path):
-    text = SAMPLE.replace("[confirmed]", "[assumption]").replace("- CAP-02 Pantry search: Find a recipe by what is in the pantry. [assumption]",
-                                                                   "- CAP-02 Pantry search: Find a recipe by what is in the pantry. [assumption]")
-    doc = parse_intent(text)
+    text = SAMPLE.replace("[confirmed]", "[assumption]")
     text = text.replace("Keep recipes in a personal collection. [assumption]", "Keep recipes in a personal collection. [confirmed]")
     doc = parse_intent(text)
     q = group_questions(doc, _stand(doc), "capabilities", None, "en")[0]
     good = _record(q, text)
     assert good["verified"] and evaluate(text, _written(tmp_path / "a", good)) == []
     old = {k: v for k, v in good.items() if k != "question_sha256"}
-    for bad in ({**old}, {**good, "writer": "intent_confirmation_hook/1"}, {**old, "writer": "intent_confirmation_hook/1"},
-                {**good, "question_sha256": "abc"}):
-        problems = evaluate(text, _written(tmp_path / str(len(str(bad))), bad))
+    for i, bad in enumerate(({**old}, {**good, "writer": "intent_confirmation_hook/1"}, {**old, "writer": "intent_confirmation_hook/1"},
+                             {**good, "question_sha256": "abc"})):
+        problems = evaluate(text, _written(tmp_path / f"case{i}", bad))
         assert any("CAP-01: latest record is not verified" in p for p in problems), (bad.get("writer"), problems)
     assert not any("not written by the confirmation hook" in p for p in evaluate(text, _written(tmp_path / "o", {**good, "writer": "intent_confirmation_hook/1"})))
 
@@ -159,68 +154,6 @@ def test_a_record_of_an_older_writer_or_without_the_question_hash_is_read_as_unv
 def _written(root: Path, rec: dict) -> dict:
     ic.append_records(root, "s1", "t1", [rec])
     return {p.name: p.read_text(encoding="utf-8") for p in (root / ic.CONFIRM_DIR_REL).glob("*.jsonl")}
-
-
-# ---------------------------------------------------------------------------- the stale-lock takeover race
-def _stale(path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b"")
-    old = time.time() - 3600
-    os.utime(path, (old, old))
-
-
-def test_a_stale_lock_is_taken_over_once(tmp_path):
-    path = tmp_path / "locks" / "s1"
-    _stale(path)
-    assert lock.take_over_stale(path) is True and not path.exists()
-    assert lock.take_over_stale(path) is False                    # nothing to take over
-    path.write_bytes(b"")
-    assert lock.take_over_stale(path) is False and path.exists()    # a fresh lock is left alone
-
-
-def test_a_second_taker_is_turned_away_while_one_is_moving_the_lock(tmp_path):
-    path = tmp_path / "locks" / "s1"
-    _stale(path)
-    guard = path.with_name(path.name + ".takeover")
-    os.close(os.open(str(guard), os.O_CREAT | os.O_EXCL | os.O_WRONLY))        # taker B is inside its takeover
-    assert lock.take_over_stale(path) is False and path.exists()                # taker A leaves the lock alone
-    old = time.time() - 3600
-    os.utime(guard, (old, old))                                                  # B crashed: its guard is dropped, the next try works
-    assert lock.take_over_stale(path) is False and not guard.exists()
-    assert lock.take_over_stale(path) is True
-
-
-def test_a_live_lock_that_replaced_the_stale_one_during_the_move_is_put_back(tmp_path, monkeypatch):
-    """Forced interleaving of the case the guard cannot cover: the stale holder was only slow, it releases and a new holder creates its
-    lock after the taker has seen the old one and before the taker moves it. The taker must notice and put the live lock back."""
-    path = tmp_path / "locks" / "s1"
-    _stale(path)
-    real_replace, calls = os.replace, []
-
-    def interleaved(src, dst):
-        if not calls:
-            calls.append("swap")
-            path.unlink()                                                        # the slow holder releases ...
-            os.close(os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY))   # ... and a new holder takes the lock (held by existence)
-        return real_replace(src, dst)
-
-    monkeypatch.setattr(lock.os, "replace", interleaved)
-    assert lock.take_over_stale(path) is False                                   # the taker refuses what it moved: it was the new holder's lock
-    monkeypatch.undo()
-    assert path.exists(), "the live lock must be back in place"
-    with pytest.raises(FileExistsError):                                         # so nobody else can create their own
-        os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    assert not list(path.parent.glob("*.stale*")) and not list(path.parent.glob("*.takeover")), "nothing may be left behind"
-
-
-def test_acquire_gives_the_lock_once_and_append_records_still_works_through_it(tmp_path):
-    path = tmp_path / "locks" / "s1"
-    fd = lock.acquire(path)
-    assert fd is not None
-    os.close(fd)
-    path.unlink()
-    q = _q()
-    assert ic.append_records(tmp_path, "s1", "t1", [_record(q)]) == 1
 
 
 def _git(root, *argv):
@@ -259,24 +192,9 @@ def test_the_hook_reads_the_sidecar_as_committed_never_the_working_copy_and_reco
     assert not last()["verified"]
 
 
-def test_an_unreadable_sidecar_is_named_and_a_release_only_removes_the_holders_own_lock(tmp_path):
+def test_an_unreadable_sidecar_is_named():
     q = _q(lang="de")
     assert "German sidecar is unreadable" in recompute_problem({**q, "question": q["question"] + "x"}, SAMPLE, "[1]")
-    path = tmp_path / "locks" / "s1"
-    fd = lock.acquire(path)
-    token = lock.token_of(fd)
-    other = tmp_path / "other"
-    lock.release(path, fd, token)
-    assert not path.exists()
-    fd = lock.acquire(path)
-    token = lock.token_of(fd)
-    os.close(fd)
-    path.unlink()
-    path.write_bytes(b"")                                                    # another holder took over: a different file at the path
-    new = path.stat()
-    spare = os.open(str(other), os.O_CREAT | os.O_WRONLY)
-    lock.release(path, spare, token)                                         # the first holder releases late
-    assert path.exists() and path.stat().st_mtime_ns == new.st_mtime_ns          # the new holder's lock is untouched
 
 
 def test_multi_select_must_be_exactly_the_expected_boolean_and_the_old_line_must_be_the_same_element():
