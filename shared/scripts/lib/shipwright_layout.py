@@ -11,8 +11,8 @@ State table (``new`` = the post-move path, ``root`` = the legacy root path):
 =================================  ===================  =========================================
 new                                root                 result
 =================================  ===================  =========================================
-absent                             absent               root (writers create it there until R3)
-absent                             present, no stub     root
+absent                             absent               root; ``flipped``: new (a writer creates it there)
+absent                             present, no stub     root; ``flipped``: ``LayoutError("root_after_flip")``
 present                            absent               new
 present                            present, no stub     ``LayoutError("both_copies")``
 present                            stub                 new                     (``run_config`` only)
@@ -58,6 +58,11 @@ _FIX = {
     "pointer_too_new": "{old} was written by a newer Shipwright release. Update the Shipwright plugins.",
     "pointer_edited": "{old} is a pointer stub that was edited (over 512 bytes). Restore it from git; "
                       "the real configuration lives at {new}.",
+    "root_after_flip": "{old} is still at the project root but this Shipwright release keeps it at {new}. "
+                       "Run the migration (docs/migrations/root-files-into-config.md) or install the "
+                       "previous Shipwright release. If it is a regenerated file (test results, dev-server "
+                       "record) that an older plugin wrote after the move, delete {old}; it is rebuilt at {new}. "
+                       "Nothing is written until then.",
     "stub_at_new_path": "{new} holds a pointer stub instead of the configuration. Restore the real file "
                         "from git.",
 }
@@ -98,9 +103,12 @@ def _verdict(p: Path, classify: Callable[[bytes], object]) -> str:
 
 
 def locate(key: str, root: Path | str, new_rel: str | None, legacy_rel: str, *,
-           stub_capable: bool, classify: Callable[[bytes], object]) -> Path:
+           stub_capable: bool, classify: Callable[[bytes], object], flipped: bool = False) -> Path:
     """The path *key* lives at under *root* (see the module table). ``new_rel`` ``None``: the file
-    does not move and resolves to the root. ``classify`` is ``shipwright_pointer.classify``."""
+    does not move and resolves to the root. ``classify`` is ``shipwright_pointer.classify``.
+    ``flipped`` (R3, ``shipwright_paths.FLIPPED``): this release's writers target the new place, so a file
+    that exists nowhere resolves THERE and a real root file with no migrated copy is an error (the move
+    was never run); off, behaviour is exactly the R1 table."""
     base = root if isinstance(root, Path) else Path(root)  # reuse: a faked os.name breaks Path() on 3.11
     old = base / legacy_rel
     if new_rel is None:
@@ -121,6 +129,10 @@ def locate(key: str, root: Path | str, new_rel: str | None, legacy_rel: str, *,
             raise LayoutError("incomplete_migration", key, new, old)
     if new_there and old_there:
         raise LayoutError("both_copies", key, new, old)
+    if flipped and not new_there:
+        if old_there:
+            raise LayoutError("root_after_flip", key, new, old)
+        return new
     return new if new_there else old
 
 

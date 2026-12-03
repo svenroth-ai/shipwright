@@ -1,0 +1,27 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "the abort text leads to recovery",
+      "disproof_attempt": "a stale regenerated root file cannot be migrated during an active run.",
+      "what_would_resolve_it": "Fixed: the text says to delete a stale regenerated root copy."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "one switch flips the release",
+      "disproof_attempt": "FLIPPED and FLIP_RELEASE are independent constants.",
+      "what_would_resolve_it": "Fixed: a test ties them together."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "existing LayoutError handlers read the new code correctly",
+      "disproof_attempt": "about 25 handlers assume two copies.",
+      "what_would_resolve_it": "Recorded as R3-2 work and an R3-4 matrix case in the spec; inert while off."
+    }
+  ]
+}
