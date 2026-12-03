@@ -2,6 +2,10 @@
 name = "shipwright-iterate"
 version = "0.3.0"
 requires-python = ">=3.11"
+dependencies = [
+    # conversion_campaign.py validates a plugin definition (lib/conversion_definition.py) against its JSON schema.
+    "jsonschema>=4.18",
+]
 
 [project.optional-dependencies]
 dev = [
