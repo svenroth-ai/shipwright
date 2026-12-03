@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Review against spec (G6): the diff implements the required pieces \u2014 `check`/`init`, T0-only units via `campaign_init.py`, the `gate_hold` module written/cleared under `loop.lock`, the exit-7 branch in `cmd_next_batch` at the all-terminal point, the exit-code table row, the new reference file, the line-neutral link in `campaign-mode.md`, and the golden test. Findings:\n\n- Category: bug\n  Severity: medium\n  File: plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`cmd_init`, after `set_hold`)\n  Finding: `json.loads(state.read_text(...)).get(\"loop_id\")` runs outside any try/except. If the state file is unreadable or corrupt at that instant, `cmd_init` raises an unhandled exception (traceback, exit != documented 1) *after* everything was written successfully \u2014 the success message and JSON result are never printed, so an orchestrator parsing stdout sees nothing despite a fully initialized campaign.\n  Suggestion: wrap the loop_id read in the same `try`/`except (OSError, ValueError)` as the hold step and fall back to reporting the campaign without `loop_id`.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`campaign_dir.exists() or state.exists()` refusal check)\n  Finding: The existence check is TOCTOU: no lock is held between the check and `init_campaign`/`autonomous_loop init`. Two concurrent `init` runs in the same worktree can both pass the check and interleave writes (one `campaign_init` succeeding, the other's `autonomous_loop.py init` possibly seeing a partial state). Low likelihood, but the spec's \"it refuses a campaign directory or a loop state that already exists\" is not atomic.\n  Suggestion: Take `loop.lock` (the same lock `gate_hold` uses) around the check-plus-write sequence in `cmd_init`.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py (`_status_paths`)\n  Finding: Rename detection `entry[0] in \"RC\" or entry[1] in \"RC\"` misclassifies nothing in practice, but unmerged (conflict) entries (`UU`, `AA`, `DU`\u2026) and ignored/`!!` are handled fine; the real gap is that `git status --porcelain -z` rename entries use the form `XY new\\0old\\0` only when `-z` is given \u2014 correct here \u2014 yet a copy (`C`) entry's *second* field is consumed even when the status came from the worktree's index with `--no-renames` semantics not applied to `status`. If a worktree has a rename where the source path is exactly empty or the entry is at the end of the stream, the `parts[i]` guard covers it. No concrete failure found; noting only that the parser silently drops the source path when `i >= len(parts)`, which is unreachable with valid `-z` output. No action needed.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-iterate/tests/test_conversion_campaign_init.py (`test_with_t0_merged_next_batch_holds_instead_of_finishing`)\n  Finding: The \"T0 merged\" state is produced by hand-editing `loop_state.json` rather than through the loop's own `record`/merge path. That validates the hold branch, but does not prove that the real merge flow leaves the state exactly as `hold_report` expects (e.g., extra per-unit fields the real writer sets that could change `TERMINAL` classification). A broken integration between `record` and the hold would still pass.\n  Suggestion: If a lightweight fixture allows it, drive one unit to `merged` via the real `record` command before asserting exit 7.\n\n- Category: regression\n  Severity: low\n  File: plugins/shipwright-iterate/pyproject.toml\n  Finding: `jsonschema>=4.18` is added as a hard runtime dependency of the plugin, but the in-code comment and the ImportError handler in `conversion_campaign.py` say the monorepo root declares it / expects `uv run` from the repo root. Environments that install the plugin without the root (e.g., dev extra consumers) now get a new mandatory install; conversely the `sys.exit(\"\u2026jsonschema is missing\u2026\")` at import time means *any* import of `conversion_campaign` (including the tests) hard-exits the interpreter rather than raising a catchable error.\n  Suggestion: Keep the dependency (it's needed) but make the missing-package path raise `ImportError` instead of `sys.exit`, so callers and test collectors can handle it.\n\nNo security issues: all subprocess calls are argv-list, no shell, no secrets; worktree paths come from git's own output. Spec acceptance criteria (golden UNITS.json, exit 7 instead of all-terminal, flag survives a new session and repeated loop init, exit-code table and reference branch exist) are all implemented and genuinely tested.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** spec \u00b7 **Severity:** high  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:179`  \n   **Finding:** The worktree check reads only `git status`. A detached worktree can contain committed changes to the target plugin and have a clean status. Since `for-each-ref` cannot discover a detached HEAD, `init` can proceed despite the overlap.  \n   **Suggestion:** Compare each eligible worktree\u2019s HEAD against the base as well as checking its dirty paths. Add a regression test with a clean detached worktree containing a plugin change.\n\n2. **Category:** spec \u00b7 **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:55`  \n   **Finding:** The overlap touch set omits `findings_file`, which the generated T0 spec explicitly requires the unit to write. A branch editing only `dfp-grade-FINDINGS.md` passes the overlap check even though T0 will edit the same file.  \n   **Suggestion:** Include the generated unit\u2019s write paths in the overlap check, including the findings file and the T0 output directory. Test a branch that changes only one of those paths.\n\n3. **Category:** bug \u00b7 **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:153`  \n   **Finding:** Both branch diffs use line-delimited `--name-only`. With Git\u2019s default path quoting, a committed path such as `plugins/shipwright-grade/tests/caf\u00e9.py` is returned with quotes and escapes. The quoted string fails the plugin-prefix check, so an overlapping branch can pass preflight.  \n   **Suggestion:** Pass `-z` to both diffs and split their output on NUL. Add a committed non-ASCII filename to the branch-overlap tests.\n\n4. **Category:** bug \u00b7 **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:41`  \n   **Finding:** The generator interpolates the definition path into shell commands without quoting it. A valid repository-relative `--definition` path such as `configs/grade conversion.json` lets `init` succeed but produces T0 commands that split the path into multiple arguments.  \n   **Suggestion:** Quote generated command arguments for the shell used by the campaign runner and test a definition path containing spaces.\n\n**Overall assessment: ship-with-fixes.** The diff adds the T0-only initialization and gate-hold branch, but the overlap check can admit conflicting work and the generated T0 commands can fail on valid paths. Workspace access was blocked, so this review used the supplied diff and section context without independently reading the normative brief or running the tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g6-generator-init",
+    "at": "2026-12-03T09:50:25.097414+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

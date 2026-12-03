@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g6-generator-init",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T10:16:12.546866+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The \"Done when\" says the gate-hold flag \"survives a repeated init\", but step 5 has `init` refuse on an existing campaign dir or loop state. These are contradictory: a repeated init either refuses (in which case the flag trivially \"survives\" but the AC is misleading) or is allowed (in which case the refusal logic is wrong). A half-completed first init (campaign dir written, `autonomous_loop.py init` failed, hold never set) leaves the operator unable to retry because of the blanket refusal.",
+          "suggestion": "Pick one semantics and make the AC precise. Better: make `init` resumable/idempotent for the same plugin+campaign (detect an existing, non-finalized campaign in the expected state and continue from `set_hold`), or explicitly refuse with a recovery hint. Also define what `init` does if the campaign dir exists without a hold (e.g. a pre-G6 campaign).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 5's ordering — `campaign_init.init_campaign`, write `UNITS.json`, run `autonomous_loop.py init`, then `set_hold` — has a crash window. If the process dies after `autonomous_loop.py init` but before `set_hold`, the loop has a claimable T0 unit and no hold; the orchestrator could drain toward finalize exactly during the gate. Conversely, if `set_hold` ran before the loop existed, `set_hold` would fail its own \"non-sub_iterate loop\" guard.",
+          "suggestion": "Note the window explicitly and give the operator a recovery path (`gate_hold.py set` manually, or make `init` detect \"loop exists, hold missing, all-terminal not yet reached\" and set it on re-run). Even one line in the risks section acknowledging manual recovery suffices.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "hold_report` applies only \"when every unit is `merged`\". With a single T0 unit that's fine, but if T0 is abandoned/failed (terminal, non-merged), `cmd_next_batch` returns exit 2, the orchestrator proceeds to drain and finalize — finalizing the loop while gate 1 is unanswered and Ts (the follow-up T0 might find) can never be written. The hold should block the all-terminal branch regardless of terminal sub-state, or the plan should say why exit-2-at-abandoned is intended.",
+          "suggestion": "Enforce the hold at the all-terminal branch unconditionally when the flag is set (which the AC actually implies); `hold_report`'s merge-status detail can stay for the printed message only.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Exit 7's safety argument (\"unknown non-zero → orchestrator stops\") is plausible, but the plan only checks codes 0/2/4/6 are taken. Confirm no other consumer of `next-batch` exit codes (scripts, tests, docs tables beyond the two named) treats arbitrary non-zero values as retry-able rather than stop.",
+          "suggestion": "Grep for exit-code dispatch on `next-batch` before committing to 7; if any wrapper retries on unknown codes, name it and handle it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The overlap check's squash-merge heuristic (\"changed files equal the base's content\") can false-negative a branch whose only change is reverting an in-base diff, and false-positive on branches that intentionally reproduce base content. The `--skip overlap` escape exists, so severity is low, but the report should say which files triggered each overlap verdict.",
+          "suggestion": "Include per-branch file lists in the overlap report so the operator can judge a skip rather than skip blindly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Six new files plus a new module for a durable boolean is on the heavier side, but each piece (gate_hold state module, check logic, unit construction, CLI) has a distinct caller, so no single-use wrapper stands out. No change requested — just keep `gate_hold.py` minimal: one flag, two guards, a report; don't grow it into a general pause/annotation system before G8 needs one.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "init` publishes a runnable loop before setting `gate_hold`. An interruption after loop creation leaves an unheld T0 campaign that can drain and finalize. An earlier interruption can leave a partial campaign directory. The proposed existing-state refusal blocks a normal retry in both cases.",
+          "suggestion": "Persist the hold in the initial loop state before it becomes claimable. Define how a retry distinguishes a partial initialization from a completed one, and test interruptions at campaign creation and loop initialization. Make the repeated-init acceptance criterion explicit about whether the command refuses or safely resumes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "hold_report` applies only when every unit is `merged`, while `next-batch` calls it from the broader all-terminal branch. A terminal T0 that did not merge could fall through to ordinary drain and finalize, leaving the operator unable to extend the campaign.",
+          "suggestion": "Define the outcome for each terminal T0 state. Enter gate 1 on merge, and give other terminal outcomes an explicit failure path. Test a terminal non-merged T0 with the hold set.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The overlap plan names branch and worktree diffs but leaves the comparison semantics open. A tip-to-base comparison can include changes made only on an advanced base, while a ref-only comparison misses uncommitted edits in an open worktree. Either can change the start decision.",
+          "suggestion": "Use the referenced `for-each-ref` recipe for enumeration and specify how the check combines branch-owned changes with staged and unstaged worktree changes. Apply the squash-merge content check to branch-owned paths. Cover an advanced base, a squash-merged branch, and a dirty worktree in the fixtures.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The line-neutral edit is described as changing the exit-6 line. The plan does not explicitly preserve exit 6’s current action or verify that exit 7 releases the session lease before returning control to the operator. Checking the exit code and the existence of the reference file leaves both behaviors unverified.",
+          "suggestion": "Preserve exit 6’s action and make exit 7’s reference explicitly require a normal lease release and return before drain or finalize. Verify that a fresh session can acquire the lease while the durable hold remains set.  T0-only initialization through `campaign_init.py` and a durable gate hold are a sound design once initialization and terminal-state handling are defined. Workspace reads were blocked, so this review is based on the supplied specification and mini-plan. Brief revision 6 and the current runner behavior remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T10:16:12.819898+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: edge-case — Severity: medium**\n**Finding:** The \"Done when\" says the gate-hold flag \"survives a repeated init\", but step 5 has `init` refuse on an existing campaign dir or loop state. These are contradictory: a repeated init either refuses (in which case the flag trivially \"survives\" but the AC is misleading) or is allowed (in which case the refusal logic is wrong). A half-completed first init (campaign dir written, `autonomous_loop.py init` failed, hold never set) leaves the operator unable to retry because of the blanket refusal.\n**Suggestion:** Pick one semantics and make the AC precise. Better: make `init` resumable/idempotent for the same plugin+campaign (detect an existing, non-finalized campaign in the expected state and continue from `set_hold`), or explicitly refuse with a recovery hint. Also define what `init` does if the campaign dir exists *without* a hold (e.g. a pre-G6 campaign).\n\n**Category: risk — Severity: medium**\n**Finding:** Step 5's ordering — `campaign_init.init_campaign`, write `UNITS.json`, run `autonomous_loop.py init`, then `set_hold` — has a crash window. If the process dies after `autonomous_loop.py init` but before `set_hold`, the loop has a claimable T0 unit and no hold; the orchestrator could drain toward finalize exactly during the gate. Conversely, if `set_hold` ran before the loop existed, `set_hold` would fail its own \"non-sub_iterate loop\" guard.\n**Suggestion:** Note the window explicitly and give the operator a recovery path (`gate_hold.py set` manually, or make `init` detect \"loop exists, hold missing, all-terminal not yet reached\" and set it on re-run). Even one line in the risks section acknowledging manual recovery suffices.\n\n**Category: edge-case — Severity: low**\n**Finding:** `hold_report` applies only \"when every unit is `merged`\". With a single T0 unit that's fine, but if T0 is abandoned/failed (terminal, non-merged), `cmd_next_batch` returns exit 2, the orchestrator proceeds to drain […truncated]\n\n[openai] 1. **Category:** risk · **Severity:** high  \n   **Finding:** `init` publishes a runnable loop before setting `gate_hold`. An interruption after loop creation leaves an unheld T0 campaign that can drain and finalize. An earlier interruption can leave a partial campaign directory. The proposed existing-state refusal blocks a normal retry in both cases.  \n   **Suggestion:** Persist the hold in the initial loop state before it becomes claimable. Define how a retry distinguishes a partial initialization from a completed one, and test interruptions at campaign creation and loop initialization. Make the repeated-init acceptance criterion explicit about whether the command refuses or safely resumes.\n\n2. **Category:** edge-case · **Severity:** medium  \n   **Finding:** `hold_report` applies only when every unit is `merged`, while `next-batch` calls it from the broader all-terminal branch. A terminal T0 that did not merge could fall through to ordinary drain and finalize, leaving the operator unable to extend the campaign.  \n   **Suggestion:** Define the outcome for each terminal T0 state. Enter gate 1 on merge, and give other terminal outcomes an explicit failure path. Test a terminal non-merged T0 with the hold set.\n\n3. **Category:** dependency · **Severity:** medium  \n   **Finding:** The overlap plan names branch and worktree diffs but leaves the comparison semantics open. A tip-to-base comparison can include changes made only on an advanced base, while a ref-only comparison misses uncommitted edits in an open worktree. Either can change the start decision.  \n   **Suggestion:** Use the referenced `for-each-ref` recipe for enumeration and specify how the check combines branch-owned changes with staged and unstaged worktree changes. Apply the squash-merge content check to branch-owned paths. Cover an advanced base, a squash-merged branch, and a dirty worktree in the fixtures.\n\n4. **Category:** risk · **Severity:** medium  \n   **Finding:** The line-neutral edit is […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/autonomous_loop.py",
+          "line": 506,
+          "finding": "When the first strict pass refuses because of the gate hold, cmd_finalize still retries once with sweep_first=True. The retry takes the lock again and rewrites loop_state.json with the same content. It is harmless but wasted work. Retrying only when error.get('gate_hold') is false would skip the redundant write.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/autonomous_loop.py",
+          "line": 528,
+          "finding": "finalize_gate is only consulted on the strict sub_iterate branch. A held loop whose units all carry new-vocabulary statuses but no attempt_id falls through to the legacy summary without the guard. The risk is low: that branch does not set finalized, and any unit that went through next-batch has an attempt_id. Still, the code does not fully match the doc's claim that finalize refuses under a hold in every case.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/gate_hold.py",
+          "line": 33,
+          "finding": "gate_hold imports held_merge_reconciliation as a bare module, while callers import lib.gate_hold. The module can therefore load under two names. Nothing breaks, since it is only a constant tuple, but it follows the bare file_lock import pattern rather than lib.*.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T11:17:01.207514+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a campaign started with `conversion_campaign.py init` can never be finalized while the hold is set — Leave init without a hold: the process is killed between `_run_loop_init` and `set_hold` (plugins/shipwright-iterate/scripts/tools/conversion_campaign.py:167-178), or set_hold raises LockTimeout or ValueError. Then start campaign mode.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the hold keeps a generated campaign open at gate 1 — Finish T0 in a terminal state that is not merged but that the operator could resume: held with ac_question_requires_operator, held after an architecture-review reject, held with swept_never_started after an early STRICT-STOP, or failed. Then follow exit 2, drain and finalize.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the campaign is not treated as closed while the gate is open — Hidden coupling: T0's F5b runs finalize_campaign_status. all_subs_complete then sets status.json's top-level status to 'complete' (shared/scripts/lib/campaign_status.py:355), and nothing ever moves it back.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T11:17:01.450960+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`cmd_init`, after `set_hold`)",
+          "line": null,
+          "finding": "json.loads(state.read_text(...)).get(\"loop_id\")` runs outside any try/except. If the state file is unreadable or corrupt at that instant, `cmd_init` raises an unhandled exception (traceback, exit != documented 1) after everything was written successfully — the success message and JSON result are never printed, so an orchestrator parsing stdout sees nothing despite a fully initialized campaign.",
+          "suggestion": "wrap the loop_id read in the same `try`/`except (OSError, ValueError)` as the hold step and fall back to reporting the campaign without `loop_id`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`campaign_dir.exists() or state.exists()` refusal check)",
+          "line": null,
+          "finding": "The existence check is TOCTOU: no lock is held between the check and `init_campaign`/`autonomous_loop init`. Two concurrent `init` runs in the same worktree can both pass the check and interleave writes (one `campaign_init` succeeding, the other's `autonomous_loop.py init` possibly seeing a partial state). Low likelihood, but the spec's \"it refuses a campaign directory or a loop state that already exists\" is not atomic.",
+          "suggestion": "Take `loop.lock` (the same lock `gate_hold` uses) around the check-plus-write sequence in `cmd_init`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py (`_status_paths`)",
+          "line": null,
+          "finding": "Rename detection `entry[0] in \"RC\" or entry[1] in \"RC\"` misclassifies nothing in practice, but unmerged (conflict) entries (`UU`, `AA`, `DU`…) and ignored/`!!` are handled fine; the real gap is that `git status --porcelain -z` rename entries use the form `XY new\\0old\\0` only when `-z` is given — correct here — yet a copy (`C`) entry's second field is consumed even when the status came from the worktree's index with `--no-renames` semantics not applied to `status`. If a worktree has a rename where the source path is exactly empty or the entry is at the end of the stream, the `parts[i]` guard covers it. No concrete failure found; noting only that the parser silently drops the source path when `i >= len(parts)`, which is unreachable with valid `-z` output. No action needed.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-iterate/tests/test_conversion_campaign_init.py (`test_with_t0_merged_next_batch_holds_instead_of_finishing`)",
+          "line": null,
+          "finding": "The \"T0 merged\" state is produced by hand-editing `loop_state.json` rather than through the loop's own `record`/merge path. That validates the hold branch, but does not prove that the real merge flow leaves the state exactly as `hold_report` expects (e.g., extra per-unit fields the real writer sets that could change `TERMINAL` classification). A broken integration between `record` and the hold would still pass.",
+          "suggestion": "If a lightweight fixture allows it, drive one unit to `merged` via the real `record` command before asserting exit 7.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-iterate/pyproject.toml",
+          "line": null,
+          "finding": "jsonschema>=4.18` is added as a hard runtime dependency of the plugin, but the in-code comment and the ImportError handler in `conversion_campaign.py` say the monorepo root declares it / expects `uv run` from the repo root. Environments that install the plugin without the root (e.g., dev extra consumers) now get a new mandatory install; conversely the `sys.exit(\"…jsonschema is missing…\")` at import time means any import of `conversion_campaign` (including the tests) hard-exits the interpreter rather than raising a catchable error.",
+          "suggestion": "Keep the dependency (it's needed) but make the missing-package path raise `ImportError` instead of `sys.exit`, so callers and test collectors can handle it.  No security issues: all subprocess calls are argv-list, no shell, no secrets; worktree paths come from git's own output. Spec acceptance criteria (golden UNITS.json, exit 7 instead of all-terminal, flag survives a new session and repeated loop init, exit-code table and reference branch exist) are all implemented and genuinely tested.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py",
+          "line": 179,
+          "finding": "The worktree check reads only `git status`. A detached worktree can contain committed changes to the target plugin and have a clean status. Since `for-each-ref` cannot discover a detached HEAD, `init` can proceed despite the overlap.",
+          "suggestion": "Compare each eligible worktree’s HEAD against the base as well as checking its dirty paths. Add a regression test with a clean detached worktree containing a plugin change.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py",
+          "line": 55,
+          "finding": "The overlap touch set omits `findings_file`, which the generated T0 spec explicitly requires the unit to write. A branch editing only `dfp-grade-FINDINGS.md` passes the overlap check even though T0 will edit the same file.",
+          "suggestion": "Include the generated unit’s write paths in the overlap check, including the findings file and the T0 output directory. Test a branch that changes only one of those paths.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py",
+          "line": 153,
+          "finding": "Both branch diffs use line-delimited `--name-only`. With Git’s default path quoting, a committed path such as `plugins/shipwright-grade/tests/café.py` is returned with quotes and escapes. The quoted string fails the plugin-prefix check, so an overlapping branch can pass preflight.",
+          "suggestion": "Pass `-z` to both diffs and split their output on NUL. Add a committed non-ASCII filename to the branch-overlap tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py",
+          "line": 41,
+          "finding": "The generator interpolates the definition path into shell commands without quoting it. A valid repository-relative `--definition` path such as `configs/grade conversion.json` lets `init` succeed but produces T0 commands that split the path into multiple arguments.",
+          "suggestion": "Quote generated command arguments for the shell used by the campaign runner and test a definition path containing spaces.  Overall assessment: ship-with-fixes. The diff adds the T0-only initialization and gate-hold branch, but the overlap check can admit conflicting work and the generated T0 commands can fail on valid paths. Workspace access was blocked, so this review used the supplied diff and section context without independently reading the normative brief or running the tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T10:16:13.684561+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Review against spec (G6): the diff implements the required pieces — `check`/`init`, T0-only units via `campaign_init.py`, the `gate_hold` module written/cleared under `loop.lock`, the exit-7 branch in `cmd_next_batch` at the all-terminal point, the exit-code table row, the new reference file, the line-neutral link in `campaign-mode.md`, and the golden test. Findings:\n\n- Category: bug\n  Severity: medium\n  File: plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`cmd_init`, after `set_hold`)\n  Finding: `json.loads(state.read_text(...)).get(\"loop_id\")` runs outside any try/except. If the state file is unreadable or corrupt at that instant, `cmd_init` raises an unhandled exception (traceback, exit != documented 1) *after* everything was written successfully — the success message and JSON result are never printed, so an orchestrator parsing stdout sees nothing despite a fully initialized campaign.\n  Suggestion: wrap the loop_id read in the same `try`/`except (OSError, ValueError)` as the hold step and fall back to reporting the campaign without `loop_id`.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-iterate/scripts/tools/conversion_campaign.py (`campaign_dir.exists() or state.exists()` refusal check)\n  Finding: The existence check is TOCTOU: no lock is held between the check and `init_campaign`/`autonomous_loop init`. Two concurrent `init` runs in the same worktree can both pass the check and interleave writes (one `campaign_init` succeeding, the other's `autonomous_loop.py init` possibly seeing a partial state). Low likelihood, but the spec's \"it refuses a campaign directory or a loop state that already exists\" is not atomic.\n  Suggestion: Take `loop.lock` (the same lock `gate_hold` uses) around the check-plus-write sequence in `cmd_init`.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py (`_status_paths`)\n  Finding: Rename detection `entry[0] in \"RC\" or entr […truncated]\n\n[openai] 1. **Category:** spec · **Severity:** high  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:179`  \n   **Finding:** The worktree check reads only `git status`. A detached worktree can contain committed changes to the target plugin and have a clean status. Since `for-each-ref` cannot discover a detached HEAD, `init` can proceed despite the overlap.  \n   **Suggestion:** Compare each eligible worktree’s HEAD against the base as well as checking its dirty paths. Add a regression test with a clean detached worktree containing a plugin change.\n\n2. **Category:** spec · **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:55`  \n   **Finding:** The overlap touch set omits `findings_file`, which the generated T0 spec explicitly requires the unit to write. A branch editing only `dfp-grade-FINDINGS.md` passes the overlap check even though T0 will edit the same file.  \n   **Suggestion:** Include the generated unit’s write paths in the overlap check, including the findings file and the T0 output directory. Test a branch that changes only one of those paths.\n\n3. **Category:** bug · **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_check.py:153`  \n   **Finding:** Both branch diffs use line-delimited `--name-only`. With Git’s default path quoting, a committed path such as `plugins/shipwright-grade/tests/café.py` is returned with quotes and escapes. The quoted string fails the plugin-prefix check, so an overlapping branch can pass preflight.  \n   **Suggestion:** Pass `-z` to both diffs and split their output on NUL. Add a committed non-ASCII filename to the branch-overlap tests.\n\n4. **Category:** bug · **Severity:** medium  \n   **File:** `plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:41`  \n   **Finding:** The generator interpolates the definition path into shell commands without quoting it. A valid repository-relative ` […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T11:17:01.059085+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8307f08e3d2630116230c42fa480086d3926faec"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T10:16:13.263614+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T10:16:13.482576+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

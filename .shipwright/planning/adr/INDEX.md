@@ -256,3 +256,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Findings disposition: one answer line per finding](iterate-2026-12-03-g3-findings-disposition-findings-disposition.md)
 - [Plugin definition: one checked description per plugin](iterate-2026-12-03-g4-plugin-definition-plugin-definition.md)
 - [Restored conversion tooling, driven by the plugin definition](iterate-2026-12-03-g5-restore-tooling-restore-tooling.md)
+- [Generator init: T0 only, and the gate-1 hold](iterate-2026-12-03-g6-generator-init-gate-hold.md)

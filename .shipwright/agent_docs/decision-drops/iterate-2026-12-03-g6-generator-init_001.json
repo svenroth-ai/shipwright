@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-03-g6-generator-init",
+  "date": "2026-12-03",
+  "section": "Iterate - feature: generator init and gate hold",
+  "title": "Generator init writes T0 only and a durable gate hold keeps the loop open",
+  "context": "A generated conversion campaign can only start with its inventory unit; the runner finalizes a loop once every unit is terminal and extend refuses a finalized loop.",
+  "decision": "init writes T0 through campaign_init, then the loop, then a gate_hold flag under loop.lock; next-batch answers exit 7 instead of exit 2 when it is set and every unit is merged.",
+  "consequences": "The orchestrator stops cleanly at gate 1; finalize by hand under a hold is not refused in code (capped files), the reference forbids it. Plugin runtime files change: cache sync after merge.",
+  "rationale": "Smallest mechanism: one new module, a 5-line hook at the one branch, no growth of the capped files; the session lock cannot span the wait.",
+  "rejected": "extend reopens a finalized loop; all units up front with a blocked marker; a pseudo pending unit; a session-lock hold.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-03-g6-generator-init-gate-hold.md"
+}
