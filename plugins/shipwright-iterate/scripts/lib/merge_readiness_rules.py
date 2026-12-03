@@ -18,7 +18,7 @@ GH = Callable[[list[str]], str]
 _NEUTRAL_RULES = frozenset({"required_status_checks", "deletion", "non_fast_forward", "creation"})
 #: Classic-protection fields that gate a merge besides the status checks.
 _CLASSIC_GATES = ("required_pull_request_reviews", "required_signatures",
-                  "required_conversation_resolution", "required_deployments")
+                  "required_conversation_resolution", "required_linear_history", "lock_branch")
 
 
 def _absent(exc: RuntimeError) -> bool:
@@ -35,7 +35,10 @@ def branch_rules(gh: GH, base: str) -> tuple[set[str], list[str]]:
     contexts: set[str] = set()
     other: set[str] = set()
     try:
-        for rule in json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}"])):
+        listed = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}",
+                                "--paginate", "--slurp"]))
+        # --slurp wraps each page in an array; a plain list of rules is read as one page
+        for rule in [x for page in listed for x in (page if isinstance(page, list) else [page])]:
             if rule.get("type") == "required_status_checks":
                 for chk in (rule.get("parameters") or {}).get("required_status_checks") or []:
                     contexts.add(str(chk["context"]))

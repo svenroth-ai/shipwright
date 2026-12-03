@@ -60,7 +60,7 @@ def fake_gh(*, required=GREEN, desc="", state="OPEN", head=HEAD, mergeable="MERG
             rules = [{"type": "required_status_checks", "parameters": {
                 "required_status_checks": [{"context": c} for c in contexts]}}]
             rules += [{"type": t} for t in other_rules]
-            return reply("rules", rules)
+            return reply("rules", [rules])   # one page, as `--paginate --slurp` returns it
         if args[1].endswith("/protection"):
             if "protection" in raw:
                 return reply("protection", None)

@@ -95,11 +95,13 @@ def test_a_named_sha_buys_nothing_and_an_old_comment_is_ignored():
 @pytest.mark.parametrize("kw, needle", [
     (dict(comments=[COMMENT, {**COMMENT, "body": "## Shipwright PR Review\nsecond", "createdAt": T_STATUS}]), "ambiguous"),
     (dict(comments=[{**COMMENT, "includesCreatedEdit": True}]), "no unedited"),
-    (dict(reviews=[]), "no commit"),                                         # a forged comment has no sibling review
+    (dict(reviews=[]), "0 bot CHANGES_REQUESTED"),                          # a forged comment has no sibling review
     (dict(reviews=[{**REVIEW, "commit": {"oid": "b" * 40}}]), "not the pinned head"),
-    (dict(reviews=[{**REVIEW, "state": "COMMENTED"}]), "no commit"),
-    (dict(reviews=[{**REVIEW, "author": {"login": "someone"}}]), "no commit"),
-    (dict(reviews=[{**REVIEW, "submittedAt": "2026-12-03T09:00:00Z"}]), "no commit"),
+    (dict(reviews=[{**REVIEW, "state": "COMMENTED"}]), "0 bot CHANGES_REQUESTED"),
+    (dict(reviews=[REVIEW, {**REVIEW, "submittedAt": "2026-12-03T10:05:30Z"}]), "2 bot CHANGES_REQUESTED"),
+    (dict(reviews=[{**REVIEW, "includesCreatedEdit": True}]), "0 bot CHANGES_REQUESTED"),
+    (dict(reviews=[{**REVIEW, "author": {"login": "someone"}}]), "0 bot CHANGES_REQUESTED"),
+    (dict(reviews=[{**REVIEW, "submittedAt": "2026-12-03T09:00:00Z"}]), "0 bot CHANGES_REQUESTED"),
 ])
 def test_the_reasons_need_one_unedited_bot_comment_bound_to_the_head_by_its_own_review(kw, needle):
     out = verdict(fake_gh(required=REVIEW_RED, desc=BLOCKED, **kw))

@@ -123,9 +123,10 @@ def _review_reasons(gh: GH, view: dict, head: str, status: dict) -> tuple[str, s
     (the run's own ``head_sha`` is the default branch's, so it is not read). Inside
     that window the comment must be the bot's own and UNEDITED (a write-access user
     can edit it), exactly one must match (a second one is another head's run or a
-    forgery), and the ``CHANGES_REQUESTED`` review the workflow posts beside it must
-    carry this head's ``commit.oid`` (GitHub's own stamp; a forged comment has no such
-    review). A comment text names no commit and nothing in it is trusted."""
+    forgery), and exactly one ``CHANGES_REQUESTED`` bot review inside the window, the one the workflow posts beside it, must
+    carry this head's ``commit.oid`` (GitHub stamps the head at submission, so a push during
+    an older head's review plus an unfinished review on the new head can still pass: best
+    effort, never proof). A comment text names no commit and nothing in it is trusted."""
     match = _RUN_URL.search(str(status.get("target_url") or ""))
     if not match or not status.get("updated_at"):
         return "", "the status names no review run"
@@ -139,9 +140,16 @@ def _review_reasons(gh: GH, view: dict, head: str, status: dict) -> tuple[str, s
         return "", "no unedited review comment of the bot inside the head's review run"
     if len(found) > 1:
         return "", f"{len(found)} bot review comments inside the head's review run: ambiguous"
-    oid = pv._review_commit_oid(view.get("reviews") or [], found[0])
+    # the workflow posts one CHANGES_REQUESTED review beside its comment, stamped by
+    # GitHub with the PR head at submission; exactly one must exist inside the window
+    reviews = [r for r in view.get("reviews") or []
+               if pv.is_authentic(r) and str(r.get("state") or "").upper() == "CHANGES_REQUESTED"
+               and started <= _when(r.get("submittedAt") or "x") <= posted]
+    if len(reviews) != 1:
+        return "", f"{len(reviews)} bot CHANGES_REQUESTED reviews inside the head's review run, not exactly one"
+    oid = str((reviews[0].get("commit") or {}).get("oid") or "")
     if oid != head:
-        return "", f"the comment's own review is on {oid or 'no commit'}, not the pinned head"
+        return "", f"the review beside the comment is on {oid or 'no commit'}, not the pinned head"
     return _QUOTE_OPEN + "\n" + _defang(found[0]["body"][:_MAX_REASONS_CHARS]) + "\n" + _QUOTE_CLOSE, ""
 
 
