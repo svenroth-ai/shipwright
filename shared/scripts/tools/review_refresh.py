@@ -43,6 +43,8 @@ _SUBJECT = "chore(reviews): refresh the review record"
 
 def _head(root: Path, given: str | None) -> str | None:
     """A full SHA: ``given`` resolved (a short SHA or ``HEAD`` is fine), else ``HEAD``; ``None`` if git cannot."""
+    if given and given.startswith("-"):
+        return None
     done = _git(root, "rev-parse", "--verify", "--quiet", f"{given or 'HEAD'}^{{commit}}")
     return done.stdout.strip() if done.returncode == 0 else None
 

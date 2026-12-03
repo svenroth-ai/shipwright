@@ -79,6 +79,23 @@ def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
     return ((data or {}).get("reviews") or {}).get(review_type) or {}
 
 
+def _reply_passes(root: Path, run_id: str, review_type: str) -> bool:
+    """Does the reply file itself say pass? A reply's own ``verdict`` (anything but pass is a no)
+    and any high/critical finding in its lists are read from the file: a squash puts reply and
+    record in one commit, so ordering alone cannot tell a rejected reply from the one recorded."""
+    path = record_dir(root, run_id) / CANONICAL_PAYLOAD_BASENAMES[review_type]
+    try:
+        text = path.read_text(encoding="utf-8")
+        start = text.find("{")
+        data = json.loads(text) if text.lstrip().startswith("{") else json.loads(text[start:text.rindex("}") + 1])
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict) or str(data.get("verdict", "pass")).lower() != "pass":
+        return False
+    items = [i for k in ("findings", "review", "doubts") for i in (data.get(k) if isinstance(data.get(k), list) else [])]
+    return not any(isinstance(i, dict) and str(i.get("severity", "")).lower() in {"high", "critical", "blocking"} for i in items)
+
+
 def _reply_differs(root: Path, run_id: str, review_type: str, head: str) -> bool:
     """Is the reviewer's reply file not the one the committed row came from?
 
@@ -133,6 +150,8 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
         elif (rebind or docs_only) and _reply_differs(root, run_id, review_type, head):
             entry["next_step"] = ("the reviewer's reply on disk is missing, untracked or differs from the committed one: "
                                   "record or discard it first")
+        elif (rebind or docs_only) and not _reply_passes(root, run_id, review_type):
+            entry["next_step"] = f"the reviewer's reply does not say pass: re-run the {REVIEWERS[review_type]} at head"
         elif rebind or docs_only:
             entry["record_command" if rebind else "conditional_record_command"] = _command(
                 root, run_id, review_type, head, row["model_tier"])

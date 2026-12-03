@@ -123,3 +123,38 @@ def test_a_row_without_a_model_tier_gets_no_command(unit):  # noqa: F811
     spec = _call_refresh(project, _git(project, "rev-parse", "HEAD"))["spec"]
     assert "record_command" not in spec and "model tier" in spec["next_step"]
 
+
+def _squashed(project: Path) -> str:
+    _git(project, "add", "-A")
+    _git(project, "checkout", "-q", "--orphan", "squashed")
+    _git(project, "commit", "-qm", "squash")
+    return _git(project, "rev-parse", "HEAD")
+
+
+def test_a_rejecting_reply_at_a_squash_gets_no_line(unit):  # noqa: F811
+    from lib.review_record_core import record_dir
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    (record_dir(project, RUN_ID) / "spec_review_reply.json").write_text('{"verdict": "REJECT"}', encoding="utf-8")
+    spec = _refresh_at(project, _squashed(project))["reviews"]["spec"]
+    assert "record_command" not in spec and "does not say pass" in spec["next_step"]
+
+
+def test_a_head_that_looks_like_an_option_is_refused(unit):  # noqa: F811
+    project, _ = unit
+    rc, out = _call(REFRESH, "refresh", *_args(project, "--head=--all"))
+    assert rc == 1 and json.loads(out)["success"] is False
+
+
+def test_a_stale_doubt_with_unchanged_code_is_rebound_through_the_report(unit):  # noqa: F811
+    from lib.review_record_core import record_dir
+    from test_review_attestation import _record
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    flags = ("--verdict", "pass", "--reviewed-commit", reviewed, "--model-tier", "opus")
+    _record(project, "doubt", '{"doubts": [], "summary": "none"}', *flags, "--force")
+    (record_dir(project, RUN_ID) / "doubt_review_reply.json").write_text(
+        '{"doubts": [], "summary": "none"}', encoding="utf-8")
+    doubt = _refresh_at(project, _squashed(project))["reviews"]["doubt"]
+    assert doubt["state"] == "stale" and "--review-type doubt" in doubt["record_command"]
+
