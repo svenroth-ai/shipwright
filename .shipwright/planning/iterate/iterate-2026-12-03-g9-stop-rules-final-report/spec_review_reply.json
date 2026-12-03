@@ -1,0 +1,14 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "PASS at ace4c5397. The code matches the G9 unit spec, brief section G9 (lines 100-102 of the brief) and FR-01.11 AC94-AC96 (spec.md lines 1247-1249). The only changes since the passing round at 43cc773e0 are in docs/plugin-conversion-rules.md and the ADR. The new docs text says the lock exemption applies only inside a fix-wave unit (Wf-F-nn or Ww-W-nn), and that outside one every lock change stops, cited or not. That matches AC94 word for word and matches the code. No new divergence. The code-reviewer can run next.",
+  "findings": [
+    "What changed: the docs sentence about which lock changes are allowed now matches conversion_stops.lock_change_exempt (it returns False when wave_unit is false). The test test_a_promise_lock_trip_stops_except_a_wave_units_lock_or_required_change_that_cites_a_gate_approved_id covers this: a cited approved id still stops when the unit is T2 or Tr. The brief's G9 text names no unit type for the exception; AC94 settles it and the code follows AC94.",
+    "AC94 (stop function): all eight conditions are in conversion_stops.CONDITIONS, each naming its source rule. A replay-versus-model disagreement is marked decided_by 'operator'. A unit red twice returns release_with_dependents with every unit that depends on it. T1 or Tp red stops after one failure. A P17a item of unknown class counts as unclear. The AC record may hold only 'unchanged' (a wave unit may also record 'change' and 'remove'), and an exempt item nobody listed stops. An AC outside scope_frs stops. Exactly the three lock files plus REQUIRED files are exempt, only with a cited gate-approved id. Unknown keys and missing facts are refused. shared/tests/test_conversion_stops.py has one test per condition.",
+    "AC95 (wave checker): conversion_wave.check plus conversion_wave_collect and conversion_baseline cover every refusal the AC lists. The brief's required test cases are present. Fix-wave unit specs now tell the runner to run the checker.",
+    "AC96 (closure and final report): conversion_closure.closure refuses open findings, malformed findings and gate rows without a decision; a row found after gate 1 defaults to later and is listed. conversion_final.render shows units with pull requests and results, both savings measurements, the findings, the removals with lines, runtime or 'not measured', and gates saved, plus the fate of every gate. It asks for the orphan list only when one exists, and asks nothing while anything is open.",
+    "Scope: the extra edits outside the new modules are small and needed (constitution_rules made public; yaml import made local; two docs sections).",
+    "Known limit, already stated in the code and docs: the code checks that a probe record is complete and names the same test as the row, but cannot check that the named run really went red."
+  ]
+}

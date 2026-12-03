@@ -103,6 +103,7 @@ def collect(root: Path | str, base: str, unit: str, golden_dir: str, run_id: str
     old_r = required_paths(_show(root, base, freeze))
     new_r = required_paths((root / freeze).read_text(encoding="utf-8") if (root / freeze).is_file() else None)
     moves += [{"scenario": f"REQUIRED:{k}", "field": None} for k in sorted(old_r ^ new_r)]
+    required_dropped = sorted(old_r - new_r)   # the frozen harness set only grows inside a wave: shrinking it is a baseline removal no unit may make
     dpath = root / golden_dir / "approved_deltas.json"
     now_d = _json(dpath.read_text(encoding="utf-8"), str(dpath)) if dpath.is_file() else []
     old_d = _json(_show(root, base, f"{golden_dir}/approved_deltas.json"), "approved_deltas.json at the base") or []
@@ -116,7 +117,7 @@ def collect(root: Path | str, base: str, unit: str, golden_dir: str, run_id: str
     bloat_new = (root / bloat_now).read_text(encoding="utf-8") if (root / bloat_now).is_file() else None
     lines = {p: len((root / p).read_text(encoding="utf-8", errors="replace").splitlines()) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py") and (root / p).is_file()}
     # the unit's AC record only counts when it is part of this diff
-    return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d],
+    return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped,
             "ac_items": _ac_items(root, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
             "bloat": {"before": (_json(_show(root, base, bloat_then), bloat_then) or {}).get("entries", []), "after": (_json(bloat_new, bloat_now) or {}).get("entries", [])},
             "file_lines": lines, "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}

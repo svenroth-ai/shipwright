@@ -79,6 +79,7 @@ def test_a_record_kind_other_than_unchanged_or_an_unlisted_exempt_item_stops_the
     wave = {**base, "unit": "Wf-F-01"}   # a wave unit writes the ac-at-start change/remove item (P21), but still no `add`
     assert conds({**wave, "ac_records": [rec("change", unit="Wf-F-01"), rec("remove", unit="Ww-W-02")]}) == []
     assert conds({**wave, "ac_records": [rec("change", unit="T2")]}) == ["ac_record_kind"]   # a conversion unit's own record may not say change, whichever unit is being checked
+    assert conds({**base, "ac_records": [rec("change", unit="Wf-F-01")]}) == ["ac_record_kind"]   # a record claiming a wave unit inside a conversion unit's observation
     assert conds({**wave, "ac_records": [rec("add", unit="Wf-F-01")]}) == ["ac_record_kind"]
 
 

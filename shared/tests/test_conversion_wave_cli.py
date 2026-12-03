@@ -232,3 +232,15 @@ def test_the_stop_command_needs_the_definition_prints_the_stops_and_exits_one(tm
     with contextlib.redirect_stderr(io.StringIO()) as err, pytest.raises(SystemExit):   # without --definition the observation would approve itself: refused
         cli.main(["stop", "--observation", str(obs)])
     assert "--definition" in err.getvalue()
+
+
+def test_one_answers_file_edited_alone_is_refused_by_every_command(tmp_path):
+    repo = make_repo(tmp_path)
+    resolved = repo / CAMPAIGN / "decisions.resolved.json"
+    data = json.loads(resolved.read_text(encoding="utf-8"))
+    data["resolved"]["findings"]["F-02"] = "fix"   # the operator said later
+    resolved.write_text(json.dumps(data), encoding="utf-8")
+    for cmd in (("final",), ("check", "--unit", "Wf-F-02", "--change", str(repo / "c.json"))):
+        (repo / "c.json").write_text("{}", encoding="utf-8")
+        rc, _out, err = run(repo, *cmd)
+        assert rc == 2 and "edited alone" in err

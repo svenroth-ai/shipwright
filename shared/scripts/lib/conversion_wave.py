@@ -72,6 +72,9 @@ def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict)
         return
     for path in r.get("files", []):   # a deletion is attributed to the row, or it must not belong to the baseline itself or to another gate
         if path not in (entry.get("source"), entry.get("script")):
+            ref = [s for s in ctx.get("baseline_refs", []) if path in s or path.rsplit("/", 1)[-1] in s]
+            if ref:
+                out.append(f"{own}: deletes {path}, which a workflow or local guard file still names: the gate that runs it would point at a missing file")
             owners = sorted(e["id"] for e in ctx.get("base_entries", []) if e.get("id") != entry.get("id") and path in (e.get("source"), e.get("script")))
             if owners:
                 out.append(f"{own}: deletes {path}, which another gate ({', '.join(owners)}) runs: the gate would point at a missing file")
@@ -164,6 +167,9 @@ def check(change: dict, ctx: dict) -> dict:
     if removals and not change.get("docs_updated"):
         out.append("a removed gate needs docs/hooks-and-pipeline.md updated in the same diff")
     out += [f"{p}: a wave unit never touches the operator's decisions file" for p in change.get("touched") or [] if p.rsplit("/", 1)[-1].startswith("decisions")]
+    out += [f"{p}: dropped from the freeze test's REQUIRED set (a wave unit may add to the frozen harness set, never shrink it)" for p in change.get("required_dropped") or []]
+    d_rel = ctx.get("definition_rel")
+    out += [f"{p}: a wave unit never edits the conversion definition (it names which gates the checker watches)" for p in change.get("touched") or [] if d_rel and p == d_rel]
     t0 = (ctx.get("t0_rel") or "").rstrip("/")
     out += [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in change.get("touched") or []
             if t0 and p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]

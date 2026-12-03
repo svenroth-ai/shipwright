@@ -248,7 +248,7 @@ def test_a_unit_may_not_edit_t0s_weight_list_or_orphan_list_but_may_write_its_ow
 
 def test_a_deletion_that_another_gate_runs_is_refused_and_so_is_replacing_a_gate_that_is_also_constitution_or_codeowners_protected():
     other = ctx(base_entries=list(ENTRIES.values()))
-    refused(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "plugins/acme/scripts/protected.py")), other, "")
+    refused(removal("Ww-W-01", "W-01", files=("shared/verifiers/acme_checks.py", "plugins/acme/scripts/protected.py")), other, "belongs to the enforcement baseline (codeowners")
     shared_script = {**ENTRIES["e-guard"], "id": "e-other", "script": "plugins/acme/scripts/shared_helper.py"}
     refused(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/shared_helper.py",)), ctx(base_entries=[shared_script]), "another gate (e-other) runs")
     both = {**ENTRIES["e-ci"], "source": "scripts/verify_local.py", "kind": "guard", "name": "acme-tests"}   # a guard that is also a required check name AND frozen
@@ -260,3 +260,11 @@ def test_a_conditional_row_without_a_named_test_falls_back_to_later():
     res = {**RESOLVED, "weight": {**RESOLVED["weight"], "W-03": {"entry": "e-fix", "do": "remove_if_tp_test"}}}
     out = refused(removal("Ww-W-03", "W-03"), ctx(resolved=res), "names no promise test")
     assert out["fallback_later"] is True
+
+
+def test_a_unit_may_not_edit_the_definition_shrink_required_or_delete_a_file_a_workflow_still_names():
+    refused(change("Wf-F-01", touched=["plugins/acme/conversion_definition.json"]), ctx(definition_rel="plugins/acme/conversion_definition.json"), "never edits the conversion definition")
+    refused(change("Wf-F-01", required_dropped=["shared/testkit/golden_trace.py"]), ctx(), "never shrink it")
+    c = ctx(baseline_refs=["steps:\n  - run: python scripts/check_ci_gate.py\n"])
+    refused(removal("Ww-W-01", "W-01", files=("scripts/check_ci_gate.py",)), c, "still names")
+    assert wave.check(removal("Ww-W-01", "W-01", files=("plugins/acme/scripts/gone.py",)), c)["ok"]

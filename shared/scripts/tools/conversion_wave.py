@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stop rules, fix-wave checker, closure check and final report of a generated plugin conversion (campaign dfp-generator, unit G9).
 
-    uv run shared/scripts/tools/conversion_wave.py stop    --observation FILE [--definition FILE --campaign-slug SLUG]
+    uv run shared/scripts/tools/conversion_wave.py stop    --observation FILE --definition FILE [--campaign-slug SLUG]
     uv run shared/scripts/tools/conversion_wave.py check   --unit Ww-W-02 --definition FILE --base REF [--run-id ID] [--removals FILE] [--change FILE]
     uv run shared/scripts/tools/conversion_wave.py closure --definition FILE
     uv run shared/scripts/tools/conversion_wave.py final   --definition FILE [--out FILE] [--prs FILE]
@@ -32,6 +32,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
 
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
+from lib import conversion_decisions  # noqa: E402
 from lib.conversion_decisions import weight_rows  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
@@ -73,11 +74,28 @@ def _merge_base(repo_root: Path, base: str) -> str:
     return sha
 
 
+def _rel_in(repo_root: Path, given: str) -> str | None:
+    try:
+        return Path(given).resolve().relative_to(repo_root).as_posix()
+    except ValueError:
+        return None
+
+
+def _answers(campaign: Path) -> dict | None:
+    """The operator's resolved answers, only when they equal what the recorded answers resolve to (one file rewritten alone is refused)."""
+    recorded, resolved = _opt(campaign / "decisions.recorded.json"), _opt(campaign / "decisions.resolved.json")
+    if resolved is None:
+        return None
+    if recorded is not None and resolved.get("resolved") != conversion_decisions.resolve(recorded):
+        raise Unusable("decisions.resolved.json does not match what decisions.recorded.json resolves to: one of the two answers files was edited alone")
+    return resolved
+
+
 def cmd_stop(a) -> int:
     obs = read_json(Path(a.observation))
     # the definition and the record are the authority: an observation may repeat them, never override them
     d, repo_root, view, _t0, campaign = _load(a)
-    record = _opt(campaign / "decisions.resolved.json") or {}   # no answers yet: nothing is approved, so no lock change is exempt
+    record = _answers(campaign) or {}   # no answers yet: nothing is approved, so no lock change is exempt
     truth = {"scope_frs": d["scope_frs"], "required": sorted(conversion_baseline.load_context(d, view)["required"]),
              "approved_ids": conversion_wave.approved_ids(record.get("resolved", {})), "golden_dir": f"{d['plugin_root']}/tests/golden"}
     clash = sorted(k for k, v in truth.items() if k in obs and obs[k] != v)
@@ -91,7 +109,7 @@ def cmd_stop(a) -> int:
 
 def cmd_check(a) -> int:
     d, repo_root, view, t0, campaign = _load(a)
-    record = _opt(campaign / "decisions.resolved.json")
+    record = _answers(campaign)
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
@@ -100,13 +118,17 @@ def cmd_check(a) -> int:
     sha = _merge_base(repo_root, base) if not a.change else "change-file"   # where the unit branched off: later commits on the base are not the unit's change
     base_view = view if a.change else open_view(a.repo_root, sha)   # the baseline as it stood BEFORE the change: a removal deletes its own evidence at head
     golden = a.golden_dir or f"{d['plugin_root']}/tests/golden"
-    t0_rel = t0.resolve().relative_to(repo_root).as_posix()
+    try:
+        t0_rel = (t0 if t0.is_absolute() else repo_root / t0).resolve().relative_to(repo_root).as_posix()
+    except ValueError:
+        raise Unusable(f"--t0-dir {t0} is not inside {repo_root}") from None
     weight_text = base_view.read(f"{t0_rel}/weight.json")   # T0's own result and the promise lock as they stood at the branch point: a unit cannot rewrite either to pass
     if weight_text is None:
         raise Unusable(f"{t0_rel}/weight.json does not exist at {sha[:9]}")
-    lock_json = json.loads(base_view.read(f"{golden}/promise.lock.json") or "{}")
+    lock_json = json.loads((base_view.read(f"{golden}/promise.lock.json") or "{}").lstrip("\ufeff"))
     ctx = {"resolved": record["resolved"], "entries": {e["id"]: e for e in json.loads(weight_text.lstrip("\ufeff"))["entries"]}, "t0_rel": t0_rel,
-           "base_entries": entries_for(d, base_view),
+           "base_entries": entries_for(d, base_view), "definition_rel": _rel_in(repo_root, a.definition),
+           "baseline_refs": [t for t in (base_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": _opt(t0 / "probe_records.json"),
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
@@ -137,7 +159,7 @@ def _pr_of(repo_root: Path, commit: str | None) -> str | None:
 def cmd_final(a) -> int:
     d, repo_root, _view, t0, campaign = _load(a)
     text, recorded, closed = _closure(d, repo_root, t0, campaign)
-    record = _opt(campaign / "decisions.resolved.json")
+    record = _answers(campaign)
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     weight = read_json(t0 / "weight.json")
