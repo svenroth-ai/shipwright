@@ -1,0 +1,95 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-03-g2-review-refresh",
+    "date": "2026-12-03",
+    "unit": {
+      "status": "passed",
+      "passed": 18134,
+      "skipped": 52,
+      "total": 18186
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_review_refresh.py shared/tests/test_review_refresh_cli.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 24,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-03-g2-review-refresh/surface_verification.log",
+      "timestamp": "2026-12-03T02:49:12.157Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "per-review state (current, stale, missing) agrees with review_attested.py for a squash, a docs-only merge of main, a code change after review and a missing row",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_refresh.py::test_a_squash_is_stale_with_an_evidence_line_for_the_orchestrator, ::test_a_merge_of_main_touching_docs_only_is_stale_for_docs, ::test_code_change_after_review_names_the_file_and_the_record_line, ::test_a_missing_row_is_missing_with_a_next_step PASSED"
+        },
+        {
+          "behavior": "every row problem reads the same in attest and in the per-review states, including the doubt branches",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_states.py::test_every_row_problem_gives_the_same_answer_in_attest_and_in_the_states, shared/tests/test_review_refresh.py::test_doubt_branches_agree_with_the_attestation PASSED"
+        },
+        {
+          "behavior": "no record line is printed for changed code, a missing review, a newer uncommitted result, a reply committed after the record or a row without a tier",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_refresh_cli.py::test_a_newer_uncommitted_result_is_never_overwritten_by_a_rebind_line, ::test_a_reply_committed_after_the_record_stops_the_rebind_line, ::test_a_row_without_a_model_tier_gets_no_command PASSED"
+        },
+        {
+          "behavior": "the printed line is shell-quoted and re-binds the row at head when run",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_states.py::test_the_printed_command_is_shell_quoted_for_awkward_paths, shared/tests/test_review_refresh.py::test_the_printed_line_runs_and_rebinds_the_row_at_head PASSED"
+        },
+        {
+          "behavior": "commit previews a temporary commit object without moving a ref or the index; --write commits only reviews.json; a refusing hook leaves HEAD alone",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_refresh.py::test_commit_previews_a_temporary_object_without_moving_anything, ::test_commit_write_commits_only_the_review_record, ::test_a_refusing_hook_leaves_head_and_the_stray_file_alone PASSED"
+        },
+        {
+          "behavior": "malformed or unsafe inputs give an error line, not a traceback",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_refresh_cli.py::test_a_malformed_record_is_an_error_line_not_a_traceback, ::test_an_unsafe_run_id_is_a_usage_error_not_a_traceback PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 6,
+        "tested": 6,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-03-g2-review-refresh",
+    "commit": "6ab455acfaffdbdfd1b4d2230d6723b086957919",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

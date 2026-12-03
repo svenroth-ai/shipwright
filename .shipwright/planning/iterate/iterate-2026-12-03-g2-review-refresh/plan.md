@@ -1,0 +1,5 @@
+Goal: Report the state of each of the spec, code and doubt reviews after a squash or a merge, and print the commands that record them again
+Reason: dfp-generator G2: every review read stale after a squash, docs counted as code, and the attestation returned only the first failure
+Reference: dfp-generator campaign G2
+AC item: {"confirmed": false, "decided_by": "code", "files": ["shared/scripts/lib/review_refresh.py", "shared/scripts/tools/review_refresh.py"], "kind": "add", "new_text": "After a squash, a merge of the main branch or a later change, the review refresh report tells the orchestrator for each of the spec, code and doubt reviews whether it is current, stale (with the files that made it stale) or missing, agreeing with the merge-time attestation, prints the exact command that records each stale review again, and commits only the review record.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

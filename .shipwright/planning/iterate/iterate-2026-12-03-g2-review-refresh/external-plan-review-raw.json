@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  The AC says \"the per-review result agrees with `review_attested.py` on the same input,\" but `attest` stops at the first failure while `refresh` reports states for *all* reviews. Agreement is only guaranteed for the first failing review; later reviews' states in the report are unverified against the old path. Suggestion: the test should compare only up to the first failure, or (better) compute states for all reviews and assert `attest`'s answer equals the first stale/missing one in order \u2014 make that ordering contract explicit.\n\n- **Category: risk \u2014 Severity: medium**\n  `temp_commit` (temporary index, dangling commit) is the riskiest piece. Unhandled failure modes: `GIT_INDEX_FILE` leaking into subprocesses/hooks if not scrubbed from the environment; a crash mid-operation leaving a stale temp index file (cleanup should be try/finally); running inside a repo with an in-progress merge/rebase or a dirty real index \u2014 the test asserts \"HEAD and status unchanged\" but should also assert the real index file's mtime/content is untouched and that `MERGE_HEAD`-style state doesn't confuse `commit --only`. Suggestion: specify env scrubbing, unconditional cleanup, and a dirty-real-index fixture.\n\n- **Category: edge-case \u2014 Severity: medium**\n  The squash evidence predicate \"no code file differs between reviewed commit and head\" is claimed because the record commit sits above the reviewed commit \u2014 but `reviews.json` itself differs, and after a *merge* (the docs-only-main case) the merge commit has two parents. If the evidence check is implemented as a plain `git diff reviewed..head` over code paths, a docs-only merge of main will also produce a \"no code file differs\" evidence line, which the brief presumably wants to read as genuinely stale (docs count as code). Suggestion: pin down whether the evidence line appears for docs-only merges too, and test it either way; the wording \"so the orchestrator can decide\" suggests this may be intended, but it must be explicit.\n\n- **Category: approach \u2014 Severity: low**\n  Item 3 gives two options for `--write` (\"temporary index, dangling commit, no ref moves\" vs. `git commit --only` with hooks run). These are different behaviors: `--only` moves HEAD. The plan should state clearly that `commit --write` performs a real commit of `reviews.json` on HEAD (that's what \"writes only reviews.json\" means), and the dangling-commit/temp-index path is only used to *print* the attestation result pre-write. Confirm which path hooks run on \u2014 if hooks run during the printed attestation against a temp commit, a failing hook could block the report entirely.\n\n- **Category: dependency \u2014 Severity: low**\n  Printing \"the exact `record_review_pass.py` lines\" means embedding reviewer names, paths, or commit hashes as CLI arguments. Nothing mentions shell-quoting/escaping rules or what happens with non-ASCII or space-containing values, or how the orchestrator consumes the printed lines (is this copy-paste-for-human or machine-executed?). If machine-executed, the print format becomes an interface \u2014 state its stability in the plan.\n\n- **Category: risk \u2014 Severity: low**\n  Refactor of `attest` into three helpers while \"existing tests pin every reason text\" is the acknowledged drift risk; good that it's named. Mitigation should be explicit: run the full existing attestation suite unchanged before adding new tests, and add characterization tests first if any reason-text coverage is thin.\n\n## Overall Assessment\n\nThe approach is sound and well-scoped \u2014 keeping the attestation rule untouched and splitting reporting from decision-making (P4) is the right shape. The main revisions needed are around the temp-commit mechanics (env scrubbing, cleanup, dirty index) and making the `attest`-vs-`refresh` agreement and evidence-line semantics for docs-only merges explicit.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** The scope calls for identical trees as squash evidence, while the mini-plan checks only code files. That broader check can produce a reassuring evidence line even when other files differ, and it does not establish that a squash occurred.  \n   **Suggestion** Confirm the predicate against the normative brief. If the brief permits excluding the review record, compare the trees while excluding only that exact path. Describe what the comparison establishes and test both a record-only difference and an additional non-code difference.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The `commit --write` path moves HEAD and runs hooks, while the requested `commit` workflow describes a temporary commit object. The plan also leaves unclear when `reviews.json` is written and what happens if attestation or a hook fails.  \n   **Suggestion** Verify that the brief authorizes `--write` before adding it. Specify the file and Git state after each failure. For the temporary path, construct the candidate tree from HEAD plus the intended `reviews.json`, and test with unrelated staged and unstaged changes. Assert the candidate tree contents and preservation of HEAD and the real index.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The plan promises agreement between `review_states` and `attest`, but does not say whether both consume the same per-review decisions. Separate evaluation paths can drift on malformed records, invalid reviewed commits, and doubt-specific conditions.  \n   **Suggestion** Share the per-review evaluation and keep the existing first-failure order and reason strings in `attest`. Add a fixture with simultaneous failures that checks all three reported states and the exact legacy failure.\n\n4. **Category** security \u00b7 **Severity** medium  \n   **Finding** The report emits commands intended to be copied and run. If any arguments come from review rows or repository paths, string interpolation can turn spaces or shell metacharacters into a broken or unintended command.  \n   **Suggestion** Define the target shell, validate identifiers where their format is known, and quote each argument for that shell. Test a path containing spaces and shell metacharacters.\n\nThe shared evaluation and report-only approach is sound. Local command execution was blocked, so I could not verify the normative brief or existing implementation. Resolve the tree comparison and `commit` contract before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g2-review-refresh",
+    "at": "2026-12-03T02:01:43.963725+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"per-review state current|stale|missing from one shared evaluator, rule unchanged, refresh report with files, squash evidence and the record line, commit previews a temporary commit and --write commits only reviews.json; AC75 added"},
+{"name":"Error Handling","verdict":"pass","note":"missing or garbled record is missing for all three, a git failure prints success false and exits 1, the temporary index is removed in all paths, a refusing hook leaves the record staged with the error printed"},
+{"name":"Security Basics","verdict":"pass","note":"printed commands are shell-quoted per argument; no command is printed for a missing review; the tool never records or moves a ref in preview"},
+{"name":"Test Quality","verdict":"pass","note":"12 fixture-repo tests: squash, docs-only merge, code change, missing row, simultaneous failures, garbled record, preview and write; each agrees with review_attested.py"},
+{"name":"Performance Basics","verdict":"pass","note":"a handful of git calls per review"},
+{"name":"Naming & Structure","verdict":"pass","note":"new lib and tool modules, review_attestation stays under 300 lines, no bloat baseline entry"},
+{"name":"Affected Boundaries","verdict":"pass","note":"reviews.json read from the head commit exactly as attest does; the real git index, HEAD and status probed unchanged by the preview with an unrelated staged file"}
+]}
