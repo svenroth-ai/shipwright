@@ -240,3 +240,9 @@ def test_the_pointer_must_name_this_session_as_its_owner_with_a_named_reason(tre
     _point(main, unit, owner="another-session")
     root, why = resolve_active_root(campaign, SESSION)
     assert root is None and "names another session" in why
+
+
+def test_a_pointer_without_a_run_id_cannot_be_called_finished_and_stays_accepted(trees):
+    main, campaign, unit = trees
+    _point(main, unit)                                    # the writer always sets run_id; a pointer without one has no run to be finished
+    assert resolve_active_root(campaign, SESSION)[0] == unit.resolve()

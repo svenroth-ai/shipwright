@@ -50,6 +50,8 @@ def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[di
         if line.startswith(("OLD ", "ALT ")) and not line[4:].startswith("("):
             m = ELEMENT_RE.match("- " + line[4:])
             old = {"id": m.group(1), "name": m.group(2), "text": m.group(3), "status": m.group(4)} if m else None
+            if old is None or old["id"] != new["id"]:      # the OLD line must be the same element's
+                return []
         if line in _INFO:
             notes = [ln for ln in lines[i + 1:] if ln]
     out = []
@@ -82,7 +84,7 @@ def _differs(q: dict, exp: dict) -> list[str]:
     got = [(o.get("label"), o.get("description")) for o in opts if isinstance(o, dict)] if isinstance(opts, list) else None
     want = [(o["label"], o["description"]) for o in exp["options"]]
     bare = isinstance(opts, list) and all(isinstance(o, dict) and set(o) <= {"label", "description"} for o in opts) and "preview" not in q
-    return [f for f, bad in (("header", q.get("header") != exp["header"]), ("multiSelect", bool(q.get("multiSelect")) != exp["multiSelect"]),
+    return [f for f, bad in (("header", q.get("header") != exp["header"]), ("multiSelect", q.get("multiSelect") is not exp["multiSelect"]),
                              ("question_text", q.get("question") != exp["question"]), ("options", got != want or not bare)) if bad]
 
 
@@ -130,7 +132,10 @@ def committed_sidecar(root: Path, rel: str) -> str | None:
         done = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{rel}"], capture_output=True, timeout=15, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
-    return done.stdout.decode("utf-8") if done.returncode == 0 else None
+    try:
+        return done.stdout.decode("utf-8") if done.returncode == 0 else None
+    except UnicodeDecodeError:
+        return None
 
 
 def bind(check: dict, q: dict, intent_text: str, de_text: str | None) -> dict:

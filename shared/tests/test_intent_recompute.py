@@ -277,3 +277,25 @@ def test_an_unreadable_sidecar_is_named_and_a_release_only_removes_the_holders_o
     spare = os.open(str(other), os.O_CREAT | os.O_WRONLY)
     lock.release(path, spare, token)                                         # the first holder releases late
     assert path.exists() and path.stat().st_mtime_ns == new.st_mtime_ns          # the new holder's lock is untouched
+
+
+def test_multi_select_must_be_exactly_the_expected_boolean_and_the_old_line_must_be_the_same_element():
+    q = _q()
+    for odd in ("false", None, 0, "true"):
+        assert "multiSelect" in recompute_problem({**q, "multiSelect": odd}, SAMPLE, None)
+    assert "multiSelect" in recompute_problem({k: v for k, v in q.items() if k != "multiSelect"}, SAMPLE, None)
+    old = parse_intent(SAMPLE)
+    new = json.loads(json.dumps(old))
+    new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
+    (dq,) = diff_questions(old, new, _stand(new), ["CAP-01"], None, None, "en")
+    foreign = {**dq, "question": dq["question"].replace("OLD CAP-01 Collection", "OLD CAP-02 Collection")}
+    assert recompute_problem(foreign, format_intent(new), None) is not None
+
+
+def test_a_committed_sidecar_that_is_not_utf8_gives_none_not_a_crash(tmp_path):
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "x.json").write_bytes(b"\xff\xfe\x00bad")
+    _git(tmp_path, "add", "x.json")
+    _git(tmp_path, "commit", "-q", "-m", "x")
+    from lib.intent_recompute import committed_sidecar
+    assert committed_sidecar(tmp_path, "x.json") is None and committed_sidecar(tmp_path, "missing.json") is None
