@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: approach \u2014 Severity: medium**\n  Parsing \"the file's own FIXED/closed/Done wording\" to infer dispositions (work item 4) is the riskiest part of the plan. English prose (\"fixed in a later commit\", \"this was a false positive\") is ambiguous, and a mis-inferred disposition silently closes a finding the operator intended to stay open \u2014 the exact failure G3 exists to prevent. Suggestion: require that inferred dispositions come only from machine-checkable sources (PR numbers in commit logs, explicit operator-decision records), and have the check flag anything inferred from prose wording as \"needs confirmation\" rather than closed.\n\n- **Category: edge-case \u2014 Severity: medium**\n  \"Closed = at least one line and every value well formed\" doesn't cover a finding with multiple `Disposition:` lines, or a `Disposition:` line whose id doesn't match any finding (typo'd id, or a finding deleted after disposition was recorded). Both states are real after migration edits. Suggestion: define behavior for duplicate disposition lines (error? last wins?) and for orphan ids (report them as anomalies in the check output), and test both.\n\n- **Category: edge-case \u2014 Severity: medium**\n  The `later` value interacts with the G9 blocking semantics ambiguously: if `later` counts as \"closed,\" then the final report can be satisfied while 51 real findings are deferred \u2014 likely defeating the brief's intent. If `later` counts as \"open,\" the check must say so explicitly. Suggestion: confirm against brief section 5 (operator decisions) which way G9 treats `later`, and make the check's output distinguish `later` rows from unanswered rows so G9 can decide.\n\n- **Category: edge-case \u2014 Severity: low**\n  Id formats `D<n>` (no zero padding?) vs `F-<nn>`/`W-<nn>` (two digits) invite ambiguity \u2014 is `D1` the same as `D01`? Migration and the check must agree. Suggestion: pin the canonical form in the format section of `docs/plugin-conversion-rules.md` and normalize or reject mismatches in the reader.\n\n- **Category: risk \u2014 Severity: low**\n  The verifier (F11) gates on \"the branch changes a FINDINGS file\" \u2014 make sure that detection uses the actual file-glob/pattern for campaign FINDINGS files, not filename equality, so renamed or per-campaign files (e.g., in other campaign directories) trigger it consistently. Also confirm strict-exempt advisory registration doesn't change exit codes for existing pipelines.\n\n- **Category: dependency \u2014 Severity: low**\n  Migration depends on records listed in \"follow-up brief section 4, STOP3-REPORT operator decisions, git PR numbers.\" If those records are incomplete (likely \u2014 82 bullets were informal), most rows will stay open and the migration script is nearly a no-op. That's fine as a behavior, but the plan should state expected coverage so the acceptance test \"reports exactly its open rows\" has a concrete expected number rather than \"whatever is left.\"\n\n**Overall assessment**\nThe approach is sound and appropriately minimal \u2014 a pinned line format plus a read-only check is the right shape, and the alternatives rejected for good reasons. The main fixes needed are semantic edge cases (duplicates, orphan ids, `later` handling, prose-inferred dispositions) that should be pinned in the format document and tested before the migration runs.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding:** The plan pins one `Disposition:` line per finding, but its closure rule accepts multiple well-formed lines for the same ID. Two contradictory dispositions could therefore pass the eventual G9 gate.  \n   **Suggestion:** Require exactly one disposition line per finding within the documented ID scope. Use the proposed value list for multiple valid references, and report duplicate lines and unknown IDs as validation issues.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding:** The plan leaves placement unspecified. Putting a standalone line after each table row can break a Markdown table. Allowing lines anywhere without defining their scope can let an example or a line from another section close a finding.  \n   **Suggestion:** Specify where disposition lines go for tables and lists, how IDs resolve across sections, and how fenced examples are ignored. Test those cases against representative excerpts from the pilot.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding:** `FIXED`, `closed`, and `Done` can describe a change in status without establishing which permitted disposition applies. The plan also gives an expected count of 51 open findings, but matching the count alone could hide a wrongly closed row and a wrongly open one.  \n   **Suggestion:** Tie each migrated disposition to an explicit record for that finding. Leave ambiguous cases open and verify the exact set of open IDs against an independently reviewed list.\n\n4. **Category** dependency \u00b7 **Severity** medium  \n   **Finding:** The CLI and verifier lack a stated contract for distinguishing open findings from an unreadable file or malformed document. An advisory wrapper that treats every nonzero exit alike could let G9 later mistake an input failure for an ordinary closure result. A deleted file is a practical trigger under branch-based selection.  \n   **Suggestion:** Define the exit and JSON semantics together. Cover an open finding, invalid input, and a deleted or renamed file, and ensure advisory mode preserves the distinction in its output. Keep the final-report integration in G9.\n\nThe disposition-line format and read-only checker are proportionate. The normative brief and pilot file were unavailable in this review, so the expected 51 open findings and conformance with sections 0 and 5 remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g3-findings-disposition",
+    "at": "2026-12-03T03:49:02.406481+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

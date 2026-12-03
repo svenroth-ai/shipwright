@@ -1,0 +1,5 @@
+Goal: Answer every finding of a conversion campaign with one Disposition line, migrate the changelog pilot findings, and report the open ones
+Reason: dfp-generator G3: the pilot findings had no disposition column and about 82 findings were list items, so a campaign could not prove it had closed its findings
+Reference: dfp-generator campaign G3, brief section G3
+AC item: {"confirmed": false, "decided_by": "code", "files": ["docs/plugin-conversion-rules.md", "shared/scripts/checks/check_findings_closed.py"], "kind": "add", "new_text": "Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

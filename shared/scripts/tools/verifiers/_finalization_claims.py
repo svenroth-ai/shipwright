@@ -38,6 +38,7 @@ from .cascade_trigger import check_cascade_trigger
 from .common import CheckResult
 from .events_integrity_check import check_events_integrity
 from .exemption_record_check import check_exemption_record
+from .findings_closed_check import check_findings_closed
 from .intent_confirmation_check import check_intent_confirmation
 from .plan_stub_check import check_plan_stub_recorded
 from .post_build_ac_check import check_post_build_ac_review
@@ -57,6 +58,7 @@ CLAIM_CHECKS: list[Callable[[Path, str, str], CheckResult]] = [
     check_post_build_ac_review,
     check_events_integrity,
     check_intent_confirmation,
+    check_findings_closed,
 ]
 
 
