@@ -7,8 +7,9 @@ serializes takers with a guard file and, inside it, records a token (inode and m
 with the moved file after the move: a file that is not the one seen stale was a live lock, it is put back, and the caller simply
 tries again. Residual limit (stated, not solved): a holder slower than the stale limit whose live lock is moved while a third process
 creates its own in the vacant path before the put-back; the put-back then fails and BOTH may hold the lock (a double hold, not a
-fail-closed skip). :func:`release` limits the damage: it unlinks the lock only when the file at the path is still the one this
-holder created, so a holder never deletes another holder's lock. The real granularity is the kernel's coarse clock, and the token is sound because a stale lock's mtime is more than the stale limit old, so it never shares a tick with a new lock. A stale GUARD is dropped with a plain check-then-unlink, the same race in miniature (it exists only after a crashed taker; the token check inside still catches most interleavings).
+fail-closed skip). :func:`release` limits the damage on a best-effort basis: it checks that the file at the path is still the one
+this holder created and only then unlinks it (a check, then an unlink: not atomic, so a holder can in rare interleavings still
+delete a lock another holder just created). The real granularity is the kernel's coarse clock, and the token is sound because a stale lock's mtime is more than the stale limit old, so it never shares a tick with a new lock. A stale GUARD (older than :data:`GUARD_STALE_AFTER_S`) is dropped with a plain check-then-unlink, the same race in miniature (it exists only after a crashed taker; the token check inside still catches most interleavings).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import uuid
 from pathlib import Path
 
 STALE_AFTER_S = 30
+GUARD_STALE_AFTER_S = 2      # a taker holds its guard for milliseconds, so a guard this old is a crashed taker's: it must not stall every writer for the full lock limit
 
 
 def _token(path: Path) -> tuple[int, int] | None:
@@ -67,15 +69,15 @@ def take_over_stale(path: Path) -> bool:
     """Take over a stale lock; ``True`` only when the file moved away is the one seen stale.
 
     Two takers are serialized by a short guard file (``<lock>.takeover``, created ``O_EXCL``): one taker at a time inspects and
-    moves, so two takers can never move each other's fresh lock. A guard older than the stale limit is a crashed taker's and is
-    dropped. The token check inside stays for the one case the guard cannot cover: a holder that was merely slow (over the limit)
+    moves, so two takers can never move each other's fresh lock. A guard older than :data:`GUARD_STALE_AFTER_S` is a crashed
+    taker's and is dropped (the caller retries, so a crash costs about two seconds, not the full stale limit). The token check inside stays for the one case the guard cannot cover: a holder that was merely slow (over the limit)
     releases and a new holder creates its lock between the stat and the move."""
     guard = path.with_name(path.name + ".takeover")
     try:
         gfd = os.open(str(guard), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         try:
-            if time.time() - guard.stat().st_mtime > STALE_AFTER_S:
+            if time.time() - guard.stat().st_mtime > GUARD_STALE_AFTER_S:
                 guard.unlink()
         except OSError:
             pass
@@ -111,7 +113,7 @@ def token_of(path: Path) -> tuple[int, int] | None:
 
 
 def release(path: Path, fd: int, token: tuple[int, int] | None) -> None:
-    """Close the lock and unlink it only if the file at ``path`` is still the one ``token`` names (this holder's own)."""
+    """Close the lock and, as a best-effort check-then-unlink, remove it only if the file at ``path`` is still the one ``token`` names."""
     os.close(fd)
     if _token(path) == token:
         try:

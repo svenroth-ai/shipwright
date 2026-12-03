@@ -74,4 +74,4 @@ def confirm(root, text, **kw):
 def verifier_only(monkeypatch):
     """These tests drive the verifier, the chain and the F11 rule with ad hoc question shapes no builder makes; the recompute gate
     (U2b-2) has its own file, ``test_intent_recompute.py``, with questions built by the real builders."""
-    monkeypatch.setattr(ic, "bind", lambda check, *_a, **_k: check)
+    monkeypatch.setattr(ic, "recompute_problem", lambda *_a, **_k: None)

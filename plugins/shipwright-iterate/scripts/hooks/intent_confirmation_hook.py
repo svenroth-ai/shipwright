@@ -239,7 +239,8 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
                             tool_use_id=tuid, dwell_s=dwell_seconds(payload, tuid, clock()),
                             permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None,
                             de_text=de_text)
-    append_records(root, session, tuid, records, slug=re.sub(r"[^A-Za-z0-9._-]", "-", root.name)[:60])
+    if records and not append_records(root, session, tuid, records, slug=re.sub(r"[^A-Za-z0-9._-]", "-", root.name)[:60]):
+        print("intent_confirmation_hook: records were built but none was appended (lock timeout, torn earlier write or a repeated call)", file=sys.stderr)
     return None
 
 

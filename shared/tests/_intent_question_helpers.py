@@ -42,8 +42,8 @@ def as_visible(question: dict) -> dict:
             "options": [{k: v for k, v in o.items() if k != "preview"} for o in question["options"]]}
 
 
-def _ungated(check, *_args, **_kw):
-    return check
+def _ungated(*_args, **_kw):
+    return None      # no recompute problem: only the older verifier is exercised
 
 
 def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True, de: dict | None = None) -> list[dict]:
@@ -58,7 +58,7 @@ def records_for(questions: list[dict], text: str, answers: dict[str, str], rende
         answers = {as_visible(q)["question"]: a for q in questions for k, a in answers.items() if k == q["question"]}
         questions = [as_visible(q) for q in questions]
     questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
-    with patch.object(ic, "bind", _ungated) if artificial else nullcontext():
+    with patch.object(ic, "recompute_problem", _ungated) if artificial else nullcontext():
         return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u",
                                 dwell_s=None, de_text=json.dumps(de) if de else None)
 

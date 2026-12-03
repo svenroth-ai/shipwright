@@ -16,7 +16,7 @@ in another shape (for example ``OLD - CAP-01 ...``): only the on-disk version ma
 verbatim line must equal the file. The digest is the LAST word of its ``Stand`` line. Only the question text counts as shown: an option preview may not be rendered, so
 an element or digest seen only in a preview never verifies a record (3f-bis).
 
-Pure and stdlib-only; the one IO function is :func:`append_records`.
+The one IO function is :func:`append_records` (the German sidecar is read by the hook, not here).
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from lib.intent_confirm_lock import release as _release
 from lib.intent_confirm_lock import token_of as _token_of
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
-from lib.intent_recompute import bind, question_sha256
+from lib.intent_recompute import bind, neighbour_problem, question_sha256, recompute_problem
 from lib.intent_visible_check import visible_problem
 from lib.shipwright_paths import lock_beside
 
@@ -174,6 +174,12 @@ def _split_answer(answer: str, labels: list[str], multi: bool) -> tuple[list[str
     return [lab for lab in labels if lab in chosen], rest.strip(" ,;\n")
 
 
+def _is_confirmation(q: dict) -> bool:
+    """A confirmation question: its header starts with "Intent" or its text or a preview carries the ``Stand`` digest line."""
+    return bool(re.match(r"\s*intent\b", str(q.get("header") or ""), re.I)
+                or any(_DIGEST_RE.search(t) for t in [*preview_texts(q), str(q.get("question") or "")]))
+
+
 def build_records(tool_input: dict, tool_response: object, intent_text: str, *, ts: str, session_id: str,
                   tool_use_id: str, dwell_s: float | None, permission_mode: str | None = None, de_text: str | None = None) -> list[dict]:
     """One record per intent-confirmation question of one AskUserQuestion call (chain fields are added on append).
@@ -186,15 +192,16 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
     answers = tool_response.get("answers") if isinstance(tool_response, dict) else None
     if not isinstance(answers, dict):
         return []
+    extra = sorted(str(k) for k in tool_response if k not in ("answers", "questions", "annotations"))      # the shape settled in U2a1; any other key is unexplained
     records: list[dict] = []
-    asked = [q.get("question") for q in tool_input.get("questions") or [] if isinstance(q, dict)]
-    for index, q in enumerate(tool_input.get("questions") or []):
-        if not isinstance(q, dict) or not isinstance(answers.get(q.get("question")), str):
+    qs = tool_input.get("questions") or []
+    asked = [q.get("question") for q in qs if isinstance(q, dict)]
+    problems = {i: recompute_problem(q, intent_text, de_text) for i, q in enumerate(qs) if isinstance(q, dict) and _is_confirmation(q)}
+    for index, q in enumerate(qs):
+        if not isinstance(q, dict) or not isinstance(answers.get(q.get("question")), str) or index not in problems:
             continue
         texts = preview_texts(q)
         header = str(q.get("header") or "")
-        if not (re.match(r"\s*intent\b", header, re.I) or any(_DIGEST_RE.search(t) for t in [*texts, str(q.get("question") or "")])):
-            continue
         options = [o.get("label") for o in q.get("options") or [] if isinstance(o, dict) and isinstance(o.get("label"), str)]
         multi = bool(q.get("multiSelect"))
         chosen, other = _split_answer(answers[q["question"]], options, multi)
@@ -213,9 +220,10 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             check = verify_preview(seen, intent_text, rest, (qtext,)) if seen and not bad_text else {
                 "verified": False, "note": "the question showed no text: nothing is confirmed", "doc_digest": None, "shown": []}
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
-            check = bind(check, q, intent_text, de_text)      # the question must equal the one rebuilt from the file (U2b-2)
-            for bad in (bad_text, "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None):
-                check = {**check, "verified": False, "note": "; ".join(filter(None, [check["note"], bad]))} if bad else check
+            for bad in (problems[index], neighbour_problem(qs, problems, index), bad_text,      # the question must equal the one rebuilt from the file, and so must its neighbours (U2b-2)
+                        "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None,
+                        f"the tool response holds an unexpected key: {', '.join(extra)}" if extra else None):
+                check = bind(check, bad)
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}
             mode, elements = "digest_only", []
