@@ -1,0 +1,113 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-03-r3-gates",
+    "date": "2026-12-03",
+    "unit": {
+      "status": "passed",
+      "passed": 18252,
+      "total": 18252
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 689,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_r3_gates_containment.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 12,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-03-r3-gates/surface_verification.json",
+      "timestamp": "2026-12-03T14:33:18.449Z"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC1 a phase session cannot write a baseline below the config folder",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_a_phase_session_may_not_write_a_config_or_baseline_through_the_blanket_prefix PASSED"
+        },
+        {
+          "behavior": "AC1 the real plan and design lists keep their own config",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_the_real_gate_lists_let_a_session_write_its_own_config_and_nothing_else_there[shipwright-plan-check-plan-gates.py-PLAN_ALLOWED_PREFIXES-own0] PASSED"
+        },
+        {
+          "behavior": "AC2 a dangling symlink at the new place is a copy",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_a_dangling_symlink_at_the_new_place_is_a_copy_not_absent PASSED"
+        },
+        {
+          "behavior": "AC2 a root stub survives one failed read",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_a_stub_next_to_its_copy_survives_one_failed_read PASSED"
+        },
+        {
+          "behavior": "AC3 a stale root dev-server record never blocks the new one",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_a_stale_root_dev_server_record_never_blocks_the_new_one_once_flipped PASSED"
+        },
+        {
+          "behavior": "AC4 a config folder that leaves the project is refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_ensure_parent_refuses_a_config_folder_that_is_a_symlink_out_of_the_project PASSED"
+        },
+        {
+          "behavior": "AC4 evidence is not read through a symlinked folder",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_r3_gates_containment.py::test_the_test_results_evidence_is_not_read_through_a_symlinked_config_folder PASSED"
+        },
+        {
+          "behavior": "nothing else changes (full F0 suite)",
+          "disposition": "tested",
+          "evidence": "full F0 suite GREEN (18941 tests collected)"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

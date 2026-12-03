@@ -230,7 +230,9 @@ def test_no_production_code_writes_the_new_place_before_r3():
                "shared/scripts/lib/hook_matrix.py", "shared/scripts/lib/hook_matrix_fixture.py",
                # R2: the one-off migration tool IS the writer of the new place, run only behind its per-repo gate
                "shared/scripts/lib/root_files_plan.py", "shared/scripts/lib/root_files_gates.py",
-               "shared/scripts/tools/migrate_root_files.py"}
+               "shared/scripts/tools/migrate_root_files.py",
+               # R3-3: the plan and design write boundary names the folder to keep it closed to a phase session
+               "shared/scripts/lib/phase_write_boundary.py"}
     scope = ["--", "plugins", "shared", "scripts", ".github", ":!*/tests/*", ":!shared/testkit/*"]
     # R1c-2 (D1): the dev-server state's new place is a FILE in the already-used runtime folder, so name it
     named = subprocess.run(["git", "grep", "-l", "--untracked", "-E",
