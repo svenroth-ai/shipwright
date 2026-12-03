@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** A mechanism must exist (the loop genuinely can't span the gate by itself), but option 5 \u2014 letting `extend` reopen a finalized loop \u2014 is materially smaller than the proposed `gate_hold` flag and should be preferred.\n\n2. **The smallest thing that would do.** Let the loop run its normal course: T0 finishes, drain and finalize happen exactly as they do today, the orchestrator stops on the existing all-terminal exit, and `extend` (already the command that appends units) is changed to reopen a finalized loop when it appends new units \u2014 a guarded `finalized = False` under `loop.lock`. No new state flag, no new exit code, no new module, no new reference branch. If reopening a finalized loop feels too permissive generally, gate the reopen on a field `campaign_init.py` already writes (e.g. a campaign id in `status.json`), which is a condition on existing data, not a new mechanism.\n\n3. **What it costs to keep.** The proposal adds a second loop-lifecycle state (`gate_hold`) that must coexist with `finalized` forever: every future reader of `loop_state.json`, every consumer of `next-batch` exit codes, and every future change to drain/finalize logic must reason about \"which of the two not-done states is this in, and can they both be set?\" Plus a new exit code in the orchestrator's dispatch table, a new module, and a documentation branch to maintain line-neutral.\n\n4. **What it forecloses.** A durable hold state makes \"finalized\" no longer the single end-of-loop fact; anything that treats finalized as terminal (cleanup jobs, reporting, humans) now has to also ask about holds. Reopen-on-extend keeps finalization's meaning intact for every loop that isn't a gated campaign.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Option 5 (reopen on `extend`) achieves the same outcome with changes to machinery that already exists and is already reasoned about, instead of adding a parallel lifecycle state, a new exit code, a new module, and a documentation branch.\n- Suggestion: Drop `gate_hold`, the new exit code, the `gate_hold` module and the reference-file branch. Change `extend` to clear `finalized` under `loop.lock` when appending units (optionally only for loops whose `status.json` marks them as gated campaigns). The orchestrator's existing finalization stop is the gate stop; \"hold open for days with age reporting\" becomes unnecessary because nothing needs to stay open.\n\n- Category: proportionality\n- Severity: low\n- Finding: A durable, days-long held-open state that must be reported with its age and \"never silently released\" is a large standing obligation for what is, at bottom, \"start the second half later.\"\n- Suggestion: If some record of the gate is still wanted, it is one field `campaign_init.py` already writes in `status.json` \u2014 no new state file semantics required.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Decision.** Yes, choose option 2 because a campaign that must resume after operator approval needs to preserve that pause across sessions.\n2. **Smallest mechanism.** Generate T0 through `campaign_init.py`. Store one `gate_hold` flag in the existing loop state, return a hold outcome when T0 is terminal, and clear the flag when the approved units are appended.\n3. **Ongoing cost.** The loop and orchestrator must preserve the hold outcome alongside completion. The operator owns resumption, and the reported hold age makes the wait visible.\n4. **What it forecloses.** While the hold is set, reaching an all-terminal batch no longer guarantees automatic finalization.\n5. **Findings.** No findings.\n\nThis review is based on the supplied brief. Local command execution was blocked, so I could not verify sections 0 and 5 of the referenced campaign brief.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g6-generator-init",
+    "at": "2026-12-03T09:34:09.270954+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}

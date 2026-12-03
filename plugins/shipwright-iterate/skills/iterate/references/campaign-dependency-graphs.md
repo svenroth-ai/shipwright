@@ -134,3 +134,4 @@ exit code for the same distinction, but does not supersede this check for
 | `4` (R4) | `cmd_next_batch` | Ready set empty, `pending` units remain — by construction every independent branch already scheduled, so the rest are exactly `describe_blocker`'s transitively-blocked set | Sweep that set to `held` (`reason_code: "swept_never_started"`), name the blocker to the operator, then Finalize |
 | `5` (R4, at `cmd_record`) | `record` | This unit's payload discarded, reclaim rule applied | Continue processing the rest of the wave — never a loop-level stop |
 | `6` (R4) | — | Lock-lost-style condition | One bounded retry, then stop with no state write |
+| `7` (G6) | `cmd_next_batch` | Every unit `merged` and `loop_state.json` carries `gate_hold` (an operator gate is open) | Gate hold: stop cleanly, do NOT drain or finalize, release the session lock, report the hold's age; see `campaign-step-gate-hold.md` |

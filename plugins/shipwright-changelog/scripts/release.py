@@ -84,6 +84,12 @@ def _echo_stderr(payload: dict) -> None:
     for cmd in payload.get("commands", []):
         if cmd["stderr"].strip() and (cmd["exit"] != 0 or cmd["key"] in ("aggregate", "aggregate-dry")):
             print(cmd["stderr"].rstrip(), file=sys.stderr)
+        elif cmd["key"] == "verify-evidence":
+            # The release audit does not block on its findings (operator decision 2026-12-03), so a green run is
+            # exactly where its failure count would be buried in the JSON; show that one line, nothing else.
+            for line in cmd["stderr"].splitlines():
+                if line.startswith("[compliance] release audit"):
+                    print(line, file=sys.stderr)
 
 
 def main(argv: list[str] | None = None, runner=subprocess_runner) -> int:

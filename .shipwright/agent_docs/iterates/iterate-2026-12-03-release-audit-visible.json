@@ -1,0 +1,109 @@
+{
+  "run_id": "iterate-2026-12-03-release-audit-visible",
+  "date": "2026-12-03T06:23:12.797719Z",
+  "event_at": "2026-12-03T04:10:47.126764+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/release-audit-visible",
+  "spec": ".shipwright/planning/iterate/2026-12-03-release-audit-visible.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-release-audit-visible",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 the summary counts failing findings and items written to triage",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_the_summary_counts_failing_findings_and_new_triage_items PASSED"
+      },
+      {
+        "behavior": "AC1 the summary line names the count, the triage file and that the release is not blocked",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_the_summary_line_says_the_release_is_not_blocked_and_where_to_look PASSED"
+      },
+      {
+        "behavior": "AC1 the refresh report carries findings_summary and prints one stderr line, zero failures say so",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_refresh_shows_the_audit_findings_and_still_exits_zero PASSED"
+      },
+      {
+        "behavior": "AC1 an amended rolling bundle counts as written",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_an_amended_rolling_bundle_counts_as_written PASSED"
+      },
+      {
+        "behavior": "AC2 the lifecycle tool writes the summary and keeps its exit code",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_the_lifecycle_tool_writes_the_summary_and_keeps_its_exit_code PASSED"
+      },
+      {
+        "behavior": "AC2 the refresh exit code stays 0 whatever the audit found",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_refresh_shows_the_audit_findings_and_still_exits_zero PASSED"
+      },
+      {
+        "behavior": "AC2 an audit that did not complete gets no all-clear",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_an_audit_that_did_not_complete_gets_no_all_clear PASSED"
+      },
+      {
+        "behavior": "AC3 a missing or malformed summary reads as none",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_a_missing_or_malformed_summary_reads_as_none PASSED"
+      },
+      {
+        "behavior": "AC3 the refresh says the summary is unavailable",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_refresh_says_so_when_the_audit_left_no_summary PASSED"
+      },
+      {
+        "behavior": "AC3 a result of an unexpected shape never raises out of write",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_a_result_of_an_unexpected_shape_never_raises_out_of_write PASSED"
+      },
+      {
+        "behavior": "AC3 a boolean is no triage count",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_visibility.py::test_a_boolean_is_not_a_triage_count PASSED"
+      },
+      {
+        "behavior": "a green release shows the audit line (release.py echoes it from verify-evidence)",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_echo.py::test_a_successful_verify_evidence_shows_only_the_audit_line PASSED"
+      },
+      {
+        "behavior": "nothing else changes (full F0 suite)",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (18792 tests collected)"
+      }
+    ],
+    "counts": {
+      "testable": 13,
+      "tested": 13,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_release_audit_visibility.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 11,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-release-audit-visible/surface_verification.json",
+    "timestamp": "2026-12-03T06:22:08.464Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra"
+  ]
+}

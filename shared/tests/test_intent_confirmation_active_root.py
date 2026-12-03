@@ -13,7 +13,7 @@ from lib.iterate_entry import entry_file_for, sanitize_run_id_for_filename
 from shared.tests._intent_confirmation_fixtures import verifier_only  # noqa: F401  (a fixture, used through usefixtures)
 from shared.tests._intent_confirmation_fixtures import CAP1, INT1, drops, hook, intent, payload, put
 
-pytestmark = pytest.mark.covers("FR-01.11/AC72", "FR-01.11/AC80")
+pytestmark = pytest.mark.covers("FR-01.11/AC72", "FR-01.11/AC88")
 pytestmark = [pytestmark, pytest.mark.usefixtures("verifier_only")]
 
 SESSION = "c7be30c9-d0a8-4936-98b6-bb359d9e8446"

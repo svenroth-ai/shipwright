@@ -266,6 +266,7 @@ def record_audit_run(
         if prior is not None and prior.is_full:
             config[LAST_FULL_AUDIT_KEY] = previous
 
+    _sp.ensure_parent(path, project_root)  # the new place may not exist yet (R3)
     try:
         _atomic_write(
             path, json.dumps(config, indent=2, ensure_ascii=False) + "\n",

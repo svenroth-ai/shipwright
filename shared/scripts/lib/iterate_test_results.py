@@ -178,6 +178,8 @@ def read_current_evidence(project_root: Path, run_id: str) -> bytes:
         raise EvidenceError(
             f"{RESULTS_FILENAME} must be a regular non-symlink/reparse file"
         )
+    if not _sp.is_inside(source, project_root):
+        raise EvidenceError(f"{RESULTS_FILENAME} resolves outside the project: {source}")  # symlinked config folder (R3-3)
     raw = _read_stable_regular_bytes(source, metadata)
     validate_evidence_bytes(raw, run_id)
     return raw

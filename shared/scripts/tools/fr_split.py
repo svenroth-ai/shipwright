@@ -219,6 +219,7 @@ def apply(root: Path, result: dict) -> list[str]:
         result["backup"] = str(backup)
         wrote = True
         for rel, (_old, new) in result["files"].items():
+            _sp.ensure_parent(root / rel, root)  # a target at the new place may not exist yet (R3)
             _write(root / rel, new)
         problems = check_manifest(before, _regenerate_manifest(root), result["moves"]) if before is not None else []
     except Exception as exc:  # noqa: BLE001 - any failure while writing must leave the tree as it was

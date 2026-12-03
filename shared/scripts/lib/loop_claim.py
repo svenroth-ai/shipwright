@@ -24,7 +24,8 @@ Import convention: ``lib.``-qualified for ``loop_state``; ``branch_base``/
 
 Exit codes: 0 success · 1 invalid args/structural failure · 2 ``next-batch``
 done (all `TERMINAL`) · 4 ``next-batch`` stalled (not done, nothing ready)
-· 5 fencing-token mismatch (mirrors ``cmd_record``'s own) · 6 ``LockTimeout``.
+· 5 fencing-token mismatch (mirrors ``cmd_record``'s own) · 6 ``LockTimeout``
+· 7 ``next-batch`` gate hold (every unit merged, an operator gate is open: ``lib.gate_hold``).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from file_lock import LockTimeout, file_lock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.campaign_session_lock import DEFAULT_STALE_AFTER_SECONDS  # noqa: E402
+from lib.gate_hold import GATE_HOLD_EXIT, hold_report  # noqa: E402
 from lib.campaign_unit_worktree import (  # noqa: E402
     CampaignUnitWorktreeError,
     resolved_worktree_path,
@@ -303,6 +305,9 @@ def cmd_next_batch(args: argparse.Namespace) -> int:
                 return 0
 
             if all(u["status"] in TERMINAL for u in units):
+                if (hold := hold_report(state)) is not None:  # an open gate: stop, never drain or finalize
+                    print(json.dumps({"claimed": [], "done": False, **hold}))
+                    return GATE_HOLD_EXIT
                 print(json.dumps({"claimed": [], "done": True, "reason": "All units processed"}))
                 return 2
 

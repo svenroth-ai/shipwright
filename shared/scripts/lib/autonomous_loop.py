@@ -40,6 +40,7 @@ from file_lock import LockTimeout, file_lock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.ac_hold import AC_HOLD_REASON, is_ac_hold  # noqa: E402
 from lib.campaign_drain import sweep_never_started  # noqa: E402
+from lib.gate_hold import GATE_HOLD_EXIT, finalize_gate  # noqa: E402
 from lib.loop_state import (  # noqa: E402
     STATES,
     _load_units_from,
@@ -55,7 +56,6 @@ from lib.loop_state import (  # noqa: E402
     runs_dir_for,
     sub_iterate_finalize_summary,
 )
-
 
 VALID_STATUSES = {"pending", "in_progress", "complete", "failed", "escalated", "merged"}
 VALID_KINDS = {"section", "sub_iterate"}
@@ -474,7 +474,7 @@ def _load_and_check_strict_finalize(
             sweep_never_started(state)
         if not _cmd_finalize_strict_sub_iterate_applies(state):
             return state, False, None, None
-        error, summary = sub_iterate_finalize_summary(state)
+        error, summary = finalize_gate(state, sub_iterate_finalize_summary)
         if error:
             if sweep_first:
                 _save_state(state_path, state)
@@ -528,7 +528,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     if applies:
         if error:
             print(json.dumps(error), file=sys.stderr)
-            return 1
+            return GATE_HOLD_EXIT if error.get("gate_hold") else 1
         print(json.dumps(summary, indent=2))
         return 0
 

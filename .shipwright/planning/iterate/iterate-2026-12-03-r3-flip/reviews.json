@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-r3-flip",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:29.953478+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.446463+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/shipwright_paths.py",
+          "line": null,
+          "finding": "path() passed flipped= even when off; a half-synced cache with an older layout file would raise TypeError.",
+          "suggestion": "Fixed: the keyword is passed only when on; a test pairs the resolver with an older locate.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "test-gap",
+          "file": "shared/tests/test_shipwright_flip_switch.py",
+          "line": null,
+          "finding": "AC3 only compared the file name.",
+          "suggestion": "Fixed: exact (new, old) path pair, migration page named.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "test-gap",
+          "file": "shared/tests/test_shipwright_flip_switch.py",
+          "line": null,
+          "finding": "Stub rows were not tested with the switch on.",
+          "suggestion": "Fixed: stub at the new path and an edited root stub keep their codes.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/shipwright_paths.py",
+          "line": null,
+          "finding": "path_for_write could create a missing project root.",
+          "suggestion": "Fixed: creates nothing for a root-resident file or a missing root.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/lib/shipwright_paths.py",
+          "line": null,
+          "finding": "mkdir follows a symlinked .shipwright.",
+          "suggestion": "Deferred to R3-3 (recorded in the spec); no caller yet.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.196638+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4885ece698e0d259832cc05d3abfa7869377c657"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the abort text leads to recovery — a stale regenerated root file cannot be migrated during an active run.",
+          "suggestion": "Fixed: the text says to delete a stale regenerated root copy.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: one switch flips the release — FLIPPED and FLIP_RELEASE are independent constants.",
+          "suggestion": "Fixed: a test ties them together.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: existing LayoutError handlers read the new code correctly — about 25 handlers assume two copies.",
+          "suggestion": "Recorded as R3-2 work and an R3-4 matrix case in the spec; inert while off.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.315370+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4885ece698e0d259832cc05d3abfa7869377c657"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.827178+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.074053+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4885ece698e0d259832cc05d3abfa7869377c657"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.577277+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:04:30.703648+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

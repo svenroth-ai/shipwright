@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"schema with the 16 brief fields plus optional base_commit, validator and loader, fact checks, monorepo-only checks skipped when their source is absent, grade fixture and changelog definition pinned to the pilot's P0 base commit; AC77 added"},
+{"name":"Error Handling","verdict":"pass","note":"every problem is returned (shape first, then facts); an unreadable test config, registry or a spec with no readable requirement is a problem, not a skip; a view failing mid-check becomes a problem; an unavailable pinned commit is named"},
+{"name":"Security Basics","verdict":"pass","note":"read-only; paths pattern-checked (no .., drive, glob), exact-case walk and link containment on the working tree, 40-hex commit only, git run with list args, match pattern length capped"},
+{"name":"Test Quality","verdict":"pass","note":"72 tests: valid, each missing and each wrong field, each missing path, skips without monorepo sources, pin vs working tree, case, link, loader, both fixtures against their pinned commits"},
+{"name":"Performance Basics","verdict":"pass","note":"working-tree checks are cheap; the pinned view starts one git process per question (about 100 for the changelog fixture, seconds), accepted for a fixture and G5 may cache"},
+{"name":"Naming & Structure","verdict":"pass","note":"two new lib modules (236 and 110 lines), one schema, one test file under 300 lines, no bloat entry"},
+{"name":"Affected Boundaries","verdict":"pass","note":"the definition file is produced by hand or by the generator and consumed by this loader; both fixture files were loaded through load_definition against their real pinned commits and against the working tree"}
+]}

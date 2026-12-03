@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-03-r3-writers",
+  "date": "2026-12-03",
+  "section": "Iterate - change: R3-2 writers create the new folder",
+  "title": "R3-2: the writers of the moving files create their new folder",
+  "context": "With the writer switch on (R3-0) a moving file that exists nowhere resolves into .shipwright/config or .shipwright/runtime, a folder that does not exist in a fresh project. Eleven writers wrote bare and would fail with FileNotFoundError; operator go 2026-12-03 to prepare R3-0 to R3-3 while campaigns run.",
+  "decision": "shipwright_paths.ensure_parent(path, root) creates the folder only strictly below an existing project root; path_for_write and the six bare writers use it, the build, plan and project config writers and write_config call path_for_write. The inventory test and the frozen-constant scan learn path_for_write.",
+  "consequences": "No behaviour change while the switch is off (a root file's folder is the project root). The R3-3/R3-4 hand-offs (gitignore precondition, partial-migration rule, cache skew, mint_ac_ids lock, fail-open handlers) are recorded in the spec.",
+  "rationale": "One rule behind every writer keeps the switched-off behaviour byte for byte; the inventory test would otherwise lose two scripts and any future path_for_write caller.",
+  "rejected": "A getattr fallback for an older shared tree (after the flip it would write without creating the folder); creating folders inside path() (a reader must not).",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ""
+}

@@ -85,6 +85,11 @@ def git_dirty_paths(project_root: Path | str) -> list[str]:
     return paths
 
 
+#: the registry's target folder for the moving files (``shipwright_paths``); written out here on purpose: this
+#: boundary stays stdlib-only and a registry change must show up as a failing test, not as a silent widening
+_CONFIG_DIR = ".shipwright/config/"
+
+
 def _is_allowed(normalized: str, allowed_prefix: str) -> bool:
     """A ``/``-suffixed entry is a directory prefix; anything else names one
     exact file (external Tier-3 review, iterate-2026-09-11-e1-checks-plan-
@@ -112,6 +117,10 @@ def find_boundary_violations(
     violations = []
     for path in changed_paths:
         normalized = path.replace("\\", "/")
-        if not any(_is_allowed(normalized, prefix) for prefix in normalized_allowed):
+        # the project's own settings and baselines (R3) are written by their tools, not by a plan or design
+        # session: below ``.shipwright/config/`` only an entry that names the path (or sits inside that folder) allows
+        closed = normalized.startswith(_CONFIG_DIR) or normalized == _CONFIG_DIR.rstrip("/")  # the folder itself too (a link)
+        pool = [p for p in normalized_allowed if p.startswith(_CONFIG_DIR)] if closed else normalized_allowed
+        if not any(_is_allowed(normalized, prefix) for prefix in pool):
             violations.append(path)
     return violations

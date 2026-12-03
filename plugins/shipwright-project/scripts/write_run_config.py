@@ -114,6 +114,7 @@ def write_run_config(project_root: Path, profile: str) -> Path:
         "created_at": now,
         "updated_at": now,
     }
+    _sp.ensure_parent(config_path, project_root)  # the new place may not exist yet (R3)
     config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     return config_path
 

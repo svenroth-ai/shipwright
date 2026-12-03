@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** The \"Done when\" says the gate-hold flag \"survives a repeated init\", but step 5 has `init` refuse on an existing campaign dir or loop state. These are contradictory: a repeated init either refuses (in which case the flag trivially \"survives\" but the AC is misleading) or is allowed (in which case the refusal logic is wrong). A half-completed first init (campaign dir written, `autonomous_loop.py init` failed, hold never set) leaves the operator unable to retry because of the blanket refusal.\n**Suggestion:** Pick one semantics and make the AC precise. Better: make `init` resumable/idempotent for the same plugin+campaign (detect an existing, non-finalized campaign in the expected state and continue from `set_hold`), or explicitly refuse with a recovery hint. Also define what `init` does if the campaign dir exists *without* a hold (e.g. a pre-G6 campaign).\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** Step 5's ordering \u2014 `campaign_init.init_campaign`, write `UNITS.json`, run `autonomous_loop.py init`, then `set_hold` \u2014 has a crash window. If the process dies after `autonomous_loop.py init` but before `set_hold`, the loop has a claimable T0 unit and no hold; the orchestrator could drain toward finalize exactly during the gate. Conversely, if `set_hold` ran before the loop existed, `set_hold` would fail its own \"non-sub_iterate loop\" guard.\n**Suggestion:** Note the window explicitly and give the operator a recovery path (`gate_hold.py set` manually, or make `init` detect \"loop exists, hold missing, all-terminal not yet reached\" and set it on re-run). Even one line in the risks section acknowledging manual recovery suffices.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** `hold_report` applies only \"when every unit is `merged`\". With a single T0 unit that's fine, but if T0 is abandoned/failed (terminal, non-merged), `cmd_next_batch` returns exit 2, the orchestrator proceeds to drain and finalize \u2014 finalizing the loop while gate 1 is unanswered and Ts (the follow-up T0 might find) can never be written. The hold should block the all-terminal branch regardless of terminal sub-state, or the plan should say why exit-2-at-abandoned is intended.\n**Suggestion:** Enforce the hold at the all-terminal branch unconditionally when the flag is set (which the AC actually implies); `hold_report`'s merge-status detail can stay for the printed message only.\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** Exit 7's safety argument (\"unknown non-zero \u2192 orchestrator stops\") is plausible, but the plan only checks codes 0/2/4/6 are taken. Confirm no *other* consumer of `next-batch` exit codes (scripts, tests, docs tables beyond the two named) treats arbitrary non-zero values as retry-able rather than stop.\n**Suggestion:** Grep for exit-code dispatch on `next-batch` before committing to 7; if any wrapper retries on unknown codes, name it and handle it.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** The overlap check's squash-merge heuristic (\"changed files equal the base's content\") can false-negative a branch whose only change is reverting an in-base diff, and false-positive on branches that intentionally reproduce base content. The `--skip overlap` escape exists, so severity is low, but the report should say which files triggered each overlap verdict.\n**Suggestion:** Include per-branch file lists in the overlap report so the operator can judge a skip rather than skip blindly.\n\n**Category: approach \u2014 Severity: low**\n**Finding:** Six new files plus a new module for a durable boolean is on the heavier side, but each piece (gate_hold state module, check logic, unit construction, CLI) has a distinct caller, so no single-use wrapper stands out. No change requested \u2014 just keep `gate_hold.py` minimal: one flag, two guards, a report; don't grow it into a general pause/annotation system before G8 needs one.\n\n## Overall assessment\n\nThe core mechanism \u2014 a durable flag checked at the one existing all-terminal branch, with `autonomous_loop.py` untouched \u2014 is the right minimal shape, and the session-lease reasoning for releasing at the gate is sound. The findings are mostly precision issues: the repeated-init contradiction, the crash window between loop init and set_hold, and whether the hold blocks non-merged terminal states all deserve one clarifying sentence each in the plan before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** risk \u00b7 **Severity:** high  \n   **Finding:** `init` publishes a runnable loop before setting `gate_hold`. An interruption after loop creation leaves an unheld T0 campaign that can drain and finalize. An earlier interruption can leave a partial campaign directory. The proposed existing-state refusal blocks a normal retry in both cases.  \n   **Suggestion:** Persist the hold in the initial loop state before it becomes claimable. Define how a retry distinguishes a partial initialization from a completed one, and test interruptions at campaign creation and loop initialization. Make the repeated-init acceptance criterion explicit about whether the command refuses or safely resumes.\n\n2. **Category:** edge-case \u00b7 **Severity:** medium  \n   **Finding:** `hold_report` applies only when every unit is `merged`, while `next-batch` calls it from the broader all-terminal branch. A terminal T0 that did not merge could fall through to ordinary drain and finalize, leaving the operator unable to extend the campaign.  \n   **Suggestion:** Define the outcome for each terminal T0 state. Enter gate 1 on merge, and give other terminal outcomes an explicit failure path. Test a terminal non-merged T0 with the hold set.\n\n3. **Category:** dependency \u00b7 **Severity:** medium  \n   **Finding:** The overlap plan names branch and worktree diffs but leaves the comparison semantics open. A tip-to-base comparison can include changes made only on an advanced base, while a ref-only comparison misses uncommitted edits in an open worktree. Either can change the start decision.  \n   **Suggestion:** Use the referenced `for-each-ref` recipe for enumeration and specify how the check combines branch-owned changes with staged and unstaged worktree changes. Apply the squash-merge content check to branch-owned paths. Cover an advanced base, a squash-merged branch, and a dirty worktree in the fixtures.\n\n4. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** The line-neutral edit is described as changing the exit-6 line. The plan does not explicitly preserve exit 6\u2019s current action or verify that exit 7 releases the session lease before returning control to the operator. Checking the exit code and the existence of the reference file leaves both behaviors unverified.  \n   **Suggestion:** Preserve exit 6\u2019s action and make exit 7\u2019s reference explicitly require a normal lease release and return before drain or finalize. Verify that a fresh session can acquire the lease while the durable hold remains set.\n\nT0-only initialization through `campaign_init.py` and a durable gate hold are a sound design once initialization and terminal-state handling are defined. Workspace reads were blocked, so this review is based on the supplied specification and mini-plan. Brief revision 6 and the current runner behavior remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g6-generator-init",
+    "at": "2026-12-03T09:33:41.843492+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

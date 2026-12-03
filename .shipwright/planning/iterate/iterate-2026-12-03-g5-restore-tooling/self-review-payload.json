@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"inventory check and refresh, coverage, prose-pin search, break-the-prose command, weight inventory, schema extension (prose inputs, version 2, directory match); fixture pins reproduce 13 files and 30 tests; AC78 and AC79 added"},
+{"name":"Error Handling","verdict":"pass","note":"a pytest run that does not finish, times out or writes no report raises instead of yielding a pin list; unreadable data files and invalid definitions exit 2; the throwaway worktree is removed in a finally block"},
+{"name":"Security Basics","verdict":"pass","note":"every subprocess uses an argument list; the live tree is never written (the break runs in a throwaway worktree); git grep candidates come from fixed strings and a Python regex re-check; definition match patterns are trusted input as the schema says"},
+{"name":"Test Quality","verdict":"pass","note":"28 synthetic-repo tests for every inventory fact, coverage, pins with a stubbed runner and baseline, weight anchors and sharing, CLI exit codes; fixture tests at the pinned commit; an opt-in real reproduction of 13 files and 30 tests"},
+{"name":"Performance Basics","verdict":"pass","note":"scans of whole test roots at a pinned commit use one git grep, not a process per file; a whole-root break run stays operator-run (about 75 minutes in the pilot), the 13-file reproduction takes about 30 seconds"},
+{"name":"Naming & Structure","verdict":"pass","note":"seven new lib modules and one tool, all under 120 lines except none above 160; no bloat-baseline entry; conversion_definition.py stays at 262 lines"},
+{"name":"Affected Boundaries","verdict":"pass","note":"the definition file (producer: hand or generator, consumer: validator and tools) gained prose fields and version 2; both fixtures load through the loader against their pinned commits; the pin list JSON written by the break command is read back by --only-from in a test run of the real command"}
+]}

@@ -1,0 +1,26 @@
+{
+  "section": "release-audit-visible",
+  "review": [
+    {
+      "severity": "low",
+      "category": "test-gap",
+      "file": "shared/tests/test_release_audit_visibility.py",
+      "finding": "No test for an audit that did not complete.",
+      "suggestion": "Added: exit 1, no all-clear, no findings_summary."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/release_audit_summary.py",
+      "finding": "A bool was accepted as the mirrored count.",
+      "suggestion": "Fixed with one _count helper."
+    },
+    {
+      "severity": "low",
+      "category": "design",
+      "file": "shared/scripts/tools/refresh_compliance_docs.py",
+      "finding": "An incomplete audit drops the summary.",
+      "suggestion": "Kept: that run blocks the release anyway."
+    }
+  ]
+}

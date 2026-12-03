@@ -1,0 +1,1 @@
+- **iterate-2026-12-03-g5-restore-tooling** (2026-12-03): Component — Conversion tooling (G5): shared/scripts/lib/conversion_*.py and tools/conversion_tools.py read one plugin definition and give inventory, coverage, break-the-prose pins and a weight inventory. → decision_log (ADR via Run-ID: iterate-2026-12-03-g5-restore-tooling)

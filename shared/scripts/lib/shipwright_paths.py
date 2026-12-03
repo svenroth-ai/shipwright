@@ -5,8 +5,8 @@ Campaign ``root-files-into-config`` (BRIEF
 11.7.3, 12, 14). R0b centralised the root ``shipwright_*`` names here; R1c-1 made :func:`path`,
 :func:`main_path` and :func:`json_path_or_none` look in the new place first and the root second
 (``shipwright_layout.locate``: both copies, or a stub without its migrated copy, is a ``LayoutError``).
-:func:`rel` and the generated lists still name the root (BRIEF 12.1); R3 flips the writers, R4 removes
-the fallback.
+:func:`rel` and the generated lists still name the root (BRIEF 12.1); R3 flips the writers (:data:`FLIPPED`),
+R4 removes the fallback.
 
 **Import contract.** Stdlib only, no intra-package import, so it loads under any name: plugins append
 ``shared/scripts/lib`` to ``sys.path`` and ``import shipwright_paths`` (ADR-045); shared code uses
@@ -140,12 +140,59 @@ def rel_at(key: str, commit: str | None, root: Path | str, *, strict: bool = Fal
     return _LAYOUT.locate_at(root, commit, new_rel(key), legacy_rel(key), strict=strict)  # strict: GitReadError
 
 
+#: R3: ``True`` in the release whose writers target the new place (the same release sets
+#: ``root_files_gates.FLIP_RELEASE``). ``False``: a file that exists nowhere resolves to the root, as in R1/R2.
+FLIPPED: bool = False
+
+
 def path(key: str, root: Path | str) -> Path:
     """Where *key* lives under the project *root*: the new place if it exists, else the root (also
-    when neither exists, so writers keep creating the legacy file until R3). Raises
-    :class:`LayoutError` on two copies or an unfinished move (match ``.code`` across trees)."""
+    when neither exists, until :data:`FLIPPED`: then the new place, and a real root file with no
+    migrated copy is a ``LayoutError``). Raises :class:`LayoutError` on two copies or an unfinished move
+    (match ``.code`` across trees)."""
+    # the keyword only when it matters: switched off, the call is the R1 call and also works against an older
+    # ``shipwright_layout`` file in a half-synced plugin cache (``locate`` there has no ``flipped``)
+    extra = {"flipped": True, "regenerated": spec(key).kind == STATE} if FLIPPED else {}
     return _LAYOUT.locate(key, root, new_rel(key), legacy_rel(key), stub_capable=key == "run_config",
-                          classify=_POINTER.classify)
+                          classify=_POINTER.classify, **extra)
+
+
+def path_for_write(key: str, root: Path | str) -> Path:
+    """:func:`path` for a writer: the folder of a file that lives in the new place is created first, so the
+    write cannot fail on a missing ``.shipwright/config/`` (a reader never calls this: it must not create
+    folders in a repo it only inspects)."""
+    p = path(key, root)
+    ensure_parent(p, root)
+    return p
+
+
+def is_inside(p: Path | str, root: Path | str) -> bool:
+    """*p* resolves (links followed) to *root* or below it. Case-folded on Windows; also right for a root that is a
+    filesystem root, where ``root + sep`` is not a prefix of its children."""
+    r, q = _osp.normcase(_osp.realpath(root)), _osp.normcase(_osp.realpath(p))
+    if q == r:
+        return True
+    try:
+        return _osp.commonpath([q, r]) == r
+    except ValueError:  # another drive
+        return False
+
+
+def ensure_parent(p: Path, root: Path | str) -> None:
+    """Create the folder of *p* when it lies strictly inside the existing project *root* (the new place of a
+    moved file). Creates nothing for a root-resident file, a missing project root or a path outside the
+    root, so a writer behaves exactly as before while its file is still at the root. A folder (or an ancestor
+    of it) that is a symlink leaving the project is refused (``OSError``): a writer never creates through it
+    (R3-3); one that stays inside is accepted."""
+    base = root if isinstance(root, Path) else Path(root)  # reuse: a faked os.name breaks Path() on 3.11
+    if base.is_dir() and p.parent != base and base in p.parent.parents:
+        if p.parent.relative_to(base).parts[0] == ".shipwright":  # only Shipwright's own folders; other targets stay as before
+            here = p.parent
+            while not _osp.lexists(here):  # the nearest folder that exists: a link in it (or above) decides where mkdir lands
+                here = here.parent
+            if not is_inside(here, base) or (_osp.islink(p) and not is_inside(p, base)):  # a dangling leaf link too
+                raise OSError(f"{p} leaves the project through a symlink; Shipwright will not create or write through it")
+        p.parent.mkdir(parents=True, exist_ok=True)
 
 
 def json_path_or_none(name: str, root: Path | str) -> Path | None:

@@ -19,6 +19,7 @@ _SHA_RE = re.compile(r"[0-9a-f]{40}")
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "shared" / "scripts"))
 from lib.compliance_lifecycle import ALL_GROUPS, MERGE_GROUPS, coverage_for, may_mirror  # noqa: E402
+from lib.release_audit_summary import write as write_summary  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
 
 
@@ -177,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--commit", default="")
     p.add_argument("--pr", default="")
     p.add_argument("--repo", default="")
+    p.add_argument("--summary-out", default="",
+                   help="write a small {failing, mirrored, triage} record here for the caller (best effort; never changes the exit code)")
     a = p.parse_args(argv)
     root = Path(a.project_root).resolve()
     main_root = resolve_main_repo_root(root) or root
@@ -241,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
                 if dirty.returncode or dirty.stdout.strip():
                     raise RuntimeError("release audit refuses a dirty working tree")
             result = run(a.scope, root, main_root, commit=sha, run_id=a.run_id)
+        if a.summary_out:
+            write_summary(a.summary_out, result)
         print(json.dumps(result, indent=2))
         if a.scope in {"merge", "release"} and not result["coverage"]["complete"]:
             return 1

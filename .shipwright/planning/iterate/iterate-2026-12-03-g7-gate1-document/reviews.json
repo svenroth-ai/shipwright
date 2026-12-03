@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g7-gate1-document",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T11:53:58.274745+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T11:53:58.433847+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: edge-case** — **Severity: medium** — \"Fewer than half\" counted over criteria with a test that names them today: the document discloses this, but the decision file answers are recorded against that count. If T0's inventory or coverage mapping shifts between render and answer, the count in the document and the count implied by the answers diverge. Suggestion: stamp the render's inventory hash / criteria list into the decisions file (like the per-row entry-id echo) and have `validate` warn if the underlying files changed since the template was generated. The plan already does this for W rows; extend the same guard to the \"fewer than half\" count and the findings list.\n\n- **Category: edge-case** — **Severity: medium** — Findings answers are keyed by finding id (`F-nn`), but the weight answers rely on `action` + `intent` + entry-id echo. For findings there's no equivalent stated guard against a findings file changing between render and answer. Suggestion: apply the same \"each answer repeats an identifier the renderer produced\" rule to findings (e.g., echo the finding title or a findings-file hash), or state explicitly why `F-nn` ids alone are stable.\n\n- **Category: edge-case** — **Severity: low** — `remove_conditional` fallback semantics: the wave unit falls the row back to `later` if the Tp test doesn't exist/pass, but this change's `validate` only checks `tp_test` is present, not its format. If G9 expects a particular test-id syntax, define it now or G9 will reject decisions this change accepted. Suggestion: document the expected `tp_test` format in the decisions-file docs section so G9's probe and this validator agree.\n\n- **Category: dependency** — **Severity: low** — Item 4 touches `findings_disposition.titles` and `conversion_coverage.spec_ac_texts` — both under other gates' ownership (G3/G5). Suggestion: confirm those are additive (new functions/keys) and the owning gates' tests are unaffected; a one-line note in the mi […truncated]\n\n[openai] 1. **Approach · High**  \n   **Finding** — `weight_rows` selects entries by missing anchor and shared status alone. The scope limits this list to gates, verifiers, checks, and hooks. A mixed T0 inventory could put ordinary tests on the Gate 1 removal path, bypassing the P18 orphan list.  \n   **Suggestion** — Filter explicitly by eligible entry kind and shared status before assigning `W-nn` IDs. Include an unanchored ordinary test and a shared gate in the fixture and verify that neither receives a decision row.\n\n2. **Approach · Medium**  \n   **Finding** — The plan offers conditional removal on every removable row. The specification describes it for gates that duplicate a deterministic promise test. Giving the option to every removable row leaves the validator unable to distinguish that case from an unsupported conditional decision.  \n   **Suggestion** — Limit `remove_conditional` to eligible gates and ask the operator to identify the duplicated behavior and planned Tp test ID. Carry that ID into the wave unit, where the test must exist, be promise-locked, and pass the G9 probe before removal. Verify that a failed prerequisite sends the row to `later`.\n\n3. **Dependency · Medium**  \n   **Finding** — The mini-plan defines a validator but leaves the downstream contract implicit. In particular, a file can validate while containing an approval of `no`, so G8 could mistake command success for operator approval. G9 also needs a defined way to identify shared gates that intentionally have no decision row.  \n   **Suggestion** — Define the structured result G8 and G9 consume, including declined approvals and the source of the shared-gate list. Add a contract check that a complete file with approval `no` validates and still blocks the relevant `extend` action.\n\n4. **Edge-case · Medium**  \n   **Finding** — Repeating `entry_id` catches renumbering, but an answer can still validate after the same entry changes materially. For example, a gate can retain its ID while its  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": 144,
+          "finding": "An implicit join across lines remains inside a list literal: \"...It leaves the machine, \" \"so it stays visible...\" + (...). As I recall the rule, CodeQL flags only a plain string that is itself an element of the list, and here the element is a + expression, so this would not be flagged. It still fails your 'no remaining implicit concatenation' check. Adding an explicit + would make it consistent.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": 93,
+          "finding": "Implicit multi-line joins also remain at lines 93-95 (_pins list) and 139-142 (_runs list), both starting with an f-string, and at lines 55-56 (inside an out.append(...) call, not a list). The rendered text is correct. Python parses each f-string chain as a single f-string, so the list-concatenation rule should not flag them, but the file now mixes explicit and implicit joins.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_conversion_decisions.py",
+          "line": 53,
+          "finding": "Asserts still call problems(lambda d: ...update(...)) at lines 53, 56, 57, 59-64, 67 and 68. Each mutates only a fresh local answers() copy, so this is harmless. As I recall, CodeQL's assert-side-effect rule does not include dict.update, which would explain why only the two pop calls were alerted. They are not 'no side-effecting call in an assert' in the strict sense; hoisting them as well is optional and would only matter for consistency.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T13:24:38.135313+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: The `+` joins keep the same list elements and strings, with no spaces added or dropped — I checked every changed join. _findings: the list keeps 3 elements and the text ends 'conversion), ' + '**later**', so the single space is kept. _weight: the 'what to do ' + 'with it' join is followed by a comma and then the separate element \"\", so the list still has 9 elements. The remove_conditional bullet joins 3 literals with + and ends with one trailing comma, so it is still one element. The spaces before each join, after 'away; ' and after '...test_z`). ', are unchanged. No `+` sits next to a comma or a parenthesised group in a way that could change grouping.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: Splitting the two asserts does not change what the tests prove — problems(mutate) calls answers() and then cd.template(...) each time, so pop('F-03') and pop(GATE['id']) only change a throwaway dict. The module-level ROWS and GATE are only read: pop(GATE['id']) uses GATE's id as a key and does not change GATE. The checks run in the same order and with the same predicates as before. The only difference in meaning is under python -O: before, the asserts were skipped there, so the change was skipped too; now the change runs, but nothing reads its result.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: No other CodeQL implicit-concatenation-in-list patterns are left in conversion_gate1.py — Three spots still use adjacent literals. Lines 93-95 (_pins) and 139-142 (_runs) are lists whose concatenation starts with an f-string. Lines 144-145 (canary): the plain literal pair is an operand of a `+` expression, not a direct list element. Line 55 is a call argument, not a list. My reading is that py/implicit-string-concatenation-in-list flags only a plain string constant that is itself a list element. I did not run CodeQL.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T13:24:38.270531+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/conversion_report.py (`_fp` / `load_inputs`)",
+          "line": null,
+          "finding": "The `t0_fingerprint` is documented and specified as \"a hash of T0's outputs and the findings\", but `_fp` hashes only the extracted finding titles (`titles(ftext)` truncated to 160 chars, markdown stripped, whitespace normalized), not the findings file. A findings file can change (severity changes, extra prose, a finding's id kept but its description altered beyond line 1) without invalidating the answers, so an operator can answer against a document that no longer matches the findings. The test `test_answers_written_against_other_t0_outputs_are_refused` only perturbs pins.json, so this gap is not covered.",
+          "suggestion": "Hash the raw findings text (or at least full `titles` plus `analyse`-derived per-finding data) rather than the 160-char titles, and add a test where the findings file changes but first lines/ids do not.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/conversion_report.py (`cmd_gate1`)",
+          "line": null,
+          "finding": "The `--template` file is written before the `--out` collision check raises `Unusable`. If `--out` points at the answers path (or the template path), the command exits 2 but the template file has already been created — an error run leaves a side effect on disk, contrary to \"writes only ... never anything else\" semantics on the error path.",
+          "suggestion": "Perform the `--out` collision check before writing the template (or before rendering at all).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/conversion_decisions.py (`_weight_problems`)",
+          "line": null,
+          "finding": "Keep-only enforcement relies entirely on `weight.json`'s `removable` flag. The spec says a hook, a gate tied to a hook, and shared gates are keep-only; here only `shared` is recomputed (`removable and not shared`). If T0's weight.json mislabels a hook or a hook-tied gate as `removable: true`, `validate` accepts `action: \"remove\"`. The docstring concedes G9 recomputes, but the gate-1 validator itself will name a wrong file as valid. `ELIGIBLE_KINDS` knows the kind is a `hook`, yet `weight_rows` doesn't force `removable=False` for hooks.",
+          "suggestion": "In `weight_rows`, force `removable` to false for `kind == \"hook\"` (and for shared entries, as already done), so a mislabelled weight.json cannot turn a keep-only row into a removable one at gate 1.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_conversion_report.py (`test_each_wrong_answer_is_named` and `_problems`)",
+          "line": null,
+          "finding": "The mutation tests are good, but they call `validate` directly in-process; the CLI exit-code mapping (1 vs 2) for these error classes is only exercised for a missing T0 output and the empty-template case. In particular, a `ValueError` raised by `weight_rows` (unknown kind) reaches `main`'s catch-all and exits 2 with a terse message — plausible, but untested via the CLI, and the broad `except (… KeyError, TypeError, ValueError …)` in `main` also converts genuine programming errors in `render`/`resolve` into \"unusable input\" (exit 2), masking bugs.",
+          "suggestion": "Narrow the catch-all in `main` (e.g. drop bare `KeyError`/`TypeError`) or add a CLI test for the unknown-kind path so the masking is at least pinned.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/conversion_gate1.py (`_promises`)",
+          "line": null,
+          "finding": "spec_ac_texts` only reads criteria written as bullet lines (`_AC_LINE` requires `^\\s[-]`), so an acceptance criterion recorded mid-paragraph renders as \"(the text could not be read from the requirements)\" for every such promise. This is acknowledged nowhere and could silently degrade most rows for a spec that doesn't use the bullet form; the `spec_acs` collector (mid-text `\\[(AC\\d+)\\]`) and the text reader disagree on which criteria exist.",
+          "suggestion": "Fall back to the surrounding line/paragraph in `spec_ac_texts` when the bullet pattern doesn't match, or state the limitation in the document itself (\"read from the requirements text\" section) so the operator knows the blank is expected.  Spec compliance looks solid: all nine sections, the `W-nn` id scheme with `weight_rows(report, known)` stability, conditional-removal rows with `tp_test`, the plain-language glossary/forbidden check, five approvals, exit-code mapping, never-overwrite template, and operator-only confirmation are all present and tested. The tests are genuinely behavioral (mutation of each error class, fence-skipped findings, renumbering stability, fingerprint refusal).  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_gate1.py",
+          "line": 53,
+          "finding": "The “fewer than half” warning uses existing test markers as evidence. A criterion can have a marker even when its test fails or does not prove the promised behavior. With markers on half the criteria, the report suppresses the P19 warning even though no promise tests have passed.",
+          "suggestion": "Show marker coverage as a separate inventory count. Mark the P19 result as pending until passing promise-test results exist, and ask the operator whether to proceed with that decision still open.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_gate1.py",
+          "line": 90,
+          "finding": "The pin section reduces each file’s failing tests to a count. The operator cannot identify the individual pins or tell which ones protect recorded decisions that require separate sign-off.",
+          "suggestion": "List the individual test IDs and identify the recorded decision each relevant test protects. Flag any pin whose connection to a recorded decision remains unresolved.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/lib/conversion_decisions.py",
+          "line": 88,
+          "finding": "A weight answer explicitly set to JSON `null` passes validation. Its key satisfies the missing-answer check, and the `None` branch skips validation. The CLI then calls `resolve`, which raises `TypeError` and reports unusable input instead of naming the incomplete answer.",
+          "suggestion": "Reject `null` as an incomplete answer for that `W-nn` row. Add a CLI test that expects exit 1 and a row-specific diagnostic.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/tools/conversion_report.py",
+          "line": 76,
+          "finding": "The fingerprint hashes the extracted finding titles. An edit to a finding’s body, or to any title text beyond the 160-character cutoff, leaves existing answers valid even if the edit changes what the operator agreed to carry forward.",
+          "suggestion": "Include the full findings text in the fingerprint. Add a test that changes a finding’s body while preserving its title and expects the old decisions file to be rejected.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_gate1.py",
+          "line": 110,
+          "finding": "The conditional-removal instructions only explicitly defer the row when the planned test is absent. They also omit the `remove_conditional` action, the `tp_test` field, and the exact test identifier format required to submit a valid answer.",
+          "suggestion": "Show a complete example answer and state that the row becomes `later` if the test is missing, is not promise-locked, or fails the probe.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_conversion_report.py",
+          "line": 283,
+          "finding": "The test for all nine weight action and intent combinations only checks that each result belongs to the set of allowed outcomes. An implementation that maps `remove` plus `later` to `remove` still passes, allowing the fix wave to act on a deferred removal.",
+          "suggestion": "Assert the exact expected outcome for every pair, including that every `later` maps to `later` and every `no` maps to `nothing`.  Overall assessment: ship-with-fixes. The report and decisions-file structure can support G7, but the approval evidence and validation need correction first. I reviewed the supplied diff and section context. The workspace shell was blocked, so I could not verify the full rev 6 brief or run the tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T12:36:58.608370+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/tools/conversion_report.py (`_fp` / `load_inputs`)\n  Finding: The `t0_fingerprint` is documented and specified as \"a hash of T0's outputs **and the findings**\", but `_fp` hashes only the *extracted finding titles* (`titles(ftext)` truncated to 160 chars, markdown stripped, whitespace normalized), not the findings file. A findings file can change (severity changes, extra prose, a finding's id kept but its description altered beyond line 1) without invalidating the answers, so an operator can answer against a document that no longer matches the findings. The test `test_answers_written_against_other_t0_outputs_are_refused` only perturbs pins.json, so this gap is not covered.\n  Suggestion: Hash the raw findings text (or at least full `titles` plus `analyse`-derived per-finding data) rather than the 160-char titles, and add a test where the findings file changes but first lines/ids do not.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/tools/conversion_report.py (`cmd_gate1`)\n  Finding: The `--template` file is written *before* the `--out` collision check raises `Unusable`. If `--out` points at the answers path (or the template path), the command exits 2 but the template file has already been created — an error run leaves a side effect on disk, contrary to \"writes only ... never anything else\" semantics on the error path.\n  Suggestion: Perform the `--out` collision check before writing the template (or before rendering at all).\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/conversion_decisions.py (`_weight_problems`)\n  Finding: Keep-only enforcement relies entirely on `weight.json`'s `removable` flag. The spec says a hook, a gate tied to a hook, and shared gates are keep-only; here only `shared` is recomputed (`removable and not shared`). If T0's weight.json mislabels a hook or a hook-tied gate as `removable: true`, `validate` accepts `action: \"remove\"`. The doc […truncated]\n\n[openai] - Category: spec\n  Severity: high  \n  File:line — `shared/scripts/lib/conversion_gate1.py:53`  \n  Finding: The “fewer than half” warning uses existing test markers as evidence. A criterion can have a marker even when its test fails or does not prove the promised behavior. With markers on half the criteria, the report suppresses the P19 warning even though no promise tests have passed.  \n  Suggestion: Show marker coverage as a separate inventory count. Mark the P19 result as pending until passing promise-test results exist, and ask the operator whether to proceed with that decision still open.\n\n- Category: spec\n  Severity: high  \n  File:line — `shared/scripts/lib/conversion_gate1.py:90`  \n  Finding: The pin section reduces each file’s failing tests to a count. The operator cannot identify the individual pins or tell which ones protect recorded decisions that require separate sign-off.  \n  Suggestion: List the individual test IDs and identify the recorded decision each relevant test protects. Flag any pin whose connection to a recorded decision remains unresolved.\n\n- Category: bug\n  Severity: medium  \n  File:line — `shared/scripts/lib/conversion_decisions.py:88`  \n  Finding: A weight answer explicitly set to JSON `null` passes validation. Its key satisfies the missing-answer check, and the `None` branch skips validation. The CLI then calls `resolve`, which raises `TypeError` and reports unusable input instead of naming the incomplete answer.  \n  Suggestion: Reject `null` as an incomplete answer for that `W-nn` row. Add a CLI test that expects exit 1 and a row-specific diagnostic.\n\n- Category: bug\n  Severity: medium  \n  File:line — `shared/scripts/tools/conversion_report.py:76`  \n  Finding: The fingerprint hashes the extracted finding titles. An edit to a finding’s body, or to any title text beyond the 160-character cutoff, leaves existing answers valid even if the edit changes what the operator agreed to carry forward.  \n  Suggestion: Include the full fin […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T13:24:38.010561+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bfd3d4d9547c75621ad0e942be30f0f790475ce1"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T11:53:58.592550+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T11:53:58.799371+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

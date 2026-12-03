@@ -1,0 +1,40 @@
+{
+  "section": "r3-gates",
+  "review": [
+    {
+      "severity": "high",
+      "category": "test-gap",
+      "file": "shared/tests/test_r3_gates_containment.py",
+      "finding": "Stub retry test never reached the retry.",
+      "suggestion": "Fixed: counts reads of the root file and asserts the retry happened."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/shipwright_paths.py",
+      "finding": "Prefix check fails at a drive root.",
+      "suggestion": "Fixed: is_inside helper, used twice."
+    },
+    {
+      "severity": "medium",
+      "category": "test-gap",
+      "file": "shared/tests/test_r3_gates_containment.py",
+      "finding": "Real plan and design lists not exercised.",
+      "suggestion": "Fixed: both lists loaded in their own process."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/shipwright_layout.py",
+      "finding": "Retry lost pointer_too_new and pointer_edited.",
+      "suggestion": "Fixed."
+    },
+    {
+      "severity": "low",
+      "category": "security",
+      "file": "shared/scripts/lib/phase_write_boundary.py",
+      "finding": "The folder itself as a link passed the blanket prefix.",
+      "suggestion": "Fixed."
+    }
+  ]
+}

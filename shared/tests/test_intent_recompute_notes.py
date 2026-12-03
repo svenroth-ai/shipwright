@@ -13,7 +13,7 @@ from lib.intent_question import OLD_NOTE_FILE, diff_questions, group_questions
 from lib.intent_recompute import recompute_problem
 from shared.tests._intent_question_helpers import SAMPLE, change_q, change_with_note, de_sidecar, group_q, records_for, stand_of
 
-pytestmark = pytest.mark.covers("FR-01.11/AC77", "FR-01.11/AC78")
+pytestmark = pytest.mark.covers("FR-01.11/AC85", "FR-01.11/AC86")
 
 
 @pytest.mark.parametrize("note", [

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 \"Fewer than half\" counted over criteria with a test that names them today: the document discloses this, but the decision file answers are recorded against that count. If T0's inventory or coverage mapping shifts between render and answer, the count in the document and the count implied by the answers diverge. Suggestion: stamp the render's inventory hash / criteria list into the decisions file (like the per-row entry-id echo) and have `validate` warn if the underlying files changed since the template was generated. The plan already does this for W rows; extend the same guard to the \"fewer than half\" count and the findings list.\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 Findings answers are keyed by finding id (`F-nn`), but the weight answers rely on `action` + `intent` + entry-id echo. For findings there's no equivalent stated guard against a findings file changing between render and answer. Suggestion: apply the same \"each answer repeats an identifier the renderer produced\" rule to findings (e.g., echo the finding title or a findings-file hash), or state explicitly why `F-nn` ids alone are stable.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 `remove_conditional` fallback semantics: the wave unit falls the row back to `later` if the Tp test doesn't exist/pass, but this change's `validate` only checks `tp_test` is present, not its format. If G9 expects a particular test-id syntax, define it now or G9 will reject decisions this change accepted. Suggestion: document the expected `tp_test` format in the decisions-file docs section so G9's probe and this validator agree.\n\n- **Category: dependency** \u2014 **Severity: low** \u2014 Item 4 touches `findings_disposition.titles` and `conversion_coverage.spec_ac_texts` \u2014 both under other gates' ownership (G3/G5). Suggestion: confirm those are additive (new functions/keys) and the owning gates' tests are unaffected; a one-line note in the mini-plan that the additions are append-only would suffice.\n\n- **Category: approach** \u2014 **Severity: low** \u2014 `--template` with exclusive-create is good; but if the operator's answer file is partially filled and they re-run `--template`, they get an error with no path forward (e.g., `--template --force` or \"edit the existing file\"). Minor UX; a clear error message naming the existing file is enough.\n\n- **Category: risk** \u2014 **Severity: low** \u2014 Shared gates \"listed without an answer\" means the template omits them while the document shows them. `validate` must not report them as missing answers, and G9 must know they're by-design-unanswered \u2014 the plan acknowledges the G9 side but should state that `validate` itself skips them explicitly (otherwise \"names every gap\" will false-positive on shared rows).\n\nNo security concerns \u2014 this renders local files and writes a local decisions file; no injection surface beyond rendering untrusted-ish spec text into a markdown doc, which is inert.\n\n**Overall assessment:** Sound, well-scoped plan with good stability guards (entry-id echo, exclusive-create, disclosed proxy count). The findings above are refinements around validator/renderer drift and cross-gate handoff consistency, not defects in approach.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Approach \u00b7 High**  \n   **Finding** \u2014 `weight_rows` selects entries by missing anchor and shared status alone. The scope limits this list to gates, verifiers, checks, and hooks. A mixed T0 inventory could put ordinary tests on the Gate 1 removal path, bypassing the P18 orphan list.  \n   **Suggestion** \u2014 Filter explicitly by eligible entry kind and shared status before assigning `W-nn` IDs. Include an unanchored ordinary test and a shared gate in the fixture and verify that neither receives a decision row.\n\n2. **Approach \u00b7 Medium**  \n   **Finding** \u2014 The plan offers conditional removal on every removable row. The specification describes it for gates that duplicate a deterministic promise test. Giving the option to every removable row leaves the validator unable to distinguish that case from an unsupported conditional decision.  \n   **Suggestion** \u2014 Limit `remove_conditional` to eligible gates and ask the operator to identify the duplicated behavior and planned Tp test ID. Carry that ID into the wave unit, where the test must exist, be promise-locked, and pass the G9 probe before removal. Verify that a failed prerequisite sends the row to `later`.\n\n3. **Dependency \u00b7 Medium**  \n   **Finding** \u2014 The mini-plan defines a validator but leaves the downstream contract implicit. In particular, a file can validate while containing an approval of `no`, so G8 could mistake command success for operator approval. G9 also needs a defined way to identify shared gates that intentionally have no decision row.  \n   **Suggestion** \u2014 Define the structured result G8 and G9 consume, including declined approvals and the source of the shared-gate list. Add a contract check that a complete file with approval `no` validates and still blocks the relevant `extend` action.\n\n4. **Edge-case \u00b7 Medium**  \n   **Finding** \u2014 Repeating `entry_id` catches renumbering, but an answer can still validate after the same entry changes materially. For example, a gate can retain its ID while its behavior or removal rationale changes between review and validation.  \n   **Suggestion** \u2014 Use a digest of the decision-relevant inputs to detect a stale answer file, or validate against the same frozen T0 snapshot used to render the document. Test a content change that preserves both IDs.\n\n5. **Risk \u00b7 Medium**  \n   **Finding** \u2014 The proposed P19 numerator counts any criterion named by an existing test. A reference alone does not establish that the test exercises the criterion. If P19 requires evidence of coverage, this proxy can put the operator on the wrong side of the strict half threshold.  \n   **Suggestion** \u2014 Confirm the numerator and denominator against P19 and reuse T0\u2019s evidence classification where available. Test the exactly-half case and ensure multiple tests naming one criterion count it only once.\n\n6. **Edge-case \u00b7 Low**  \n   **Finding** \u2014 The plain-language check covers fixtures and authored template text, while the real document also surfaces requirements and finding titles. An operator can still receive unexplained shorthand even when the fixture passes.  \n   **Suggestion** \u2014 Add a representative input with jargon in a data-derived title or criterion and verify that the rendered document explains it. Preserve source wording where needed and put the explanation beside it.\n\nThe renderer and validator are a sound structure for G7 once eligibility and the downstream decision contract are tightened. The shell was blocked, so this review uses the supplied specification and mini-plan, and the normative brief and existing code remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g7-gate1-document",
+    "at": "2026-12-03T11:49:21.678930+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

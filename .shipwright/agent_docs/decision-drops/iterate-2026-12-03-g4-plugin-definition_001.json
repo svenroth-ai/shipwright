@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-03-g4-plugin-definition",
+  "date": "2026-12-03",
+  "section": "Iterate — feature: plugin definition",
+  "title": "One checked definition file per plugin for generated conversions",
+  "context": "A generated conversion campaign needs the facts about a plugin in one machine-checkable place, in this repository and in a customer repository with no plugins folder.",
+  "decision": "A schema plus a read-only validator and loader check a definition against the repository; monorepo-only checks run only where their source exists; the Tz registry stays separate and is linked, never copied.",
+  "consequences": "Later units (restored tooling, generator) read plugins through this loader; two pinned fixtures (grade, changelog at the pilot's P0 commit) exist for them.",
+  "rationale": "A separate small format keeps the registry the single source for converted plugins and works in a customer repository; reading a pinned commit keeps the changelog fixture stable.",
+  "rejected": "Extending the registry (mixes converted and planned plugins), plugin manifest fields (customers have none), doing nothing (blocks the generator).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-03-g4-plugin-definition-plugin-definition.md"
+}
