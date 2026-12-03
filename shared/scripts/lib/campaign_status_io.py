@@ -36,12 +36,15 @@ def write_campaign_status(campaign_dir, events_log) -> tuple[dict, dict]:
     campaign.md / a symlinked target this refuses) / ``ValueError`` (malformed
     skeleton) from the pure producer.
     """
+    from lib.add_units import status_lock   # local: the lock module pulls in the loop state, which a plain status read does not need
+
     campaign_dir = Path(campaign_dir)
-    status, summary = regenerate_campaign_status(campaign_dir, events_log)
-    status_path = campaign_dir / "status.json"
-    if status_path.is_symlink():  # never write THROUGH a symlink (parity with finalize guard)
-        raise FileNotFoundError(f"refusing symlinked status.json: {status_path}")
-    durable_atomic_write(status_path, _serialize(status))   # own temp file per writer, atomic replace: a concurrent reader (or `add-units`) never sees a torn file
+    with status_lock(campaign_dir):   # read campaign.md and write status.json under loop.lock, so a projection never lands over a concurrent `add-units`
+        status, summary = regenerate_campaign_status(campaign_dir, events_log)
+        status_path = campaign_dir / "status.json"
+        if status_path.is_symlink():  # never write THROUGH a symlink (parity with finalize guard)
+            raise FileNotFoundError(f"refusing symlinked status.json: {status_path}")
+        durable_atomic_write(status_path, _serialize(status))   # own temp file per writer, atomic replace: a concurrent reader never sees a torn file
     return status, summary
 
 
@@ -64,7 +67,7 @@ def regenerate_campaign_statuses(project_root, events_log, rels) -> dict[str, st
         try:
             write_campaign_status(camp, events_log)
             out[rel] = "regenerated"
-        except (FileNotFoundError, ValueError) as exc:
+        except (FileNotFoundError, ValueError, RuntimeError) as exc:   # RuntimeError: the loop lock timed out (lib.add_units.LockTimeout)
             print(f"[campaign_status_io] regen failed for {slug}: {exc}", file=sys.stderr)
             out[rel] = "error"
     return out
