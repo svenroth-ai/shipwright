@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -103,7 +104,13 @@ def main(argv: list[str] | None = None) -> int:
     if not is_safe_run_id(args.run_id):
         print(json.dumps({"success": False, "error": "unsafe --run-id"}))
         return 2
-    return args.handler(args)
+    for name in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"):  # act on --project-root, not an enclosing git process
+        os.environ.pop(name, None)
+    try:
+        return args.handler(args)
+    except Exception as exc:  # noqa: BLE001 -- a malformed record is an error line, never a traceback
+        print(json.dumps({"success": False, "error": f"{type(exc).__name__}: {exc}"}))
+        return 1
 
 
 if __name__ == "__main__":

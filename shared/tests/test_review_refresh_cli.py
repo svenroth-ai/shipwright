@@ -73,3 +73,28 @@ def test_review_states_for_an_unsafe_run_id_are_all_missing(unit):  # noqa: F811
     project, _ = unit
     states = review_states(project, "../x", _git(project, "rev-parse", "HEAD"))
     assert {v[0] for v in states.values()} == {"missing"}
+
+
+def test_a_newer_unrecorded_reply_stops_the_rebind_line(unit):  # noqa: F811
+    from lib.review_record_core import record_dir
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    _git(project, "add", "-A")
+    _git(project, "checkout", "-q", "--orphan", "squashed")
+    _git(project, "commit", "-qm", "squash")
+    head = _git(project, "rev-parse", "HEAD")
+    assert "record_command" in _call_refresh(project, head)["spec"]
+    reply = record_dir(project, RUN_ID) / "spec_review_reply.json"
+    reply.write_text(json.dumps({"stage": "spec", "verdict": "REJECT"}), encoding="utf-8")
+    spec = _call_refresh(project, head)["spec"]
+    assert "record_command" not in spec and "reply" in spec["next_step"]
+
+
+def test_a_malformed_record_is_an_error_line_not_a_traceback(unit):  # noqa: F811
+    project, _ = unit
+    record = next(project.rglob("reviews.json"))
+    record.write_text(json.dumps({"reviews": ["x"]}), encoding="utf-8")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-qm", "malformed")
+    rc, out = _call(REFRESH, "refresh", *_args(project))
+    assert rc == 1 and json.loads(out)["success"] is False

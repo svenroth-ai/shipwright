@@ -100,8 +100,17 @@ def _agrees(project: Path, head: str) -> dict:
     return report
 
 
+def _write_replies(project: Path) -> None:
+    """The reviewers' reply files the printed line rebuilds each row from (committed by the tests)."""
+    from lib.review_record_core import record_dir
+    folder = record_dir(project, RUN_ID)
+    (folder / "spec_review_reply.json").write_text(SPEC_REPLY, encoding="utf-8")
+    (folder / "code_review_reply.json").write_text(CODE_REPLY, encoding="utf-8")
+
+
 def _cascade(project: Path, reviewed: str) -> None:
     _record_passing_cascade(project, reviewed)
+    _write_replies(project)
 
 
 def test_all_current_when_only_artifacts_changed(unit):
@@ -161,7 +170,7 @@ def test_a_squash_is_stale_with_an_evidence_line_for_the_orchestrator(unit):
     assert "record_command" in spec and spec["missing_args"] == ["--model-tier"]
 
 
-def test_a_missing_row_is_missing_with_a_command(unit):
+def test_a_missing_row_is_missing_with_a_next_step(unit):
     project, reviewed = unit
     flags = ("--verdict", "pass", "--reviewed-commit", reviewed)
     _record(project, "spec", SPEC_REPLY, *flags)
@@ -241,6 +250,7 @@ def _tiered_cascade(project: Path, reviewed: str) -> None:
     rc, out = run_tool(project, "record", "--review-type", "doubt", "--status", "not_applicable",
                        "--reason-code", "diff-below-threshold", "--disposition", "Stage 3 did not trigger")
     assert rc == 0, out
+    _write_replies(project)
 
 
 def test_the_printed_line_runs_and_rebinds_the_row_at_head(unit):
@@ -288,4 +298,3 @@ def test_a_refusing_hook_leaves_head_and_the_stray_file_alone(unit):
     assert _git(project, "rev-parse", "HEAD") == before
     staged = _git(project, "diff", "--cached", "--name-only").splitlines()
     assert "src/stray.py" in staged and any(n.endswith("reviews.json") for n in staged)
-    assert _git(project, "rev-parse", "HEAD") == before

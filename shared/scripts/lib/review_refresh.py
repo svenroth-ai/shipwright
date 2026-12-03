@@ -80,13 +80,24 @@ def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
     return ((data or {}).get("reviews") or {}).get(review_type) or {}
 
 
+def _reply_differs(root: Path, run_id: str, review_type: str, head: str) -> bool:
+    """Does the reviewer's reply file on disk differ from the copy committed at ``head``?
+
+    The printed line rebuilds the row from this file, so a newer, unrecorded reply must stop it."""
+    path = record_dir(root, run_id) / CANONICAL_PAYLOAD_BASENAMES[review_type]
+    if not path.is_file():
+        return True
+    kept = _git(root, "ls-files", "--error-unmatch", "--", str(path)).returncode == 0
+    return not kept or _git(root, "diff", "--quiet", head, "--", str(path)).returncode != 0
+
+
 def refresh_report(project_root: Path | str, run_id: str, head: str,
                    diff_lines: int | None = None) -> dict:
     """Per-review state at ``head`` plus, for each non-current one, what to do next.
 
     ``record_command`` is printed ONLY for a stale review whose reviewed code is unchanged at
-    head (``files`` empty) and whose working-tree row equals the committed one (a newer,
-    uncommitted result is never overwritten). Where only ``docs/*.md`` changed, the line is
+    head (``files`` empty) and whose working-tree row and reply file equal the committed
+    ones (a newer, unrecorded result is never overwritten). Where only ``docs/*.md`` changed, the line is
     under ``conditional_record_command``: docs count as code to the rule, so it is the
     orchestrator's call. Where code changed or no pass exists, the review has to run again
     and no line is printed that could record a pass nobody gave."""
@@ -114,6 +125,9 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
             docs_only = not error and bool(files) and all(f.startswith("docs/") and f.endswith(".md") for f in files)
         if (rebind or docs_only) and _working_row(root, run_id, review_type) != row:
             entry["next_step"] = "the working-tree record differs from the committed one: commit or discard it first"
+        elif (rebind or docs_only) and _reply_differs(root, run_id, review_type, head):
+            entry["next_step"] = ("the reviewer's reply on disk is missing, untracked or differs from the committed one: "
+                                  "record or discard it first")
         elif rebind or docs_only:
             line, absent = _command(root, run_id, review_type, head, row)
             entry["record_command" if rebind else "conditional_record_command"] = line
