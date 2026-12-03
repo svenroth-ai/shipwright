@@ -33,106 +33,97 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "low",
+          "severity": "medium",
           "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "AC75 wording promises a command for each review; the tool prints one only where reviewed code is unchanged (conditional for docs md); tighten the AC text (spec.md record edit, done after the reviewed head)",
+          "file": "shared/tests/test_review_refresh_cli.py",
+          "line": 134,
+          "finding": "The new D1 gate (_reply_passes) has one test, a top-level {\"verdict\": \"REJECT\"} on the spec reply at a squash. Several branches have no test: (a) a reply whose verdict is PASS, or which has no verdict, but carries a high/critical finding under 'review' (code) or 'doubts' (doubt). The code handles this case (review_refresh.py:95-96), but nothing pins it, and it is exactly the fail-open the gate exists to stop. (b) An unparsable reply, a BOM-prefixed reply or a fenced reply. The fail-closed path at line 91-92 has no test. (c) The docs_only branch, where conditional_record_command is gated by D1. (d) The doubt and code review types. Suggestion: add one parametrized test over {code: review[high], doubt: doubts[critical], spec: verdict REJECT, garbage text, BOM+fence pass} that asserts no record_command or conditional_record_command and that next_step contains 'does not say pass'. Include one BOM/CRLF pass reply that must still yield the line.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "the working-tree divergence check compares against the row committed at the judged head; identical to HEAD in default use, differs with an older --head",
+          "file": "shared/scripts/lib/review_refresh.py",
+          "line": 93,
+          "finding": "A missing 'verdict' key defaults to pass. That is right for the code-reviewer and doubt-reviewer contracts, which carry no verdict, but the spec-reviewer contract (plugins/shipwright-build/agents/spec-reviewer.md:164,182) always carries one, and its divergences sit in 'spec_citations', whose items have no severity, so line 95 never reads them. A malformed spec reply with no verdict and non-empty spec_citations therefore passes D1, and the rebind line is printed. Suggestion: for review_type 'spec', require an explicit verdict == pass (or an empty spec_citations). The record tool cannot catch this case afterwards, because citations carry no severity and the row's verdict comes from the --verdict pass flag.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "architecture",
-          "file": null,
-          "line": null,
-          "finding": "review_refresh imports private helpers from review_attestation",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": null,
-          "line": null,
-          "finding": "fixtures _identity, unit and _seal are duplicated in test_review_refresh.py and test_review_states.py; _cascade wrapper",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": null,
-          "line": null,
-          "finding": "a test name says with_a_command but asserts none; duplicate HEAD assertion in the hook test; the head-resolution test passes HEAD rather than a short SHA",
+          "file": "shared/scripts/lib/review_refresh.py",
+          "line": 88,
+          "finding": "_reply_passes extracts the JSON with its own find('{')/rindex('}') heuristic. The recorder that the printed line runs uses lib.review_findings.extract_json_payload instead. The two can disagree: text before the JSON that contains '{', or trailing prose after an opening '{', makes D1 refuse a reply the recorder parses. That fails closed, so it is not a safety bug, but it creates a spurious 'does not say pass'. Suggestion: reuse extract_json_payload (catching ReviewFindingsError/ValueError), so the gate and the recorder read the same object.",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T02:56:36.059067+00:00",
+      "completed_at": "2026-12-03T03:20:01.051104+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "305c55dd5874691d9990d616c81c744bd65ec659"
+      "reviewed_commit": "ddab649597765a2bd2ba598cf198821194c3d229"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 4,
       "findings": [
         {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: After a squash, the printed `record_review_pass.py ... --verdict pass --force` line can no longer rebuild a pass row from a reply whose own verdict is REJECT. — I tried the round-2 scenario against shared/scripts/lib/review_refresh.py:82-96. The committed row is a pass taken from reply A, and reply B ({\"verdict\":\"REJECT\",...}) is committed with it in one squashed commit. Ordering no longer decides anything, because `_reply_passes` reads B itself: str(verdict).lower() != 'pass' returns False and line 153 prints next_step instead of a record line. Variants I checked: 'Reject', 'REJECT', 'FAIL', null (str(None) gives 'none'), true, 'PASS ' with a trailing space, and a non-dict top level all return False. 'PASS' and 'pass' return True. A high, critical or blocking severity in findings, review or doubts returns False whatever the case ('High', 'HIGH'). Empty file: find gives -1 and rindex raises ValueError, so False. Whitespace-only file: same. File holding only '{': JSONDecodeError, so False. BOM: read_text(utf-8) keeps U+FEFF, lstrip does not remove it, so the else branch slices from the first '{' and parses correctly. Two JSON objects or two fenced blocks: either 'Extra data' or a slice spanning the fence, so False. Undecodable bytes: UnicodeDecodeError is a ValueError subclass, so False. Every misread I could build fails closed. I found no case where a REJECT stored in the `verdict` key gets a record line.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
           "severity": "medium",
-          "category": "boundary and contract",
+          "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: review_refresh never prints a ready-to-run record_command that would record a pass nobody gave — a reply committed after the record, or one that does not match the pass row, could be rebuilt into a pass row by the printed line; fixed after this review at 6ab455ac: the line is withheld unless the reply file is tracked, equal to the copy at head and not committed after the record last changed",
+          "finding": "Claim under doubt: Treating a missing `verdict` key as pass is a safe default. — It is needed for the code reviewer: its contract (plugins/shipwright-build/agents/code-reviewer.md:110-126) is {section, review:[...]} with no verdict, so requiring the key would block every code re-bind. For spec and doubt it is looser than their contracts. spec-reviewer.md:161-182 always emits `verdict`, and doubt replies carry one too. So a spec or doubt reply that drifts off-contract still passes. Examples: a key spelled 'Verdict', 'decision' or 'status' set to REJECT; a verdict nested such as {\"result\":{\"verdict\":\"REJECT\"}}; or REJECT signalled only by a non-empty spec_citations (spec citations carry no severity). Each of these returns True as long as no item has high severity. Three things limit the risk. (a) A line is printed only when the committed row is already a completed pass, with recorded_by equal to the reviewer and no blocking findings (review_attestation._pass_problem/_doubt_state, STALE branch). (b) The reply must also pass `_reply_differs`. (c) The printed command re-parses with the native adapter, which refuses a reply missing spec_citations, doubts or review (review_findings._items). The remaining hole is a reviewer that breaks its own output contract on the key name. Cheap hardening: require `verdict` for spec and doubt (allow it to be missing only for code), and read 'decision' and 'status' as aliases, matching key names case-insensitively.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "hidden coupling",
+          "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: the re-bind line reproduces the reviewed pass at head — the rebuilt row keeps only model_tier from the old row; fixed after this review: no line without a valid model tier, so a codex row never gets a Claude tier",
+          "finding": "Claim under doubt: The severity scan reads doubt replies the way a doubt reply means them. — The scan ignores `resolved`. A high doubt marked resolved:'yes' under verdict PASS (the shape this run's own replies use, including this one) makes `_reply_passes` return False, so no doubt record line is printed for this run. That is a false negative in the safe direction: the orchestrator is told to re-run the reviewer. The other way round, a medium doubt with resolved:'no' under verdict PASS still passes. That matches the verdict, which is the authority, and matches attest's own _blocking, which also ignores `resolved`. Severity words outside {high, critical, blocking}, such as 'major', 'blocker' or 'P0', are missed, but none of the reviewer contracts uses them.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary and contract",
+          "category": null,
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: the CLI acts on --project-root, never on an enclosing git process — GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE are scrubbed; GIT_COMMON_DIR and the object-directory variables pass through (accepted: unusual setups, no ref can be corrupted)",
+          "finding": "Claim under doubt: attest() is unchanged and the `commit` subcommand never pushes. — I compared G2 review_attestation.py with the base worktree's copy. attest is refactored into _load_reviews, _pass_problem and _doubt_state, but the checks run in the same order with the same reasons for spec and code: completed and pass, then _blocking, then recorded_by, then the reviewed_commit SHA, then _commit_is_current. Doubt keeps the same order too. _commit_is_current now calls _code_changes; the diff command and the code filter are the same. The record path now comes from record_rel and record_path, which give .shipwright/planning/iterate/<run_id>/reviews.json, the same as the old hard-coded string. An unsafe run_id now returns False with a reason instead of failing at git show, which still means not attested. tools/review_refresh.py: `commit` uses commit-tree in a temporary GIT_INDEX_FILE, and `--write` runs only `git add` plus `git commit --only -- reviews.json`. There is no push, no ref update beyond that local commit, and no --no-verify. The `--head` check (startswith('-') returns None) blocks option injection into rev-parse. The value is also passed with ^{commit} appended, and rev-parse rejects anything that is not a commit.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T02:56:36.216015+00:00",
+      "completed_at": "2026-12-03T03:20:01.180116+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "05f9ce0b85b6065f20f6598384899db149dba710"
+      "reviewed_commit": "ddab649597765a2bd2ba598cf198821194c3d229"
     },
     "external_code": {
       "review_type": "external_code",
@@ -220,14 +211,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T02:56:35.905590+00:00",
+      "completed_at": "2026-12-03T03:20:00.903683+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "305c55dd5874691d9990d616c81c744bd65ec659"
+      "reviewed_commit": "ddab649597765a2bd2ba598cf198821194c3d229"
     },
     "plan_internal": {
       "review_type": "plan_internal",
