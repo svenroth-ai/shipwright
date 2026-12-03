@@ -1,0 +1,30 @@
+{
+  "section": "G7 gate-1 document and decisions file (iterate-2026-12-03-g7-gate1-document, reviewed 874784f51)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_conversion_report.py",
+      "line": 192,
+      "finding": "Dead helper (X, dead code): `_problems(repo, mutate)` is defined but never called anywhere in the file. A search for `_problems(` in the test file finds only this definition. It is left over from the duplicate test that was removed after the previous round. Ruff does not flag unused functions, so the lint gate will not catch it.",
+      "suggestion": "Delete the 4-line helper. It saves about 5 lines, and no test or assertion depends on it."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/conversion_report.py",
+      "line": 701,
+      "finding": "With `--template FILE` set to a non-default path, the rendered document still tells the operator that answers go into `<t0-dir>/decisions.json` (`name = _shown(t0 / DECISIONS_FILE, ...)`). The template is actually written to FILE. The operator can end up filling in one file while `decisions` reads the other by default and reports it as missing (exit 2). The documented path (`--template` with no name, as campaign-step-gate-hold.md step 5 uses it) is not affected.",
+      "suggestion": "Compute `name` from `Path(a.template)` when `a.template` is a non-empty string, else from `t0 / DECISIONS_FILE`. Or have the document name the actual template target."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/conversion_report.py",
+      "line": 719,
+      "finding": "On a resumed gate, the existing answers file is kept, but the notice does not check its `t0_fingerprint` against the current outputs. If T0 ran again while the gate was open, the operator gets a fresh document and is told the old answers file is kept, with no hint that those answers no longer match. `decisions` does refuse the file later (fingerprint mismatch), so nothing unsafe passes. The operator only learns this one step later.",
+      "suggestion": "When the file is kept, read its `t0_fingerprint` (best effort) and add \"...and was written against other outputs; answer again in a fresh file\" when it differs from `_fp(inp)`."
+    }
+  ],
+  "notes": "Checked again against the previous round's findings at cd1da89. (1) Resume with --template: gate1 now renders and writes the document first, then calls `_write_new` with open mode 'x'. An existing file is kept with a stderr notice and exit 0. (2) An id that heads two findings: load_inputs refuses `report.repeated_ids` with exit 2 and names the id. (3) The fingerprint message now names the findings file. (4) The duplicate test is gone, but its helper `_problems` was left behind (finding above). Not changed on purpose: the fence-loop copy in titles() and the traceback on malformed T0 JSON. Other checks with nothing found: the --out clobber guard runs before any write; `all_approved` is computed only when the file is valid; W-ids are excluded consistently in titles and analyse; `weight_rows` keeps a mislabelled hook or shared gate non-removable. Line counts all under the 300-line cap. The fingerprint covers the full text of the findings file; G8's extend must validate once, right after gate 1."
+}

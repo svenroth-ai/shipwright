@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Yes. Use option 2 because the operator\u2019s decisions must survive a session restart and the next unit must be able to validate them directly.\n\n**Smallest implementation.** Extend `conversion_report.py` with `gate1` to render one Markdown document from T0, and use one JSON decisions file keyed by the same `F-nn` and `W-nn` IDs shown in the report. Validate the file against T0 when the campaign resumes.\n\n**Ongoing cost.** Campaign maintainers must keep the report, decisions validation, and downstream reader aligned as approval rules and decision IDs evolve.\n\n**What it forecloses.** Changing decision IDs or answer formats while a gate is open requires preserving compatibility or migrating the pending answers.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a rendered gate-1 document plus a validated answers file is a standing mechanism that should exist, roughly as proposed; it is the smallest option that meets the stated constraints.\n\n2. **The smallest thing that would do.** Option 2, and it is what is proposed: one render command producing one markdown document, one JSON decisions file with a validator that reports missing/invalid entries by id. Options 1 and 3 fail the stated constraints outright (answers must survive sessions and be machine-checkable); option 4 \u2014 parsing answers out of edited prose \u2014 is strictly worse than a JSON file and would force a parser that forgives human edits, which is the most expensive-to-keep shape of all four. Nothing smaller meets the constraints.\n\n3. **What it costs to keep.** Two contracts, not one: the document's section set and vocabulary, and the decisions-file schema (F-nn / W-nn ids, intent vocabulary, conditional-remove rows). Every future campaign unit and every change to the finding pipeline must keep ids stable between render and answer, and the validator must grow a rule whenever the document grows a section. That is the real cost \u2014 the schema is the standing mechanism, the command is just its renderer.\n\n4. **What it forecloses.** Mostly nothing binding. One thing: because gate ids in the decisions file are load-bearing, any future change to how gates are identified or deduplicated in the plugin becomes a migration problem for old decisions files. Worth noting, not worth redesigning for.\n\n**Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The `remove, conditional on Tp test <id>` row \u2014 with the wave unit required to check that the test exists, is promise-locked, passes the G9 probe, and otherwise silently fall back to `later` \u2014 is a second, hidden decision rule living inside the consumer rather than in the operator's answer. The wave unit now has to reason about a conditional the operator only half-made, and a fallback nobody chose will be applied invisibly.\n- Suggestion: Record the operator's answer as either `remove` or `later`, with the Tp-test rationale shown in the document as guidance. If the operator says remove and the promised test never materializes, that should be a loud failure at the wave unit, not a silent downgrade. That removes the fallback state machine and keeps the operator the sole decision-maker. If the brief's rule is kept, the fallback must at minimum be surfaced in the gate-1 output the wave unit produces.\n\n- Category: ownership\n- Severity: low\n- Finding: The plain-language criterion (\"no unexplained jargon list\") is a fixture-checked style rule that will need a human to notice drift once the document template evolves; it will rot quietly.\n- Suggestion: Keep it as a small fixed allowlist of terms in the fixture; treat additions to it as part of the change that adds the jargon, not as later cleanup.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g7-gate1-document",
+    "at": "2026-12-03T11:49:50.069024+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

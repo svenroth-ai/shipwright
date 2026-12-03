@@ -32,3 +32,11 @@ An interactive question loop (answers die with the session; the gate can be open
 - G9 recomputes removability and the enforcement baseline; `removable` in weight.json is not permission.
 - The T0 folder rule is duplicated in the shared tool and the iterate plugin; one test in the iterate root pins them together.
 - No ceiling on model runs; promise list read from the requirements text, not a T0 plain-words list; pins not separated by recorded decision.
+
+## Review dispositions (final cascade)
+
+- External plan, architecture and code reviews: findings applied in code in the earlier rounds (see the code commits); the last external code round was answered before the final head.
+- Final doubt review (2680dfd), two medium doubts, answered here and documented, not changed in code:
+  1. The fingerprint covers files the campaign edits after gate 1 (disposition lines, weight.json, criteria wording). Intended: `decisions` is read once, at gate time, by G8's `extend`, which must record the resolved outcomes; G9 reads that record, not the live command. G8 must carry this as an AC.
+  2. Step 5 of the gate-hold reference assumes the campaign worktree holds T0's merged outputs. Not proven by this unit: it fails loud (exit 2, "T0 has not produced its outputs") if not. G8 or the orchestrator must sync the worktree to merged main before step 5, and must keep decisions.json (it is untracked there) until `extend` has read it.
+- Review cap: the runner may spawn each reviewer type three times. The final code head 2680dfd was reviewed by doubt only; code was last reviewed at 874784f and spec at cd1da89. The changes since are small fixes answering those reviews; 3f-bis should re-run both.
