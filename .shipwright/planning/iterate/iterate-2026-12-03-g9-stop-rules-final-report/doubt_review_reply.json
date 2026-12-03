@@ -1,57 +1,33 @@
 {
   "stage": "doubt",
   "gating": "advisory-must-address",
-  "reviewed_commit": "7884837b2128916873e19816ee5065aebb77ffcc",
-  "verdict": "advisory: 2 medium, 4 low. No high residual. One concrete bypass of a round-2 fix (REQUIRED shrink) and one class of legitimate fix-wave input that is always refused.",
+  "trigger": "irreversible operations / gate removal logic (round 6, final, head 882a75088)",
   "doubts": [
     {
-      "severity": "medium",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "round-2 fix: any dropped REQUIRED entry is refused in a wave unit (the frozen set can only grow)",
-      "disproof_attempt": "conversion_baseline.required_paths returns the UNION of every module-level REQUIRED = (...) literal. golden_lock.required_files, and the freeze test at runtime, use the LAST assignment. Inside Ww-W-nn (with an approved id) the unit leaves the original tuple alone and adds a second literal REQUIRED = (...) below it that omits one file, re-pins golden.lock.json, and writes deltas citing its own id. In collect, old_r and new_r are both unions, so required_dropped == [] and there are no REQUIRED:* moves; every move is tied to a self-citing delta, so check() returns ok. The effective frozen set has shrunk.",
-      "file": "shared/scripts/lib/conversion_baseline.py (required_paths), shared/scripts/lib/conversion_wave_collect.py:103-106",
-      "what_would_resolve_it": "Read REQUIRED with the same rule as golden_lock.required_files (one plain literal assignment; refuse a second assignment). Add a test for the two-literal case."
-    },
-    {
-      "severity": "medium",
-      "lens": "boundary & contract (false refusal)",
-      "claim_under_doubt": "the checker refuses only illegitimate wave input; a finding fix that removes no gate passes",
-      "disproof_attempt": "collect() counts EVERY file with git status D as a removal. With no removals file it becomes [{row: None, files: [...]}], and check() then refuses any Wf-F-nn unit that has removals ('a finding fix removes nothing'). A Ww write_promise unit with any deletion is refused in _removal. A finding 'dead helper X should go', a module move, or a promise unit that splits a file all fail every time, so the unit ends failed and the campaign cannot close without the operator. Also baseline_refs matches deleted files by basename substring: ci.yml names conftest.py and __init__.py, so a removal unit deleting those is refused.",
-      "file": "shared/scripts/lib/conversion_wave_collect.py:111-115, shared/scripts/lib/conversion_wave.py:75-77,161-162",
-      "what_would_resolve_it": "Count a deletion as a gate removal only when it belongs to a base gate entry, to baseline_hits, or to a path token in a workflow/guard text. Allow other deletions in Wf and write_promise units. Match baseline_refs on whole path tokens."
-    },
-    {
       "severity": "low",
-      "lens": "concurrency & ordering / fail-closed consistency",
-      "claim_under_doubt": "one answers file edited alone is refused by every command",
-      "disproof_attempt": "_answers skips the equality check when decisions.recorded.json is missing. check and final still fail closed because _closure requires the recorded file, but cmd_stop does not call _closure. Deleting decisions.recorded.json and adding an id to decisions.resolved.json is enough: stop then treats the forged id as approved.",
-      "file": "shared/scripts/tools/conversion_wave.py:84-91",
-      "what_would_resolve_it": "In _answers, raise Unusable when resolved exists and recorded does not."
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "a conditional unit that gets the clean fall-back exemption changed nothing",
+      "disproof_attempt": "`nothing_changed` (shared/scripts/lib/conversion_wave.py:219) only covers what the checker models: removals, gone, moves, deltas, deltas_dropped and required_dropped. It does not look at `touched`. A `remove_if_tp_test` unit can commit in-place edits to files that are not frozen and not deleted, for example a guard script's logic, a `continue-on-error` in ci.yml, a hooks.json command whose id stays the same, or a test body that is not promise-locked. That unit gets ok=true and fallback_later=true with no AC item. Every other refusal still runs: bloat, T0 allowlist, probe diff (removes=False, so a fall-back unit cannot touch probe_records), decisions, definition, findings-line. So nothing the AC rule caught before is lost. The AC rule never compared the item to what changed (ADR 'More limits': the item is not matched to the moved entry), so any unit with a stock `change` item could already merge the same in-place edits. Weakening in place is already a stated limit (ADR line 94). The only real difference is how it reads: a result saying 'fell back, nothing changed' can sit on a PR that does carry edits.",
+      "file": "shared/scripts/lib/conversion_wave.py",
+      "what_would_resolve_it": "Optional hardening: grant the exemption only when `touched` holds no paths beyond the unit's own findings-disposition line and its AC record, so 'fall back' means an empty diff. Otherwise rebut it as the stated in-place-weakening limit plus the AC item's existing lack of content matching. Not an exploitable defect."
     },
     {
       "severity": "low",
       "lens": "boundary & contract",
-      "claim_under_doubt": "the stop command takes every authority fact from the definition and the record, never from the observation",
-      "disproof_attempt": "scope_frs, required and approved_ids are filled from authority, but approved_deltas, which is what P9's trace_moved_without_delta matches against, still comes from the observation. _delta_hit compares only scenario and field. A conversion unit whose observation lists a delta it wrote itself does not stop on the moved trace field, unless the same observation also reports the approved_deltas.json change in lock_trips.",
-      "file": "shared/scripts/lib/conversion_stops.py:95-96,130-133; shared/scripts/tools/conversion_wave.py:99-104",
-      "what_would_resolve_it": "Have cmd_stop fill approved_deltas from the base approved_deltas.json. Otherwise, state it as a limit next to trace_moves."
-    },
-    {
-      "severity": "low",
-      "lens": "boundary & contract (false refusal)",
-      "claim_under_doubt": "every legitimate wave unit can produce the required ac-at-start item",
-      "disproof_attempt": "check() refuses any wave unit without a change/remove AC item, and the stop function refuses add in wave units. A Wf fix that changes no promise and no lock still has to record a change it did not make. A Ww write_promise unit that writes the gate's promise as a NEW criterion would record add and is refused by both tools.",
-      "file": "shared/scripts/lib/conversion_wave.py:151-152, shared/scripts/lib/conversion_stops.py:105-111",
-      "what_would_resolve_it": "Require the change/remove item only when the change has lock moves or deltas, or state in the unit text how a no-lock fix and a write_promise unit should record their AC."
-    },
-    {
-      "severity": "low",
-      "lens": "crash",
-      "claim_under_doubt": "unusable input exits 2",
-      "disproof_attempt": "If the unit leaves test_trace_freeze.py unparseable, collect -> required_paths -> ast.parse raises SyntaxError. main() catches ValueError, OSError, RuntimeError and others, but not SyntaxError, so the traceback escapes and the process exits 1, which the tool documents as 'a refusal', not 'unusable input'.",
-      "file": "shared/scripts/lib/conversion_baseline.py:34, shared/scripts/tools/conversion_wave.py:210",
-      "what_would_resolve_it": "Convert SyntaxError to ValueError in required_paths, or add SyntaxError to the caught tuple."
+      "claim_under_doubt": "an empty `moves` really means no lock changed",
+      "disproof_attempt": "The runner picks `--golden-dir` (tools/conversion_wave.py:134). A wrong folder makes both locks read as empty, so `moves` comes back empty and the unit now falls into the exemption with no AC item. Before this round, a wrong folder hid the same moves, but an AC item was still required. This is the same class as the stated `--t0-dir` / `--base` limit (flags the runner chooses, echoed in `inputs`), and the generated text passes the definition's default.",
+      "file": "shared/scripts/tools/conversion_wave.py",
+      "what_would_resolve_it": "Rebut it under the stated runner-chosen-flags limit, or refuse a `--golden-dir` that differs from `{plugin_root}/tests/golden` unless it is explicitly overridden. Theoretical."
     }
   ],
-  "summary": "2 medium, 4 low; nothing high after the fixes. Medium 1 gets past the round-2 'dropped REQUIRED refused' fix: a second REQUIRED literal shrinks the effective frozen set while the union reader sees no drop. Medium 2 is a false refusal: any file deletion or rename in a Wf unit or a write_promise unit is refused, and basename substrings such as __init__.py or conftest.py in ci.yml or CODEOWNERS refuse legitimate deletions in removal units. The lows: stop accepts a forged resolved file when recorded.json is missing; approved_deltas still comes from the observation; the change/remove item is forced on every wave unit; a SyntaxError exits 1 instead of 2."
+  "checked_and_held": [
+    "The exemption cannot be reached by units that are not conditional. Wf units resolve do='fix'. Only ('remove_conditional','take along') maps to remove_if_tp_test (conversion_decisions.py:157). write_promise and remove units still need the item, and a remove unit with no removals is refused separately (line 247). The resolved answers come from the campaign directory outside the worktree, and a decisions file in the diff is refused.",
+    "Test or file deletions: any committed deletion makes `removals` non-empty (collect line 138-142), so the AC item is required. A deletion with no row is also refused.",
+    "A row file passed through --removals with no deletion gives removals=[{row, files: []}]. That is truthy, so the AC item is required.",
+    "Gates edited out of an enforcement source show up as `gone`, so the AC item is required. Shrinking REQUIRED gives required_dropped plus moves. Promise-lock or golden-lock edits are moves. Changes to approved_deltas are deltas or deltas_dropped.",
+    "Bloat baseline in a fall-back unit: raising it, a new entry, or deleting the entry of a file still over the cap are all refused. Lowering only tightens.",
+    "T0 files: weight.json and orphans.json are refused, the row file is refused because removes=False, and probe_records changes are refused through _probe_diff_problems (removes=False). The definition is refused, and the findings file allows only the unit's own disposition line.",
+    "Probe records read at HEAD: the same-as-HEAD guard now also fires when the file was deleted locally but is committed. Both sides go through parse_json (BOM stripped, duplicate key rejected, must be an object). The context reads probes from head_view, so `same_as_head` and the data read agree."
+  ],
+  "summary": "I tried to disprove along all four lenses: reversibility (hidden deletions and removals), concurrency/ordering (base and HEAD views, probe read at HEAD), boundary/contract (exemption predicate vs collect's facts, runner-chosen flags) and blast radius (bloat, hooks, definition, T0, tests). I found no genuinely exploitable defect. The exemption only skips the AC-item rule, and that rule never checked content. Every modelled kind of removal or weakening still forces the item, and every other refusal still runs. The exemption cannot be reached by non-conditional units. Two low doubts are theoretical residue. (1) The fall-back predicate ignores `touched`, so a unit marked 'fell back' can still carry in-place edits; this is covered by the stated in-place-weakening limit, and tightening it is optional. (2) A wrong runner-chosen `--golden-dir` can now also trigger the exemption; this is the same class as the stated runner-flag limit. Both can be closed with a short written rebuttal."
 }

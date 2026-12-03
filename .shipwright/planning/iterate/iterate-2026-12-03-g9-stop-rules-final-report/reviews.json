@@ -98,143 +98,71 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 6,
+      "findings_count": 2,
       "findings": [
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_wave.py",
-          "line": 75,
-          "finding": "False refusals in the baseline_refs deletion check: `path.rsplit('/', 1)[-1] in s` is a plain substring test of the file name against the whole text of ci.yml, verify_local.py, the verifier registry and CODEOWNERS. collect() puts EVERY deleted file of the diff into r['files'], so a gate's own test, fixture or helper is refused whenever its name appears inside a longer name: deleting plugins/acme/scripts/checks.py hits 'acme_checks.py', utils.py hits 'test_utils.py', and __init__.py or conftest.py hit any mention. A legitimate Ww unit is blocked with a misleading 'the gate that runs it would point at a missing file'. The new test only shows that a name nobody uses passes ('gone.py').",
-          "suggestion": "Match the full repo-relative path on word boundaries, or tokenize the .py/.json paths from the text the way _SCRIPT does in conversion_weight_sources. Drop the bare file-name fallback. Add a test with a colliding name (checks.py vs acme_checks.py).",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/conversion_wave.py",
-          "line": 131,
-          "finding": "baseline_refs is read from base_view, the branch point. The hazard is a file that a workflow or guard still names AFTER the change. A unit that removes its own approved step from ci.yml or verify_local.py and, in the same diff, deletes a second file that step named is refused, although nothing would point at a missing file at head. The real dangling case is also never checked: a file named at head, including a step left behind for the entry's own script.",
-          "suggestion": "Build baseline_refs from the head view so the question becomes 'is it still named after this change'.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "security",
-          "file": "shared/scripts/tools/conversion_wave.py",
-          "line": 89,
-          "finding": "_answers compares the two answers files only when decisions.recorded.json exists. check and final still refuse a missing recorded file through _closure, but cmd_stop does not call _closure. Deleting decisions.recorded.json and editing decisions.resolved.json alone therefore bypasses the new 'edited alone' refusal for `stop`, whose approved_ids decide which cited lock changes do not stop. The answers folder is gitignored (an ADR limit), so the files are not tamper-proof anyway, but the stated check is incomplete.",
-          "suggestion": "In _answers, raise Unusable when resolved exists and recorded does not. Extend the CLI test to cover `stop` and the case where recorded was deleted.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "docs/plugin-conversion-rules.md",
-          "line": 119,
-          "finding": "The `check` bullet does not list this round's new refusals: REQUIRED-set shrink, an edit to the conversion definition, deleting a file a workflow or guard still names, and answers files that disagree (which also applies to stop and final). The `stop` bullet says a REQUIRED change that cites an approved id does not stop inside a wave unit, while the checker now refuses any REQUIRED drop without exception.",
-          "suggestion": "Add one clause each to the check bullet.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/conversion_wave.py",
-          "line": 122,
-          "finding": "t0_rel now resolves a relative --t0-dir against repo_root. The other T0 reads in the same command (_closure's t0/weight.json and t0/probe_records.json) and in final still resolve against the current directory.",
-          "suggestion": "Normalize t0 once, in _load, so every reader uses the same folder.",
-          "source": "code-reviewer"
-        },
         {
           "severity": "low",
           "category": "readability",
+          "file": "shared/scripts/tools/conversion_wave.py",
+          "line": 130,
+          "finding": "Probe guard works out the path from cwd-resolved t0 while the read at line 146 uses repo_root-resolved t0_rel; the two can differ for a relative --t0-dir run outside the repo root (no false green, because the verdict reads HEAD), and the line is about 200 characters",
+          "suggestion": "Compute t0_rel before the guard and use it in both the guard condition and the read",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
           "file": "shared/scripts/lib/conversion_wave.py",
-          "line": 77,
-          "finding": "The refusal says 'a workflow or local guard file still names', but baseline_refs also holds the text of codeowners and verifier_registry sources. The message misleads the person reading the refusal. The `ref` list is also used only for its truthiness.",
-          "suggestion": "Use neutral wording and any(...) instead of building a list.",
+          "line": 220,
+          "finding": "A conditional unit whose promise test is present, locked and probed but which removes nothing also exits 0 with fallback_later=true; a forgotten removal shows up as 'later', not as a refusal",
+          "suggestion": "Optional: state this case in the ADR round-5 entry",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T18:06:47.772029+00:00",
+      "completed_at": "2026-12-03T23:44:57.767435+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7884837b2128916873e19816ee5065aebb77ffcc",
-      "reviewer_notes": "Scope: the round-2 delta plus the call sites it touches. Checked and fine: extend writes resolved from the same resolve() the new equality test uses, so a real operator run passes it. A BOM in the recorded copy is handled (utf-8-sig). A malformed recorded file raises KeyError, which main maps to exit 2. No tests were run (review only)."
+      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35",
+      "reviewer_notes": "Architecture-rules block not re-checked; the delta does not touch conventions.md or profiles. No external LLM review run. Tests not executed; behaviour checked by reading the code. Verdict: APPROVE, no high or medium findings (round 6, head 882a7508)."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 6,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/conversion_baseline.py (required_paths), shared/scripts/lib/conversion_wave_collect.py:103-106",
-          "line": null,
-          "finding": "Claim under doubt: round-2 fix: any dropped REQUIRED entry is refused in a wave unit (the frozen set can only grow) — conversion_baseline.required_paths returns the UNION of every module-level REQUIRED = (...) literal. golden_lock.required_files, and the freeze test at runtime, use the LAST assignment. Inside Ww-W-nn (with an approved id) the unit leaves the original tuple alone and adds a second literal REQUIRED = (...) below it that omits one file, re-pins golden.lock.json, and writes deltas citing its own id. In collect, old_r and new_r are both unions, so required_dropped == [] and there are no REQUIRED:* moves; every move is tied to a self-citing delta, so check() returns ok. The effective frozen set has shrunk.",
-          "suggestion": "Read REQUIRED with the same rule as golden_lock.required_files (one plain literal assignment; refuse a second assignment). Add a test for the two-literal case.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract (false refusal)",
-          "file": "shared/scripts/lib/conversion_wave_collect.py:111-115, shared/scripts/lib/conversion_wave.py:75-77,161-162",
-          "line": null,
-          "finding": "Claim under doubt: the checker refuses only illegitimate wave input; a finding fix that removes no gate passes — collect() counts EVERY file with git status D as a removal. With no removals file it becomes [{row: None, files: [...]}], and check() then refuses any Wf-F-nn unit that has removals ('a finding fix removes nothing'). A Ww write_promise unit with any deletion is refused in _removal. A finding 'dead helper X should go', a module move, or a promise unit that splits a file all fail every time, so the unit ends failed and the campaign cannot close without the operator. Also baseline_refs matches deleted files by basename substring: ci.yml names conftest.py and __init__.py, so a removal unit deleting those is refused.",
-          "suggestion": "Count a deletion as a gate removal only when it belongs to a base gate entry, to baseline_hits, or to a path token in a workflow/guard text. Allow other deletions in Wf and write_promise units. Match baseline_refs on whole path tokens.",
-          "source": "doubt-reviewer"
-        },
-        {
           "severity": "low",
-          "category": "concurrency & ordering / fail-closed consistency",
-          "file": "shared/scripts/tools/conversion_wave.py:84-91",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/conversion_wave.py",
           "line": null,
-          "finding": "Claim under doubt: one answers file edited alone is refused by every command — _answers skips the equality check when decisions.recorded.json is missing. check and final still fail closed because _closure requires the recorded file, but cmd_stop does not call _closure. Deleting decisions.recorded.json and adding an id to decisions.resolved.json is enough: stop then treats the forged id as approved.",
-          "suggestion": "In _answers, raise Unusable when resolved exists and recorded does not.",
+          "finding": "Claim under doubt: a conditional unit that gets the clean fall-back exemption changed nothing — `nothing_changed` (shared/scripts/lib/conversion_wave.py:219) only covers what the checker models: removals, gone, moves, deltas, deltas_dropped and required_dropped. It does not look at `touched`. A `remove_if_tp_test` unit can commit in-place edits to files that are not frozen and not deleted, for example a guard script's logic, a `continue-on-error` in ci.yml, a hooks.json command whose id stays the same, or a test body that is not promise-locked. That unit gets ok=true and fallback_later=true with no AC item. Every other refusal still runs: bloat, T0 allowlist, probe diff (removes=False, so a fall-back unit cannot touch probe_records), decisions, definition, findings-line. So nothing the AC rule caught before is lost. The AC rule never compared the item to what changed (ADR 'More limits': the item is not matched to the moved entry), so any unit with a stock `change` item could already merge the same in-place edits. Weakening in place is already a stated limit (ADR line 94). The only real difference is how it reads: a result saying 'fell back, nothing changed' can sit on a PR that does carry edits.",
+          "suggestion": "Optional hardening: grant the exemption only when `touched` holds no paths beyond the unit's own findings-disposition line and its AC record, so 'fall back' means an empty diff. Otherwise rebut it as the stated in-place-weakening limit plus the AC item's existing lack of content matching. Not an exploitable defect.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "shared/scripts/lib/conversion_stops.py:95-96,130-133; shared/scripts/tools/conversion_wave.py:99-104",
+          "file": "shared/scripts/tools/conversion_wave.py",
           "line": null,
-          "finding": "Claim under doubt: the stop command takes every authority fact from the definition and the record, never from the observation — scope_frs, required and approved_ids are filled from authority, but approved_deltas, which is what P9's trace_moved_without_delta matches against, still comes from the observation. _delta_hit compares only scenario and field. A conversion unit whose observation lists a delta it wrote itself does not stop on the moved trace field, unless the same observation also reports the approved_deltas.json change in lock_trips.",
-          "suggestion": "Have cmd_stop fill approved_deltas from the base approved_deltas.json. Otherwise, state it as a limit next to trace_moves.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract (false refusal)",
-          "file": "shared/scripts/lib/conversion_wave.py:151-152, shared/scripts/lib/conversion_stops.py:105-111",
-          "line": null,
-          "finding": "Claim under doubt: every legitimate wave unit can produce the required ac-at-start item — check() refuses any wave unit without a change/remove AC item, and the stop function refuses add in wave units. A Wf fix that changes no promise and no lock still has to record a change it did not make. A Ww write_promise unit that writes the gate's promise as a NEW criterion would record add and is refused by both tools.",
-          "suggestion": "Require the change/remove item only when the change has lock moves or deltas, or state in the unit text how a no-lock fix and a write_promise unit should record their AC.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "crash",
-          "file": "shared/scripts/lib/conversion_baseline.py:34, shared/scripts/tools/conversion_wave.py:210",
-          "line": null,
-          "finding": "Claim under doubt: unusable input exits 2 — If the unit leaves test_trace_freeze.py unparseable, collect -> required_paths -> ast.parse raises SyntaxError. main() catches ValueError, OSError, RuntimeError and others, but not SyntaxError, so the traceback escapes and the process exits 1, which the tool documents as 'a refusal', not 'unusable input'.",
-          "suggestion": "Convert SyntaxError to ValueError in required_paths, or add SyntaxError to the caught tuple.",
+          "finding": "Claim under doubt: an empty `moves` really means no lock changed — The runner picks `--golden-dir` (tools/conversion_wave.py:134). A wrong folder makes both locks read as empty, so `moves` comes back empty and the unit now falls into the exemption with no AC item. Before this round, a wrong folder hid the same moves, but an AC item was still required. This is the same class as the stated `--t0-dir` / `--base` limit (flags the runner chooses, echoed in `inputs`), and the generated text passes the definition's default.",
+          "suggestion": "Rebut it under the stated runner-chosen-flags limit, or refuse a `--golden-dir` that differs from `{plugin_root}/tests/golden` unless it is explicitly overridden. Theoretical.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T18:06:47.914601+00:00",
+      "completed_at": "2026-12-03T23:44:57.904750+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "7884837b2128916873e19816ee5065aebb77ffcc"
+      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35"
     },
     "external_code": {
       "review_type": "external_code",
@@ -313,14 +241,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T18:06:47.614585+00:00",
+      "completed_at": "2026-12-03T23:44:57.655321+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "ace4c5397503ea2e897af841382f15edc126321d"
+      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35"
     },
     "plan_internal": {
       "review_type": "plan_internal",
