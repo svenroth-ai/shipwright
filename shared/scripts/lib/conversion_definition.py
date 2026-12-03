@@ -28,9 +28,10 @@ from jsonschema import Draft202012Validator
 from lib import ci_groups as _ci_groups
 from lib import shipwright_paths as _sp
 from lib.shipwright_layout import LayoutError
+from lib.conversion_definition_prose import prose_problems
 from lib.conversion_repo_view import ViewError, open_view
 
-__all__ = ["DefinitionError", "Problem", "SCHEMA_PATH", "default_path", "load_definition", "validate"]
+__all__ = ["DefinitionError", "Problem", "SCHEMA_PATH", "default_path", "known_fr_ids", "load_definition", "validate"]
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schemas" / "conversion_definition.schema.json"
 #: The Tz registry of check_plugin_conversion.py. The definition links to it by plugin name; it is never copied.
@@ -76,8 +77,8 @@ def _path_entries(d: dict):
     """Every repo path the definition names that must exist: (pointer, path)."""
     yield "/plugin_root", d["plugin_root"]
     yield "/skill_path", d["skill_path"]
-    for field in ("runtime_inputs", "test_roots", "other_plugin_callers"):
-        for i, rel in enumerate(d[field]):
+    for field in ("prose_inputs", "prose_exclude", "runtime_inputs", "test_roots", "other_plugin_callers"):
+        for i, rel in enumerate(d.get(field, [])):
             yield f"/{field}/{i}", rel
     for i, src in enumerate(d["enforcement_sources"]):
         yield f"/enforcement_sources/{i}/path", src["path"]
@@ -94,6 +95,7 @@ def _fact_problems(d: dict, view) -> list[Problem]:
             out.append(Problem(f"/test_roots/{i}", f"test root {rel!r} is not a directory"))
     for i, src in enumerate(d["enforcement_sources"]):
         out.extend(_match_problem(i, src, view))
+    out += [Problem(ptr, msg) for ptr, msg in prose_problems(d, view)]
     return out + _scenario_problems(d)
 
 
@@ -104,6 +106,10 @@ def _match_problem(i: int, src: dict, view) -> list[Problem]:
         rx = re.compile(src["match"])
     except re.error as exc:
         return [Problem(f"/enforcement_sources/{i}/match", f"not a valid regular expression: {exc}")]
+    if view.is_dir(src["path"]):   # a directory source (e.g. a verifier package): match narrows by file name
+        if not any(rx.search(name) for name in view.list_dir(src["path"])):
+            return [Problem(f"/enforcement_sources/{i}/match", f"no file name in {src['path']!r} matches {src['match']!r}")]
+        return []
     text = view.read(src["path"])
     if text is None:
         if not view.exists(src["path"]):
@@ -156,6 +162,9 @@ def _fr_ids(view) -> tuple[set[str], bool]:
             ids.update(_FR_ROW.findall(text))
             ids.update(_FR_HEAD.findall(text))
     return ids, seen
+
+
+known_fr_ids = _fr_ids   # public name for the G5 tools: the requirement ids a repository view's spec holds
 
 
 def _fr_problems(d: dict, view) -> list[Problem]:

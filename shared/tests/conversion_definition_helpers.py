@@ -11,8 +11,8 @@ FIXTURES = ROOT / "shared" / "tests" / "fixtures" / "conversion_definitions"
 CHANGELOG_P0 = "92dfee9011ad7950f300b7add3cd38c4f3b2bccb"
 
 GOOD = {
-    "version": 1, "plugin": "acme", "plugin_root": "tools/acme", "group": "acme-tests", "scope_frs": ["FR-01.01"],
-    "skill_path": "tools/acme/skill/SKILL.md", "runtime_inputs": ["tools/acme/run.py"], "test_roots": ["tools/acme/tests"],
+    "version": 2, "plugin": "acme", "plugin_root": "tools/acme", "group": "acme-tests", "scope_frs": ["FR-01.01"],
+    "skill_path": "tools/acme/skill/SKILL.md", "prose_inputs": ["tools/acme/skill"], "runtime_inputs": ["tools/acme/run.py"], "test_roots": ["tools/acme/tests"],
     "enforcement_sources": [{"kind": "hooks", "path": "tools/acme/hooks.json", "match": "guard"}],
     "outward_commands": ["git push"], "other_plugin_callers": ["tools/other/call.py"],
     "truth_table_axes": {"autonomy": ["guided", "unattended"]},

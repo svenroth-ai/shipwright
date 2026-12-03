@@ -6,19 +6,21 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "version", "plugin", "plugin_root", "group", "scope_frs", "skill_path", "runtime_inputs", "test_roots",
+    "version", "plugin", "plugin_root", "group", "scope_frs", "skill_path", "prose_inputs", "runtime_inputs", "test_roots",
     "enforcement_sources", "outward_commands", "other_plugin_callers", "truth_table_axes", "scenarios",
     "unit_profile", "model_for_real_runs", "findings_file"
   ],
   "properties": {
     "$schema": {"type": "string"},
-    "version": {"const": 1, "description": "Format version of this definition file."},
+    "version": {"const": 2, "description": "Format version of this definition file. 2 added prose_inputs and prose_exclude (campaign dfp-generator, G5); a version-1 file does not validate."},
     "plugin": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The plugin's name, e.g. shipwright-grade. The key into shared/config/plugin_conversion.json."},
     "plugin_root": {"$ref": "#/$defs/relpath", "description": "Repo-relative directory of the plugin. In this monorepo plugins/<plugin>; a customer repository has no plugins/<name>/ and says where its plugin lives."},
     "group": {"type": "string", "minLength": 1, "description": "The CI group (suite.ci_groups.groups key) that runs the plugin's own test roots."},
     "scope_frs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^FR-\\d+\\.\\d+$"}, "description": "The requirements the conversion may touch; an AC outside them stops the campaign (P17a)."},
     "skill_path": {"$ref": "#/$defs/relpath", "description": "The plugin's SKILL.md. Must lie under plugin_root."},
-    "runtime_inputs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "Files and directories the plugin reads or runs at runtime (scripts, references, schemas). Each must exist."},
+    "prose_inputs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "The prompt text a conversion moves into code: files and directories (SKILL.md, references) that the prose-pin search replaces by a placeholder (P11) and the inventory sections (G5). Prose only; code the plugin runs goes in runtime_inputs. skill_path must be covered by one of them. Each must exist."},
+    "prose_exclude": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "Optional. Files or directories inside prose_inputs that stay as they are (a prompt that is a runtime input and is kept, e.g. a release-notes prompt). Each must exist."},
+    "runtime_inputs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "Code and data the plugin reads or runs at runtime (scripts, schemas); the prose goes in prose_inputs. Each must exist."},
     "test_roots": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/relpath"}, "description": "The test roots the prose-pin search runs, one root per pytest process (P11). Each must exist."},
     "enforcement_sources": {
       "type": "array",
@@ -31,7 +33,7 @@
         "properties": {
           "kind": {"enum": ["hooks", "verifier_registry", "ci_workflow", "guard", "codeowners", "other"]},
           "path": {"$ref": "#/$defs/relpath"},
-          "match": {"type": "string", "minLength": 1, "maxLength": 200, "description": "A regular expression that names the plugin in this file (for a shared file such as ci.yml)."}
+          "match": {"type": "string", "minLength": 1, "maxLength": 200, "description": "A regular expression that narrows a shared source to the plugin's own part: the weight inventory lists only the entries it matches (a CI job, a verifier function; for a directory, the file names). The file (or, for a directory, one file name) must contain it."}
         }
       }
     },

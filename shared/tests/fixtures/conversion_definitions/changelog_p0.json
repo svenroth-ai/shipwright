@@ -1,12 +1,20 @@
 {
-  "version": 1,
+  "version": 2,
   "plugin": "shipwright-changelog",
   "plugin_root": "plugins/shipwright-changelog",
   "group": "changelog",
-  "scope_frs": ["FR-01.09"],
+  "scope_frs": [
+    "FR-01.09"
+  ],
   "skill_path": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+  "prose_inputs": [
+    "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "plugins/shipwright-changelog/skills/changelog/references"
+  ],
+  "prose_exclude": [
+    "plugins/shipwright-changelog/skills/changelog/references/release-notes-prompt.md"
+  ],
   "runtime_inputs": [
-    "plugins/shipwright-changelog/skills/changelog/references",
     "plugins/shipwright-changelog/scripts/lib/changelog.py",
     "plugins/shipwright-changelog/scripts/checks/setup-changelog.py"
   ],
@@ -18,28 +26,71 @@
     "integration-tests"
   ],
   "enforcement_sources": [
-    {"kind": "hooks", "path": "plugins/shipwright-changelog/hooks/hooks.json"},
-    {"kind": "verifier_registry", "path": "shared/scripts/tools/verifiers/__init__.py"},
-    {"kind": "ci_workflow", "path": ".github/workflows/ci.yml"},
-    {"kind": "codeowners", "path": ".github/CODEOWNERS"}
+    {
+      "kind": "hooks",
+      "path": "plugins/shipwright-changelog/hooks/hooks.json"
+    },
+    {
+      "kind": "verifier_registry",
+      "path": "shared/scripts/tools/verifiers",
+      "match": "^changelog"
+    },
+    {
+      "kind": "codeowners",
+      "path": ".github/CODEOWNERS"
+    }
   ],
-  "outward_commands": ["git push", "git tag", "gh pr create", "gh pr merge", "gh release create"],
+  "outward_commands": [
+    "git push",
+    "git tag",
+    "gh pr create",
+    "gh pr merge",
+    "gh release create"
+  ],
   "other_plugin_callers": [
     "plugins/shipwright-iterate/skills/iterate/SKILL.md",
     "plugins/shipwright-iterate/skills/iterate/references/F12.md"
   ],
   "truth_table_axes": {
-    "context": ["standalone", "pipeline"],
-    "autonomy": ["guided", "autonomous", "unattended"]
+    "context": [
+      "standalone",
+      "pipeline"
+    ],
+    "autonomy": [
+      "guided",
+      "autonomous",
+      "unattended"
+    ]
   },
   "scenarios": [
-    {"id": "S5a", "title": "nothing recorded since the last release: it says so and stops"},
-    {"id": "S6", "title": "writing a version again replaces its section"},
-    {"id": "S7a", "title": "a section that no longer matches the pending entries stops the write"},
-    {"id": "S8", "title": "entries written the old way are named back to the operator"},
-    {"id": "S9", "title": "the whole release can be previewed without anything changing on disk"},
-    {"id": "S10", "title": "decision numbers are assigned once, at release"},
-    {"id": "S11a", "title": "the version is written into every declared manifest in the release commit"}
+    {
+      "id": "S5a",
+      "title": "nothing recorded since the last release: it says so and stops"
+    },
+    {
+      "id": "S6",
+      "title": "writing a version again replaces its section"
+    },
+    {
+      "id": "S7a",
+      "title": "a section that no longer matches the pending entries stops the write"
+    },
+    {
+      "id": "S8",
+      "title": "entries written the old way are named back to the operator"
+    },
+    {
+      "id": "S9",
+      "title": "the whole release can be previewed without anything changing on disk"
+    },
+    {
+      "id": "S10",
+      "title": "decision numbers are assigned once, at release"
+    },
+    {
+      "id": "S11a",
+      "title": "the version is written into every declared manifest in the release commit"
+    }
   ],
   "unit_profile": "full",
   "model_for_real_runs": "opus",

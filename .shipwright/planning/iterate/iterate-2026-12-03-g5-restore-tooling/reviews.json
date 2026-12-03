@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g5-restore-tooling",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T07:44:50.180905+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan's \"Done when\" hinges on G4's plugin definition existing with the extended schema (`enforcement_sources`, `runtime_inputs`, verifier registry, `hooks.json` semantics). The mini-plan says the schema extension is \"G4's open item\" being done here — that's a scope overlap. If G4 isn't landed (or lands with different shape), the fixture edits in step 5 will conflict or duplicate work.",
+          "suggestion": "State explicitly whether G4 is complete, and if the schema extension is being done in this unit, confirm G4's validator/definition consumers tolerate the new keys (or that this unit updates them).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The \"break the prose\" procedure replaces prose with a placeholder in a throwaway worktree and runs pytest per root. Replacing `skill_path` content could mask tests that pass by accident (placeholder text still matches a loose needle), producing under-counted pin lists. The acceptance criterion demands exactly 13 files / 30 tests at P0 — a semantically looser break (e.g., replacing with empty string vs. a token that can't match any needle) changes the count.",
+          "suggestion": "Pin the exact placeholder semantics (a token guaranteed not to appear in prose, or truncation) in the fixture test so the reproduction is deterministic, not accidentally correct.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "grep_files` at a pinned commit via `git grep` runs against a worktree that may differ from the recorded commit if the fixture repo has moved on, and \"one pytest process per root\" at a pinned commit requires checking out the P0 base inside the throwaway worktree — which means running the old test suite with the current tools. Environment drift (pytest version, plugin dependencies at P0) can silently change the 30-test reproduction.",
+          "suggestion": "Record required tool versions in the fixture alongside the sha, and make the opt-in reproduction test emit a clear skip/diagnostic on environment mismatch rather than failing mysteriously.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 4 adds `grep_files` to \"both repository views\" — a shared view abstraction used by other tooling. A new method on shared classes is low-risk but the signature (pinned-commit vs. working-tree behavior) needs to be unambiguous; two modes on one method invites misuse by future callers.",
+          "suggestion": "Keep it explicit: `grep_files(paths, at_commit=...)` with working-tree as the documented default, or separate methods per view mode.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Shared gates/hooks (\"serves several plugins, listed but never removable\") — the weight inventory needs to detect sharing, not just annotate it. The plan doesn't say how sharing is determined (e.g., cross-referencing other plugins' definitions, which may not exist yet as machine-readable).",
+          "suggestion": "Define the detection rule concretely (e.g., named in more than one plugin definition, or a manual `shared: true` flag), else the \"never removable\" guarantee is aspirational.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Five new `conversion_` modules plus a CLI plus a `grep_files` extension is a lot of surface, but each maps to a distinct tool with distinct tests; this reads as coherent, not over-produced. No finding of excess — just confirm the `conversion_sections` module isn't a single-use wrapper; if only inventory consumes section hashes, consider folding it in unless coverage also needs it.",
+          "suggestion": "Verify at least two consumers for `conversion_sections` before keeping it separate.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Subprocess invocation \"map by needle\" (pytest per root, git grep) with needles sourced from the plugin definition. If definitions are authored per-repo this is fine; if they can arrive from untrusted input, needles go into subprocess args or shell calls.",
+          "suggestion": "Confirm subprocesses use argument lists (no `shell=True`) and needles are validated as literal patterns, not regex passed to `git grep -E` uncontrolled.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T07:01:08.465092+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: dependency — Severity: medium**\n**Finding:** The plan's \"Done when\" hinges on G4's plugin definition existing with the extended schema (`enforcement_sources`, `runtime_inputs`, verifier registry, `hooks.json` semantics). The mini-plan says the schema extension is \"G4's open item\" being done here — that's a scope overlap. If G4 isn't landed (or lands with different shape), the fixture edits in step 5 will conflict or duplicate work.\n**Suggestion:** State explicitly whether G4 is complete, and if the schema extension is being done in this unit, confirm G4's validator/definition consumers tolerate the new keys (or that this unit updates them).\n\n**Category: risk — Severity: medium**\n**Finding:** The \"break the prose\" procedure replaces prose with a placeholder in a throwaway worktree and runs pytest per root. Replacing `skill_path` content could mask tests that pass by accident (placeholder text still matches a loose needle), producing under-counted pin lists. The acceptance criterion demands exactly 13 files / 30 tests at P0 — a semantically looser break (e.g., replacing with empty string vs. a token that can't match any needle) changes the count.\n**Suggestion:** Pin the exact placeholder semantics (a token guaranteed not to appear in prose, or truncation) in the fixture test so the reproduction is deterministic, not accidentally correct.\n\n**Category: edge-case — Severity: medium**\n**Finding:** `grep_files` at a pinned commit via `git grep` runs against a worktree that may differ from the recorded commit if the fixture repo has moved on, and \"one pytest process per root\" at a pinned commit requires checking out the P0 base inside the throwaway worktree — which means running the *old* test suite with the *current* tools. Environment drift (pytest version, plugin dependencies at P0) can silently change the 30-test reproduction.\n**Suggestion:** Record required tool versions in the fixture alongside the sha, and make the opt-in  […truncated]\n\n[openai] I reviewed the supplied specification and mini-plan. Local command execution was blocked, so I couldn’t verify the normative rev 6 brief, the G4 schema, or the retired implementation in Git history.\n\n1. **Category** dependency · **Severity** high  \n   **Finding.** Making `prose_inputs` required changes the G4 definition contract. The plan updates two fixtures, but any existing definition read by the same validator could fail to load. Checking that paths exist also needs to work when a definition is evaluated against a pinned commit.  \n   **Suggestion.** Identify every caller of the validator. Either migrate all supported definitions or require `prose_inputs` only for commands that need it. Resolve and validate those paths through the selected repository view.\n\n2. **Category** approach · **Severity** high  \n   **Finding.** The weight acceptance check counts 15 hooks and verifiers, while G5 also requires gates and checks, including CI jobs that name the plugin. The count could pass with whole source types missing. It also wouldn’t catch a shared entry incorrectly marked removable.  \n   **Suggestion.** Assert the expected entries by source and identity, with their anchor or weight status and removability. Explicitly test a required CI check, a constitution rule, a specific CODEOWNERS match, an unanchored entry, and a shared entry. Include every applicable enforcement source in the fixture.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** The break command can mistake failures already present at the pinned commit for prose pins. A collection error or an interrupted pytest run could also yield a partial result that looks valid if the command relies on JUnit counts alone.  \n   **Suggestion.** Establish or verify a clean baseline for the same selection at the pinned SHA. Compare pytest node IDs and count only tests that newly fail after prose replacement. Treat collection errors, timeouts, and missing reports as command failures. In the opt-i […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T08:58:28.375876+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: G5's evidence is intact after this commit — The diff does not touch any evidence record. Commit c0dc6270f is titled 'G5 spec, code and doubt review records at the final code head'. f04ad57de then changed code (shared/tests/test_conversion_tools_more.py), so the head moved after those records were written.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T08:58:28.514284+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 14,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json` (enforcement_sources)",
+          "line": null,
+          "finding": "The v1 fixture had a `ci_workflow` source (`.github/workflows/ci.yml`); the restored v2 fixture drops it, so the weight inventory on the G5 acceptance fixture never covers the plugin's CI jobs. The brief says the inventory is located through `enforcement_sources` including the ci.yml jobs that name the plugin, and the P0 test locks the omission in (`kinds == {\"hook\", \"verifier\"}`). If the P0 `ci.yml` genuinely doesn't name the plugin, that needs a stated reason; otherwise the source must be restored (with a `match`).",
+          "suggestion": "Re-add the `ci_workflow` entry (with a `match` naming the changelog job) and update the P0 weight test to expect `ci_job` entries.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/conversion_weight_sources.py` (`_ci`)",
+          "line": null,
+          "finding": "Every `ci_job` entry is hardcoded `shared=True`. The brief reserves \"listed but never removable\" for entries serving several plugins; a workflow/job dedicated to one plugin (e.g. `grade-empirical.yml`) that is weight without a promise becomes incorrectly non-removable.",
+          "suggestion": "Determine `shared` from whether other plugin definitions (or the workflow's own paths) name the job — e.g. treat a workflow file whose trigger paths all lie under `plugin_root` as plugin-specific.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/tests/test_conversion_p0_fixture.py` (`test_breaking_the_prose_reproduces...`)",
+          "line": null,
+          "finding": "The headline acceptance number (13 files / 30 tests reproduced by actually breaking the prose at P0) is verified only behind `SHIPWRIGHT_REPRODUCE_PINS`; a default CI run checks only that the recorded `changelog_p0_pins.json` is self-consistent and its files exist at the commit. A completely broken `break_and_run` ships green.",
+          "suggestion": "Keep the heavy run opt-in, but add a cheap default-path assertion that exercises the real worktree+pytest path (e.g. against the tiny `build_repo` fixture with the real `uv`-free `--pytest-cmd`), or at minimum assert the fixture's recorded per-file counts against a committed P0 report in-repo.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_coverage.py` (`spec_acs`)",
+          "line": null,
+          "finding": "The heading scan has no fenced-code awareness (unlike `conversion_sections`), so an `### FR-…` line or `[ACnn]` inside a fenced block in `spec.md` falsely truncates an FR section or adds phantom ACs. The repo's spec files contain fenced blocks.",
+          "suggestion": "Skip fenced regions while scanning, as `parse_sections` already does.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/tools/conversion_tools.py` (`main`)",
+          "line": null,
+          "finding": "except (… KeyError, TypeError, AttributeError, ValueError …)` turns internal bugs (a typo'd dict key in the tool itself) into \"unusable input\" exit 2 with no traceback, hiding real defects.",
+          "suggestion": "Catch the tool-defined error types (`DefinitionError`, `ViewError`, `ValueError`, `RuntimeError`, `OSError`) and let `KeyError`/`AttributeError`/`TypeError` crash loudly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_pins.py` (`break_and_run` with `only_files=[]`)",
+          "line": null,
+          "finding": "A pins file with an empty `pinned_files` yields `plan = {}` — zero roots run, and the command reports success with 0 files / 0 tests instead of an error. Same for a `--only-from` file whose entries all lie under no declared root: `group_files_by_root` raises, but the empty case silently \"passes\".",
+          "suggestion": "Raise when `only_files` is non-`None` and empty, or when the grouped plan covers no root.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_weight_sources.py` (`_hooks`)",
+          "line": null,
+          "finding": "Two narrowing gaps: `match` is tested only against the hook `command`, so a shared hooks file whose matcher (not command) names the plugin can't be narrowed; and a malformed group (non-dict) is silently skipped rather than raised, unlike the other \"present but malformed is a problem\" paths in this diff.",
+          "suggestion": "Also search the matcher string; raise on a non-dict group.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression |",
+          "file": "shared/schemas/conversion_definition.schema.json` (`\"version\": {\"const\": 2}`)",
+          "line": null,
+          "finding": "Version-1 definitions stop validating. This is documented as intentional (\"a version-1 file does not validate\"), so it's noted for the record, not as a defect — but any in-repo or customer definitions still at v1 will fail `load_definition` after this lands.",
+          "suggestion": "Confirm no live v1 definitions exist outside the two fixtures updated here, and note the break in release notes.  Otherwise the implementation is solid: no hand-pinned line numbers anywhere (anchors are heading-path + content hash, sources cite headings/needles), the break runs in a throwaway worktree with process-tree kill on timeout and correct \"no report / exit ≠ 0,1 is an error, never a pin list\" handling, list-arg subprocess calls throughout (no shell injection), and the tests mutate fixtures and assert specific diagnostics rather than just calling functions.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "security ·",
+          "file": "shared/scripts/lib/conversion_pins.py",
+          "line": 41,
+          "finding": "only-from` accepts paths based on a string prefix. For a root named `shared/tests`, `shared/tests/../../other/test_outside.py` passes the check and is handed to pytest, which can import and execute code outside the selected root. Traversal can also leave the throwaway checkout.",
+          "suggestion": "Require canonical repository-relative paths and verify that each target resolves to a regular file inside both the throwaway checkout and its selected test root before invoking pytest.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "shared/scripts/lib/conversion_pins.py",
+          "line": 124,
+          "finding": "The throwaway worktree shares refs, stash, and repository configuration with the live checkout. A test that changes any of that state through its own checkout changes the operator’s repository too. Removing the worktree leaves those changes in place.",
+          "suggestion": "Run the experiment in an independent temporary repository at the selected commit. Add an integration test that mutates Git state in the experiment and verifies that the original repository’s state stays intact.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "shared/scripts/lib/conversion_coverage.py",
+          "line": 49,
+          "finding": "Coverage is inferred from raw text. A docstring containing `covers(\"FR-09.01/AC02\")` satisfies the AC check without any pytest marker, and `scenario = \"S1\"` satisfies scenario coverage without exercising the scenario. The new happy-path fixture explicitly accepts that assignment as coverage.",
+          "suggestion": "Parse Python and recognize actual `covers` markers attached to tests or their pytest scopes. Require an explicit test-level scenario marker or another inspectable link to a scenario assertion.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "shared/tests/fixtures/conversion_definitions/changelog_p0.json",
+          "line": 28,
+          "finding": "The P0 fixture drops its `.github/workflows/ci.yml` enforcement source, and the fixture test explicitly requires the result to contain only hooks and verifiers. The acceptance fixture therefore cannot inventory or verify any CI job that names the plugin.",
+          "suggestion": "Restore the workflow source with a plugin-specific match and verify the expected CI entries against the pinned commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "shared/scripts/lib/conversion_inventory.py",
+          "line": 100,
+          "finding": "An inventory with valid sections and `\"truth_table\": {}` passes the truth-table check even when the definition declares axes. Missing questions default to an empty list, so the expected cell set becomes empty and the checker reports no missing cells.",
+          "suggestion": "Require a nonempty list of valid question IDs when axes are declared, and reject duplicate questions or cells with missing or extra axes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": "shared/tests/test_conversion_p0_fixture.py",
+          "line": 91,
+          "finding": "The P0 reproduction test feeds the 13 expected pin files into the command and compares failure counts only within that selection. The test would pass if breaking the prose caused failures in a fourteenth file, so it verifies replay of the recorded pins while leaving whole-root discovery untested.",
+          "suggestion": "Keep the fast replay test and add an opt-in whole-root acceptance run that compares the complete result with the recorded fixture.  Overall assessment: Ship-with-fixes. The implementation needs stronger checkout isolation and coverage verification, plus a P0 acceptance run that checks the complete gate inventory and discovers the full pin set.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T07:44:50.451958+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: spec | Severity: high\n  File: `shared/tests/fixtures/conversion_definitions/changelog_p0.json` (enforcement_sources)\n  Finding: The v1 fixture had a `ci_workflow` source (`.github/workflows/ci.yml`); the restored v2 fixture drops it, so the weight inventory on the G5 acceptance fixture never covers the plugin's CI jobs. The brief says the inventory is located through `enforcement_sources` *including the ci.yml jobs that name the plugin*, and the P0 test locks the omission in (`kinds == {\"hook\", \"verifier\"}`). If the P0 `ci.yml` genuinely doesn't name the plugin, that needs a stated reason; otherwise the source must be restored (with a `match`).\n  Suggestion: Re-add the `ci_workflow` entry (with a `match` naming the changelog job) and update the P0 weight test to expect `ci_job` entries.\n\n- Category: spec | Severity: medium\n  File: `shared/scripts/lib/conversion_weight_sources.py` (`_ci`)\n  Finding: Every `ci_job` entry is hardcoded `shared=True`. The brief reserves \"listed but never removable\" for entries *serving several plugins*; a workflow/job dedicated to one plugin (e.g. `grade-empirical.yml`) that is weight without a promise becomes incorrectly non-removable.\n  Suggestion: Determine `shared` from whether other plugin definitions (or the workflow's own paths) name the job — e.g. treat a workflow file whose trigger paths all lie under `plugin_root` as plugin-specific.\n\n- Category: test | Severity: medium\n  File: `shared/tests/test_conversion_p0_fixture.py` (`test_breaking_the_prose_reproduces...`)\n  Finding: The headline acceptance number (13 files / 30 tests reproduced by actually breaking the prose at P0) is verified only behind `SHIPWRIGHT_REPRODUCE_PINS`; a default CI run checks only that the recorded `changelog_p0_pins.json` is self-consistent and its files exist at the commit. A completely broken `break_and_run` ships green.\n  Suggestion: Keep the heavy run opt-in, but add a cheap default-path assertion that exercises […truncated]\n\n[openai] I reviewed the supplied diff against the G5 section context and AC78–AC79. The environment blocked workspace reads, so I could not verify the normative brief, inspect the pinned commit, or run the tests.\n\n1. **Category:** security · **Severity:** high  \n   **File:line:** `shared/scripts/lib/conversion_pins.py:41`  \n   **Finding:** `--only-from` accepts paths based on a string prefix. For a root named `shared/tests`, `shared/tests/../../other/test_outside.py` passes the check and is handed to pytest, which can import and execute code outside the selected root. Traversal can also leave the throwaway checkout.  \n   **Suggestion:** Require canonical repository-relative paths and verify that each target resolves to a regular file inside both the throwaway checkout and its selected test root before invoking pytest.\n\n2. **Category:** spec · **Severity:** high  \n   **File:line:** `shared/scripts/lib/conversion_pins.py:124`  \n   **Finding:** The throwaway worktree shares refs, stash, and repository configuration with the live checkout. A test that changes any of that state through its own checkout changes the operator’s repository too. Removing the worktree leaves those changes in place.  \n   **Suggestion:** Run the experiment in an independent temporary repository at the selected commit. Add an integration test that mutates Git state in the experiment and verifies that the original repository’s state stays intact.\n\n3. **Category:** spec · **Severity:** high  \n   **File:line:** `shared/scripts/lib/conversion_coverage.py:49`  \n   **Finding:** Coverage is inferred from raw text. A docstring containing `covers(\"FR-09.01/AC02\")` satisfies the AC check without any pytest marker, and `scenario = \"S1\"` satisfies scenario coverage without exercising the scenario. The new happy-path fixture explicitly accepts that assignment as coverage.  \n   **Suggestion:** Parse Python and recognize actual `covers` markers attached to tests or their pytest scopes. Require an explicit t […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T08:58:28.190767+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f04ad57dee8469f9e7f79e8983c0a2d75360a5b1"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T07:46:18.011276+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T07:01:08.631623+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

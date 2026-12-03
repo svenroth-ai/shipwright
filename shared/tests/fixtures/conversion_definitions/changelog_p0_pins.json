@@ -1,0 +1,21 @@
+{
+  "commit": "92dfee9011ad7950f300b7add3cd38c4f3b2bccb",
+  "source": "P0-REPORT section 1 (2026-11-14), measured by breaking the prose",
+  "files": 13,
+  "tests": 30,
+  "pinned_files": {
+    "plugins/shipwright-changelog/tests/test_skill_event_blocks_behaviour.py": 7,
+    "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py": 4,
+    "plugins/shipwright-changelog/tests/test_skill_event_ships_in_release_pr.py": 3,
+    "plugins/shipwright-changelog/tests/test_skill_upgrade_notes_check.py": 2,
+    "plugins/shipwright-changelog/tests/test_changelog_judgement_drift.py": 1,
+    "plugins/shipwright-changelog/tests/test_setup_changelog_version_suggestion.py": 1,
+    "shared/tests/test_events_drop_hardening.py": 4,
+    "shared/tests/test_release_pathspec_doc_sync.py": 3,
+    "shared/tests/test_canon_marker_write_contract.py": 1,
+    "shared/tests/test_events_reference_guard.py": 1,
+    "shared/tests/test_phase_gate_discipline_present.py": 1,
+    "integration-tests/test_multi_session_removal_residue.py": 1,
+    "integration-tests/test_phase_skill_invocation_mode_canon.py": 1
+  }
+}

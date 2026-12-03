@@ -31,7 +31,7 @@ def test_each_missing_required_field_is_named(tmp_path, field):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("version", 2), ("plugin", "Bad Name"), ("plugin_root", "/abs"), ("plugin_root", "a/../b"), ("plugin_root", "a/b/"),
+    ("version", 1), ("plugin", "Bad Name"), ("plugin_root", "/abs"), ("plugin_root", "a/../b"), ("plugin_root", "a/b/"),
     ("plugin_root", "C:/x"), ("plugin_root", "a\\b"), ("group", ""), ("scope_frs", []), ("scope_frs", ["FR-1"]),
     ("scope_frs", ["FR-01.01", "FR-01.01"]), ("skill_path", ""), ("runtime_inputs", "tools/acme/run.py"),
     ("test_roots", []), ("enforcement_sources", [{"kind": "hooks"}]),
