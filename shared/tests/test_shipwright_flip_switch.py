@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from lib import shipwright_paths as sp  # noqa: E402
 
 MOVING = [k for k in sp.keys_of(moves=True) if sp.new_rel(k)]
+REGENERATED = [k for k in MOVING if sp.spec(k).kind == sp.STATE]
+KEPT = [k for k in MOVING if k not in REGENERATED]
 
 
 def _put(root: Path, rel: str, data: bytes | str = "{}") -> None:
@@ -63,7 +65,7 @@ def test_off_the_same_root_file_is_still_found(tmp_path, key):
 
 
 @pytest.mark.covers("FR-01.11")
-@pytest.mark.parametrize("key", MOVING)
+@pytest.mark.parametrize("key", KEPT)
 def test_on_a_migrated_file_is_found_and_both_copies_stay_an_error(tmp_path, flipped, key):
     _put(tmp_path, sp.new_rel(key))
     assert sp.path(key, tmp_path) == tmp_path / sp.new_rel(key)

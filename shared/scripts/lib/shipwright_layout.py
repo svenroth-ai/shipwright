@@ -14,7 +14,7 @@ new                                root                 result
 absent                             absent               root; ``flipped``: new (a writer creates it there)
 absent                             present, no stub     root; ``flipped``: ``LayoutError("root_after_flip")``
 present                            absent               new
-present                            present, no stub     ``LayoutError("both_copies")``
+present                            present, no stub     ``LayoutError("both_copies")``; ``flipped``, runtime record: new
 present                            stub                 new                     (``run_config`` only)
 absent                             stub                 ``LayoutError("incomplete_migration")``
 any                                stub too new/edited  ``LayoutError("pointer_too_new"/"_edited")``
@@ -27,7 +27,8 @@ otherwise parse as broken JSON and read as defaults), then the root stub's verdi
 error too: a writer would update only the new one and the next read would fail anyway, so the error
 comes at once, with the fix (contents are never compared). The stub's text is never followed (BRIEF
 14.2): the new path is fixed by the registry. Only REGULAR files count as present and are read: a
-directory or FIFO of that name is no copy and never blocks a hook. An unreadable file reads as "not a
+directory or FIFO of that name is no copy and never blocks a hook; at the NEW place a symlink (a dangling one
+included) is a copy too (R3-3), so it never reads as "absent". An unreadable file reads as "not a
 stub" and the caller's own read reports it.
 
 ``LayoutError`` subclasses ``Exception`` directly, not ``OSError`` / ``ValueError`` / ``RuntimeError``,
@@ -41,6 +42,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from os.path import isfile as _isfile  # never raises (Path.is_file re-raises EACCES on 3.11)
+from os.path import islink as _islink
 from pathlib import Path
 from typing import Callable
 
@@ -102,10 +104,20 @@ def _verdict(p: Path, classify: Callable[[bytes], object]) -> str:
     return getattr(classify(head), "kind", "not_stub")
 
 
+def _present(p: Path) -> bool:
+    """A regular file, or a symlink (a dangling one included): a symlink at the new place is a copy, never "absent"
+    (R3-3), so it cannot send a reader to the root or a writer to create through it."""
+    return _isfile(p) or _islink(p)
+
+
 def locate(key: str, root: Path | str, new_rel: str | None, legacy_rel: str, *,
-           stub_capable: bool, classify: Callable[[bytes], object], flipped: bool = False) -> Path:
+           stub_capable: bool, classify: Callable[[bytes], object], flipped: bool = False,
+           regenerated: bool = False) -> Path:
     """The path *key* lives at under *root* (see the module table). ``new_rel`` ``None``: the file
     does not move and resolves to the root. ``classify`` is ``shipwright_pointer.classify``.
+    ``regenerated`` (a runtime record such as the dev-server state; only read when ``flipped``, so a layout file
+    older than R3-3 needs the flip released together with this one): the new copy wins over a stale root copy.
+    A Windows junction is a directory to :func:`_present`, like any directory it is no copy.
     ``flipped`` (R3, ``shipwright_paths.FLIPPED``): this release's writers target the new place, so a file
     that exists nowhere resolves THERE and a real root file with no migrated copy is an error (the move
     was never run); off, behaviour is exactly the R1 table."""
@@ -114,7 +126,7 @@ def locate(key: str, root: Path | str, new_rel: str | None, legacy_rel: str, *,
     if new_rel is None:
         return old
     new = base / new_rel
-    new_there, old_there = _isfile(new), _isfile(old)
+    new_there, old_there = _present(new), _isfile(old)
     if new_there and _verdict(new, classify) != "not_stub":
         raise LayoutError("stub_at_new_path", key, new, old)
     if stub_capable:
@@ -128,6 +140,14 @@ def locate(key: str, root: Path | str, new_rel: str | None, legacy_rel: str, *,
                 return new
             raise LayoutError("incomplete_migration", key, new, old)
     if new_there and old_there:
+        if stub_capable:  # one more read: a transient read error on the stub read as "not a stub" above (BRIEF 12.11e)
+            again = _verdict(old, classify)
+            if again == "stub":
+                return new
+            if again in ("too_new", "edited"):
+                raise LayoutError("pointer_too_new" if again == "too_new" else "pointer_edited", key, new, old)
+        if flipped and regenerated:
+            return new  # a stale root copy of a regenerated record (dev server) never blocks the new one (12.12d)
         raise LayoutError("both_copies", key, new, old)
     if flipped and not new_there:
         if old_there:
