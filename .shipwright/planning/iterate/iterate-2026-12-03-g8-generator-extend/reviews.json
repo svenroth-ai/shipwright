@@ -106,38 +106,101 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 10,
       "findings": [
         {
           "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
-          "line": 223,
-          "finding": "Refused/LockTimeout from add_units after the record was written still prints 'refused, nothing written'; the record and copy exist and the next run resumes from them",
-          "suggestion": "Give these two refusals their own text naming the recorded answers and the resume",
+          "category": null,
+          "file": "shared/scripts/lib/add_units.py",
+          "line": 80,
+          "finding": "_write_atomic uses a fixed temp name (status.json.tmp), the same name campaign_progress._save_status and campaign_status_io.write_campaign_status now use. write_campaign_status runs at finalize/churn-resolve without loop.lock, so if it ever wrote the same campaign dir during an append, one writer's replace could publish the other's temp file or hit FileNotFoundError. In practice finalize falls back to the main-tree campaign dir, so the window is very small. Suggest the existing lib.atomic_write.durable_atomic_write, which already provides atomic write and Windows retry, instead of a third hand-rolled version.",
+          "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
-          "line": 57,
-          "finding": "_write_json_atomic uses the fixed name decisions.resolved.json.tmp and does not remove it when the write or replace fails; the cleanup at 216-219 misses it",
-          "suggestion": "Unlink the tmp on failure and name it per process like _tmp_name",
+          "category": null,
+          "file": "shared/scripts/lib/add_units.py",
+          "line": 43,
+          "finding": "Architecture: it imports retry_on_permission_error from gate_hold (renamed from private _retry and made public), so campaign_progress and campaign_status_io now depend on gate_hold for a generic file utility. lib.atomic_write.replace_retrying is the existing home for this.",
+          "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-iterate/tests/test_conversion_extend.py",
-          "line": 211,
-          "finding": "Two round-2 fixes are untested: cleanup when the record write fails, and a clean refusal for a wrong-shaped record on resume",
-          "suggestion": "Add one test that makes _write_json_atomic raise OSError and asserts no decisions.re* files remain, and one with a list or wrong-typed record asserting a clean refusal",
+          "category": null,
+          "file": "shared/scripts/lib/add_units.py",
+          "line": 110,
+          "finding": "_check_input changes the caller's unit dicts in place (spec CRLF->LF). Harmless for the current callers, but a pure-looking validator that mutates its input is surprising; normalising a copy would avoid it.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/add_units.py",
+          "line": 224,
+          "finding": "state[\"units\"] is read directly, while _plan uses state.get(\"units\") or []. A state file without a units key passes _plan and then fails with an uncaught KeyError instead of a Refused.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 70,
+          "finding": "_write_json_atomic for decisions.resolved.json has no PermissionError retry, unlike the other writers in this diff, and if the replace fails it leaves decisions.resolved.json.tmp behind (the failure branch removes only the copy and the per-process temp file). Not a correctness issue for resume, which checks the exact record path, but it leaves clutter after a refusal that says nothing was written.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 247,
+          "finding": "On resume, _resume_problem does not check record['confirmed_by']. A record missing that key passes every check and then raises an uncaught KeyError when the clear-hold reason is built, instead of giving a clean refusal.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 112,
+          "finding": "merged_commit from loop_state goes to `git merge-base --is-ancestor` with no `--` separator, and a missing git binary (FileNotFoundError) is not caught. The value comes from loop tools that verify ancestry, so this is hardening only.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+          "line": 151,
+          "finding": "_record_answers removes the temp copy only on TimeoutExpired. If _validate raises OSError (the interpreter cannot be started), the per-process copy decisions.recorded.json.<pid>.tmp stays in the campaign directory and a traceback follows.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/scripts/tools/conversion_campaign.py",
+          "line": 202,
+          "finding": "cmd_extend does not repeat cmd_init's refusal of a definition outside the repository. An --definition outside the repo becomes an absolute path written into every generated unit spec. Nothing checks that extend uses the same definition file as init beyond what the rebuilt units reveal.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-iterate/tests/test_campaign_append_units.py",
+          "line": 755,
+          "finding": "The concurrency test sleeps a fixed 3 s and then asserts the update-status processes are still running. On a slow cold start they may not have reached the lock yet, so that assert can pass without showing they took it. The lost-update assertion is still meaningful (six unlocked read-modify-writes would lose updates), but overlap with the three appends is only partial: they run in-process right after the lock is released. A readiness signal (for example, polling until each process has opened loop.lock) would make the overlap real.",
+          "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T15:37:20.141147+00:00",
+      "completed_at": "2026-12-03T15:50:15.246618+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
@@ -149,29 +212,65 @@
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 6,
       "findings": [
         {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py (_resume_problem)",
+          "severity": "low",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: on resume, an edited record cannot get units into the loop that the hashed answers do not produce — _resume_problem ties the record to the hashed copy but rebuilds the units from the LIVE t0/inventory.json and never checks it against what the answers were checked with; an edited inventory plus a matching extra unit in the record passes the resume.",
-          "suggestion": "store a sha256 of inventory.json in the record and compare it on resume",
+          "finding": "Claim under doubt: never loses a concurrent status.json update — Looked for status.json writers that do not take loop.lock. lib/campaign_status_io.write_campaign_status (called from integrate_main, resolve_churn_conflicts and finalize_iterate step 6) still runs without the lock. It also writes to the same temp file name (status.json.tmp) as add_units._write_atomic and campaign_progress._save_status.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "hidden coupling",
-          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py (line 229)",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: everything the record says is re-derived or checked on resume — record['confirmed_by'] is not compared with anything on resume.",
-          "suggestion": "compare it or say in the ADR that the name is not checked on resume",
+          "finding": "Claim under doubt: update-status and add-units always exclude each other — Read add_units.loop_lock_for / status_lock in shared/scripts/lib/add_units.py.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a resume that trusts decisions.recorded.json is safe — Followed the resume branch of extend() and _resume_problem.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: units are built from exactly what the answers were validated against — Followed the new-run path of extend(). _record_answers validates the temp copy against T0's outputs as they are at that moment. inventory.json is then read a second time to build the units and compute inventory_sha256.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: --confirmed-by makes gate 1 the operator's confirmation — Checked how --confirmed-by is used.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: extend uses the campaign's own definition — Compared cmd_extend with cmd_init in conversion_campaign.py.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T15:37:20.298078+00:00",
+      "completed_at": "2026-12-03T15:50:15.426136+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
@@ -293,7 +392,7 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T15:37:20.002717+00:00",
+      "completed_at": "2026-12-03T15:50:15.131880+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
