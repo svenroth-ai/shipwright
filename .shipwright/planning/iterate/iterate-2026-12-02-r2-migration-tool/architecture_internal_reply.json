@@ -1,0 +1,25 @@
+{
+  "reviewer": "architecture-internal-reviewer",
+  "severity": "medium",
+  "findings": [
+    {
+      "category": "necessity",
+      "severity": "low",
+      "finding": "R3 cannot flip the writers safely without a tested mover and a way back.",
+      "suggestion": "Build it."
+    },
+    {
+      "category": "completeness",
+      "severity": "medium",
+      "finding": "Branches cut before the migration can bring root files back; gate (b) needs the post-flip plugin first.",
+      "suggestion": "Page now states the order and to re-run after merging such branches (done)."
+    },
+    {
+      "category": "completeness",
+      "severity": "low",
+      "finding": "test_results deletion is not reversible; no removal point named.",
+      "suggestion": "Page lists it and names R4 (done)."
+    }
+  ],
+  "summary": "Build it in this shape."
+}

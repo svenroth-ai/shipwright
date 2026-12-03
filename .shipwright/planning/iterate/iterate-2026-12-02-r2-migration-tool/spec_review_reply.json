@@ -1,0 +1,13 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "findings": [
+    {
+      "severity": "info",
+      "ac": "AC1-AC7",
+      "detail": "Pass 1 REJECTed with six divergences (fixed_tmp pin, retired list, stub kinds, 14.9 note, untested gates, exit codes); pass 2 REJECTed two (a pin that could not fail, an undocumented dirty-twin refusal). All fixed: the pin scans writers only and fails without one, the refusal is in spec 6b, the page and a test that reaches it."
+    }
+  ],
+  "summary": "AC1-AC7 and Design 1-7, 6a, 6b implemented and tested after two rounds."
+}

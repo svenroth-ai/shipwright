@@ -1,0 +1,41 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "boundary",
+      "claim_under_doubt": "the version gate can be met",
+      "disproof_attempt": "No manifest above shared/ in the dev tree or the cache.",
+      "what_would_resolve_it": "Fixed; a typed version must equal the FLIP_RELEASE constant, None until R3."
+    },
+    {
+      "severity": "high",
+      "lens": "reversibility",
+      "claim_under_doubt": "a real run cannot happen before R3",
+      "disproof_attempt": "An operator types the current version and --gate-confirmed.",
+      "what_would_resolve_it": "FLIP_RELEASE is None until R3: every real run is refused (test)."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary",
+      "claim_under_doubt": "a deliberately ignored file stays private",
+      "disproof_attempt": "Its new path was probed as trackable.",
+      "what_would_resolve_it": "Left out of the probe; the page tells the operator to ignore the new path."
+    },
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "reverse always works",
+      "disproof_attempt": "A pre-flip checkout has FLIP_RELEASE None.",
+      "what_would_resolve_it": "Page: run it from the flip checkout; git revert is the simplest rollback."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency",
+      "claim_under_doubt": "a twin drop deletes only identical bytes",
+      "disproof_attempt": "A writer changes the root copy between plan and apply.",
+      "what_would_resolve_it": "Bytes re-checked inside drop() (fixed)."
+    }
+  ]
+}

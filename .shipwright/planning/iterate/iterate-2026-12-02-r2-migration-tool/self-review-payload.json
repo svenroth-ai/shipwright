@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "Design 1-7, 6a, 6b and AC1-AC7 implemented; spec PASS after two rounds"
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "every failure returns what moved; exit 0/1/2; OSError and git timeouts are exit 2"
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "never overwrites (lexists, exclusive stub); the flip release constant refuses real runs before R3"
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "34 tests: dry run, apply, interrupted, twins, stub kinds, gates, reverse, imports, ignored files, order, writer pin"
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "plan and gates call git a few times per file; one-off tool"
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "three small modules under 300 lines each, CLI thin"
+  },
+  {
+   "name": "Documentation",
+   "verdict": "pass",
+   "note": "migration page, CLAUDE.md wording, BRIEF item 20"
+  },
+  {
+   "name": "Operations",
+   "verdict": "pass",
+   "note": "one-off per repo; removed in R4"
+  }
+ ]
+}

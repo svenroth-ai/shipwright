@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-02-r2-migration-tool",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:52.409727+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The ignore probe (gate a) runs in a throw-away repo, so it answers for a synthetic tree, not the actual repo. A real repo may have extra `.gitignore` entries (`.git/info/exclude`, nested ignores, `core.excludesFile`) that ignore `.shipwright/config/` paths in that repo but not in the throw-away. The probe could pass while the actual move lands in ignored territory (untracked-and-unstaged run config, invisible to teammates).",
+          "suggestion": "Run `git check-ignore` against the target repo with the actual destination paths; use the throw-away repo only to detect the \"cannot answer\" (broken git) case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Reverse of an untracked-and-ignored file: an untracked file is moved by plain rename, but the spec says \"moved but not staged\" only for untracked files the project ignores. On `--reverse`, moving a file from `.shipwright/config/` (possibly ignored there) back to root needs symmetric handling — if root is tracked territory and the config dir is ignored, the reverse leaves a root file that `git mv` never registered, silently diverging from the index.",
+          "suggestion": "Pin a test for reverse of untracked/ignored files and specify the staging rule for reverse explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Reverse of the identical-twin case. Apply drops the old twin (`git rm`); reverse then has only the new copy to move back — fine. But apply's \"both with identical bytes\" drop is not reversible if the file was tracked at both places: `git rm` loses the root index entry, and reverse's `git mv` back recreates history as a rename-detected move. That's acceptable, but the recovery text in the docs must state that a reverse after a twin-drop restores only the new copy's bytes — identical by definition, but content-addressing (blob SHA) may differ if line endings/attributes applied.",
+          "suggestion": "Add a test and one doc line for reverse-after-twin-drop.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The `--flip-version` gate (b) reads the plugin version \"from the checkout the tool sits in or the newest cached copy.\" If the operator runs the tool from a different checkout than the repo's CI uses, or the cached copy is newer than what teammates have, the gate passes on the wrong installation. The spec acknowledges this in Accepted limits, but the tool's own check can also read a stale cache: which source wins, and is it the one that will actually run against this repo?",
+          "suggestion": "Document the precedence rule and have the refusal text name the exact installation whose version was read.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Mini-plan item 2 adds a third library module (`root_files_gates.py`) not named in the design section (\"`lib/root_files_plan.py` ... and `lib/root_files_apply.py`\"). Not a problem per se, but the design's module inventory should match the plan to avoid confusion at review time.",
+          "suggestion": "Update the design section to name all three modules.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Non-UTF-8 CLAUDE.md/AGENTS.md is reported as skipped — good — but the dry run's `imports_pending` report and the apply's partial success aren't reconciled: if imports fail to rewrite, apply still moves files and exits... 0? With `imports_pending` presumably. A caller script checking only exit code could treat an apply with pending imports as fully done.",
+          "suggestion": "Define explicitly: apply with skipped imports exits 1 (or a distinct exit/flag), or document that `imports_pending` must be checked.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "dev_server` state file moved while a server may hold an open handle: on Windows an open file rename fails outright; on POSIX it succeeds but the server writes to the old inode's path next flush. Spec says the server \"rewrites it on its next start\" — but a running server will recreate the root file, exactly the two-copies problem the tool refuses elsewhere.",
+          "suggestion": "Either gate on \"dev server not running\" (detectable via the lock/state file) or document loudly that the server must be stopped before apply.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "The pointer-stub exclusive create is good, but `--apply` on a repo where the tool isn't the one at the checkout's version could write a stub naming a `--flip-version` the operator mistyped; the plugin-version gate only checks installed ≥ stated, not that the stated version is the real flip release. A typo'd higher version passes the gate and produces a misleading stub (cosmetic; the gate still requires the installed plugin be at least it — so actually it fails unless installed ≥ typo, which is conservative). Low risk; just validate `--flip-version` looks like a real release string.",
+          "suggestion": "Light sanity validation on the version format.  No over-production concerns: the tool mirrors an existing pattern (`migrate_events_folder.py`), three small modules is proportionate, and the gates match real rollback hazards (especially the plugin-downgrade refusal on reverse, which is well thought out).  Overall: a well-specified, careful plan with good symmetry between apply and reverse; the main gaps are the ignore-probe fidelity, reverse-of-untracked staging rules, and exit-code semantics for partially-pending imports — all addressable without redesign.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:53.342028+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category:** edge-case — **Severity:** medium\n**Finding:** The ignore probe (gate a) runs in a throw-away repo, so it answers for a synthetic tree, not the actual repo. A real repo may have extra `.gitignore` entries (`.git/info/exclude`, nested ignores, `core.excludesFile`) that ignore `.shipwright/config/` paths in *that* repo but not in the throw-away. The probe could pass while the actual move lands in ignored territory (untracked-and-unstaged run config, invisible to teammates).\n**Suggestion:** Run `git check-ignore` against the *target repo* with the actual destination paths; use the throw-away repo only to detect the \"cannot answer\" (broken git) case.\n\n**Category:** edge-case — **Severity:** medium\n**Finding:** Reverse of an untracked-and-ignored file: an untracked file is moved by plain rename, but the spec says \"moved but not staged\" only for untracked files the project ignores. On `--reverse`, moving a file from `.shipwright/config/` (possibly ignored there) back to root needs symmetric handling — if root is tracked territory and the config dir is ignored, the reverse leaves a root file that `git mv` never registered, silently diverging from the index.\n**Suggestion:** Pin a test for reverse of untracked/ignored files and specify the staging rule for reverse explicitly.\n\n**Category:** edge-case — **Severity:** medium\n**Finding:** Reverse of the identical-twin case. Apply drops the old twin (`git rm`); reverse then has only the new copy to move back — fine. But apply's \"both with identical bytes\" drop is not reversible if the file was *tracked at both places*: `git rm` loses the root index entry, and reverse's `git mv` back recreates history as a rename-detected move. That's acceptable, but the recovery text in the docs must state that a reverse after a twin-drop restores only the new copy's bytes — identical by definition, but content-addressing (blob SHA) may differ if line endings/attributes applied.\n**Suggestion:** Add a […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding.** The rollback guard can strand a legitimate intermediate state. If reverse removes the stub, restores the root run config, and then stops before cleaning up the new copy, the next invocation sees a non-stub root config and a new copy. That is the same state the overwritten-stub guard must refuse. Forward apply also has a recovery gap if the process stops after creating the stub but before staging it.  \n   **Suggestion.** Define the working-tree and index states at each interruption point. Restore the run config with a move after removing the validated stub, and let forward apply recognize and stage an exact, valid stub left by an interrupted run. Test both retries and keep the overwritten-stub refusal.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Identical working-tree bytes do not establish that two files are interchangeable in Git. A tracked source may have different staged content, or its identical destination may be untracked or ignored. Dropping the source could discard staged work or leave the caller’s commit with a deletion and no replacement. Staging the import documents could also pick up unrelated edits.  \n   **Suggestion.** Preflight the index and working tree for every path the tool will mutate. Refuse pre-existing changes on affected tracked paths unless they match a recognized migration state. Before dropping a tracked twin, verify that its replacement is tracked or can be staged. Apply the same checks to import documents before rewriting and staging them.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding.** The ignore gate does not specify how it distinguishes a tracked path from a non-ignored path. By default, `git check-ignore` skips tracked paths, which can hide an ignore rule during a rerun. The reverse path also needs an explicit policy for files restored to the root.  \n   **Suggestion.** Check candidate destinations against the actual target […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "contradiction_resolution": "plan: GLM approve, GPT revise; the version gate, runtime state, staging, symlinked parents and the test_results contract were fixed or written into the spec limits and the page."
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/lib/root_files_gates.py",
+          "line": null,
+          "finding": "The plugin-version gate read a manifest that exists in no real layout.",
+          "suggestion": "Read shipwright-run from the checkout or the cache (fixed, unpatched test).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/lib/root_files_apply.py",
+          "line": null,
+          "finding": "Drops ran after the run config moved; a failed drop left no stub.",
+          "suggestion": "Other files first, run config after, stub last (fixed).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/root_files_plan.py",
+          "line": null,
+          "finding": "Edited, too-new and new-place stubs were treated as config; ignored files were staged; imports not staged; staging failures reported as success.",
+          "suggestion": "Refuse the stub kinds, kept_unstaged, stage imports, exit 2 (all fixed).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/root_files_apply.py",
+          "line": null,
+          "finding": "Round 2: runtime state staged, no byte re-check before a twin drop, timeouts uncaught.",
+          "suggestion": "Fixed in round 3.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:52.718091+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7acc4cea43164e2c1a695398ebb10b924e41946b"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the version gate can be met — No manifest above shared/ in the dev tree or the cache.",
+          "suggestion": "Fixed; a typed version must equal the FLIP_RELEASE constant, None until R3.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a real run cannot happen before R3 — An operator types the current version and --gate-confirmed.",
+          "suggestion": "FLIP_RELEASE is None until R3: every real run is refused (test).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a deliberately ignored file stays private — Its new path was probed as trackable.",
+          "suggestion": "Left out of the probe; the page tells the operator to ignore the new path.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: reverse always works — A pre-flip checkout has FLIP_RELEASE None.",
+          "suggestion": "Page: run it from the flip checkout; git revert is the simplest rollback.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: a twin drop deletes only identical bytes — A writer changes the root copy between plan and apply.",
+          "suggestion": "Bytes re-checked inside drop() (fixed).",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:52.886040+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7acc4cea43164e2c1a695398ebb10b924e41946b"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec / bug",
+          "file": null,
+          "line": null,
+          "finding": "run `git init` a throw-away dir, copy the project's ignore sources (or the `.gitignore` template the R1d-2 probe already uses) plus the exclude files, and ask `git check-ignore` there, refusing on any non-answer — as specified.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "append every forward `dst` (or at least the runtime destination) to `probe_rels`.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": null,
+          "line": null,
+          "finding": "catch `subprocess.SubprocessError` alongside `OSError` in `run()`'s rewrite block and in `main()`'s handler, mapping it to exit 2.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "preserve the matched `./` prefix in both the report and the substitution (capture it in a group).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "either return a `refused_` status for midway collisions or document the deviation; exit 1 is the spec-conformant choice.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": null,
+          "line": null,
+          "finding": "require the exact `stem` string to appear in a source that also writes the file (e.g. check the stem literal, not the key).",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:53.506573+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: spec / bug — Severity: high**\n  `shared/scripts/lib/root_files_gates.py:84-88` — The ignore gate reads the project's `.gitignore` text via `config_gitignore.ignored_by` instead of the spec-mandated `git check-ignore` probe in a throw-away repo (design item 4a). Reading only the project `.gitignore` misses rules from `.git/info/exclude`, `core.excludesFile`, and global ignores — a new path ignored by those rules passes the gate, and the migration then commits a file git considers ignored (or the stub fails to stage). Since the tool refuses to touch the real repo, the spec deliberately required the throw-away-repo probe; this implementation is both a spec deviation and a correctness gap.\n  *Suggestion:* run `git init` a throw-away dir, copy the project's ignore sources (or the `.gitignore` template the R1d-2 probe already uses) plus the exclude files, and ask `git check-ignore` there, refusing on any non-answer — as specified.\n\n- **Category: spec — Severity: medium**\n  `shared/scripts/lib/root_files_plan.py:131-133` — `probe_rels` is only appended for destinations starting with `.shipwright/config/`; the `dev_server` move to `.shipwright/runtime/` is never probed. AC4 says \"refuses a move into an ignored path\" — an ignored `.shipwright/runtime/` path sails through the gate.\n  *Suggestion:* append every forward `dst` (or at least the runtime destination) to `probe_rels`.\n\n- **Category: bug — Severity: medium**\n  `shared/scripts/tools/migrate_root_files.py:88-90` — `run()` (and `main()`) catch only `OSError`. `_apply.imports(..., rewrite=True)` calls `_tracked`/`_git`, which raise `subprocess.SubprocessError` (e.g. `TimeoutExpired`); the docstring of `main` explicitly promises \"never a bare traceback (exit 1 means refused)\", but this path produces a traceback and exit 1.\n  *Suggestion:* catch `subprocess.SubprocessError` alongside `OSError` in `run()`'s rewrite block and in `main()`'s handler, mapping it to exit 2.\n\n- **Category:  […truncated]\n\n[openai] - **Category** spec  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/root_files_plan.py:143`  \n  **Finding** The ignore probe only includes `.shipwright/config/` destinations. If `.shipwright/runtime/` is ignored, the gate still passes and the tool can move the dev-server state into an ignored location. An untracked source then fails to stage while the CLI still reports success.  \n  **Suggestion** Probe every forward destination, including the runtime file. Add a test that ignores only the runtime destination and verifies that apply refuses before moving any files.\n\n- **Category** bug  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/root_files_apply.py:61`  \n  **Finding** A failed `git add` after an untracked file is moved only populates `not_staged`. The CLI exits 0, and the next run treats the destination-only file as already moved. The same retry gap affects the stub if its `git add` fails after creation. A subsequent commit can omit the moved file or record the root run config as deleted.  \n  **Suggestion** Return exit 2 for every required staging failure. On rerun, reconcile destination-only files and existing stubs with the index, preserving the intentional `kept_unstaged` exception.\n\n- **Category** security  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/root_files_plan.py:107`  \n  **Finding** The symlink check covers `.shipwright/config` and `.shipwright/runtime` but misses their `.shipwright` parent. If `.shipwright` points outside the repository, the planner can accept a destination that looks like an ordinary directory and `shutil.move` can write an untracked file outside the repository.  \n  **Suggestion** Reject symlinked ancestors of both migration folders during preflight. Test with `.shipwright` pointing to a directory outside the repository and verify that neither location changes.\n\n- **Category** bug  \n  **Severity** medium  \n  **File:line** `shared/scripts/lib/root_files_apply.py:138`  \n  **Finding** I […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      },
+      "contradiction_resolution": "code: GLM revise, GPT revise; staging failures, symlinked parents, the runtime probe and the reverse gate were fixed in the following commits."
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:52.561584+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7acc4cea43164e2c1a695398ebb10b924e41946b"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:53.038358+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:33:53.190979+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
