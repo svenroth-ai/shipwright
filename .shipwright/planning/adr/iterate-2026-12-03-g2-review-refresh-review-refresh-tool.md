@@ -19,3 +19,14 @@ External: glm approve, openai revise (a mode of the attested tool instead of a n
 
 ## Internal Plan Review (opus-plan-reviewer)
 High: a printed pass line could approve changed code. accepted-and-fixed: no record line where code changed or no pass exists; `next_step` instead. Medium/low folded in: a line names a missing `--model-tier` instead of printing an invalid placeholder as complete; the record path comes from the layout module; unsafe run id is exit 2; `files_error` when the diff fails; `hash-object --path`; doubt branch tests; hook-refusal test; docs note.
+
+## External-Code-Review-Findings
+| Finding | Disposition |
+|---|---|
+| A reply committed after the record could be rebuilt into a pass row (openai, high; the same as the third doubt round) | accepted-and-fixed at 6ab455ac: no line unless the reply is tracked, equal to head's copy and not committed after the record last changed |
+| A legacy row without a tier printed a `<review_tier>` placeholder (openai, medium) | accepted-and-fixed: no line without a valid model tier |
+| The preview read HEAD twice (openai, medium) | accepted-and-fixed: HEAD is resolved once for tree and parent |
+| Record loaded three times; library `head` must be a full SHA; fixtures imported across test modules (glm, low) | rejected-with-reason: equivalent and cheap; documented in the module docstrings; no behaviour risk |
+
+## Review cascade note
+spec and code reviewers passed at 305c55dd (only low findings); doubt ran three rounds (the third at 05f9ce0b). Two later code changes (reply gate, tier and single-base fixes) came after the spec and code passes and the runner spawn cap was reached, so the orchestrator's 3f-bis must re-run spec and code at the final head. The pre-existing rule that treats most `.shipwright/` files as non-code is unchanged.

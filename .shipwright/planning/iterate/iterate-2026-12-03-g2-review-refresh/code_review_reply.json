@@ -1,0 +1,7 @@
+{"section":"G2-review-refresh","review":[
+{"severity":"low","category":"correctness","finding":"AC75 wording promises a command for each review; the tool prints one only where reviewed code is unchanged (conditional for docs md); tighten the AC text (spec.md record edit, done after the reviewed head)"},
+{"severity":"low","category":"correctness","finding":"the working-tree divergence check compares against the row committed at the judged head; identical to HEAD in default use, differs with an older --head"},
+{"severity":"low","category":"architecture","finding":"review_refresh imports private helpers from review_attestation"},
+{"severity":"low","category":"readability","finding":"fixtures _identity, unit and _seal are duplicated in test_review_refresh.py and test_review_states.py; _cascade wrapper"},
+{"severity":"low","category":"readability","finding":"a test name says with_a_command but asserts none; duplicate HEAD assertion in the hook test; the head-resolution test passes HEAD rather than a short SHA"}
+]}

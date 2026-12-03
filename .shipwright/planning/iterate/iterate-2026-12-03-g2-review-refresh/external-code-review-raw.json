@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category: bug \u00b7 Severity: high \u00b7 File:line:** `shared/scripts/lib/review_refresh.py:93`\n  **Finding:** The reply check verifies that the working-tree reply matches the reply at head, but never verifies that this reply produced the passing row. If a later reply is committed without updating `reviews.json`, refresh can emit a `--force --verdict pass` command that rebuilds the row from a reply the original pass did not cover.\n  **Suggestion:** Verify that the payload matches the recorded pass before emitting a command. If the row lacks enough provenance to establish that match, require a fresh review.\n\n- **Category: spec \u00b7 Severity: medium \u00b7 File:line:** `shared/scripts/lib/review_refresh.py:72`\n  **Finding:** A legacy passing row without `model_tier` gets a `record_command` containing the literal `<review_tier>`. The squash fixture explicitly expects this output, so it passes even though the emitted line requires manual editing before it can record the pass.\n  **Suggestion:** Emit an executable command only when the recorded tier is valid. For legacy rows, ask the orchestrator to recover the original tier or rerun the review.\n\n- **Category: bug \u00b7 Severity: medium \u00b7 File:line:** `shared/scripts/lib/review_refresh.py:175`\n  **Finding:** The preview resolves `HEAD` separately when populating the temporary index and when assigning the temporary commit\u2019s parent. If `HEAD` advances between those operations, the preview can use the old tree with the new parent and attest a snapshot that omits newly committed code.\n  **Suggestion:** Resolve `HEAD` once and use that SHA for both operations. Before `--write`, check that `HEAD` still matches the preview base.\n\n**Overall assessment: ship-with-fixes.** The per-review evaluator preserves the visible attestation checks, but the re-record command needs stronger provenance and the preview needs a consistent base commit. The normative brief and fixture execution could not be verified because the workspace shell was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "Findings:\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/review_refresh.py \u2014 `refresh_report` (`reviews = (_load_reviews(root, run_id, head)[0]) or {}`)\n  Finding: `refresh_report` reads the reviews blob three times per invocation (`review_states` \u2192 `attest` \u2192 the explicit `_load_reviews`), so the entry's `row` can disagree with the states if the record moves between calls (a TOCTOU window in a live repo), and it's triple git I/O.\n  Suggestion: Have `review_states`/`attest` accept pre-loaded reviews, or load once in `refresh_report` and derive states from it.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/review_refresh.py \u2014 `_command`\n  Finding: When the row lacks `model_tier`, the printed line embeds the literal `\"<review_tier>\"` (quoted, so harmless to the shell, but the command fails if pasted verbatim). `missing_args` mitigates this and the test asserts the placeholder, so it's a deliberate design; only worth noting that an orchestrator that ignores `missing_args` gets a broken command.\n  Suggestion: Either drop `--model-tier` from the line when absent (leaving only `missing_args`), or document that `missing_args` is mandatory to consult.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/review_attestation.py \u2014 `_load_reviews` / `review_states`\n  Finding: The library API requires a full 40-char SHA; a direct caller passing `\"HEAD\"` or a short SHA gets all-`missing` with the misleading reason \"head is not a full commit SHA\" rather than a resolution attempt. Only the CLI resolves. `attest` behaved the same before, so not a regression, but `review_states` is new API and its docstring doesn't state the constraint.\n  Suggestion: Add one sentence to the `review_states` docstring that `head` must be a full commit SHA (the CLI resolves refs).\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_review_refresh_cli.py \u2014 imports from `test_review_states` / `test_review_refresh`\n  Finding: Fixtures and privates (`unit`, `_seal`, `_identity`, `_call`, `_cascade`) are imported across sibling test modules, so the CLI tests silently break if those modules are renamed or collected in isolation (`pytest test_review_refresh_cli.py` alone works only via cross-import side effects). The tests themselves are behavioral and good (they execute the printed command and verify the row re-binds, verify the newer-reply/uncommitted-record guards, verify hook refusal leaves HEAD alone), so this is fragility, not vacuousness.\n  Suggestion: Move shared fixtures/helpers into the existing `_review_cli_harness` module.\n\nChecked and found sound: the attestation rule is genuinely unchanged (`_pass_problem`/`_doubt_state` preserve every reason string and ordering, and `attest` returns the first failure); the squash evidence line correctly requires non-ancestry and tree equality; the docs-only conditional line matches the spec's \"docs count as code to the rule\"; `temp_commit` uses a temporary index with no ref moves (verified by the HEAD/status assertions); doubt recorded `not_applicable` below the threshold correctly stays `current` after a squash while `attested` is False (the rule, unchanged); the unsafe-run-id gate covers both CLI and library paths; no injection surfaces (subprocess is list-based, run-id validated before path construction). All acceptance criteria (squash, docs-only merge, code change, missing row, agreement with `review_attested.py`) have behavioral fixture-repo tests that would fail on a wrong implementation.\n\nOverall assessment: ship-as-is; the findings are refinements, none blocks.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g2-review-refresh",
+    "at": "2026-12-03T02:42:44.243196+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

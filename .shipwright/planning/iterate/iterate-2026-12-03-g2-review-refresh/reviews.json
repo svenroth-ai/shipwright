@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g2-review-refresh",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:28.997817+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "codex",
+      "completed_at": "2026-12-03T02:56:29.126508+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  The AC says \"the per-review result agrees with `review_attested.py` on the same input,\" but `attest` stops at the first failure while `refresh` reports states for *all* reviews. Agreement is only guaranteed for the first failing review; later reviews' states in the report are unverified against the old path. Suggestion: the test should compare only up to the first failure, or (better) compute states for all reviews and assert `attest`'s answer equals the first stale/missing one in order — make that ordering contract explicit.\n\n- **Category: risk — Severity: medium**\n  `temp_commit` (temporary index, dangling commit) is the riskiest piece. Unhandled failure modes: `GIT_INDEX_FILE` leaking into subprocesses/hooks if not scrubbed from the environment; a crash mid-operation leaving a stale temp index file (cleanup should be try/finally); running inside a repo with an in-progress merge/rebase or a dirty real index — the test asserts \"HEAD and status unchanged\" but should also assert the real index file's mtime/content is untouched and that `MERGE_HEAD`-style state doesn't confuse `commit --only`. Suggestion: specify env scrubbing, unconditional cleanup, and a dirty-real-index fixture.\n\n- **Category: edge-case — Severity: medium**\n  The squash evidence predicate \"no code file differs between reviewed commit and head\" is claimed because the record commit sits above the reviewed commit — but `reviews.json` itself differs, and after a *merge* (the docs-only-main case) the merge commit has two parents. If the evidence check is implemented as a plain `git diff reviewed..head` over code paths, a docs-only merge of main will also produce a \"no code file differs\" evidence line, which the brief presumably wants to read as genuinely stale (docs count as code). Suggestion: pin down whether the evidence line appears for docs-only merges too, and test it either way; the wording \"so the orchestrator can decide\" su […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding** The scope calls for identical trees as squash evidence, while the mini-plan checks only code files. That broader check can produce a reassuring evidence line even when other files differ, and it does not establish that a squash occurred.  \n   **Suggestion** Confirm the predicate against the normative brief. If the brief permits excluding the review record, compare the trees while excluding only that exact path. Describe what the comparison establishes and test both a record-only difference and an additional non-code difference.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** The `commit --write` path moves HEAD and runs hooks, while the requested `commit` workflow describes a temporary commit object. The plan also leaves unclear when `reviews.json` is written and what happens if attestation or a hook fails.  \n   **Suggestion** Verify that the brief authorizes `--write` before adding it. Specify the file and Git state after each failure. For the temporary path, construct the candidate tree from HEAD plus the intended `reviews.json`, and test with unrelated staged and unstaged changes. Assert the candidate tree contents and preservation of HEAD and the real index.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** The plan promises agreement between `review_states` and `attest`, but does not say whether both consume the same per-review decisions. Separate evaluation paths can drift on malformed records, invalid reviewed commits, and doubt-specific conditions.  \n   **Suggestion** Share the per-review evaluation and keep the existing first-failure order and reason strings in `attest`. Add a fixture with simultaneous failures that checks all three reported states and the exact legacy failure.\n\n4. **Category** security · **Severity** medium  \n   **Finding** The report emits commands intended to be copied and run. If any arguments come from review rows or repository paths […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": null,
+          "line": null,
+          "finding": "AC75 wording promises a command for each review; the tool prints one only where reviewed code is unchanged (conditional for docs md); tighten the AC text (spec.md record edit, done after the reviewed head)",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": null,
+          "line": null,
+          "finding": "the working-tree divergence check compares against the row committed at the judged head; identical to HEAD in default use, differs with an older --head",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": null,
+          "line": null,
+          "finding": "review_refresh imports private helpers from review_attestation",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": null,
+          "line": null,
+          "finding": "fixtures _identity, unit and _seal are duplicated in test_review_refresh.py and test_review_states.py; _cascade wrapper",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": null,
+          "line": null,
+          "finding": "a test name says with_a_command but asserts none; duplicate HEAD assertion in the hook test; the head-resolution test passes HEAD rather than a short SHA",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:36.059067+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "305c55dd5874691d9990d616c81c744bd65ec659"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary and contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: review_refresh never prints a ready-to-run record_command that would record a pass nobody gave — a reply committed after the record, or one that does not match the pass row, could be rebuilt into a pass row by the printed line; fixed after this review at 6ab455ac: the line is withheld unless the reply file is tracked, equal to the copy at head and not committed after the record last changed",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the re-bind line reproduces the reviewed pass at head — the rebuilt row keeps only model_tier from the old row; fixed after this review: no line without a valid model tier, so a codex row never gets a Claude tier",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary and contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the CLI acts on --project-root, never on an enclosing git process — GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE are scrubbed; GIT_COMMON_DIR and the object-directory variables pass through (accepted: unusual setups, no ref can be corrupted)",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:36.216015+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "05f9ce0b85b6065f20f6598384899db149dba710"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/review_refresh.py — `refresh_report` (`reviews = (_load_reviews(root, run_id, head)[0]) or {}`)",
+          "line": null,
+          "finding": "refresh_report` reads the reviews blob three times per invocation (`review_states` → `attest` → the explicit `_load_reviews`), so the entry's `row` can disagree with the states if the record moves between calls (a TOCTOU window in a live repo), and it's triple git I/O.",
+          "suggestion": "Have `review_states`/`attest` accept pre-loaded reviews, or load once in `refresh_report` and derive states from it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/review_refresh.py — `_command",
+          "line": null,
+          "finding": "When the row lacks `model_tier`, the printed line embeds the literal `\"<review_tier>\"` (quoted, so harmless to the shell, but the command fails if pasted verbatim). `missing_args` mitigates this and the test asserts the placeholder, so it's a deliberate design; only worth noting that an orchestrator that ignores `missing_args` gets a broken command.",
+          "suggestion": "Either drop `--model-tier` from the line when absent (leaving only `missing_args`), or document that `missing_args` is mandatory to consult.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/review_attestation.py — `_load_reviews` / `review_states",
+          "line": null,
+          "finding": "The library API requires a full 40-char SHA; a direct caller passing `\"HEAD\"` or a short SHA gets all-`missing` with the misleading reason \"head is not a full commit SHA\" rather than a resolution attempt. Only the CLI resolves. `attest` behaved the same before, so not a regression, but `review_states` is new API and its docstring doesn't state the constraint.",
+          "suggestion": "Add one sentence to the `review_states` docstring that `head` must be a full commit SHA (the CLI resolves refs).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_review_refresh_cli.py — imports from `test_review_states` / `test_review_refresh",
+          "line": null,
+          "finding": "Fixtures and privates (`unit`, `_seal`, `_identity`, `_call`, `_cascade`) are imported across sibling test modules, so the CLI tests silently break if those modules are renamed or collected in isolation (`pytest test_review_refresh_cli.py` alone works only via cross-import side effects). The tests themselves are behavioral and good (they execute the printed command and verify the row re-binds, verify the newer-reply/uncommitted-record guards, verify hook refusal leaves HEAD alone), so this is fragility, not vacuousness.",
+          "suggestion": "Move shared fixtures/helpers into the existing `_review_cli_harness` module.  Checked and found sound: the attestation rule is genuinely unchanged (`_pass_problem`/`_doubt_state` preserve every reason string and ordering, and `attest` returns the first failure); the squash evidence line correctly requires non-ancestry and tree equality; the docs-only conditional line matches the spec's \"docs count as code to the rule\"; `temp_commit` uses a temporary index with no ref moves (verified by the HEAD/status assertions); doubt recorded `not_applicable` below the threshold correctly stays `current` after a squash while `attested` is False (the rule, unchanged); the unsafe-run-id gate covers both CLI and library paths; no injection surfaces (subprocess is list-based, run-id validated before path construction). All acceptance criteria (squash, docs-only merge, code change, missing row, agreement with `review_attested.py`) have behavioral fixture-repo tests that would fail on a wrong implementation.  Overall assessment: ship-as-is; the findings are refinements, none blocks.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug ·",
+          "file": null,
+          "line": null,
+          "finding": "The reply check verifies that the working-tree reply matches the reply at head, but never verifies that this reply produced the passing row. If a later reply is committed without updating `reviews.json`, refresh can emit a `--force --verdict pass` command that rebuilds the row from a reply the original pass did not cover.",
+          "suggestion": "Verify that the payload matches the recorded pass before emitting a command. If the row lacks enough provenance to establish that match, require a fresh review.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": null,
+          "line": null,
+          "finding": "A legacy passing row without `model_tier` gets a `record_command` containing the literal `<review_tier>`. The squash fixture explicitly expects this output, so it passes even though the emitted line requires manual editing before it can record the pass.",
+          "suggestion": "Emit an executable command only when the recorded tier is valid. For legacy rows, ask the orchestrator to recover the original tier or rerun the review.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": null,
+          "line": null,
+          "finding": "The preview resolves `HEAD` separately when populating the temporary index and when assigning the temporary commit’s parent. If `HEAD` advances between those operations, the preview can use the old tree with the new parent and attest a snapshot that omits newly committed code.",
+          "suggestion": "Resolve `HEAD` once and use that SHA for both operations. Before `--write`, check that `HEAD` still matches the preview base.  Overall assessment: ship-with-fixes. The per-review evaluator preserves the visible attestation checks, but the re-record command needs stronger provenance and the preview needs a consistent base commit. The normative brief and fixture execution could not be verified because the workspace shell was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-03T02:56:29.648873+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/review_refresh.py — `refresh_report` (`reviews = (_load_reviews(root, run_id, head)[0]) or {}`)\n  Finding: `refresh_report` reads the reviews blob three times per invocation (`review_states` → `attest` → the explicit `_load_reviews`), so the entry's `row` can disagree with the states if the record moves between calls (a TOCTOU window in a live repo), and it's triple git I/O.\n  Suggestion: Have `review_states`/`attest` accept pre-loaded reviews, or load once in `refresh_report` and derive states from it.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/review_refresh.py — `_command`\n  Finding: When the row lacks `model_tier`, the printed line embeds the literal `\"<review_tier>\"` (quoted, so harmless to the shell, but the command fails if pasted verbatim). `missing_args` mitigates this and the test asserts the placeholder, so it's a deliberate design; only worth noting that an orchestrator that ignores `missing_args` gets a broken command.\n  Suggestion: Either drop `--model-tier` from the line when absent (leaving only `missing_args`), or document that `missing_args` is mandatory to consult.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/review_attestation.py — `_load_reviews` / `review_states`\n  Finding: The library API requires a full 40-char SHA; a direct caller passing `\"HEAD\"` or a short SHA gets all-`missing` with the misleading reason \"head is not a full commit SHA\" rather than a resolution attempt. Only the CLI resolves. `attest` behaved the same before, so not a regression, but `review_states` is new API and its docstring doesn't state the constraint.\n  Suggestion: Add one sentence to the `review_states` docstring that `head` must be a full commit SHA (the CLI resolves refs).\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_review_refresh_cli.py — imports from `test_review_states` / `test_review_refresh`\n  Finding: Fixtures and pri […truncated]\n\n[openai] - **Category: bug · Severity: high · File:line:** `shared/scripts/lib/review_refresh.py:93`\n  **Finding:** The reply check verifies that the working-tree reply matches the reply at head, but never verifies that this reply produced the passing row. If a later reply is committed without updating `reviews.json`, refresh can emit a `--force --verdict pass` command that rebuilds the row from a reply the original pass did not cover.\n  **Suggestion:** Verify that the payload matches the recorded pass before emitting a command. If the row lacks enough provenance to establish that match, require a fresh review.\n\n- **Category: spec · Severity: medium · File:line:** `shared/scripts/lib/review_refresh.py:72`\n  **Finding:** A legacy passing row without `model_tier` gets a `record_command` containing the literal `<review_tier>`. The squash fixture explicitly expects this output, so it passes even though the emitted line requires manual editing before it can record the pass.\n  **Suggestion:** Emit an executable command only when the recorded tier is valid. For legacy rows, ask the orchestrator to recover the original tier or rerun the review.\n\n- **Category: bug · Severity: medium · File:line:** `shared/scripts/lib/review_refresh.py:175`\n  **Finding:** The preview resolves `HEAD` separately when populating the temporary index and when assigning the temporary commit’s parent. If `HEAD` advances between those operations, the preview can use the old tree with the new parent and attest a snapshot that omits newly committed code.\n  **Suggestion:** Resolve `HEAD` once and use that SHA for both operations. Before `--write`, check that `HEAD` still matches the preview base.\n\n**Overall assessment: ship-with-fixes.** The per-review evaluator preserves the visible attestation checks, but the re-record command needs stronger provenance and the preview needs a consistent base commit. The normative brief and fixture execution could not be verified because the workspace shell was blo […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:35.905590+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "305c55dd5874691d9990d616c81c744bd65ec659"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:29.300348+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T02:56:29.460978+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
