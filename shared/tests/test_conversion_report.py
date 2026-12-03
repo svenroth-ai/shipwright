@@ -156,8 +156,9 @@ def test_the_template_is_written_once_and_never_overwritten(repo):
     first = json.loads(t.read_text(encoding="utf-8"))
     assert set(first["findings"]) == {"F-01", "F-02", "F-03"} and set(first["weight"]) == {r["id"] for r in _rows(repo)}
     t.write_text("mine", encoding="utf-8")
-    rc, _, err = run(repo, "gate1", "--template", str(t))
-    assert rc == 2 and "cannot create" in err and t.read_text(encoding="utf-8") == "mine"
+    rc, out, err = run(repo, "gate1", "--template", str(t))
+    assert rc == 0 and "already exists and is kept" in err and t.read_text(encoding="utf-8") == "mine"   # a resumed gate still gets its document
+    assert out.startswith("# Gate 1")
 
 
 @pytest.mark.covers("FR-01.11/AC83")
@@ -277,3 +278,18 @@ def test_a_null_weight_answer_is_named_not_resolved(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(data), encoding="utf-8")
     rc, out, _ = run(repo, "decisions")
     assert rc == 1 and "must be an object" in out
+
+
+@pytest.mark.covers("FR-01.11/AC83")
+def test_an_id_that_heads_two_findings_makes_the_input_unusable(repo):
+    f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
+    f.write_text(FINDINGS + "\n- **F-01: a second finding with the same id**\n", encoding="utf-8")
+    rc, _, err = run(repo, "gate1")
+    assert rc == 2 and "heads two findings: F-01" in err
+
+
+@pytest.mark.covers("FR-01.11/AC83")
+def test_an_unwritable_out_leaves_no_template_behind(repo):
+    t = repo / "answers.json"
+    rc, _, err = run(repo, "gate1", "--out", str(repo / "missing-folder" / "doc.md"), "--template", str(t))
+    assert rc == 2 and "cannot write" in err and not t.exists()

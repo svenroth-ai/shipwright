@@ -11,7 +11,7 @@ findings file and the requirements text; it prints the document (or writes ``--o
 (default ``<t0-dir>/decisions.json``; refused if the file exists). ``decisions`` validates the answers (default ``<t0-dir>/decisions.json``) and names each problem.
 
 Exit 0 = rendered / valid, 1 = the decisions file is incomplete or wrong, 2 = unusable input (no definition, a T0 output missing, unreadable file).
-Writes only the files named by ``--out`` and ``--template``; never anything else.
+Writes only the files named by ``--out`` and ``--template``; never anything else, and an answers file that exists is kept (reported on stderr), so a resumed gate can render the document again.
 """
 
 from __future__ import annotations
@@ -69,8 +69,8 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
     except (OSError, UnicodeDecodeError) as exc:
         raise Unusable(f"cannot read {findings}: {exc}") from exc
     report, found = analyse(ftext), {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}   # W-nn is the weight id space
-    if report.errors or set(found) != {i for i in report.findings if not i.startswith("W-")}:
-        raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or "its findings differ from the disposition reader's") + "); fix the file first")
+    if report.errors or report.repeated_ids or set(found) != {i for i in report.findings if not i.startswith("W-")}:
+        raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or (f"an id heads two findings: {', '.join(report.repeated_ids)}" if report.repeated_ids else "its findings differ from the disposition reader's")) + "); fix the file first")
     return {**{k: _read_json(t0_dir / f) for k, f in T0_FILES.items()}, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
             "finding_titles": found, "findings_text": ftext}
 
@@ -79,12 +79,16 @@ def _fp(inp: dict) -> str:
     return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES}, "findings": inp["findings_text"]})
 
 
-def _write_new(path: Path, text: str) -> None:
+def _write_new(path: Path, text: str) -> bool:
+    """Create ``path`` with ``text``; an answers file that exists is kept as it is (False): a resumed gate renders the document again."""
     try:
         with open(path, "x", encoding="utf-8") as fh:   # never overwrite an answer file
             fh.write(text)
+    except FileExistsError:
+        return False
     except OSError as exc:
         raise Unusable(f"cannot create {path}: {exc}") from exc
+    return True
 
 
 def _shown(path: Path, repo_root: Path) -> str:
@@ -101,16 +105,21 @@ def cmd_gate1(a, d, repo_root, t0, view) -> int:
     text = conversion_gate1.render(definition=d, decisions_name=name, **{k: v for k, v in inp.items() if k != "findings_text"})
     if a.out and Path(a.out).resolve() in {(t0 / DECISIONS_FILE).resolve(), *([Path(a.template).resolve()] if a.template else [])}:
         raise Unusable("--out must not be the answers file")   # checked before anything is written
-    if a.template is not None:
-        rows = conversion_decisions.weight_rows(inp["weight"])
-        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
-        _write_new(Path(a.template or t0 / DECISIONS_FILE), json.dumps(empty, indent=2, ensure_ascii=False) + "\n")
     for problem in plain_language_problems(text):   # data copied from the plugin may carry shorthand: say so, never silently
         print(f"conversion_report: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8")
+        try:
+            Path(a.out).write_text(text, encoding="utf-8")
+        except OSError as exc:
+            raise Unusable(f"cannot write {a.out}: {exc}") from exc
     else:
         sys.stdout.write(text)
+    if a.template is not None:   # after the document, so a failed document leaves no file behind
+        rows = conversion_decisions.weight_rows(inp["weight"])
+        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(inp))
+        target = Path(a.template or t0 / DECISIONS_FILE)
+        if not _write_new(target, json.dumps(empty, indent=2, ensure_ascii=False) + "\n"):
+            print(f"conversion_report: {target} already exists and is kept as it is (the answers in it are not touched)", file=sys.stderr)
     return 0
 
 

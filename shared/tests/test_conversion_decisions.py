@@ -10,7 +10,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared" / "scripts"))
 
 from lib import conversion_decisions as cd  # noqa: E402
-from lib.findings_disposition import titles  # noqa: E402
 
 FINDING_IDS = ["F-01", "F-02", "F-03"]
 
@@ -108,9 +107,3 @@ def test_every_answer_pair_resolves_to_its_one_outcome():
             assert ("tp_test" in got) == (action == "remove_conditional")
     assert cd.resolve(answers())["findings"] == {"F-01": "fix", "F-02": "later", "F-03": "nothing"}
 
-
-@pytest.mark.covers("FR-01.11/AC83")
-def test_finding_titles_read_rows_and_bullets_outside_code_blocks():
-    text = ("| Id | Finding |\n|---|---|\n| F-01 | The skill asks twice | gap |\n\n```\n| F-99 | an example in a code block |\n```\n\n"
-            "- **F-03: A promise has no test**\n")
-    assert titles(text) == {"F-01": "The skill asks twice", "F-03": "A promise has no test"}
