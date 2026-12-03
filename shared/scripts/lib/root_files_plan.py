@@ -59,12 +59,17 @@ def stub_rel() -> str:
     return _sp.known_rels(RUN_KEY)[-1]
 
 
+def _old_new(key: str) -> tuple[str, str]:
+    """``(legacy, new)`` repo-relative paths of a row that moves (``known_rels`` lists new first)."""
+    rels = _sp.known_rels(key)
+    return rels[-1], rels[0]
+
+
 def basename_map() -> dict[str, tuple[str, str]]:
     """``{basename: (old repo-relative, new repo-relative)}`` for every migrated row (the imports use it)."""
     out = {}
     for key in movable_keys():
-        new, old = _sp.known_rels(key)
-        out[_sp.spec(key).basename] = (old, new)
+        out[_sp.spec(key).basename] = _old_new(key)
     return out
 
 
@@ -118,13 +123,13 @@ def plan(root: Path, direction: str = FORWARD) -> Plan:
         if s.retired and any((root / r).exists() for r in _sp.known_rels(s.key)):
             p.retired_skipped.append(s.basename)
         if s.moves and not s.retired and s.kind == _sp.DERIVED:
-            new, old = _sp.known_rels(s.key)
+            old, new = _old_new(s.key)
             side = old if direction == FORWARD else new
             if (root / side).exists() or (root / side).is_symlink():
                 p.derived_skipped.append(s.basename)
                 p.derived_remove.append(side)
     for key in movable_keys():
-        new, old = _sp.known_rels(key)
+        old, new = _old_new(key)
         src, dst = (old, new) if direction == FORWARD else (new, old)
         s_path, d_path = root / src, root / dst
         sk, dk = _kind(s_path), _kind(d_path)
@@ -157,7 +162,7 @@ def plan(root: Path, direction: str = FORWARD) -> Plan:
         if direction == FORWARD and dst.startswith(".shipwright/config/") and dst not in p.kept_unstaged:
             p.probe_rels.append(dst)       # a file the project keeps out of git is not asked to be trackable
     if direction == FORWARD and RUN_KEY in movable_keys():
-        new, old = _sp.known_rels(RUN_KEY)
+        old, new = _old_new(RUN_KEY)
         if _stub_kind(root / old) == _ptr.STUB:
             p.stub = "present"
         elif any(s == old for s, _ in (*p.moves, *p.drops)) or (_kind(root / old) == "absent" and _kind(root / new) == "file"):
