@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"check (four start conditions), init (T0 only via campaign_init, then the loop, then the hold), gate_hold module under loop.lock, exit 7 at the all-terminal branch, exit-code table row, reference file linked line-neutral; AC80-AC82 added"},
+{"name":"Error Handling","verdict":"pass","note":"an unreadable git answer blocks instead of passing; part-way init failures name the recovery commands; a locked state exits 6; OSError and timeouts after the writes are caught; a definition outside the repo is refused"},
+{"name":"Security Basics","verdict":"pass","note":"every subprocess uses an argument list, no shell; definition paths are validated against the repo; the hold clear needs a reason and is logged in gate_hold_history"},
+{"name":"Test Quality","verdict":"pass","note":"real loop_claim subprocess claims and exit 7 end to end, a golden UNITS.json, throwaway git repos with real branches, worktrees, renames and squash merges; every new test carries a covers tag and none is skipped"},
+{"name":"Performance Basics","verdict":"pass","note":"the overlap check prefilters with --no-merged and reads each remaining ref with two diffs; no heavy test is run by the tool"},
+{"name":"Naming & Structure","verdict":"pass","note":"new files all under 300 lines; loop_claim.py grew 5 lines (cap 540); campaign-mode.md unchanged in length"},
+{"name":"Affected Boundaries","verdict":"pass","note":"loop_state.json gained gate_hold and gate_hold_history (producer gate_hold, consumers loop_claim and later extend); round-trip probes ran through a new process and a repeated autonomous_loop init; UNITS.json is read back by campaign_init and the loop"}
+]}

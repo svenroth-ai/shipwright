@@ -1,0 +1,78 @@
+{
+  "run_id": "iterate-2026-12-03-g6-generator-init",
+  "date": "2026-12-03T10:53:06.103297Z",
+  "event_at": "2026-12-03T10:23:31.529534+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-dfp-generator--G6",
+  "spec": ".shipwright/planning/adr/iterate-2026-12-03-g6-generator-init-gate-hold.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g6-generator-init",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "check blocks on a missing Q1 artifact, a stale cache, a splittable FR and an overlapping branch or worktree",
+        "disposition": "tested",
+        "evidence": "test_conversion_campaign_check.py (11 tests) PASSED"
+      },
+      {
+        "behavior": "a squash-merged branch and a branch of the own campaign are no overlap; unreadable git fails closed; renames count",
+        "disposition": "tested",
+        "evidence": "test_conversion_campaign_check.py rename/squash/fail-closed tests PASSED"
+      },
+      {
+        "behavior": "init writes T0 only, the golden UNITS.json, and a real loop_claim claims T0",
+        "disposition": "tested",
+        "evidence": "test_conversion_campaign_init.py golden + claim tests PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "init refuses a blocked start, an existing campaign, a foreign root and a definition outside the repo; names recovery on part-way failure",
+        "disposition": "tested",
+        "evidence": "test_conversion_campaign_init.py refusal tests PASSED"
+      },
+      {
+        "behavior": "gate hold: set/clear under loop.lock, exit 7 only when set and all units merged, stale is reported never released, survives a new process and a repeated init",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_gate_hold.py (11 tests) PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "exit-code table row and reference branch exist",
+        "disposition": "tested",
+        "evidence": "test_gate_hold.py::test_the_exit_code_table_and_the_reference_branch_exist PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --project plugins/shipwright-iterate --extra dev pytest plugins/shipwright-iterate/tests/test_conversion_campaign_init.py plugins/shipwright-iterate/tests/test_conversion_campaign_check.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 21,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g6-generator-init/surface_verification.json",
+    "timestamp": "2026-12-03T09:53:28.391Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_auth",
+    "touches_io_boundary"
+  ]
+}

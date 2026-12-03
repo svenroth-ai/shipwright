@@ -1,0 +1,30 @@
+{
+  "section": "G6-generator-init (iterate-2026-12-03-g6-generator-init, reviewed head 0bfef182efb47ecb63906887d1dfb7071a5c2023)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-iterate/scripts/tools/conversion_campaign.py",
+      "line": 489,
+      "finding": "The module docstring says each --ignore-ref is echoed in the report. That only holds for `check --json`, which includes `ignored_refs`. The text render (`_render`) does not print ignored refs, and `init`'s result object carries `skipped_checks` but not `ignored_refs`. So an operator who starts a campaign with `--ignore-ref` has no record of which overlaps were waived. This is the same audit gap the skip echo exists to close. The usage synopsis at lines 314-316 also leaves out `--ignore-ref`.",
+      "suggestion": "Add `\"ignored_refs\": report[\"ignored_refs\"]` to the init result, print one `ignored (operator's choice): <ref>` line per ref in `_render`, and add `[--ignore-ref REF]...` to the synopsis."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-iterate/tests/test_conversion_campaign_init.py",
+      "line": 1007,
+      "finding": "`test_t0_outputs_live_on_a_tracked_path...` runs `git check-ignore` inside the fixture repo, and `make_repo` writes no .gitignore there, so the result is always 'not ignored' and the assertion can never fail. The real property, that the repo's .gitignore does not ignore `.shipwright/planning/campaigns/<slug>-t0/`, is true today (`/.shipwright/*` plus `!/.shipwright/planning/`, and only `planning/iterate/campaigns/` is excluded), but nothing tests it.",
+      "suggestion": "Run `git check-ignore` against the real repository root (REPO = parents[3]) for `.shipwright/planning/campaigns/dfp-grade-t0/inventory.json`, or copy the repo's .gitignore into the fixture before the check."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/gate_hold.py",
+      "line": 1092,
+      "finding": "The comment on GATE_HOLD_EXIT says '0, 1, 2, 4 and 6 are taken'. Exit 5 (fencing-token mismatch) is also taken: loop_claim's docstring and the exit-code table in campaign-dependency-graphs.md both list it. The comment is wrong about the exit-code space it is reasoning over.",
+      "suggestion": "Change it to '0, 1, 2, 4, 5 and 6 are taken'."
+    }
+  ],
+  "notes": "Architecture rules block read from .shipwright/agent_docs/conventions.md (profile shipwright-monorepo). It is a single block with paired markers, and the diff does not edit the block or the profile. No rule violations found. scripts-run-via-uv-run: the `sys.executable` subprocesses in `_run_loop_init` and `cache_problems` reuse the uv-run interpreter, following the existing campaign_init and loop tooling pattern. generated-files-next-to-source: T0 outputs sit beside the findings file. Checked and found fine: fail-closed overlap (git read failures block), rename and copy handling in `_status_paths`, squash-merge filtering (three-dot diff intersected with two-dot diff), exact own-campaign matching, the LockTimeout class being the same across gate_hold and the tool, check_plugin_cache_sync.py accepting `--repo-root`, TERMINAL = {merged, failed, held} matching hold_report's all-merged condition, next-batch's earlier finalized refusal, and the tracked T0 output path in the real .gitignore. Known and accepted, so not reported: finalize is not refused in code while a hold is open (only the reference forbids it). I did not run behavior_snapshot or the tests. No external LLM review was run."
+}

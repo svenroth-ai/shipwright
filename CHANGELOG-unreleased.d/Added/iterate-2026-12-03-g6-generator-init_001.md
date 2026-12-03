@@ -1,0 +1,1 @@
+feat(conversion): conversion_campaign.py check and init start a plugin conversion campaign from its definition with the inventory unit only, and a gate hold keeps the loop open at gate 1 (next-batch exit 7)
