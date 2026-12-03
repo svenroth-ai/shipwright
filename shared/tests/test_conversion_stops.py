@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 import conversion_wave as cli  # noqa: E402
 from lib import conversion_stops as stops  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC89")
+pytestmark = pytest.mark.covers("FR-01.11/AC94")
 
 
 def conds(obs):

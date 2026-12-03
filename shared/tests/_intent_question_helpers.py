@@ -5,10 +5,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import patch
 
 from lib import intent_confirmation as ic
-from lib.intent_question import group_questions
+from lib.intent_parser import format_intent, parse_intent
+from lib.intent_question import GROUPS, diff_questions, group_questions
 
 _TOOLS = Path(__file__).resolve().parents[1] / "scripts" / "tools"
 SAMPLE = (Path(__file__).parent / "fixtures" / "intent" / "sample_intent.md").read_bytes().decode("utf-8").replace("\r\n", "\n")
@@ -40,16 +43,27 @@ def as_visible(question: dict) -> dict:
             "options": [{k: v for k, v in o.items() if k != "preview"} for o in question["options"]]}
 
 
-def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True) -> list[dict]:
+def _gate_except(texts: set[str]):
+    """The real recompute gate, switched off only for the questions whose text is in ``texts`` (the artificial ones)."""
+    real = ic.recompute_problem
+    return lambda q, *a, **k: None if q.get("question") in texts else real(q, *a, **k)
+
+
+def records_for(questions: list[dict], text: str, answers: dict[str, str], rendered: bool = True, de: dict | None = None) -> list[dict]:
     """The recorder's own verdict on a dialog: what the PostToolUse hook would write for these answers.
 
     ``rendered=True`` shows a preview-shaped question as its question text (see ``as_visible``); ``False`` keeps the previews as
-    previews, which the recorder must leave unverified."""
+    previews, which the recorder must leave unverified. ``de`` is the German sidecar the hook would read. A preview-shaped question
+    turned into text by ``as_visible`` is a shape no builder makes, so the recompute gate (U2b-2) is switched off for that question alone and only
+    the older verifier is exercised; every question built with ``lang="de"|"en"`` goes through the gate."""
+    artificial = {as_visible(q)["question"] for q in questions if rendered and as_visible(q) is not q}      # per question, never "any"
     if rendered:
         answers = {as_visible(q)["question"]: a for q in questions for k, a in answers.items() if k == q["question"]}
         questions = [as_visible(q) for q in questions]
     questions = json.loads(json.dumps(questions))       # the real round trip: the recorder compares previews by object identity
-    return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u", dwell_s=None)
+    with patch.object(ic, "recompute_problem", _gate_except(artificial)) if artificial else nullcontext():
+        return ic.build_records({"questions": questions}, {"answers": answers}, text, ts="t", session_id="s", tool_use_id="u",
+                                dwell_s=None, de_text=json.dumps(de) if de else None)
 
 
 def all_questions(doc: dict) -> list[dict]:
@@ -75,3 +89,35 @@ def project(tmp_path: Path, intent_text: str = SAMPLE) -> Path:
     (tmp_path / ".shipwright" / "compliance" / "test-traceability.json").write_text(json.dumps({"requirements": {
         "01::FR-01.01": {"id": "FR-01.01", "tests": {"unit": [{"id": "a"}, {"id": "b"}], "e2e": [{"id": "c"}]}}}}), encoding="utf-8")
     return tmp_path
+
+
+def stand_of(doc: dict) -> str:
+    return "Stand v1 · " + ic.short_digest(doc)
+
+
+def group_q(group: str = "capabilities", lang: str = "en", de: dict | None = None) -> dict:
+    """The first builder question of one group of the sample intent, in the visible-text shape."""
+    doc = parse_intent(SAMPLE)
+    return group_questions(doc, stand_of(doc), group, None, lang, de)[0]
+
+
+def de_sidecar(doc: dict) -> dict:
+    return {e["id"]: {"name": e.get("name") and f"{e['name']} auf Deutsch", "text": f"Deutscher Text zu {e['id']}."}
+            for key in GROUPS.values() for e in doc[key]}
+
+
+def change_q(old_note: str | None = None, info: dict | None = None) -> tuple[dict, str]:
+    """(the change question of CAP-01 with a reworded text, the new intent.md text)."""
+    old = parse_intent(SAMPLE)
+    new = json.loads(json.dumps(old))
+    new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
+    (dq,) = diff_questions(old, new, stand_of(new), ["CAP-01"], info, old_note, "en")
+    return dq, format_intent(new)
+
+
+def change_with_note(note: str, key: str = "moves") -> tuple[dict, str]:
+    """A change question whose one note line is replaced by ``note`` (a line the builder did not write)."""
+    dq, text = change_q(info={"CAP-01": {key: "x"}})
+    lines = dq["question"].split("\n")
+    lines[-1] = note
+    return {**dq, "question": "\n".join(lines)}, text

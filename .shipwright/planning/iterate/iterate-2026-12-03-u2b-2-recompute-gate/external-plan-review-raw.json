@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: edge-case | Severity: medium**\nFinding: The recompute gate binds the question to the *current* on-disk `intent.md`, but `intent.md` is an editable planning file. If the file changes between the moment the operator sees the dialog (or a prior record in the same run was computed) and the record write, records within one run can be bound to different file states. The plan states \"no records committed here,\" which defers this \u2014 but U2b-3 will inherit it silently.\nSuggestion: Capture the intent.md digest once per run (or record it per record) and have the recompute reject when the file changed mid-run. Document the decision in the ADR even if the fix lands in U2b-3.\n\n**Category: edge-case | Severity: low**\nFinding: The Stand-line six-hex digest check gives only 24 bits of collision resistance. Within this workflow that's almost certainly fine (it's a human-visible marker, not a security boundary), but the plan should say so explicitly, otherwise a reviewer will assume it's a verification mechanism and either over-trust or \"fix\" it.\nSuggestion: One sentence in the ADR stating the Stand line is a display marker and the actual binding is the full sha256 + recompute.\n\n**Category: risk | Severity: medium**\nFinding: `is_verified` replaces `verified is True` in `intent_confirmation_rule`. Old `/1` records are \"chained but unverified\" \u2014 but what does the chain *do* differently with an unverified record? If downstream rule evaluation treats unverified as simply non-matching, previously-passing chains built on `/1` records will silently stop matching after this change. That may be intended (distrust old records), but the plan doesn't state the expected behavioral change or cover it with a test.\nSuggestion: Add one test: a `/1` record that previously satisfied the rule now does not (or does, with a documented downgrade path), and state the migration expectation in the ADR.\n\n**Category: dependency | Severity: low**\nFinding: Step 3 (hook reads `.shipwright/planning/intent.de.json` of the *target* tree) makes the sidecar a hard runtime dependency of the hook, but \"no sidecar = mismatch\" is only listed as a decided-and-documented test. If the sidecar is missing in a real tree, the hook's failure mode (refuse everything?) should be explicit, since a missing sidecar is plausible in hand-migrated worktrees.\nSuggestion: Confirm the missing-sidecar path produces a named, non-crashing reason (consistent with the pointer refusals) rather than an exception.\n\n**Category: approach | Severity: low**\nFinding: The `intent_confirm_lock.py` module split is driven by a 300-line cap rather than cohesion \u2014 fine, but the lock's takeover re-check via `(inode, mtime_ns)` token has a subtle failure mode: on some filesystems mtime granularity is coarse enough that a legitimately recreated lock could share a token. In-process tests won't expose this.\nSuggestion: Keep the token check but include the pid (and verify it isn't the taker's own) or document the granularity assumption; the forced-interleaving test should cover the both-took-it case, which the plan already lists \u2014 good.\n\n**Category: over-production | Severity: low**\nFinding: The plan is otherwise proportionate \u2014 no needless abstraction, the alternative (storing the full question) was correctly rejected, and the new module is justified by the line cap. No reduction needed.\n\n## Overall Assessment\n\nThe approach is sound and the recompute-equality gate is the right mechanism; the main gaps are behavioral clarity around old-version records in rule chains and the mid-run file-change edge case, both addressable with small tests and ADR notes. The lock and pointer refusals are well specified for an in-process test budget.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding.** The plan says `bind` marks a mismatch as `verified=False`, but the acceptance criteria require that a mismatched question produce no record. A verifier flag alone leaves open the possibility that `build_records` still appends the rejected answer to the chain.  \n   **Suggestion.** Make recompute failure an explicit abort before any append. In the end-to-end hook test, change one character in `question_text` and assert both the named reason and an unchanged record store.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding.** Checking the inode and modification time after a rename detects that the lock changed, but the rename has already removed it from the canonical path. Another caller can acquire the lock while that path is vacant. Restoring the moved lock can then conflict with the new owner.  \n   **Suggestion.** Serialize stale-lock inspection and replacement with a stable guard that every acquisition path honors, or reuse an existing lock primitive that releases ownership when the process exits. Force the interleaving where one caller observes a stale lock, another replaces it, and the first resumes. Assert that only one caller enters the critical section and that its lock survives.\n\n3. **Category** security \u00b7 **Severity** medium  \n   **Finding.** The hook step says to read `intent.de.json` from the target tree without naming the revision. If that means the working-tree file, a local sidecar edit can change which German labels the gate accepts, contrary to the committed-sidecar requirement. The proposed missing-sidecar test would miss this.  \n   **Suggestion.** Read the sidecar blob from the designated commit and fail closed when that blob is absent or invalid. Add a test where the committed sidecar and working-tree copy disagree.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** Treating the existence of an iterate entry as proof that a run finished can reject a live pointer if finalization creates the entry before the run reaches its terminal state. The plan leaves that ordering implicit.  \n   **Suggestion.** Verify the entry\u2019s creation timing against the finalization path. If the entry can exist during an active run, check the authoritative terminal state instead. Test both the live and finished cases.\n\nRecomputing the question with the existing builders is a sound approach. Before approval, the plan needs an explicit no-write path, a race-safe lock protocol, and precise sources for the German sidecar and run completion state.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-03-u2b-2-recompute-gate",
+    "at": "2026-12-03T06:26:10.038071+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

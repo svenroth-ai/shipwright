@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lib.iterate_entry import sanitize_run_id_for_filename
+from lib.iterate_entry import entry_file_for, sanitize_run_id_for_filename
 from lib import repo_root
 from lib.phase_quality._run_id_wave import _in_wave_but_identity_unverifiable, _pointer_targets_a_different_wave_unit
 from lib.phase_quality._worktree_identity import fast_main_root, is_worktree_of, pointer_owned_by_session
@@ -55,8 +55,9 @@ def _main_root(cwd_root: Path) -> Path | None:
     return resolved.resolve() if resolved is not None else None
 
 
-def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) -> Path | None:
-    """The tree to record into: the run pointer's worktree, ``cwd_root`` without a (usable) pointer, ``None`` for a broken one.
+def resolve_active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) -> tuple[Path | None, str]:
+    """``(tree to record into, reason)``: the run pointer's worktree, ``cwd_root`` without a (usable) pointer, ``None`` plus a
+    named reason for a refused one.
 
     The main checkout is found through the gitdir chain (like ``phase_quality.pointer_worktree_root``), and a linked worktree
     is accepted on its identity alone. The validated pointer decides even when the dialog showed another tree's text: the
@@ -64,27 +65,38 @@ def active_root(cwd_root: Path, session_id: str, main_root: Path | None = None) 
     tree F11 reads. Campaign waves: every unit of a wave shares one session and one pointer file, last writer wins, so a pointer
     naming a SIBLING unit never redirects a unit's own answer (it records in the unit's own tree), and a wave caller that cannot
     prove which unit it is records nothing (same policy as ``pointer_worktree_root``, code review round 1).
+
+    U2b-2 names every refusal. A pointer that names the main checkout is refused (a run lives in its own linked worktree, and a
+    record in main would be read by every other run). A pointer LEFT after its run finished (the worktree holds the run's
+    iterate entry, F5c) is refused too: F11 retires the pointer at delivery, so one that survives is stale and a late dialog
+    must not write into a closed run; limit: a confirmation asked again after F5c in the same run is refused as well, the run
+    is resumed with a fresh pointer. The pointer-owner check (the payload must name this session) was already in place.
     """
     try:
         if not session_id:
-            return cwd_root
+            return cwd_root, "no session id"
         main_root = main_root or _main_root(cwd_root)
         if main_root is None:
-            return cwd_root
+            return cwd_root, "no main checkout found"
         pointer = _pointer(main_root, session_id)
         if pointer is None:
-            return cwd_root
+            return cwd_root, "no run pointer"
         raw = pointer.get("worktree_path")
         if not pointer_owned_by_session(pointer, session_id) or not isinstance(raw, str) or not raw:
-            return None
+            return None, "the run pointer of this session is broken (it names another session or has no worktree path)"
         wt = Path(raw)
         wt = (wt if wt.is_absolute() else main_root / wt).resolve()      # a relative path is relative to the main checkout
         if _pointer_targets_a_different_wave_unit(str(wt), cwd_root):
-            return cwd_root.resolve()         # a sibling's pointer, valid or stale, never redirects a unit's own answer
+            return cwd_root.resolve(), "a sibling unit's pointer"         # a sibling's pointer, valid or stale, never redirects a unit's own answer
+        if wt == main_root.resolve():
+            return None, "the run pointer names the main checkout, not a run's worktree"
         if not wt.is_dir() or not is_worktree_of(wt, main_root.resolve()):
-            return None
+            return None, "the run pointer names a directory that is not a linked worktree of this repository (gone or foreign)"
         if _in_wave_but_identity_unverifiable(cwd_root):
-            return None
-        return wt
+            return None, "the run pointer of this session cannot be tied to this unit of the wave"
+        run_id = pointer.get("run_id")
+        if isinstance(run_id, str) and run_id.strip() and entry_file_for(wt, run_id.strip()).is_file():
+            return None, f"the run pointer is left over from a finished run ({run_id.strip()} has its iterate entry)"
+        return wt, "run pointer"
     except (OSError, ValueError):
-        return None
+        return None, "the run pointer could not be read"

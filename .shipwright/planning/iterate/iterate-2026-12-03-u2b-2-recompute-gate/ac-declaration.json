@@ -1,0 +1,17 @@
+{"items": [
+ {"kind": "add", "owner_fr": "FR-01.11",
+  "new_text": "Given a person answers a confirmation question about the product intent, when the question that was shown differs in even one character from the question rebuilt from the intent file, the German texts and the version marker, then the answer is not recorded as confirmed and the reason names the part that differs.",
+  "files": ["shared/scripts/lib/intent_confirmation.py", "shared/scripts/lib/intent_recompute.py"]},
+ {"kind": "add", "owner_fr": "FR-01.11",
+  "new_text": "Given a confirmation question lets the person tick several items, when the items are anything other than non-goals, then the answer is not recorded as confirmed.",
+  "files": ["shared/scripts/lib/intent_recompute.py"]},
+ {"kind": "add", "owner_fr": "FR-01.11",
+  "new_text": "Given a confirmation is recorded, when the record is written, then it holds a fingerprint of the question that was shown, and a record that lacks it or was written by an older version of the recorder is read as not verified.",
+  "files": ["shared/scripts/lib/intent_confirmation.py", "shared/scripts/lib/intent_confirmation_rule.py"]},
+ {"kind": "add", "owner_fr": "FR-01.11",
+  "new_text": "Given the pointer to the running change names the main working copy, or a change that has already finished, when a confirmation answer arrives, then nothing is recorded and the reason is printed.",
+  "files": ["shared/scripts/lib/intent_active_root.py", "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py"]},
+ {"kind": "add", "owner_fr": "FR-01.11",
+  "new_text": "Given two processes find the same abandoned lock on the confirmation records at the same moment, when both try to take it over, then only one of them holds it afterwards.",
+  "files": ["shared/scripts/lib/intent_confirm_lock.py"]}
+]}

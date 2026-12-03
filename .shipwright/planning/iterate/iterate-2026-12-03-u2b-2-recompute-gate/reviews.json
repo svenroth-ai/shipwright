@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-u2b-2-recompute-gate",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T06:28:53.089984+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The recompute gate binds the question to the current on-disk `intent.md`, but `intent.md` is an editable planning file. If the file changes between the moment the operator sees the dialog (or a prior record in the same run was computed) and the record write, records within one run can be bound to different file states. The plan states \"no records committed here,\" which defers this — but U2b-3 will inherit it silently.",
+          "suggestion": "Capture the intent.md digest once per run (or record it per record) and have the recompute reject when the file changed mid-run. Document the decision in the ADR even if the fix lands in U2b-3.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The Stand-line six-hex digest check gives only 24 bits of collision resistance. Within this workflow that's almost certainly fine (it's a human-visible marker, not a security boundary), but the plan should say so explicitly, otherwise a reviewer will assume it's a verification mechanism and either over-trust or \"fix\" it.",
+          "suggestion": "One sentence in the ADR stating the Stand line is a display marker and the actual binding is the full sha256 + recompute.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "is_verified` replaces `verified is True` in `intent_confirmation_rule`. Old `/1` records are \"chained but unverified\" — but what does the chain do differently with an unverified record? If downstream rule evaluation treats unverified as simply non-matching, previously-passing chains built on `/1` records will silently stop matching after this change. That may be intended (distrust old records), but the plan doesn't state the expected behavioral change or cover it with a test.",
+          "suggestion": "Add one test: a `/1` record that previously satisfied the rule now does not (or does, with a documented downgrade path), and state the migration expectation in the ADR.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 (hook reads `.shipwright/planning/intent.de.json` of the target tree) makes the sidecar a hard runtime dependency of the hook, but \"no sidecar = mismatch\" is only listed as a decided-and-documented test. If the sidecar is missing in a real tree, the hook's failure mode (refuse everything?) should be explicit, since a missing sidecar is plausible in hand-migrated worktrees.",
+          "suggestion": "Confirm the missing-sidecar path produces a named, non-crashing reason (consistent with the pointer refusals) rather than an exception.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "The `intent_confirm_lock.py` module split is driven by a 300-line cap rather than cohesion — fine, but the lock's takeover re-check via `(inode, mtime_ns)` token has a subtle failure mode: on some filesystems mtime granularity is coarse enough that a legitimately recreated lock could share a token. In-process tests won't expose this.",
+          "suggestion": "Keep the token check but include the pid (and verify it isn't the taker's own) or document the granularity assumption; the forced-interleaving test should cover the both-took-it case, which the plan already lists — good.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production |",
+          "file": null,
+          "line": null,
+          "finding": "The plan is otherwise proportionate — no needless abstraction, the alternative (storing the full question) was correctly rejected, and the new module is justified by the line cap. No reduction needed.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T06:28:39.508615+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: edge-case | Severity: medium**\nFinding: The recompute gate binds the question to the *current* on-disk `intent.md`, but `intent.md` is an editable planning file. If the file changes between the moment the operator sees the dialog (or a prior record in the same run was computed) and the record write, records within one run can be bound to different file states. The plan states \"no records committed here,\" which defers this — but U2b-3 will inherit it silently.\nSuggestion: Capture the intent.md digest once per run (or record it per record) and have the recompute reject when the file changed mid-run. Document the decision in the ADR even if the fix lands in U2b-3.\n\n**Category: edge-case | Severity: low**\nFinding: The Stand-line six-hex digest check gives only 24 bits of collision resistance. Within this workflow that's almost certainly fine (it's a human-visible marker, not a security boundary), but the plan should say so explicitly, otherwise a reviewer will assume it's a verification mechanism and either over-trust or \"fix\" it.\nSuggestion: One sentence in the ADR stating the Stand line is a display marker and the actual binding is the full sha256 + recompute.\n\n**Category: risk | Severity: medium**\nFinding: `is_verified` replaces `verified is True` in `intent_confirmation_rule`. Old `/1` records are \"chained but unverified\" — but what does the chain *do* differently with an unverified record? If downstream rule evaluation treats unverified as simply non-matching, previously-passing chains built on `/1` records will silently stop matching after this change. That may be intended (distrust old records), but the plan doesn't state the expected behavioral change or cover it with a test.\nSuggestion: Add one test: a `/1` record that previously satisfied the rule now does not (or does, with a documented downgrade path), and state the migration expectation in the ADR.\n\n**Category: dependency | Severity: low**\nFinding: Step 3 (hook r […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding.** The plan says `bind` marks a mismatch as `verified=False`, but the acceptance criteria require that a mismatched question produce no record. A verifier flag alone leaves open the possibility that `build_records` still appends the rejected answer to the chain.  \n   **Suggestion.** Make recompute failure an explicit abort before any append. In the end-to-end hook test, change one character in `question_text` and assert both the named reason and an unchanged record store.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Checking the inode and modification time after a rename detects that the lock changed, but the rename has already removed it from the canonical path. Another caller can acquire the lock while that path is vacant. Restoring the moved lock can then conflict with the new owner.  \n   **Suggestion.** Serialize stale-lock inspection and replacement with a stable guard that every acquisition path honors, or reuse an existing lock primitive that releases ownership when the process exits. Force the interleaving where one caller observes a stale lock, another replaces it, and the first resumes. Assert that only one caller enters the critical section and that its lock survives.\n\n3. **Category** security · **Severity** medium  \n   **Finding.** The hook step says to read `intent.de.json` from the target tree without naming the revision. If that means the working-tree file, a local sidecar edit can change which German labels the gate accepts, contrary to the committed-sidecar requirement. The proposed missing-sidecar test would miss this.  \n   **Suggestion.** Read the sidecar blob from the designated commit and fail closed when that blob is absent or invalid. Add a test where the committed sidecar and working-tree copy disagree.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding.** Treating the existence of an iterate entry as proof that a run finished can reject a live po […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T16:16:37.753581+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
+      "verdict": "pass",
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T16:16:37.904595+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
+      "verdict": "pass",
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/intent_confirmation.py` (the `check = bind(...)` placement, inside the preview/`seen` branch only)",
+          "line": null,
+          "finding": "The recompute-equality gate is applied only to preview-carrying questions. A `digest_only` record (the fallback when a payload has no preview) still gets `writer: intent_confirmation_hook/2` and `question_sha256`, and `is_verified()` will read it as verified — so a digest-only question with inverted prose (\"tick the wrong ones\") but a matching file digest counts as verified. The spec says `build_records` requires exact equality, and this is exactly the U2b doubt the unit exists to close. The mode is documented DORMANT, which mitigates but does not close the objection.",
+          "suggestion": "Call `bind()` on the `digest_only` check as well, or at minimum mark digest-only records as not satisfying `is_verified` (e.g. exclude `mode == \"digest_only\"`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/intent_recompute.py` (`committed_sidecar`, `done.stdout.decode(\"utf-8\")`)",
+          "line": null,
+          "finding": "A committed sidecar that is not valid UTF-8 makes `decode` raise `UnicodeDecodeError`, which escapes the function (only `OSError`/`SubprocessError` are caught around the subprocess call, and there is no try around the decode) and crashes the hook instead of failing open to `None`.",
+          "suggestion": "Use `decode(\"utf-8\", \"replace\")` or wrap the decode in `try/except UnicodeDecodeError: return None`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/intent_active_root.py` (`run_id = pointer.get(\"run_id\")` check)",
+          "line": null,
+          "finding": "The stale-pointer-after-finished-run refusal silently skips when the pointer carries no `run_id` (non-string/empty), so a pointer written by an older or variant writer that survived its run is not refused. Acceptable if every real pointer carries a run_id, but worth a stated test or an explicit reason.",
+          "suggestion": "Either document/test that all pointer writers set `run_id`, or refuse with a named reason when it is missing while the pointer otherwise validates.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/_intent_confirmation_fixtures.py` (`verifier_only`) and the three broad `pytestmark = [pytestmark, pytest.mark.usefixtures(\"verifier_only\")]` additions",
+          "line": null,
+          "finding": "Patching `ic.bind` out for entire existing test files is a broad amnesty: any future regression in the gate (or in how `build_records` calls it) will not be caught by those suites, and the `records_for` \"artificial\" heuristic (gate off whenever `as_visible` transformed a question) means most legacy preview tests never exercise the gate. The gate has its own dedicated file, so coverage exists, but the boundary of the amnesty is implicit rather than asserted.",
+          "suggestion": "Fine to keep; consider asserting in one gate test that a real builder question with `rendered=False` DOES go through `bind` (test_intent_recompute already does this implicitly — make one assertion explicit that the amnesty didn't swallow it).  Everything else checks out: the lock race is genuinely serialized (guard file + inode/mtime token + own-lock-only release) and the forced-interleaving test would fail on a broken implementation; the pointer refusals (main checkout, finished run, wrong owner) each have a test asserting the named reason; the writer bump and `is_verified` regression (old records read as unverified) is the spec-mandated behavior, and `_trusted_records` still keeps the chain intact for old writers; the `committed_sidecar` git call takes no untrusted input (both args are validated constant-ish); the oversize docstring/test rename matches the acceptance item.  Overall: the unit implements the spec's acceptance criteria with real, adversarial tests; the two real gaps are the digest_only bypass of the recompute gate (spec-objective relevant, though the mode is dormant) and a decode crash path. Ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "A recompute mismatch still produces a confirmation record. `bind` sets `verified` to false, but `build_records` still appends the record to its result. This violates the requirement to record nothing on mismatch. It also lets a malformed dialog become the latest record for an element and invalidate an earlier valid confirmation in F11.",
+          "suggestion": "Return mismatch diagnostics separately and skip the record for that question. Update the one-character and non-NG multi-select tests to assert that the hook emits the named reason and leaves the JSONL unchanged.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "Change questions rebuild the `OLD` line and assistant notes from the submitted question itself. An altered old capability description can therefore survive recomputation and produce a verified record even though the operator compared the new wording against the wrong baseline. The requested gate binds the full question text to authoritative inputs.",
+          "suggestion": "Rebuild these fields from authoritative change-flow inputs. If those inputs are unavailable to the recorder, leave change questions ineligible for verified recording until they can be supplied.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": null,
+          "line": null,
+          "finding": "An ordinary acquirer can create the lock while a takeover has temporarily moved a live holder’s file. If the old holder releases after the taker’s stat and a new holder acquires before the rename, the taker moves the new holder’s lock. A third acquirer can then succeed before the taker restores it, leaving two live holders able to append from the same chain tip. The forced-interleaving test covers the replacement before the rename but leaves the rename-to-restore window uncontested.",
+          "suggestion": "Use a process-owned lock that the OS releases on exit, or synchronize acquisition, release, and takeover under the same locking primitive. Add a forced interleaving that attempts acquisition while the live lock has been moved.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": null,
+          "line": null,
+          "finding": "The `bool(...)` conversion defeats exact equality for `multiSelect`. A single-select question with the field omitted or set to `null` compares equal to `false`, and a non-goal pick list with `\"multiSelect\": \"false\"` compares equal to `true`.",
+          "suggestion": "Require the field to be present and its value to be the exact expected boolean. Test omitted, null, numeric, and string values.  Block. The gate still writes mismatched dialogs, can verify a change question with an altered baseline, and leaves a race that can split the record chain. The supplied diff also provides no evidence of the required ADR, Opus review cascade, or green F11 run.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T06:30:19.641478+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: medium\n  File: `shared/scripts/lib/intent_confirmation.py` (the `check = bind(...)` placement, inside the preview/`seen` branch only)\n  Finding: The recompute-equality gate is applied only to preview-carrying questions. A `digest_only` record (the fallback when a payload has no preview) still gets `writer: intent_confirmation_hook/2` and `question_sha256`, and `is_verified()` will read it as verified — so a digest-only question with inverted prose (\"tick the wrong ones\") but a matching file digest counts as verified. The spec says `build_records` requires exact equality, and this is exactly the U2b doubt the unit exists to close. The mode is documented DORMANT, which mitigates but does not close the objection.\n  Suggestion: Call `bind()` on the `digest_only` check as well, or at minimum mark digest-only records as not satisfying `is_verified` (e.g. exclude `mode == \"digest_only\"`).\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/intent_recompute.py` (`committed_sidecar`, `done.stdout.decode(\"utf-8\")`)\n  Finding: A committed sidecar that is not valid UTF-8 makes `decode` raise `UnicodeDecodeError`, which escapes the function (only `OSError`/`SubprocessError` are caught around the subprocess call, and there is no try around the decode) and crashes the hook instead of failing open to `None`.\n  Suggestion: Use `decode(\"utf-8\", \"replace\")` or wrap the decode in `try/except UnicodeDecodeError: return None`.\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/intent_active_root.py` (`run_id = pointer.get(\"run_id\")` check)\n  Finding: The stale-pointer-after-finished-run refusal silently skips when the pointer carries no `run_id` (non-string/empty), so a pointer written by an older or variant writer that survived its run is not refused. Acceptable if every real pointer carries a run_id, but worth a stated test or an explicit reason.\n  Suggestion: Either document/test that all pointer wri […truncated]\n\n[openai] - Category: spec\n  Severity: high  \n  `shared/scripts/lib/intent_confirmation.py:216`  \n  Finding: A recompute mismatch still produces a confirmation record. `bind` sets `verified` to false, but `build_records` still appends the record to its result. This violates the requirement to record nothing on mismatch. It also lets a malformed dialog become the latest record for an element and invalidate an earlier valid confirmation in F11.  \n  Suggestion: Return mismatch diagnostics separately and skip the record for that question. Update the one-character and non-NG multi-select tests to assert that the hook emits the named reason and leaves the JSONL unchanged.\n\n- Category: spec\n  Severity: high  \n  `shared/scripts/lib/intent_recompute.py:46`  \n  Finding: Change questions rebuild the `OLD` line and assistant notes from the submitted question itself. An altered old capability description can therefore survive recomputation and produce a verified record even though the operator compared the new wording against the wrong baseline. The requested gate binds the full question text to authoritative inputs.  \n  Suggestion: Rebuild these fields from authoritative change-flow inputs. If those inputs are unavailable to the recorder, leave change questions ineligible for verified recording until they can be supplied.\n\n- Category: bug\n  Severity: high  \n  `shared/scripts/lib/intent_confirm_lock.py:97`  \n  Finding: An ordinary acquirer can create the lock while a takeover has temporarily moved a live holder’s file. If the old holder releases after the taker’s stat and a new holder acquires before the rename, the taker moves the new holder’s lock. A third acquirer can then succeed before the taker restores it, leaving two live holders able to append from the same chain tip. The forced-interleaving test covers the replacement before the rename but leaves the rename-to-restore window uncontested.  \n  Suggestion: Use a process-owned lock that the OS releases on exit, or synch […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T16:16:37.625470+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
+      "verdict": "pass",
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T06:28:39.742123+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T06:28:39.912524+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

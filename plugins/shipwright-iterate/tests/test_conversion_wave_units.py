@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 import conversion_extend_units as eunits  # noqa: E402
 
 
-@pytest.mark.covers("FR-01.11/AC90")
+@pytest.mark.covers("FR-01.11/AC95")
 def test_every_fix_wave_unit_names_the_checker_with_its_own_id_and_the_command_exists():
     d = {"plugin": "shipwright-x", "scenarios": [], "findings_file": "f.md"}
     dec = {"findings": {"F-01": "fix"}, "weight": {"W-02": {"entry": "e", "do": "remove"}, "W-03": {"entry": "e3", "do": "write_promise"}}}

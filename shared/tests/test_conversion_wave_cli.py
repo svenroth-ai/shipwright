@@ -23,7 +23,7 @@ from lib.conversion_repo_view import open_view  # noqa: E402
 from lib.conversion_weight import weight_inventory  # noqa: E402
 from shared.tests.conversion_tools_helpers import DEFINITION, build_repo  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC91")
+pytestmark = pytest.mark.covers("FR-01.11/AC96")
 
 CLOSED = "| F-01 | One |\n| F-02 | Two |\n\nDisposition: F-01: unit Wf-F-01\nDisposition: F-02: later\n"
 OPEN = "| F-01 | One |\n| F-02 | Two |\n\nDisposition: F-01: unit Wf-F-01\n"

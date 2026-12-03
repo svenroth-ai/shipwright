@@ -1,0 +1,1 @@
+feat(intent): the confirmation recorder rebuilds the expected question and requires exact equality, stores a question hash, reads older records as unverified, and refuses a run pointer to the main checkout or a finished run with a named reason (U2b-2) (records of the older recorder now read as unverified: ask confirmed elements again)

@@ -1,0 +1,107 @@
+{
+  "run_id": "iterate-2026-12-03-u2b-2-recompute-gate",
+  "date": "2026-12-03T07:03:49.529668Z",
+  "event_at": "2026-12-03T07:03:04.154479+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-U2b-2-stop2-confirmation",
+  "spec": "campaigns/intent-pyramid/sub-iterates/U2b-2-stop2-confirmation.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-u2b-2-recompute-gate",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "A question that differs by one character from the recomputed one is not verified and the reason names question_text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_a_question_that_differs_by_one_character_is_not_verified_and_the_reason_names_question_text PASSED"
+      },
+      {
+        "behavior": "A multi-select for a non-NG id is refused (field multiSelect)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_a_multi_select_for_an_id_that_is_not_a_non_goal_is_refused_with_the_field_named PASSED"
+      },
+      {
+        "behavior": "Every other field (header, multiSelect, options, preview, order) is compared and named",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_every_other_field_is_compared_and_named PASSED"
+      },
+      {
+        "behavior": "multiSelect must be the exact boolean; the OLD line must be the same element",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_multi_select_must_be_exactly_the_expected_boolean_and_the_old_line_must_be_the_same_element PASSED"
+      },
+      {
+        "behavior": "A record carries question_sha256 and writer /2; an older writer or missing hash is read as unverified",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_a_record_of_an_older_writer_or_without_the_question_hash_is_read_as_unverified PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "German question is bound to the sidecar as committed at HEAD, never the working copy",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_the_hook_reads_the_sidecar_as_committed_never_the_working_copy_and_records_the_hash PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "A change question is recomputed around OLD and notes; an element line in the notes is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_recompute.py::test_an_information_line_of_a_change_question_may_not_hold_an_element_line PASSED"
+      },
+      {
+        "behavior": "Two takers of a stale lock cannot both hold it (forced interleaving, mutation-checked)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirm_lock.py::test_a_live_lock_that_replaced_the_stale_one_during_the_move_is_put_back PASSED"
+      },
+      {
+        "behavior": "A holder releases only its own lock",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirm_lock.py::test_release_only_removes_the_holders_own_lock PASSED"
+      },
+      {
+        "behavior": "A pointer to the main checkout or left after a finished run is refused with a named reason",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_a_pointer_left_after_a_finished_run_is_refused_and_a_running_one_is_not PASSED"
+      },
+      {
+        "behavior": "The pointer owner check is named",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_active_root.py::test_the_pointer_must_name_this_session_as_its_owner_with_a_named_reason PASSED"
+      },
+      {
+        "behavior": "mark_oversize no longer claims the record carries the OVERSIZE fact",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question.py::test_an_oversize_preview_needs_an_opt_in_and_its_record_is_unverified_without_the_oversize_fact PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 12,
+      "tested": 12,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_intent_recompute.py shared/tests/test_intent_confirm_lock.py shared/tests/test_intent_confirmation_active_root.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 52,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2b-2\\.shipwright\\runs\\iterate-2026-12-03-u2b-2-recompute-gate\\surface_verification.log",
+    "timestamp": "2026-12-03T07:02:42.126Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_billing"
+  ]
+}

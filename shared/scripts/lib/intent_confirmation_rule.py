@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 
 from lib import intent_confirmation as ic
-from lib.intent_confirmation import ACCEPTING, WRITER, doc_digest, element_hash, elements_of, line_hash
+from lib.intent_confirmation import ACCEPTING, OLD_WRITERS, WRITER, doc_digest, element_hash, elements_of, is_verified, line_hash
 from lib.intent_parser import parse_intent
 
 
@@ -36,7 +36,7 @@ def _trusted_records(files: dict[str, str]) -> tuple[list[tuple[str, int, dict]]
                 problems.append(f"{name} line {i + 1}: chain broken (a record was edited, deleted or inserted)")
                 broken = True
                 break
-            if rec.get("writer") != WRITER or not rec.get("tool_use_id"):
+            if rec.get("writer") not in (WRITER, *OLD_WRITERS) or not rec.get("tool_use_id"):
                 problems.append(f"{name} line {i + 1}: not written by the confirmation hook")
                 broken = True
                 break
@@ -81,8 +81,9 @@ def evaluate(intent_text: str, files: dict[str, str]) -> list[str]:
                 problems.append(f"{eid}: a digest-only record, which the hook cannot write while previews are in the payload")
             elif rec.get("doc_digest") != digest:
                 problems.append(f"{eid}: digest-only record is for another version of the file")
-        elif rec.get("verified") is not True:
-            problems.append(f"{eid}: latest record is not verified ({rec.get('verify_note') or 'preview did not match the file'})")
+        elif not is_verified(rec):
+            why = rec.get("verify_note") or ("written by an older recorder or without a question hash" if rec.get("verified") is True else "preview did not match the file")
+            problems.append(f"{eid}: latest record is not verified ({why})")
         if rec.get("action") == "edit":
             problems.append(f"{eid}: the latest record is an edit and no change-flow record follows it")
         elif rec.get("action") not in ACCEPTING:
@@ -143,9 +144,9 @@ def evaluate_change(base_text: str | None, intent_text: str | None, files: dict[
             continue
         eid, cur, got = el["id"], now.get(el["id"]), latest.get(el["id"])
         rec, entry = got if got else ({}, {})
-        sound = bool(got) and rec.get("verified") is True and entry.get("selected") is not False
+        sound = bool(got) and is_verified(rec) and entry.get("selected") is not False
         if cur is None:
-            if not (bool(got) and rec.get("verified") is True and rec.get("action") == "select" and entry.get("selected") is False
+            if not (bool(got) and is_verified(rec) and rec.get("action") == "select" and entry.get("selected") is False
                     and eid.startswith("NG-") and entry.get("sha256") == element_hash(el)):
                 problems.append(f"{eid}: a confirmed element was removed with no verified record of this branch (only an unticked non-goal candidate backs a removal today: "
                                 "no dialog exists for removing a capability, scenario or intent text, so leave it and ask the operator)")
