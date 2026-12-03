@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_readiness as mr  # noqa: E402
 
 from _merge_stub import (  # noqa: E402
-    BLOCKED, BOT, COMMENT, HEAD, REVIEW_RED, T_COMMENT, T_STATUS, chk, fake_gh, verdict,)
+    BLOCKED, BOT, COMMENT, HEAD, REVIEW, REVIEW_RED, T_COMMENT, T_STATUS, chk, fake_gh, verdict,)
 
 
 @pytest.mark.covers("FR-01.11/AC72")
@@ -85,11 +85,46 @@ def test_reasons_of_another_head_are_never_printed(comments):
 
 
 @pytest.mark.covers("FR-01.11/AC72")
-def test_latest_comment_inside_the_heads_run_wins_and_a_named_sha_buys_nothing():
+def test_a_named_sha_buys_nothing_and_an_old_comment_is_ignored():
     spoof = {"body": f"## Shipwright PR Review\nspoof {HEAD[:7]}", "createdAt": "2026-12-03T09:00:00Z", "author": BOT}
-    newer = {"body": "## Shipwright PR Review\nnewer", "createdAt": T_STATUS, "author": BOT}
-    out = verdict(fake_gh(required=REVIEW_RED, desc=BLOCKED, comments=[COMMENT, newer, spoof]))
-    assert "newer" in out["review_reasons"] and "spoof" not in out["review_reasons"]
+    out = verdict(fake_gh(required=REVIEW_RED, desc=BLOCKED, comments=[COMMENT, spoof]))
+    assert "Blocking: X" in out["review_reasons"] and "spoof" not in out["review_reasons"]
+
+
+@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.parametrize("kw, needle", [
+    (dict(comments=[COMMENT, {**COMMENT, "body": "## Shipwright PR Review\nsecond", "createdAt": T_STATUS}]), "ambiguous"),
+    (dict(comments=[{**COMMENT, "includesCreatedEdit": True}]), "no unedited"),
+    (dict(reviews=[]), "no commit"),                                         # a forged comment has no sibling review
+    (dict(reviews=[{**REVIEW, "commit": {"oid": "b" * 40}}]), "not the pinned head"),
+    (dict(reviews=[{**REVIEW, "state": "COMMENTED"}]), "no commit"),
+    (dict(reviews=[{**REVIEW, "author": {"login": "someone"}}]), "no commit"),
+    (dict(reviews=[{**REVIEW, "submittedAt": "2026-12-03T09:00:00Z"}]), "no commit"),
+])
+def test_the_reasons_need_one_unedited_bot_comment_bound_to_the_head_by_its_own_review(kw, needle):
+    out = verdict(fake_gh(required=REVIEW_RED, desc=BLOCKED, **kw))
+    assert out["verdict"] == "stop" and needle in out["reason"]
+    assert "review_reasons" not in out and "merge_command_if_granted" not in out
+
+
+@pytest.mark.covers("FR-01.11/AC72")
+@pytest.mark.parametrize("raw, other", [
+    (None, ["pull_request"]),
+    (json.dumps({"required_pull_request_reviews": {"required_approving_review_count": 1}}), ["required_pull_request_reviews"]),
+    (json.dumps({"required_signatures": {"enabled": True}}), ["required_signatures"]),
+])
+def test_other_gating_rules_put_a_warning_on_the_admin_line(raw, other):
+    kw = dict(required=REVIEW_RED, desc=BLOCKED)
+    out = verdict(fake_gh(other_rules=other if raw is None else (), raw={} if raw is None else {"protection": raw}, **kw))
+    assert out["verdict"] == "review_red_only" and out["other_rules"] == other
+    assert "--admin also skips" in out["admin_warning"] and other[0] in out["admin_warning"]
+
+
+@pytest.mark.covers("FR-01.11/AC72")
+def test_neutral_rules_and_disabled_gates_add_no_warning():
+    out = verdict(fake_gh(required=REVIEW_RED, desc=BLOCKED, other_rules=("deletion", "non_fast_forward"),
+                          raw={"protection": json.dumps({"required_signatures": {"enabled": False}})}))
+    assert out["verdict"] == "review_red_only" and "admin_warning" not in out
 
 
 @pytest.mark.covers("FR-01.11/AC72")

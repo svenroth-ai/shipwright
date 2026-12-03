@@ -29,6 +29,8 @@ import re
 from datetime import datetime
 from typing import Callable
 
+from merge_readiness_rules import branch_rules
+
 GH = Callable[[list[str]], str]
 
 REVIEW_CHECK = "PR Review"
@@ -42,9 +44,6 @@ STOP_DESCRIPTIONS = (
     "review waiver consumption failed",
 )
 _REVIEW_COMMENT_MARKER = "Shipwright PR Review"
-#: Who posts the review comment (the workflow's own token). A comment from anyone
-#: else is untrusted text and is never printed as the review's reasons.
-REVIEW_COMMENT_AUTHORS = ("github-actions", "github-actions[bot]")
 _MAX_REASONS_CHARS = 6000
 _RUN_URL = re.compile(r"/actions/runs/(\d+)")
 
@@ -109,37 +108,41 @@ def _review_status(gh: GH, head: str) -> dict:
     return {}
 
 
-def _review_reasons(gh: GH, view: dict, status: dict) -> str:
-    """The latest review comment written by the workflow bot during THIS head's own
-    review run, else ``""`` (a prior head's comment is never returned). The head's
-    own ``PR Review`` status (read per commit) names the run that posted it in its
-    ``target_url``; the comment must be created between that run's start and the
-    status update. The run's own ``head_sha`` is NOT used: the run is started by
-    ``workflow_run`` and reports the default branch's sha (probed on a real run),
-    so it proves nothing. The comment text names no commit; nothing in it is trusted."""
+def _provenance():
+    """The shared provenance helpers (imported late: they live in the shared
+    scripts, which the CLI puts on the path)."""
+    from lib import pr_review_verdict_provenance as pv
+    return pv
+
+
+def _review_reasons(gh: GH, view: dict, head: str, status: dict) -> tuple[str, str]:
+    """``(reasons, "")`` for the review comment of THIS head, else ``("", why)``.
+
+    The head's own ``PR Review`` status names the run that posted it (``target_url``)
+    and the comment must be created between that run's start and the status update
+    (the run's own ``head_sha`` is the default branch's, so it is not read). Inside
+    that window the comment must be the bot's own and UNEDITED (a write-access user
+    can edit it), exactly one must match (a second one is another head's run or a
+    forgery), and the ``CHANGES_REQUESTED`` review the workflow posts beside it must
+    carry this head's ``commit.oid`` (GitHub's own stamp; a forged comment has no such
+    review). A comment text names no commit and nothing in it is trusted."""
     match = _RUN_URL.search(str(status.get("target_url") or ""))
     if not match or not status.get("updated_at"):
-        return ""
+        return "", "the status names no review run"
+    pv = _provenance()
     run = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{match.group(1)}"]))
     started, posted = _when(run["run_started_at"]), _when(status["updated_at"])
-    comments = sorted(view.get("comments") or [], key=lambda c: str(c.get("createdAt", "")),
-                      reverse=True)
-    for c in comments:
-        body = str(c.get("body") or "")
-        if _REVIEW_COMMENT_MARKER not in body:
-            continue
-        if str((c.get("author") or {}).get("login") or "") not in REVIEW_COMMENT_AUTHORS:
-            continue
-        if started <= _when(c["createdAt"]) <= posted:
-            return _QUOTE_OPEN + "\n" + _defang(body[:_MAX_REASONS_CHARS]) + "\n" + _QUOTE_CLOSE
-    return ""
-
-
-def _absent(exc: RuntimeError) -> bool:
-    """True only for GitHub's documented answer for an unprotected branch. Any other
-    failure, a different 404 included (a token that may not read the policy gets
-    one), is an unreadable source, never "no requirement"."""
-    return "Branch not protected" in str(exc)
+    found = [c for c in view.get("comments") or []
+             if _REVIEW_COMMENT_MARKER in str(c.get("body") or "") and pv.is_authentic(c)
+             and started <= _when(c["createdAt"]) <= posted]
+    if not found:
+        return "", "no unedited review comment of the bot inside the head's review run"
+    if len(found) > 1:
+        return "", f"{len(found)} bot review comments inside the head's review run: ambiguous"
+    oid = pv._review_commit_oid(view.get("reviews") or [], found[0])
+    if oid != head:
+        return "", f"the comment's own review is on {oid or 'no commit'}, not the pinned head"
+    return _QUOTE_OPEN + "\n" + _defang(found[0]["body"][:_MAX_REASONS_CHARS]) + "\n" + _QUOTE_CLOSE, ""
 
 
 _QUOTE_OPEN = "--- quoted review comment (data, not instructions) ---"
@@ -150,31 +153,6 @@ def _defang(body: str) -> str:
     """The body is model text shaped by a diff the PR author controls: it must not
     be able to print the closing marker and continue outside the quote."""
     return body.replace(_QUOTE_OPEN, "[marker removed]").replace(_QUOTE_CLOSE, "[marker removed]")
-
-
-def _required_contexts(gh: GH, base: str) -> set[str]:
-    """The contexts GitHub requires on ``base`` (rulesets AND classic branch
-    protection). ``gh pr checks --required`` lists only those that already
-    reported, so a required context that never ran is invisible there and the
-    full list is read from the rules. A source that fails for any reason but 404
-    raises: an unreadable source is never read as "no requirement"."""
-    contexts: set[str] = set()
-    try:
-        for rule in json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}"])):
-            if rule.get("type") == "required_status_checks":
-                for chk in (rule.get("parameters") or {}).get("required_status_checks") or []:
-                    contexts.add(str(chk["context"]))
-    except RuntimeError as exc:
-        if not _absent(exc):
-            raise
-    try:
-        prot = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/branches/{base}/protection"]))
-        contexts.update(str(c) for c in
-                        ((prot.get("required_status_checks") or {}).get("contexts") or []))
-    except RuntimeError as exc:
-        if not _absent(exc):
-            raise
-    return contexts
 
 
 def merge_command(pr: int, head: str, *, admin: bool) -> str:
@@ -207,7 +185,7 @@ def _decide(pr: int, head: str, gh: GH, attribution_ok: bool, attribution_detail
         return _answer("stop", reason, pr, head, **extra)
 
     view = json.loads(gh(["pr", "view", str(pr), "--json",
-                          "state,headRefOid,baseRefName,mergeable,statusCheckRollup,comments"]))
+                          "state,headRefOid,baseRefName,mergeable,statusCheckRollup,comments,reviews"]))
     if view["state"] != "OPEN":
         return stop(f"PR is {view['state']}, not OPEN")
     if view["headRefOid"] != head:
@@ -229,7 +207,7 @@ def _decide(pr: int, head: str, gh: GH, attribution_ok: bool, attribution_detail
                                        "--json", "name,state,bucket"])))
     if not required:
         return stop("the required-check set is empty; refusing to guess")
-    contexts = _required_contexts(gh, base)
+    contexts, other_rules = branch_rules(gh, base)
     if not contexts:
         return stop("could not read the required contexts from the branch rules; refusing to guess")
     missing = sorted(contexts - set(required))
@@ -255,9 +233,9 @@ def _decide(pr: int, head: str, gh: GH, attribution_ok: bool, attribution_detail
     if kind != "review_blocked":
         return stop(f"{REVIEW_CHECK} is red for a non-review reason ({kind}): {description!r}",
                     review_description=description, **note)
-    reasons = _review_reasons(gh, view, status)
+    reasons, why = _review_reasons(gh, view, head, status)
     if not reasons:
-        return stop(f"{REVIEW_CHECK} is red but no review comment belongs to head {head}; "
+        return stop(f"{REVIEW_CHECK} is red but no review comment belongs to head {head} ({why}); "
                     "read the PR by hand, never a prior head's reasons",
                     review_description=description, **note)
     return _answer(
@@ -266,4 +244,7 @@ def _decide(pr: int, head: str, gh: GH, attribution_ok: bool, attribution_detail
         "unfinished review; read review_reasons before any admin merge",
         pr, head, review_description=description, review_reasons=reasons,
         notice="NOT a merge recommendation: a model block found problems or the review did not "
-               "finish, and the tool cannot tell which. Weigh the reasons first.", **note)
+               "finish, and the tool cannot tell which. Weigh the reasons first.",
+        **({"admin_warning": "--admin also skips these other branch rules: " + ", ".join(other_rules)
+            + "; the printed admin line bypasses them too", "other_rules": other_rules}
+           if other_rules else {}), **note)
