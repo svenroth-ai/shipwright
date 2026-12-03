@@ -1,6 +1,6 @@
 """Report which of spec / code / doubt reviews went stale at a head, and how to re-record them.
 
-    review_refresh.py refresh --project-root <worktree> --run-id <id> [--head <sha>] [--diff-lines N]
+    review_refresh.py refresh --project-root <worktree> --run-id <id> [--head <commit>] [--diff-lines N]
     review_refresh.py commit  --project-root <worktree> --run-id <id> [--diff-lines N] [--write]
 
 ``refresh`` prints one JSON object: per review ``state`` (``current | stale | missing``),
@@ -14,7 +14,8 @@ reviewer) and no line. It decides nothing: whether to re-record is the orchestra
 a temporary index; no ref moves, nothing is pushed) and prints the attestation result
 against it. ``--write`` then commits ONLY ``reviews.json`` (``git commit --only``, hooks
 run as always) and prints the result at the new HEAD; a hook that refuses leaves
-``reviews.json`` staged and the error printed.
+``reviews.json`` staged and the error printed. ``--write`` also commits when the preview says
+not attested; to see the answer first, run without ``--write``.
 
 Exit codes: ``0`` the report was printed (``attested`` carries the answer) - ``1`` a git
 step failed - ``2`` usage error.
@@ -46,7 +47,7 @@ def _head(root: Path, given: str | None) -> str | None:
 
 
 def _cmd_refresh(args: argparse.Namespace) -> int:
-    root = Path(args.project_root)
+    root = Path(args.project_root).resolve()
     head = _head(root, args.head)
     if head is None:
         print(json.dumps({"success": False, "error": f"cannot resolve {args.head or 'HEAD'} to a commit"}))
@@ -56,7 +57,7 @@ def _cmd_refresh(args: argparse.Namespace) -> int:
 
 
 def _cmd_commit(args: argparse.Namespace) -> int:
-    root = Path(args.project_root)
+    root = Path(args.project_root).resolve()
     message = f"{_SUBJECT}\n\nRun-ID: {args.run_id}"
     sha, error = temp_commit(root, args.run_id, message)
     if sha is None:
@@ -95,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
                        help="3f-bis's own diff size; omitted = unknown, so doubt must have completed")
         p.set_defaults(handler=handler)
         if name == "refresh":
-            p.add_argument("--head", default=None, help="full SHA to judge at (default: HEAD)")
+            p.add_argument("--head", default=None, help="commit to judge at: a SHA (short is fine) or a ref; default HEAD")
         else:
             p.add_argument("--write", action="store_true", help="commit ONLY reviews.json (hooks run)")
     args = parser.parse_args(argv)

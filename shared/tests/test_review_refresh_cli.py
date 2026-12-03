@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _review_cli_harness import RUN_ID  # noqa: E402
 from test_review_refresh import REFRESH, _args, _call, _cascade, _git  # noqa: E402
 from test_review_states import _identity, _seal, unit  # noqa: E402,F401
 
@@ -35,3 +36,40 @@ def _refresh_at(project: Path, head: str) -> dict:
     rc, out = _call(REFRESH, "refresh", *_args(project, "--head", head))
     assert rc == 0, out
     return json.loads(out)
+
+
+def test_a_newer_uncommitted_result_is_never_overwritten_by_a_rebind_line(unit):  # noqa: F811
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    _git(project, "add", "-A")
+    _git(project, "checkout", "-q", "--orphan", "squashed")
+    _git(project, "commit", "-qm", "squash")
+    head = _git(project, "rev-parse", "HEAD")
+    assert "record_command" in _call_refresh(project, head)["spec"]
+    record = next(project.rglob("reviews.json"))
+    data = json.loads(record.read_text(encoding="utf-8"))
+    data["reviews"]["spec"]["verdict"] = "reject"  # a newer result, not committed
+    record.write_text(json.dumps(data), encoding="utf-8")
+    spec = _call_refresh(project, head)["spec"]
+    assert "record_command" not in spec and "differs from the committed" in spec["next_step"]
+
+
+def _call_refresh(project, head):
+    rc, out = _call(REFRESH, "refresh", *_args(project, "--head", head))
+    assert rc == 0, out
+    return json.loads(out)["reviews"]
+
+
+def test_commit_works_from_a_relative_project_root(unit, monkeypatch):  # noqa: F811
+    project, reviewed = unit
+    _cascade(project, reviewed)
+    monkeypatch.chdir(project.parent)
+    rc, out = _call(REFRESH, "commit", "--project-root", project.name, "--run-id", RUN_ID, "--diff-lines", "40")
+    assert rc == 0 and json.loads(out)["attested"] is True
+
+
+def test_review_states_for_an_unsafe_run_id_are_all_missing(unit):  # noqa: F811
+    from lib.review_attestation import review_states
+    project, _ = unit
+    states = review_states(project, "../x", _git(project, "rev-parse", "HEAD"))
+    assert {v[0] for v in states.values()} == {"missing"}

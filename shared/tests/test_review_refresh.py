@@ -140,8 +140,8 @@ def test_a_merge_of_main_touching_docs_only_is_stale_for_docs(unit):
     report = _agrees(project, _seal(project))
     assert report["reviews"]["spec"]["state"] == "stale"
     assert report["reviews"]["spec"]["files"] == ["docs/guide.md"]
-    assert "re-bind only if the docs change" in report["reviews"]["spec"]["action"]
-    assert "record_review_pass.py" in report["reviews"]["spec"]["record_command"]
+    assert "re-bind only if this docs change" in report["reviews"]["spec"]["action"]
+    assert "record_review_pass.py" in report["reviews"]["spec"]["conditional_record_command"]
     assert "evidence" not in report["reviews"]["spec"], "a merge descends from the reviewed commit: no squash line"
     assert report["reviews"]["code"]["state"] == "stale"
 

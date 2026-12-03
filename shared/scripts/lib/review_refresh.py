@@ -14,6 +14,7 @@ moving any ref.
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import subprocess
@@ -25,7 +26,7 @@ from lib.review_attestation import (
 )
 from lib.model_tier_config import TIERS
 from lib.review_payloads import CANONICAL_PAYLOAD_BASENAMES
-from lib.review_record_core import record_dir, record_path
+from lib.review_record_core import ReviewRecordError, record_dir, record_path
 
 REVIEWERS = {"spec": "spec-reviewer", "code": "code-reviewer", "doubt": "doubt-reviewer"}
 _RECORD_TOOL = Path(__file__).resolve().parent.parent / "tools" / "record_review_pass.py"
@@ -70,15 +71,26 @@ def _command(root: Path, run_id: str, review_type: str, head: str, row: dict) ->
     return " ".join(shlex.quote(p) for p in parts), ([] if tier in TIERS else ["--model-tier"])
 
 
+def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
+    """The review's row in the working-tree record (``None`` when unreadable)."""
+    try:
+        data = json.loads(record_path(root, run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return ((data or {}).get("reviews") or {}).get(review_type) or {}
+
+
 def refresh_report(project_root: Path | str, run_id: str, head: str,
                    diff_lines: int | None = None) -> dict:
     """Per-review state at ``head`` plus, for each non-current one, what to do next.
 
-    A ready-to-run record line is printed ONLY for a stale review whose reviewed code is
-    unchanged at head (``files`` empty, or only ``docs/`` files: named in ``action``): it re-binds the same pass. Where code changed, or
-    no pass exists, the review has to run again and no line is printed that could record a
-    pass nobody gave."""
-    root = Path(project_root)
+    ``record_command`` is printed ONLY for a stale review whose reviewed code is unchanged at
+    head (``files`` empty) and whose working-tree row equals the committed one (a newer,
+    uncommitted result is never overwritten). Where only ``docs/*.md`` changed, the line is
+    under ``conditional_record_command``: docs count as code to the rule, so it is the
+    orchestrator's call. Where code changed or no pass exists, the review has to run again
+    and no line is printed that could record a pass nobody gave."""
+    root = Path(project_root).resolve()
     states = review_states(root, run_id, head, diff_lines)
     reviews = (_load_reviews(root, run_id, head)[0]) or {}
     report: dict = {"head": head, "reviews": {},
@@ -89,7 +101,7 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
         row = reviews.get(review_type) or {}
         entry: dict = {"state": state, "reason": reason}
         reviewed = row.get("reviewed_commit") or ""
-        rebind = False
+        rebind = docs_only = False
         if state == STALE and _SHA_RE.fullmatch(reviewed):
             files, error = _code_changes(root, reviewed, head)
             entry["reviewed_commit"] = reviewed
@@ -98,11 +110,15 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
                 entry["files_error"] = error
             elif (note := _evidence(root, reviewed, head, entry["files"])):
                 entry["evidence"] = note
-            rebind = not error and all(f.startswith("docs/") for f in files)
-        if rebind:
-            entry["record_command"], absent = _command(root, run_id, review_type, head, row)
-            entry["action"] = ("re-bind: the reviewed code is unchanged at head" if not files else
-                               "re-bind only if the docs change needs no new review: " + ", ".join(files[:3]))
+            rebind = not error and not files
+            docs_only = not error and bool(files) and all(f.startswith("docs/") and f.endswith(".md") for f in files)
+        if (rebind or docs_only) and _working_row(root, run_id, review_type) != row:
+            entry["next_step"] = "the working-tree record differs from the committed one: commit or discard it first"
+        elif rebind or docs_only:
+            line, absent = _command(root, run_id, review_type, head, row)
+            entry["record_command" if rebind else "conditional_record_command"] = line
+            entry["action"] = ("re-bind: the reviewed code is unchanged at head" if rebind else
+                               "re-bind only if this docs change needs no new review: " + ", ".join(files[:3]))
             if absent:
                 entry["missing_args"] = absent
         elif state != CURRENT:
@@ -121,11 +137,13 @@ def temp_commit(project_root: Path | str, run_id: str, message: str) -> tuple[st
     """A dangling commit = ``HEAD`` + the working-tree ``reviews.json``, built in a temporary
     index. No ref, no real index and no working-tree file is touched; nothing is pushed.
     ``(sha, error)``."""
-    root = Path(project_root)
-    path = record_path(root, run_id)
+    root = Path(project_root).resolve()
+    try:
+        path, rel = record_path(root, run_id), record_rel(run_id)
+    except ReviewRecordError as exc:
+        return None, f"no review record path for this run: {exc}"
     if not path.is_file():
         return None, f"no reviews.json at {path}"
-    rel = record_rel(run_id)
     blob = _git(root, "hash-object", "-w", "--path", rel, "--", str(path))
     if blob.returncode != 0:
         return None, f"git hash-object failed: {blob.stderr.strip()}"
@@ -140,7 +158,7 @@ def temp_commit(project_root: Path | str, run_id: str, message: str) -> tuple[st
         tree = _tmp_git(root, index, "write-tree")
         if tree.returncode != 0:
             return None, f"git write-tree failed: {tree.stderr.strip()}"
-    made = _git(root, "commit-tree", tree.stdout.strip(), "-p", "HEAD", "-m", message)
+    made = _git(root, "-c", "commit.gpgsign=false", "commit-tree", tree.stdout.strip(), "-p", "HEAD", "-m", message)
     if made.returncode != 0:
         return None, f"git commit-tree failed: {made.stderr.strip()}"
     return made.stdout.strip(), ""
