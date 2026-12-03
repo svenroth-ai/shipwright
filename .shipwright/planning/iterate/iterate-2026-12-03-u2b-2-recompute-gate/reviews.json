@@ -88,143 +88,36 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 8,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/tests/test_intent_recompute.py",
-          "line": 988,
-          "finding": "test_a_record_of_an_older_writer_or_without_the_question_hash_is_read_as_unverified names each case's drop directory by `str(len(str(bad)))`. `{**old}` (writer /2, no hash) and `{**old, 'writer': 'intent_confirmation_hook/1'}` have the same string length because '/1' and '/2' are the same width. The third case therefore writes into the second case's root with the same tool_use_id 't1'. append_records dedupes it and writes nothing, so evaluate() reads the second record again. The case 'older writer AND no hash' passes without ever being checked. The test also has a no-op replace (CAP-02 replaced with the identical string) and a dead first `doc = parse_intent(text)`.",
-          "suggestion": "Use `enumerate` for distinct roots (`tmp_path / f'case{i}'`) or a distinct tool_use_id per case. Drop the no-op replace and the unused first parse.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/tests/test_intent_recompute.py",
-          "line": 1107,
-          "finding": "The release-only-own-lock part of test_an_unreadable_sidecar_is_named_and_a_release_only_removes_the_holders_own_lock can flake on Linux. It creates the lock, unlinks it and creates the replacement within microseconds. ext4 commonly reuses a just-freed inode number, and Linux file timestamps come from the coarse clock (about 1 to 4 ms ticks, not real ns). The (st_ino, st_mtime_ns) token of the replacement can then equal the old token, release() unlinks the 'other holder's' lock, and the assertion fails. The module docstring of intent_confirm_lock ('ns on ext4', '100 ns on NTFS') overstates the real timestamp granularity. Production is safe because a taken-over lock's mtime is more than 30 s old, so it never shares a tick with a new lock. Only the test and the documented claim are affected.",
-          "suggestion": "In the test, backdate the first lock (os.utime to an hour ago) before taking its token, or create the replacement with a different mtime. Reword the docstring: the real granularity is the kernel's coarse clock, and the token is sound because a stale lock's mtime is more than STALE_AFTER_S old.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/intent_confirm_lock.py",
-          "line": 214,
-          "finding": "Dropping a stale guard has the same check-then-unlink race the guard was added to remove from the lock. Taker B stats a stale `.takeover` guard. A unlinks it and C creates a fresh guard. B's `guard.unlink()` then removes C's live guard, so D can enter `_move_stale` while C is still inside. A stale guard only exists after a crashed taker, and the inner token check still catches most of the resulting interleavings, so impact is small. Still, the docstring says 'two takers can never move each other's fresh lock' without this caveat.",
-          "suggestion": "Drop the stale guard the same way as the lock: rename it to a unique name, then compare inode+mtime against what was seen stale before unlinking. Or state this residual in the module docstring next to the slow-holder one.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/lib/intent_active_root.py",
-          "line": 128,
-          "finding": "After the hook switched to resolve_active_root, the `active_root` wrapper has no production caller. A grep outside tests finds only its definition. It is kept alive only by test_intent_confirmation_active_root.py (catalog X, about 4 LOC).",
-          "suggestion": "Remove `active_root` and change the remaining tests to `resolve_active_root(...)[0]`, or name the non-test caller that justifies keeping it.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "performance",
-          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
-          "line": 44,
-          "finding": "committed_sidecar() spawns `git show` (15 s timeout) on every PostToolUse AskUserQuestion in any tree that has an intent.md, before build_records decides whether any question is an intent-confirmation question. Ordinary clarification dialogs in such a repo now pay a git subprocess on the hook path.",
-          "suggestion": "Read the sidecar lazily, only when build_records finds at least one confirmation question with a German Stand line. For example, pass a callable or memoized loader instead of the text.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/lib/intent_recompute.py",
-          "line": 561,
-          "finding": "When no candidate can be rebuilt, the reason always says 'recompute mismatch in header'. This also happens when the header is a valid DIFF_HEADER but the first line names an element id that is not in intent.md, or when the OLD line names another element. Header is not the field that differs there, which undercuts the 'names the differing field' contract.",
-          "suggestion": "Have _diff_candidates return a reason, for example 'question_text: the changed element is not in intent.md' or 'question_text: the OLD line is another element's', and surface it.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/test_intent_recompute.py",
-          "line": 1098,
-          "finding": "One test combines two unrelated subjects: the error message for an unreadable German sidecar, and lock release ownership. It also defines `other` and `spare` only to have an fd to pass. When it fails, the name does not say which behavior broke.",
-          "suggestion": "Split it into test_an_unreadable_sidecar_is_named and test_release_only_removes_the_holders_own_lock.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "architecture",
-          "file": "shared/tests/test_intent_recompute.py",
-          "line": 1,
-          "finding": "The new test file is 301 lines, one line over the 300-LOC source budget. If test files count toward the bloat gate, this is a new crossing missing from shipwright_bloat_baseline.json (audit H1).",
-          "suggestion": "Splitting out the lock tests (about 100 lines) into test_intent_confirm_lock.py fixes both this and the mixed-subject test above.",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T06:34:32.387195+00:00",
+      "completed_at": "2026-12-03T16:16:37.753581+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
       "verdict": "pass",
-      "reviewed_commit": "73cbc384cb698dad361b0d13a49df1a732215dd1",
-      "reviewer_notes": "Architecture rules block found in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo). It has one begin/end pair, and the rules I could read show no violations in this diff. Several rule lines were elided in my view, so profile id comparison was not done. Checked and found sound: entry_file_for sanitizes the untrusted pointer run_id. The pointer-to-main check comes after the sibling-unit check, which is correct. On Windows, os.replace of a live lock fails because os.open does not grant FILE_SHARE_DELETE, so the slow-holder double-hold cannot happen there. The exact-boolean multiSelect check, the same-element OLD check and the utf-8-safe sidecar read are correct. is_verified is applied in both evaluate and evaluate_change, and old-writer records stay in the chain without verifying. as_visible returns the question unchanged when it has no preview, so records_for only bypasses the gate for questions that had a preview. I did not re-raise the known and intentio […truncated]"
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
-      "findings": [
-        {
-          "severity": "high",
-          "category": "boundary & contract",
-          "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_recompute.py (_diff_candidates); C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_confirmation.py (build_records elements from check['shown'])",
-          "line": null,
-          "finding": "Claim under doubt: a record is verified only when the question means what the builders define (U2b-2 recompute gate) — The notes of an `Intent diff` question are read back out of the question (`_diff_candidates`: `notes = [ln for ln in lines[i+1:] if ln]`), and `visible_diff` puts them into the rebuilt question unchecked. So any note text equals the rebuilt question by construction. Separately, `verify_preview` counts every column-0 `- ID ...` line of the question text as SHOWN, from the whole text, and `build_records` puts each such line into `elements`. The F11 rule (`evaluate`, `_fresh_by_id`) takes the latest record per element id and does not care which question the record came from. Concrete input, with intent.md holding `- CAP-01 Collection: Keep recipes... [assumption]` and `- CAP-02 Pantry search: Find a recipe. [assumption]`: an English diff question `CAP-01 was changed. Which version should stand?\\nStand v1 · <digest>\\n\\n<EN hint>\\n\\nOLD CAP-01 Collection: Keep recipes... [assumption]\\nNEW (the text in the file now):\\n- CAP-01 ...\\n\\nInformation, not part of your decision (written by the assistant):\\n- CAP-02 Pantry search: Find a recipe. [assumption]`, with header `Intent diff`, multiSelect false and the two DIFF_OPTIONS. The answer is `Take the new version`. `recompute_problem` returns None because the rebuilt question is identical. `verify_preview` lists CAP-01 AND CAP-02 as shown, and both match the file. The record is verified, writer /2, action accept, and its elements are [CAP-01, CAP-02]. The agent then flips CAP-02 to [confirmed] (element_hash ignores status) and `evaluate` is clean. The question told the human that line was 'not part of your decision'. Nothing requires OLD to differ from NEW (`visible_diff` does not run diff_questions' same-text check), so one diff question with every other element pasted into the notes confirms the whole file with one click. This goes beyond the accepted limit that 'notes are information': here a note becomes binding evidence for a different element.",
-          "suggestion": "Refuse a diff question whose note lines (or any line outside the NEW slot) match ELEMENT_RE or start with '- ', and/or restrict the `elements` of an `Intent diff` record to the single id named in its first line. Add a test with exactly the input above.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "concurrency & ordering (platform parity)",
-          "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_confirm_lock.py (token_of vs _token, release)",
-          "line": null,
-          "finding": "Claim under doubt: release() unlinks this holder's own lock — The release token comes from `os.fstat(fd)` (`token_of`) and is compared with `os.stat(path)` (`_token`) as (st_ino, st_mtime_ns). F0 runs these tests in WSL/Linux, but the hook runs on the operator's native Windows Python. There, fstat (handle path) and stat (path; 3.12+ may use GetFileInformationByName, and st_ino can be the 128-bit FileId on ReFS) come from different Win32 calls. If they ever disagree on st_ino or mtime_ns, `release` never unlinks the lock. The next AskUserQuestion within 30 s then finds a fresh lock, `take_over_stale` refuses it (not stale), `acquire` gives up after about 5 s, and `append_records` returns 0: that dialog's record is silently dropped. U2a1 unlinked unconditionally, so this would be a regression. I could not run it natively; this is unproven either way.",
-          "suggestion": "Run test_intent_confirm_lock.py::test_release_only_removes_the_holders_own_lock and test_acquire_gives_the_lock_once... under native Windows Python 3.11 AND 3.12+ (not WSL). Or take the token from os.stat(path) right after the O_EXCL create, so both sides use the same call.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_recompute.py (committed_sidecar); C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_confirmation.py (is_verified); C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/tools/intent_confirm_question.py",
-          "line": null,
-          "finding": "Claim under doubt: the German line the human reads is bound (committed sidecar at HEAD) and question_sha256 makes the shown question checkable — The agent writes and commits the sidecar itself. `git commit` in its own worktree is not guarded (only intent-confirmations.d is). Concrete input: commit intent.de.json with CAP-01 -> `{\"text\": \"Die App löscht nie Rezepte\"}` against an English line that says the opposite, ask the `lang=de` question, and the human answers `Annehmen`. The record is verified. Then commit a correct sidecar in the same branch. F11's `is_verified` only checks that `question_sha256` is 64 hex characters: it never re-derives the question from the committed intent.md and sidecar. So the hash proves nothing at gate time, and no gate shows which sidecar version the human saw. 'Committed, not working copy' only adds one `git commit` step for the agent. Related false-red: the CLI (`intent_confirm_question.py`) builds from the WORKING-copy sidecar while the hook reads HEAD (of the POINTED tree), and it never warns when they differ, so an uncommitted sidecar edit gives an unverified record with no hint why at build time.",
-          "suggestion": "Either state the limit explicitly (the sidecar is agent-authored; a mistranslation stays information, as the U2b docstring already says, and the hash is forensic only), or record a sidecar blob hash in the record and have F11 check it against the sidecar committed at the gate. Have the CLI refuse or warn when the working-copy sidecar differs from HEAD.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling & blast radius",
-          "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-2/shared/scripts/lib/intent_confirmation_rule.py",
-          "line": null,
-          "finding": "Claim under doubt: reading writer /1 records as unverified is a safe tightening — Any consumer project that confirmed elements under U2a1/U2b (writer /1) goes red at F11 on its first iterate after upgrading, with 'written by an older recorder or without a question hash', and has to re-ask every confirmed element. This repo has no [confirmed] elements and no drop files, so it is not affected here, but plugins ship to consumers. I found no migration note or changelog drop in the diff.",
-          "suggestion": "Add a changelog or upgrade note saying confirmed elements must be asked again after upgrading, or confirm that no released version shipped writer /1.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T06:38:20.759908+00:00",
+      "completed_at": "2026-12-03T16:16:37.904595+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
       "verdict": "pass",
-      "reviewed_commit": "3aa41f972ef3dbd0e961c7cf96eea61519856d4c"
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
     },
     "external_code": {
       "review_type": "external_code",
@@ -321,14 +214,16 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T06:30:11.496912+00:00",
+      "completed_at": "2026-12-03T16:16:37.625470+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "round 6 final review, Opus",
       "verdict": "pass",
-      "reviewed_commit": "5e44749f9e8cd0e1a2e514e84416fa922cff05b3"
+      "reviewed_commit": "03df30bc0569a4994ae1161135c8e47270b3bad5"
     },
     "plan_internal": {
       "review_type": "plan_internal",
