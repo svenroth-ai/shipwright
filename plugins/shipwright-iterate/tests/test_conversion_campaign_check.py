@@ -120,3 +120,19 @@ def test_skip_is_named_and_cli_exit_codes(tmp_path, capsys):
     assert cc.main(base + ["--skip", "q1"]) == 0
     assert cc.main(["check", "nosuchplugin", "--repo-root", str(root)]) == 2   # no definition: unusable input
     assert "definition is unusable" in capsys.readouterr().err
+
+
+@COVERS
+def test_own_campaign_match_is_exact_and_an_ignored_ref_is_named(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    for name in ("iterate/campaign-dfp-grade-v2", "iterate/campaign-dfp-grade--T0"):
+        git(root, "checkout", "-q", "-b", name, "main")
+        (root / f"plugins/shipwright-grade/scripts/lib/{name[-2:]}.py").write_text("y\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", name)
+    git(root, "checkout", "-q", "main")
+    rep = _report(root, d)
+    assert [r["source"] for r in rep["overlap"]] == ["branch:iterate/campaign-dfp-grade-v2"]   # only the exact own name is skipped
+    ign = ck.run_check(d, str(root), own_slug="dfp-grade", build_report=lambda r: [], ignore_refs=("iterate/campaign-dfp-grade-v2",))
+    assert ign["overlap"] == [] and ign["ignored_refs"] == ["iterate/campaign-dfp-grade-v2"]

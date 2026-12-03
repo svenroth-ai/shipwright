@@ -31,3 +31,15 @@ Exit 7 is in the exit-code table of `campaign-dependency-graphs.md`.
    The operator's answers go into the decisions file; G8's `extend` reads it, clears the hold and appends the next units.
 
 A resumed session that reaches `next-batch` and gets exit 7 again does the same: report, release, stop.
+
+## Starting a generated campaign (`conversion_campaign.py init`)
+
+- Run it **in the campaign worktree** `.worktrees/campaign-<slug>` (campaign-worktree.md "Setup"): the campaign directory is
+  gitignored, so a campaign written at the main root is invisible to campaign mode. `init` refuses any other root (`--allow-root` is for tests).
+- `init` has already run `autonomous_loop.py init`, so campaign mode's own step-2 `init` reports `resumed` and prints no `loop_id`:
+  read it from `init`'s output (`loop_id`) or `jq -r .loop_id .shipwright/loop_state.json` and export `SHIPWRIGHT_LOOP_ID`.
+- T0's tool outputs live in `.shipwright/planning/campaigns/<slug>-t0/` (tracked, merged with T0's PR; G7 renders the gate document from there).
+- An interrupted `init` is recovered by hand, never by running `init` again (it refuses an existing campaign): its error names the
+  `gate_hold.py status|set` commands. A loop without a hold must get one before campaign mode starts, or the loop finalizes after T0.
+- A hold on a finalized loop (T0 failed) is inert: `gate_hold.py status` prints `finalized: true` beside it.
+- Clearing a hold appends the old hold with `cleared_at` and the reason to `gate_hold_history` in `loop_state.json`.

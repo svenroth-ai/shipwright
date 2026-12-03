@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,14 +45,25 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _retry(fn):
+    """Retry only ``PermissionError`` (Windows: an unlocked reader can briefly deny a replace), as ``loop_claim`` does."""
+    for attempt in range(30):
+        try:
+            return fn()
+        except PermissionError:
+            if attempt == 29:
+                raise
+            time.sleep(min(0.1, 0.005 * (attempt + 1)))
+
+
 def _load(state_path: Path) -> dict:
-    return json.loads(state_path.read_text(encoding="utf-8"))
+    return _retry(lambda: json.loads(state_path.read_text(encoding="utf-8")))
 
 
 def _save(state_path: Path, state: dict) -> None:
     tmp = state_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(state_path)
+    _retry(lambda: tmp.replace(state_path))
 
 
 def read_hold(state: dict) -> dict | None:
@@ -123,9 +135,11 @@ def clear_hold(state_path: Path, *, reason: str) -> dict:
         hold = read_hold(state)
         if hold is None:
             raise ValueError("no gate hold is set")
+        cleared = {**hold, "cleared_at": _now().isoformat(), "cleared_because": reason.strip()}
         del state[KEY]
+        state.setdefault("gate_hold_history", []).append(cleared)   # the audit trail of "never released silently"
         _save(state_path, state)
-        return {**hold, "cleared_because": reason.strip()}
+        return cleared
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -146,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
             state = _load(path)
             hold = read_hold(state)
             age = _age_seconds(hold, _now()) if hold else None
-            print(json.dumps({"hold": hold, "age": _humanize(age) if hold else None,
+            print(json.dumps({"hold": hold, "finalized": bool(state.get("finalized")),   # a hold on a finalized loop is inert
+                              "age": _humanize(age) if hold else None,
                               "stale": bool(age is not None and age >= STALE_AFTER_SECONDS)}))
         elif a.cmd == "set":
             print(json.dumps(set_hold(path, campaign=a.campaign, gate=a.gate)))

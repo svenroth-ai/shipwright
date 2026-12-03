@@ -101,6 +101,7 @@ def test_clear_needs_a_reason_and_restores_the_all_done_answer(tmp_path, capsys)
         gate_hold.clear_hold(path, reason="  ")
     cleared = gate_hold.clear_hold(path, reason="gate 1 answered")
     assert cleared["cleared_because"] == "gate 1 answered" and "gate_hold" not in _read(path)
+    assert _read(path)["gate_hold_history"] == [cleared] and cleared["cleared_at"]   # the audit trail
     assert _next(path) == 2
     with pytest.raises(ValueError, match="no gate hold"):
         gate_hold.clear_hold(path, reason="again")

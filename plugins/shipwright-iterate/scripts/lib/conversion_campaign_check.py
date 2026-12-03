@@ -12,6 +12,7 @@ The overlap decision comes from the touch sets of the units and from the real di
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -108,20 +109,27 @@ def _lines(out: str) -> list[str]:
     return [ln.strip() for ln in out.splitlines() if ln.strip()]
 
 
-def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runner) -> tuple[list[dict], list[dict]]:
+def _is_own(name: str, own: str) -> bool:
+    """A branch or worktree path of this campaign: one path segment is exactly ``campaign-<slug>`` or ``campaign-<slug>--<unit>``."""
+    return any(seg == own or seg.startswith(own + "--") for seg in re.split(r"[/\\]", name))
+
+
+def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runner,
+                     ignore_refs: tuple[str, ...] = ()) -> tuple[list[dict], list[dict]]:
     """``(rows, problems)``: every other branch or worktree whose diff names a file in this plugin's touch set."""
     touch = touch_set(definition)
     base = _resolve_base(repo_root, run)
     if base is None:
         return [], [_problem("overlap", "blocking", "no base branch (origin/main or main) to diff the open branches against")]
     own = f"campaign-{own_slug}"
-    rc, out = run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"], repo_root)
+    # Branches already merged into the base are no overlap and cost no diff; a squash-merged one is dropped below.
+    rc, out = run(["git", "for-each-ref", f"--no-merged={base}", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"], repo_root)
     if rc != 0:
         return [], [_problem("overlap", "blocking", f"the branch list could not be read: {out.strip()[:200]}")]
     rows, seen = [], set()
     for ref in _lines(out):
         name = ref.removeprefix("origin/")
-        if ref in _SKIP_REFS or name in seen or own in name:
+        if ref in _SKIP_REFS or name in seen or _is_own(name, own) or ref in ignore_refs or name in ignore_refs:
             continue
         seen.add(name)
         # What the branch changed since it forked (three dots) that still differs from the base tip (two dots): a branch
@@ -137,7 +145,7 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
         if not line.startswith("worktree "):
             continue
         wt = line[len("worktree "):]
-        if own in wt or Path(wt).resolve() == root_here:
+        if _is_own(wt, own) or Path(wt).resolve() == root_here:
             continue
         rc2, st = run(["git", "-C", wt, "status", "--porcelain"], repo_root)
         files = [ln[3:].split(" -> ")[-1].strip('"') for ln in st.splitlines() if len(ln) > 3] if rc2 == 0 else []
@@ -150,12 +158,13 @@ def overlap_problems(definition: dict, repo_root: str, own_slug: str, run: Runne
 
 
 def run_check(definition: dict, repo_root: str, *, own_slug: str, skip: tuple[str, ...] = (), run: Runner = run_cmd,
-              build_report=None) -> dict:
+              build_report=None, ignore_refs: tuple[str, ...] = ()) -> dict:
     """All start-condition checks. ``skip`` names checks the operator chose not to run (each is reported as skipped)."""
     if build_report is None:
         from tools.fr_cluster_report import build_report  # noqa: PLC0415 - shared/scripts is on sys.path (the tool sets it)
     problems: list[dict] = []
-    report: dict = {"plugin": definition["plugin"], "touch_set": touch_set(definition), "skipped": sorted(skip)}
+    report: dict = {"plugin": definition["plugin"], "touch_set": touch_set(definition), "skipped": sorted(skip),
+                    "ignored_refs": sorted(ignore_refs)}
     if "q1" not in skip:
         problems += q1_problems(repo_root)
     if "cache-sync" not in skip:
@@ -164,7 +173,7 @@ def run_check(definition: dict, repo_root: str, *, own_slug: str, skip: tuple[st
         report["cluster"], found = cluster_problems(definition, repo_root, build_report)
         problems += found
     if "overlap" not in skip:
-        report["overlap"], found = overlap_problems(definition, repo_root, own_slug, run)
+        report["overlap"], found = overlap_problems(definition, repo_root, own_slug, run, ignore_refs)
         problems += found
     report["problems"] = problems
     report["ok"] = not any(p["severity"] == "blocking" for p in problems)

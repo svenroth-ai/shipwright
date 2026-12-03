@@ -5,7 +5,8 @@ only if T0 finds a need. Everything after T0 waits for gate 1 and is appended by
 ``--sub-iterates`` input of ``campaign_init.py`` (``id``, ``slug``, ``title``, ``scope``, ``acceptance_criteria``,
 ``complexity``, ``depends_on``); the generated ``UNITS.json`` is exactly this list, so it can be read back and diffed.
 
-T0's output files live under ``t0_dir(slug)``; the gate-1 document (G7) renders from them.
+T0's output files live under ``t0_dir(slug)``, a TRACKED path (the campaign directory is gitignored and a per-unit worktree is cleaned up, so
+data kept there would never reach T0's PR or the gate-1 document of G7, which renders from these files).
 """
 
 from __future__ import annotations
@@ -29,7 +30,8 @@ def campaign_slug_for(definition: dict) -> str:
 
 
 def t0_dir(slug: str) -> str:
-    return f".shipwright/planning/iterate/campaigns/{slug}/t0"
+    # next to the findings file (``.shipwright/planning/campaigns/``): generated data lives beside the source it comes from
+    return f".shipwright/planning/campaigns/{slug}-t0"
 
 
 def t0_unit(definition: dict, slug: str, definition_path: str) -> dict:
@@ -52,7 +54,7 @@ Then open the findings file `{definition['findings_file']}` (one `Disposition:` 
         "complexity": "small" if definition.get("unit_profile") == "thin" else "medium", "depends_on": [],
         "scope": scope,
         "acceptance_criteria": "\n".join([
-            f"- [ ] `{out}/` holds the four tool outputs, each produced by the command named in the scope, none edited by hand",
+            f"- [ ] `{out}/` holds the four tool outputs, each produced by the command named in the scope, none edited by hand, and `git ls-files {out}` lists all four on T0's branch",
             "- [ ] No file under the plugin root changed (git diff against the base names none)",
             f"- [ ] `{definition['findings_file']}` exists and every finding in it carries one `Disposition:` line",
             "- [ ] The proposed promise list is written in plain words, one line per acceptance criterion in scope",

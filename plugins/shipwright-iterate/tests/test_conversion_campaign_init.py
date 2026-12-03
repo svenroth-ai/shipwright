@@ -36,7 +36,7 @@ def _loop_claim(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 @pytest.fixture
 def started(tmp_path):
-    root = tmp_path / "r"
+    root = tmp_path / "campaign-dfp-grade"
     make_repo(root, with_remote=True)
     assert _init(root) == 0
     return root
@@ -71,7 +71,7 @@ def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsy
     before = state_path.read_text(encoding="utf-8")
     assert _init(started) == 1 and "already exists" in capsys.readouterr().err
     assert state_path.read_text(encoding="utf-8") == before
-    blocked = tmp_path / "b"
+    blocked = tmp_path / "x" / "campaign-dfp-grade"
     make_repo(blocked, q1=False)
     assert _init(blocked) == 1
     assert not _paths(blocked)[0].exists() and not _paths(blocked)[1].exists()
@@ -94,3 +94,26 @@ def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
     assert _init(started) == 1
     assert json.loads(state_path.read_text(encoding="utf-8"))["gate_hold"]["set_at"] == state["gate_hold"]["set_at"]
     assert _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1").returncode == 7
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_init_refuses_a_root_that_is_not_the_campaign_worktree_unless_told(tmp_path, capsys):
+    root = tmp_path / "somewhere"
+    make_repo(root)
+    assert cc.main(["init", "grade", "--repo-root", str(root)]) == 1
+    assert "not the campaign worktree campaign-dfp-grade" in capsys.readouterr().err
+    assert not _paths(root)[0].exists()
+    assert cc.main(["init", "grade", "--repo-root", str(root), "--allow-root", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["loop_id"] == json.loads(_paths(root)[1].read_text(encoding="utf-8"))["loop_id"]
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_t0_outputs_live_on_a_tracked_path_and_a_failed_init_names_the_recovery(started, tmp_path, capsys):
+    scope = json.loads(GOLDEN.read_text(encoding="utf-8"))[0]["scope"]
+    assert ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json" in scope and "iterate/campaigns/dfp-grade/t0" not in scope
+    ignored = subprocess.run(["git", "-C", str(started), "check-ignore", "-q", ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json"])
+    assert ignored.returncode == 1   # not ignored: it reaches T0's PR
+    capsys.readouterr()
+    assert _init(started) == 1
+    assert "gate_hold.py set --state" in capsys.readouterr().err

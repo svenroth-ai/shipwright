@@ -3,14 +3,16 @@
 
     conversion_campaign.py check <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]... [--json]
     conversion_campaign.py init  <plugin> [--definition FILE] [--repo-root DIR] [--use-pin] [--skip NAME]...
-                                          [--campaign-slug SLUG] [--json]
+                                          [--campaign-slug SLUG] [--allow-root] [--json]
 
 ``check`` runs programme section 2 (Q1 artifacts, cache sync, cluster report per FR, overlap with open branches and
 worktrees) and prints the problems; exit 0 = no blocking problem, 1 = blocking problems, 2 = unusable input (no or
 invalid definition). ``--skip`` (one of q1, cache-sync, cluster, overlap) is the operator's explicit choice not to run a
-check; it is echoed in the report.
+check; it is echoed in the report, and so is each ``--ignore-ref`` (one branch or worktree the operator knows is not an overlap).
 
-``init`` runs the same check first and writes nothing when it blocks. Otherwise it writes **T0 only**, through
+``init`` must run in the campaign worktree (``.worktrees/campaign-<slug>``, the directory campaign mode uses as its project root:
+the campaign directory is gitignored, so a campaign written elsewhere is invisible to it); it refuses any other root unless
+``--allow-root`` is given. It runs the same check first and writes nothing when it blocks. Otherwise it writes **T0 only**, through
 ``campaign_init.py`` (``status.json``, ``campaign.md``, the unit spec; it refuses a ``large`` unit), writes ``UNITS.json``
 beside them, then ``autonomous_loop.py init``, then sets the gate hold (``lib.gate_hold``): the loop stays open after T0
 merges, ``next-batch`` answers exit 7, and ``extend`` (G8) continues after gate 1. It refuses a campaign directory or a
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -97,7 +100,7 @@ def _render(report: dict) -> str:
 
 
 def _check(args, definition: dict, repo_root: Path, slug: str) -> dict:
-    return ccheck.run_check(definition, str(repo_root), own_slug=slug, skip=tuple(args.skip))
+    return ccheck.run_check(definition, str(repo_root), own_slug=slug, skip=tuple(args.skip), ignore_refs=tuple(args.ignore_ref))
 
 
 def cmd_check(args) -> int:
@@ -110,9 +113,15 @@ def cmd_check(args) -> int:
     return EXIT_OK if report["ok"] else EXIT_BLOCKED
 
 
+def _recovery(state: Path, slug: str) -> str:
+    return (f"Recovery: `gate_hold.py status --state {state}`; a loop without a hold gets one with "
+            f"`gate_hold.py set --state {state} --campaign {slug}`; a half-written campaign directory is removed by hand")
+
+
 def _run_loop_init(repo_root: Path, state: Path, status: Path) -> tuple[int, str]:
     argv = [sys.executable, str(SHARED_SCRIPTS / "lib" / "autonomous_loop.py"), "init", "--state", str(state),
-            "--units-from", str(status), "--kind", "sub_iterate", "--branch-strategy", "serial"]
+            "--units-from", str(status), "--kind", "sub_iterate", "--branch-strategy", "serial",
+            "--root-session-id", os.environ.get("SHIPWRIGHT_ROOT_SESSION_ID", "")]
     r = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True, timeout=120)
     return r.returncode, (r.stdout + r.stderr).strip()
 
@@ -122,6 +131,11 @@ def cmd_init(args) -> int:
     if loaded is None:
         return EXIT_UNUSABLE
     definition, repo_root, path, slug = loaded
+    if repo_root.name != f"campaign-{slug}" and not args.allow_root:
+        print(f"conversion_campaign init: refused, {repo_root} is not the campaign worktree campaign-{slug} (campaign mode reads the "
+              "gitignored campaign directory only from there; create it with setup_iterate_worktree.py --slug "
+              f"campaign-{slug}, or pass --allow-root on purpose)", file=sys.stderr)
+        return EXIT_BLOCKED
     report = _check(args, definition, repo_root, slug)
     if not report["ok"]:
         print(json.dumps(report, indent=2) if args.json else _render(report))
@@ -131,9 +145,7 @@ def cmd_init(args) -> int:
     campaign_dir = repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug
     if campaign_dir.exists() or state.exists():
         print(f"conversion_campaign init: refused, {campaign_dir if campaign_dir.exists() else state} already exists "
-              "(init writes a new campaign; it never overwrites or resumes one. After an interrupted init, inspect it with "
-              "`gate_hold.py status --state <loop_state.json>`; a loop without a hold gets one with `gate_hold.py set`, "
-              "a half-written campaign directory is removed by hand)", file=sys.stderr)
+              f"(init writes a new campaign; it never overwrites or resumes one). {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
     units = cunits.units_for(definition, slug, _definition_ref(path, repo_root))
     try:
@@ -147,17 +159,18 @@ def cmd_init(args) -> int:
     rc, out = _run_loop_init(repo_root, state, Path(written["status_path"]))
     if rc != 0:
         print(f"conversion_campaign init: the campaign files are written ({campaign_dir}) but autonomous_loop init failed "
-              f"(exit {rc}): {out}", file=sys.stderr)
+              f"(exit {rc}): {out}. {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
     try:
         hold = set_hold(state, campaign=slug)
     except (ValueError, OSError, LockTimeout) as exc:
-        print(f"conversion_campaign init: the loop is initialized but the gate hold could not be set: {exc}", file=sys.stderr)
+        print(f"conversion_campaign init: the loop is initialized but the gate hold could not be set: {exc}. {_recovery(state, slug)}", file=sys.stderr)
         return EXIT_BLOCKED
-    result = {"campaign": slug, "campaign_dir": str(campaign_dir), "state": str(state), "units": [u["id"] for u in units],
+    loop_id = json.loads(state.read_text(encoding="utf-8")).get("loop_id")
+    result = {"campaign": slug, "loop_id": loop_id, "campaign_dir": str(campaign_dir), "state": str(state), "units": [u["id"] for u in units],
               "gate_hold": hold, "skipped_checks": report["skipped"]}
     print(json.dumps(result, indent=2) if args.json else
-          f"initialized campaign {slug}: unit(s) {', '.join(result['units'])}; gate hold set ({hold['set_at']}). Start it with campaign mode.")
+          f"initialized campaign {slug} (loop {loop_id}): unit(s) {', '.join(result['units'])}; gate hold set ({hold['set_at']}). Start it with campaign mode.")
     return EXIT_OK
 
 
@@ -171,11 +184,13 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--repo-root", default=".")
         sp.add_argument("--use-pin", action="store_true", help="read the facts at the definition's base_commit (fixtures)")
         sp.add_argument("--skip", action="append", default=[], choices=ccheck.CHECKS, help="do not run this check (repeatable)")
+        sp.add_argument("--ignore-ref", action="append", default=[], help="a branch or ref the overlap check should not count (repeatable)")
         sp.add_argument("--json", action="store_true")
         if name == "init":
             sp.add_argument("--campaign-slug", default=None)
+            sp.add_argument("--allow-root", action="store_true", help="run in a root that is not .worktrees/campaign-<slug>")
         else:
-            sp.set_defaults(campaign_slug=None)
+            sp.set_defaults(campaign_slug=None, allow_root=True)
         sp.set_defaults(fn=fn)
     return p
 
