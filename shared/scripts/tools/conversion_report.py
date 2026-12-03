@@ -47,9 +47,17 @@ def t0_dir_for(definition: dict, repo_root: Path, given: str | None) -> Path:
     return repo_root / f".shipwright/planning/campaigns/dfp-{str(definition['plugin']).removeprefix('shipwright-')}-t0"
 
 
+def _no_duplicate_keys(pairs: list) -> dict:
+    keys = [k for k, _ in pairs]
+    repeated = sorted({k for k in keys if keys.count(k) > 1})
+    if repeated:
+        raise ValueError(f"the key {', '.join(repeated)} appears twice (the second answer would silently win)")
+    return dict(pairs)
+
+
 def _read_json(path: Path) -> dict:
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_no_duplicate_keys)
     except (OSError, ValueError) as exc:
         raise Unusable(f"cannot read {path}: {exc}") from exc
     if not isinstance(data, dict):
@@ -68,10 +76,11 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
         ftext = findings.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Unusable(f"cannot read {findings}: {exc}") from exc
-    report, found = analyse(ftext), {k: v for k, v in titles(ftext).items() if not k.startswith("W-")}   # W-nn is the weight id space
-    if any(i.startswith("W-") for i in report.findings):   # W-nn is the weight id space: such a row gets no answer here, and says so
-        print("conversion_report: warning: the findings file holds W-nn rows; they are answered as weight rows, not as findings", file=sys.stderr)
-    if report.errors or report.repeated_ids or set(found) != {i for i in report.findings if not i.startswith("W-")}:
+    report, found = analyse(ftext), titles(ftext)
+    weight_ids = sorted(i for i in report.findings if i.startswith("W-"))
+    if weight_ids:   # W-nn is the weight list's id space: such a row would be missing from the document and its number could clash
+        raise Unusable(f"{findings} holds rows named {', '.join(weight_ids)}; findings are named F-nn and the gate document numbers the gates W-nn itself. Rename these rows, then render again")
+    if report.errors or report.repeated_ids or set(found) != set(report.findings):
         raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or (f"an id heads two findings: {', '.join(report.repeated_ids)}" if report.repeated_ids else "its findings differ from the disposition reader's")) + "); fix the file first")
     return {**{k: _read_json(t0_dir / f) for k, f in T0_FILES.items()}, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
             "finding_titles": found, "findings_text": ftext}
@@ -98,11 +107,12 @@ def _write_new(path: Path, text: str) -> bool:
     return True
 
 
-def _protected(out: Path, t0: Path, repo_root: Path, definition: dict, template: str | None) -> bool:
+def _protected(out: Path, t0: Path, repo_root: Path, definition: dict, template: str | None, definition_file: str) -> bool:
     """True when writing the document to ``out`` would overwrite the answers, a T0 output or the findings file."""
     mine = out.resolve()
-    named = {(t0 / DECISIONS_FILE).resolve(), (repo_root / definition["findings_file"]).resolve(), *([Path(template).resolve()] if template else [])}
-    return mine in named or (mine.parent == t0.resolve() and mine.suffix == ".json")
+    named = {(t0 / DECISIONS_FILE).resolve(), (repo_root / definition["findings_file"]).resolve(), Path(definition_file).resolve(),
+             *([Path(template).resolve()] if template else [])}
+    return mine in named or (mine.parent == t0.resolve() and mine.suffix.lower() == ".json")
 
 
 def _shown(path: Path, repo_root: Path) -> str:
@@ -116,9 +126,9 @@ def _shown(path: Path, repo_root: Path) -> str:
 def cmd_gate1(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
     name = _shown(Path(a.template) if a.template else t0 / DECISIONS_FILE, repo_root)   # the file the answers really go into
-    text = conversion_gate1.render(definition=d, decisions_name=name, **{k: v for k, v in inp.items() if k != "findings_text"})
-    if a.out and _protected(Path(a.out), t0, repo_root, d, a.template):
-        raise Unusable("--out must not be the answers file, a T0 output or the findings file")   # checked before anything is written
+    text = conversion_gate1.render(definition=d, decisions_name=name, fingerprint=_fp(d, inp), **{k: v for k, v in inp.items() if k != "findings_text"})
+    if a.out and _protected(Path(a.out), t0, repo_root, d, a.template, a.definition):
+        raise Unusable("--out must not be the answers file, the definition, a T0 output or the findings file")   # checked before anything is written
     for problem in plain_language_problems(text):   # data copied from the plugin may carry shorthand: say so, never silently
         print(f"conversion_report: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
@@ -177,7 +187,12 @@ def main(argv: list[str] | None = None) -> int:
     except (DefinitionError, ViewError, Unusable, ValueError, OSError) as exc:
         print(f"conversion_report: {exc}", file=sys.stderr)
         return 2
+    except (KeyError, TypeError, AttributeError) as exc:   # a T0 output of the wrong shape
+        print(f"conversion_report: a T0 output or the answers file has an unexpected shape ({type(exc).__name__}: {exc})", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):   # the document holds non-ASCII text; a Windows console would otherwise raise
+        _stream.reconfigure(encoding="utf-8")
     sys.exit(main())

@@ -120,7 +120,7 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
     if data.get("plugin") != plugin:
         errs.append(f"plugin is {data.get('plugin')!r}, this campaign converts {plugin!r}")
     if t0_fingerprint is not None and data.get("t0_fingerprint") != t0_fingerprint:
-        errs.append("t0_fingerprint does not match the outputs of T0 or the findings file (one of them, or the definition, changed after the document was rendered: rename this answers file, run the gate document command with --template again and answer again)")
+        errs.append("the check code in t0_fingerprint does not match the one of the current gate document (T0's outputs, the findings file, the criteria or the definition changed after the document was rendered: rename this answers file, run the gate document command with --template again and answer again)")
     extra = sorted(set(data) - {"version", "plugin", "t0_fingerprint", "approvals", "findings", "weight", "expectations"})
     if extra:
         errs.append(f"unknown top-level field(s): {', '.join(extra)}")

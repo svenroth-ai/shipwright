@@ -64,6 +64,11 @@ def _promises(cov: dict, texts: dict[str, str]) -> list[str]:
     return out + [""]
 
 
+def _cell(value: object) -> str:
+    """Text copied from the plugin, made safe for a table cell."""
+    return str(value).replace("|", "/").replace("\n", " ")
+
+
 def _truth_table(inv: dict, d: dict) -> list[str]:
     tt = inv.get("truth_table", {})
     names = sorted(d["truth_table_axes"])
@@ -73,11 +78,11 @@ def _truth_table(inv: dict, d: dict) -> list[str]:
     out += ["This is the plugin as it is today, including what looks wrong. The conversion must reproduce every line.", ""]
     cells = {(tuple(c.get("axes", {}).get(a) for a in names), c.get("question")): c for c in tt["cells"]}
     for q in tt.get("questions", []):
-        out += [f"**{q}**", "", "| " + " | ".join([*names, "what happens"]) + " |", "|" + "---|" * (len(names) + 1)]
+        out += [f"**{_cell(q)}**", "", "| " + " | ".join(_cell(n) for n in [*names, "what happens"]) + " |", "|" + "---|" * (len(names) + 1)]
         for combo in itertools.product(*(d["truth_table_axes"][a] for a in names)):
-            c = cells.get((combo, q))
-            what = BEHAVIOUR_WORDS.get(c.get("behaviour"), c.get("behaviour")) if c else "not recorded"
-            out.append("| " + " | ".join(str(c).replace("|", "/") for c in [*combo, what]) + " |")
+            cell = cells.get((combo, q))
+            what = BEHAVIOUR_WORDS.get(cell.get("behaviour"), cell.get("behaviour")) if cell else "not recorded"
+            out.append("| " + " | ".join(_cell(v) for v in [*combo, what]) + " |")
         out.append("")
     return out + ["Approve this table under `truth_table`."] + [""]
 
@@ -154,15 +159,17 @@ def _questions(cov: dict) -> list[str]:
 
 
 def render(*, definition: dict, inventory: dict, coverage: dict, pins: dict, weight: dict, ac_texts: dict[str, str],
-           finding_titles: dict[str, str], decisions_name: str) -> str:
+           finding_titles: dict[str, str], decisions_name: str, fingerprint: str = "") -> str:
     """The gate-1 document (markdown) for one plugin."""
     rows = weight_rows(weight)
     head = [f"# Gate 1 for {definition['plugin']}: what runs on its own after your answers", "",
             "One document, one answer file. Until you answer, the campaign waits. After you answer, it runs by itself and stops only for a real conflict.",
-            f"Answers go into `{decisions_name}` (check it with the `decisions` command of this tool); the file holds one answer per question, finding and row below.", ""]
+            f"Answers go into `{decisions_name}` (check it with the `decisions` command of this tool); the file holds one answer per question, finding and row below.",
+            f"Check code of this document: `{fingerprint}`. The answers file carries the same code under `t0_fingerprint`.", ""]
     body = head + _inventory(inventory, coverage) + _promises(coverage, ac_texts) + _truth_table(inventory, definition) + _pins(pins) \
         + _questions(coverage) + _findings(finding_titles) + _weight(rows) + _runs(definition) \
         + ["## 9. How to answer", "", "1. Run this tool's `gate1` command with `--template` (no name needed) once to get the answer file with every answer empty; it is never overwritten.",
-           "2. Fill in every answer; nothing may stay empty.", "3. Run the `decisions` command; it names whatever is missing or wrong. The answers must be your own: nobody else may fill the file in for you.", ""]
+           "2. Fill in every answer; nothing may stay empty.", "3. Run the `decisions` command; it names whatever is missing or wrong. The answers must be your own: nobody else may fill the file in for you.",
+           f"4. The check code at the top of this document (`{fingerprint}`) and the one in your answers file must be the same. If they differ, the plugin's results changed after this document was made: render the document again and answer again.", ""]
     text = "\n".join(body)
     return text + "\n" + glossary_section(text)
