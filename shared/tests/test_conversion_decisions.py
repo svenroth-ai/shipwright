@@ -51,7 +51,8 @@ def test_the_rows_are_numbered_by_entry_and_a_mislabelled_hook_or_shared_gate_is
 def test_a_complete_file_is_valid_and_each_wrong_answer_is_named():
     assert problems(lambda d: None) == []
     assert any("not a finding of the findings file" in p for p in problems(lambda d: d["findings"].update({"F-77": "no"})))
-    assert any("F-03: no answer" in p for p in problems(lambda d: d["findings"].pop("F-03")))
+    no_f03 = problems(lambda d: d["findings"].pop("F-03"))
+    assert any("F-03: no answer" in p for p in no_f03)
     assert any("got 'maybe'" in p for p in problems(lambda d: d["findings"].update({"F-01": "maybe"})))
     assert any("approval canary" in p for p in problems(lambda d: d["approvals"].update({"canary": "perhaps"})))
     for row in (HOOK, SHARED):
@@ -61,7 +62,8 @@ def test_a_complete_file_is_valid_and_each_wrong_answer_is_named():
     assert any("tp_test belongs" in p for p in problems(lambda d: d["weight"][GATE["id"]].update(tp_test="x")))
     assert any("entry is 'other'" in p for p in problems(lambda d: d["weight"][GATE["id"]].update(entry="other")))
     assert any("W-99: not a row" in p for p in problems(lambda d: d["weight"].update({"W-99": {}})))
-    assert any(f"{GATE['id']}: no answer" in p for p in problems(lambda d: d["weight"].pop(GATE["id"])))
+    no_gate = problems(lambda d: d["weight"].pop(GATE["id"]))
+    assert any(f"{GATE['id']}: no answer" in p for p in no_gate)
     assert any("must be an object" in p for p in problems(lambda d: d["weight"].update({GATE["id"]: None})))
     assert any("unknown field" in p for p in problems(lambda d: d["weight"][GATE["id"]].update(note="x")))
     assert any("plugin is" in p for p in cd.validate({**answers(), "plugin": "x"}, "acme", FINDING_IDS, ROWS, "fp"))

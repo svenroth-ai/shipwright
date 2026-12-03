@@ -101,7 +101,7 @@ def _pins(pins: dict) -> list[str]:
 
 def _findings(titles: dict[str, str]) -> list[str]:
     out = ["## 6. Findings so far", "",
-           "Something the plugin does differently from what is expected. For each, answer **take along** (fix it in the fix wave after the conversion), "
+           "Something the plugin does differently from what is expected. For each, answer **take along** (fix it in the fix wave after the conversion), " +
            "**later** (record it for a later campaign) or **no** (it stays as it is, on purpose)."]
     if not titles:
         return out + ["", "No findings were recorded.", ""]
@@ -110,12 +110,12 @@ def _findings(titles: dict[str, str]) -> list[str]:
 
 def _weight(rows: list[dict]) -> list[str]:
     out = ["## 7. Weight without a promise: gates and hooks that do not say what they protect", "",
-           "These checks exist, but none of them names a requirement, a project rule, a required check or a protected path. For each row choose what to do "
+           "These checks exist, but none of them names a requirement, a project rule, a required check or a protected path. For each row choose what to do " +
            "with it and, in the same way as for findings, whether to do it **take along**, **later** or **no**:", "",
            "- **keep**: keep it and write down the promise it protects.",
            "- **remove**: remove it in the fix wave (only a gate that is not a hook, and not shared with another plugin: those can only be kept).",
-           "- **remove, conditional on a promise test**: remove it only if a promise test that proves the same thing exists by then, is protected against silent change, and passes the automatic check that it really fails when the gate is taken away; "
-           "name the planned test (in the answer file: action `remove_conditional` and `tp_test` set to the test's full name, for example `plugins/x/tests/test_y.py::test_z`). "
+           "- **remove, conditional on a promise test**: remove it only if a promise test that proves the same thing exists by then, is protected against silent change, and passes the automatic check that it really fails when the gate is taken away; " +
+           "name the planned test (in the answer file: action `remove_conditional` and `tp_test` set to the test's full name, for example `plugins/x/tests/test_y.py::test_z`). " +
            "If that test does not exist, is not protected or fails that check by then, the row becomes **later**. A promise test does not exist yet at this point.",
            "- A hook can only be kept."]
     if not rows:
