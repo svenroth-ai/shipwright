@@ -14,7 +14,7 @@ At P0 (`92dfee901`) `.github/workflows/ci.yml` holds no job that names the chang
 
 ## Reproduction of the pilot numbers
 
-On the changelog fixture pinned to P0, `pins break --use-pin --only-from changelog_p0_pins.json` reports 30 failing tests in 13 files (about 30 s; the opt-in test `SHIPWRIGHT_REPRODUCE_PINS=1` asserts the same). The grep seed finds 12 of the 13 files (it misses `integration-tests/test_multi_session_removal_residue.py`), which is why the seed is a first guess only. Limit, stated in the rules document: the reproduction runs the recorded pin files; discovery over whole roots (about 75 minutes) is operator-run.
+On the changelog fixture pinned to P0, `pins break --use-pin --only-from changelog_p0_pins.json` reports 30 failing tests in 13 files (about 30 s; saved output: `.shipwright/planning/iterate/iterate-2026-12-03-g5-restore-tooling/p0_reproduction_run.txt`, run with `--expect-files 13 --expect-tests 30`). The reproduction is an operator command, not a pytest test: an opt-in test was tried and dropped, because CI skips it and the keystone AC gate rejects an AC whose test is skipped, an untagged test fails F11 tag binding, and `covers_none` needs an infra-catalog entry merged earlier. The grep seed finds 12 of the 13 files (it misses `integration-tests/test_multi_session_removal_residue.py`), which is why the seed is a first guess only. Limit, stated in the rules document: the reproduction runs the recorded pin files; discovery over whole roots (about 75 minutes) is operator-run.
 
 ## Architecture Review
 
@@ -34,14 +34,14 @@ External (glm and openai) and internal (architecture-internal-reviewer): recorde
 1. Spec Compliance: pass. Inventory, coverage, pin search, break command, weight inventory, version 2 schema, AC78 and AC79.
 2. Error Handling: pass. A pytest run that does not finish raises; unreadable data files, malformed hooks, CI, verifier or register sources are errors, never an empty list.
 3. Security Basics: pass. Argument-list subprocesses, a scrubbed environment for the tests under break, the live tree is never written.
-4. Test Quality: pass. Synthetic-repository tests for every fact, fixture tests at the pinned commit, opt-in real reproduction.
+4. Test Quality: pass. Synthetic-repository tests for every fact, fixture tests at the pinned commit; the real reproduction is the operator command with its saved output.
 5. Performance Basics: pass. One `git grep` per scan, a per-view blob cache; whole-root runs are operator-run.
 6. Naming & Structure: pass. Every new file is under 300 lines; no bloat-baseline entry.
 7. Affected Boundaries: pass. The definition file gained prose fields and version 2; both fixtures load through the loader against their pinned commit and the working tree; the pin list round-trips through JUnit XML.
 
 ## External-Code-Review-Findings
 
-External code review (glm and openai) returned `revise` at each head. Taken: marker-only AC coverage, parsed CI jobs, recursive verifier directories, a directory `match` by file name, blob cache, class name in a failure's identity, reported check name, strict hooks and constitution register. Not taken, with reason: coverage by syntax tree (a docstring that quotes `covers(...)` still counts; documented, advisory output); one hook id per script per event (a second registration of the same script under one event is merged; advisory list); full AC-pair validation of an anchor (an anchor naming an existing FR is accepted; the spec check stays at FR level, as for the G4 validator); a fast always-run end-to-end of `pins break` (the stubbed runner covers the logic, the real run is the opt-in test).
+External code review (glm and openai) returned `revise` at each head. Taken: marker-only AC coverage, parsed CI jobs, recursive verifier directories, a directory `match` by file name, blob cache, class name in a failure's identity, reported check name, strict hooks and constitution register. Not taken, with reason: coverage by syntax tree (a docstring that quotes `covers(...)` still counts; documented, advisory output); one hook id per script per event (a second registration of the same script under one event is merged; advisory list); full AC-pair validation of an anchor (an anchor naming an existing FR is accepted; the spec check stays at FR level, as for the G4 validator); a fast always-run end-to-end of `pins break` (the stubbed runner covers the logic, the real run is the operator command).
 
 ## Review cascade (opus)
 
@@ -53,7 +53,7 @@ Boundaries: the definition file (version 2), the JUnit report read back by `fail
 
 ## Residual doubts, accepted with reason (doubt review at the final head 52e809429: no high)
 
-- Medium: on a Linux or WSL block-pool host the held host-pool slot is not passed to the pytest children (no marker, no scope), so a nested heavy runner inside a test could queue on the pool. Accepted as a limit of the operator-run mode: the always-run and opt-in tests do not start nested heavy runners, whole-root runs are run by the operator, who can run them through the F0 wrapper; a follow-up can route the roots through `run_process` with the grant.
+- Medium: on a Linux or WSL block-pool host the held host-pool slot is not passed to the pytest children (no marker, no scope), so a nested heavy runner inside a test could queue on the pool. Accepted as a limit of the operator-run mode: the always-run tests and the operator command do not start nested heavy runners, whole-root runs are run by the operator, who can run them through the F0 wrapper; a follow-up can route the roots through `run_process` with the grant.
 - Low, accepted: a detached grandchild can keep the pipes open after the kill (the post-kill read has no bound); `GIT_DIR`-style variables are not scrubbed from the child environment; a two-segment directory CODEOWNERS pattern counts as a specific path; the opt-in reproduction test takes no slot (about 30 s, opt-in). Earlier rounds: baseline and broken run share one worktree; uncommitted prose is measured at HEAD under a live definition; the hook keep-only rule matches by exact script path; the worktree shares refs, stash and config with the repository (documented in the rules).
 - Spec and code passes: both passed at 5440deca7 (the last head they saw); the runner's spawn cap was then reached, so the passes at the final head are left to 3f-bis.
 

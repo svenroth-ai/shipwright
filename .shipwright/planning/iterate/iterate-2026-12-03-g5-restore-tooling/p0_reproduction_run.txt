@@ -1,0 +1,9 @@
+# Operator run of the P0 reproduction at code head 6052cc734 (2026-12-03)
+# uv run shared/scripts/tools/conversion_tools.py pins break --definition shared/tests/fixtures/conversion_definitions/changelog_p0.json --use-pin --only-from shared/tests/fixtures/conversion_definitions/changelog_p0_pins.json --expect-files 13 --expect-tests 30
+shared/tests/test_canon_marker_write_contract.py: 1
+shared/tests/test_events_drop_hardening.py: 4
+shared/tests/test_events_reference_guard.py: 1
+shared/tests/test_phase_gate_discipline_present.py: 1
+shared/tests/test_release_pathspec_doc_sync.py: 3
+30 failing tests in 13 files
+
