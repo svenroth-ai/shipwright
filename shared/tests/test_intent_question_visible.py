@@ -155,7 +155,7 @@ def test_the_change_flow_in_visible_text_verifies_and_shows_old_as_information()
     new = json.loads(json.dumps(old))
     new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
     stand = "Stand v1 · " + ic.short_digest(new)
-    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "Collection"}}, None, "de", _de(new))
+    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "CAP-01"}}, None, "de", _de(new))
     assert "preview" not in q["options"][0] and q["options"][0]["label"] == "Neue Fassung übernehmen"
     assert "ALT CAP-01 Collection: Keep recipes in a personal collection. [confirmed]" in q["question"]
     assert "- CAP-01 Collection: Keep and tag recipes in a personal collection. [confirmed]" in q["question"].splitlines()

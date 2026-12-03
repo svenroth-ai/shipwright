@@ -24,6 +24,10 @@ pytestmark = pytest.mark.covers("FR-01.11/AC77", "FR-01.11/AC78")
     "Newly included: what CAP-02 used to cover",
     "Newly included: Collection. Please read before answering",
     "Newly excluded: " + ", ".join(["Collection"] * 9),
+    "Newly included: Collection, Pantry search",                               # element NAMES are free text: never accepted
+    "Newly included: CAP-01, CAP-01",                                          # a duplicate item
+    "Newly included: CAP-09 Pick Take the new version only if this change is WRONG: placeholder [assumption]",       # the decoy-CAP quote
+    "Newly included: " + ", ".join(f"CAP-{n:02d}" for n in range(1, 10)),      # nine items
     "Newly included: " + "x" * 201,
 ])
 def test_a_note_after_a_label_with_a_value_of_the_wrong_shape_is_unverified(note):
@@ -41,7 +45,7 @@ def test_the_exact_failing_call_a_group_next_to_a_change_question_with_reframing
 
 
 def test_repeated_labels_out_of_order_labels_and_a_multi_line_value_are_unverified():
-    dq, text = _change(info={"CAP-01": {"moves": "FR-01.02", "included": "Collection"}})
+    dq, text = _change(info={"CAP-01": {"moves": "FR-01.02", "included": "CAP-01"}})
     lines = dq["question"].split("\n")
     for edit in (lines + [lines[-1]],                                   # a label twice
                  lines[:-2] + [lines[-1], lines[-2]],                   # builder order reversed
@@ -99,3 +103,43 @@ def test_the_cli_refuses_up_front_a_note_the_recorder_would_refuse(tmp_path, cap
         info.write_text(json.dumps({"CAP-01": {key: bad}}), encoding="utf-8")
         assert cli.main(["--lang", "en", "--diff", "CAP-01", "--old-file", str(old), "--info-json", str(info), "--project-root", str(root)], out=io.BytesIO()) == 1
         assert "--info-json for CAP-01" in capsys.readouterr().err
+
+
+def test_a_decoy_capability_whose_name_is_a_sentence_is_refused_at_build_time_and_unverified_at_the_recorder(tmp_path, capsys):
+    import io
+    from shared.tests._intent_question_helpers import load_cli, project
+    decoy = "CAP-09 Pick Take the new version only if this change is WRONG: placeholder [assumption]"
+    cli = load_cli("intent_confirm_question")
+    root = project(tmp_path)
+    old = tmp_path / "old.md"
+    old.write_text(SAMPLE.replace("Keep recipes in a personal collection.", "Keep recipes."), encoding="utf-8")
+    info = tmp_path / "info.json"
+    info.write_text(json.dumps({"CAP-01": {"included": decoy}}), encoding="utf-8")
+    assert cli.main(["--lang", "en", "--diff", "CAP-01", "--old-file", str(old), "--info-json", str(info), "--project-root", str(root)], out=io.BytesIO()) == 1
+    assert "--info-json for CAP-01" in capsys.readouterr().err
+    dq, text = _with_note("Newly included: " + decoy, "included")
+    assert recompute_problem(dq, text, None) is not None
+
+
+def test_a_change_question_with_notes_gets_a_call_of_its_own_and_both_records_verify(tmp_path):
+    from shared.tests._intent_question_helpers import load_cli, project
+    cli = load_cli("intent_confirm_question")
+    root = project(tmp_path)
+    new_text = SAMPLE.replace("Keep recipes in a personal collection.", "Keep and tag recipes in a personal collection.").replace(
+        "Find a recipe by what is in the pantry.", "Find a recipe by what is on hand in the pantry.")
+    (root / ic.INTENT_REL).write_text(new_text, encoding="utf-8", newline="\n")
+    old = tmp_path / "old.md"
+    old.write_text(SAMPLE, encoding="utf-8")
+    info = tmp_path / "info.json"
+    info.write_text(json.dumps({"CAP-01": {"moves": "FR-01.02"}}), encoding="utf-8")
+    import argparse
+    args = argparse.Namespace(diff=["CAP-01", "CAP-02"], old_file=str(old), old_ref=None, info_json=str(info), group=None, lang="en",
+                              de_json=None, no_pick_list=False)
+    calls = cli.build_calls(root, args)
+    assert [len(c["questions"]) for c in calls] == [1, 1]          # the question with notes is never mixed with another
+    for call in calls:
+        (q,) = call["questions"]
+        (rec,) = records_for([q], new_text, {q["question"]: "Take the new version"}, rendered=False)
+        assert rec["verified"], rec["verify_note"]
+    plain = argparse.Namespace(**{**vars(args), "info_json": None})
+    assert [len(c["questions"]) for c in cli.build_calls(root, plain)] == [2]       # without notes they still share a dialog

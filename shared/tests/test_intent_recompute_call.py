@@ -171,8 +171,8 @@ def _with_note(note, key="moves"):
     return {**dq, "question": "\n".join(lines)}, text
 
 
-@pytest.mark.parametrize("info", [{"moves": "FR-01.02, FR-01.03"}, {"moves": "FR-01.02"}, {"included": "Collection, Pantry search"},
-                                  {"excluded": "CAP-02"}, {"included": "Collection", "excluded": "Pantry search", "moves": "FR-01.02"}])
+@pytest.mark.parametrize("info", [{"moves": "FR-01.02, FR-01.03"}, {"moves": "FR-01.02"}, {"included": "CAP-01, CAP-02"},
+                                  {"excluded": "CAP-02"}, {"included": "CAP-01", "excluded": "NG-01, SCN-01", "moves": "FR-01.02"}])
 def test_the_builders_own_notes_verify_when_the_value_has_the_strict_shape(info):
     dq, text = _change(info={"CAP-01": info})
     assert _calls([dq], {dq["question"]: "Take the new version"}, text)[0]["verified"]

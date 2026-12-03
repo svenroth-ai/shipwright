@@ -37,6 +37,7 @@ _NG = re.compile(r"^NG-[0-9]+\b")
 _CHANGED = re.compile(r"^([A-Z]+-[0-9]+) (?:was changed\.|wurde geändert\.)")
 _FR_LIST = re.compile(r"FR-[0-9]+(?:\.[0-9]+)*(?:, FR-[0-9]+(?:\.[0-9]+)*)*")
 _NOTE_MAX_CHARS, _NOTE_MAX_ITEMS = 200, 8
+_ELEMENT_ID = re.compile(r"(?:INT|NG|CAP|SCN)-[0-9]+")
 _INFO = ("Information, not part of your decision (written by the assistant):",
          "Information, nicht Teil Ihrer Entscheidung (vom Assistenten geschrieben):")
 
@@ -45,15 +46,12 @@ def question_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _known_names(doc: dict) -> set[str]:
-    return {x for key in GROUPS.values() for e in doc[key] for x in (e["id"], e.get("name") or "") if x}
-
-
-def notes_problem(notes: list[str], doc: dict) -> str | None:
+def notes_problem(notes: list[str]) -> str | None:
     """Why the information lines of a change question are not what the builder writes, or ``None``. The CONTENT is bound, not only the
-    label: ``FRs this moves`` is a strict list of FR ids; ``Newly included`` / ``Newly excluded`` are a comma list of at most
-    :data:`_NOTE_MAX_ITEMS` element ids or element names that stand in ``intent.md``, exactly; each label at most once, in builder order,
-    one line each, then at most the one fixed :data:`OLD_NOTE_FILE` line. So no sentence, no list line and no free prose fits."""
+    label: ``FRs this moves`` is a strict list of FR ids; ``Newly included`` / ``Newly excluded`` are a list of at most
+    :data:`_NOTE_MAX_ITEMS` DIFFERENT element ids (INT/NG/CAP/SCN-n, never names: a name is free text an agent can write into an
+    assumption element); each label at most once, in builder order, one line each, then at most the one fixed :data:`OLD_NOTE_FILE`
+    line. What this binds: the shape of each value (ids and FR ids only). It cannot say that an id is the right one."""
     order = [label for _, label in NOTE_LABELS]
     last = -1
     for n, note in enumerate(notes):
@@ -75,8 +73,8 @@ def notes_problem(notes: list[str], doc: dict) -> str | None:
             want = "a list of FR ids like FR-01.02, FR-01.03"
         else:
             items = value.split(", ")
-            ok = len(items) <= _NOTE_MAX_ITEMS and all(item in _known_names(doc) for item in items)
-            want = f"at most {_NOTE_MAX_ITEMS} element ids or names from intent.md, separated by a comma and a space"
+            ok = len(items) <= _NOTE_MAX_ITEMS and len(set(items)) == len(items) and all(_ELEMENT_ID.fullmatch(item) for item in items)
+            want = f"at most {_NOTE_MAX_ITEMS} different element ids like CAP-01, separated by a comma and a space (names are not accepted)"
         if not ok:
             return f"the value after {label!r} must be {want}"
     return None
@@ -97,7 +95,7 @@ def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[di
         return []
     at = next((i for i, ln in enumerate(lines) if ln in _INFO), len(lines))      # the OLD line is read only above the information lines
     notes = [ln for ln in lines[at + 1:] if ln]
-    if notes_problem(notes, doc) is not None:
+    if notes_problem(notes) is not None:
         return []
     old = None
     for line in lines[:at]:
@@ -191,7 +189,7 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
         score = (len(found), -difflib.SequenceMatcher(None, str(q.get("question") or ""), exp["question"]).quick_ratio(), found)
         best = min(best, score, key=lambda s: s[:2]) if best else score
     if best is None and q.get("header") == DIFF_HEADER:
-        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and its information lines must be the builder's labelled lines with a strict value (FR ids, or element ids and names of intent.md)"
+        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and its information lines must be the builder's labelled lines with a strict value (FR ids, or element ids)"
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)

@@ -125,7 +125,7 @@ def test_the_change_flow_question_is_recomputed_around_its_old_text_and_notes():
     new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
     text = format_intent(new)
     stand = _stand(new)
-    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "Collection"}}, None, "en")
+    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "CAP-01"}}, None, "en")
     assert _record(q, text, "Take the new version")["verified"]
     (de_q,) = diff_questions(old, new, stand, ["CAP-01"], None, None, "de", _de(new))
     assert _record(de_q, text, "Neue Fassung übernehmen", de=_de(new))["verified"]

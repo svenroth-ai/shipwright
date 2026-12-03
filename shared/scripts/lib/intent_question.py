@@ -228,9 +228,23 @@ def mark_oversize(question: dict) -> dict:
     return marked
 
 
-def split_calls(questions: list[dict]) -> list[dict]:
-    """Spread questions over dialogs of at most four; each call is exactly one AskUserQuestion input."""
-    return [{"questions": questions[i:i + MAX_QUESTIONS_PER_CALL]} for i in range(0, len(questions), MAX_QUESTIONS_PER_CALL)]
+def split_calls(questions: list[dict], alone=lambda q: False) -> list[dict]:
+    """Spread questions over dialogs of at most four; each call is exactly one AskUserQuestion input. A question for which ``alone(q)``
+    holds (a change question with information lines: the recorder unverifies its neighbours) gets a call of its own."""
+    calls: list[list[dict]] = []
+    batch: list[dict] = []
+    for q in questions:
+        if alone(q):
+            calls += [batch] if batch else []
+            calls.append([q])
+            batch = []
+            continue
+        batch.append(q)
+        if len(batch) == MAX_QUESTIONS_PER_CALL:
+            calls.append(batch)
+            batch = []
+    calls += [batch] if batch else []
+    return [{"questions": c} for c in calls]
 
 
 __all__ = ["DIFF_HEADER", "GROUPS", "MAX_MULTI_OPTIONS", "MAX_QUESTIONS_PER_CALL", "PREVIEW_MAX_CHARS",

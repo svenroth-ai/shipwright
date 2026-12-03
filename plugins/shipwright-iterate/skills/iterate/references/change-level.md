@@ -20,7 +20,7 @@ uv run "{shared_root}/scripts/tools/intent_change_report.py" level --project-roo
 
 `"intent_md": "not applicable (no intent declared)"` means the project has no `intent.md`: skip the rest of this page, nothing
 fails (this holds even when `{base}` does not resolve and there is no `intent.md`: the answer is still "not applicable", exit 0). Otherwise, for each id in `needs_question` build the change question with the U2a2 builder and pass its output to
-AskUserQuestion unchanged (up to four ids per call; `--info-json` carries your one-line "newly included / excluded / FRs moved"):
+AskUserQuestion unchanged (`--info-json` carries `moves` = FR ids like `FR-01.02, FR-01.03`, `included` / `excluded` = at most 8 different element ids like `CAP-02`, never names or sentences; anything else is refused when the question is built. An id with such notes gets a call of its own):
 
 ```bash
 uv run "{shared_root}/scripts/tools/intent_confirm_question.py" --diff CAP-01 --old-ref "{base}" --project-root "{project_root}"
