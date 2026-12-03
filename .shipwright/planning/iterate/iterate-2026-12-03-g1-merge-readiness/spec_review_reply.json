@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "PASS at the final code head. The G1 spec, the brief G1 and section 0, and the operator decisions are all present and match. Extras (close refuses another branch's PR, a close test against the real writers) stay inside the unit's purpose."}

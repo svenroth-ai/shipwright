@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review\n\nI traced the spec's acceptance criteria against the code and the decision table line by line.\n\n**Spec compliance.** All AC rows are present and tested: all green \u2192 `merge`; only PR Review red with `REVIEW_BLOCKED` \u2192 `review_red_only` with quoted reasons; the three machinery descriptions and unknown descriptions \u2192 `stop`; another check red / pending / unknown state \u2192 `stop`; head moved, behind base, conflicting, empty required set, unreadable rules, required context that never reported, attribution failure \u2192 `stop`. The tool never merges and never judges the review. `close` is a thin wrapper over `mark-merged` + `update-status`, refuses unmerged PRs and wrong-branch PRs, and is retry-safe. The 3g branch document exists and is linked from the line in `campaign-mode.md` that previously STRICT-STOPped. The gate strings are pinned by a test that calls `decide_gate` itself, not just the literals.\n\nFindings:\n\n- Category: edge-case | Severity: low | `merge_readiness.py:100-104` (`_review_reasons`)\n  The comment window requires `started <= comment.createdAt <= status.updated_at`. If the workflow posts its review comment *after* setting the red commit status (or `updated_at` is refreshed by a later re-report of the same context), the legitimate comment of this head is rejected and the verdict degrades to `stop`. That is the safe direction (never a wrong `review_red_only`), and the doc explicitly says \"did not complete\" without commenting stops \u2014 so this is a behavior note, not a bug to block on.\n  Suggestion: if the workflow's ordering is known (comment before status), document it in the reference; otherwise widen the upper bound to the run's `updated_at`.\n\n- Category: edge-case | Severity: low | `merge_readiness.py:110-112` (`_review_status`)\n  Only the combined commit-status API is consulted; if the review gate ever reports via check-runs only (no commit-status context), the description lookup returns `\"\"` \u2192 classify as `unknown` \u2192 `stop`. Again fail-safe, but worth knowing.\n  Suggestion: none needed unless the workflow changes its reporting channel.\n\n- Category: test | Severity: low | `test_campaign_merge.py:26` (`test_verdict_table`, merge case needle `\"green\"`)\n  The merge needle `\"green\"` would also match a hypothetical reason like \"not green\"; however the separate `test_merge_prints_the_literal_command...` pins the full literal `merge_command` and the reason, so the table's merge row is adequately pinned elsewhere.\n  Suggestion: optionally tighten to \"every required check is green\".\n\n- Category: bug | Severity: low | `shipwright_test_results.json`\n  The integration section reports `\"status\": \"not_run\"` while one behavior is filed under `\"category\": \"integration\"` with evidence from a unit-level test (`test_close_partial_failure...` runs against a synthetic state file, not the real `loop_claim.py`/`campaign_progress.py` writers). That claim overstates what the test exercises; the close path against the *real* writers is untested in this diff.\n  Suggestion: either run one close integration test against the real writers or reclassify that behavior as unit-level.\n\n- Category: regression | Severity: low | `shipwright_test_results.json`\n  The diff replaces the prior run's `coverage` and `source_state` sections entirely and sets integration to `not_run` for the plugin's latest-run record. If other tooling reads those keys (e.g., a gate on `coverage` presence), this could trip it. If the file is per-run by design, this is fine.\n\nNothing found on the security axis: review reasons are author-checked, head-pinned, truncated, and framed as data; `merge_command` is built from an `int(pr)` and a caller-supplied SHA (no shell execution anywhere \u2014 the tool only prints).\n\nOverall: the implementation is careful, fail-safe in every ambiguous path, and the tests genuinely discriminate (wrong-state, wrong-author, wrong-head, wrong-window comments each flip the verdict). Ship as-is; the findings above are refinements.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** spec \u00b7 **Severity** high \u00b7 `plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md:1412`  \n  **Finding** The 3g command still routes a failed `gh pr checks --watch` directly to `STRICT-STOP`. The inline comment tells the orchestrator to consult the new reference, but the command never runs the helper or dispatches on its verdict.  \n  **Suggestion** Put the failed-watch branch in the 3g flow itself. Dispatch on exits 0, 10, 20, and 2, and preserve the fresh unit-state and session-lock checks before either merge path.\n\n- **Category** bug \u00b7 **Severity** high \u00b7 `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:213`  \n  **Finding** Either branch-rule lookup can fail silently. If the ruleset lookup returns `PR Review` and the classic protection lookup fails, the tool can issue `review_red_only` even when classic protection requires another check that has yet to report. The printed admin command can bypass that missing check.  \n  **Suggestion** Distinguish a confirmed absence of protection from a failed lookup. Stop when either applicable source is unreadable, and test partial lookup failures in both directions.\n\n- **Category** spec \u00b7 **Severity** medium \u00b7 `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:240`  \n  **Finding** A review that fails before posting a comment returns `stop` even when the sole failing required check has the exact description `review blocked or did not complete`. The supplied G1 specification explicitly includes incomplete reviews in `review_red_only`.  \n  **Suggestion** Return `review_red_only` with the status description and an explicit indication that no current review reasons are available. Keep the orchestrator\u2019s admin-merge path blocked until it has read the reasons.\n\n- **Category** bug \u00b7 **Severity** medium \u00b7 `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:239`  \n  **Finding** The bot author and timestamp window do not establish which run wrote a comment. If review runs for two heads overlap, a comment from the older head can arrive inside the newer run\u2019s window and be presented as the newer head\u2019s reasons.  \n  **Suggestion** Correlate the comment with the run through a recorded comment ID or an explicit run-and-head marker from the review workflow. Test overlapping runs.\n\n- **Category** test \u00b7 **Severity** medium \u00b7 `plugins/shipwright-iterate/tests/test_campaign_merge_cli.py:51`  \n  **Finding** The unmerged-PR fixture omits `headRefName`, so the test exits at the branch check. It would still pass if the refusal for an `OPEN` PR were removed.  \n  **Suggestion** Give the fixture the expected branch and assert that the refusal cites the PR state and neither writer is called.\n\n**Overall assessment \u2014 ship-with-fixes.** Wire the 3g branch and make the admin-merge verdict depend on complete rule reads and correctly attributed review reasons. The shell was blocked by policy, so this review used the supplied specification and diff. I could not inspect the normative brief or run the tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g1-merge-readiness",
+    "at": "2026-12-02T23:40:40.080928+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

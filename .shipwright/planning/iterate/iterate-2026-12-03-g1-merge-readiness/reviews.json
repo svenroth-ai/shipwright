@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g1-merge-readiness",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:40:33.697435+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "codex",
+      "completed_at": "2026-12-02T23:40:34.023113+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach / Severity: medium** — The mini-plan decides to treat *all* checks as required (\"all checks treated as required, conservative\"), but the brief's scope is normative and says `review_red_only` applies only when the sole failing *required* check is PR Review. A failing optional/informational check would produce `stop` where the brief demands a different verdict. Since the brief wins, this needs resolving: either plan how you determine required-ness (likely `gh api` for the branch protection / required check contexts, not `gh pr checks` alone) or get an explicit operator decision recorded that all checks count as required.\n- **Category: edge-case / Severity: medium** — Check states beyond green/red: `gh pr checks` reports `pending` and `skipping`/neutral states. The AC lists a \"pending\" test case, but the plan doesn't state what verdict pending maps to (presumably `stop` with reason \"checks incomplete\", not an error). Make the state mapping explicit in the reference doc so pending/skipping/unknown aren't silently treated as green.\n- **Category: edge-case / Severity: low** — Conflicts/behind-base: `mergeable_state` has more values than MERGEABLE/DIRTY (e.g., `BLOCKED`, `UNKNOWN` while GitHub computes). Specify that `UNKNOWN`/`HAS_HOOKS` etc. yield `stop` with the raw state as reason, so the tool never guesses `merge` on ambiguous state.\n- **Category: approach / Severity: low** — \"Reasons from the review's PR comment\": the plan doesn't say which comment is authoritative when a PR has multiple review comments (re-reviews, waiver comments). Pin a selection rule — e.g., the comment belonging to the latest completed review via `review_attribution`'s own ordering — or you'll print stale reasons.\n- **Category: risk / Severity: low** — The gate-string pinning test (item 4) is a good mitigation for drift, but make it pin by importing `decide_gate`'s output for synthetic inputs rather than hardcoding literal strings twice; otherwis […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding** Treating every check in the rollup as required changes the verdict. An optional failure can block an otherwise mergeable PR or prevent `review_red_only` when `PR Review` is the sole failing required check.  \n   **Suggestion** Reuse the required-check selection from 3g if available. Otherwise, use GitHub’s required-check view for the verdict and fetch the `PR Review` description separately. Add a case with an optional red check.\n\n2. **Category** edge-case · **Severity** high  \n   **Finding** A matching gate description does not establish that the printed reasons came from the review of the requested head. An incomplete run may have no comment, and a previous run’s comment could still be present. The operator could then act on stale reasons or have none to read.  \n   **Suggestion** Specify how the attribution result ties the displayed reasons to the current head and gate run. If current reasons are unavailable or ambiguous, return `stop` and withhold the conditional admin command. Test a missing comment and a stale comment from a prior head.\n\n3. **Category** risk · **Severity** high  \n   **Finding** The 3g handoff is underspecified. If the existing `--watch` failure still takes the strict-stop path before readiness runs, `review_red_only` is unreachable during normal operation.  \n   **Suggestion** Spell out the routing for all three exit codes after a failed watch and verify that 3g reaches the new branch while preserving the existing identity and merged-state checks.\n\n4. **Category** risk · **Severity** medium  \n   **Finding** `close` performs two writes. If `mark-merged` succeeds and `update-status` fails, the plan leaves recovery undefined. A retry could fail at the first writer before repairing campaign status.  \n   **Suggestion** Check how the existing writers handle replay. Define a retry path that can finish the status update after the same PR’s claim has already been marked merged, an […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 150,
+          "finding": "M1: _review_reasons returns the newest marker comment inside the window; the review-run concurrency group is per head sha, so a previous head's run is not cancelled and its comment can land inside the current head's window. Suggest stop when more than one bot marker comment is inside the window.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 196,
+          "finding": "Branch protection needs an admin-readable token; without it every call is a stop and the reference does not say so.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 130,
+          "finding": "commits/{sha}/status and rules/branches/{base} read only the first page.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/scripts/tools/campaign_merge.py",
+          "line": 421,
+          "finding": "close checks the branch name but not the pinned PR node id; on the manual admin-merge path 3g's identity check does not run.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3g-merge-readiness.md",
+          "line": 36,
+          "finding": "The reference restates the state mapping and stop descriptions from the code; it can drift.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/scripts/lib/merge_readiness.py",
+          "line": 170,
+          "finding": "The quote constants are defined after their first use.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T00:33:42.171404+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: review_reasons is the review's own text for this head — An edited or forged bot-authored comment inside the run window can be shown as the reasons; newest wins.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: review_red_only means only PR Review stands in the way, so --admin bypasses only that — The tool reads only required_status_checks rules; --admin also skips review, signature, deployment rules.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: exit 0 only removes a false stop — A red check GitHub does not require now gives exit 0; AC72 wording says stop for any other red check.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the manual admin path keeps 3g's re-checks — The exit-10 recipe omits the merging-status and lock re-checks.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: review_red_only is safe to act on under the standing grant — Not disproved; the solo-maintainer precondition is not checked by the tool.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-03T00:39:15.849225+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "if the workflow's ordering is known (comment before status), document it in the reference; otherwise widen the upper bound to the run's `updated_at`.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "none needed unless the workflow changes its reporting channel.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": null,
+          "line": null,
+          "finding": "optionally tighten to \"every required check is green\".",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "either run one close integration test against the real writers or reclassify that behavior as unit-level.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-03T00:14:01.293192+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review\n\nI traced the spec's acceptance criteria against the code and the decision table line by line.\n\n**Spec compliance.** All AC rows are present and tested: all green → `merge`; only PR Review red with `REVIEW_BLOCKED` → `review_red_only` with quoted reasons; the three machinery descriptions and unknown descriptions → `stop`; another check red / pending / unknown state → `stop`; head moved, behind base, conflicting, empty required set, unreadable rules, required context that never reported, attribution failure → `stop`. The tool never merges and never judges the review. `close` is a thin wrapper over `mark-merged` + `update-status`, refuses unmerged PRs and wrong-branch PRs, and is retry-safe. The 3g branch document exists and is linked from the line in `campaign-mode.md` that previously STRICT-STOPped. The gate strings are pinned by a test that calls `decide_gate` itself, not just the literals.\n\nFindings:\n\n- Category: edge-case | Severity: low | `merge_readiness.py:100-104` (`_review_reasons`)\n  The comment window requires `started <= comment.createdAt <= status.updated_at`. If the workflow posts its review comment *after* setting the red commit status (or `updated_at` is refreshed by a later re-report of the same context), the legitimate comment of this head is rejected and the verdict degrades to `stop`. That is the safe direction (never a wrong `review_red_only`), and the doc explicitly says \"did not complete\" without commenting stops — so this is a behavior note, not a bug to block on.\n  Suggestion: if the workflow's ordering is known (comment before status), document it in the reference; otherwise widen the upper bound to the run's `updated_at`.\n\n- Category: edge-case | Severity: low | `merge_readiness.py:110-112` (`_review_status`)\n  Only the combined commit-status API is consulted; if the review gate ever reports via check-runs only (no commit-status context), the description lookup returns `\"\"` → classify as `unknown` → `stop`. Again fail […truncated]\n\n[openai] - **Category** spec · **Severity** high · `plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md:1412`  \n  **Finding** The 3g command still routes a failed `gh pr checks --watch` directly to `STRICT-STOP`. The inline comment tells the orchestrator to consult the new reference, but the command never runs the helper or dispatches on its verdict.  \n  **Suggestion** Put the failed-watch branch in the 3g flow itself. Dispatch on exits 0, 10, 20, and 2, and preserve the fresh unit-state and session-lock checks before either merge path.\n\n- **Category** bug · **Severity** high · `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:213`  \n  **Finding** Either branch-rule lookup can fail silently. If the ruleset lookup returns `PR Review` and the classic protection lookup fails, the tool can issue `review_red_only` even when classic protection requires another check that has yet to report. The printed admin command can bypass that missing check.  \n  **Suggestion** Distinguish a confirmed absence of protection from a failed lookup. Stop when either applicable source is unreadable, and test partial lookup failures in both directions.\n\n- **Category** spec · **Severity** medium · `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:240`  \n  **Finding** A review that fails before posting a comment returns `stop` even when the sole failing required check has the exact description `review blocked or did not complete`. The supplied G1 specification explicitly includes incomplete reviews in `review_red_only`.  \n  **Suggestion** Return `review_red_only` with the status description and an explicit indication that no current review reasons are available. Keep the orchestrator’s admin-merge path blocked until it has read the reasons.\n\n- **Category** bug · **Severity** medium · `plugins/shipwright-iterate/scripts/lib/merge_readiness.py:239`  \n  **Finding** The bot author and timestamp window do not establish which run wrote a comment. If review runs […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T00:31:39.663601+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d30c8093d7fdc1ccefeaf10b150e0e9c798f4816"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:26:52.617115+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-02T23:24:46.795739+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

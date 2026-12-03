@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"verdict merge|review_red_only|stop with the literal command, close over mark-merged and update-status, 3g branch in a new reference, AC72 added; operator's six plan-review folds all done"},
+{"name":"Error Handling","verdict":"pass","note":"every gh failure, malformed reply, timeout and missing gh is a stop or exit 2, never merge; close is idempotent with a retry command"},
+{"name":"Security Basics","verdict":"pass","note":"review comment accepted only from the workflow bot inside the head's own run, quoted as data; required contexts read from branch rules; tool never merges"},
+{"name":"Test Quality","verdict":"pass","note":"56 table-driven tests with a stubbed gh, gate strings pinned by calling decide_gate, malformed gh, partial close"},
+{"name":"Performance Basics","verdict":"pass","note":"at most six gh calls per verdict, one per run"},
+{"name":"Naming & Structure","verdict":"pass","note":"new modules only; campaign-mode.md stays at 1708 lines; files under 300 lines"},
+{"name":"Affected Boundaries","verdict":"pass","note":"GitHub JSON shapes probed against a real merged PR (checks, comments author, status target_url, branch rules); the loop_claim and campaign_progress CLIs called through the same argv the orchestrator uses"}
+]}
