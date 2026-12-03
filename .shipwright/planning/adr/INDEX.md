@@ -254,3 +254,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Merge readiness for campaign PRs: a verdict tool and a thin close](iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md)
 - [Review refresh after a squash or merge (dfp-generator G2)](iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md)
 - [Findings disposition: one answer line per finding](iterate-2026-12-03-g3-findings-disposition-findings-disposition.md)
+- [Recompute-equality gate for the intent confirmation recorder](iterate-2026-12-03-u2b-2-recompute-gate-recompute-equality-gate.md)

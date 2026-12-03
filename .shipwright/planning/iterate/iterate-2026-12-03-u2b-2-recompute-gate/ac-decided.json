@@ -1,0 +1,138 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a person answers a confirmation question about the product intent, when the question that was shown differs in even one character from the question rebuilt from the intent file, the German texts and the version marker, then the answer is not recorded as confirmed and the reason names the part that differs.",
+      "files": [
+        "shared/scripts/lib/intent_confirmation.py",
+        "shared/scripts/lib/intent_recompute.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a confirmation question lets the person tick several items, when the items are anything other than non-goals, then the answer is not recorded as confirmed.",
+      "files": [
+        "shared/scripts/lib/intent_recompute.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a confirmation is recorded, when the record is written, then it holds a fingerprint of the question that was shown, and a record that lacks it or was written by an older version of the recorder is read as not verified.",
+      "files": [
+        "shared/scripts/lib/intent_confirmation.py",
+        "shared/scripts/lib/intent_confirmation_rule.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given the pointer to the running change names the main working copy, or a change that has already finished, when a confirmation answer arrives, then nothing is recorded and the reason is printed.",
+      "files": [
+        "shared/scripts/lib/intent_active_root.py",
+        "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given two processes find the same abandoned lock on the confirmation records at the same moment, when both try to take it over, then only one of them holds it afterwards.",
+      "files": [
+        "shared/scripts/lib/intent_confirm_lock.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 5,
+    "auto": 5,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-03-u2b-2-recompute-gate",
+  "bind_id": "intent-pyramid--U2b-2@2026-12-02T18:35:05.551486+00:00",
+  "exemption_check": "tested against the current diff (38 file(s), 31 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+      "shared/scripts/lib/intent_active_root.py",
+      "shared/scripts/lib/intent_confirm_lock.py",
+      "shared/scripts/lib/intent_confirmation.py",
+      "shared/scripts/lib/intent_confirmation_rule.py",
+      "shared/scripts/lib/intent_question.py",
+      "shared/scripts/lib/intent_recompute.py"
+    ],
+    "ignored": 31
+  }
+}
