@@ -25,6 +25,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from lib import ci_groups as _ci_groups
 from lib import shipwright_paths as _sp
 from lib.shipwright_layout import LayoutError
 from lib.conversion_repo_view import ViewError, open_view
@@ -86,7 +87,7 @@ def _fact_problems(d: dict, view) -> list[Problem]:
     out = [Problem(ptr, f"path {rel!r} does not exist{_at(view)}") for ptr, rel in _path_entries(d) if not view.exists(rel)]
     if not view.is_dir(d["plugin_root"]) and view.exists(d["plugin_root"]):
         out.append(Problem("/plugin_root", "plugin_root is not a directory"))
-    if not d["skill_path"].startswith(d["plugin_root"].rstrip("/") + "/"):
+    if not d["skill_path"].startswith(d["plugin_root"] + "/"):
         out.append(Problem("/skill_path", f"skill_path must lie under plugin_root {d['plugin_root']!r}"))
     for i, rel in enumerate(d["test_roots"]):
         if view.exists(rel) and not view.is_dir(rel):
@@ -105,8 +106,9 @@ def _match_problem(i: int, src: dict, view) -> list[Problem]:
         return [Problem(f"/enforcement_sources/{i}/match", f"not a valid regular expression: {exc}")]
     text = view.read(src["path"])
     if text is None:
-        return [Problem(f"/enforcement_sources/{i}/path", f"{src['path']!r} is not a readable file, so 'match' cannot be checked")] \
-            if view.exists(src["path"]) else []   # a missing path is already reported
+        if not view.exists(src["path"]):
+            return []   # a missing path is already reported
+        return [Problem(f"/enforcement_sources/{i}/path", f"{src['path']!r} is not a readable file, so 'match' cannot be checked")]
     if not rx.search(text):
         return [Problem(f"/enforcement_sources/{i}/match", f"{src['path']!r} does not contain {src['match']!r}")]
     return []
@@ -120,9 +122,9 @@ def _scenario_problems(d: dict) -> list[Problem]:
         seen.add(sc["id"])
         for axis, value in sc.get("axes", {}).items():
             if axis not in axes:
-                out.append(Problem(f"/scenarios/{i}/axes/{axis}", f"axis {axis!r} is not in truth_table_axes"))
+                out.append(Problem(_pointer(["scenarios", i, "axes", axis]), f"axis {axis!r} is not in truth_table_axes"))
             elif value not in axes[axis]:
-                out.append(Problem(f"/scenarios/{i}/axes/{axis}", f"{value!r} is not a value of axis {axis!r} {axes[axis]}"))
+                out.append(Problem(_pointer(["scenarios", i, "axes", axis]), f"{value!r} is not a value of axis {axis!r} {axes[axis]}"))
     return out
 
 
@@ -175,23 +177,21 @@ def _group_problems(d: dict, view) -> list[Problem]:
     if problem or cfg is None:
         return [problem] if problem else []   # absent: a customer repo, skipped
     suite = cfg.get("suite") if isinstance(cfg, dict) else None
-    ci = suite.get("ci_groups") if isinstance(suite, dict) else None
-    if ci is None:
+    if not isinstance(suite, dict) or "ci_groups" not in suite:
         return []                             # no suite.ci_groups here (a customer repo, an older commit): skipped
-    groups = ci.get("groups") if isinstance(ci, dict) else None
-    if not isinstance(groups, dict) or any(not isinstance(g, dict) or not isinstance(g.get("roots", []), list)
-                                           for g in groups.values()):
-        return [Problem("", f"suite.ci_groups in the test configuration ({rel}) does not have the expected shape")]
-    registered = {r for g in groups.values() if isinstance(g, dict) for r in g.get("roots", [])}
-    out = []
-    if d["group"] not in groups:
+    try:   # the repository's own reader of this map, so the two cannot drift
+        groups = _ci_groups.parse({k: v for k, v in suite["ci_groups"].items() if k not in _ci_groups.RETIRED_KEYS}
+                                  if isinstance(suite["ci_groups"], dict) else suite["ci_groups"])
+    except _ci_groups.CiGroupsError as exc:
+        return [Problem("", f"suite.ci_groups in the test configuration ({rel}) is malformed: {exc}")]
+    registered, out = groups.root_to_group(), []
+    if d["group"] not in {g.id for g in groups.groups}:
         out.append(Problem("/group", f"group {d['group']!r} is not in suite.ci_groups.groups"))
-    own = d["plugin_root"].rstrip("/") + "/"
-    mine = set((groups.get(d["group"]) or {}).get("roots", []))
+    own = d["plugin_root"] + "/"
     for i, root in enumerate(d["test_roots"]):
         if root not in registered:
             out.append(Problem(f"/test_roots/{i}", f"test root {root!r} is not registered in suite.ci_groups"))
-        elif root.startswith(own) and d["group"] in groups and root not in mine:
+        elif root.startswith(own) and registered[root] != d["group"] and d["group"] in registered.values():
             out.append(Problem(f"/test_roots/{i}", f"the plugin's own test root {root!r} is not in group {d['group']!r}"))
     return out
 
@@ -226,11 +226,14 @@ def validate(definition, repo_root: Path | str, *, use_pin: bool = False) -> lis
         view = open_view(repo_root, definition.get("base_commit") if use_pin else None)
     except ViewError as exc:
         return [Problem("/base_commit" if definition.get("base_commit") else "", str(exc))]
-    try:
-        return (_fact_problems(definition, view) + _fr_problems(definition, view)
-                + _group_problems(definition, view) + _registry_problems(definition, view))
-    except (ViewError, OSError) as exc:   # a view that fails mid-check is a problem, not a crash
-        return [Problem("", f"the repository could not be read: {exc}")]
+    out: list[Problem] = []
+    for name, check in (("paths and scenarios", _fact_problems), ("requirement ids", _fr_problems),
+                        ("test groups", _group_problems), ("conversion registry", _registry_problems)):
+        try:
+            out += check(definition, view)
+        except (ViewError, OSError) as exc:   # one source failing mid-check must not hide the other checks' findings
+            out.append(Problem("", f"the repository could not be read for the {name} check: {exc}"))
+    return out
 
 
 def load_definition(path: Path | str, repo_root: Path | str, *, use_pin: bool = False) -> dict:

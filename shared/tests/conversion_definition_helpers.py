@@ -42,7 +42,8 @@ def _monorepo(tmp_path: Path, cfg=CFG, registry=None) -> Path:
 
 
 def _git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+    done = subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                           "-c", "core.hooksPath=", *args],
                           capture_output=True, text=True, check=True)
     return done.stdout.strip()
 

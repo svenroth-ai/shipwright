@@ -236,4 +236,4 @@ def test_a_view_that_fails_mid_check_becomes_a_problem(tmp_path, monkeypatch):
 
 def test_a_match_pattern_is_length_capped(tmp_path):
     d = {**GOOD, "enforcement_sources": [{"kind": "hooks", "path": "tools/acme/hooks.json", "match": "a" * 201}]}
-    assert validate(d, _repo(tmp_path))
+    assert any(p.pointer == "/enforcement_sources/0/match" and "too long" in p.message for p in validate(d, _repo(tmp_path)))

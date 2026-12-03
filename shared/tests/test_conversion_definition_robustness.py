@@ -18,7 +18,8 @@ pytestmark = pytest.mark.covers("FR-01.11/AC77")
 
 def test_the_real_registry_shape_is_matched():
     """The link check must fire on the real registry, not only on a fabricated shape."""
-    entry = json.loads((ROOT / "shared" / "config" / "plugin_conversion.json").read_text(encoding="utf-8"))["plugins"][0]
+    reg = json.loads((ROOT / "shared" / "config" / "plugin_conversion.json").read_text(encoding="utf-8"))
+    entry = next(p for p in reg["plugins"] if p["plugin"] == "shipwright-changelog")
     d = json.loads((FIXTURES / "changelog_p0.json").read_text(encoding="utf-8"))
     d.pop("base_commit")
     assert d["plugin"] == entry["plugin"] and d["skill_path"] == entry["skill"]
@@ -28,10 +29,15 @@ def test_the_real_registry_shape_is_matched():
 
 
 @pytest.mark.parametrize("cfg", [{"suite": {"ci_groups": None}}, {"suite": {"ci_groups": {"groups": {"g": {"roots": None}}}}},
-                                 {"suite": {"ci_groups": []}}, {"suite": []}])
-def test_a_malformed_test_config_never_crashes(tmp_path, cfg):
-    problems = validate(GOOD, _repo(tmp_path, {"shipwright_test_config.json": json.dumps(cfg)}))
-    assert all(isinstance(p.message, str) for p in problems)
+                                 {"suite": {"ci_groups": {"groups": {"g": {"roots": [{"a": 1}]}}}}},
+                                 {"suite": {"ci_groups": []}}, {"suite": {"ci_groups": {"groups": []}}}])
+def test_a_malformed_test_config_is_a_problem_never_a_crash(tmp_path, cfg):
+    assert "is malformed" in _messages(validate(GOOD, _repo(tmp_path, {"shipwright_test_config.json": json.dumps(cfg)})))
+
+
+@pytest.mark.parametrize("cfg", [{"suite": []}, {"suite": {}}, {"other": 1}])
+def test_a_test_config_without_ci_groups_is_skipped(tmp_path, cfg):
+    assert validate(GOOD, _repo(tmp_path, {"shipwright_test_config.json": json.dumps(cfg)})) == []
 
 
 @pytest.mark.parametrize("registry", [{"plugins": None}, {"plugins": {"a": 1}}, [], {"plugins": "x"}])

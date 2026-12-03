@@ -96,7 +96,7 @@ class CommitView:
     def read(self, rel: str) -> str | None:
         if self._kind(rel) != "blob":
             return None
-        done = self._git("show", f"{self.commit}:{rel}")
+        done = self._git("cat-file", "blob", f"{self.commit}:{rel}")   # the raw blob: no textconv
         return done.stdout if done.returncode == 0 else None
 
     def list_dir(self, rel: str) -> list[str]:
