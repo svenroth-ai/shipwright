@@ -218,6 +218,7 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
         return None
     from lib.intent_active_root import resolve_active_root
     from lib.intent_confirmation import DE_REL, INTENT_REL, append_records, build_records, now_ts
+    from lib.intent_recompute import committed_sidecar
 
     session = str(payload.get("session_id") or "")
     root = asked_in = project_root(cwd)
@@ -233,10 +234,7 @@ def handle_payload(payload: dict, *, clock=time.time) -> dict | None:
     if event != "PostToolUse":
         return None
     text = (root / INTENT_REL).read_text(encoding="utf-8")
-    try:
-        de_text = (root / DE_REL).read_text(encoding="utf-8")      # the committed German sidecar: the only source of German lines (U2b-2)
-    except OSError:
-        de_text = None
+    de_text = committed_sidecar(root, DE_REL)      # the German sidecar as COMMITTED at HEAD, never the editable working copy (U2b-2)
     records = build_records(tool_input, payload.get("tool_response"), text, ts=now_ts(), session_id=session,
                             tool_use_id=tuid, dwell_s=dwell_seconds(payload, tuid, clock()),
                             permission_mode=payload.get("permission_mode") if isinstance(payload.get("permission_mode"), str) else None,

@@ -5,8 +5,10 @@ The lock is the EXISTENCE of a file, created with ``O_EXCL``. A holder that cras
 its own fresh lock, then B moved A's LIVE lock away and created its own, so both held it. :func:`take_over_stale` therefore
 serializes takers with a guard file and, inside it, records a token (inode and modification time) before the move and compares it
 with the moved file after the move: a file that is not the one seen stale was a live lock, it is put back, and the caller simply
-tries again. Residual limit (stated, not solved): a holder slower than the stale limit that releases while a third process creates
-its lock in the microseconds between the move and the put-back; the put-back then fails and that lock is lost. mtime granularity
+tries again. Residual limit (stated, not solved): a holder slower than the stale limit whose live lock is moved while a third process
+creates its own in the vacant path before the put-back; the put-back then fails and BOTH may hold the lock (a double hold, not a
+fail-closed skip). :func:`release` limits the damage: it unlinks the lock only when the file at the path is still the one this
+holder created, so a holder never deletes another holder's lock. mtime granularity
 is the file system's (100 ns on NTFS, ns on ext4); a coarse one only weakens the token, not the guard.
 """
 
@@ -45,8 +47,14 @@ def _move_stale(path: Path) -> bool:
         if _token(gone) != token:        # not the lock seen stale: a live holder's (it released and a new one took over meanwhile); put it back
             try:
                 os.link(gone, path)
-            except OSError:
-                pass
+            except FileExistsError:
+                pass            # a new creator already took the vacant path: the double hold is the stated residual
+            except OSError:     # no hard links on this file system: rename it back unless the path was taken meanwhile
+                if not path.exists():
+                    try:
+                        os.rename(gone, path)
+                    except OSError:
+                        pass
             return False
         return True
     finally:
@@ -95,3 +103,18 @@ def acquire(path: Path):
             take_over_stale(path)
             time.sleep(0.025)
     return None
+
+
+def token_of(fd: int) -> tuple[int, int]:
+    st = os.fstat(fd)
+    return st.st_ino, st.st_mtime_ns
+
+
+def release(path: Path, fd: int, token: tuple[int, int]) -> None:
+    """Close the lock and unlink it only if the file at ``path`` is still the one ``token`` names (this holder's own)."""
+    os.close(fd)
+    if _token(path) == token:
+        try:
+            path.unlink()
+        except OSError:
+            pass

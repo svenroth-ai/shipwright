@@ -23,12 +23,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import time
 from pathlib import Path
 
 from lib.intent_confirm_lock import acquire as _lock
+from lib.intent_confirm_lock import release as _release
+from lib.intent_confirm_lock import token_of as _token_of
 from lib.intent_labels import LABELS  # noqa: F401  (the fixed label registry, re-exported)
 from lib.intent_parser import ELEMENT_RE, parse_intent
 from lib.intent_recompute import bind, question_sha256
@@ -265,6 +266,7 @@ def append_records(root: Path, session_id: str, tool_use_id: str, records: list[
     fd = _lock(lock)
     if fd is None:
         return 0           # no lock, no append: a split chain is worse than a missing record (F11 reds that)
+    token = _token_of(fd)
     try:
         raw = target.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") if target.is_file() else ""   # CRLF-safe: the chain hashes LF lines
         if raw and not raw.endswith("\n"):
@@ -284,8 +286,4 @@ def append_records(root: Path, session_id: str, tool_use_id: str, records: list[
             fh.write(("\n".join(out) + "\n").encode("utf-8"))
         return len(out)
     finally:
-        os.close(fd)
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+        _release(lock, fd, token)      # unlinks only this holder's own lock file (a taken-over holder never deletes the new one)

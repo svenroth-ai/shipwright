@@ -20,6 +20,8 @@ import difflib
 import hashlib
 import json
 import re
+import subprocess
+from pathlib import Path
 
 from lib.intent_parser import ELEMENT_RE, parse_intent
 from lib.intent_question import DIFF_HEADER, GROUPS, MULTI_GROUPS, group_questions
@@ -98,13 +100,14 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
     if len(stands) != 1 or stands[0] != short_digest(doc):
         return "recompute mismatch in question_text: it needs exactly one Stand line holding the file's digest"
     stand = next(ln for ln in str(q["question"]).split("\n") if _STAND.fullmatch(ln))
-    de = None
+    de, de_bad = None, False
     if de_text is not None:
         try:
             de = json.loads(de_text)
         except ValueError:
             de = None
         de = de if isinstance(de, dict) else None
+        de_bad = de is None
     best: tuple[int, float, list[str]] | None = None
     for exp in _candidates(q, doc, stand, de):
         found = _differs(q, exp)
@@ -115,7 +118,19 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)
-    return f"recompute mismatch in {first}: the question differs from the one rebuilt from intent.md, the German sidecar and the Stand line"
+    return (f"recompute mismatch in {first}: the question differs from the one rebuilt from intent.md, the German sidecar and the Stand line"
+            + (" (the German sidecar is unreadable: it must be one JSON object)" if de_bad else ""))
+
+
+def committed_sidecar(root: Path, rel: str) -> str | None:
+    """The German sidecar as COMMITTED at HEAD of the tree ``root`` (``git show``), never the working-tree copy: the agent can edit
+    the working tree, and the German line is what the human reads. ``None`` (fail closed: German questions cannot verify) when the
+    file is not committed, git fails or the tree is no repository."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{rel}"], capture_output=True, timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.decode("utf-8") if done.returncode == 0 else None
 
 
 def bind(check: dict, q: dict, intent_text: str, de_text: str | None) -> dict:

@@ -223,22 +223,57 @@ def test_acquire_gives_the_lock_once_and_append_records_still_works_through_it(t
     assert ic.append_records(tmp_path, "s1", "t1", [_record(q)]) == 1
 
 
-def test_the_hook_reads_the_committed_sidecar_and_records_the_hash_end_to_end(tmp_path):
-    (tmp_path / ".git").mkdir()
+def _git(root, *argv):
+    import subprocess
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *argv], check=True, capture_output=True)
+
+
+def test_the_hook_reads_the_sidecar_as_committed_never_the_working_copy_and_records_the_hash(tmp_path):
+    _git(tmp_path, "init", "-q")
     plan = tmp_path / ".shipwright" / "planning"
     plan.mkdir(parents=True)
     (plan / "intent.md").write_text(SAMPLE, encoding="utf-8", newline="\n")
     doc = parse_intent(SAMPLE)
-    (plan / "intent.de.json").write_text(json.dumps(_de(doc), ensure_ascii=False), encoding="utf-8")
+    sidecar = plan / "intent.de.json"
+    sidecar.write_text(json.dumps(_de(doc), ensure_ascii=False), encoding="utf-8")
     q = _q(lang="de", doc=doc)
-    base = {"tool_name": "AskUserQuestion", "tool_use_id": "toolu_1", "session_id": "s1", "cwd": str(tmp_path)}
-    hook.handle_payload({**base, "hook_event_name": "PostToolUse", "tool_input": {"questions": [q]},
-                         "tool_response": {"answers": {q["question"]: "Annehmen"}}})
-    (line,) = [ln for p in (tmp_path / ic.CONFIRM_DIR_REL).glob("*.jsonl") for ln in p.read_text(encoding="utf-8").splitlines()]
-    rec = json.loads(line)
+    base = {"hook_event_name": "PostToolUse", "tool_name": "AskUserQuestion", "session_id": "s1", "cwd": str(tmp_path),
+            "tool_input": {"questions": [q]}, "tool_response": {"answers": {q["question"]: "Annehmen"}}}
+
+    def last():
+        return json.loads([ln for p in (tmp_path / ic.CONFIRM_DIR_REL).glob("*.jsonl") for ln in p.read_text(encoding="utf-8").splitlines()][-1])
+
+    hook.handle_payload({**base, "tool_use_id": "toolu_0"})               # the sidecar exists only in the working tree: not committed
+    assert not last()["verified"] and "recompute mismatch" in last()["verify_note"]
+    _git(tmp_path, "add", ".shipwright/planning/intent.de.json")
+    _git(tmp_path, "commit", "-q", "-m", "sidecar")
+    hook.handle_payload({**base, "tool_use_id": "toolu_1"})
+    rec = last()
     assert rec["verified"] and rec["question_sha256"] == question_sha256(q["question"]) and rec["writer"] == "intent_confirmation_hook/2"
-    (plan / "intent.de.json").unlink()                                   # without the sidecar the same German question is not the recomputed one
-    hook.handle_payload({**base, "tool_use_id": "toolu_2", "hook_event_name": "PostToolUse", "tool_input": {"questions": [q]},
-                         "tool_response": {"answers": {q["question"]: "Annehmen"}}})
-    last = json.loads([ln for p in (tmp_path / ic.CONFIRM_DIR_REL).glob("*.jsonl") for ln in p.read_text(encoding="utf-8").splitlines()][-1])
-    assert not last["verified"] and "recompute mismatch" in last["verify_note"]
+    edited = {**_de(doc), "CAP-01": {"name": "Sammlung", "text": "Etwas ganz anderes."}}
+    sidecar.write_text(json.dumps(edited, ensure_ascii=False), encoding="utf-8")      # an edit of the working copy changes nothing
+    hook.handle_payload({**base, "tool_use_id": "toolu_2"})
+    assert last()["verified"]
+    _git(tmp_path, "commit", "-q", "-am", "edited sidecar")                            # only a commit changes what the gate accepts
+    hook.handle_payload({**base, "tool_use_id": "toolu_3"})
+    assert not last()["verified"]
+
+
+def test_an_unreadable_sidecar_is_named_and_a_release_only_removes_the_holders_own_lock(tmp_path):
+    q = _q(lang="de")
+    assert "German sidecar is unreadable" in recompute_problem({**q, "question": q["question"] + "x"}, SAMPLE, "[1]")
+    path = tmp_path / "locks" / "s1"
+    fd = lock.acquire(path)
+    token = lock.token_of(fd)
+    other = tmp_path / "other"
+    lock.release(path, fd, token)
+    assert not path.exists()
+    fd = lock.acquire(path)
+    token = lock.token_of(fd)
+    os.close(fd)
+    path.unlink()
+    path.write_bytes(b"")                                                    # another holder took over: a different file at the path
+    new = path.stat()
+    spare = os.open(str(other), os.O_CREAT | os.O_WRONLY)
+    lock.release(path, spare, token)                                         # the first holder releases late
+    assert path.exists() and path.stat().st_mtime_ns == new.st_mtime_ns          # the new holder's lock is untouched
