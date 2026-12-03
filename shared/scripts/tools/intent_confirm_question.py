@@ -29,8 +29,9 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
-from lib.intent_question import (GROUPS, OLD_NOTE_FILE, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
+from lib.intent_question import (GROUPS, OLD_NOTE_FILE, info_notes, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
                                  split_calls)
+from lib.intent_recompute import notes_problem  # noqa: E402
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, shown_length  # noqa: E402
 from lib.intent_visible_check import visible_problem  # noqa: E402
 from lib.intent_stand import stand_line  # noqa: E402
@@ -103,6 +104,9 @@ def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
         else:
             raise ValueError("--diff needs --old-file or --old-ref (the text before the change)")
         info = _read_info(args.info_json) if args.info_json else None
+        for eid in dict.fromkeys(args.diff):      # refuse up front a note the recorder would refuse: it could never be verified
+            if (why := notes_problem(info_notes((info or {}).get(eid) or {}) + ([old_note] if old_note else []), doc)):
+                raise ValueError(f"--info-json for {eid}: {why}")
         return split_calls(diff_questions(old, doc, stand, args.diff, info, old_note, *_lang(root, args)))
     if not args.group:
         raise ValueError("name a group (all, " + ", ".join(GROUPS) + ") or use --diff ID")

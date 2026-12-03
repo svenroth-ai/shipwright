@@ -125,7 +125,7 @@ def test_the_change_flow_question_is_recomputed_around_its_old_text_and_notes():
     new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
     text = format_intent(new)
     stand = _stand(new)
-    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "tagging now"}}, None, "en")
+    (q,) = diff_questions(old, new, stand, ["CAP-01"], {"CAP-01": {"included": "Collection"}}, None, "en")
     assert _record(q, text, "Take the new version")["verified"]
     (de_q,) = diff_questions(old, new, stand, ["CAP-01"], None, None, "de", _de(new))
     assert _record(de_q, text, "Neue Fassung übernehmen", de=_de(new))["verified"]
@@ -228,5 +228,5 @@ def test_an_information_line_of_a_change_question_may_not_hold_an_element_line()
     other = "- CAP-02 Pantry search: Find a recipe by what is in the pantry. [assumption]"
     (q,) = diff_questions(old, new, _stand(new), ["CAP-01"], {"CAP-01": {"included": other}}, None, "en")
     assert "recompute mismatch in question_text" in _record(q, text, "Take the new version")["verify_note"]
-    (own,) = diff_questions(old, new, _stand(new), ["CAP-01"], {"CAP-01": {"moves": "the requirements area"}}, None, "en")
+    (own,) = diff_questions(old, new, _stand(new), ["CAP-01"], {"CAP-01": {"moves": "FR-01.02, FR-01.03"}}, None, "en")
     assert _record(own, text, "Take the new version")["verified"]

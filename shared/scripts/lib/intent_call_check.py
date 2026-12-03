@@ -8,6 +8,8 @@ explain, and two records of one call that answer for the same element. Each yiel
 
 from __future__ import annotations
 
+from lib.intent_recompute import has_free_notes
+
 #: The shape settled in U2a1 (``questions`` with previews stripped, ``answers``, ``annotations``); any other key is unexplained.
 RESPONSE_KEYS = ("answers", "questions", "annotations")
 
@@ -21,6 +23,8 @@ def neighbour_problem(questions: list, problems: dict[int, str | None], index: i
             return f"question {i + 1} of the same call is not a recomputed confirmation question"
         if problems[i]:
             return f"question {i + 1} of the same call does not recompute"
+        if has_free_notes(other):      # defence in depth: assistant-written lines next to a question may colour how it is read
+            return f"question {i + 1} of the same call carries assistant-written information lines"
     return None
 
 
@@ -32,28 +36,30 @@ def _shape(q: object) -> tuple:
             tuple((o.get("label"), o.get("description")) if isinstance(o, dict) else repr(o) for o in opts))
 
 
-def response_problem(tool_input: dict, tool_response: dict, question: dict) -> str | None:
-    """What in the tool response cannot be explained for ``question``: an unknown key, an annotation note or field beyond a preview
-    echo (a free note next to a bare "Accept" could change what the answer means), or a question list that differs from the one asked."""
+def response_problem(tool_input: dict, tool_response: dict) -> str | None:
+    """What in the tool response cannot be explained, for every record of the call: an unknown key, an annotation note or field (a
+    free note next to a bare "Accept" could change what the answer means; a preview echo is unexplained too), an annotation of a
+    question that was not asked, or a question list that differs from the one asked."""
     extra = sorted(str(k) for k in tool_response if k not in RESPONSE_KEYS)
     if extra:
         return f"the tool response holds an unexpected key: {', '.join(extra)}"
     notes = tool_response.get("annotations")
     if notes is not None and not isinstance(notes, dict):
         return "the tool response annotations are not an object"
-    note = (notes or {}).get(question.get("question"))
-    if note is not None:
+    asked = [q.get("question") for q in tool_input.get("questions") or [] if isinstance(q, dict)]
+    for text, note in (notes or {}).items():      # the whole call: a note on ANY question can recolour the others
+        if text not in asked:
+            return f"the tool response annotates a question that was not asked ({str(text)[:40]!r})"
         if not isinstance(note, dict):
-            return "the annotation of this question is not an object"
+            return f"the annotation of question {asked.index(text) + 1} is not an object"
         for key, value in note.items():
-            if key == "notes" and value in (None, ""):
-                continue
-            if key != "preview" or not isinstance(value, str):
-                return f"the annotation of this question holds {key}: a free note or unknown field next to the answer"
+            if key != "notes" or value not in (None, ""):
+                return f"the annotation of question {asked.index(text) + 1} holds {key}: a note, preview echo or unknown field next to the answer"
     echoed = tool_response.get("questions")
-    if isinstance(echoed, list) and echoed:       # an empty list is "not echoed"
-        asked = tool_input.get("questions") or []
-        if [_shape(q) for q in echoed] != [_shape(q) for q in asked]:
+    if echoed is not None and not isinstance(echoed, list):
+        return "the tool response questions are not a list"
+    if echoed:       # an empty list is "not echoed"
+        if [_shape(q) for q in echoed] != [_shape(q) for q in tool_input.get("questions") or []]:
             return "the tool response questions differ from the questions asked"
     return None
 

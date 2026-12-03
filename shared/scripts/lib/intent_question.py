@@ -54,6 +54,11 @@ DIFF_HEADER = "Intent diff"
 NOTE_LABELS = (("included", "Newly included"), ("excluded", "Newly excluded"), ("moves", "FRs this moves"))
 OLD_NOTE_FILE = "OLD from a file supplied by the assistant, not from git history"
 
+
+def info_notes(extra: dict) -> list[str]:
+    """The information lines of one change question, in builder order: one ``Label: value`` line per label that has a value."""
+    return [f"{label}: {_one_line(extra[key])}" for key, label in NOTE_LABELS if extra.get(key)]
+
 ACCEPT_OPTIONS = (
     ("Accept", "Yes, this is right. It is recorded as confirmed."),
     ("Reject", "No, something is wrong. It stays unconfirmed. Use Other to type what should change."),
@@ -181,14 +186,12 @@ def diff_questions(old_doc: dict | None, doc: dict, stand: str, ids: list[str], 
             raise ValueError(f"{eid} has the same text as before: there is no change to confirm")
         if lang is not None:       # the visible-text shape: everything in the question text, no preview
             from lib.intent_question_visible import visible_diff
-            notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                     NOTE_LABELS if extra.get(key)]
+            notes = info_notes(extra)
             questions.append(visible_diff(eid, old, on_disk[eid], stand, notes + ([old_note] if old_note else []), lang, de))
             continue
         old_line = ("OLD " + format_element(old)[2:]) if old else "OLD (this element is new, there is no earlier text)"
         body = [old_line, "NEW (the text in the file now):", format_element(on_disk[eid])]
-        notes = [f"{label}: {_one_line(extra[key])}" for key, label in
-                 NOTE_LABELS if extra.get(key)]
+        notes = info_notes(extra)
         notes += [old_note] if old_note else []
         if notes:
             body += ["", "Information, not part of your decision (written by the assistant):", *notes]

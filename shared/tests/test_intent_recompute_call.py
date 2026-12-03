@@ -86,7 +86,7 @@ def test_a_note_line_naming_an_element_id_is_refused_whatever_leads_it(line):
 
 
 def test_a_note_line_with_markup_is_refused_but_a_plain_note_verifies():
-    dq, text = _change(info={"CAP-01": {"moves": "the requirements area"}})
+    dq, text = _change(info={"CAP-01": {"moves": "FR-01.02, FR-01.03"}})
     assert _calls([dq], {dq["question"]: "Take the new version"}, text)[0]["verified"]
     dq2, text2 = _change(old_note="from [a link](http://x)")
     assert recompute_problem(dq2, text2, None) is not None
@@ -171,8 +171,9 @@ def _with_note(note, key="moves"):
     return {**dq, "question": "\n".join(lines)}, text
 
 
-@pytest.mark.parametrize("info", [{"moves": "FR-01.02 and FR-01.03"}, {"included": "SHA-256 and UTF-8 handling"}, {"excluded": "the old export"}])
-def test_the_builders_own_notes_verify_even_when_they_name_other_ids(info):
+@pytest.mark.parametrize("info", [{"moves": "FR-01.02, FR-01.03"}, {"moves": "FR-01.02"}, {"included": "Collection, Pantry search"},
+                                  {"excluded": "CAP-02"}, {"included": "Collection", "excluded": "Pantry search", "moves": "FR-01.02"}])
+def test_the_builders_own_notes_verify_when_the_value_has_the_strict_shape(info):
     dq, text = _change(info={"CAP-01": info})
     assert _calls([dq], {dq["question"]: "Take the new version"}, text)[0]["verified"]
 
@@ -188,6 +189,7 @@ def test_the_builders_own_notes_verify_even_when_they_name_other_ids(info):
     "\uff0d CAP-01",                                                               # fullwidth dash
 ])
 def test_a_note_that_is_not_a_labelled_builder_line_or_names_an_intent_id_is_unverified(note):
+    assert recompute_problem(*_with_note("FRs this moves: FR-01.02, FR-01.03"), None) is None       # the positive control, same fixture
     dq, text = _with_note(note)
     assert recompute_problem(dq, text, None) is not None, note
 
@@ -208,9 +210,9 @@ def _response(q, **resp):
 def test_an_annotation_note_beside_an_answer_unverifies_the_record_and_names_it():
     q = _q()
     rec = _response(q, annotations={q["question"]: {"notes": "Accept, except CAP-02 should say X"}})
-    assert not rec["verified"] and "annotation of this question holds notes" in rec["verify_note"]
+    assert not rec["verified"] and "annotation of question 1 holds notes" in rec["verify_note"]
     assert _response(q, annotations={q["question"]: {"notes": ""}})["verified"]
-    assert _response(q, annotations={q["question"]: {"preview": "echo"}})["verified"]
+    assert "preview echo" in _response(q, annotations={q["question"]: {"preview": "echo"}})["verify_note"]
     assert not _response(q, annotations={q["question"]: {"surprise": "x"}})["verified"]
     assert not _response(q, annotations=["x"])["verified"]
 

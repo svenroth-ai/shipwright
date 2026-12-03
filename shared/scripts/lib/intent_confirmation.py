@@ -222,7 +222,7 @@ def build_records(tool_input: dict, tool_response: object, intent_text: str, *, 
             elements, mode = list({(e["id"], e["draft_sha256"]): e for e in check["shown"]}.values()), "full"
             for bad in (problems[index], neighbour_problem(qs, problems, index), bad_text,      # the question must equal the one rebuilt from the file, and so must its neighbours (U2b-2)
                         "two questions of one call share their text" if asked.count(q.get("question")) > 1 else None,
-                        response_problem(tool_input, tool_response, q)):
+                        response_problem(tool_input, tool_response)):
                 check = bind(check, bad)
         else:
             check = {"verified": False, "note": "no preview in the payload: answer and digest only", "doc_digest": None}

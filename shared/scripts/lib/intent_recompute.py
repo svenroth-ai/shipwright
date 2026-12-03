@@ -24,7 +24,6 @@ import hashlib
 import json
 import re
 import subprocess
-import unicodedata
 from pathlib import Path
 
 from lib.intent_markup import element_text_problem, hiding_markup
@@ -36,12 +35,8 @@ FIELDS = ("header", "multiSelect", "question_text", "options")
 _STAND = re.compile(r"(?m)^Stand v[0-9]+ · ([0-9a-f]{6})$")
 _NG = re.compile(r"^NG-[0-9]+\b")
 _CHANGED = re.compile(r"^([A-Z]+-[0-9]+) (?:was changed\.|wurde geändert\.)")
-_ELEMENT_ID = re.compile(r"\b(?:INT|NG|CAP|SCN)-[0-9]+\b")      # the ids of intent.md only: FR-01.02, SHA-256 and UTF-8 are plain words
-#: Best-effort fold of look-alike letters and dashes before the id check (NFKC handles fullwidth forms). Not a complete confusables
-#: table: the binding control is the fixed label every note must start with.
-_FOLD = str.maketrans({**{ord(c): ord(a) for c, a in zip("АВСЕНІЈКМОРЅТХ", "ABCEHIJKMOPSTX")},
-                       **{ord(c): ord(a) for c, a in zip("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX")},
-                       **{c: ord("-") for c in (*range(0x2010, 0x2016), 0x2212, 0xFE58, 0xFE63, 0xFF0D)}})
+_FR_LIST = re.compile(r"FR-[0-9]+(?:\.[0-9]+)*(?:, FR-[0-9]+(?:\.[0-9]+)*)*")
+_NOTE_MAX_CHARS, _NOTE_MAX_ITEMS = 200, 8
 _INFO = ("Information, not part of your decision (written by the assistant):",
          "Information, nicht Teil Ihrer Entscheidung (vom Assistenten geschrieben):")
 
@@ -50,12 +45,48 @@ def question_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _bad_note(note: str) -> bool:
-    """True when ``note`` is not a line the builder writes: it must start with one of its fixed labels (so it never starts with a dash,
-    a bullet or free prose), be plain text, and name no element id of intent.md (after NFKC and the look-alike fold). What follows a
-    label is the assistant's free text and stays information (the question labels it "not part of your decision")."""
-    labelled = note == OLD_NOTE_FILE or any(note.startswith(f"{label}: ") for _, label in NOTE_LABELS)
-    return not labelled or element_text_problem(note) is not None or _ELEMENT_ID.search(unicodedata.normalize("NFKC", note).translate(_FOLD)) is not None
+def _known_names(doc: dict) -> set[str]:
+    return {x for key in GROUPS.values() for e in doc[key] for x in (e["id"], e.get("name") or "") if x}
+
+
+def notes_problem(notes: list[str], doc: dict) -> str | None:
+    """Why the information lines of a change question are not what the builder writes, or ``None``. The CONTENT is bound, not only the
+    label: ``FRs this moves`` is a strict list of FR ids; ``Newly included`` / ``Newly excluded`` are a comma list of at most
+    :data:`_NOTE_MAX_ITEMS` element ids or element names that stand in ``intent.md``, exactly; each label at most once, in builder order,
+    one line each, then at most the one fixed :data:`OLD_NOTE_FILE` line. So no sentence, no list line and no free prose fits."""
+    order = [label for _, label in NOTE_LABELS]
+    last = -1
+    for n, note in enumerate(notes):
+        if note == OLD_NOTE_FILE:
+            if n != len(notes) - 1:
+                return "the OLD-file note must be the last information line"
+            continue
+        label = next((lab for lab in order if note.startswith(f"{lab}: ")), None)
+        if label is None:
+            return f"information line {n + 1} does not start with one of the builder's labels ({', '.join(order)})"
+        if order.index(label) <= last:
+            return f"information line {n + 1}: {label!r} is repeated or out of builder order"
+        last = order.index(label)
+        value = note[len(label) + 2:]
+        if len(value) > _NOTE_MAX_CHARS:
+            return f"the value after {label!r} is longer than {_NOTE_MAX_CHARS} characters"
+        if label == NOTE_LABELS[2][1]:
+            ok = _FR_LIST.fullmatch(value) is not None
+            want = "a list of FR ids like FR-01.02, FR-01.03"
+        else:
+            items = value.split(", ")
+            ok = len(items) <= _NOTE_MAX_ITEMS and all(item in _known_names(doc) for item in items)
+            want = f"at most {_NOTE_MAX_ITEMS} element ids or names from intent.md, separated by a comma and a space"
+        if not ok:
+            return f"the value after {label!r} must be {want}"
+    return None
+
+
+def has_free_notes(q: dict) -> bool:
+    """A change question that carries information lines beyond the one fixed OLD-file line."""
+    lines = str(q.get("question") or "").split("\n")
+    at = next((i for i, ln in enumerate(lines) if ln in _INFO), None)
+    return q.get("header") == DIFF_HEADER and at is not None and any(ln and ln != OLD_NOTE_FILE for ln in lines[at + 1:])
 
 
 def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[dict]:
@@ -64,16 +95,16 @@ def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[di
     new = next((e for key in GROUPS.values() for e in doc[key] if changed and e["id"] == changed.group(1)), None)
     if new is None:
         return []
-    old, notes = None, []
-    for i, line in enumerate(lines):
+    at = next((i for i, ln in enumerate(lines) if ln in _INFO), len(lines))      # the OLD line is read only above the information lines
+    notes = [ln for ln in lines[at + 1:] if ln]
+    if notes_problem(notes, doc) is not None:
+        return []
+    old = None
+    for line in lines[:at]:
         if line.startswith(("OLD ", "ALT ")) and not line[4:].startswith("("):
             m = ELEMENT_RE.match("- " + line[4:])
             old = {"id": m.group(1), "name": m.group(2), "text": m.group(3), "status": m.group(4)} if m else None
             if old is None or old["id"] != new["id"]:      # the OLD line must be the same element's
-                return []
-        if line in _INFO:
-            notes = [ln for ln in lines[i + 1:] if ln]
-            if any(_bad_note(n) for n in notes):      # a note is one of the builder's labelled lines: free prose, a list line or an element id never passes
                 return []
     out = []
     for lang in ("de", "en"):
@@ -160,7 +191,7 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
         score = (len(found), -difflib.SequenceMatcher(None, str(q.get("question") or ""), exp["question"]).quick_ratio(), found)
         best = min(best, score, key=lambda s: s[:2]) if best else score
     if best is None and q.get("header") == DIFF_HEADER:
-        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and each information line must start with one of the builder's labels, be plain text and name no element id"
+        return "recompute mismatch in question_text: a change question must name an element of intent.md, its OLD line must be that element's, and its information lines must be the builder's labelled lines with a strict value (FR ids, or element ids and names of intent.md)"
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)
