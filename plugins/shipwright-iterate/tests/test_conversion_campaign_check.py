@@ -1,0 +1,122 @@
+"""``conversion_campaign.py check``: the start conditions of programme section 2 (G6)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "tools"))
+
+import conversion_campaign as cc  # noqa: E402
+import conversion_campaign_check as ck  # noqa: E402
+from _conversion_campaign_helpers import git, make_repo  # noqa: E402
+
+COVERS = pytest.mark.covers("FR-01.11/AC80")
+OK_SYNC = lambda argv, cwd: (0, "in sync")  # noqa: E731
+
+
+def _report(root, definition, **kw):
+    kw.setdefault("build_report", lambda r: [{"fr": "FR-01.18", "verdict": "no", "ac_count": 8, "reason": "whole"}])
+    kw.setdefault("run", ck.run_cmd)
+    return ck.run_check(definition, str(root), own_slug="dfp-grade", skip=kw.pop("skip", ()), **kw)
+
+
+def _blocking(report):
+    return sorted({p["check"] for p in report["problems"] if p["severity"] == "blocking"})
+
+
+@COVERS
+def test_clean_repo_passes_and_reports_the_cluster_row(tmp_path):
+    d = make_repo(tmp_path / "r")
+    rep = _report(tmp_path / "r", d)
+    assert rep["ok"] and _blocking(rep) == []
+    assert rep["cluster"] == [{"fr": "FR-01.18", "verdict": "no", "ac_count": 8, "reason": "whole"}]
+    assert rep["overlap"] == [] and rep["touch_set"][0] == "plugins/shipwright-grade"
+    assert any(p["check"] == "cache-sync" and p["severity"] == "advisory" for p in rep["problems"])  # no script in the fixture repo
+
+
+@COVERS
+def test_missing_q1_artifact_blocks(tmp_path):
+    d = make_repo(tmp_path / "r", q1=False)
+    rep = _report(tmp_path / "r", d)
+    assert _blocking(rep) == ["q1"] and "ac_decision.py" in rep["problems"][0]["message"]
+
+
+@COVERS
+def test_cache_out_of_step_blocks_and_in_step_passes(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    (root / "scripts").mkdir(exist_ok=True)
+    (root / "scripts" / "check_plugin_cache_sync.py").write_text("#\n", encoding="utf-8")
+    bad = _report(root, d, run=lambda argv, cwd: (1, "drift\nplugin x is stale") if "check_plugin_cache_sync.py" in argv[1] else ck.run_cmd(argv, cwd))
+    assert _blocking(bad) == ["cache-sync"] and "plugin x is stale" in bad["problems"][-1]["message"]
+    good = _report(root, d, run=lambda argv, cwd: (0, "ok") if "check_plugin_cache_sync.py" in argv[1] else ck.run_cmd(argv, cwd))
+    assert good["ok"]
+
+
+@COVERS
+def test_a_splittable_requirement_blocks_and_thin_evidence_does_not(tmp_path):
+    d = make_repo(tmp_path / "r")
+    split = _report(tmp_path / "r", d, build_report=lambda r: [{"fr": "FR-01.18", "verdict": "yes", "ac_count": 8, "reason": "two groups"}])
+    assert _blocking(split) == ["cluster"]
+    thin = _report(tmp_path / "r", d, build_report=lambda r: [{"fr": "FR-01.18", "verdict": "no evidence", "ac_count": 8, "reason": ""}])
+    assert thin["ok"] and any("too little test evidence" in p["message"] for p in thin["problems"])
+    boom = _report(tmp_path / "r", d, build_report=lambda r: 1 / 0)
+    assert boom["ok"] and "could not be built" in boom["problems"][-1]["message"]
+
+
+@COVERS
+def test_overlap_comes_from_real_branch_and_worktree_diffs(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    git(root, "checkout", "-q", "-b", "feature/touches-grade")
+    (root / "plugins/shipwright-grade/scripts/lib/new.py").write_text("y\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "grade change")
+    git(root, "checkout", "-q", "-b", "feature/elsewhere", "main")
+    (root / "docs.md").write_text("z\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "docs")
+    git(root, "checkout", "-q", "main")
+    rep = _report(root, d)
+    assert [r["source"] for r in rep["overlap"]] == ["branch:feature/touches-grade"] and _blocking(rep) == ["overlap"]
+    # a campaign's own branches never count as overlap
+    git(root, "branch", "-m", "feature/touches-grade", "iterate/campaign-dfp-grade--T0")
+    assert _report(root, d)["overlap"] == []
+    # an open working copy counts
+    other = tmp_path / "wt"
+    git(root, "worktree", "add", "-q", "-b", "wip", str(other), "main")
+    (other / "plugins/shipwright-grade/tests/keep.txt").write_text("edited\n", encoding="utf-8")
+    assert [r["source"].split(":")[0] for r in _report(root, d)["overlap"]] == ["worktree"]
+
+
+@COVERS
+def test_a_squash_merged_branch_is_not_an_overlap(tmp_path):
+    root = tmp_path / "r"
+    d = make_repo(root)
+    git(root, "checkout", "-q", "-b", "feature/squashed")
+    (root / "plugins/shipwright-grade/scripts/lib/new.py").write_text("y\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "change")
+    git(root, "checkout", "-q", "main")
+    (root / "plugins/shipwright-grade/scripts/lib/new.py").write_text("y\n", encoding="utf-8")   # the squash: same content, other history
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "squashed change")
+    assert _report(root, d)["overlap"] == []
+
+
+@COVERS
+def test_skip_is_named_and_cli_exit_codes(tmp_path, capsys):
+    root = tmp_path / "r"
+    make_repo(root, q1=False)
+    base = ["check", "grade", "--repo-root", str(root), "--skip", "cache-sync", "--skip", "cluster", "--json"]
+    assert cc.main(base) == 1
+    rep = json.loads(capsys.readouterr().out)
+    assert rep["skipped"] == ["cache-sync", "cluster"] and not rep["ok"]
+    assert cc.main(base + ["--skip", "q1"]) == 0
+    assert cc.main(["check", "nosuchplugin", "--repo-root", str(root)]) == 2   # no definition: unusable input
+    assert "definition is unusable" in capsys.readouterr().err

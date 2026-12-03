@@ -1,0 +1,33 @@
+# Campaign step 3a: the gate hold, `next-batch` exit 7 (dfp-generator G6)
+
+Linked from `campaign-mode.md` step 3a, on the line that lists `next-batch`'s exit 6. A generated conversion campaign
+(`conversion_campaign.py init <plugin>`) starts with one unit, T0. The units after T0 do not exist until the operator has
+answered gate 1, so the loop must stay open after T0 merges. Without this branch the loop would see every unit terminal,
+take exit 2, drain, finalize and release the session lock, and `extend` refuses a finalized loop for ever.
+
+## The flag
+
+`init` writes `gate_hold` into `loop_state.json` (`{"gate", "campaign", "set_at"}`), under `loop.lock`, the way `finalized`
+is written (`lib/gate_hold.py`). It is a field of the file, not of a session: it survives a new session and a repeated
+`autonomous_loop.py init`. Only an explicit `gate_hold.py clear --state ... --reason TEXT` removes it (G8's `extend` does that
+once the decisions file validates). Age never releases it. `gate_hold.py status --state ...` prints the flag and its age.
+
+## The exit code
+
+`loop_claim.py next-batch` takes this branch only where it would otherwise answer "all units processed" (exit 2): the flag is
+set and every unit is `merged`. It claims nothing and prints one JSON object with `"done": false`, `"gate_hold": true`, `gate`,
+`campaign`, `set_at`, `age`, `age_seconds` and `stale` (true once the hold is a day old), then exits **7**. A hold with any unit
+`failed` or `held` is the ordinary all-terminal case: exit 2, drain and finalize as before (no gate follows a failed T0).
+Exit 7 is in the exit-code table of `campaign-dependency-graphs.md`.
+
+## What the orchestrator does on exit 7
+
+1. **Stop cleanly.** Do NOT run `campaign_drain.py`, do NOT run `finalize`, and do not treat it as STRICT-STOP: nothing failed.
+2. Release the session lock normally (`check_campaign_session_lock.py release ...`, the command step 4 uses). The lock is a lease tied to one
+   session id and cannot be held across a gate; `extend`, possibly in a new session, acquires it fresh.
+3. Report to the operator in plain words: the campaign, that T0 is merged, that the campaign waits for gate 1, and the hold's `age`.
+   A hold with `stale: true` is reported as open for days, with the same words; the orchestrator never clears it.
+4. When the gate-document command exists (G7: `conversion_report.py gate1`), run it here and hand its output to the operator.
+   The operator's answers go into the decisions file; G8's `extend` reads it, clears the hold and appends the next units.
+
+A resumed session that reaches `next-batch` and gets exit 7 again does the same: report, release, stop.

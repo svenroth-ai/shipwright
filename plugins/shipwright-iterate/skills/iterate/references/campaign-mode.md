@@ -260,7 +260,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
          `held` via `swept_never_started` never reads as a failure (step 3h's
          own status-vocabulary mapping below), so this is a clean, resumable
          stop, not a STRICT-STOP
-       → exit 6 → `loop.lock` timeout → STRICT-STOP
+       → exit 6 → `loop.lock` timeout → STRICT-STOP; exit 7 → gate hold (operator gate open, nothing failed): no drain, no finalize, see campaign-step-gate-hold.md
        → exit 1 → structural failure (bad `--max-parallel`, wrong `kind`) → STRICT-STOP
 
    **STRICT-STOP, defined once for the whole loop (campaign-dag-scheduler

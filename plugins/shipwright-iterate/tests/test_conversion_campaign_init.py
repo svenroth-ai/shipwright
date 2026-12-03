@@ -1,0 +1,96 @@
+"""``conversion_campaign.py init``: T0 only, the loop accepts it, the first unit is claimable, the gate hold is set (G6)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "tools"))
+
+import conversion_campaign as cc  # noqa: E402
+from _conversion_campaign_helpers import make_repo  # noqa: E402
+
+GOLDEN = Path(__file__).resolve().parent / "fixtures" / "conversion_campaign" / "units_grade.json"
+LOOP_CLAIM = Path(__file__).resolve().parents[3] / "shared" / "scripts" / "lib" / "loop_claim.py"
+SLUG = "dfp-grade"
+
+
+def _init(root: Path, *extra: str) -> int:
+    return cc.main(["init", "grade", "--repo-root", str(root), "--json", *extra])
+
+
+def _paths(root: Path):
+    cdir = root / ".shipwright" / "planning" / "iterate" / "campaigns" / SLUG
+    return cdir, root / ".shipwright" / "loop_state.json"
+
+
+def _loop_claim(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(LOOP_CLAIM), *args, "--state", str(root / ".shipwright" / "loop_state.json")],
+                          cwd=str(root), capture_output=True, text=True, timeout=120)
+
+
+@pytest.fixture
+def started(tmp_path):
+    root = tmp_path / "r"
+    make_repo(root, with_remote=True)
+    assert _init(root) == 0
+    return root
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_init_writes_t0_only_and_the_units_list_matches_the_golden(started):
+    cdir, state_path = _paths(started)
+    units = json.loads((cdir / "UNITS.json").read_text(encoding="utf-8"))
+    assert [u["id"] for u in units] == ["T0"]
+    assert units == json.loads(GOLDEN.read_text(encoding="utf-8"))
+    status = json.loads((cdir / "status.json").read_text(encoding="utf-8"))
+    assert [s["id"] for s in status["sub_iterates"]] == ["T0"] and status["branch_strategy"] == "serial"
+    assert sorted(p.name for p in (cdir / "sub-iterates").iterdir()) == ["T0-inventory.md"]
+    assert "Complexity: small" in (cdir / "sub-iterates" / "T0-inventory.md").read_text(encoding="utf-8")   # grade is a thin profile
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [u["id"] for u in state["units"]] == ["T0"] and state["kind"] == "sub_iterate" and state["branch_strategy"] == "serial"
+    assert state["gate_hold"]["campaign"] == SLUG
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_the_loop_accepts_the_campaign_and_claims_t0(started):
+    r = _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "2")
+    assert r.returncode == 0, r.stderr
+    claimed = json.loads(r.stdout)["claimed"]
+    assert [c["id"] for c in claimed] == ["T0"] and claimed[0]["base_branch"] == "origin/main"
+
+
+@pytest.mark.covers("FR-01.11/AC81")
+def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsys):
+    cdir, state_path = _paths(started)
+    before = state_path.read_text(encoding="utf-8")
+    assert _init(started) == 1 and "already exists" in capsys.readouterr().err
+    assert state_path.read_text(encoding="utf-8") == before
+    blocked = tmp_path / "b"
+    make_repo(blocked, q1=False)
+    assert _init(blocked) == 1
+    assert not _paths(blocked)[0].exists() and not _paths(blocked)[1].exists()
+    capsys.readouterr()
+    assert _init(blocked, "--skip", "q1") == 0   # the operator's explicit skip lets it through, and the report says so
+    assert json.loads(capsys.readouterr().out)["skipped_checks"] == ["q1"]
+
+
+@pytest.mark.covers("FR-01.11/AC82")
+def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
+    _, state_path = _paths(started)
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    state["units"][0]["status"] = "merged"
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    r = _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1")
+    assert r.returncode == 7, r.stderr
+    out = json.loads(r.stdout)
+    assert out["gate_hold"] is True and out["done"] is False and out["campaign"] == SLUG and "age" in out
+    # a fresh process sees the same flag (a new session), and a repeated init resumes without touching it
+    assert _init(started) == 1
+    assert json.loads(state_path.read_text(encoding="utf-8"))["gate_hold"]["set_at"] == state["gate_hold"]["set_at"]
+    assert _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1").returncode == 7
