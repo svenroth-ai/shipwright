@@ -18,7 +18,16 @@ A branch counts only for files it changed since it forked AND that still differ 
 
 `init` runs in the campaign worktree `.worktrees/campaign-<slug>` and refuses any other root (the campaign directory is gitignored; campaign mode reads it only there). T0's tool outputs go to the tracked `.shipwright/planning/campaigns/<slug>-t0/` beside the findings file, because the gitignored campaign directory of a per-unit worktree never reaches T0's PR or gate 1. `init` prints the `loop_id` (campaign mode's own `init` then reports `resumed` without one), passes the root session id on, and its failure messages name the recovery commands.
 
-## Known limit
+## Known limit (superseded in part)
+The first cut left `finalize` unguarded. After the orchestrator's review it refuses in code: `autonomous_loop.py finalize` exits 7 under a hold (`gate_hold.finalize_gate`, line-neutral in the capped files), and campaign-mode.md step 4 maps exit 7 to release, report, stop.
+
+## Documented follow-ups
+- `status.json` shows `complete` under a hold: G8's `extend` must reset the campaign lifecycle to `active`.
+- A detached-HEAD worktree with committed plugin changes is invisible to the overlap check.
+- `gate_hold_history` lives in the untracked loop_state.json.
+- `readiness` does not expose the hold.
+
+## Known limit (original text)
 
 `finalize` called by hand while the hold is set is not refused: the guard would have to live in `autonomous_loop.py` or `loop_state.py`, both at their caps. The reference tells the orchestrator never to run it on exit 7; a guard in a new module is a follow-up named in the unit report.
 
