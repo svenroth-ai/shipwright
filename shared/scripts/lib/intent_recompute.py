@@ -31,6 +31,7 @@ FIELDS = ("header", "multiSelect", "question_text", "options")
 _STAND = re.compile(r"(?m)^Stand v[0-9]+ · ([0-9a-f]{6})$")
 _NG = re.compile(r"^NG-[0-9]+\b")
 _CHANGED = re.compile(r"^([A-Z]+-[0-9]+) (?:was changed\.|wurde geändert\.)")
+_ELEMENT_LIKE = re.compile(r"(?:^|\s)- [A-Z]+-[0-9]+\b")
 _INFO = ("Information, not part of your decision (written by the assistant):",
          "Information, nicht Teil Ihrer Entscheidung (vom Assistenten geschrieben):")
 
@@ -54,6 +55,8 @@ def _diff_candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[di
                 return []
         if line in _INFO:
             notes = [ln for ln in lines[i + 1:] if ln]
+            if any(_ELEMENT_LIKE.search(n) for n in notes):      # a note may not carry an element line: the recorder counts every such line as shown
+                return []
     out = []
     for lang in ("de", "en"):
         try:
@@ -118,7 +121,7 @@ def recompute_problem(q: dict, intent_text: str, de_text: str | None) -> str | N
         score = (len(found), -difflib.SequenceMatcher(None, str(q.get("question") or ""), exp["question"]).quick_ratio(), found)
         best = min(best, score, key=lambda s: s[:2]) if best else score
     if best is None and q.get("header") == DIFF_HEADER:
-        return "recompute mismatch in question_text: a change question must name an element of intent.md and its OLD line must be that element's"
+        return "recompute mismatch in question_text: a change question must name an element of intent.md its OLD line must be that element's, and its information lines may not hold an element line"
     if best is None:
         return "recompute mismatch in header: no question of that kind can be rebuilt from intent.md and the German sidecar"
     first = min(best[2], key=FIELDS.index)

@@ -83,10 +83,10 @@ def test_acquire_gives_the_lock_once_and_append_records_still_works_through_it(t
 def test_release_only_removes_the_holders_own_lock(tmp_path):
     path = tmp_path / "locks" / "s1"
     fd = lock.acquire(path)
-    lock.release(path, fd, lock.token_of(fd))
+    lock.release(path, fd, lock.token_of(path))
     assert not path.exists()
     fd = lock.acquire(path)
-    token = lock.token_of(fd)
+    token = lock.token_of(path)
     os.close(fd)
     path.unlink()
     _stale(path)                                                             # another holder took over: a different file at the path

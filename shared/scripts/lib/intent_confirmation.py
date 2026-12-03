@@ -266,7 +266,7 @@ def append_records(root: Path, session_id: str, tool_use_id: str, records: list[
     fd = _lock(lock)
     if fd is None:
         return 0           # no lock, no append: a split chain is worse than a missing record (F11 reds that)
-    token = _token_of(fd)
+    token = _token_of(lock)
     try:
         raw = target.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") if target.is_file() else ""   # CRLF-safe: the chain hashes LF lines
         if raw and not raw.endswith("\n"):

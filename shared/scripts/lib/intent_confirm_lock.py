@@ -104,12 +104,13 @@ def acquire(path: Path):
     return None
 
 
-def token_of(fd: int) -> tuple[int, int]:
-    st = os.fstat(fd)
-    return st.st_ino, st.st_mtime_ns
+def token_of(path: Path) -> tuple[int, int] | None:
+    """The token of the lock file just created, taken with the same ``stat`` call :func:`release` uses later (an ``fstat`` and a
+    ``stat`` may disagree on some platforms, and a disagreement would leave the lock behind)."""
+    return _token(path)
 
 
-def release(path: Path, fd: int, token: tuple[int, int]) -> None:
+def release(path: Path, fd: int, token: tuple[int, int] | None) -> None:
     """Close the lock and unlink it only if the file at ``path`` is still the one ``token`` names (this holder's own)."""
     os.close(fd)
     if _token(path) == token:

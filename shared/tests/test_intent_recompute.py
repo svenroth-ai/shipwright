@@ -217,3 +217,16 @@ def test_a_committed_sidecar_that_is_not_utf8_gives_none_not_a_crash(tmp_path):
     _git(tmp_path, "commit", "-q", "-m", "x")
     from lib.intent_recompute import committed_sidecar
     assert committed_sidecar(tmp_path, "x.json") is None and committed_sidecar(tmp_path, "missing.json") is None
+
+
+def test_an_information_line_of_a_change_question_may_not_hold_an_element_line():
+    """Doubt review: a verbatim element line in the notes was counted as shown and confirmed another element with one click."""
+    old = parse_intent(SAMPLE)
+    new = json.loads(json.dumps(old))
+    new["capabilities"][0]["text"] = "Keep and tag recipes in a personal collection."
+    text = format_intent(new)
+    other = "- CAP-02 Pantry search: Find a recipe by what is in the pantry. [assumption]"
+    (q,) = diff_questions(old, new, _stand(new), ["CAP-01"], {"CAP-01": {"included": other}}, None, "en")
+    assert "recompute mismatch in question_text" in _record(q, text, "Take the new version")["verify_note"]
+    (own,) = diff_questions(old, new, _stand(new), ["CAP-01"], {"CAP-01": {"moves": "FR-01.02 and FR-01.03"}}, None, "en")
+    assert _record(own, text, "Take the new version")["verified"]
