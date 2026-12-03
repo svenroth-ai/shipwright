@@ -34,116 +34,133 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 7,
       "findings": [
         {
           "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/test_conversion_report.py",
-          "line": 192,
-          "finding": "Dead helper (X, dead code): `_problems(repo, mutate)` is defined but never called anywhere in the file. A search for `_problems(` in the test file finds only this definition. It is left over from the duplicate test that was removed after the previous round. Ruff does not flag unused functions, so the lint gate will not catch it.",
-          "suggestion": "Delete the 4-line helper. It saves about 5 lines, and no test or assertion depends on it.",
+          "category": null,
+          "file": "shared/scripts/tools/conversion_report.py",
+          "line": 190,
+          "finding": "The KeyError/TypeError/AttributeError handler wraps the whole command, so a real programming error anywhere in cmd_gate1 or cmd_decisions also exits 2 and is reported as 'a T0 output or the answers file has an unexpected shape', without a traceback. The exception type and message are still printed, so the risk is mainly that a real bug gets blamed on the input. Narrowing it to the shape-dependent reads (render, weight_rows, template) would make it precise.",
+          "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/conversion_report.py",
-          "line": 701,
-          "finding": "With `--template FILE` set to a non-default path, the rendered document still tells the operator that answers go into `<t0-dir>/decisions.json` (`name = _shown(t0 / DECISIONS_FILE, ...)`). The template is actually written to FILE. The operator can end up filling in one file while `decisions` reads the other by default and reports it as missing (exit 2). The documented path (`--template` with no name, as campaign-step-gate-hold.md step 5 uses it) is not affected.",
-          "suggestion": "Compute `name` from `Path(a.template)` when `a.template` is a non-empty string, else from `t0 / DECISIONS_FILE`. Or have the document name the actual template target.",
+          "category": null,
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": 129,
+          "finding": "Duplication (D): the pins table still strips pipes and newlines inline with c.replace('|','/').replace('\\n',' '), the same logic the new _cell helper holds. Calling _cell here would remove about 1 line, keep one escape rule and leave behaviour unchanged.",
+          "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
+          "category": null,
           "file": "shared/scripts/tools/conversion_report.py",
-          "line": 719,
-          "finding": "On a resumed gate, the existing answers file is kept, but the notice does not check its `t0_fingerprint` against the current outputs. If T0 ran again while the gate was open, the operator gets a fresh document and is told the old answers file is kept, with no hint that those answers no longer match. `decisions` does refuse the file later (fingerprint mismatch), so nothing unsafe passes. The operator only learns this one step later.",
-          "suggestion": "When the file is kept, read its `t0_fingerprint` (best effort) and add \"...and was written against other outputs; answer again in a fresh file\" when it differs from `_fp(inp)`.",
+          "line": 143,
+          "finding": "_fp(d, inp) is computed twice in cmd_gate1, once for render (line 129) and once for the template. Computing it once into a local would guarantee the document and the template carry the same code and avoid hashing twice.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": 162,
+          "finding": "fingerprint defaults to \"\", so a caller that leaves it out gets a document that prints an empty check code (``) without any error. The only caller passes it today. Making the parameter required would make that mistake impossible.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/tests/test_conversion_report_guards.py",
+          "line": 222,
+          "finding": "The test name says axis names with pipes are covered, but only the question text gets a pipe, and the assertion just checks that 'a/b' appears somewhere in the output. Add a pipe to an axis name and assert on the rendered table header or row.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "docs/plugin-conversion-rules.md",
+          "line": 109,
+          "finding": "The paragraph now has two separate 'Known limits:' lists, and the second repeats part of the first (pins that protect a recorded decision; the test-marker count). Merge them into one list.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/tools/conversion_report.py",
+          "line": 196,
+          "finding": "_stream.reconfigure assumes sys.stdout and sys.stderr are TextIOWrapper objects. Under pythonw they are None, and a redirected wrapper may not have reconfigure, so this line would fail before main runs. A hasattr guard would remove the risk; how likely it is depends on how the tool is launched.",
+          "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T12:29:49.817464+00:00",
+      "completed_at": "2026-12-03T13:08:34.449516+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "874784f51f7eea41555e3f6746f124dd388f9dfc",
-      "reviewer_notes": "Checked again against the previous round's findings at cd1da89. (1) Resume with --template: gate1 now renders and writes the document first, then calls `_write_new` with open mode 'x'. An existing file is kept with a stderr notice and exit 0. (2) An id that heads two findings: load_inputs refuses `report.repeated_ids` with exit 2 and names the id. (3) The fingerprint message now names the findings file. (4) The duplicate test is gone, but its helper `_problems` was left behind (finding above). Not changed on purpose: the fence-loop copy in titles() and the traceback on malformed T0 JSON. Other checks with nothing found: the --out clobber guard runs before any write; `all_approved` is computed only when the file is valid; W-ids are excluded consistently in titles and analyse; `weight_rows` keeps a mislabelled hook or shared gate non-removable. Line counts all under the 300-line cap. The fingerprint covers the full text of the findings file; G8's extend must validate once, r […truncated]"
+      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 6,
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "medium",
-          "category": "hidden coupling & blast radius",
-          "file": "shared/scripts/tools/conversion_report.py (_fp, cmd_decisions)",
+          "severity": "low",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "decisions --json resolved is the one reading G8 and G9 use",
-          "suggestion": "State that resolved is read once at gate time by G8's extend and recorded; G9 reads that record.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-step-gate-hold.md (step 5)",
-          "line": null,
-          "finding": "gate-hold step 5 renders the document from T0's merged outputs",
-          "suggestion": "Show that the campaign worktree holds merged T0 outputs, and say where the answered decisions.json is kept.",
+          "finding": "Claim under doubt: stale answers are refused (the document and the template carry the same check code) — Run 'gate1 --out doc.md' with no --template, then the operator reads doc.md. T0 is run again while the gate is held, and then the operator runs 'gate1 --template' (step 1 of the document's own instructions).",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/tools/conversion_report.py",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "W-nn rows in the findings file are answered as weight rows",
-          "suggestion": "Reword the warning.",
+          "finding": "Claim under doubt: --out can never overwrite the answers file — An earlier run used 'gate1 --template answers/x.json' (a path outside the T0 folder). A later run uses 'gate1 --out answers/x.json' without --template.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/conversion_gate1.py",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "the truth table approved is what the plugin does today",
-          "suggestion": "Run the inventory check or cite the T0 gate.",
+          "finding": "Claim under doubt: an operator can approve gate 1 from the rendered document alone — Give gate1 an inventory.json that T0's own check (_truth_table_problems) would reject: a duplicate cell, a cell whose question is not in truth_table.questions, or a cell with an axis value the definition does not list.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "reversibility",
-          "file": "shared/scripts/tools/conversion_report.py",
+          "category": null,
+          "file": null,
           "line": null,
-          "finding": "--out never overwrites the operator's answers",
-          "suggestion": "Content check or keep the documented limit.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": null,
-          "category": "boundary & contract",
-          "file": "shared/scripts/tools/conversion_report.py",
-          "line": null,
-          "finding": "the same answers validate wherever they are checked",
-          "suggestion": "Mention --use-pin in the mismatch message.",
+          "finding": "Claim under doubt: G8 reads the decisions once at gate time, which is safe — G8 extend validates the answers, writes the first Disposition lines into the findings file, then crashes and resumes.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T12:36:47.218858+00:00",
+      "completed_at": "2026-12-03T13:08:34.690578+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "2680dfd484c5d20e8f10bbc0e2ebd5a7086888b5"
+      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
     },
     "external_code": {
       "review_type": "external_code",
@@ -267,14 +284,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T12:11:35.240084+00:00",
+      "completed_at": "2026-12-03T13:08:34.336887+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "cd1da8973f78639f034a2fbb6cca5ed70c3ad2b2"
+      "reviewed_commit": "f38e3184eb2f80ab6fccd33651fedd2fa24753ee"
     },
     "plan_internal": {
       "review_type": "plan_internal",
