@@ -1,0 +1,40 @@
+{
+  "section": "r3-flip",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/scripts/lib/shipwright_paths.py",
+      "finding": "path() passed flipped= even when off; a half-synced cache with an older layout file would raise TypeError.",
+      "suggestion": "Fixed: the keyword is passed only when on; a test pairs the resolver with an older locate."
+    },
+    {
+      "severity": "medium",
+      "category": "test-gap",
+      "file": "shared/tests/test_shipwright_flip_switch.py",
+      "finding": "AC3 only compared the file name.",
+      "suggestion": "Fixed: exact (new, old) path pair, migration page named."
+    },
+    {
+      "severity": "low",
+      "category": "test-gap",
+      "file": "shared/tests/test_shipwright_flip_switch.py",
+      "finding": "Stub rows were not tested with the switch on.",
+      "suggestion": "Fixed: stub at the new path and an edited root stub keep their codes."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/shipwright_paths.py",
+      "finding": "path_for_write could create a missing project root.",
+      "suggestion": "Fixed: creates nothing for a root-resident file or a missing root."
+    },
+    {
+      "severity": "low",
+      "category": "security",
+      "file": "shared/scripts/lib/shipwright_paths.py",
+      "finding": "mkdir follows a symlinked .shipwright.",
+      "suggestion": "Deferred to R3-3 (recorded in the spec); no caller yet."
+    }
+  ]
+}

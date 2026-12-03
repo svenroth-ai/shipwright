@@ -5,8 +5,8 @@ Campaign ``root-files-into-config`` (BRIEF
 11.7.3, 12, 14). R0b centralised the root ``shipwright_*`` names here; R1c-1 made :func:`path`,
 :func:`main_path` and :func:`json_path_or_none` look in the new place first and the root second
 (``shipwright_layout.locate``: both copies, or a stub without its migrated copy, is a ``LayoutError``).
-:func:`rel` and the generated lists still name the root (BRIEF 12.1); R3 flips the writers, R4 removes
-the fallback.
+:func:`rel` and the generated lists still name the root (BRIEF 12.1); R3 flips the writers (:data:`FLIPPED`),
+R4 removes the fallback.
 
 **Import contract.** Stdlib only, no intra-package import, so it loads under any name: plugins append
 ``shared/scripts/lib`` to ``sys.path`` and ``import shipwright_paths`` (ADR-045); shared code uses
@@ -140,12 +140,32 @@ def rel_at(key: str, commit: str | None, root: Path | str, *, strict: bool = Fal
     return _LAYOUT.locate_at(root, commit, new_rel(key), legacy_rel(key), strict=strict)  # strict: GitReadError
 
 
+#: R3: ``True`` in the release whose writers target the new place (the same release sets
+#: ``root_files_gates.FLIP_RELEASE``). ``False``: a file that exists nowhere resolves to the root, as in R1/R2.
+FLIPPED: bool = False
+
+
 def path(key: str, root: Path | str) -> Path:
     """Where *key* lives under the project *root*: the new place if it exists, else the root (also
-    when neither exists, so writers keep creating the legacy file until R3). Raises
-    :class:`LayoutError` on two copies or an unfinished move (match ``.code`` across trees)."""
+    when neither exists, until :data:`FLIPPED`: then the new place, and a real root file with no
+    migrated copy is a ``LayoutError``). Raises :class:`LayoutError` on two copies or an unfinished move
+    (match ``.code`` across trees)."""
+    # the keyword only when it matters: switched off, the call is the R1 call and also works against an older
+    # ``shipwright_layout`` file in a half-synced plugin cache (``locate`` there has no ``flipped``)
+    extra = {"flipped": True} if FLIPPED else {}
     return _LAYOUT.locate(key, root, new_rel(key), legacy_rel(key), stub_capable=key == "run_config",
-                          classify=_POINTER.classify)
+                          classify=_POINTER.classify, **extra)
+
+
+def path_for_write(key: str, root: Path | str) -> Path:
+    """:func:`path` for a writer: the folder of a file that lives in the new place is created first, so the
+    write cannot fail on a missing ``.shipwright/config/`` (a reader never calls this: it must not create
+    folders in a repo it only inspects)."""
+    p = path(key, root)
+    base = Path(root)
+    if p.parent != base and base.is_dir():  # a root-resident file or a missing project root creates nothing
+        p.parent.mkdir(parents=True, exist_ok=True)  # R3-3 adds the symlink containment check before writers move here
+    return p
 
 
 def json_path_or_none(name: str, root: Path | str) -> Path | None:

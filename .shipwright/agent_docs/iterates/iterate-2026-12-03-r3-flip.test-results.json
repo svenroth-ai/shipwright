@@ -1,0 +1,138 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-03-r3-flip",
+    "date": "2026-12-03",
+    "unit": {
+      "status": "passed",
+      "passed": 18174,
+      "total": 18174
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 689,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_shipwright_flip_switch.py -q",
+      "exit_code": 0,
+      "tests_run": 125,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-03-r3-flip/surface_verification.json",
+      "timestamp": "2026-12-03T13:05:02.702Z"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC1 off: a missing moving file resolves to the root",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_off_a_missing_file_still_resolves_to_the_root[sync_config] PASSED"
+        },
+        {
+          "behavior": "AC1 off: a real root file is found at the root",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_off_the_same_root_file_is_still_found[sync_config] PASSED"
+        },
+        {
+          "behavior": "AC1 the switch ships off",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_the_switch_is_off_in_this_release PASSED"
+        },
+        {
+          "behavior": "AC1 an older layout file still works while off",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_a_resolver_works_against_an_older_layout_file_while_the_switch_is_off PASSED"
+        },
+        {
+          "behavior": "AC2 on: a missing moving file resolves to the new place",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_on_a_missing_file_resolves_to_the_new_place[sync_config] PASSED"
+        },
+        {
+          "behavior": "AC2 on: a non-moving file is unaffected",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_a_file_that_does_not_move_is_unaffected PASSED"
+        },
+        {
+          "behavior": "AC3 on: a real root file without a migrated copy raises root_after_flip",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_on_a_real_root_file_without_a_migrated_copy_is_an_error[sync_config] PASSED"
+        },
+        {
+          "behavior": "AC3 on: both copies and the stub rows keep their R1 answers",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_on_a_migrated_file_is_found_and_both_copies_stay_an_error[sync_config] PASSED"
+        },
+        {
+          "behavior": "AC3 on: stub in the wrong place keeps its code",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_on_a_stub_in_the_wrong_place_keeps_its_r1_answer[new] PASSED"
+        },
+        {
+          "behavior": "AC4 path_for_write creates the new folder and path does not",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_path_for_write_creates_the_folder_and_path_does_not PASSED"
+        },
+        {
+          "behavior": "AC4 path_for_write creates nothing for a root file or a missing root",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_path_for_write_off_creates_nothing_new_for_a_root_file PASSED"
+        },
+        {
+          "behavior": "the switch and the migration gate flip together",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_shipwright_flip_switch.py::test_the_switch_and_the_migration_gate_flip_together PASSED"
+        },
+        {
+          "behavior": "nothing else changes (full F0 suite)",
+          "disposition": "tested",
+          "evidence": "full F0 suite GREEN (18863 tests collected)"
+        }
+      ],
+      "counts": {
+        "testable": 13,
+        "tested": 13,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
