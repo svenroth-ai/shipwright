@@ -73,12 +73,13 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-03T01:12:59.678290+00:00",
+      "completed_at": "2026-12-03T01:13:45.320712+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
       "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
     },
     "doubt": {
@@ -228,12 +229,13 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T01:13:12.671165+00:00",
+      "completed_at": "2026-12-03T01:13:45.197954+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
       "reviewed_commit": "a4c6768488a9ce7068197b340a4500bd466c5e41"
     },
     "plan_internal": {
