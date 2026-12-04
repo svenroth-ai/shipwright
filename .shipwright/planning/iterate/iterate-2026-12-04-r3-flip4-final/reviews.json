@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-04-r3-flip4-final",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T13:17:23.742203+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The squash merge ships 0.38.0 to marketplace users while the migration notice and the `manifest-sync.md` correction are scheduled for afterward. Users can hit `root_after_flip` before the notice goes out, and the release procedure still points at a moved config file when the release step begins.",
+          "suggestion": "Make the approved `manifest-sync.md` correction and publication of the migration instructions pre-merge prerequisites. Verify that the instructions emitted by `root_after_flip` are usable from a legacy checkout before the release tag exists.  2. Risk · Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The mixed-version preflight and strict cache probe cover discovery of incompatible versions. The cutover has no stated recovery step if a sync fails partway and leaves the shared cache in the known `TypeError` state. The cutover also names only webui and leadwright despite the machine-wide cache.",
+          "suggestion": "Confirm which processes use the shared cache and keep them stopped until sync and the strict probe succeed. If either fails, restore both the previous plugins and shared tree, then rerun the probe before restarting. Verify that rollback can invoke `--reverse` from a known-good tool copy and check for conflicting root files before restoring them.  3. Edge-case · Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Ordinary pytest and the release scratch harness exercise legacy paths. The focused flip tests cover the gate and repository guards, but the plan gives no explicit evidence that normal plugin entry points can both read migrated settings and write a moved record in flipped mode.",
+          "suggestion": "Before merge, run a targeted CI smoke test with `SHIPWRIGHT_TEST_FLIPPED=1` against a migrated fixture. Use normal entry points to read a moved setting and update a moved record, such as the test-results ledger, then assert that no legacy root file was recreated. Keep the full per-plugin suite migration in the tests campaign.  The atomic repository migration and explicit legacy-layout gate are sound. Coordinate the migration guidance with the actual shipping point, define recovery for a partial cache sync, and verify a representative flipped read/write flow before merging.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-04T13:24:12.384473+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium**\n  Switching on \"am I under pytest\" (plus `SHIPWRIGHT_TEST_FLIPPED=1`) is a runtime-environment heuristic that leaks into subprocesses only if `release_scratch.py` propagates it — which is exactly the frozen-file delta you had to patch. Any *other* tool that runs pytest under the hood (nox, tox, IDE test runners, subprocess-spawning testkit code you haven't patched) may silently pick the flipped layout and invalidate the \"ordinary tests stay legacy\" guarantee. Suggestion: verify the flip tests cover \"pytest invoked in a subprocess without the marker\" and consider documenting that `SHIPWRIGHT_TEST_FLIPPED` must never be set in dev shells; a stray export in the operator's environment would make every test run use the new layout.\n\n- **Category: risk — Severity: medium**\n  The \"merge = ships\" ordering means marketplace users get flipped plugins the moment the PR merges, but the curated release, migration notice, and cache sync all happen *after*. There's a window where an installed-flipped-plugin user on an unmigrated repo hits `root_after_flip` before any migration docs are published. Suggestion: confirm the `root_after_flip` error text is fully self-contained (names the migration command and where to find the tool) rather than pointing at the release notes that don't exist yet.\n\n- **Category: risk — Severity: medium**\n  Rollback says \"revert the PR, sync previous release's plugins and shared tree\" — but repos migrated with `--apply` before the rollback need `--reverse` individually. On a multi-repo machine (webui, leadwright, plus any user repos migrated in the interim), the rollback procedure is manual per-repo with no enumeration. Suggestion: add a step (or note) that finds migrated repos, e.g. presence of the pointer stub, and reverses them; otherwise rollback is incomplete and old plugins will refuse the flipped layout.\n\n- **Category: edge-case — Severity: low**\n  \"This repo migrated … committe […truncated]\n\n[openai] 1. **Dependency · High**\n   - **Finding:** The squash merge ships 0.38.0 to marketplace users while the migration notice and the `manifest-sync.md` correction are scheduled for afterward. Users can hit `root_after_flip` before the notice goes out, and the release procedure still points at a moved config file when the release step begins.\n   - **Suggestion:** Make the approved `manifest-sync.md` correction and publication of the migration instructions pre-merge prerequisites. Verify that the instructions emitted by `root_after_flip` are usable from a legacy checkout before the release tag exists.\n\n2. **Risk · Medium**\n   - **Finding:** The mixed-version preflight and strict cache probe cover discovery of incompatible versions. The cutover has no stated recovery step if a sync fails partway and leaves the shared cache in the known `TypeError` state. The cutover also names only webui and leadwright despite the machine-wide cache.\n   - **Suggestion:** Confirm which processes use the shared cache and keep them stopped until sync and the strict probe succeed. If either fails, restore both the previous plugins and shared tree, then rerun the probe before restarting. Verify that rollback can invoke `--reverse` from a known-good tool copy and check for conflicting root files before restoring them.\n\n3. **Edge-case · Medium**\n   - **Finding:** Ordinary pytest and the release scratch harness exercise legacy paths. The focused flip tests cover the gate and repository guards, but the plan gives no explicit evidence that normal plugin entry points can both read migrated settings and write a moved record in flipped mode.\n   - **Suggestion:** Before merge, run a targeted CI smoke test with `SHIPWRIGHT_TEST_FLIPPED=1` against a migrated fixture. Use normal entry points to read a moved setting and update a moved record, such as the test-results ledger, then assert that no legacy root file was recreated. Keep the full per-plugin suite migration in the tests campaign.\n\nThe  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py",
+          "line": 33,
+          "finding": "The test-results file is now skip-safe in both places (the root name at :33 and `.shipwright/config/` at :34). The check sees only the path, not whether the file was added or modified. So a PR whose only change adds the other copy skips the review gate with no model call. In a migrated repo that is a root `shipwright_test_results.json`; in an unmigrated one it is a `.shipwright/config/` copy. After merge, every `_sp.path(\"test_results\", ...)` call raises LayoutError (`both_copies`, or `root_after_flip` when the new copy is absent). That breaks about 20 readers and writers: deploy `test_gate.py:45`, `phase_validators_late.py:70`, the verifiers `test_checks`/`deploy_checks`/`_test_gate_fidelity`, and the F0 writer. Separately, the file's content is trusted by the deploy test gate. That is the same 'an exact path is not provenance' shape this module removed for `ci-security.json` and the event folders. That part existed before for the root path; R3-4 adds a second path with the same trust.",
+          "suggestion": "Make only the place that matches the repo's layout skip-safe: the new place once the root `shipwright_run_config.json` is a stub, otherwise the root. Or pass the git change status in and grant skip-safety only to a modification (M) of an already-tracked file, never to an addition (A). Add a test: a diff that only adds the root copy in a migrated repo is NOT skip-safe.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/testkit/release_scratch.py",
+          "line": 123,
+          "finding": "`build_env` always sets PYTEST_CURRENT_TEST, so every process run with that env takes the legacy branch of `shipwright_paths._flipped()`. The env is not used only inside pytest. `fullrun_capture.make_project_factory` (:27) and `fullrun_tree.load` (:98) rebuild the maintainer's full-run harness from it (G10a), and that harness runs the changelog scenarios outside pytest. So the full-run acceptance of the 0.38.0 release exercises the legacy layout that no production session uses. This is the 'pytest legacy mode leaks outside a test' path the review asked about. It is invisible because the variable name says pytest.",
+          "suggestion": "Set the marker only when a pytest test calls `build_scratch` (pass a `legacy_layout=True` parameter from the golden conftest), or let the full-run CLI drop it / set SHIPWRIGHT_TEST_FLIPPED=1. Record in the docstring which harness runs which layout.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/events_sentinel.py",
+          "line": 187,
+          "finding": "The hand-off asked to 'wrap ensure_parent in the error handling'. Here it moved into a `try/finally` with no `except`. The finally only unlinks the temp file, so an OSError from `ensure_parent` (the symlink-escape refusal or a mkdir failure) still escapes `ensure_layout_key`. `audit_disclosure.record_audit_run` (:269-275) by contrast now returns `recorded: False`. `test_writers_create_new_place.py:85` even asserts the OSError. The behaviour is unchanged from before the commit, so the hand-off is closed for audit_disclosure only, and the docstring does not say the function raises.",
+          "suggestion": "Either catch OSError and return False with a `_say`-style stderr line (consistent with the LayoutError branch at :176), or state in the docstring that an OSError on write propagates to the init/adopt caller and mark the hand-off closed accordingly.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/shipwright_paths.py",
+          "line": 159,
+          "finding": "Legacy mode under pytest is decided only by PYTEST_CURRENT_TEST, which every subprocess a test spawns inherits. A test that runs a tool or hook against the real checkout (REPO, not tmp_path) reads correctly, because migrated files resolve to the new place. But it writes any file that is absent from both places to the ROOT, the dev-server record and test results being likely examples. The next flipped production session in that worktree then stops with `root_after_flip` for that key. Nothing detects a root `shipwright_*` file created by a test run.",
+          "suggestion": "Add a session-scoped autouse check in the repo-root conftest. It fails when a moving `shipwright_*` file (other than the run_config stub) appears at the real repo root during the session. Alternatively, tests that run tools against the real repo set SHIPWRIGHT_TEST_FLIPPED=1.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_hook_matrix_flipped.py",
+          "line": 58,
+          "finding": "`run.returncode in (0, 2, None)` accepts None, which `HookRun` uses for a timed-out, killed hook. A flipped hook that hangs on an unmigrated repo therefore passes. The test also checks only that nothing was written and no traceback appeared. It does not check that the hook says `root_after_flip` or points to the migration. A hook that silently swallows the LayoutError passes, even though AC3 says the plugin 'stops ... with the migration instructions'. `test_shipwright_flip_switch.py` covers it only at the `locate` level.",
+          "suggestion": "Drop None from the accepted codes, or assert `run.returncode is not None`. For at least the SessionStart/UserPromptSubmit samples, assert that `root_after_flip` or the migration doc path appears in stdout or stderr.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_hook_matrix_flipped.py",
+          "line": 30,
+          "finding": "The `_settings` docstring says 'markers may be written'. The filter (`\"/\" not in k and k.startswith(\"shipwright_\")`) includes the root `shipwright_events.jsonl`, which is the marker. So a hook that appends an event on an unmigrated repo fails the test, contrary to the stated intent; or the intent is wrong.",
+          "suggestion": "Exclude `_sp.legacy_rel(\"events\")` explicitly if events may be written, or fix the docstring if appending an event is meant to be forbidden.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-04T13:17:23.982281+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "704c49a6570342e62dfbb7c6bf23c637a2916649",
+      "reviewer_notes": "I reviewed by reading the files at HEAD (ff53f98c5) in C:\\01_Development\\shipwright\\.worktrees\\r3-flip4-final. I had no shell, so I took no git diff against 711d0fed0 and did not run behavior_snapshot. External LLM review: not run (no shell). Checked and found correct: `_flipped`/`path`/`path_for_write`/`planned_rel`; `ensure_parent`, including relative and '.' roots and the leaf-link refusal; `is_inside` on Windows (normcase+realpath on both sides, ValueError across drives handled); `locate` state table for flipped/regenerated; `root_files_gates` FLIP_RELEASE handling; the audit_disclosure try-block; `hook_env` FLIPPED_ENV passthrough after the SHIPWRIGHT_* strip; .gitignore keeps `.shipwright/config/shipwright_*.json` tracked and `*.tmp`/`*.lock` ignored. The worktree root holds only the run_config stub and the event log; 18 files sit in .shipwright/config (no stale dev-server record). No production `root / _sp.rel(...)` join remains: the leftover `rel()` constants are t […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/tests/test_coverage_baseline_lit.py",
+          "line": null,
+          "finding": "Claim under doubt: AC4: this repo passes verify_local and CI on the migrated tree — 13 tests read this repo's own root files by hard-coded name, bypassing the resolver. At HEAD ff53f98c5 the root holds only shipwright_events.jsonl and the pointer stub (Glob confirmed), so every one of these reads fails: FileNotFoundError, or JSONDecodeError when it reads the stub. Legacy mode under pytest does not help, because they never call path(). Affected: integration-tests/test_ci_self_gating.py:75; plugins/shipwright-iterate/tests/test_skill_references_link.py:35 (this one falls back silently to the strict 400-line cap); shared/scripts/tools/tests/test_slow_git_marker_coverage.py:52; shared/scripts/tools/tests/test_suite_host_resources.py:39; shared/scripts/tools/tests/test_suite_selection_real_map.py:61; shared/tests/test_changelog_config_manifest_roster.py:26; shared/tests/test_ci_parallel_jobs.py:257 (reads the stub as JSON); shared/tests/test_coverage_baseline_lit.py:28-29; shared/tests/test_model_tier_config.py:235; shared/tests/test_shipwright_monorepo_profile.py:97; shared/tests/test_traceability_config_roots_parity.py:48,93; shared/tests/test_worktree_evidence_recovery.py:88. The shared/** change fans out to these roots, so F0 and CI will select them.",
+          "suggestion": "Route each read through _sp.path(key, REPO_ROOT), or name .shipwright/config/... directly. Then run F0 --full. If F0 already passed, explain how.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "shared/scripts/tools/verifiers/test_compliance.py",
+          "line": null,
+          "finding": "Claim under doubt: dropping the derived test results during the migration is harmless — The repo's tracked shipwright_test_results.json carried the coverage.total that keeps the W4 coverage gate at PASS (that was the point of test_coverage_baseline_lit.py). It was removed and nothing replaced it: .shipwright/config/shipwright_test_results.json does not exist. check_w4_coverage_meets_threshold returns STATUS_SKIP when results are missing (shared/scripts/tools/verifiers/test_compliance.py:73-79), so W4 goes quietly from PASS to SKIP on main. It stays SKIP until an F5 rewrite brings coverage.total back, and per a stored project memory F5 has dropped that key before. The test that pinned W4 at PASS is itself broken (doubt 1), so nothing reports the downgrade.",
+          "suggestion": "Regenerate the results (with coverage.total) at the new place in this PR, or show that W4 stays green some other way.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/lib/shipwright_layout.py:152-155",
+          "line": null,
+          "finding": "Claim under doubt: once flipped, main cannot regress to a stray root file without someone noticing — Ordinary tests run in legacy mode, where a root file is accepted. Only a few non-pytest CI steps resolve keys in flipped mode, for example check_ac_coverage_ratchet for ac_coverage_baseline. No CI step or verify_local check asserts 'repo root = stub only' in flipped mode. Failing scenario: an iterate branch cut before the flip commits a root shipwright_test_results.json (F5 does this), or a new root known_failures/deploy_config. The modify/delete conflict is resolved by keeping the file, or the file is new and merges cleanly. CI is green. Every 0.38.0 session on main then stops with LayoutError root_after_flip for that key. Every open pre-flip worktree also stops on the first hook once the cache syncs.",
+          "suggestion": "Add a CI/verify_local step that resolves every moving key on the repo outside pytest (or with SHIPWRIGHT_TEST_FLIPPED=1) and fails on any LayoutError. Also add a migration note for in-flight branches.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/root_files_gates.py:22,94",
+          "line": null,
+          "finding": "Claim under doubt: FLIP_RELEASE=0.38.0 and the shipped version cannot drift apart — The only coupling test is test_shipwright_flip_switch.py:149, which checks FLIPPED == (FLIP_RELEASE is not None). Nothing asserts that the plugin manifests are at or above FLIP_RELEASE. Failing scenario: a 0.37.1 hotfix is cut from main after this merges. release_version.not_above only compares against the last tag (v0.37.0), so it passes, and manifest sync rewrites the manifests to 0.37.1 with FLIPPED=True. Users on an unmigrated repo get root_after_flip, which tells them to run the migration. The migration's plugin_version gate then refuses because 0.37.1 < 0.38.0 (root_files_gates.py:94). The user cannot move forward without a downgrade. The same applies if another release takes 0.38.0 before this ships. On the question you asked (release flow rejecting an already-bumped 0.38.0): it is not rejected. suggest_version_bump from v0.37.0 (CHANGELOG.md:8) gives 0.38.0 for feat or breaking commits (git_utils.py:174-180). Manifest sync is idempotent (changed:false). check_manifest_version_matches_tag only WARNs about manifest 0.38.0 vs tag v0.37.0 in the meantime.",
+          "suggestion": "Add a test that, when FLIPPED, every manifest version is >= FLIP_RELEASE, and/or a release-time refusal of any version below FLIP_RELEASE.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/testkit/release_scratch.py:123",
+          "line": null,
+          "finding": "Claim under doubt: PYTEST_CURRENT_TEST only ever reaches test processes — release_scratch.build_env always sets PYTEST_CURRENT_TEST (shared/testkit/release_scratch.py:123). It is used by the full-run harness CLI shared/testkit/runscenario.py, via fullrun_capture.py:27 and fullrun_tree.py:97, which is not a pytest process. It runs the real changelog skill in scratch projects for the model-run validation. So those 'full runs' exercise the legacy layout, not the 0.38.0 behaviour that ships. A flip regression in the changelog skill passes that harness. This is a deliberate production-like leak of the switch.",
+          "suggestion": "Make the layout a harness parameter (set SHIPWRIGHT_TEST_FLIPPED=1 for a flipped scenario set), or document that the full-run harness validates legacy only until the tests are reviewed per plugin.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/shipwright_paths.py:158-159",
+          "line": null,
+          "finding": "Claim under doubt: nothing outside a test run can switch the flip off — _flipped() (shipwright_paths.py:158-159) only checks that the variable exists. A project's committed .claude/settings.json 'env' block, or any parent process, can set PYTEST_CURRENT_TEST for every hook. That turns off root_after_flip and makes writers of missing keys create root files. I found no privilege gain: the sensitive-path regex uses known_rels for both places (review_record_tier.py:75-81), skip-safety lists both test_results paths (pr_review_skip_safety.py:33-34), and ensure_parent's symlink refusal does not depend on _flipped. The impact is the previous release's behaviour plus stray root files that later stop flipped sessions.",
+          "suggestion": "Accept and document this, or key the legacy fallback on an explicit opt-in that a conftest sets (e.g. SHIPWRIGHT_TEST_LEGACY=1) rather than on pytest's own variable.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "scripts/update-marketplace.sh:769-782",
+          "line": null,
+          "finding": "Claim under doubt: a half-synced cache cannot break sessions — update-marketplace.sh syncs each plugin (Step 2, :727-771) before shared/ (Step 3, :781-782). shared/ is the single home of shipwright_paths and shipwright_layout. Any _atomic_sync_dir failure (e.g. the 120 s lock timeout at :444-446) aborts the script under set -e and leaves the plugins new and shared old. Old shared reads both places, so readers keep working. But writers of keys that exist nowhere (test_results, dev_server, known_failures) then create root files. After the next full sync each of these becomes a root_after_flip stop. The fix text only says 'delete' for the dev-server record (shipwright_layout.py:63-67), not for test_results. Re-running the migration does remove a stray derived root copy (root_files_plan derived_remove), but needs the 'quiet' gate (no second worktree). Separately, the hooks' degraded-import fallbacks read the root name (required_checks_state.py:82, suggest_iterate.py:178,221, master_stop_check.py:211); on a migrated repo they hit the stub or nothing and silently use defaults.",
+          "suggestion": "Sync shared/ first, or make check_plugin_cache_sync --strict a required post-merge step. Extend the root_after_flip fix text to cover the derived test_results.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-04T13:17:24.104506+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "704c49a6570342e62dfbb7c6bf23c637a2916649"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/tests/test_flip_repo_guards.py",
+          "line": 44,
+          "finding": "int(x) for x in v.split(\".\")[:3]` raises `ValueError` on any pre-release version string (e.g. `0.38.0-beta`, `0.38.0rc1`) in marketplace.json or a plugin.json. The guard test errors out instead of reporting the low version — a noisy failure, and in the opposite direction it also never gets a chance to fail cleanly.",
+          "suggestion": "strip a `-suffix`/non-digit tail (or use a regex match on `\\d+\\.\\d+\\.\\d+`) before comparing, and treat unparseable versions as failures with the raw string in the message.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/events_sentinel.py:186–190",
+          "line": null,
+          "finding": "ensure_parent` moved inside the `try`, so on refusal the `finally` now runs before `tmp` was ever created. If the pre-existing `finally` body unlinks `tmp` unconditionally, this replaces the intended propagated `OSError` with a `FileNotFoundError` from the cleanup path (the hand-off says the `OSError` must propagate on purpose).",
+          "suggestion": "Confirm the `finally` uses `tmp.unlink(missing_ok=True)` (or is guarded); if not, make it so — otherwise the documented propagation contract is broken.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/scripts/lib/shipwright_paths.py:157 (`_flipped`) + all `monkeypatch.setattr(..., \"FLIPPED\", True)` call sites",
+          "line": null,
+          "finding": "_flipped()` ignores the module attribute entirely — it reads only `FLIPPED` (module constant) and the env vars. Every \"flipped\" test in this diff sets both `SHIPWRIGHT_TEST_FLIPPED=1` and `FLIPPED=True`, but the `setattr` is now dead weight; conversely, any pre-existing test in the repo (not shown in the diff) that flips only the attribute will now silently run the legacy layout and may pass against a broken flipped implementation. The pair-setting is load-bearing in only one direction and masks the weaker pattern.",
+          "suggestion": "Have `_flipped()` consult a module-level override (e.g. honor the patched attribute when it differs from the file constant, or add `_OVERRIDE`) so `monkeypatch.setattr(sp, \"FLIPPED\", True)` alone still works, and stale tests fail loudly rather than silently passing in the wrong layout.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_hook_matrix_flipped.py:31–35",
+          "line": null,
+          "finding": "_settings` reaches into `fx._GIT_STATE` and the fixture templates dict via `templates[fx.LEGACY][0]` / `[fx.MIGRATED][0]` — assumptions about `hook_matrix_fixture` internals that this diff doesn't show. If `fx.MIGRATED` doesn't exist yet (it's an R3-4 concept), the \"flipped hook serves a migrated repo\" acceptance path fails at collection with an `AttributeError` rather than a clear failure.",
+          "suggestion": "Verify `hook_matrix_fixture.py` defines `LEGACY`, `MIGRATED`, `_GIT_STATE` and multi-template lists; if not, that's a real missing piece of the diff (AC3's positive counterpart), not a nit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_flip_repo_guards.py:17–19",
+          "line": null,
+          "finding": "The root-file guard excludes only `shipwright_run_config.json` by name, matching the stub. But `git ls-files ':(top,glob)'` plus the `\"/\" not in p` filter also lets through any untracked-but-ignored nothing (ls-files only shows tracked) — fine — yet a root `audit_config.json` (moved per other tests) is covered only if it's in `sp.keys_of(moves=True)`; if it's a repo-local file outside the registry, the guard misses it. Worth one confirmation that every root file this repo used to track is in `keys_of(moves=True)`.",
+          "suggestion": "Cross-check the 18 moved files from the migration log against `sp.keys_of(moves=True)` legacy rels; add any missing keys to the registry so the guard actually covers them.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-04T13:24:12.507821+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/tests/test_flip_repo_guards.py:44\n  - Finding: `int(x) for x in v.split(\".\")[:3]` raises `ValueError` on any pre-release version string (e.g. `0.38.0-beta`, `0.38.0rc1`) in marketplace.json or a plugin.json. The guard test errors out instead of reporting the low version — a noisy failure, and in the opposite direction it also never gets a chance to *fail cleanly*.\n  - Suggestion: strip a `-suffix`/non-digit tail (or use a regex match on `\\d+\\.\\d+\\.\\d+`) before comparing, and treat unparseable versions as failures with the raw string in the message.\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/lib/events_sentinel.py:186–190\n  - Finding: `ensure_parent` moved inside the `try`, so on refusal the `finally` now runs before `tmp` was ever created. If the pre-existing `finally` body unlinks `tmp` unconditionally, this replaces the intended propagated `OSError` with a `FileNotFoundError` from the cleanup path (the hand-off says the `OSError` must propagate on purpose).\n  - Suggestion: Confirm the `finally` uses `tmp.unlink(missing_ok=True)` (or is guarded); if not, make it so — otherwise the documented propagation contract is broken.\n\n- Category: test\n  - Severity: medium\n  - File: shared/scripts/lib/shipwright_paths.py:157 (`_flipped`) + all `monkeypatch.setattr(..., \"FLIPPED\", True)` call sites\n  - Finding: `_flipped()` ignores the module attribute entirely — it reads only `FLIPPED` (module constant) and the env vars. Every \"flipped\" test in this diff sets both `SHIPWRIGHT_TEST_FLIPPED=1` and `FLIPPED=True`, but the `setattr` is now dead weight; conversely, any pre-existing test in the repo (not shown in the diff) that flips only the attribute will now silently run the legacy layout and may pass against a broken flipped implementation. The pair-setting is load-bearing in only one direction and masks the weaker pattern.\n  - Suggestion: Have `_flipped()` consult a module-level  […truncated]\n\n[openai] - **Category** spec · **Severity** high · `shared/scripts/lib/shipwright_paths.py:151`  \n  **Finding** The supplied diff enables the production flip but contains none of the required file moves, version bumps, or root pointer stub changes. Applied to the pre-flip tree, the release can reject its own root configuration with `root_after_flip`, and tests that now read `.shipwright/config/` directly will fail on missing files.  \n  **Suggestion** Include the migration, pointer stub, and all `0.38.0` version updates in the same change as the switch. Verify the resulting checkout with `verify_local`, the anti-ratchet hook, and CI.\n\n- **Category** test · **Severity** medium · `shared/tests/test_hook_matrix_flipped.py:58`  \n  **Finding** The unmigrated-repo test accepts exit codes `0` and `2` and never checks for `root_after_flip` or the migration instructions. A hook that silently returns success while leaving the files alone passes, so this test does not establish AC3 at the hook entry point.  \n  **Suggestion** For the hook responsible for surfacing the migration error, assert its expected refusal status and diagnostic. Keep the snapshot assertion to verify that the refusal leaves settings untouched.\n\n- **Category** test · **Severity** low · `shared/tests/test_shipwright_flip_switch.py:34`  \n  **Finding** The default-mode test assumes `SHIPWRIGHT_TEST_FLIPPED` is unset. Running it with the documented opt-in set to `1` fails even though the resolver is behaving as specified.  \n  **Suggestion** Clear the variable with `monkeypatch.delenv` in the default-mode test so it checks the default independently of the launch environment.\n\n**Overall assessment — block.** The supplied patch lacks the migration and release metadata required for an atomic flip. Workspace access was blocked, so I could only assess the supplied diff and could not verify AC4.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T13:17:23.865100+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "704c49a6570342e62dfbb7c6bf23c637a2916649"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T13:24:12.124551+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T13:24:12.258905+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

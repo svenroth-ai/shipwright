@@ -1,0 +1,64 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (18-file repo migration, root files deleted) + cross-plugin shared resolver switch + release/version coupling",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "AC4: this repo passes verify_local and CI on the migrated tree",
+      "disproof_attempt": "13 tests read this repo's own root files by hard-coded name, bypassing the resolver. At HEAD ff53f98c5 the root holds only shipwright_events.jsonl and the pointer stub (Glob confirmed), so every one of these reads fails: FileNotFoundError, or JSONDecodeError when it reads the stub. Legacy mode under pytest does not help, because they never call path(). Affected: integration-tests/test_ci_self_gating.py:75; plugins/shipwright-iterate/tests/test_skill_references_link.py:35 (this one falls back silently to the strict 400-line cap); shared/scripts/tools/tests/test_slow_git_marker_coverage.py:52; shared/scripts/tools/tests/test_suite_host_resources.py:39; shared/scripts/tools/tests/test_suite_selection_real_map.py:61; shared/tests/test_changelog_config_manifest_roster.py:26; shared/tests/test_ci_parallel_jobs.py:257 (reads the stub as JSON); shared/tests/test_coverage_baseline_lit.py:28-29; shared/tests/test_model_tier_config.py:235; shared/tests/test_shipwright_monorepo_profile.py:97; shared/tests/test_traceability_config_roots_parity.py:48,93; shared/tests/test_worktree_evidence_recovery.py:88. The shared/** change fans out to these roots, so F0 and CI will select them.",
+      "file": "shared/tests/test_coverage_baseline_lit.py",
+      "what_would_resolve_it": "Route each read through _sp.path(key, REPO_ROOT), or name .shipwright/config/... directly. Then run F0 --full. If F0 already passed, explain how."
+    },
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "dropping the derived test results during the migration is harmless",
+      "disproof_attempt": "The repo's tracked shipwright_test_results.json carried the coverage.total that keeps the W4 coverage gate at PASS (that was the point of test_coverage_baseline_lit.py). It was removed and nothing replaced it: .shipwright/config/shipwright_test_results.json does not exist. check_w4_coverage_meets_threshold returns STATUS_SKIP when results are missing (shared/scripts/tools/verifiers/test_compliance.py:73-79), so W4 goes quietly from PASS to SKIP on main. It stays SKIP until an F5 rewrite brings coverage.total back, and per a stored project memory F5 has dropped that key before. The test that pinned W4 at PASS is itself broken (doubt 1), so nothing reports the downgrade.",
+      "file": "shared/scripts/tools/verifiers/test_compliance.py",
+      "what_would_resolve_it": "Regenerate the results (with coverage.total) at the new place in this PR, or show that W4 stays green some other way."
+    },
+    {
+      "severity": "medium",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "once flipped, main cannot regress to a stray root file without someone noticing",
+      "disproof_attempt": "Ordinary tests run in legacy mode, where a root file is accepted. Only a few non-pytest CI steps resolve keys in flipped mode, for example check_ac_coverage_ratchet for ac_coverage_baseline. No CI step or verify_local check asserts 'repo root = stub only' in flipped mode. Failing scenario: an iterate branch cut before the flip commits a root shipwright_test_results.json (F5 does this), or a new root known_failures/deploy_config. The modify/delete conflict is resolved by keeping the file, or the file is new and merges cleanly. CI is green. Every 0.38.0 session on main then stops with LayoutError root_after_flip for that key. Every open pre-flip worktree also stops on the first hook once the cache syncs.",
+      "file": "shared/scripts/lib/shipwright_layout.py:152-155",
+      "what_would_resolve_it": "Add a CI/verify_local step that resolves every moving key on the repo outside pytest (or with SHIPWRIGHT_TEST_FLIPPED=1) and fails on any LayoutError. Also add a migration note for in-flight branches."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "FLIP_RELEASE=0.38.0 and the shipped version cannot drift apart",
+      "disproof_attempt": "The only coupling test is test_shipwright_flip_switch.py:149, which checks FLIPPED == (FLIP_RELEASE is not None). Nothing asserts that the plugin manifests are at or above FLIP_RELEASE. Failing scenario: a 0.37.1 hotfix is cut from main after this merges. release_version.not_above only compares against the last tag (v0.37.0), so it passes, and manifest sync rewrites the manifests to 0.37.1 with FLIPPED=True. Users on an unmigrated repo get root_after_flip, which tells them to run the migration. The migration's plugin_version gate then refuses because 0.37.1 < 0.38.0 (root_files_gates.py:94). The user cannot move forward without a downgrade. The same applies if another release takes 0.38.0 before this ships. On the question you asked (release flow rejecting an already-bumped 0.38.0): it is not rejected. suggest_version_bump from v0.37.0 (CHANGELOG.md:8) gives 0.38.0 for feat or breaking commits (git_utils.py:174-180). Manifest sync is idempotent (changed:false). check_manifest_version_matches_tag only WARNs about manifest 0.38.0 vs tag v0.37.0 in the meantime.",
+      "file": "shared/scripts/lib/root_files_gates.py:22,94",
+      "what_would_resolve_it": "Add a test that, when FLIPPED, every manifest version is >= FLIP_RELEASE, and/or a release-time refusal of any version below FLIP_RELEASE."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "PYTEST_CURRENT_TEST only ever reaches test processes",
+      "disproof_attempt": "release_scratch.build_env always sets PYTEST_CURRENT_TEST (shared/testkit/release_scratch.py:123). It is used by the full-run harness CLI shared/testkit/runscenario.py, via fullrun_capture.py:27 and fullrun_tree.py:97, which is not a pytest process. It runs the real changelog skill in scratch projects for the model-run validation. So those 'full runs' exercise the legacy layout, not the 0.38.0 behaviour that ships. A flip regression in the changelog skill passes that harness. This is a deliberate production-like leak of the switch.",
+      "file": "shared/testkit/release_scratch.py:123",
+      "what_would_resolve_it": "Make the layout a harness parameter (set SHIPWRIGHT_TEST_FLIPPED=1 for a flipped scenario set), or document that the full-run harness validates legacy only until the tests are reviewed per plugin."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "nothing outside a test run can switch the flip off",
+      "disproof_attempt": "_flipped() (shipwright_paths.py:158-159) only checks that the variable exists. A project's committed .claude/settings.json 'env' block, or any parent process, can set PYTEST_CURRENT_TEST for every hook. That turns off root_after_flip and makes writers of missing keys create root files. I found no privilege gain: the sensitive-path regex uses known_rels for both places (review_record_tier.py:75-81), skip-safety lists both test_results paths (pr_review_skip_safety.py:33-34), and ensure_parent's symlink refusal does not depend on _flipped. The impact is the previous release's behaviour plus stray root files that later stop flipped sessions.",
+      "file": "shared/scripts/lib/shipwright_paths.py:158-159",
+      "what_would_resolve_it": "Accept and document this, or key the legacy fallback on an explicit opt-in that a conftest sets (e.g. SHIPWRIGHT_TEST_LEGACY=1) rather than on pytest's own variable."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "a half-synced cache cannot break sessions",
+      "disproof_attempt": "update-marketplace.sh syncs each plugin (Step 2, :727-771) before shared/ (Step 3, :781-782). shared/ is the single home of shipwright_paths and shipwright_layout. Any _atomic_sync_dir failure (e.g. the 120 s lock timeout at :444-446) aborts the script under set -e and leaves the plugins new and shared old. Old shared reads both places, so readers keep working. But writers of keys that exist nowhere (test_results, dev_server, known_failures) then create root files. After the next full sync each of these becomes a root_after_flip stop. The fix text only says 'delete' for the dev-server record (shipwright_layout.py:63-67), not for test_results. Re-running the migration does remove a stray derived root copy (root_files_plan derived_remove), but needs the 'quiet' gate (no second worktree). Separately, the hooks' degraded-import fallbacks read the root name (required_checks_state.py:82, suggest_iterate.py:178,221, master_stop_check.py:211); on a migrated repo they hit the stub or nothing and silently use defaults.",
+      "file": "scripts/update-marketplace.sh:769-782",
+      "what_would_resolve_it": "Sync shared/ first, or make check_plugin_cache_sync --strict a required post-merge step. Extend the root_after_flip fix text to cover the derived test_results."
+    }
+  ],
+  "summary": "Attacked all four lenses. 1 high (13 tests hard-read the removed root files, so AC4/CI cannot be green as committed), 4 medium (W4 coverage gate silently goes dormant, no CI guard against stray root files after the flip, manifest version not tied to FLIP_RELEASE, full-run harness validates only the legacy layout), 2 low (env-forced legacy mode with no privilege gain; half-sync ordering). Release flow: an already-bumped 0.38.0 is not rejected (suggestion from v0.37.0 = 0.38.0, sync idempotent; Step 7 only warns about manifest vs tag until the release). CI workflows, scripts/hooks/pre-commit and hooks.json read nothing by root name (bloat-check.yml uses shipwright_rel_at.py; the pre-commit hook calls the resolver-based checker, which fails closed). Not verified: I could not run any test, F0, CI or verify_local (Read/Grep/Glob only); the real plugin cache state; whether any pytest test writes into the real worktree (legacy mode would then create root files there); whether the golden pin for manifest-sync.md matches the edited reference."
+}

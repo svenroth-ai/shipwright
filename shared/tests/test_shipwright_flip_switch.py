@@ -29,7 +29,8 @@ def flipped(monkeypatch):
 
 
 @pytest.mark.covers("FR-01.11")
-def test_the_switch_is_on_in_this_release_and_off_for_an_ordinary_test():
+def test_the_switch_is_on_in_this_release_and_off_for_an_ordinary_test(monkeypatch):
+    monkeypatch.delenv(sp.TEST_FLIPPED_ENV, raising=False)  # the default, whatever the launch environment sets
     assert sp.FLIPPED is True
     assert sp._flipped() is False  # an ordinary test run keeps the legacy layout (SHIPWRIGHT_TEST_FLIPPED unset)
 

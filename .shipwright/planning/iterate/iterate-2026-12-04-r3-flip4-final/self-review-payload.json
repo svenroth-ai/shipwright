@@ -1,0 +1,12 @@
+{
+ "items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC4 checked against the tree; the spec reviewer's last pass at 704c49a65 is PASS after two REJECT rounds that were fixed"},
+  {"name": "Error Handling", "verdict": "pass", "note": "a root file after the flip raises root_after_flip with the migration text; audit_disclosure turns a refused folder into write_error; events_sentinel propagates on purpose (documented)"},
+  {"name": "Security Basics", "verdict": "pass", "note": "skip-safety follows only the new test-results place; the pytest legacy switch gives no privilege (doubt review); symlink refusals unchanged"},
+  {"name": "Test Quality", "verdict": "pass", "note": "new test_hook_matrix_flipped and test_flip_repo_guards; 13 tests that read root files now read the new place; full F0 green on 18 units"},
+  {"name": "Performance Basics", "verdict": "pass", "note": "one extra environment lookup per path call"},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "one new resolver helper (planned_rel); the rest are path rewrites"},
+  {"name": "Documentation", "verdict": "pass", "note": "migration page, hooks-and-pipeline, guide and docstrings describe the new place; the spec sorts hand-offs into closed, release-step and post-merge"},
+  {"name": "Operations", "verdict": "pass", "note": "the cache sync, the 0.38.0 release and the migration of webui and leadwright follow after the merge, each with its own signal to the operator"}
+ ]
+}

@@ -77,6 +77,8 @@ rebase every open branch before the move, or copy such an edit by hand afterward
 
 ## Supported combinations
 
+The plugin cache holds ONE shared tree that every installed plugin version uses, so the layout the code follows is set by the newest synced release, not by one plugin's own version. To go back to the previous release, sync the previous release's plugins and shared tree (`scripts/update-marketplace.sh` from that release, then `scripts/check_plugin_cache_sync.py --strict`); a project already migrated can be moved back with `migrate_root_files.py --reverse`.
+
 | Plugins | Project layout | Result |
 |---|---|---|
 | dual-read release up to the release before 0.38.0 | root files or migrated | works |

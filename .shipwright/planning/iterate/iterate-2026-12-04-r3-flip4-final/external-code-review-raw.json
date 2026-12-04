@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category** spec \u00b7 **Severity** high \u00b7 `shared/scripts/lib/shipwright_paths.py:151`  \n  **Finding** The supplied diff enables the production flip but contains none of the required file moves, version bumps, or root pointer stub changes. Applied to the pre-flip tree, the release can reject its own root configuration with `root_after_flip`, and tests that now read `.shipwright/config/` directly will fail on missing files.  \n  **Suggestion** Include the migration, pointer stub, and all `0.38.0` version updates in the same change as the switch. Verify the resulting checkout with `verify_local`, the anti-ratchet hook, and CI.\n\n- **Category** test \u00b7 **Severity** medium \u00b7 `shared/tests/test_hook_matrix_flipped.py:58`  \n  **Finding** The unmigrated-repo test accepts exit codes `0` and `2` and never checks for `root_after_flip` or the migration instructions. A hook that silently returns success while leaving the files alone passes, so this test does not establish AC3 at the hook entry point.  \n  **Suggestion** For the hook responsible for surfacing the migration error, assert its expected refusal status and diagnostic. Keep the snapshot assertion to verify that the refusal leaves settings untouched.\n\n- **Category** test \u00b7 **Severity** low \u00b7 `shared/tests/test_shipwright_flip_switch.py:34`  \n  **Finding** The default-mode test assumes `SHIPWRIGHT_TEST_FLIPPED` is unset. Running it with the documented opt-in set to `1` fails even though the resolver is behaving as specified.  \n  **Suggestion** Clear the variable with `monkeypatch.delenv` in the default-mode test so it checks the default independently of the launch environment.\n\n**Overall assessment \u2014 block.** The supplied patch lacks the migration and release metadata required for an atomic flip. Workspace access was blocked, so I could only assess the supplied diff and could not verify AC4.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/tests/test_flip_repo_guards.py:44\n  - Finding: `int(x) for x in v.split(\".\")[:3]` raises `ValueError` on any pre-release version string (e.g. `0.38.0-beta`, `0.38.0rc1`) in marketplace.json or a plugin.json. The guard test errors out instead of reporting the low version \u2014 a noisy failure, and in the opposite direction it also never gets a chance to *fail cleanly*.\n  - Suggestion: strip a `-suffix`/non-digit tail (or use a regex match on `\\d+\\.\\d+\\.\\d+`) before comparing, and treat unparseable versions as failures with the raw string in the message.\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/lib/events_sentinel.py:186\u2013190\n  - Finding: `ensure_parent` moved inside the `try`, so on refusal the `finally` now runs before `tmp` was ever created. If the pre-existing `finally` body unlinks `tmp` unconditionally, this replaces the intended propagated `OSError` with a `FileNotFoundError` from the cleanup path (the hand-off says the `OSError` must propagate on purpose).\n  - Suggestion: Confirm the `finally` uses `tmp.unlink(missing_ok=True)` (or is guarded); if not, make it so \u2014 otherwise the documented propagation contract is broken.\n\n- Category: test\n  - Severity: medium\n  - File: shared/scripts/lib/shipwright_paths.py:157 (`_flipped`) + all `monkeypatch.setattr(..., \"FLIPPED\", True)` call sites\n  - Finding: `_flipped()` ignores the module attribute entirely \u2014 it reads only `FLIPPED` (module constant) and the env vars. Every \"flipped\" test in this diff sets both `SHIPWRIGHT_TEST_FLIPPED=1` and `FLIPPED=True`, but the `setattr` is now dead weight; conversely, any pre-existing test in the repo (not shown in the diff) that flips only the attribute will now silently run the legacy layout and may pass against a broken flipped implementation. The pair-setting is load-bearing in only one direction and masks the weaker pattern.\n  - Suggestion: Have `_flipped()` consult a module-level override (e.g. honor the patched attribute when it differs from the file constant, or add `_OVERRIDE`) so `monkeypatch.setattr(sp, \"FLIPPED\", True)` alone still works, and stale tests fail loudly rather than silently passing in the wrong layout.\n\n- Category: test\n  - Severity: low\n  - File: shared/tests/test_hook_matrix_flipped.py:31\u201335\n  - Finding: `_settings` reaches into `fx._GIT_STATE` and the fixture templates dict via `templates[fx.LEGACY][0]` / `[fx.MIGRATED][0]` \u2014 assumptions about `hook_matrix_fixture` internals that this diff doesn't show. If `fx.MIGRATED` doesn't exist yet (it's an R3-4 concept), the \"flipped hook serves a migrated repo\" acceptance path fails at collection with an `AttributeError` rather than a clear failure.\n  - Suggestion: Verify `hook_matrix_fixture.py` defines `LEGACY`, `MIGRATED`, `_GIT_STATE` and multi-template lists; if not, that's a real missing piece of the diff (AC3's positive counterpart), not a nit.\n\n- Category: test\n  - Severity: low\n  - File: shared/tests/test_flip_repo_guards.py:17\u201319\n  - Finding: The root-file guard excludes only `shipwright_run_config.json` by name, matching the stub. But `git ls-files ':(top,glob)*'` plus the `\"/\" not in p` filter also lets through any *untracked-but-ignored* nothing (ls-files only shows tracked) \u2014 fine \u2014 yet a root `audit_config.json` (moved per other tests) is covered only if it's in `sp.keys_of(moves=True)`; if it's a repo-local file outside the registry, the guard misses it. Worth one confirmation that every root file this repo used to track is in `keys_of(moves=True)`.\n  - Suggestion: Cross-check the 18 moved files from the migration log against `sp.keys_of(moves=True)` legacy rels; add any missing keys to the registry so the guard actually covers them.\n\n## Positive checks\n\n- `FLIP_RELEASE = \"0.38.0\"`, `FLIPPED = True`, pytest-gating via `PYTEST_CURRENT_TEST` + `SHIPWRIGHT_TEST_FLIPPED`, skip-safety following the ledger to the new place, the `ensure_parent`-into-`try` reorder in `record_audit_run` (OSError \u2192 write_error per hand-off), the `root_after_flip` text narrowed to the dev-server record only, and the `PYTEST_CURRENT_TEST` re-injection in `release_scratch.py` and the two import-time env dicts all match the spec and hand-offs.\n- `hook_matrix.hook_env` re-adding `SHIPWRIGHT_TEST_FLIPPED` only when the parent run set it correctly avoids flipping the legacy matrix.\n\n## Overall assessment\n\nThe flip itself is implemented consistently with the spec and the carried hand-offs; the findings are hardening items \u2014 one guard test that crashes instead of failing, a possible cleanup-path exception swallowing the intended `OSError`, and a test-switch design that lets attribute-only flips silently test the wrong layout. Ship-with-fixes for the events_sentinel `finally` confirmation; the rest can follow.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-04-r3-flip4-final",
+    "at": "2026-12-04T13:18:33.561947+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
