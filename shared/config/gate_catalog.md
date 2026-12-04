@@ -20,7 +20,7 @@ Single-session pipeline phase-gate catalog (Campaign 2026-07-07, SS2). SSoT for 
 
 | Gate | Policy | Fires | Constitution | Summary / default |
 |---|---|---|---|---|
-| `project.pipeline-vs-standalone` | auto-default | never | no | A.1 first-turn: full pipeline vs standalone spec. Skipped when shipwright_run_config.json already exists (the orchestrator pre-writes it). **Default:** Full Pipeline |
+| `project.pipeline-vs-standalone` | auto-default | never | no | A.1 first-turn: full pipeline vs standalone spec. Skipped when .shipwright/config/shipwright_run_config.json already exists (the orchestrator pre-writes it). **Default:** Full Pipeline |
 | `project.target-directory` | auto-default | never | no | Inline/chat only: where to create the project. Skipped when the pipeline supplies the project path. **Default:** The project name inferred from the seed description (or the current directory). |
 | `project.out-of-sequence-continue` | orchestrator-approve | never | no | No dispatch token (phaseTaskId) was handed to the skill, yet a driven run is LIVE (get_phase_context: requires_out_of_sequence_warning). A hand-invoked /shipwright-project during a driven run; the orchestrator owns sequencing, so it should not fire in a well-formed single-session run. |
 | `project.session-conflict` | orchestrator-approve | never | no | Existing session/state conflict at setup. 'Start fresh' discards existing work and must never be auto-picked; a fresh pipeline dir has no conflict. |

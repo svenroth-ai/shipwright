@@ -46,7 +46,7 @@ f. Max 3 retries per screen; if unresolvable: park with diagnosis
 - **ASK user** for direction on parked screens (one consolidated dialog)
 - **Commit between fix rounds** — each fix gets its own commit
 
-**5. Record results** in `shipwright_test_results.json`:
+**5. Record results** in `.shipwright/config/shipwright_test_results.json`:
 ```json
 {
   "design_fidelity": {

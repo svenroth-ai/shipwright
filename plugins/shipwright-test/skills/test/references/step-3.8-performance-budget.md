@@ -1,10 +1,10 @@
 # Step 3.8: Performance Budget Check (if applicable)
 
 **Condition:** Runs if the profile has `testing.performance.enabled: true`.
-The check is also activated when the project's `shipwright_test_config.json`
+The check is also activated when the project's `.shipwright/config/shipwright_test_config.json`
 sets `performance.enabled: true`. If neither opts in, the runner emits a
 structured `skipped: profile opts out` result (no silent omission — the
-result still appears in `shipwright_test_results.json.performance` with
+result still appears in `.shipwright/config/shipwright_test_results.json.performance` with
 `skipped: true`).
 
 **Note for the bundle sub-check:** the bundle measurement requires a prior
@@ -28,7 +28,7 @@ uv run "{plugin_root}/scripts/lib/performance_check.py" \
   --gate inherit
 ```
 
-`--gate inherit` (default) honors the profile / `shipwright_test_config.json`
+`--gate inherit` (default) honors the profile / `.shipwright/config/shipwright_test_config.json`
 value (`warn` or `block`). Pass `--gate warn` or `--gate block` to override
 for a one-off run. A profile error (exit 2/3, `success: false` with a `kind`) is a profile
 problem: stop and show the message; do not retry or edit project code.
@@ -60,7 +60,7 @@ precompressed siblings). It is the **JavaScript + CSS payload only**, not the
 full transfer size of the page (fonts, images, etc., are not counted).
 Static-asset budgets are out of scope for v1.
 
-**3. Record results** in `shipwright_test_results.json`:
+**3. Record results** in `.shipwright/config/shipwright_test_results.json`:
 ```json
 {
   "performance": {
@@ -92,10 +92,10 @@ completion states):
 
 **Override mechanism (precedence, most-specific wins):**
 1. `--gate` CLI flag
-2. `shipwright_test_config.json` -> `performance.{lighthouse,bundle,gate}` (deep-merged)
+2. `.shipwright/config/shipwright_test_config.json` -> `performance.{lighthouse,bundle,gate}` (deep-merged)
 3. Profile `testing.performance.{...}`
 4. Built-in defaults (Lighthouse 85, bundle 250 KB gz, LCP 2500 ms, gate `warn`)
 
 The deep-merge means a project that sets only
-`shipwright_test_config.json.performance.lighthouse.min_score: 95` inherits
+`.shipwright/config/shipwright_test_config.json.performance.lighthouse.min_score: 95` inherits
 `lcp_max_ms` from the profile.

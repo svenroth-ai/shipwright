@@ -1,7 +1,7 @@
 # C. Detect Invocation Mode — full decision tree
 
 **The `phaseTaskId` the orchestrator hands you at dispatch is the authority** — NOT any
-state field inside `shipwright_run_config.json`. The pipeline's v1 state fields are no
+state field inside `.shipwright/config/shipwright_run_config.json`. The pipeline's v1 state fields are no
 longer advanced, so keying on them made every driven phase past the first misclassify
 itself as standalone; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
 **Never re-derive the mode yourself.** Ask the resolver:
@@ -23,7 +23,7 @@ Omit `--phase-task-id` if you were not handed one. Set `invocation_mode` from th
   - Skip pipeline state updates (no `orchestrator.py update-step` calls)
   - Skip upstream completion checks
   - Still produce all artifacts (mockup HTML files, design-manifest.md)
-  - If no `shipwright_project_config.json` exists, work with whatever specs are available in `.shipwright/planning/`. If none exist, ask user to describe what screens they need.
+  - If no `.shipwright/config/shipwright_project_config.json` exists, work with whatever specs are available in `.shipwright/planning/`. If none exist, ask user to describe what screens they need.
   - Print: `"Running in standalone mode — pipeline state will not be updated."`
   - If `requires_out_of_sequence_warning` is `true`, a driven run is LIVE at
     `active_phases`. Warn that running `/shipwright-design` out-of-band may collide with

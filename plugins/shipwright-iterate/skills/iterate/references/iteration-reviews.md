@@ -138,7 +138,7 @@ the ONLY review that runs, so it is the only thing the Review artifact can show.
 added + removed lines against the merge-base with the trunk (`git diff --numstat
 --no-renames <merge-base>`, untracked files included before the commit), without
 `.shipwright/`, `CHANGELOG-unreleased.d/`, `shipwright_events.jsonl` and
-`shipwright_test_results.json`. Strictly greater than 100: exactly 100 does not
+`.shipwright/config/shipwright_test_results.json`. Strictly greater than 100: exactly 100 does not
 trigger. Not `git diff HEAD~1 | wc -l`, which counts headers and context lines
 and sees only the last commit. **Enforced at small:** F11's `check_cascade_trigger`
 re-measures the branch and re-reads the risk flags. The `code` row must then be
@@ -332,7 +332,7 @@ depending on which keys are configured). Diffs are higher-risk than
 plans because they may contain secrets, customer data, or code under
 restrictive license terms accidentally checked into the patch. If those
 risks apply to your project, set
-`shipwright_iterate_config.json` → `external_code_review.enabled: false`
+`.shipwright/config/shipwright_iterate_config.json` → `external_code_review.enabled: false`
 to opt out at the project level (one-time switch — falls into Branch C
 "user_disabled" below).
 
@@ -469,7 +469,7 @@ STOP and ask the user verbatim:
 
 ### Branch C — `user_disabled`
 
-`shipwright_iterate_config.json` → `external_code_review.enabled: false`.
+`.shipwright/config/shipwright_iterate_config.json` → `external_code_review.enabled: false`.
 Print a notice and skip the cascade. The internal subagent review remains.
 
 The cascade has its own opt-out flag — it is intentionally NOT controlled by

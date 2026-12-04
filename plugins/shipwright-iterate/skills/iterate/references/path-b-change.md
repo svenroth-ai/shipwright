@@ -102,5 +102,5 @@ differences:
    iterate whose **work up to the recorded commit** touched no `spec.md`
    without a recorded `spec_impact=none` — measured over the merge-base
    range where a trunk base can be corroborated, the single commit otherwise.
-4. If `shipwright_sync_config.json` exists, update mappings to reflect
+4. If `.shipwright/config/shipwright_sync_config.json` exists, update mappings to reflect
    any file moves or renames.

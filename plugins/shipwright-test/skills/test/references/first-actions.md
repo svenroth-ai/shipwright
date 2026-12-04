@@ -33,7 +33,7 @@ Test layers:
 
 ## B. Detect Profile
 
-Read `shipwright_project_config.json` from project root:
+Read `.shipwright/config/shipwright_project_config.json` from project root:
 ```json
 {
   "profile": "supabase-nextjs",
@@ -48,7 +48,7 @@ If no config: detect from package.json / pyproject.toml; the detected name must 
 ## B2. Detect Invocation Mode
 
 **The `phaseTaskId` the orchestrator hands you at dispatch is the authority** — NOT any
-state field inside `shipwright_run_config.json`. The pipeline's v1 state fields are no
+state field inside `.shipwright/config/shipwright_run_config.json`. The pipeline's v1 state fields are no
 longer advanced, so keying on them made every driven phase past the first misclassify
 itself as standalone; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
 **Never re-derive the mode yourself.** Ask the resolver:
@@ -66,12 +66,12 @@ Omit `--phase-task-id` if you were not handed one. Set `invocation_mode` from th
   driven run `single-session-apply` owns phase completion — it records your status when
   it applies your result. See `plugins/shipwright-run/skills/run/SKILL.md`. (`update-step`
   is inert in a driven run anyway, but do not rely on that.)
-  Do NOT mark `shipwright_test_results.json` standalone.
+  Do NOT mark `.shipwright/config/shipwright_test_results.json` standalone.
 - **`standalone`** — no token, so this is a hand-invoked run:
   - Skip pipeline state updates (no `orchestrator.py update-step` calls)
   - Skip upstream completion checks
-  - Still produce all artifacts (`shipwright_test_results.json`, event log)
-  - **Mark artifacts**: when writing `shipwright_test_results.json`, add `"mode": "standalone"` at the top level. This tells the pipeline validator to ignore standalone results and require a fresh pipeline test run.
+  - Still produce all artifacts (`.shipwright/config/shipwright_test_results.json`, event log)
+  - **Mark artifacts**: when writing `.shipwright/config/shipwright_test_results.json`, add `"mode": "standalone"` at the top level. This tells the pipeline validator to ignore standalone results and require a fresh pipeline test run.
   - Print: `"Running in standalone mode — pipeline state will not be updated."`
   - If `requires_out_of_sequence_warning` is `true`, a driven run is LIVE at
     `active_phases`. Warn that running `/shipwright-test` out-of-band may collide with it,
@@ -90,7 +90,7 @@ Store the resolver's verdict as `invocation_mode` — `"pipeline"` | `"standalon
 Read these files for app context before running tests:
 
 1. `.shipwright/agent_docs/architecture.md` — app structure (understand what to test)
-2. `shipwright_test_results.json` — previous test state (if exists, for comparison)
+2. `.shipwright/config/shipwright_test_results.json` — previous test state (if exists, for comparison)
 
 If a file does not exist, skip it silently.
 

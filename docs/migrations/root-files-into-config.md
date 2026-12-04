@@ -14,6 +14,8 @@ the accepted-risks list, `audit_config.json`) move to `.shipwright/config/`; `sh
 that still looks for it fails with a clear message instead of treating the project as new. Do not edit or delete the stub.
 `shipwright_test_results.json` is derived and is not moved: the tool deletes the old copy (so no second copy can appear) and the next run writes it at the new place.
 
+The release that flips the writers is **0.38.0** (`--flip-version 0.38.0`).
+
 ## Before you move
 
 All of these must hold; the tool checks what it can and refuses otherwise (`refused_gate` lists what is missing):

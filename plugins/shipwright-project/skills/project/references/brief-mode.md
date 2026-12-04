@@ -1,6 +1,6 @@
 # Project brief mode (a Brief package replaces the interview)
 
-**Applies when** `shipwright_run_config.json` carries `brief_dir` (the run was started with
+**Applies when** `.shipwright/config/shipwright_run_config.json` carries `brief_dir` (the run was started with
 `--brief <package dir>`; `/shipwright-run` Step 4 recorded and verified it). Otherwise ignore
 this file: the interview runs as always.
 

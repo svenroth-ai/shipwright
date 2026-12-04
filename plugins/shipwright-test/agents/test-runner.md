@@ -26,7 +26,7 @@ Execute these steps **in order**.
 ### Step 1: Setup
 
 1. Read `CLAUDE.md` from `{project_root}` for project conventions
-2. Read `{project_root}/shipwright_build_config.json` for section info
+2. Read `{project_root}/.shipwright/config/shipwright_build_config.json` for section info
 3. The profile is looked up by NAME (project, user, bundled); the runner scripts resolve it from `--profile {profile}`. To read it (`testing.*`, `component_library`): `uv run --no-project "{shared_root}/scripts/tools/resolve_profile.py" resolve --project-root "{project_root}" --name "{profile}" --path-only` (exit 0 with empty output = built-in defaults; any other non-zero exit = stop and show the message, do not retry; name must match `^[a-z0-9][a-z0-9-]*$`, otherwise stop).
 
 ### Step 2: Run Unit Tests
@@ -284,7 +284,7 @@ Overall status = "pass" if unit + integration + pgTAP + smoke pass, regardless o
 
 **Write results to file** so compliance reports can consume them:
 ```bash
-cat > shipwright_test_results.json << 'RESULTS_EOF'
+cat > .shipwright/config/shipwright_test_results.json << 'RESULTS_EOF'
 {JSON object below}
 RESULTS_EOF
 ```

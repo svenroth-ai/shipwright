@@ -112,7 +112,7 @@ done
 
 # phase_history — audit trail with per-section sub-entries.
 # Serialize completed sections from build_config as a JSON array.
-sections_json=$(jq -c '{split: .current_split, sections: [.sections[] | select(.status == "complete") | {id: .name, status: .status, commit: .commit, tests_passed: .tests_passed, tests_total: .tests_total}]}' shipwright_build_config.json)
+sections_json=$(jq -c '{split: .current_split, sections: [.sections[] | select(.status == "complete") | {id: .name, status: .status, commit: .commit, tests_passed: .tests_passed, tests_total: .tests_total}]}' .shipwright/config/shipwright_build_config.json)
 uv run "{shared_root}/scripts/tools/append_phase_history.py" \
   --project-root "$(pwd)" --phase build --run-id "$SHIPWRIGHT_RUN_ID" \
   --entry-json "$sections_json"
@@ -125,7 +125,7 @@ uv run "{shared_root}/scripts/tools/append_phase_history.py" \
 1. **Persist dev_url** — detect dev server port and write to build config for downstream phases:
    - Read `CLAUDE.md` for `PORT=` references
    - Read `package.json` scripts for `--port` flags
-   - If found: add `"dev_url": "http://localhost:{port}"` to `shipwright_build_config.json`
+   - If found: add `"dev_url": "http://localhost:{port}"` to `.shipwright/config/shipwright_build_config.json`
 2. Mark build phase complete (triggers compliance update automatically).
    `_validate_build()` now runs the modular build_checks verifier:
    per-section C1/C4 iteration, phase-level C2/C3/C5, phase_history,

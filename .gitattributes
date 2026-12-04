@@ -48,3 +48,6 @@ scripts/hooks/* text eol=lf
 
 # Built by plugins/shipwright-design/scripts/tools/build_kit_examples.py; review the kit and token sources instead.
 plugins/shipwright-design/skills/design/kit/untitled-ui/examples/*.html linguist-generated=true
+
+# The run-config pointer stub (R3): LF only, so a CRLF checkout cannot change what the pointer recogniser reads.
+shipwright_run_config.json text eol=lf

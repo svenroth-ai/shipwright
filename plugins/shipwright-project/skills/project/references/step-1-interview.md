@@ -4,7 +4,7 @@ See [interview-protocol.md](interview-protocol.md) for detailed guidance.
 
 **Goal:** Surface the user's mental model of the project and combine it with Claude's intelligence.
 
-**Brief package run** (`shipwright_run_config.json` has `brief_dir`): do not interview —
+**Brief package run** (`.shipwright/config/shipwright_run_config.json` has `brief_dir`): do not interview —
 follow [brief-mode.md](brief-mode.md) and continue at Step 4 with its output.
 
 ## Context to read (depends on input mode)
@@ -23,7 +23,7 @@ follow [brief-mode.md](brief-mode.md) and continue at Step 4 with its output.
     heading, or an offset/limit read, never the whole file (a single `Read`
     call caps at 2,000 lines; the log already exceeds it). No index match →
     grep `decision_log.md` directly rather than assume nothing exists.
-  - `shipwright_sync_config.json` — existing file-to-FR mappings (if exists)
+  - `.shipwright/config/shipwright_sync_config.json` — existing file-to-FR mappings (if exists)
   - `.shipwright/planning/*/spec.md` — every existing spec across all splits.
     Run the coverage check first (small — a check, not an architecture;
     TC3.2, trg-c0d83dce):

@@ -242,7 +242,7 @@ uv run "{test_plugin_root}/scripts/lib/ui_consistency_check.py" \
 
 2. **New outliers introduced by THIS change:** Fix before committing — these are regressions you just created.
 3. **Pre-existing outliers:** Log as WARNING, do not fix (out of scope for this iteration).
-4. Record results in `shipwright_test_results.json` under `consistency` key.
+4. Record results in `.shipwright/config/shipwright_test_results.json` under `consistency` key.
 
 ### Skip When
 - Trivial/small complexity
@@ -351,7 +351,7 @@ schema gate enforces this.
 
 Each run writes raw output to
 `{project_root}/.shipwright/runs/{run_id}/surface_verification.json`. F5
-consolidates this into `shipwright_test_results.json` per the F0.5 schema.
+consolidates this into `.shipwright/config/shipwright_test_results.json` per the F0.5 schema.
 `evidence_path` points to `playwright-report/index.html`, pytest log file,
 or curl response file — whichever the runner produced.
 

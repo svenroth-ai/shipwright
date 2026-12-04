@@ -3,10 +3,10 @@
 Before determining test strategy, check for missing artifacts and auto-generate where possible.
 This follows the constitution rule: **never silently skip a test layer due to missing prerequisites.**
 
-**1. `dev_url` missing from `shipwright_build_config.json`?**
+**1. `dev_url` missing from `.shipwright/config/shipwright_build_config.json`?**
    - Search `CLAUDE.md` for `PORT=` references or port numbers
    - Search `package.json` scripts for `--port` flags
-   - If found: add `"dev_url": "http://localhost:{port}"` to `shipwright_build_config.json`
+   - If found: add `"dev_url": "http://localhost:{port}"` to `.shipwright/config/shipwright_build_config.json`
    - If not found: **ASK** user "What port does your dev server run on?"
 
 **2. `.shipwright/designs/visual-guidelines.md` missing but `.shipwright/designs/screens/` has HTML files?**

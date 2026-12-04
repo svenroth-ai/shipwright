@@ -17,6 +17,6 @@ review justifies it.
   absorb them silently.
 - Reviews through the project's configured OpenRouter route are authorized.
 - Do not commit mutable derived snapshots (e.g. a root
-  `shipwright_test_results.json`). Preserve the required test ledger and
+  `.shipwright/config/shipwright_test_results.json`). Preserve the required test ledger and
   surface evidence through the iterate skill's own contract.
 - Delivery is complete only when `deliver_pr.py` reports `DELIVERED`.

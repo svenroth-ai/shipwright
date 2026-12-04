@@ -124,6 +124,7 @@ def test_a_stale_root_dev_server_record_never_blocks_the_new_one_once_flipped(tm
     with pytest.raises(Exception) as err:  # off: two copies stay an error
         sp.path("dev_server", tmp_path)
     assert getattr(err.value, "code", None) == "both_copies"
+    monkeypatch.setenv("SHIPWRIGHT_TEST_FLIPPED", "1")
     monkeypatch.setattr(sp, "FLIPPED", True)
     assert sp.path("dev_server", tmp_path) == tmp_path / sp.new_rel("dev_server")
 

@@ -14,7 +14,7 @@
 
 | Placeholder | Source |
 |-------------|--------|
-| `{{PROJECT_NAME}}` | `shipwright_project_config.json` → `project_name` |
+| `{{PROJECT_NAME}}` | `.shipwright/config/shipwright_project_config.json` → `project_name` |
 | `{{FONT_FAMILY}}` | `visual-guidelines.md` → primary font |
 | `{{FONT_URL}}` | Google Fonts URL for that font |
 | `{{COLOR_PRIMARY}}` | `visual-guidelines.md` → Primary color |
@@ -24,7 +24,7 @@
 | `{{COLOR_MUTED}}` | `visual-guidelines.md` → Muted text |
 | `{{COLOR_BORDER}}` | `visual-guidelines.md` → Border |
 | `{{RADIUS}}` | `visual-guidelines.md` → Card border radius |
-| `{{PROJECT_SLUG}}` | `shipwright_project_config.json` → `project_name`, lowercase, spaces→hyphens |
+| `{{PROJECT_SLUG}}` | `.shipwright/config/shipwright_project_config.json` → `project_name`, lowercase, spaces→hyphens |
 | `{{SCREENS_ARRAY}}` | Built from `design-manifest.md` — see template for format |
 
 ## Features (built into template)

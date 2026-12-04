@@ -45,7 +45,7 @@ Groups:
   E — Compliance-doc content staleness (regen + byte compare; --fix rewrites stale docs)
   F — ADR structural integrity (preventive re-run)
   G — Agent-docs freshness vs. git activity (G2 conventional-commit scope, G3 ADR-ID body refs, G4 closing token vs triage status, report only)
-  H — Bloat-policy detective audit (new crossings of the 300/400-line budgets + ratchets vs shipwright_bloat_baseline.json; Campaign A.review)
+  H — Bloat-policy detective audit (new crossings of the 300/400-line budgets + ratchets vs .shipwright/config/shipwright_bloat_baseline.json; Campaign A.review)
 
 Reports written (both gitignored — transient):
   - .shipwright/compliance/audit-report.md    ← human-readable summary
@@ -95,7 +95,7 @@ uv run "{plugin_root}/scripts/tools/update_compliance.py" \
   --project-root "$(pwd)" --phase compliance
 ```
 
-The audit records that it ran (`shipwright_compliance_config.json` → `last_audit`),
+The audit records that it ran (`.shipwright/config/shipwright_compliance_config.json` → `last_audit`),
 and every evidence document discloses that date on its `Generated:` line. Without
 this step those documents keep reporting the *previous* answer — often "never
 run" — right at the moment the operator asked for the check. Run it after **every**
@@ -228,7 +228,7 @@ post-Plan-v7 A5 follow-up (CI security workflow integrity) is live. A5 ships in 
 rollup via a composite registry handler that merges A2/A3/A4 (group_a)
 and A5 (group_a5) findings.
 
-`audit_config.json` schema (extend in `audit_detector._DEFAULT_CONFIG`):
+`.shipwright/config/audit_config.json` schema (extend in `audit_detector._DEFAULT_CONFIG`):
 
 - `a4_path_fields` — dotted paths into `shipwright_*_config.json` whose
   string values must point to existing files. Grammar: `key` (descend),

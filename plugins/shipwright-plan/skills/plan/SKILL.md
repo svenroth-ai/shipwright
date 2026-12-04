@@ -35,7 +35,7 @@ in order:
   Parse JSON: `success == true` → proceed; `mode == "resume"` →
   jump to `resume_from_step`; `success == false` → stop.
 - **E.** Load Config (`{plugin_root}/config.json` plus per-session
-  overrides under `{planning_dir}/shipwright_plan_config.json`).
+  overrides under `{planning_dir}/.shipwright/config/shipwright_plan_config.json`).
   Write the **early in-progress plan config** via
   `write-plan-config.py --status in_progress` so a mid-flight
   handoff still works.

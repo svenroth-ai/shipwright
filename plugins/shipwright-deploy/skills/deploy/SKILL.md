@@ -55,7 +55,7 @@ Checks for (all skipped when the run config says `deploy_target: "none"` - the s
   `"passed"` (proceed) / `"failing-unconfirmed"` (blocks: `success: false`,
   an `errors` entry names it) / `"failing-confirmed"` (proceeds, warns) /
   `"no-results"` — blocks exactly like `"failing-unconfirmed"` (a missing
-  `shipwright_test_results.json` needs the same confirmation as a failing
+  `.shipwright/config/shipwright_test_results.json` needs the same confirmation as a failing
   one) unless `--confirm-failing-tests` was passed, in which case it
   proceeds with a warning too. Both `*-confirmed` states are only ever true
   when this SKILL passed `--confirm-failing-tests`.
@@ -381,7 +381,7 @@ uv run "{shared_root}/scripts/tools/append_phase_history.py" \
 ```
 
 **If this command itself fails** (lock timeout, missing
-`shipwright_run_config.json`) — external review, e4-checks-deploy-changelog —
+`.shipwright/config/shipwright_run_config.json`) — external review, e4-checks-deploy-changelog —
 **STOP and tell the operator before attempting the rollback below.** Proceeding
 to rollback anyway would leave a real failed liveness check with no
 `phase_history` record of it at all, which is a worse state than the one this

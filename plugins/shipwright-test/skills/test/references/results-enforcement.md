@@ -25,7 +25,7 @@ the commit, so a persistent failure stays exactly one open item.
 **Two things never become follow-ups:**
 
 - **Known-and-accepted failures** — anything declared in
-  `shipwright_known_failures.json`, the same list the audit phase reads. They
+  `.shipwright/config/shipwright_known_failures.json`, the same list the audit phase reads. They
   are reported separately in the summary and file nothing; they are not new
   work. An *unreadable* list excuses nothing.
 - **A test that only passed on retry** is not a failure at all. It stays a pass

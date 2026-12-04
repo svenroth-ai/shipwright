@@ -32,7 +32,7 @@ c. Re-run consistency check for that category: `--category {name}`
 d. If fix works: commit with `fix(ui-consistency): normalize {category} across pages`
 e. If same issue persists after 3 attempts: park with diagnosis
 
-**4. Record results** in `shipwright_test_results.json`:
+**4. Record results** in `.shipwright/config/shipwright_test_results.json`:
 ```json
 {
   "consistency": {

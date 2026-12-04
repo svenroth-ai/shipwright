@@ -12,7 +12,7 @@ uv run "{plugin_root}/scripts/lib/warning_followups.py" \
   --project-root "{project_root}" --run-id "{run_id}" --commit "{commit}" --json
 ```
 
-It reads `shipwright_test_results.json` (so it must run **after** every layer
+It reads `.shipwright/config/shipwright_test_results.json` (so it must run **after** every layer
 result is written), and emits one durable item per failing spec file, per
 inconsistent category, per diverging screen, and per test that only passed on
 retry. Items are deduplicated on the finding — **not** on the commit — so a
@@ -21,7 +21,7 @@ Emission never changes an exit code: a warning layer must not become blocking
 through its own bookkeeping.
 
 Its `summary` block also gives you the known-vs-genuine split for the printed
-summary below. Failures declared in `shipwright_known_failures.json` are
+summary below. Failures declared in `.shipwright/config/shipwright_known_failures.json` are
 reported as known-and-accepted and file nothing — they are not new work.
 
 **Print Summary:**
@@ -30,7 +30,7 @@ reported as known-and-accepted and file nothing — they are not new work.
 SHIPWRIGHT-TEST RESULTS
 ================================================================================
 Unit tests:    {passed}/{total} passed ({duration}s)
-               {n} known-and-accepted (shipwright_known_failures.json), {m} genuine
+               {n} known-and-accepted (.shipwright/config/shipwright_known_failures.json), {m} genuine
 Integration:   {passed}/{total} passed ({duration}s) | SKIP: {reason}
 pgTAP:         {passed}/{total} passed ({duration}s) | SKIP: {reason}
 Smoke test:    {PASS | FAIL | SKIP} ({url}, {response_time}ms)
@@ -56,7 +56,7 @@ Overall:       {PASS | FAIL}
   phase reports them as fresh, the two components hold different truths about
   the same run — and the operator learns to ignore red, which is worse than any
   single failure.
-- Omit the known/genuine line entirely when `shipwright_known_failures.json` is
+- Omit the known/genuine line entirely when `.shipwright/config/shipwright_known_failures.json` is
   absent. Say so explicitly when it is present but unreadable — an unreadable
   list excuses nothing.
 - **A flaky test is a pass.** It does not block and does not enter
@@ -70,7 +70,7 @@ Overall:       {PASS | FAIL}
 ```
 ================================================================================
   Verify visually:  /shipwright-preview
-  Preview URL:      {dev_url from shipwright_build_config.json}
+  Preview URL:      {dev_url from .shipwright/config/shipwright_build_config.json}
 ================================================================================
 ```
 
@@ -148,7 +148,7 @@ Iterate 12.4 wires the test plugin into the Minimum Phase Completion
 Canon at C1/C2/C3 only. **C4 is skipped by policy** — test runs are
 events, not architectural decisions (both LLM reviewers flagged this
 as CRITICAL). **C5 is also skipped** — test results live in
-`shipwright_test_results.json`, not CHANGELOG.
+`.shipwright/config/shipwright_test_results.json`, not CHANGELOG.
 
 ```bash
 # Derive a run id if the orchestrator didn't set one.
@@ -173,7 +173,7 @@ uv run "{shared_root}/scripts/tools/generate_session_handoff.py" \
   --reason "test complete: {unit_passed}/{unit_total} unit, {e2e_passed}/{e2e_total} e2e, smoke {smoke_status}"
 
 # C4 — SKIPPED by policy (test is not a decision-taking phase).
-# C5 — SKIPPED by policy (test results belong in shipwright_test_results.json,
+# C5 — SKIPPED by policy (test results belong in .shipwright/config/shipwright_test_results.json,
 #      not CHANGELOG).
 
 # phase_history (NEW 12.4) — audit trail

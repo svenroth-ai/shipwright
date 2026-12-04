@@ -53,7 +53,7 @@ Modes:
 
 ### B. Detect Mode
 
-Check if `shipwright_project_config.json` exists in the project root:
+Check if `.shipwright/config/shipwright_project_config.json` exists in the project root:
 - **Exists** → Pipeline mode (full remediation loop with security-fixer)
 - **Does not exist** → Standalone mode (scan + report only)
 
@@ -253,7 +253,7 @@ Process the subagent's response:
 - If `escalation_reason` → move to `needs-review` category
 - **Max 3 retries per finding.**
 
-**Suppression syntax (`# nosemgrep:`):** read `references/suppression-syntax.md` first — it must sit on the matched line or *immediately* above it, an intervening comment silently breaks attribution, and the new site must be recorded in the ratcheted `shipwright_inline_suppressions.json` in the same commit or CI blocks.
+**Suppression syntax (`# nosemgrep:`):** read `references/suppression-syntax.md` first — it must sit on the matched line or *immediately* above it, an intervening comment silently breaks attribution, and the new site must be recorded in the ratcheted `.shipwright/config/shipwright_inline_suppressions.json` in the same commit or CI blocks.
 
 ---
 
@@ -313,7 +313,7 @@ uv run --project {plugin_root} {plugin_root}/scripts/lib/aikido_client.py report
 
 ## Step 7: Persist Results (Pipeline Mode Only)
 
-Write results to `shipwright_security_config.json` in the project root:
+Write results to `.shipwright/config/shipwright_security_config.json` in the project root:
 
 ```json
 {
@@ -333,7 +333,7 @@ This config is consumed by `/shipwright-compliance` for traceability.
 
 ## Step 7.5: Compliance Snapshot Refresh (Pipeline Mode Only)
 
-After Step 7 persists `shipwright_security_config.json`, refresh the
+After Step 7 persists `.shipwright/config/shipwright_security_config.json`, refresh the
 compliance MDs so the next snapshot audit sees the post-security state
 AND the resulting commit qualifies as a baseline for
 `audit_staleness.find_snapshot_commit` (per
@@ -353,7 +353,7 @@ Output is structured JSON: `{"committed": true, "reason", "commit_sha",
 standalone mode, or a CI / non-interactive environment.
 
 **Skip Step 7.5 entirely** (the helper does this internally — listed here for
-operator awareness) when `shipwright_project_config.json` is absent (standalone —
+operator awareness) when `.shipwright/config/shipwright_project_config.json` is absent (standalone —
 Step 8 hands off to `/shipwright-iterate`), or when `CI` /
 `SHIPWRIGHT_NON_INTERACTIVE` is truthy.
 
@@ -373,9 +373,9 @@ After Step 6 completes for the OSS backend in standalone mode, offer the user a 
 - `os.environ.get("CI")` is set (any truthy value)
 - `os.environ.get("SHIPWRIGHT_NON_INTERACTIVE")` is set
 - `sys.stdin.isatty()` returns False
-- Pipeline mode is active (`shipwright_project_config.json` exists in project root) — the remediation loop in Steps 2-5 already handled it
+- Pipeline mode is active (`.shipwright/config/shipwright_project_config.json` exists in project root) — the remediation loop in Steps 2-5 already handled it
 
-**Pre-flight check:** verify `shipwright_run_config.json` exists in `project_root`.
+**Pre-flight check:** verify `.shipwright/config/shipwright_run_config.json` exists in `project_root`.
 - If missing → print: `"To fix these findings, open /shipwright-iterate in a Shipwright-managed project and point it at .shipwright/securityreports/latest.md"`, then exit 0.
 - If present → proceed.
 

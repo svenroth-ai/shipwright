@@ -41,7 +41,7 @@ Execute these steps **in order**. Do NOT skip steps.
    - `shadcn-block-patterns.md` — Index first, then ONLY the matching category section(s)
    - `mockup-to-shadcn-mapping.md` — translation table for mockup HTML → shadcn/ui
 7. **Source-of-truth priority** (rendering conflicts ONLY): Spec > Architecture > Chrome > Mockup > shadcn Rules > Screenshot. **STOP instead when mockup and section description contradict each other about what the screen or flow *does*** (a step in one and absent in the other, a different path through the product) — applying the ladder there silently discards a design a human judged against real use. Report it quoting both sides and let a person decide; the expected resolution is that the requirement is corrected to match the mockup. In autonomous mode this is a **section failure with a reason**, never a coin-flip you resolve yourself. Full rule: `{plugin_root}/skills/build/references/requirement-writeback.md`.
-8. Read `{project_root}/shipwright_build_config.json` for existing config
+8. Read `{project_root}/.shipwright/config/shipwright_build_config.json` for existing config
 9. Run setup script:
 ```bash
 uv run "{plugin_root}/scripts/checks/setup_implementation_session.py" \
@@ -251,7 +251,7 @@ Parse the JSON: if `has_frontend_changes == false`, skip this step. Otherwise co
 
 **2. Resolve dev server (fallback chain — stop on first hit):**
 - `profile.dev_server` if the profile defines one.
-- `shipwright_build_config.json#dev_url` if present (self-heal path).
+- `.shipwright/config/shipwright_build_config.json#dev_url` if present (self-heal path).
 - Autodetect via `package.json` scripts (Vite → 5173, Next → 3000, Astro → 4321).
 - If all sources fail: escalate via AskUserQuestion with the list of changed
   frontend files. **Do NOT skip silently.**

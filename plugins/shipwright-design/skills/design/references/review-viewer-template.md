@@ -10,7 +10,7 @@ Complete HTML template for `.shipwright/designs/index.html`. Claude populates th
 
 | Placeholder | Source |
 |-------------|--------|
-| `{{PROJECT_NAME}}` | From `shipwright_project_config.json` → `project_name` |
+| `{{PROJECT_NAME}}` | From `.shipwright/config/shipwright_project_config.json` → `project_name` |
 | `{{FONT_FAMILY}}` | From `visual-guidelines.md` → primary font |
 | `{{FONT_URL}}` | Google Fonts URL for the font |
 | `{{COLOR_PRIMARY}}` | From `visual-guidelines.md` → primary color |
@@ -20,7 +20,7 @@ Complete HTML template for `.shipwright/designs/index.html`. Claude populates th
 | `{{COLOR_MUTED}}` | From `visual-guidelines.md` → muted/secondary text |
 | `{{COLOR_BORDER}}` | From `visual-guidelines.md` → border color |
 | `{{RADIUS}}` | From `visual-guidelines.md` → border radius |
-| `{{PROJECT_SLUG}}` | `shipwright_project_config.json` → `project_name`, lowercase, spaces→hyphens |
+| `{{PROJECT_SLUG}}` | `.shipwright/config/shipwright_project_config.json` → `project_name`, lowercase, spaces→hyphens |
 | `{{SCREENS_ARRAY}}` | Built from `design-manifest.md` — see Data Model below |
 
 ---

@@ -8,7 +8,7 @@ compatibility: Requires uv (Python 3.11+), git. Optional: JELASTIC_TOKEN for dep
 # Shipwright Run — The Pipeline Coordinator
 
 Single entry point for the entire Shipwright SDLC pipeline. The master session
-**specs** the pipeline (writes `shipwright_run_config.json`), then **drives** it:
+**specs** the pipeline (writes `.shipwright/config/shipwright_run_config.json`), then **drives** it:
 resolve the next phase → dispatch a phase-runner subagent → apply its result →
 repeat, until the pipeline is terminal.
 
@@ -56,7 +56,7 @@ In plain words (shared index → docs/guide.md Appendix A):
 - New project or major extension
 - Continue to Step 1
 
-If `shipwright_run_config.json` already exists at `schemaVersion: 2`, this is a
+If `.shipwright/config/shipwright_run_config.json` already exists at `schemaVersion: 2`, this is a
 **resume** — jump to [Resume Support](#resume-support) below before continuing
 the new-pipeline flow.
 
@@ -160,7 +160,7 @@ stores `brief_dir` for resume): `uv run "{plugin_root}/../../shared/scripts/lib/
 
 **Named profile:** a brief that names a stack profile (`profile` field or the wizard's `Stack profile:` item) is resolver-checked by the intake and wins over inference; pass the returned `profile` to `write-config --profile`. `brief_intake.py` exit 3 with `profile_error` = the name cannot be used: show the `warnings` to the user and ask which profile to use; never substitute one yourself. On success, also show any non-empty `warnings` (for example a profile that shadows a bundled one).
 
-This writes `shipwright_run_config.json` at `schemaVersion: 2` with
+This writes `.shipwright/config/shipwright_run_config.json` at `schemaVersion: 2` with
 `mode: single_session` (the sole mode — `--mode` exists but has exactly one
 valid value). The orchestrator:
 
@@ -169,7 +169,7 @@ valid value). The orchestrator:
 - Subsequent phase tasks are appended by `complete-phase-task` → `plan-next-phase` as each phase finishes. **The master never plans phases directly** — it drives the loop; the lifecycle plans.
 
 **Important — always pass `--profile`:** the WebUI Preview button keys off
-`shipwright_run_config.json.profile` (resolved by name) to decide
+`.shipwright/config/shipwright_run_config.json.profile` (resolved by name) to decide
 whether Preview can launch a dev server. Omitting it leaves the field null and
 Preview never appears — always include the Step 2 profile (Next.js/Supabase → `supabase-nextjs`; local-only default → `vite-hono`).
 
@@ -184,7 +184,7 @@ The `suggest_iterate.py` UserPromptSubmit hook is registered in
 `.claude/settings.json` install is performed. Once the user enables
 the `shipwright-iterate@shipwright` plugin (default in marketplace
 installs), the hook fires automatically for every prompt in any project
-carrying `shipwright_run_config.json`. ADRs 019/020 (carrier-shape Shape B +
+carrying `.shipwright/config/shipwright_run_config.json`. ADRs 019/020 (carrier-shape Shape B +
 quoted path + `--no-project`) survive verbatim in the plugin registration.
 
 **Legacy adopt cleanup:** if `.claude/settings.json` carries an old
@@ -248,7 +248,7 @@ summary to stderr. It does not change pipeline state.
 Reached when the loop returns a terminal signal (or when the user re-opens the
 master on an already-terminal config). Informational; it invokes no skill.
 
-Read `shipwright_run_config.json`, then branch on `config.status`:
+Read `.shipwright/config/shipwright_run_config.json`, then branch on `config.status`:
 
 **`status == "complete"`:**
 
@@ -352,7 +352,7 @@ for the full protocol.
    - `mode_unsupported` → this config is not a drivable single-session run (a
      mode-less pre-SS1 config, or one still carrying the **removed**
      `multi_session` mode). Print the returned `message`: the fix is to set
-     `"mode": "single_session"` in `shipwright_run_config.json` and re-invoke.
+     `"mode": "single_session"` in `.shipwright/config/shipwright_run_config.json` and re-invoke.
      `phase_tasks[]` are shared and re-claim is idempotent, so no phase work is
      lost. See `docs/migrations/multi-session-to-single-session.md`.
    - `no_config` → not a pipeline run.

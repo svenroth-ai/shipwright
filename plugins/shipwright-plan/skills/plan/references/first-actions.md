@@ -60,7 +60,7 @@ The spec file should be output from /shipwright-project.
 ## C. Detect Invocation Mode
 
 **The `phaseTaskId` the orchestrator hands you at dispatch is the authority** — NOT any
-state field inside `shipwright_run_config.json`. The pipeline's v1 state fields are no
+state field inside `.shipwright/config/shipwright_run_config.json`. The pipeline's v1 state fields are no
 longer advanced, so keying on them made every driven phase past the first misclassify
 itself as standalone; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
 **Never re-derive the mode yourself.** Ask the resolver:
@@ -81,8 +81,8 @@ Omit `--phase-task-id` if you were not handed one. Set `invocation_mode` from th
 - **`standalone`** — no token, so this is a hand-invoked run:
   - Skip pipeline state updates (no `orchestrator.py update-step` calls)
   - Skip upstream completion checks
-  - Still produce all artifacts (`shipwright_plan_config.json`, section files)
-  - **Mark artifacts**: when writing `shipwright_plan_config.json`, add `"mode": "standalone"` at the top level.
+  - Still produce all artifacts (`.shipwright/config/shipwright_plan_config.json`, section files)
+  - **Mark artifacts**: when writing `.shipwright/config/shipwright_plan_config.json`, add `"mode": "standalone"` at the top level.
   - Print: `"Running in standalone mode — pipeline state will not be updated."`
   - If `requires_out_of_sequence_warning` is `true`, a driven run is LIVE at
     `active_phases`. Warn that running `/shipwright-plan` out-of-band may collide with it,
@@ -160,7 +160,7 @@ Parse the JSON output. Check for:
 
 Read `{plugin_root}/config.json` for external review and E2E settings.
 
-Check for session-specific overrides in `{planning_dir}/shipwright_plan_config.json`.
+Check for session-specific overrides in `{planning_dir}/.shipwright/config/shipwright_plan_config.json`.
 
 **Early config:** Write a minimal plan config for phase tracking (enables session handoff if user stops early):
 ```bash
@@ -191,7 +191,7 @@ E2E test plan:     {enabled | disabled}
 ## Single-Session Gate Discipline
 
 When this phase runs as a phase-runner subagent under the **single-session
-pipeline** (`shipwright_run_config.json` `mode: "single_session"`), interactive
+pipeline** (`.shipwright/config/shipwright_run_config.json` `mode: "single_session"`), interactive
 `AskUserQuestion` gates follow a per-gate policy instead of always stopping.
 Resolve each gate before you stop on it:
 

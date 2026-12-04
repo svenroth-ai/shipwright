@@ -46,7 +46,8 @@ from verifiers.handoff_phase_canon import (  # noqa: E402
 )
 
 TOOLS = REPO_ROOT / "shared" / "scripts" / "tools"
-_ENV = {**os.environ, "SHIPWRIGHT_RUN_ID": ITERATE_RUN}
+# PYTEST_CURRENT_TEST: this dict is built at import, before pytest sets it; the producers must see a test run (legacy layout)
+_ENV = {**os.environ, "SHIPWRIGHT_RUN_ID": ITERATE_RUN, "PYTEST_CURRENT_TEST": "test_iterate_ledger_anchor (subprocess)"}
 
 
 def _run(tool: str, *args: str) -> subprocess.CompletedProcess:

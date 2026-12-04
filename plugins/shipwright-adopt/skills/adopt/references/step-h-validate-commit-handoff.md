@@ -14,7 +14,7 @@ not blocking.
 
 `errors[]` includes the two **honesty artifacts** (trg-1aa5a8ab):
 `.shipwright/adopt/derived-catalogue.json` (Step E) and
-`shipwright_known_failures.json` (Step E.18). Missing either means the handover
+`.shipwright/config/shipwright_known_failures.json` (Step E.18). Missing either means the handover
 would present a derived catalogue as if someone had confirmed it, or an
 inherited red suite as this project's own failure — so it blocks, and the error
 names the step to re-run.
@@ -139,7 +139,7 @@ of `.preserved` backup paths, and a special call-out if any
    (adopt-derived-catalogue-confirmation); counts in
    .shipwright/adopt/derived-catalogue.json.
    Inherited test failures and coverage gaps recorded in
-   shipwright_known_failures.json, not counted as this project's own.
+   .shipwright/config/shipwright_known_failures.json, not counted as this project's own.
    Seeded compliance artifacts (SBOM, change-history, RTM skeleton).
    Test evidence starts collecting from next /shipwright-test run.
 
@@ -200,7 +200,7 @@ Features:      <N> FR(s) in .shipwright/planning/<split>/spec.md
                   catalogue until someone confirms it.
 Inherited:     <F> pre-existing test failure(s) <observed|not measured>,
                <R> requirement(s) with no test, <D> test(s) switched off
-               → shipwright_known_failures.json (recorded as INHERITED, not as
+               → .shipwright/config/shipwright_known_failures.json (recorded as INHERITED, not as
                  this project's own failures)
 Crawl:         <enabled|skipped: <reason>>
 Review:        <completed|skipped: <reason>>
@@ -255,7 +255,7 @@ commit body — never recomputed by hand, and never re-read raw:
 | Banner slot | Source |
 |---|---|
 | `<N>` / `<U>` | `read_summary(project_root).total` / `.unconfirmed` |
-| `<F>` + `observed` \| `not measured` | `shipwright_known_failures.json` → `baseline_failure_count` + `baseline_observed` |
+| `<F>` + `observed` \| `not measured` | `.shipwright/config/shipwright_known_failures.json` → `baseline_failure_count` + `baseline_observed` |
 | `<R>` / `<D>` | same file → `inherited_coverage_gaps.counts` |
 
 `baseline_observed: false` renders **"not measured"**, never "0 failures":

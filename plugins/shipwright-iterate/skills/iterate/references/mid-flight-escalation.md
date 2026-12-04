@@ -30,7 +30,7 @@ complexity?" If yes, upgrade.
 When `origin/main` advances while this iterate's PR is open, the PR goes
 `CONFLICTING` / `DIRTY`. The conflicts are **only** on generated/"churn"
 artifacts (`shipwright_events.jsonl`, the compliance + agent-doc MDs,
-`shipwright_test_results.json`) — never real source. **Do NOT hand-resolve them
+`.shipwright/config/shipwright_test_results.json`) — never real source. **Do NOT hand-resolve them
 and do NOT run a bare `git merge origin/main`.** Run the wrapper:
 
 ```bash

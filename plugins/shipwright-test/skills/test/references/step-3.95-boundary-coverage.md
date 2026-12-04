@@ -1,7 +1,7 @@
 # Step 3.95: Boundary Coverage Report (if --report-boundary-coverage)
 
 **Condition:** Runs only when invoked with `--report-boundary-coverage`,
-OR when `shipwright_test_config.json` sets `boundary_coverage.enabled: true`.
+OR when `.shipwright/config/shipwright_test_config.json` sets `boundary_coverage.enabled: true`.
 
 **Purpose:** Audit hook for Sub-Iterate A's `touches_io_boundary`
 discipline (ADR-024). Scans `.shipwright/planning/iterate/**/*.md`
@@ -22,10 +22,10 @@ uv run "{plugin_root}/scripts/tools/boundary_coverage_report.py" \
   --output-json ".shipwright/test-reports/boundary-coverage-{YYYY-MM-DD}.json"
 ```
 
-**2. Merge into `shipwright_test_results.json`:**
+**2. Merge into `.shipwright/config/shipwright_test_results.json`:**
 
 After the report runs, embed the JSON output under
-`shipwright_test_results.json#boundary_coverage_report` so downstream
+`.shipwright/config/shipwright_test_results.json#boundary_coverage_report` so downstream
 compliance tooling can ingest it without re-scanning. Two equivalent
 ways to do this (E spec HIGH-4 — pick one):
 
@@ -36,7 +36,7 @@ standalone JSON artefact):
 uv run "{plugin_root}/scripts/tools/boundary_coverage_report.py" \
   --project-root "{project_root}" \
   --output-markdown ".shipwright/test-reports/boundary-coverage-{YYYY-MM-DD}.md" \
-  --merge-into "{project_root}/shipwright_test_results.json"
+  --merge-into "{project_root}/.shipwright/config/shipwright_test_results.json"
 ```
 
 **Option B — two-step flow** (when you also want the standalone
@@ -46,7 +46,7 @@ uv run "{plugin_root}/scripts/tools/boundary_coverage_report.py" \
 # (Step 1 above already wrote the standalone JSON.)
 uv run "{plugin_root}/scripts/tools/merge_boundary_coverage.py" \
   --input ".shipwright/test-reports/boundary-coverage-{YYYY-MM-DD}.json" \
-  --target "{project_root}/shipwright_test_results.json"
+  --target "{project_root}/.shipwright/config/shipwright_test_results.json"
 ```
 
 Both write atomically (`tmp.replace(target)`) and preserve any other

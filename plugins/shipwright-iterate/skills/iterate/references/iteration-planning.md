@@ -9,7 +9,7 @@ Consolidated protocol for: Repo Scout, Mini-Plan, Escape Hatch, External LLM Rev
 **Purpose:** Confirm or upgrade the Stage 1 complexity estimate via structured repo analysis.
 
 ### Quick Scout (trivial/small estimate)
-1. Read `shipwright_sync_config.json` — identify affected FRs
+1. Read `.shipwright/config/shipwright_sync_config.json` — identify affected FRs
 2. Check affected file count (glob or git diff preview)
 3. **Run the diff-driven detectors over that file list** and apply their
    floors — `is_cross_component_change`, `is_ci_supplychain_change`,
@@ -79,13 +79,13 @@ below (medium+ only). `execution` is also in the tool's output (it always
 resolves all four roles in one call) but has no live Agent-tool spawn inside
 this skill's own tree — browser-fixer's spawn is build's (see
 `references/F0.5.md`) — so a standalone iterate reads only the three fields
-above. Absent `shipwright_model_config.json` and no flag ⇒ all resolve to
+above. Absent `.shipwright/config/shipwright_model_config.json` and no flag ⇒ all resolve to
 `"inherit"`, bit-identical to today's behavior (the Agent tool's `model`
 parameter is omitted at every spawn). Use only the CLI's own JSON fields —
 `resolved` for the `Model tiers:` summary line and every `--model-tier`
 recording, `agent_param` for the Agent tool's `model=` parameter (already
 `null` for `"inherit"`, so "omit the parameter" is just "the field was
-null") — never a raw value read back out of `shipwright_model_config.json`
+null") — never a raw value read back out of `.shipwright/config/shipwright_model_config.json`
 directly; the CLI is the only place invalid/hostile config values are
 filtered out.
 
@@ -130,7 +130,7 @@ to spec-only authorship (counts as no test).
 For each user-visible behavior, write two ACs:
 
 - **AC-N-agent (mandatory).** Live E2E run by the agent before F6.
-  Recorded in `shipwright_test_results.json.iterate_latest.surface_verification`.
+  Recorded in `.shipwright/config/shipwright_test_results.json.iterate_latest.surface_verification`.
   F6 blocks without it.
 - **AC-N-user (optional).** User UAT walk-through before merge. Does
   NOT gate iterate finalization — it's a sanity check, not a

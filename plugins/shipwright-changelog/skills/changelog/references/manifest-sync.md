@@ -17,7 +17,7 @@ if the write didn't actually land.
 
 ## Declaring published manifests
 
-`shipwright_changelog_config.json` at the project root:
+`.shipwright/config/shipwright_changelog_config.json` at the project root:
 
 ```json
 {
@@ -81,12 +81,12 @@ named failure, not a silent skip:
 This monorepo declares its own 14 `plugins/*/.claude-plugin/plugin.json`
 (`package_json`), its root `.claude-plugin/marketplace.json`
 (`marketplace_json`) and its root `pyproject.toml` and `uv.lock` in its own
-`shipwright_changelog_config.json` — dogfood, not just documentation.
+`.shipwright/config/shipwright_changelog_config.json` — dogfood, not just documentation.
 
 **Operator precondition, not tool-checked:** this no-op is indistinguishable
 from "the config exists but is gitignored in this checkout" — confirm
-`shipwright_changelog_config.json` is actually tracked (`git ls-files
-shipwright_changelog_config.json`, or `git check-ignore` returning nothing)
+`.shipwright/config/shipwright_changelog_config.json` is actually tracked (`git ls-files
+.shipwright/config/shipwright_changelog_config.json`, or `git check-ignore` returning nothing)
 before relying on a clean run as proof nothing needed syncing.
 
 ## The two-call contract
@@ -132,7 +132,7 @@ which can only say "ok" if the write is actually part of the commit being
 tagged.
 
 **Why `--verify-commit` reads `--result-file`, never the live config
-again:** by the time the commit exists, `shipwright_changelog_config.json`
+again:** by the time the commit exists, `.shipwright/config/shipwright_changelog_config.json`
 is mutable worktree state — edited, removed, or never itself committed. Re-
 deriving the manifest list from it at verify time would let that mutation
 silently change (or empty) what gets checked. `--result-file` freezes the
@@ -144,7 +144,7 @@ exact set Step 5.4 actually wrote and staged.
 |---|---|
 | `ok` | success — includes the no-manifests-declared no-op |
 | `invalid_version_argument` | `--version` isn't a bare semver, or carries whitespace / a leading `v` |
-| `invalid_config` | `shipwright_changelog_config.json` is malformed JSON or the wrong shape |
+| `invalid_config` | `.shipwright/config/shipwright_changelog_config.json` is malformed JSON or the wrong shape |
 | `duplicate_manifest_path` | two declared entries canonicalize to the same file |
 | `path_outside_project` | an absolute path or a `..` escape |
 | `path_is_symlink` | any symlink component in the declared path — **in-root symlinks are refused too**, not just escaping ones: `git add` stages the symlink entry, not the resolved target's changed blob, so a write through an in-root symlink would let the worktree and the staged/committed content diverge |

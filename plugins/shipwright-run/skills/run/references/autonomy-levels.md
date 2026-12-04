@@ -45,7 +45,7 @@ and that no override of a failed phase gate is accepted (nobody to decide it).
 
 ## Configuration
 
-Set in `shipwright_run_config.json`:
+Set in `.shipwright/config/shipwright_run_config.json`:
 ```json
 {
   "autonomy": "guided"

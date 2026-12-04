@@ -14,7 +14,7 @@ description: |
   an existing project, run /shipwright-adopt, import a legacy codebase, or
   bootstrap Shipwright on code that already exists.
 
-  DO NOT TRIGGER when: shipwright_run_config.json already exists (use
+  DO NOT TRIGGER when: .shipwright/config/shipwright_run_config.json already exists (use
   /shipwright-iterate), the user is starting a fresh greenfield project
   (use /shipwright-project), or the task is a normal SDLC operation
   (build/test/deploy/changelog/compliance).
@@ -57,7 +57,7 @@ corresponding step fires.
 
 ### Step A.0 — Bloat Baseline (must run first)
 
-Generate `shipwright_bloat_baseline.json` BEFORE any other artifact write, so
+Generate `.shipwright/config/shipwright_bloat_baseline.json` BEFORE any other artifact write, so
 the Stop-Gate hook has a baseline on the first Stop event:
 
 ```bash
@@ -146,7 +146,7 @@ uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
 
 Writes, in order: `CLAUDE.md` · agent_docs · planning spec (with the
 **derived-and-unconfirmed provenance block**) · `.shipwright/adopt/derived-catalogue.json`
-· six configs (`shipwright_run_config.json` LAST) · events.jsonl · baseline E2E
+· six configs (`.shipwright/config/shipwright_run_config.json` LAST) · events.jsonl · baseline E2E
 spec · visual docs (Tier 5) · prior-art harvest · sibling-test ACs · TODO/FIXME
 inventory · cross-links · security / CI / CodeQL scaffolds ·
 `AUTOMERGE_SETUP.md` (LAST — its Required-Check names are parsed from the
@@ -221,7 +221,7 @@ Full procedure → [references/step-e17-traceability-baseline.md](references/ste
 uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/record_inherited_baseline.py"   --project-root <cwd> [--failures-json <path>] [--dry-run]
 ```
 
-Writes `shipwright_known_failures.json` in the shape the shared reader
+Writes `.shipwright/config/shipwright_known_failures.json` in the shape the shared reader
 `shared/scripts/known_failures.py` parses — inherited failures, plus
 `inherited_coverage_gaps` **beside** them (a missing test never feeds
 `baseline_failure_count`, which buys forgiveness for a red run). Files the
@@ -259,7 +259,7 @@ Build the commit message via `lib.adopt_commit_template.build_adopt_commit_messa
 
 Full procedure → [references/step-h-validate-commit-handoff.md](references/step-h-validate-commit-handoff.md).
 
-## Backfilling `shipwright_iterate_config.json` on already-adopted projects
+## Backfilling `.shipwright/config/shipwright_iterate_config.json` on already-adopted projects
 
 See [references/backfill-iterate-config.md](references/backfill-iterate-config.md).
 

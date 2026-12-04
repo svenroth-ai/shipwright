@@ -107,7 +107,7 @@ The tool checks the name again and refuses any other value with exit 4 before it
 
 ## Config Output
 
-Write `shipwright_project_config.json` to the project root:
+Write `.shipwright/config/shipwright_project_config.json` to the project root:
 
 ```json
 {

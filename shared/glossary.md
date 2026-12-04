@@ -15,7 +15,7 @@
   "a webui-side iterate". One product, two registers — Command Center outward,
   WebUI inward. Do **not** invent a third ("companion app", "the dashboard"):
   each variant costs a reader a lookup to confirm they are the same thing.
-- **Allowlist** — `shipwright_bloat_baseline.json`. Lists every file
+- **Allowlist** — `.shipwright/config/shipwright_bloat_baseline.json`. Lists every file
   that currently exceeds the Shipwright LOC limit (300 source / 400
   runtime-prompt). Each entry carries `path`, `limit`, `current`,
   `state`, and (for exceptions) `adr`. Single producer:
@@ -34,7 +34,7 @@
   block that chains or holds several commands and on a command the registry does not list. Registry
   `escapes` must equal `escape_budget`; a stale one fails, so the cap only falls unless the registry itself is
   edited (a reviewed diff). Catches accidents, not crafted evasions (FINDINGS D55). A CI `(gate)` + `verify_local`. Its end-of-conversion twin `check_plugin_conversion.py` (+ `junit_promises.py`) is an operator tool, not a gate.
-- **Suppression-Baseline** — `shipwright_inline_suppressions.json`. The
+- **Suppression-Baseline** — `.shipwright/config/shipwright_inline_suppressions.json`. The
   anti-ratchet for inline `# nosemgrep` suppressions: per rule a frozen
   `max_sites` + a `rationale_ref` naming a recorded decision. Exceeding
   it blocks, as does a rule with no entry or one suppressed nowhere (a
@@ -110,7 +110,7 @@
 - **Profile** — Stack profile (`shared/profiles/<name>.json`) that
   parameterises a pipeline run: dev_url, test commands, migration
   apply / preflight commands, deploy flavour. Profile name lives in
-  `shipwright_run_config.json.profile`.
+  `.shipwright/config/shipwright_run_config.json.profile`.
 - **Adopt** — `/shipwright-adopt` brownfield onboarding skill.
   Generates CLAUDE.md, `.shipwright/agent_docs`, planning specs,
   compliance artifacts, and the bloat-baseline for an existing repo.

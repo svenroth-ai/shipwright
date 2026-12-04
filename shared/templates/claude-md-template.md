@@ -70,12 +70,12 @@ every session, so every line here costs context on every future change.
 - @.shipwright/planning/ — specs and section files
 
 **Pipeline state** (machine-generated, do not edit manually):
-- @shipwright_run_config.json — pipeline state (scope, profile, autonomy, current/completed steps)
-- @shipwright_project_config.json — requirements splits, profile, project metadata
-- @shipwright_plan_config.json — section references for build
-- @shipwright_build_config.json — build progress per section
-- @shipwright_security_config.json — security scan results
-- @shipwright_compliance_config.json — compliance audit metadata
+- @.shipwright/config/shipwright_run_config.json — pipeline state (scope, profile, autonomy, current/completed steps)
+- @.shipwright/config/shipwright_project_config.json — requirements splits, profile, project metadata
+- @.shipwright/config/shipwright_plan_config.json — section references for build
+- @.shipwright/config/shipwright_build_config.json — build progress per section
+- @.shipwright/config/shipwright_security_config.json — security scan results
+- @.shipwright/config/shipwright_compliance_config.json — compliance audit metadata
 
 ## Path-migration awareness
 

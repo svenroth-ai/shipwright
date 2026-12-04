@@ -212,7 +212,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
    `finalization.resolved` for step 3c's `sub-iterate-runner` spawn. Both
    values are substituted as literal `model=` Agent-tool parameters at each
    spawn below — never re-resolved by the runner or by the reviewers it
-   receives, since neither reads `shipwright_model_config.json` itself; a
+   receives, since neither reads `.shipwright/config/shipwright_model_config.json` itself; a
    config edit or worktree switch mid-campaign therefore cannot desync one
    unit's spawns from another's within the same run.
 

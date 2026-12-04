@@ -54,7 +54,7 @@ Test phase. The test-runner reads all `claude-plan-e2e.md` files and generates P
 - `e2e/fixtures/test-data.ts` — seed data
 
 The generated specs are then executed by Playwright (Step 3). Results flow into
-`shipwright_test_results.json` → compliance reports → build dashboard.
+`.shipwright/config/shipwright_test_results.json` → compliance reports → build dashboard.
 
 ## Required Layers on the FR
 

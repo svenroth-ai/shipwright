@@ -6,7 +6,7 @@ When invoked with `--autonomous` flag (or when `/shipwright-run` dispatches in `
 
 **Flag:** `/shipwright-build --autonomous` or `/shipwright-build --from 02 --autonomous`
 
-**Pre-requisites:** `shipwright_build_config.json` must exist with at least one pending section.
+**Pre-requisites:** `.shipwright/config/shipwright_build_config.json` must exist with at least one pending section.
 
 ## Loop Procedure
 
@@ -23,7 +23,7 @@ export SHIPWRIGHT_LOOP_ID=""  # set after init
 uv run "{shared_root}/scripts/lib/autonomous_loop.py" init \
   --state .shipwright/loop_state.json \
   --kind section \
-  --units-from shipwright_build_config.json \
+  --units-from .shipwright/config/shipwright_build_config.json \
   --branch-strategy single-branch \
   --root-session-id "$SHIPWRIGHT_ROOT_SESSION_ID"
 ```

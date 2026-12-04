@@ -19,7 +19,7 @@ _CORE = re.compile(r"(\d+)\.(\d+)\.(\d+)", re.ASCII)
 _PLUGIN = "shipwright-run"
 #: The release whose writers target ``.shipwright/config/``. ``None`` until R3 sets it: a real run (either
 #: direction) is refused while it is ``None``, so the tool cannot be run for real before the flip exists.
-FLIP_RELEASE: str | None = None
+FLIP_RELEASE: str | None = "0.38.0"
 
 
 def _read_version(manifest: Path) -> str | None:

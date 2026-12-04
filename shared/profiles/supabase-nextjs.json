@@ -118,7 +118,7 @@
         "build_output_dir": ".next/static"
       },
       "gate": "warn",
-      "_comment": "Performance budget gate (Lighthouse via Playwright + bundle gzip-size). Override per-project via shipwright_test_config.json.performance. gate: 'warn' (logs failures, pipeline continues) | 'block' (fails test phase). When switching to 'block', consider tightening lighthouse with --numberOfRuns=3 in a future release."
+      "_comment": "Performance budget gate (Lighthouse via Playwright + bundle gzip-size). Override per-project via .shipwright/config/shipwright_test_config.json.performance. gate: 'warn' (logs failures, pipeline continues) | 'block' (fails test phase). When switching to 'block', consider tightening lighthouse with --numberOfRuns=3 in a future release."
     }
   },
 
