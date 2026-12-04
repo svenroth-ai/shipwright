@@ -79,7 +79,9 @@ rebase every open branch before the move, or copy such an edit by hand afterward
 
 | Plugins | Project layout | Result |
 |---|---|---|
-| dual-read release or newer | root files or migrated | works |
+| dual-read release up to the release before 0.38.0 | root files or migrated | works |
+| 0.38.0 or newer | migrated | works |
+| 0.38.0 or newer | root files | stops with `root_after_flip` until the project is migrated |
 | before the dual-read release | root files | works |
 | before the dual-read release | migrated (stub at the root) | the run config is refused with the stub text, but some older readers (baseline checks, a few verifiers) skip silently and an older writer recreates a root file: never keep such plugins in use after the move |
 

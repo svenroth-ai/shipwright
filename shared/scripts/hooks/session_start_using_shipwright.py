@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SessionStart hook (SP2): inject the ``using-shipwright`` bootstrap.
 
-When ``shipwright_run_config.json`` is present in the project root, emit
+When ``shipwright_run_config.json`` is present (``.shipwright/config/``), emit
 ``shared/prompts/using-shipwright.md`` as ``additionalContext`` so a fresh
 session knows the lay of the land (route changes to ``/shipwright-iterate``,
 compliance questions to ``/shipwright-compliance``, …) WITHOUT the user having

@@ -15,7 +15,7 @@ parameter is how deferral is expressed, and this module's job stops at handing
 back the resolved tier string — the caller (skill prose, executed by the LLM
 driving the session) turns ``"inherit"`` into "no parameter" at the spawn site.
 
-Config file: ``<MAIN repo root>/shipwright_model_config.json`` (schema:
+Config file: ``<MAIN repo root>/.shipwright/config/shipwright_model_config.json`` (schema:
 ``shared/schemas/model_config.schema.json``). Resolved from the MAIN repo
 root, not ``project_root`` verbatim — a linked worktree's own copy would
 silently diverge from what the operator configured once
@@ -113,7 +113,7 @@ def _config_path(project_root: Path | str) -> Path:
 
 
 def load_model_config(project_root: Path | str) -> dict[str, Any]:
-    """Read ``shipwright_model_config.json`` from the MAIN repo root.
+    """Read ``shipwright_model_config.json`` from ``.shipwright/config/`` of the MAIN repo.
 
     Defensive: a missing file returns ``{}`` silently (the default,
     all-inherit configuration). Malformed JSON, or a file that cannot be read

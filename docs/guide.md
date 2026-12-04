@@ -984,7 +984,7 @@ A round claiming it changed a requirement is refused unless a requirements file 
 
 **What it needs:**
 
-- `.shipwright/config/shipwright_project_config.json` (for profile detection)
+- `.shipwright/config/shipwright_project_config.json` (for profile detection). Since release 0.38.0 Shipwright keeps all its `shipwright_*` settings, baselines and registers in `.shipwright/config/`; a project that still has them at the root stops with `root_after_flip` until you migrate it (`docs/migrations/root-files-into-config.md`)
 - A unit test setup matching your profile (e.g., Vitest for Next.js, pytest for Python)
 - For smoke tests: a running dev server or a configured `SHIPWRIGHT_DEV_URL`
 - For E2E: Playwright installed and a `playwright.config.ts` in the project
