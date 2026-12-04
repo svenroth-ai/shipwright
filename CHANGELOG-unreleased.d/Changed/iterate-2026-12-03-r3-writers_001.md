@@ -1,1 +1,0 @@
-Eleven writers of the moving project files now create their new folder themselves (one shared ensure_parent rule), preparing the move into .shipwright/config; nothing changes while the writer switch is off.

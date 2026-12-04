@@ -1,1 +1,0 @@
-A conversion campaign's findings report now answers every finding with one Disposition line, the changelog pilot's 181 findings are migrated (131 answered, 50 left open on purpose), and a read-only check lists the open ones.

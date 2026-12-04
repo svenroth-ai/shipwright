@@ -43,5 +43,14 @@
     "approver": "operator decision 2026-12-04, given in chat by Sven ('yes') to: write this delta for release_scratch.py because ordinary tests stay in the legacy layout while the root files move; the explicit scenario environment passes PYTEST_CURRENT_TEST so the release scripts keep the legacy layout in their synthetic repos; no trace changes",
     "date": "2026-12-04",
     "source": "R3-4 root-files flip (campaign root-files-into-config)"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/manifest-sync.md",
+    "field": "sha256",
+    "before": "09457db666400582eca4a9a1bcd2aaf76a77437b8e6e87ae6949408af21e3ad5",
+    "after": "2ce4790d2c827b7a0ccac80c18ce5563b91939664baee05fc538a256bc237df1",
+    "approver": "operator decision 2026-12-04, given in chat by Sven ('ist natuerlich freigegeben') to: correct the six mentions of the changelog config in manifest-sync.md from the project root to .shipwright/config/ because the root files moved in release 0.38.0; text only, no trace, scenario or promise moves",
+    "date": "2026-12-04",
+    "source": "R3-4 root-files flip (campaign root-files-into-config), release v0.38.0"
   }
 ]

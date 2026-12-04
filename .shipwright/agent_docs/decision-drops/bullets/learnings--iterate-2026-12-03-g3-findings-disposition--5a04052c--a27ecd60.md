@@ -1,1 +1,0 @@
-- (2026-12-03) iterate/G3 — a ';' inside a parenthesised note of a Disposition value splits the value and leaves the finding open: keep notes free of semicolons (the reader treats ';' as the value separator). [→ iterate-2026-12-03-g3-findings-disposition]

@@ -1,1 +1,0 @@
-**changelog:** a pending note can be marked breaking (`write_changelog_drop.py --breaking`, file name `<run_id>_NNN.breaking.md`); the release then raises the major version and lists it first under Breaking Changes, and notes without the marker read as before

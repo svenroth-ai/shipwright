@@ -1,32 +1,42 @@
 # Commit Change Log
 
-Generated: 2026-11-26T22:46:50.188715+00:00
-Source-State: run=iterate-2026-11-26-dfp-stop3-release-fixes base=a41277d79f77 release=v0.37.0
-Consistency-audit: last run 2026-07-28 (121 days earlier) — FAIL
-Total commits: 1868
+Generated: 2026-12-04T14:36:26.596535+00:00
+Source-State: run=iterate-2026-12-04-r3-flip4-final base=8f2b4576f9e1 release=v0.38.0
+Consistency-audit: last run 2026-07-28 (129 days earlier) — FAIL
+Total commits: 1947
 
 ## Commit Distribution
 
 ```mermaid
 pie title Commit Types
-    "fix" : 631
-    "feat" : 531
-    "chore" : 295
-    "docs" : 199
-    "refactor" : 110
-    "test" : 66
+    "fix" : 641
+    "feat" : 580
+    "chore" : 299
+    "docs" : 207
+    "refactor" : 113
+    "test" : 69
     "ci" : 22
     "other" : 12
-    "perf" : 1
+    "perf" : 3
     "build" : 1
 ```
 
 ## Changes by Type
 
-### Fixes (fix) — 631 commits
+### Fixes (fix) — 641 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-12-02 | paths | the pre-commit bloat check reads the staged baseline; two copies are a fix text (R1e-3) (#1170) | f2729037d904 |
+| 2026-12-02 | paths | close the LayoutError gaps before R3 (R1e-2c) (#1168) | ee2318ead082 |
+| 2026-12-02 | changelog | detached checkout cannot own a release state; autonomy_source says default (D181) (#1167) | b8624ee45ff1 |
+| 2026-12-02 | deps | bump lighthouse and ws in the perf runner to close ws/zod advisories (#1166) | 6f636d4648c6 |
+| 2026-12-02 | paths | each module answers LayoutError by its role (R1e-2) (#1164) | 119b19ae99b7 |
+| 2026-11-30 | ci | run the ten known-broken tests in their normal CI jobs and retire the list (#1146) | 6b06de6d522a |
+| 2026-11-28 | compliance | one source for the last audit run date (R4) (#1131) | e3e1540a05d1 |
+| 2026-11-28 | compliance | dashboard and SBOM share one unresolved-license count (R3) (#1125) | 7022e510cef6 |
+| 2026-11-28 | compliance | control-grade ratchet delta wording follows the sign (R2) (#1126) | fa20cc834360 |
+| 2026-11-28 | compliance | count AI-assisted commits by co-author trailer (R1) (#1127) | 91c3490b5b0a |
 | 2026-11-27 | changelog | tag-only pushes after a merge, Step 6 commits what the release wrote and stops on unrelated changes (stop 3) (#1112) | c2ff04d57e0e |
 | 2026-11-26 | changelog | hand-written entries, SemVer boundary, PR body from a file, clean index after a refused refresh (P8b) (#1110) | f73a33d8a38a |
 | 2026-11-25 | changelog | preview writes nothing, push before PR, default branch from the remote (P8a) (#1109) | 7dd3791d5756 |
@@ -659,10 +669,59 @@ pie title Commit Types
 | 2026-03-21 | — | rename skill folders for clean slash commands | 5a8d77658fab |
 | 2026-03-20 | — | update README attribution to svenroth.ai | dd5de7f7d6ab |
 
-### Features (feat) — 531 commits
+### Features (feat) — 580 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-12-04 | layout | flip the root files into .shipwright/config in release 0.38.0 (R3-4) (#1191) | 3dea35ce3164 |
+| 2026-12-04 | testkit | run harness build, collect and report moved into shared/testkit (G10a) (#1190) | 711d0fed0663 |
+| 2026-12-04 | conversion | stop rules, fix-wave checker, closure and final report of a generated conversion (G9) (#1189) | fe2187d60f4b |
+| 2026-12-03 | intent | recompute-equality gate and record hardening for Stop 2 (U2b-2) (#1188) | 4adae9f2ba20 |
+| 2026-12-03 | conversion | extend appends the units after gate 1 to the held campaign loop (G8) (#1187) | 6a81c30df3b1 |
+| 2026-12-03 | layout | close and harden the new place before it holds real files (R3-3) (#1186) | 12a8f39a1c32 |
+| 2026-12-03 | layout | the writers of the moving project files create their new folder (R3-2) (#1185) | 4d99d0811cb5 |
+| 2026-12-03 | conversion | gate-1 document and decisions file for a generated plugin conversion (G7) (#1184) | cbda1c136113 |
+| 2026-12-03 | layout | off-by-default writer switch and the post-flip abort in the path resolver (R3-0) (#1183) | 4f4d32fe0bf6 |
+| 2026-12-03 | conversion | generator init starts T0 only and holds the loop at gate 1 (G6) (#1182) | 4040dc7105b8 |
+| 2026-12-03 | conversion | generic inventory, coverage, prose-pin search, break-the-prose command and weight inventory (G5) (#1181) | f6c8c1b43863 |
+| 2026-12-03 | compliance | the release audit reports its failing findings without blocking the release (#1180) | eff7d63733bb |
+| 2026-12-03 | conversion | plugin definition schema, validator and loader, grade and changelog-P0 fixtures (G4) (#1179) | 4be4f4b3ce50 |
+| 2026-12-03 | conversion | findings disposition format, pilot FINDINGS migrated, check_findings_closed (G3) (#1178) | 8782e4c666ec |
+| 2026-12-03 | iterate | review refresh reports per-review attestation state (G2) (#1177) | fcd1ad08948c |
+| 2026-12-03 | migrate | migrate_root_files, the gated mover for the root files, with rollback and page (R2) (#1175) | e35f41727034 |
+| 2026-12-03 | campaign | merge readiness verdict and a thin close for campaign PRs (G1) (#1176) | 5b04d54d4d2a |
+| 2026-12-03 | intent | draft Shipwright intent.md, visible-text and German confirmation, run pointer (U2b; records move to U2b-2) (#1171) | 3c1e18c35f31 |
+| 2026-12-02 | compliance | audit check I11 finds acceptance criteria that drift from their requirement (intent pyramid U3a) (#1165) | f8cdd0f545e8 |
+| 2026-12-02 | changelog | stale trunk stops a release, audit-report no longer blocks it, merge autonomy is per call (U11) (#1162) | 5133c9a05e5b |
+| 2026-12-02 | f0 | WSL hardening: cleanup of dead runs, --collect, single entry f0.py (#1159) | 874484e3365f |
+| 2026-12-02 | changelog | a pending note can be marked breaking and raises the major version (U10, Q9) (#1158) | 9a977ef41330 |
+| 2026-12-02 | intent | change level by code, what changed for you, F11 guard for changed confirmed elements (U2c) (#1155) | 7aa60709b802 |
+| 2026-12-02 | f0 | run F0 in WSL for our own repos (maintainer tool) (#1153) | c9929f6a311a |
+| 2026-12-02 | changelog | a hand release is refused while an automatic one runs; --take-over-release overrides (U9, Q3) (#1157) | fbc7537dae45 |
+| 2026-12-02 | changelog | small follow-ups — no empty indexes, readable upgrade note, S12a trace, conversion check exit 2 (U8) (#1154) | c5bf655c211c |
+| 2026-12-02 | changelog | the release guard reads its trunk from the run state and judges what a push really sends (U7, D89) (#1152) | 5b92e10b7e09 |
+| 2026-12-01 | f0 | admit test blocks fairly and reuse CI shared partitions (#1151) | e6b20347e8e3 |
+| 2026-12-01 | intent | build the confirmation question, read page and capability map by code (U2a2) (#1150) | ac601975ebdd |
+| 2026-12-01 | intent | record each human confirmation of an intent.md element and check it in F11 (U2a1) (#1142) | 8096b2d25e5e |
+| 2026-11-30 | f0 | select before leasing, run the run's AC tests, name skipped units; fix Windows flakes and unsafe XML parse (#1149) | c8babe963dd2 |
+| 2026-11-30 | f0 | run only the test roots a change can reach; heavy runs share F0's host pool (#1147) | d87954fce0e6 |
+| 2026-11-30 | ci | every test runs on each PR in parallel groups from one map (#1144) | 9c64ff58581d |
+| 2026-11-29 | f0 | slow test groups run locally only when the change could break them (#1143) | 8684c43419c6 |
+| 2026-11-29 | compliance | intent.md parser, Scenario paths parser and advisory audit group P (U1b) (#1139) | bebe10d3cbd0 |
+| 2026-11-29 | spec | mint FR-01.23 install with a built-in setup check (U1c) (#1138) | 776cf7978e08 |
+| 2026-11-29 | paths | moved config files stay trackable; the last silent gates speak up (R1d-2) (#1141) | 70f1c328ede7 |
+| 2026-11-29 | changelog | a driven release waits for its PR merge and resumes at push-tag (U6, D113(7)) (#1137) | 0f533d308677 |
+| 2026-11-28 | fr-table | optional Capability column, every reader tolerant (U1a) (#1133) | e8d5320110a2 |
+| 2026-11-28 | run | a phase can wait for the release PR merge; the loop holds it until resume (U5) (#1136) | 0dde197a315a |
+| 2026-11-28 | paths | silent-failure gates read a moving file per commit (R1d-1) (#1135) | 293dfd4000cd |
+| 2026-11-28 | changelog | merge-ready picks the autonomous merge method, pins the head, stops when the base moved (U4, D110) (#1134) | b616353bc19e |
+| 2026-11-28 | paths | recognisers see a moving root file in both places (R1c-3) (#1132) | 345a629787af |
+| 2026-11-28 | paths | route frozen root-file names of moving files through path() (R1c-2) (#1128) | f075a5733fd1 |
+| 2026-11-28 | intent | intent pyramid terms and format (U0, Stop 1) (#1130) | 2a52faed7251 |
+| 2026-11-28 | changelog | push-tag proves a squash or rebase merge commit (U3, D110, D112) (#1129) | 60684406eeea |
+| 2026-11-28 | paths | new-then-old lookup in path(), loud error on a broken layout (R1c-1) (#1123) | 36c56660bfc8 |
+| 2026-11-28 | changelog | guard and close-phase accept a proven merge commit (U2, D110) (#1122) | cf5707fe569c |
+| 2026-11-28 | changelog | root pyproject.toml and uv.lock as release manifests (U1, D111) (#1121) | 2a0dcadc517f |
 | 2026-11-25 | changelog | conversion check, junit passing check, retire inventory and coverage checks (P7) (#1107) | a0ab342efe02 |
 | 2026-11-24 | constitution | flaky-test NEVER rule and property/differential test guidance (#1104) | 05402f731f6c |
 | 2026-11-24 | changelog | prompt-mechanics ratchet, registry, gate step and lowered bloat entry (P6) (#1103) | 21be63f97ef1 |
@@ -1195,11 +1254,15 @@ pie title Commit Types
 | 2026-03-20 | — | Task 02 — project templates (CLAUDE.md, agent_docs, CI) | c3a6d2f53bd3 |
 | 2026-03-20 | — | Task 01 — monorepo scaffolding + supabase-nextjs stack profile | 990a138a4690 |
 
-### Chores (chore) — 295 commits
+### Chores (chore) — 299 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
-| 2026-11-27 | events | fold 17 event files older than 14 days into the archive | a41277d79f77 |
+| 2026-12-04 | events | fold 32 event files older than 14 days into the archive | 8f2b4576f9e1 |
+| 2026-11-27 | ci | bump actions/download-artifact from 7 to 8 (#1021) | c976c5db61d4 |
+| 2026-11-27 | ci | bump the github-actions-minor-patch group across 2 directories with 1 update (#1020) | 6e52cded7098 |
+| 2026-11-27 | release | add R1a (#1115) to the v0.37.0 notes (#1116) | 23f1f3539aa8 |
+| 2026-11-27 | release | v0.37.0 (#1114) | e229aeaa9e26 |
 | 2026-11-24 | tests | list external-review tooling tests in the infra-test catalog (#1105) | 8ae676ac5e75 |
 | 2026-11-22 | test-tag-gate | catalogue the changelog golden freeze test as infrastructure (#1094) | e44847ea4608 |
 | 2026-11-12 | release | v0.36.0 (#1052) | 35e50301dbdd |
@@ -1495,10 +1558,18 @@ pie title Commit Types
 | 2026-03-28 | — | add shipwright-run uv.lock | ef1cc1ad180c |
 | 2026-03-20 | — | initial commit with spec and task list | 07ca9c1de51c |
 
-### Documentation (docs) — 199 commits
+### Documentation (docs) — 207 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-12-04 | changelog | manifest-sync names the config at .shipwright/config (R3-4) | 4d46f5ec0ab6 |
+| 2026-12-03 | conversion | plugin conversion rules as two normative documents (G0) (#1173) | 5eb4df059142 |
+| 2026-12-03 | planning | agent-docs campaign brief (rev 5) (#1174) | 0b17990559bd |
+| 2026-12-02 | planning | add the plugin-conversion generator campaign brief (rev 6) (#1172) | e968455c0d0f |
+| 2026-11-28 | campaign | runnable brief for the intent-pyramid campaign (rev 10) (#1124) | 6ba39e00c80f |
+| 2026-11-28 | dfp | runnable brief for the changelog follow-up campaign (rev 2) (#1119) | 864bf8b88bf1 |
+| 2026-11-27 | — | position Shipwright as an AI software factory that you control (#1118) | 508bfa3563e8 |
+| 2026-11-27 | dfp | stop-3 hand-over for the changelog pilot (#1117) | ab381059274d |
 | 2026-11-26 | dfp | stop-3 plan for the changelog pilot, operator conversion rule P17a in the programme brief (#1111) | 2e0239474f49 |
 | 2026-11-23 | planning | split changelog pilot P8 into P8a and P8b, mark stop-1 decisions confirmed (#1097) | 1cc8e7120cb7 |
 | 2026-11-21 | campaign | brief for reminders part 1 (reminders-core) (#1091) | 0a6bb32963cb |
@@ -1699,10 +1770,13 @@ pie title Commit Types
 | 2026-03-21 | — | expand README with pipeline diagram, architecture, and quality gates | 377dc2141b3d |
 | 2026-03-20 | — | add README.md for GitHub repo | 853c8f930132 |
 
-### Refactoring (refactor) — 110 commits
+### Refactoring (refactor) — 113 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-12-02 | — | bring CLAUDE.md under 200 lines and split oversize files outside the changelog plugin (#1163) | 32fbe84ab869 |
+| 2026-11-28 | paths | route root-file joins through path(), guard against new joins (R1b) (#1120) | 25f4e6b91a2e |
+| 2026-11-27 | paths | one resolver object, pointer-stub recogniser, known-location helpers (R1a) (#1115) | 8c8c9c806b05 |
 | 2026-11-25 | review | bump external review + Codex transport to GPT-6.2 Sol (#1106) | 06fe74f928c5 |
 | 2026-11-21 | paths | one resolver for the root shipwright_* files (R0b) (#1089) | 1f0dc17c8b38 |
 | 2026-11-13 | events | move event folders under .shipwright/events/ (#1054) | aec0284d896a |
@@ -1814,10 +1888,13 @@ pie title Commit Types
 | 2026-03-30 | env | consolidate plugin env vars into single .env.local | 4a9267b522fb |
 | 2026-03-28 | — | unify decision log to shared ADR format across all phases | 2851babbbcfa |
 
-### Tests (test) — 66 commits
+### Tests (test) — 69 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-12-02 | hooks | the hook matrix runs the project states (R1e-2b) (#1169) | 3840c54096cf |
+| 2026-12-02 | paths | every registered hook runs against the R3 layout in a test; a probe runs old versions (R1e-1) (#1160) | 39b076ba324a |
+| 2026-12-02 | changelog | the golden replay runs the live merge line; AC16 gets replay scenarios (D116, U8b) (#1156) | 703f0e3fcec6 |
 | 2026-11-27 | changelog | stop-3 re-pin with the D107 scenarios and the current prose (D99), stop-3 report (#1113) | 1745bfaf1cc0 |
 | 2026-11-23 | changelog | freeze the pytest config and the live prose; record stop-2 decisions F1b, F7, F10 (#1096) | 0c026e314e4a |
 | 2026-11-23 | changelog | freeze the changelog pilot at stop 2 with a reusable golden-lock writer (P2-op) (#1095) | d71c875267c9 |
@@ -1929,10 +2006,12 @@ pie title Commit Types
 | 2026-04-04 | — | Revert "fix: rename skill dirs to full plugin name for clean slash-command display" | 1545b4b2c522 |
 | 2026-03-21 | — | revert: restore full skill names in SKILL.md frontmatter | 05c0d5ce7566 |
 
-### Performance (perf) — 1 commits
+### Performance (perf) — 3 commits
 
 | Date | Scope | Description | Commit |
 |------|-------|-------------|--------|
+| 2026-11-30 | tests | cheaper slow shared tests, one git process per fold, Windows CI legs from the CI group map (#1148) | 2cfa85235e7a |
+| 2026-11-30 | changelog-tests | copy a per-process template scratch project; warm_uv fills the offline cache (#1145) | 268556756b79 |
 | 2026-08-08 | ci | collapse Windows test provisioning + xdist shared/tests, fix ACL owner-check false rejection (#597) | a9a67bcbe4ae |
 
 ### Build (build) — 1 commits
@@ -1945,7 +2024,7 @@ pie title Commit Types
 
 | Metric | Value |
 |--------|-------|
-| Total commits | 1868 |
-| AI-assisted commits | 0 |
-| Human-authored commits | 1868 |
+| Total commits | 1947 |
+| AI-assisted commits | 1773 |
+| Human-authored commits | 174 |
 

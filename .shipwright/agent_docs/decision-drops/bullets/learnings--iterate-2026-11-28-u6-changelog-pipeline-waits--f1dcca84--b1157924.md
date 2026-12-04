@@ -1,1 +1,0 @@
-- (2026-11-28) changelog golden — every gh call a release.py step makes lands in the gh stub's argv log and so in the trace: a new gh call in a CLI step must be mirrored in driver_replay.py (both drivers must reach the same trace), and name a PR by number, not URL (a URL trips the machine-path check). → iterate-2026-11-28-u6-changelog-pipeline-waits

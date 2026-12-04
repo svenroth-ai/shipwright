@@ -1,45 +1,45 @@
 # Compliance Dashboard
 
-Generated: 2026-11-26T22:46:50.188715+00:00
-Source-State: run=iterate-2026-11-26-dfp-stop3-release-fixes base=a41277d79f77 release=v0.37.0
-Consistency-audit: last run 2026-07-28 (121 days earlier) — FAIL
+Generated: 2026-12-04T14:36:26.596535+00:00
+Source-State: run=iterate-2026-12-04-r3-flip4-final base=8f2b4576f9e1 release=v0.38.0
+Consistency-audit: last run 2026-07-28 (129 days earlier) — FAIL
 Profile: shipwright-monorepo
 Scope: library
 
-## ✅ Control Verdict
+## ❌ Control Verdict
 
-> **Under full control. Primarily capped by test health.**
+> **Out of control — AI changes you can't verify. Capped: security failing (5 open high/critical).**
 
-### Control Grade: **A** (99/100) — Under full control.
+### Control Grade: **F** (49/100) — Out of control — AI changes you can't verify.
 
 | | Dimension | Signal | Anchor |
 |---|-----------|--------|--------|
-| ✅ | Requirement traceability | 22/22 FRs covered; 908/909 changes traced (FR-linked or classified no-FR) | requirement-to-work traceability (ISO/IEC/IEEE 29148) |
-| ✅ | Test health | latest full suite 27489/27603 (2026-11-26) | automated tests pass (OpenSSF Scorecard) |
-| ✅ | Change traceability | 908/909 changes linked to a commit, ADR or test run | change provenance (SLSA) |
-| ✅ | Change reconciliation | 0/22 behavior-touched FRs not re-verified | re-verify changed requirements (ISO/IEC/IEEE 12207) |
-| ✅ | Security | 0 open high/critical | no open high/critical vulns (NIST SSDF) |
-| ✅ | Size / maintainability discipline | ratchet delta -509 lines (net growth) | no unchecked code-size growth (ISO/IEC 25010) |
+| ✅ | Requirement traceability | 22/24 FRs covered; 978/979 changes traced (FR-linked or classified no-FR) | requirement-to-work traceability (ISO/IEC/IEEE 29148) |
+| ✅ | Test health | latest full suite 30586/30586 (2026-12-04) | automated tests pass (OpenSSF Scorecard) |
+| ✅ | Change traceability | 978/979 changes linked to a commit, ADR or test run | change provenance (SLSA) |
+| ✅ | Change reconciliation | 0/24 behavior-touched FRs not re-verified | re-verify changed requirements (ISO/IEC/IEEE 12207) |
+| ⚠️ | Security | 5 open high/critical | no open high/critical vulns (NIST SSDF) |
+| ✅ | Size / maintainability discipline | ratchet delta -860 lines (net shrink) | no unchecked code-size growth (ISO/IEC 25010) |
 | ✅ | Dependency hygiene | 0 unresolved / 16 licenses; 0 copyleft | dependency license & risk (OWASP) |
 
 > 📊 **Test-Health · diff-coverage (Control-Grade input · target ≥80%):** not measured this session — per-PR signal; see the CI "Diff coverage" artifact.
 
-Verified from: `shipwright_events.jsonl (909 events, 2026-05-02 → 2026-11-26)`
+Verified from: `shipwright_events.jsonl (979 events, 2026-05-02 → 2026-12-04)`
 
 _Grade = importance-weighted average over the measurable dimensions (n/a excluded from the denominator), modeled on OpenSSF Scorecard. Age is neutral; only unreconciled change and net growth are control failures. Each Anchor names the open standard the dimension follows — see the guide's Control-Grade dimensions table._
 
 ## 🛡️ CI Security (fail-closed gate)
 
-Latest scan: **2026-11-27** · source `security.yml#46037981810` · critical-gate **✅ PASS**
+Latest scan: **2026-12-04** · source `security.yml#47379836412` · critical-gate **✅ PASS**
 
 | Severity | Count |
 |----------|-------|
 | Critical | 0 |
-| High | 0 |
-| Medium | 10 |
+| High | 5 |
+| Medium | 11 |
 | Low | 0 |
 
-Prompt-injection findings: **12**
+Prompt-injection findings: **14**
 
 **Accepted risks** (`shipwright_accepted_risks.yaml` register):
 
@@ -69,22 +69,22 @@ _Ingested from CI `findings.json` (public-safe: severity counts + gate verdict o
 | Metric | Value | Status | Why warn? |
 |--------|-------|--------|-----------|
 | Pipeline phases completed | n/a (adopted) | INFO |  |
-| Work events (iterate) | 908 changes | INFO |  |
-| Recent changes traced to an FR | 19/30 (63%) | INFO | feature vs. maintenance mix — informational, does not affect the Control Grade |
-| All unit tests passing | 27489/27603 | WARN | 114/27603 not green in last full suite — see test-evidence.md; +1 change(s) since last full suite |
-| Architecture decisions | 748 ADRs | INFO |  |
-| Iterate tests passing | 245/299 testable changes tested | WARN | 54 testable change(s) without tests — see test-evidence.md |
+| Work events (iterate) | 978 changes | INFO |  |
+| Recent changes traced to an FR | 27/30 (90%) | INFO | feature vs. maintenance mix — informational, does not affect the Control Grade |
+| All unit tests passing | 30586/30586 | PASS |  |
+| Architecture decisions | 818 ADRs | INFO |  |
+| Iterate tests passing | 306/360 testable changes tested | WARN | 54 testable change(s) without tests — see test-evidence.md |
 | Dependencies | 16 packages | INFO |  |
 | Copyleft risk | 0 | PASS |  |
-| Triage open | 3 open | WARN | 3 actionable item(s) — see ../agent_docs/triage_inbox.md |
-| Bloat over-limit (grandfathered) | 216 | INFO |  |
-| Bloat in allowlist | 298 entries | INFO |  |
-| Bloat ratchet delta | -509 lines | PASS |  |
+| Triage open | 8 open | WARN | 8 actionable item(s) — see ../agent_docs/triage_inbox.md |
+| Bloat over-limit (grandfathered) | 214 | INFO |  |
+| Bloat in allowlist | 299 entries | INFO |  |
+| Bloat ratchet delta | -860 lines | PASS |  |
 
 ## Project Velocity
 
-- Iterate: 908 changes (2026-05-02 → 2026-11-26)
-- Last activity: 2026-11-26
+- Iterate: 978 changes (2026-05-02 → 2026-12-04)
+- Last activity: 2026-12-04
 
 ## External LLM Review Evidence
 
@@ -96,7 +96,7 @@ _Ingested from CI `findings.json` (public-safe: severity counts + gate verdict o
 
 ## 🔎 Consistency Audit
 
-**Last run 2026-07-28 (121 days earlier): FAIL** · 59 checks — 47 pass, 2 fail, 10 skip.
+**Last run 2026-07-28 (129 days earlier): FAIL** · 59 checks — 47 pass, 2 fail, 10 skip.
 
 _On demand by design: the audit has no schedule and no CI trigger, so it never runs on its own, so this date is how far back the last cross-check reaches — anything that drifted after it is unmeasured._
 

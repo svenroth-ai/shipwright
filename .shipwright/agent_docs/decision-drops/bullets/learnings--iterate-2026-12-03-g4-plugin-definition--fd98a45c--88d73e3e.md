@@ -1,1 +1,0 @@
-- (2026-12-03) iterate/G4 — a definition pinned to an old commit must read EVERY fact (paths, FR ids, CI groups, registry) from that commit's tree, or unrelated edits flip the fixture; default to the working tree and make pinned reads opt-in. [→ iterate-2026-12-03-g4-plugin-definition]

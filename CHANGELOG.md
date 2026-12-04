@@ -5,6 +5,104 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.38.0] - 2026-12-04
+
+### Added
+
+- feat(intent): intent pyramid vocabulary and intent.md format (schema, glossary terms, constitution entry); an FR is one function, a capability groups FRs
+- Release manifest sync: the formats `pyproject_toml` and `uv_lock` keep a Python project's `pyproject.toml` and its `uv.lock` at the released version (only the version line changes); this repository now declares its root `pyproject.toml` and `uv.lock`
+- feat(fr-table): optional Capability column after Area; every FR-table reader (layer writer, baseline label scan, digest) takes the table with and without it
+- intent.md parser and Scenario paths parser, plus advisory audit group P (intent pyramid coherence: each FR one capability, each capability an FR and a scenario, paths name real FRs and scenarios; not applicable without intent.md)
+- docs(spec): FR-01.23 install with a built-in setup check and FR-01.24 update the marketplace install, with covers tags on the existing tests
+- The changelog plugin's release guard and closing check can accept a release that was squash- or rebase-merged, when the release record proves the merge commit carries exactly the checked release (the record fields are written from the next release step on).
+- shipwright-changelog: after a squash or rebase merge, `release.py push-tag` proves the PR's merge commit carries exactly the release, records it and moves the local tag onto it, so the release finishes on a squash-only repository; commits merged into the base meanwhile stop it (`foreign_commits_on_base`) with their pending changelog drops named, and a tag already on origin is never moved
+- shipwright-changelog: `release.py merge-ready` picks the autonomous release merge from the repository's merge settings (a merge commit when allowed, else squash or rebase), always pins the checked head with `--match-head-commit`, and stops with a restart message when the base moved before a squash or rebase merge; nothing is merged and no repository setting is changed
+- shipwright-run: a phase can report that it waits for a pull request merge; the run then pauses without failing, shows what to do, and on Resume runs the same phase again (used by the changelog phase from the next unit on).
+- CI now runs the shared slow and cross-plugin tests and the integration slow tests; tests known to be broken run in a separate report-only job, and their list may only shrink.
+- Local F0 can leave out a named group of slow tests when the change touches none of the files that could break them, and says which group it left out and why; the first group is the changelog plugin's real-git tests. A changed trigger file or an unknown diff runs everything, and CI still runs every test.
+- shipwright-iterate: a test runs every registered hook in a project laid out the way the root-files move will leave it, and a probe tool does the same with the hooks of another release, so the move cannot start while an installed hook would block a session or write a second copy of a moved file (no runtime change).
+- feat(intent): a human confirmation of an intent.md element is recorded by a hook and checked by F11 (campaign intent-pyramid U2a1)
+- Every heavy local test run (events replay, full-suite evidence, behaviour snapshot) waits for a share of the same processor pool as F0 before its time limits start, and F0 warns with a reboot hint when starting a program has become very slow.
+- feat(intent): code builds the intent confirmation question (group, pick-list, diff) and the read page and capability map, with a canonical format_intent writer (U2a2)
+- Campaign brief for the plugin-conversion generator (rev 6), under .shipwright/planning/campaigns
+- Campaign brief for the agent-docs campaign (rev 5), under .shipwright/planning/campaigns
+- Maintainer tooling (not shipped): scripts/f0_wsl.py runs the F0 test step for this repository, shipwright-webui and leadwright in WSL2 from a Windows session (git handoff, one slot of the per-user pool, artefacts copied back; exit 75 = run natively)
+- Maintainer tooling: scripts/f0.py runs F0 in WSL with native fallback; dead WSL runs are cleaned up automatically; --collect brings vitest/playwright/lcov reports back with Windows paths
+- docs(conversion): the 26 plugin conversion rules (P1-P24, P7a, P17a) are now two normative documents: the general set in shared/prompts/plugin-conversion-rules.md and the monorepo-only set, stops and unit template in docs/plugin-conversion-rules.md
+- A migration tool, migrate_root_files.py, for the planned move of the shipwright_* root files into .shipwright/config/: it previews by default, moves per file without overwriting, leaves a pointer stub, can roll back, and refuses a real run until the flip release exists; with a migration page (R2).
+- **changelog:** a pending note can be marked breaking (`write_changelog_drop.py --breaking`, file name `<run_id>_NNN.breaking.md`); the release then raises the major version and lists it first under Breaking Changes, and notes without the marker read as before
+- feat(intent): draft Shipwright's own intent.md (all assumption), fill the Capability column and scenario paths, confirm intent in visible text with German labels, record confirmations in the running change's worktree (U2b)
+- feat(intent): code classifies the change level (none, FR-AC, CAP-SCN, intent) and prints a 1-3 line what changed for you block; F11 refuses a confirmed intent element reworded, demoted or removed without a record of the branch (U2c)
+- Audit check I11 finds acceptance criteria that drift away from their requirement by wording alone (term burst plus an order-free group signal), one entry per requirement with the split check I10's evidence attached; advisory, thresholds in one config file (intent pyramid U3a)
+- changelog: a hand release prepare is refused while a pipeline or autonomous release is still in progress (waiting for its PR merge, PR closed unmerged, or unfinished); the refusal names the release, and --take-over-release starts over it and records that
+- feat(iterate): campaign merge readiness - a new campaign_merge tool answers merge, review_red_only or stop for a campaign PR (only GitHub's required checks can block, the review reasons printed belong to the current head, the tool never merges) and a thin close that records a merged unit through the existing writers
+- feat(iterate): review_refresh.py reports the state of the spec, code and doubt reviews after a squash or merge (current, stale with its files, or missing), prints the exact command to record each stale review again, and its commit step writes only the review record; the attestation rule is unchanged
+- A conversion campaign's findings report now answers every finding with one Disposition line, the changelog pilot's 181 findings are migrated (131 answered, 50 left open on purpose), and a read-only check lists the open ones.
+- A plugin's conversion can now be described once in a definition file (schema, checking loader, a worked grade example and the changelog pilot's starting point); every named path and requirement is checked against the repository, and the checks that need monorepo records are skipped where those do not exist.
+- feat(conversion): generic inventory, coverage, prose-pin search, break-the-prose command and weight inventory driven by the plugin definition (G5)
+- feat(conversion): conversion_campaign.py check and init start a plugin conversion campaign from its definition with the inventory unit only, and a gate hold keeps the loop open at gate 1 (next-batch exit 7)
+- feat(conversion): gate-1 document and decisions file for a generated plugin conversion (conversion_report.py gate1 / decisions)
+- feat(conversion): extend appends the units after gate 1 (seams if planned, harness, promises, extraction blocks, thin skill, ratchet, conversion check, fix wave) to the held campaign loop, through a new add-units command that keeps the three campaign stores in step
+- Generated plugin conversions get their stop rules, fix-wave checker, closure check and plain final report (conversion_wave: stop, check, closure, final), so a wave unit cannot move a lock or remove a baseline gate without a gate-approved id, a promise test and a probe record
+- The maintainer's run harness for the changelog skill (build the throw-away project and the model-run instructions, collect the evidence and trace, report the difference to the replay) now lives in the shared test kit, split into small modules; the model step stays a helper the agent spawns
+
+### Changed
+
+- Every place that builds the path of a root shipwright_* file now asks the path resolver, so the upcoming move into .shipwright/config/ needs one change in one place (no behaviour change yet)
+- Shipwright now looks for its project files in .shipwright/config/ first and at the project root second, and stops with a clear message when both places hold a copy or a move into the new folder did not finish (no files move yet)
+- Every part of Shipwright that reads or writes a project file now finds it in its new folder as well as at the project root, including the hooks, the deploy security gate and the stack-profile lookup (no files move yet)
+- Shipwright now recognises its project files in their new folder as well as at the project root, in its review, commit and merge safety checks and when it detects a project (no files move yet)
+- Checks that look at earlier commits now find Shipwright's project files in their new folder as well as at the root, and this repository's file-size check now fails instead of passing silently when its baseline is missing (no files move yet)
+- Shipwright's project files will stay trackable by git in their new .shipwright/config/ folder, even when a project's own ignore rules match them; a pull request that edits the inline-suppression baseline now needs a full review, and the A4 audit check reports a config it cannot read instead of skipping it (no files move yet)
+- A release started by /shipwright-run from a feature branch now waits for its pull request to be merged before it pushes the tag and publishes the release page: the run stops as waiting with the PR link, and after the merge and Resume the changelog phase continues where it stopped (also after a squash merge). The run's stop message now offers a command that really ends the run as failed when the PR is closed without a merge.
+- CI runs every test root in parallel groups defined once in shipwright_test_config.json (suite.ci_groups), with the two long roots split into shards, so a pull request waits about half as long; a test root that is in no group or in two stops CI at planning time.
+- Changelog golden tests build one template scratch project per shape per test process and give each test a fresh copy, so the changelog suite spends less time creating git projects (508 s to 467 s wall at -n 8 locally).
+- The root CLAUDE.md is back under its 200-line cap (pre-commit installer details now live in the guide's Bloat anti-ratchet table), and fourteen oversize Python files outside the changelog plugin were split into smaller modules and test files with unchanged behaviour
+- Local F0 runs only the test roots a change can reach and lists the rest as skipped (never as passed); an unknown diff, a repository-wide input or SHIPWRIGHT_F0_FULL=1 / --full runs everything, and CI still runs every test.
+- F0 picks its test roots before it reserves processor share, and reserves only what those roots need (trg-399c2478)
+- F0 always runs the test roots holding tests of the run's own acceptance criteria; a failing diff-coverage or F11 layer-coverage check names the roots F0 skipped and points to SHIPWRIGHT_F0_FULL=1 (trg-7fc66a2e)
+- Windows CI runs the shared test roots as parallel legs from the CI group map (suite.ci_groups.windows), with a fail-closed verdict that also proves every shard file ran exactly once; the event-log fold reads all base files in one git process; the slowest shared tests copy a template scratch repo and walk the repository once.
+- Local Linux and WSL2 F0 runs share a fair per-command pool and release capacity when test processes stop. The enabled shared test root uses the CI file partition rule and retains one logical result.
+- A Shipwright file kept in two places, or a move that did not finish, no longer ends in a traceback, a silent skip or a misleading exit: gates stop with the fix text, hooks carry on and say why, event writes and release evidence are refused rather than guessed (R1e-2).
+- The hook safety test for the file move now also runs every hook with a running iterate, an armed worktree gate, a slash command and review-subagent transcripts, and the release probe reports which of these states it really ran (R1e-2b).
+- The remaining places that read a moved Shipwright file now say a broken layout instead of guessing: adoption refuses before writing, a partial compliance audit refuses, refused background events are reported, the session start tells the model about any faulty file, and a test lists every caller so a new one cannot swallow the error (R1e-2c).
+- The pre-commit bloat check now reads the baseline a commit would carry (the staged copy), so a staged deletion no longer slips through and a raised baseline must be staged; a baseline in two places is reported with a fix text instead of a crash, and the CLI that names a file place at a commit exits 3 on two copies (R1e-3).
+- changelog(release): a release on a trunk fetches origin first and stops when the local branch is behind (trunk_behind_origin), the sync step leaves audit-report.md alone, and the merge switch is a per-call --autonomous on prepare (the project's autonomy key is no longer read for a hand release)
+- The frozen release replay now runs the live autonomous merge step, and its acceptance criterion has replay scenarios (test harness only)
+- The path resolver has a writer switch and a new root_after_flip error for the move of the root files into .shipwright/config; the switch is turned on in this release (see the entry below).
+- The new place .shipwright/config is now closed to a plan or design session and to symlinks that leave the project, for the move of the root files.
+- Eleven writers of the moving project files now create their new folder themselves (one shared ensure_parent rule), for the move into .shipwright/config; they take effect with the writer switch of this release.
+- The release audit now says how many failing findings it found and where they went, in the refresh report and as one line in the release output; the release is still not blocked by them.
+- feat(intent): the confirmation recorder rebuilds the expected question and requires exact equality, stores a question hash, reads older records as unverified, and refuses a run pointer to the main checkout or a finished run with a named reason (U2b-2) (records of the older recorder now read as unverified: ask confirmed elements again)
+- Shipwright now keeps its settings, baselines and registers in .shipwright/config/ (release 0.38.0); a project that still has them at the root stops with root_after_flip until it is migrated (docs/migrations/root-files-into-config.md).
+- Existing projects: Yes, once you install 0.38.0 or later. A project that still keeps these files at the root stops with `root_after_flip` and a pointer to this page until it is migrated (or you go back to the previous plugin version). The tool runs for real with `--flip-version 0.38.0`; the dry run always works. Read "Before you move" first. (see docs/migrations/root-files-into-config.md)
+
+### Removed
+
+- The known-broken test list and its report-only CI job; a failing test must now be fixed rather than listed, and the test map refuses the old list. The CI gate that stops a slow test lane from being dropped or exempted stays, renamed 'CI test lanes only shrink'
+
+### Fixed
+
+- compliance: change history counts AI-assisted commits by Co-authored-by trailer (case-insensitive), not author name only
+- fix(compliance): control-grade ratchet delta now says net shrink, no change or net growth by sign instead of always net growth
+- fix(compliance): dashboard and SBOM now report the same unresolved-license count, including dependencies that could not be resolved in the scan
+- fix(compliance): audit-report.md, audit-report.json and the dashboard now show the same last audit run date; a stale report is flagged when a newer run is on record
+- The closing summary of a release says the tag was pushed only when origin really holds it, instead of repeating "pushed after the PR is merged" on the second close.
+- Release guard: the trunk is read from the release run state (a default branch such as production is protected, master is no trunk when the default is main), and a push is judged by what it really sends: @, branch globs and --all trunk branches, stray tags under --tags, and a tag made from another commit; a judging error now denies while a release runs, and a driven release waiting for its merge stays guarded
+- Changelog release: merge-ready names the release PR in the merge line and refuses a PR outside origin's repository; a closed PR mark clears once the PR is reopened or the release was finished by hand; an unusable gh test seam is its own refusal (gh_unavailable) instead of waiting or a traceback
+- The changelog golden uv warm-up now fills the uv cache the offline release steps read (audit, compliance project, release page), so a release scenario passes on a host with an empty uv cache (trg-15f0cc94).
+- A resumed F0 run re-runs in full every test root the fix can reach, so a fix that breaks a previously green root is caught locally.
+- F0's own SHIPWRIGHT_F0_* switches no longer reach the tests it runs (trg-0f36bed0)
+- Two Windows timing tests (host lease queue order, cache healer waiter) wait on events instead of wall-clock budgets (trg-26425439)
+- CI runs every test again: the ten tests the known-broken list excluded now pass in their normal CI jobs (adopt and compliance layout tests moved into their own plugins, the run-config race tests give each writer its own results file, the vitest template test resolves npm without a shell so it works on Linux)
+- changelog(release): on a detached checkout a second --autonomous prepare no longer passes the concurrent-release guard as its own re-run (it is refused; --take-over-release stays the only override), and a hand prepare without --autonomous records autonomy_source default instead of flag (D181)
+- A release no longer writes empty decision indexes, the upgrade note reads as a changelog bullet, the release-page test scenario has a trace of its own, and the conversion check refuses a bad registry with exit 2 (changelog follow-ups U8)
+- fix(deps): bump lighthouse to 13.6.0 and ws to 8.23.1 in the perf runner, closing the ws unbounded-pong memory DoS (CVE-2026-140009) and the zod oversized-collection advisory; npm audit reports 0 vulnerabilities
+
+### Security
+
+- The CI test-report gather step parses uploaded shard reports with defusedxml and refuses any DTD or entity (trg-befa96e1)
+
 ## [0.37.0] - 2026-11-27
 
 ### Added

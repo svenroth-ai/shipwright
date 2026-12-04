@@ -1,1 +1,0 @@
-changelog: a hand release prepare is refused while a pipeline or autonomous release is still in progress (waiting for its PR merge, PR closed unmerged, or unfinished); the refusal names the release, and --take-over-release starts over it and records that

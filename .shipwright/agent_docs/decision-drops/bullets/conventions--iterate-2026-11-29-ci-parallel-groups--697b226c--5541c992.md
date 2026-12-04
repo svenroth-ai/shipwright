@@ -1,1 +1,0 @@
-- **iterate-2026-11-29-ci-parallel-groups** (2026-11-30): Convention — CI test roots are grouped in shipwright_test_config.json suite.ci_groups (one group per root, printed as the ci.yml matrix by ci_test_groups.py); a new test root must be added there or CI refuses to plan. → decision_log (ADR via Run-ID: iterate-2026-11-29-ci-parallel-groups)

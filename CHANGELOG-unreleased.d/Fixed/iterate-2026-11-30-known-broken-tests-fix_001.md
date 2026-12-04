@@ -1,1 +1,0 @@
-CI runs every test again: the ten tests the known-broken list excluded now pass in their normal CI jobs (adopt and compliance layout tests moved into their own plugins, the run-config race tests give each writer its own results file, the vitest template test resolves npm without a shell so it works on Linux)

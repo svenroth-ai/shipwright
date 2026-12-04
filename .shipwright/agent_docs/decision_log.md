@@ -9997,3 +9997,933 @@ shipwright/
 - **Rationale:** Split state across import names would make R1c's layout detection disagree between hooks. One recogniser with one fixture set keeps the Python, CI and WebUI readers from drifting.
 - **Consequences:** R1b-R1e build on one object and one recogniser. The resolver sits at its 300-line cap, so R1c's dual read goes to a sibling module. The check_file_size fallback stays dead until R1c (strict xfail).
 - **Rejected:** Patching every importer to one import form (160 files, R1b scope); a JSON stub (rejected at sign-off: a stub must never parse as config).
+
+---
+
+### ADR-750: Root-file paths are joined only by the resolver's path() (R1b)
+- **Date:** 2026-11-27
+- **Section:** Iterate — change: R1b route root-file joins through path()
+- **Run-ID:** iterate-2026-11-27-r1b-path-joins
+- **Context:** Campaign root-files-into-config: R1c adds a new-then-old lookup for the moving root shipwright_* files. 98 call sites joined root / _sp.rel(key) themselves, so a lookup inside the resolver would never reach them.
+- **Decision:** Every direct join is now _sp.path(key, root) (AST codemod, 98 sites in 67 files, line-by-line equivalent). The path guard forbids new direct joins (rel-join), allows the guarded fallback shape only in 7 named files (rel-join-fallback), and holds the 80 module-level rel()/path() bindings to a closed, shrinking inventory. No behaviour change.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Keeping the mechanical rewrite apart from the behaviour change keeps both reviewable; the guard stops new bypasses while R1c is built.
+- **Consequences:** R1c's lookup in path() reaches these readers. Constants and their importers, indirect joins (the test-gate escape-check helper), the fallback joins, non-Python carriers and path()'s read/write semantics remain R1c's work, listed in BRIEF 12 item 10.
+- **Rejected:** Flipping rel() to the new location (needs the project root, would make unmigrated repos unreadable); rewriting lazily inside R1c (mixes 98 mechanical edits into the behaviour change, nothing catches a missed join).
+
+---
+
+### ADR-751: Count AI-assisted commits via co-author trailers
+- **Date:** 2026-11-28
+- **Section:** Iterate - bug: AI attribution
+- **Run-ID:** iterate-2026-11-28-r1-ai-attribution
+- **Context:** change-history counted AI commits by git author name only; repos with human authors and a Claude co-author trailer reported 0.
+- **Decision:** Collector reads Co-authored-by trailers (NUL-delimited git log format); CommitEntry.is_ai_assisted matches 'claude' in author or co-author display name, email ignored.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest fix in the existing collector; both architecture reviewers approved. NUL delimiters also fix a pipe-in-subject field shift.
+- **Consequences:** Report counts 1707 of 1880 commits AI-assisted here; matching stays a name heuristic (a human named Claude is miscounted).
+- **Rejected:** Counting from the event log (ties report to Shipwright tooling); doing nothing.
+
+---
+
+### ADR-752: path() looks in .shipwright/config/ first and refuses a broken layout (R1c-1)
+- **Date:** 2026-11-28
+- **Section:** Iterate — change: R1c-1 new-then-old lookup in path()
+- **Run-ID:** iterate-2026-11-28-r1c1-layout-lookup
+- **Context:** Campaign root-files-into-config: R3 moves the root shipwright_* files into .shipwright/config/ and leaves a pointer stub at the old run_config path. Readers must find a file in either place, and a half-done or doubled move must never be read silently.
+- **Decision:** path() calls a new sibling module, shipwright_layout.locate: a stub at the new path, a too-new or edited root stub, a root stub without its new copy, or two regular copies (identical ones too) raise LayoutError(Exception) with the file, both paths and the fix; otherwise the new copy wins, else the root. Only regular files count; the root head is read at most 2 KiB (64 KiB for a signature-led file). No second lock; the legacy root lock stays the one lock until R3 decides again.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One lookup in the resolver reaches every reader at once (R1b routed them through path()); failing loudly on two copies is safer than guessing which one is current.
+- **Consequences:** Nothing creates .shipwright/config/ yet, so unmigrated repos resolve exactly as before (pinned by a repo-wide guard test). The Stop hook reports a LayoutError on stderr; the 12 resolver-only hooks also need the two sibling files in the cache. Hook-by-hook handling of LayoutError is R1e; constants and carriers are R1c-2.
+- **Rejected:** A dual lock from R1 (architecture reviewers: unneeded before R3, adds leak and timeout paths; operator chose to drop it); comparing contents to accept identical copies (breaks after the first write, can block on FIFOs); inlining the lookup in shipwright_paths (300-line cap).
+
+---
+
+### ADR-753: Every reader and writer of a moving root file resolves it through path() (R1c-2)
+- **Date:** 2026-11-28
+- **Section:** Iterate — change: R1c-2 frozen names through path()
+- **Run-ID:** iterate-2026-11-28-r1c2-frozen-names
+- **Context:** R1c-1 gave path() a new-then-old lookup, but about 60 modules still joined the project root to a file name frozen at import (NAME = _sp.rel(key); root / NAME). After R3 moves the files into .shipwright/config/ those readers would see only the root or the pointer stub.
+- **Decision:** Every join of a frozen name of a moving file calls _sp.path(key, root): codemod for constants and importers, key lists, stale-cache fallbacks (legacy literal if _sp is None else path()), indirect joins, and five readers the plan review found. audit_config (D2) and dev_server (D1) move. A guard forbids frozen-name joins in every shape it sees; the security gate reads a broken layout as zero tolerance.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Routing the reads and writes first, behind one lookup, is the smallest change that makes R3 possible; the recognition sets need both-layout reasoning and are a separate risk.
+- **Consequences:** Unmigrated repos read and write the same files (the root config's 2 KiB stub check now also runs at existence-only sites; writers retry the Windows sharing violation). Pathspecs, path sets, regexes and messages are R1c-3; the safety window runs until R1c-3 merges; the LayoutError surface per module is an R1e precondition before the next release (BRIEF 12.12).
+- **Rejected:** Flipping rel() to the new place (BRIEF 12.1: an unmigrated repo would read as not a Shipwright project); waiting until R3 (readers must work in both layouts before the move); a lazy function per module (same effect, more surface).
+
+---
+
+### ADR-754: Every recogniser of a moving root file sees it in both places; labels use name() (R1c-3)
+- **Date:** 2026-11-28
+- **Section:** Iterate — change: R1c-3 recognisers see both places
+- **Run-ID:** iterate-2026-11-28-r1c3-name-sets
+- **Context:** After R1c-2 every reader and writer found a moving file through path(), but sets, a regex, project markers, a git pathspec and phase hints still recognised it by its root name, so after R3 a moved file would be misclassified (derived snapshot, sensitive path, FR coverage, project detection).
+- **Decision:** Recognisers ask the registry for every known location (known_rels / all_known_rels); readers that report a place report the resolved one; pure labels use name(); change_type_paths judges a moved root file as the root file it is. Skip-safety stays root-only because it loosens the required review gate. An AST net forbids rel()/legacy_rel() of a moving or computed key in production code.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Both places must be recognised during the transition, because existing repos keep the root copy until they migrate; doing it before the move keeps R3 a pure move.
+- **Consequences:** Unmigrated repos behave as before: sets only gain paths that do not exist. The safety window of BRIEF 12.12 (b) ends. R3 must switch skip-safety and narrow the design/plan boundary prefixes with the move (BRIEF 12.13 (a)); the fold release path joins the R1e LayoutError list.
+- **Rejected:** Waiting for R3 and flipping rel() (sets would hold only the new place while repos keep the root copy); basename matching (widens the security sets); a single is_known_location predicate (regexes, pathspecs and frozensets need the list up front).
+
+---
+
+### ADR-755: Historical readers resolve a moving file per commit; the bloat gate fails closed in this repo (R1d-1)
+- **Date:** 2026-11-28
+- **Section:** Iterate — change: R1d-1 silent-failure gates
+- **Run-ID:** iterate-2026-11-28-r1d-silent-gates
+- **Context:** rel_at(key, commit) ignored the commit, so after R3 every reader of a historical commit would see a moved file as absent and treat it as harmless (empty bloat base, AC growth read as a bootstrap, no events layout, no manifest); the anti-ratchet skipped itself when no baseline was found and the pre-commit hook only ran it if the root file existed.
+- **Decision:** rel_at(key, commit, root) answers the new place if it exists in that commit's tree (git ls-tree --full-tree), else the root; strict=True raises GitReadError when git cannot answer. Every historical reader passes its repo. anti_ratchet_check --require-baseline blocks a baseline missing from both places; this repo's pre-commit hook and bloat-check.yml pass it and resolve the baseline through shipwright_rel_at.py.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One per-commit rule in the resolver is testable and needed anyway once the root holds a pointer stub; 'could not ask git' must never read as 'not migrated' in CI.
+- **Consequences:** Unmigrated repos behave as before. Consumers without a baseline still skip. A deleted checker or baseline now blocks locally and in CI. R1d-2 covers .gitignore, inline_suppressions in SENSITIVE_PATH_RE, the pr-review-run regex and consumer templates; R3 must not start before it.
+- **Rejected:** Trying both paths at every reader (duplicated, and still needs new-first with a stub); a hard missing-baseline failure for every project (consumers legitimately start without one).
+
+---
+
+### ADR-756: The canonical ignore block re-includes .shipwright/config/ by name pattern; the self-heal asks git about rules after it (R1d-2)
+- **Date:** 2026-11-29
+- **Section:** Iterate — change: R1d-2 config folder stays trackable
+- **Run-ID:** iterate-2026-11-28-r1d2-gitignore-templates
+- **Context:** The canonical block ignores /.shipwright/* and re-includes only the doc homes, so the folder the root files move into (R3) was ignored, and a basename rule (this repo's unanchored shipwright_*_config.json, a consumer's *.json) would still hide a NEW file there even with the folder re-included; the inline-suppression baseline was not a sensitive path; A4 skipped a config it could not read.
+- **Decision:** The block reopens .shipwright/config/, re-ignores it and re-includes shipwright_*.json/.yaml and audit_config.json. In a migrated repo the self-heal asks git check-ignore (throw-away repo) and appends exact-name re-includes for files a wildcard rule hides; a rule naming the file or an ignored parent is only reported. The inline-suppression baseline is a sensitive path; A4 fails an unreadable or declared-missing config.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Asking git is exact (last match wins, parent exclusion, anchoring); naming the resolver's family keeps junk ignored; exact-name heals never override a project's own decision.
+- **Consequences:** No file moves yet; nothing changes in an unmigrated repo. Backups, merge leftovers and unknown files in the folder stay ignored. R2's migration precondition is the guaranteed check and must keep a root file the project ignored and does not track ignored at its new place. The WebUI's pr-review-run regex and the vendored consumer bloat copies are R1e cards.
+- **Rejected:** Parsing gitignore patterns in Python (easy to get subtly wrong); re-including the whole folder (would track backups and notes); appending re-includes unconditionally to every consumer (noise where nothing is hidden); failing A4 for an absent config under the built-in defaults (would fail every project without a plan config).
+
+---
+
+### ADR-757: Ratchet delta wording follows the sign
+- **Date:** 2026-11-28
+- **Section:** Iterate — bug: control-grade ratchet delta wording
+- **Run-ID:** iterate-2026-11-28-r2-growth-wording
+- **Context:** The maintainability detail always said '(net growth)', so a -509 line delta read as growth.
+- **Decision:** Render net shrink for a negative delta, no change for zero, net growth for positive; score and anchor untouched.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Dashboard text matches the number; three tests pin all signs.
+
+---
+
+### ADR-758: SBOM render owns the unresolved-license count
+- **Date:** 2026-11-28
+- **Section:** Iterate — bug: one source for the unresolved-license count
+- **Run-ID:** iterate-2026-11-28-r3-license-count
+- **Context:** The dashboard counted only the literal 'unknown' license and missed not-installed packages, so it showed 0 unresolved while sbom.md reported 8.
+- **Decision:** Add sbom_render.unresolved_count (declared-none plus not-installed); the SBOM generator and the Control Grade dependency line both call it. The dashboard's private set is removed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One definition next to _classify cannot drift; the SBOM is the documented source of truth.
+- **Consequences:** Both surfaces always show the same number; a test pins it on a fixture. Dependency-hygiene scores may drop for repos with uninstalled dependencies.
+- **Rejected:** Keeping two counters and syncing them by test only: drift recurs on the next change.
+
+---
+
+### ADR-759: One minted run instant feeds audit md, json and dashboard
+- **Date:** 2026-11-28
+- **Section:** Iterate — bug: one source for the last audit run date
+- **Run-ID:** iterate-2026-11-28-r4-audit-date
+- **Context:** audit-report.md stamped its own wall-clock Generated date while the dashboard read the tracked last_audit record, so they could name different audits as current.
+- **Decision:** AuditReport carries ran_at, minted once in run_audit and passed to the tracked record, so md Generated, json and record agree by construction. Tracked documents (dashboard, every provenance header) read ONLY the tracked last_audit record. The local json feeds only the md staleness banner, which names the newest recorded run; an empty run writes no json.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Threading one value through existing artifacts adds no mechanism; both external reviewers and the architecture review approved this size.
+- **Consequences:** md, json and dashboard show one date in the normal case; an older md says a newer run exists. A newer local json changes no tracked document. A json with empty groups_run or no findings list is ignored. If the record write fails, the local md and json run ahead of the tracked dashboard; only the stderr warning says so. A consumer project that tracks audit-report.md has a banner that depends on the local json; acceptable, as md and json are written as a pair.
+- **Rejected:** Promoting the gitignored json into tracked documents: an empty typo run (--only Z) or a run whose record failed would be shown as a newer run (H1); it would reach all five evidence provenance headers and break their machine-independence (H2); the json survives git checkout so main could cite another branch's run. Also rejected: warning-only banner.
+
+---
+
+### ADR-760: Capability column next to D7; intent.md as second human-owned file
+- **Date:** 2026-11-28
+- **Section:** Iterate - feature: intent pyramid terms and format (U0)
+- **Run-ID:** iterate-2026-11-28-u0-terms-format
+- **Context:** Product owners cannot accept a product without reading FRs and ACs; the FR is also called a capability in prompts.
+- **Decision:** FR is one function; a Capability groups FRs, stored in a Capability column next to Area (D7); intent.md is the second human-owned file.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Ownership stays checkable per file path; Area is rendered, Capability is stored.
+- **Consequences:** Vocabulary, schema and constitution entry exist; column, parser, gate and confirmation are later units.
+- **Rejected:** Human section inside spec.md; JSON/YAML source rendered to markdown.
+- **Details:** [iterate-2026-11-28-u0-terms-format-capability-column-intent-md.md](../planning/adr/iterate-2026-11-28-u0-terms-format-capability-column-intent-md.md)
+
+---
+
+### ADR-761: TOML release manifests by table-scoped line edit with a re-parse check
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: root pyproject.toml and uv.lock as release manifests
+- **Run-ID:** iterate-2026-11-28-u1-root-pyproject-manifest
+- **Context:** FINDINGS D111: v0.37.0 bumped every plugin manifest but left the root pyproject.toml and the shipwright package in uv.lock at 0.36.0; neither was a declarable manifest (campaign dfp-changelog-followups, unit U1).
+- **Decision:** New formats pyproject_toml and uv_lock in shared/scripts/lib/manifest_sync_toml.py: read with tomllib; write replaces the one version line inside [project] or the root [[package]] (source virtual/editable '.'), then re-parses and refuses unless only that value changed. The repo declares both root files.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A line edit keeps every other byte (CRLF, comments) and needs no TOML writer dependency; the re-parse equality turns any heuristic miss into a refusal. Reviews: architecture approve x2; plan and external code findings handled; spec PASS; code pass (5 low fixed); doubt: 3 fixed, re-lock doubt rebutted by probe.
+- **Consequences:** Releases move pyproject.toml and uv.lock with every other manifest; uv lock --check accepts the result. New statuses missing_root_package and unsupported_version_for_format (TOML formats take only X.Y.Z). A layout the scan cannot place (dotted key, inline table, quoted key) is refused, never rewritten.
+- **Rejected:** A file-wide regex on version = current; a full rewrite with a TOML writer (tomlkit/tomli-w); inserting a missing version.
+- **Details:** [iterate-2026-11-28-u1-root-pyproject-manifest.md](../planning/adr/iterate-2026-11-28-u1-root-pyproject-manifest.md)
+
+---
+
+### ADR-762: Optional Capability column after Area; every FR-table reader tolerant
+- **Date:** 2026-11-28
+- **Section:** Iterate — change: optional Capability column in the FR table
+- **Run-ID:** iterate-2026-11-28-u1a-capability-column
+- **Context:** Intent pyramid U1a: the FR table needs a stored Capability column (U0 ADR) before values (U2b) and a gate (U1b) arrive; fixed-shape readers would break on it.
+- **Decision:** Define the with-Capability shape in fr_table_shape (after Area); the layer writer accepts both canonical headers; the label-hit scan reads bookkeeping columns by header; the digest ignores Capability. Producers still emit seven columns.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Header-driven reading removes position dependence for the next optional column too; Capability is AI-owned bookkeeping, not normative text.
+- **Consequences:** Readers take the table with and without the column; webui fold-map.ts and leadwright spec-ac-parsing.ts are positional and must be fixed before U2b fills the column.
+- **Rejected:** Column last (keeps external positional readers working but departs from the U0 ADR); derive from the id group; store outside the table.
+- **Details:** [iterate-2026-11-28-u1a-capability-column-fr-table-reader-inventory.md](../planning/adr/iterate-2026-11-28-u1a-capability-column-fr-table-reader-inventory.md)
+
+---
+
+### ADR-763: intent.md parser, Scenario paths parser and advisory audit group P
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: intent parser and gate P
+- **Run-ID:** iterate-2026-11-28-u1b-parser-gate-p
+- **Context:** The human-owned intent.md had a schema and fixtures but no runtime reader, so nothing could tell whether the AI-owned FR Capability column and scenario paths agree with it.
+- **Decision:** Ship two stdlib parsers in shared/scripts/lib and a separate advisory audit group P (P0-P6, never fails, skip when no intent.md). A capability move gets no change-history or drift entry; P2/P3 observe its coverage effect.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A separate group keeps the later per-project BLOCKING flip (brief section 9, U11) clean while group I stays advisory; structural parse errors stay in the parser, schema rules in the schema.
+- **Consequences:** P runs in run_audit and the Stop hook; ALL_GROUPS stays A-I; while no spec has a Capability column P1 prints one line. Filled-value digesting is open for U2b.
+- **Rejected:** Folding the checks into group I (openai architecture reject, overruled by the orchestrator); parser only without a gate; digesting the Capability cell for move detection.
+- **Details:** [iterate-2026-11-28-u1b-parser-gate-p-intent-parser-and-gate-p.md](../planning/adr/iterate-2026-11-28-u1b-parser-gate-p-intent-parser-and-gate-p.md)
+
+---
+
+### ADR-764: Mint FR-01.23 (install) and FR-01.24 (marketplace update) for CAP-07
+- **Date:** 2026-11-29
+- **Section:** Iterate — feature: FR-01.23 and FR-01.24 install and marketplace update
+- **Run-ID:** iterate-2026-11-28-u1c-install-fr
+- **Context:** CAP-07 had scripts and tests but no requirement. install.sh loads plugins from a clone while update-marketplace.sh refreshes the marketplace copy, so one FR would wrongly promise the update reaches the clone install.
+- **Decision:** Two FRs: FR-01.23 install with setup check (9 criteria) and FR-01.24 marketplace update (6, drift check marked maintainer-facing); existing tests tagged, plus 5 new tests (4 setup-check verdict runs, 1 installer pin).
+- **Commit:** (assigned post-merge)
+- **Rationale:** Two mints, not folds: install and marketplace update have different readers and tests. I10 says FR-01.23 is splittable (installer vs setup check); not cut without operator confirmation (fr-authoring §3c), surfaced for the operator.
+- **Consequences:** Partial: FR-01.23 AC01 (Store python3 stub, offline uv download), AC02, AC06 (git/Python missing), AC07 (key-present); FR-01.24 AC02 (no-network first-fetch stop not run), AC05. Registry FR-01.23 15→9 before merge; AC10-15 never published. Test cost 82.5s.
+- **Rejected:** One FR for install and update: wrong for a clone install, different tests and readers. Module-wide tags on mixed modules: over-claim.
+
+---
+
+### ADR-765: Release guard and closing verify accept a proven squash or rebase merge commit (U2, D110 part 1, D113(1))
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: guard and close-phase accept a proven merge commit
+- **Run-ID:** iterate-2026-11-28-u2-guard-accepts-proven-merge
+- **Context:** On a squash-only repository the checked release commit never reaches the base, so the release guard and the closing verify refused the merge commit that did, and v0.37.0 had to be finished by hand with the guard lifted (D110). The closing summary also kept saying the tag would be pushed later after it was pushed (D113(1)).
+- **Decision:** The release record may carry published_commit, merged_via and a proof (pr_head, tree, base_before). One stdlib rule, scripts/hooks/release_merge_proof.py, accepts the release as before or the published commit when the PR head is the release, both trees match and base_before is its ancestor. Guard and verify use it; the summary reads what origin holds.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One rule shared by both callers cannot drift, and the tree checks tie the merge commit to the audited content, so a hand-edited record cannot approve other code.
+- **Consequences:** Inert until U3 writes the fields; a record without them costs no extra git call and answers as before. The guard proves content, not that S is on origin's base: U3 proves that, and the closing PR check follows the commit the tag names. Two private guard helpers changed signature; two tests adapted.
+- **Rejected:** Asking the code host from the guard on every command (D90: no remote calls in the hook); refusing squash merges or finishing by hand (operator decision 2026-11-27); a tree-only proof (a hand-edited record could name any commit and its own tree).
+- **Details:** [iterate-2026-11-28-u2-guard-accepts-proven-merge.md](../planning/adr/iterate-2026-11-28-u2-guard-accepts-proven-merge.md)
+
+---
+
+### ADR-766: push-tag proves a squash or rebase merge commit, retags, stops on foreign commits
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: push-tag after a squash or rebase merge
+- **Run-ID:** iterate-2026-11-28-u3-push-tag-squash-proof
+- **Context:** After a squash or rebase merge the release commit never reaches the base, so push-tag waited forever on a squash-only repository (D110 part 2); foreign commits squashed into the release would ship without their changelog entries (D112).
+- **Decision:** push-tag accepts the PR's merge commit only when the PR head is the release, the merge commit is on the freshly fetched recorded base and the shared merge proof holds (equal trees, parents tied per method, rebase chain patch-equal to the PR); it then writes the proof into the release record and moves the local tag while origin does not hold it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Option A of the architecture review: the record slot and the guard's acceptance already existed (U2), so the decision step only writes what it can prove. Parent ties and git cherry close forged commits the tree check alone admitted.
+- **Consequences:** A squash or rebase release finishes through the plugin; foreign commits stop it with foreign_commits_on_base naming them and their drops; a tag on origin is never moved; push-tag now writes the release record (atomically). The gh stub learns squash, rebase and pr view.
+- **Rejected:** Matching changelog text (fragile); accepting foreign commits (contradicts the operator decision); leaving the release to hand work (the failure the campaign closes); proving by equal trees alone (admits a commit on a moved base).
+- **Details:** [iterate-2026-11-28-u3-push-tag-squash-proof.md](../planning/adr/iterate-2026-11-28-u3-push-tag-squash-proof.md)
+
+---
+
+### ADR-767: merge-ready picks the autonomous merge method, pins the head, stops when the base moved
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: autonomous release merge picks its method
+- **Run-ID:** iterate-2026-11-28-u4-autonomous-merge-method
+- **Context:** An autonomous hand-invoked release ran gh pr merge --merge, which a squash-only repository refuses (D110); a squash onto a base that moved would ship other PRs' code without their changelog entries.
+- **Decision:** release.py merge-ready reads the repository merge settings (merge commit preferred, else squash, else rebase), checks HEAD, the PR head and base, and prints one pinned line gh pr merge --{method} --match-head-commit {head} --delete-branch; before a squash or rebase onto a moved base it refuses with base_moved and a restart message.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One literal merge line keeps the release guard's judgement; reading settings instead of changing them respects the repository; the head pin and the ancestry check close the two ways a wrong commit could be merged.
+- **Consequences:** A self-merging release works on squash-only repositories and never merges an unchecked head; a moved base stops the release (operator decision). FR-01.09 AC16 is recorded and unit-tested until U6 re-pins the frozen prose (operator option B).
+- **Rejected:** Falling back to --merge on any read failure (fails on squash-only repos); gh pr update-branch on a moved base (breaks U3's proof); re-pinning the frozen prose and traces now (option A, rejected by the operator).
+- **Details:** [iterate-2026-11-28-u4-autonomous-merge-method.md](../planning/adr/iterate-2026-11-28-u4-autonomous-merge-method.md)
+
+---
+
+### ADR-768: The pipeline holds a phase that waits for a merge, and resumes it by re-dispatching
+- **Date:** 2026-11-28
+- **Section:** shipwright-run single-session loop
+- **Run-ID:** iterate-2026-11-28-u5-pipeline-waits-for-merge
+- **Context:** The changelog phase will (U6) open a release PR that a person or auto-merge must merge before deploy. Until now a phase result was either ok or failed, so a run could only fail or move on while the PR was open.
+- **Decision:** A phase-runner result may carry waiting {reason: waiting_for_merge, pr_url} (changelog only, ok:false). Apply records a hold in run_loop_state.json keyed to run, task and version; next/resume answer action waiting with a resume card; the Stop hook prints PIPELINE WAITING. Resume releases the hold and the same task is dispatched again; other results for the held dispatch are refused held_for_outside_event.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Reuses the gateTerminal marker pattern and the existing dispatch CAS, so no run_config schema value and no new task status were needed.
+- **Consequences:** Nothing emits waiting until U6, so current runs are unchanged. The re-dispatched changelog phase must check its outward work first (U6 contract). An older applier strict-stops on a waiting result (ok:false), which is safe.
+- **Rejected:** A new task status (schema change, strict-stop); polling the PR inside the loop (blocks the session); a waitCount cap (each wait already needs a person's Resume).
+- **Details:** [iterate-2026-11-28-u5-pipeline-waits-for-merge.md](../planning/adr/iterate-2026-11-28-u5-pipeline-waits-for-merge.md)
+
+---
+
+### ADR-769: A driven release waits for its PR merge; close-phase runs twice
+- **Date:** 2026-11-28
+- **Section:** Iterate — feature: changelog pipeline waits for the merge
+- **Run-ID:** iterate-2026-11-28-u6-changelog-pipeline-waits
+- **Context:** Operator decision 2026-11-28: a pipeline-started release waits for its PR merge before tagging. A driven run pushed its tag with the PR open (D2), off the trunk after a squash (D110); U5 gave the loop a waiting answer that nothing emitted.
+- **Decision:** Feature-branch releases wait in both modes. A driven run ends pass 1 with close-phase --release-status waiting (no phase_history, the wait checked on the host) and the U5 waiting block; prepare answers resume from the run-state mark, owned by the run that waited, and the phase goes on at push-tag.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The phase resumes from what the code stored, not from what a model remembers, so a re-dispatch cannot mint a second version, PR or tag; every waiting claim is checked against the host and origin.
+- **Consequences:** close-phase runs twice in a waiting release; S13 and seven frozen files moved with approved deltas; the Stop banner ends the run failed via mark-phase-failed; the pinned prose is not re-pinned and the AC16 exemption outlives U6 (D117); a driven close has 7 checks (D118).
+- **Rejected:** Skip to Step 7 from the master payload (the phase would re-derive version and PR, and a second prepare mints a new version); re-pin the prose now (pulls in D116 and moves every autonomous trace).
+- **Details:** [iterate-2026-11-28-u6-changelog-pipeline-waits.md](../planning/adr/iterate-2026-11-28-u6-changelog-pipeline-waits.md)
+
+---
+
+### ADR-770: CI runs every test root in parallel groups from one map
+- **Date:** 2026-11-30
+- **Section:** Iterate - change: CI parallel test groups
+- **Run-ID:** iterate-2026-11-29-ci-parallel-groups
+- **Context:** CI ran every test root serially in two jobs (about 20 minutes per PR) and never ran the shared slow and cross_plugin tests.
+- **Decision:** A root-to-group map in shipwright_test_config.json suite.ci_groups drives an 8-leg CI matrix of serial pytest processes, with file shards merged back per root, a gating slow lane, and a shrink-only known-broken list in a report-only job.
+- **Commit:** (assigned post-merge)
+- **Rationale:** More jobs keep CI serial inside each process as the independent cross-check for F0, and one map gives the next iterate a reusable root-to-group index.
+- **Consequences:** Every PR runs all tests in parallel legs; a root in no group or two refuses planning; the two old test job names stay as fail-closed aggregators.
+- **Rejected:** pytest-xdist in CI, a merge queue, a hand-written YAML matrix, and silently skipping broken slow tests.
+- **Details:** [iterate-2026-11-29-ci-parallel-groups.md](../planning/adr/iterate-2026-11-29-ci-parallel-groups.md)
+
+---
+
+### ADR-771: Config-driven diff gate for slow test groups in local F0
+- **Date:** 2026-11-29
+- **Section:** Iterate — change: F0 runs slow tests only when the change could break them
+- **Run-ID:** iterate-2026-11-29-f0-changelog-slow-git
+- **Context:** The changelog unit's real-git tests were F0's long pole (over 1800 s under load) on changes that cannot break them. Operator principle 2026-11-29: tests run when they make sense for the change, not blindly.
+- **Decision:** suite.diff_gated_markers in the test config maps a marker to units, trigger paths and optional mark files. F0 deselects the group when the merge-base diff touches no trigger, says so, and runs everything when a trigger changed or the diff is unknown. CI is unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Config-driven so other plugins can reuse it; fail-safe on every unknown; the runner marks files centrally because the changelog pytest config is frozen by the golden lock.
+- **Consequences:** A change outside the changelog's dependency set saves the slow_git group locally (about 11 s instead of over 30 min under load); CI still runs every test, so a missed trigger turns a PR red, never main. The trigger list is guarded by a test.
+- **Rejected:** Changing CI or the workflow (CI is not the bottleneck); marking tests in frozen files; sharing golden git repos (investigated only, proposal in the spec).
+
+---
+
+### ADR-772: Every registered hook runs against the R3 layout in a test; old versions run through a probe tool that R3's pre-flight calls (R1e-1)
+- **Date:** 2026-12-02
+- **Section:** Iterate — change: R1e-1 hook matrix
+- **Run-ID:** iterate-2026-11-29-r1e1-hook-matrix
+- **Context:** R3 leaves a stub at the root run config and moves the configs into .shipwright/config/. BRIEF 14.6 asks for one automated check that no hook, current or from an older installed plugin, blocks the session, touches the stub or writes a second copy, as a blocker before any stub is created.
+- **Decision:** A shared library runs every registered hook, one case per matcher tool, in a committed R3-layout fixture and flags harm against a legacy-layout control run; a per-PR test runs it at HEAD, and hook_matrix_probe.py runs it with another release's plugins, shared tree and plugin mirror (the cache shape) for R3's pre-flight.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Running the real hooks catches what a hand-written exit-code list misses; the legacy control separates layout-caused harm from a hook doing its job.
+- **Consequences:** No runtime change. The schema test shares the discovery and runs 35 instead of 110 hooks, logged out of GitHub. R3 may not start until R1e-2 adds the stateful scenarios and the probe passes for every combination a consumer can load; the probe retires with the stub.
+- **Rejected:** Running old versions on every PR (cost, and the loaded versions are only known at R3); a git worktree per old ref (left registered when interrupted); an env-gated old-version test (a silent skip).
+
+---
+
+### ADR-773: Recorded human confirmation via an AskUserQuestion hook
+- **Date:** 2026-11-29
+- **Section:** Iterate - feature: recorded human confirmation of intent.md
+- **Run-ID:** iterate-2026-11-29-u2a1-confirmation-record
+- **Context:** An agent could set an intent element to confirmed itself, or show the human one text and commit another; the constitution rule never-intent-self-confirm was unenforced.
+- **Decision:** A PostToolUse hook (iterate only, deduped by tool_use_id) writes one chained record per confirmation question to .shipwright/intent-confirmations.d/<session>.<worktree>.jsonl; a PreToolUse guard denies writes there; F11 check_intent_confirmation applies the brief rule.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The hook re-parses the file at answer time, so showing one text and committing another is recorded as unverified; per-worktree files keep parallel branches from sharing one chain.
+- **Consequences:** A confirmed element needs a verified accept whose hash equals the committed text. Tamper-evident, not tamper-proof; unavailable under Codex; the live hook payload still needs one real-dialog check (U2b Stop 2).
+- **Rejected:** Dropping the chain and dwell_s (both external architecture reviewers asked; the brief and Done-when require them); a keyed signature (no secret exists in the repo); a real-process smoke suite (campaign test-cost rule).
+- **Details:** [iterate-2026-11-29-u2a1-confirmation-record-intent-confirmation-record.md](../planning/adr/iterate-2026-11-29-u2a1-confirmation-record-intent-confirmation-record.md)
+
+---
+
+### ADR-774: Release guard reads its trunk from the run state and judges what a push sends
+- **Date:** 2026-11-29
+- **Section:** Iterate - fix: release guard trunk from the run state (U7, D89)
+- **Run-ID:** iterate-2026-11-29-u7-guard-trunk-from-state
+- **Context:** The guard kept a fixed trunk list while release.py used the remote default branch (D89); @, globs, stray tags under --tags and rebuilt tags were judged by HEAD or the local tag only; review items from U2 to U6 were carried in.
+- **Decision:** One stdlib trunk rule (release_trunks.py) read from the run state; release_guard_judge.py judges each commit a push sends; deny on a judging error while a release is active; a waiting release stays guarded 30 days; merge-ready names the PR URL and checks origin's repository.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The hook stays stdlib-only and never asks the remote, so the trunk comes from the state prepare already writes; judging every sent commit closes the four push forms.
+- **Consequences:** A default branch like production is protected; master is no trunk when the default is main; stray tags and unverified trunk branches are denied during a release; nothing changes while no release runs.
+- **Rejected:** Expanding branch globs against local branches (any-match is conservative, D121); no bound on the waiting window (a stale marker would block a checkout for good, D125, operator to confirm).
+- **Details:** [iterate-2026-11-29-u7-guard-trunk-from-state.md](../planning/adr/iterate-2026-11-29-u7-guard-trunk-from-state.md)
+
+---
+
+### ADR-775: Changelog golden tests copy a per-process template scratch project
+- **Date:** 2026-11-30
+- **Section:** Iterate — change: changelog golden tests copy a template scratch project
+- **Run-ID:** iterate-2026-11-30-changelog-template-repo
+- **Context:** Every changelog golden test built its own scratch git project, and the golden warm_uv fixture left the uv offline cache empty on a cold host (trg-15f0cc94).
+- **Decision:** Build one template scratch project per shape per pytest process and give each test a fresh copy via release_scratch.copy_scratch, which re-points env and root-bound git config and refuses any leftover template path; warm_uv warms every uv environment the offline release steps use.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A per-process cache is xdist-safe without locks, and a copy keeps every test isolated, unlike a shared mutable repo.
+- **Consequences:** Changelog root at -n 8: 508 s to 467 s wall, 3400 to 3154 test-seconds; traces unchanged; golden freeze got approved deltas and a promise re-hash only.
+- **Rejected:** A lock-guarded cross-worker template; sharing one scenario run between the golden harness and test_driver_cli; merging scenarios.
+- **Details:** [iterate-2026-11-30-changelog-template-repo.md](../planning/adr/iterate-2026-11-30-changelog-template-repo.md)
+
+---
+
+### ADR-776: Split oversize files and move CLAUDE.md detail into linked docs instead of baselining
+- **Date:** 2026-12-02
+- **Section:** Iterate — change: compliance hygiene (CLAUDE.md cap, oversize-file splits)
+- **Run-ID:** iterate-2026-11-30-compliance-hygiene
+- **Context:** The compliance audit (card trg-5a5b204a) flagged CLAUDE.md over its 200-line cap (F6) and 14 files over the 300-line limit with no baseline entry (H1), outside the changelog plugin.
+- **Decision:** Move CLAUDE.md detail into docs/guide.md and docs/hooks-and-pipeline.md (no rule dropped, protected sections untouched); split four production modules and ten test files along cohesive seams, keeping every old import path; add no baseline entry.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A baseline entry freezes the debt and the anti-ratchet would then block every later growth; trimming re-crosses on the next edit. Cohesive splits fix the cause with no new mechanism.
+- **Consequences:** CLAUDE.md is 198 lines; every in-scope file is at most 300 lines. test_gh_stub.py stays open (its covers_none tests need the infra catalog entry merged first, card trg-03b9b05f). Plugin cache sync is needed after merge for the hook's new lib import.
+- **Rejected:** Baseline entries for each file; trimming under the limit; splitting test_gh_stub.py in one PR (the infra catalog is read at the merge-base).
+
+---
+
+### ADR-777: Diff-driven unit selection for local F0; heavy local runs share F0's host pool
+- **Date:** 2026-11-30
+- **Section:** Iterate — change: F0 runs the test roots the change can reach
+- **Run-ID:** iterate-2026-11-30-f0-diff-selection
+- **Context:** F0 ran all 18 test roots on every iterate (25-30 min unloaded, over 45 min under load) although CI runs every root on every PR; heavy runners outside F0 ignored F0's host lease; a degraded host gave no hint; a resume reused a green unit the fix broke (PR #1143).
+- **Decision:** Option A: suite.selection in the test config plus a reference index (own tree, shared code fans out to the shared roots and every unit that imports or names it, repo-wide guards that glob plugins/** read every plugin file of that type). Unknown -> all; skipped units recorded, never passed; --full / SHIPWRIGHT_F0_FULL=1. heavy_test_slot for every heavy runner; nested runs ride on the held slot.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The operator brief needs shared changes to reach only consuming plugins, which needs to know who consumes a shared file; every failure of the index widens the selection, never narrows it.
+- **Consequences:** A local run of fewer units; CI stays the full net (Linux only, so a Windows-only regression in a skipped unit surfaces at the next full local run). shared/tests stays in most selections and is the critical path. Supersedes the 2026-10-02 decision that a resume may reuse a green unit.
+- **Rejected:** Option C (static directory map, preferred by both external architecture reviewers) - every shared change would run all units; open for the operator. Coverage-based impact analysis; per-test selection.
+
+---
+
+### ADR-778: F0 runs the units holding the run's acceptance-criteria tests; lease sized to the selection
+- **Date:** 2026-11-30
+- **Section:** Iterate - change: F0 selection follow-ups
+- **Run-ID:** iterate-2026-11-30-f0-followups
+- **Context:** After diff-driven selection (#1147) F0 still leased its full CPU share before selecting, and two gates that read only what F0 ran (diff coverage, F11 cross-layer) could fail on tests in skipped units with no hint. F0 switches leaked into unit processes, two Windows timing tests flaked, and a CI script parsed uploaded XML unsafely.
+- **Decision:** Select first, then lease the width the selected units need. Always run units holding tests tagged with the run's frozen acceptance criteria, and name skipped units with SHIPWRIGHT_F0_FULL=1 in both failure messages. Strip every SHIPWRIGHT_F0_* switch in _exec. Event-driven test waits. defusedxml with forbid_dtd for shard reports.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Without the criteria rule, an iterate whose tests sit in an unreached unit stops at F11 and needs a manual full re-run; the rule only widens. A walker split costs a new root and CI group for about 2 percent of changes. defusedxml avoids a hand-rolled, encoding-bypassable text check.
+- **Consequences:** F0 selection reads ac-record.jsonl and covers() tags; an unreadable record runs every unit. A smaller selection takes a smaller host lease. defusedxml is a root dependency. shared/tests stays one root (measured 1489 s; walker split would spare it in 2 of 86 replayed commits).
+- **Rejected:** Only naming skipped units (still stops at F11); selecting by requirement (broad FRs select nearly everything); splitting walker guards into their own root; stdlib parse after a DTD text check; longer timeouts or retries for the flakes.
+
+---
+
+### ADR-779: A failing test is fixed, never listed: known_broken retired, lane ratchet kept
+- **Date:** 2026-11-30
+- **Section:** Iterate — change: known-broken CI tests fixed, list retired
+- **Run-ID:** iterate-2026-11-30-known-broken-tests-fix
+- **Context:** suite.ci_groups.known_broken deselected ten failing tests from CI's slow lane and a report-only job ran them, so FR-01.17 AC08 (every test runs on the host) did not hold. All ten are fixed in this run.
+- **Decision:** Remove the list, its report-only job, deselect path and subcommand. Make known_broken a retired key: parse() refuses it, ci_groups_at() reads past it in a base revision. Keep the gate step's slow_lane/lane_exempt ratchet, renamed 'CI test lanes only shrink (gate)' (check-lanes).
+- **Commit:** (assigned post-merge)
+- **Rationale:** Removing the whole gate step as briefed would also have dropped the lane ratchet, which guards against tests silently running nowhere; the brief did not ask for that.
+- **Consequences:** A failing test can no longer be parked: it is fixed or the PR is red. Re-adding the list needs a code change, not a config edit. The vitest template test now gates the shared/tests slow lane on the runner's own Node.
+- **Rejected:** Removing the entire shrink-gate step (drops the lane ratchet). Keeping an empty known_broken list (invites regrowth). Racing several run ids against one tree (the evidence rule refuses it by design).
+
+---
+
+### ADR-780: Windows CI legs from the CI group map; cheaper slow shared tests
+- **Date:** 2026-11-30
+- **Section:** Iterate - change: shared-tests-duration
+- **Run-ID:** iterate-2026-11-30-shared-tests-duration
+- **Context:** shared/tests was the local F0 critical path and windows-tests.yml one 33-minute job, the CI critical path; the operator wants about 30 minutes from code-done to merged.
+- **Decision:** Shard windows-tests.yml from a windows block of suite.ci_groups with a fail-closed aggregator that proves exact shard cover; batch the fold's base-blob reads into one git process; template-copy release scratches; one-pass canon lint; per-process paths-guard cache.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Speed-ups alone cut about 2 of 22.6 minutes of the Windows shared/tests run; sharding from the existing map keeps one source of truth and refuses an unmapped root. Spec: .shipwright/planning/iterate/2026-11-30-shared-tests-duration.md
+- **Consequences:** Windows wall time is bounded by the slowest of 5 legs (15 concurrent jobs with ci.yml); a new shared test root must be added to a Windows group; the fold spawns one git process instead of one per drop.
+- **Rejected:** A separate walker-guard test root; a matrix written in the workflow; speed-ups only (external architecture reviewer, recorded in the spec).
+
+---
+
+### ADR-781: Admit local test blocks instead of reserving capacity for entire runs
+- **Date:** 2026-12-01
+- **Section:** Iterate — change: local F0 throughput
+- **Run-ID:** iterate-2026-12-01-f0-pool-throughput
+- **Context:** Whole-run leases left short F0 runs waiting while earlier runs held idle capacity and assembled reports.
+- **Decision:** Admit scoped Linux commands through one user-manager pool with bounded backfill. Use the CI file-partition rule for the enabled shared root and isolate evidence per execution.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The measured fleet gave the shorter run its first slot in 16 seconds instead of 349; splitting was not faster than the fair unsplit pool in that trial.
+- **Consequences:** WSL2 with Linux-native storage is preferred locally; Windows and WSL do not coordinate. Drain older runners before switching. CI and its coverage threshold are unchanged.
+- **Rejected:** Whole-run leases retain capacity during idle work. xdist inside each file part made the measured fleet slower.
+
+---
+
+### ADR-782: Intent question builder, read page and capability map
+- **Date:** 2026-12-01
+- **Section:** Iterate - feature: intent question builder, read page, capability map
+- **Run-ID:** iterate-2026-12-01-u2a2-question-builder-page
+- **Context:** The U2a1 recorder verifies an answered intent question, but nothing produced the question; an agent-written question or page can show one text and commit another.
+- **Decision:** Code builds the group, pick-list and diff questions and the read page and map; output passes the recorder's own verification; format_intent is the canonical writer; the preview limit is a named, unmeasured conservative constant (3000).
+- **Commit:** (assigned post-merge)
+- **Rationale:** A recorder without a code-built producer proves nothing; the digest stays the recorder's doc_digest so the binding is one function; truncating a preview would break the verbatim-line rule.
+- **Consequences:** Questions and views stay in step with the recorder contract by test; the live preview limit and payload shape are verified at Stop 2; no Don't-understand label (Other is an edit).
+- **Rejected:** Agent-written questions with a later lint; one question per element without chunking; a help label added to the recorder registry; hashing file bytes for the displayed digest.
+- **Details:** [iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md](../planning/adr/iterate-2026-12-01-u2a2-question-builder-page-intent-question-builder.md)
+
+---
+
+### ADR-783: Track the plugin-conversion generator campaign brief (rev 6)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: add the plugin-conversion generator campaign brief
+- **Run-ID:** iterate-2026-12-02-dfp-generator-brief
+- **Context:** The campaign that converts plugins to deterministic-first from one definition file had its brief only as an untracked working file.
+- **Decision:** Add the reviewed brief rev 6 under .shipwright/planning/campaigns/ unchanged, so the campaign can start from a tracked document.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The brief passed three Opus reviews and one Codex review before it was filed.
+- **Consequences:** No runtime change. The brief is a plan, not a commitment: the campaign still needs the operator's start.
+- **Rejected:** Keeping it untracked: it would be lost with the checkout and could not be reviewed in a PR.
+
+---
+
+### ADR-784: Track the agent-docs campaign brief (rev 5)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: add the agent-docs campaign brief
+- **Run-ID:** iterate-2026-12-02-docs-agent-docs-campaign-brief
+- **Context:** The agent-docs campaign had its brief only as an untracked working file.
+- **Decision:** Add the reviewed brief rev 5 under .shipwright/planning/campaigns/ unchanged, so the campaign can start from a tracked document.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The brief passed three Opus reviews and one Codex review and the operator approved it before it was filed.
+- **Consequences:** No runtime change. The brief is a plan, not a commitment: the campaign still needs the operator's start.
+- **Rejected:** Keeping it untracked: it would be lost with the checkout and could not be reviewed in a PR.
+
+---
+
+### ADR-785: F0 test step can run in WSL2 through a maintainer tool outside the shipped tree
+- **Date:** 2026-12-02
+- **Section:** Iterate — feature: F0 in WSL for our own repos (maintainer tool)
+- **Run-ID:** iterate-2026-12-02-f0-wsl-executor
+- **Context:** On native Windows the F0 suite is slow and shows Windows-only behaviour; WSL2 gives Linux parity and the per-user pool.
+- **Decision:** Add scripts/f0_wsl.py (+io/results/slot modules) at the top-level scripts/ dir, which marketplace sync never ships. It hands the exact commit to a Linux mirror worktree, runs F0 inside one pool slot, and copies evidence back. Nothing under shared/, plugins/ or CI changes.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Keeps product semantics untouched: only the executor moves, provenance is checked by run id, start marker and a strict re-parse.
+- **Consequences:** Maintainers can certify F0 in WSL; exit 75 means run natively. Evidence is accepted unchanged by F5c staging and the AC ratchet. Four webui tests fail only in WSL and need a hermetic fix in that repo.
+- **Rejected:** Changing F0 itself or shipping the tool in a plugin: both alter product behaviour.
+
+---
+
+### ADR-786: F0 in WSL cleans up after itself, brings reports back with Windows paths and has one entry point
+- **Date:** 2026-12-02
+- **Section:** Iterate — feature: F0-in-WSL hardening (maintainer tool)
+- **Run-ID:** iterate-2026-12-02-f0-wsl-hardening
+- **Context:** After the first WSL tool a WSL restart left worktrees and scratch behind, vitest/playwright reports kept Linux paths so F11 could not use them, and callers had to branch on exit 75.
+- **Decision:** Per-run flock plus a reaper (free lock and no process in the worktree), own scratch dir per run, --collect with path rewrite, Windows command translation, scripts/f0.py as the single entry with native fallback, one validated path block with env overrides. Only scripts/ and docs/guide.md change.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Liveness is checked by lock plus working directory because test workers do not inherit the lock descriptor.
+- **Consequences:** A WSL restart leaves nothing that blocks later runs; Node repos can certify behaviour changes; callers run f0.py without branching.
+- **Rejected:** Changing F11 readers to accept Linux paths (alters product semantics).
+
+---
+
+### ADR-787: Conversion rules in two normative documents
+- **Date:** 2026-12-02
+- **Section:** Iterate — change: plugin conversion rules as normative documents
+- **Run-ID:** iterate-2026-12-02-g0-conversion-rules
+- **Context:** The 26 deterministic-first rules lived only in a planning brief, so customers and campaigns had no normative, testable home for them.
+- **Decision:** General rules ship in shared/prompts/plugin-conversion-rules.md; rules citing monorepo internals, plus stop and template summaries, live in docs/plugin-conversion-rules.md. A test pins the id set.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The shared prompts tree reaches customers through the plugin cache, docs/ does not; the split follows that delivery channel.
+- **Consequences:** Each rule has one home; the programme brief points to the documents and keeps sections 2, 4, 5. CLAUDE.md has 1 line of headroom left.
+- **Rejected:** Leaving the rules in the brief (no normative home); one monorepo-only document (customers would not get the general rules).
+- **Details:** [iterate-2026-12-02-g0-conversion-rules-conversion-rules-docs.md](../planning/adr/iterate-2026-12-02-g0-conversion-rules-conversion-rules-docs.md)
+
+---
+
+### ADR-788: Each module answers LayoutError by its role: gates fail closed, hooks fail open and say so, event appends are refused, foreign-root probes count it as a project (R1e-2)
+- **Date:** 2026-12-02
+- **Section:** Iterate — change: R1e-2 LayoutError per module
+- **Run-ID:** iterate-2026-12-02-r1e2-layouterror
+- **Context:** After R3 a project can hold two copies of a moving config or a half-finished move; path() then raises LayoutError. About 60 modules were rewritten onto path() in R1c-2 and most never planned for it: a traceback aliasing exit 1, a silent swallow, or a skipped handoff.
+- **Decision:** One rule, three roles, one helper (LayoutError.say). Gates, evidence producers, baselines and event appends fail closed with the fix text; hooks and readers take their documented default and say why; probes over a foreign root treat the state as a Shipwright project. A guessed layout is never used for a write.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The right answer differs per role, so a generic wrapper would hide the choice; guessing which copy is current is forbidden by 4.7.
+- **Consequences:** No file moves; output and exit codes change only for a state that used to be a traceback, a silent skip or a misleading exit. The matrix's stateful scenarios and the probe scope flip are R1e-2b; R3 waits for that.
+- **Rejected:** A generic wrapper around path(); letting path() pick a copy; a lenient read_all_configs (an empty run config would read as not started).
+
+---
+
+### ADR-789: The hook matrix runs the project states (active iterate, armed gate, slash command, review transcript) and the probe scope names what ran (R1e-2b)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: R1e-2b hook matrix project states
+- **Run-ID:** iterate-2026-12-02-r1e2b-matrix-stateful
+- **Context:** The idle hook matrix gave every hook an empty project, but the hooks that read the iterate run pointer, the worktree gate marker, the slash prompt and review transcripts are the ones that touch moved files in a real session. The probe scope stayed idle, so R3 had no non-idle evidence.
+- **Decision:** A new hook_matrix_states module with five states, each given only to the hook events it concerns, built from files and git and applied to the migrated fixture and the legacy control. Harm inside the linked worktree counts. The probe scope is computed from the states that actually ran; a state that cannot be built ends the run with exit 2.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Idle evidence cannot show that stateful hooks leave moved files alone; building states from files keeps an old release hook from setting up the state it is judged on.
+- **Consequences:** R3 precondition 16(a) is met. The per-PR matrix test runs about 127 more hooks (about 80 s on four workers). The marker name and run pointer are hand-built copies guarded by drift tests; an old ref that reads them differently runs that state as idle (documented, reviewed refs only).
+- **Rejected:** Running the hook to arm itself (the code under test would set up its own state); a full cross product of hooks and states (about ten times the cost); idle only.
+
+---
+
+### ADR-790: Close the LayoutError gaps before R3: adopt seeder, orchestrator events, audit --only, SessionStart sweep, teardown, and an AST caller inventory (R1e-2c)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: R1e-2c LayoutError gaps
+- **Run-ID:** iterate-2026-12-02-r1e2c-layouterror-gaps
+- **Context:** R1e-2 left gaps: the adopt event seeder read a faulty sync config as not-drops, the orchestrator dropped refused best-effort events and crashed in _run_id_of, a partial audit ran on default config, SessionStart only checked the run config, teardown read two sync configs as a legacy log. No test stopped the next module from swallowing LayoutError.
+- **Decision:** Same role rule as R1e-2, applied to the gaps, plus one standing mechanism: shared/tests/test_layout_error_inventory.py lists every resolver caller (AST based: a real except LayoutError handler with a body, or a layout_fault call, or a PROPAGATES entry with a reason). generate() refuses before any write; a partial audit without group A refuses; SessionStart sweeps all moved keys; seal returns a skipped result on a fault.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The campaign moves files in R3; an open gap there is a live failure, so the gaps close first and a test keeps them closed.
+- **Consequences:** A new resolver caller that neither handles the error nor is listed fails a test. The inventory is per file and proves someone looked, not that the answer is right; per-module tests pin the answers. shared/scripts/hooks/ now needs the PR Review like a plugin hook.
+- **Rejected:** Triage cards for the gaps (operator: no open gaps in this campaign); a one-time audit instead of a permanent test (GPT architecture review: kept because the campaign must not regress after the audit); a regex inventory (passed comments and except-pass).
+
+---
+
+### ADR-791: rel_at follows path for the working tree, the pre-commit bloat check reads the index, and two baseline copies are a fix text (R1e-3)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: R1e-3 index read and two-copies answer
+- **Run-ID:** iterate-2026-12-02-r1e3-index-and-traceback
+- **Context:** R3 moves the root files. Three gates still answered a faulty or half-moved baseline wrongly: rel_at for the working tree skipped the two-copies check, pre-commit --staged read the baseline from the working tree so a staged deletion with the file on disk passed, and two copies on disk ended anti_ratchet_check in a traceback.
+- **Decision:** rel_at(None) follows path(), the CLI exits 3 on a fault. anti_ratchet_check --staged reads the baseline from the index; both, unmerged, malformed fail closed; absent and git fail closed under --require-baseline. On-disk layout is checked first: two copies are a fix text, exit 1. A regex test forbids revision-prefixed reads of moved files.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A commit carries the index, not the working tree; a gate must refuse the state the CI step beside it refuses.
+- **Consequences:** A raised baseline that is not staged no longer excuses a staged ratchet. Consumer repos without --require-baseline still read the working tree when the index holds none. group_h and bloat_marker_write still raise on two copies (audits). WebUI vendored copy stays stale until R1e-4.
+- **Rejected:** Keeping rel_at(None) different from path(); failing closed for every caller whenever the index has no baseline; skipping the literal guard.
+- **Details:** [2026-12-02-r1e3-index-and-traceback.md](../planning/iterate/2026-12-02-r1e3-index-and-traceback.md)
+
+---
+
+### ADR-792: migrate_root_files moves the root files into .shipwright/config/ behind a gated, re-runnable tool; real runs wait for R3 (R2)
+- **Date:** 2026-12-03
+- **Section:** Iterate - feature: R2 root files migration tool
+- **Run-ID:** iterate-2026-12-02-r2-migration-tool
+- **Context:** R3 moves the root shipwright_* files into .shipwright/config/ and flips the writers. Something has to do the per-repo move, safely and re-runnably, and undo it. It must exist, be tested and be documented before R3, so R3 needs no design decision (BRIEF 4.1, 4.6, 4.7, 14).
+- **Decision:** migrate_root_files.py over three small libs (plan, gates, apply): dry run by default; per-file git mv or rename, never overwrites; the run config moves after every other file and the pointer stub is created last and staged; --reverse; @imports only with --rewrite-imports. A real run needs FLIP_RELEASE (a constant, None until R3), a plugin at or past it, no ignore rule hiding a path, --gate-confirmed and a quiet repo.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Per-file moves converge after an interruption; the flip release as a constant enforces not-before-R3 instead of trusting typed flags.
+- **Consequences:** Nothing calls the tool before R3, and a real run is refused while FLIP_RELEASE is None. The derived test results file is deleted at the old place (not reversible). Run outside a Claude Code session; branches cut before the move need a re-run. Removed in R4 with the fallbacks.
+- **Rejected:** Lazy migration inside the R3 writers (mixed layout for weeks); an automatic move on plugin upgrade (teammates on old plugins are invisible); no reverse.
+
+---
+
+### ADR-793: A pending note can be marked breaking
+- **Date:** 2026-12-02
+- **Section:** Iterate - feature: a pending changelog note can be marked breaking (U10, Q9)
+- **Run-ID:** iterate-2026-12-02-u10-q9-breaking-marker
+- **Context:** The release raised the major version and listed Breaking Changes only from commit wording or by hand; a drop could not say it was breaking.
+- **Decision:** A drop carries the marker in its file name (<run_id>_NNN.breaking.md, writer --breaking). One shared module defines it for writer, aggregator and setup; a marked drop raises 1.2.3 to 2.0.0 and renders first, only, under Breaking Changes; unmarked drops read as before.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The file name needs no parsing of old drops, survives an old aggregator and cannot be guessed from wording.
+- **Consequences:** Writer, shared module and plugin must ship together (D162); an old aggregator shows a marked drop as a plain bullet; edge paths of the interrupted-release guard are accepted (D167, D168); golden lock re-pinned (D164).
+- **Rejected:** A front-matter line, a keyword in the bullet text, a separate breaking directory.
+- **Details:** [iterate-2026-12-02-u10-q9-breaking-marker-pending-note-marked-breaking.md](../planning/adr/iterate-2026-12-02-u10-q9-breaking-marker-pending-note-marked-breaking.md)
+
+---
+
+### ADR-794: A detached checkout never owns a release run state; autonomy_source says default
+- **Date:** 2026-12-02
+- **Section:** Iterate — bug: detached checkout cannot own a release state (D181)
+- **Run-ID:** iterate-2026-12-02-u11-lows-d181
+- **Context:** On a detached checkout git rev-parse --abbrev-ref HEAD answers HEAD and commit-and-tag stores branch='HEAD', so a second --autonomous caller there matched the stored state as its own re-run and replaced it without a took_over record. A guided hand call stored autonomy_source='flag'.
+- **Decision:** _own_rerun requires a successful branch-now call naming a real branch (not empty, not HEAD); prepare stores autonomy_source default (no flag), flag (--autonomous) or pipeline (driven release).
+- **Commit:** (assigned post-merge)
+- **Rationale:** The flag is a per-call switch any caller can type; HEAD is no branch, so it cannot prove ownership. A failed git call proves nothing either.
+- **Consequences:** An operator re-running their own --autonomous release on a detached checkout is refused and uses --take-over-release (safe side). A stored branch='HEAD' with a real prepare_branch is still read as HEAD, so the owner's re-run from that branch is refused too (accepted, code review low).
+- **Rejected:** git branch --show-current: also empty when detached and would need the same check; mapping a stored HEAD to prepare_branch: wider than the D181 scope.
+
+---
+
+### ADR-795: Stale trunk stops the release; audit report left alone; merge switch per call
+- **Date:** 2026-12-02
+- **Section:** Iterate — change: release session findings
+- **Run-ID:** iterate-2026-12-02-u11-release-session-findings
+- **Context:** A real release covered 17 of 28 commits, blocked itself on the audit report, and read a stale project autonomy for the merge.
+- **Decision:** prepare fetches the trunk and stops when behind; sync puts the audit report back; --autonomous is a per-call switch, a driven release takes its run's.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The compliance plugin owns the report; autonomy belongs to a change or run, not a project; a partial range must never be released silently.
+- **Consequences:** A hand release asks before merging unless told otherwise; an unreachable origin blocks a trunk release; project autonomy is no longer read.
+- **Rejected:** Flag through update_compliance, counting the report into the commit, a project key kept as default, an override for an unreachable origin.
+- **Details:** [iterate-2026-12-02-u11-release-session-findings-per-call-merge-switch.md](../planning/adr/iterate-2026-12-02-u11-release-session-findings-per-call-merge-switch.md)
+
+---
+
+### ADR-796: Intent drafted all-assumption; confirmation moves to visible text; records move to U2b-2
+- **Date:** 2026-12-02
+- **Section:** Iterate - feature: draft Shipwright intent, visible-text and German confirmation
+- **Run-ID:** iterate-2026-12-02-u2b-draft-shipwright-intent
+- **Context:** The first Stop 2 dialog showed only element ids (panel renders no previews) and the cached hook cannot verify the new shape until a merge and cache sync.
+- **Decision:** Ship intent.md all assumption, the visible-text binding (Stand line and verbatim lines in the question text), German labels, an authoritative wave-safe run pointer, and the relaxed rule for assumption elements; hook records move to U2b-2.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Unreviewed cache sync and replayed payloads both weaken tamper evidence; the visible question text is the only text certainly rendered; the pointer is the only record of which tree the question is about.
+- **Consequences:** The German reading line is unbound and not recorded; markup-hiding checks, a question-text hash and a WRITER bump are due in U2b-2 before Stop 2; the live payload shape is unverified until then. Known limits (ADR): the question prose and multi-select meaning are not bound by the recorder (pre-existing; closed in U2b-2 by recomputing the expected question and requiring exact equality, BEFORE any record feeds a code gate); stale-lock takeover race in intent_confirmation._lock (open); a pointer to the main checkout records nothing and a stale pointer sends answers to the old tree (unverified, safe); VISIBLE_MAX_CHARS 2200 is unmeasured in the live panel; the PreToolUse guard does not match copy or rename of a records file (tamper-evident only); the intent_question <-> intent_question_visible import cycle is harmless.
+- **Rejected:** Sync the cache from this unmerged branch; write records afterwards from a replayed payload; keep previews as the binding; pick the tree by dialog digest.
+- **Details:** [iterate-2026-12-02-u2b-draft-shipwright-intent-draft-intent-visible-text-confirmation.md](../planning/adr/iterate-2026-12-02-u2b-draft-shipwright-intent-draft-intent-visible-text-confirmation.md)
+
+---
+
+### ADR-797: Change level and the closing summary are decided by code; F11 guards changed confirmed elements
+- **Date:** 2026-12-02
+- **Section:** Iterate - feature: change level and what changed for you (U2c)
+- **Run-ID:** iterate-2026-12-02-u2c-level-what-changed
+- **Context:** Campaign intent-pyramid U2c: an agent should not judge which level of the product pyramid a change touched, nor word the closing summary, nor be able to quietly reword or remove a human-confirmed element.
+- **Decision:** A classifier (none, FR-AC, CAP-SCN, intent) over the diff, a block builder for the F12 summary from the spec-impact record, and an F11 rule: a confirmed element reworded, demoted or removed needs the latest record of the branch.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Code decisions are testable and cannot drift; the rule extends the existing F11 check on committed bytes instead of adding a hook.
+- **Consequences:** No intent.md means not applicable, nothing fails. Removing a confirmed CAP, SCN or intent text stays red until a dialog exists (U2b). The hook still records into the session tree (deferred).
+- **Rejected:** Agent judgement of the level, a hook-side rule (bypassed by shell edits), one module for everything (line cap).
+- **Details:** [iterate-2026-12-02-u2c-level-what-changed-change-level-what-changed.md](../planning/adr/iterate-2026-12-02-u2c-level-what-changed-change-level-what-changed.md)
+
+---
+
+### ADR-798: Drift of criteria is found by wording in code: D1 term burst + order-free centroid, advisory I11
+- **Date:** 2026-12-02
+- **Section:** Iterate — feature: drift check in code (U3a)
+- **Run-ID:** iterate-2026-12-02-u3a-drift-code
+- **Context:** An FR can collect criteria about another subject (FR-01.01 holds about 25 on profiles and rules); I10 sees nothing because all criteria share tests. U3a builds the code layers D1-D3 of the intent-pyramid drift check.
+- **Decision:** New advisory audit check I11 (libs ac_drift, ac_drift_fit; one config file ac_drift.json). D1 flags a criterion on a term burst AND a leave-one-out centroid group that does not match the FR text; route at >=6 flagged and >=25 percent. Chosen over S5 change point because S5 loses FR-01.01 when shuffled.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Pure stdlib TF-IDF is deterministic, cheap and needs no dependency; the AI reader (U3b) only gets routed FRs. One finding per FR with I10 evidence attached keeps a reader from seeing the same FR twice in I11.
+- **Consequences:** FR-01.01 routes in order and shuffled; no clean FR in the FR-01.02..09 fixture routes; a terse-named clean FR does (U3c item). Held-out seeds are measured and reported, none routes (recall limit, thresholds untuned; operator decision 2026-12-02, U3c baseline). D2 per-criterion precision 0.33-0.73 whole catalog (optimistic: CAP oracle, synthetic sets), so it stays sweep-only.
+- **Rejected:** Folding the signal into I10 (changes its contract), embeddings (service, non-determinism), tuning thresholds on the held-out seeds (overfit risk), keeping a min_acs gate above the route floor.
+- **Details:** [iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md](../planning/adr/iterate-2026-12-02-u3a-drift-code-drift-check-in-code.md)
+
+---
+
+### ADR-799: Derived decision indexes are minted only when they have something to list
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: U8 small items (D113(3), D113(6), D69, D71(3)(4)(5))
+- **Run-ID:** iterate-2026-12-02-u8-small-items
+- **Context:** The release aggregation wrote three decision indexes saying 'none yet' in a project with no decisions; four smaller defects of the changelog pilot were open (FINDINGS D69, D71, D113).
+- **Decision:** lib/derived_indexes writes an index when its source has entries or the index already exists; the upgrade note is rewritten to read as a bullet; S12a gets a page-only bullet so its trace differs from S2a.legacy; the conversion registry is validated at load (exit 2).
+- **Commit:** (assigned post-merge)
+- **Rationale:** One shared rule in the library the aggregator already calls, not per-writer or commit-time filters; validation at the one place the registry enters.
+- **Consequences:** 34 golden traces move (empty ADR INDEX.md dropped, commit hashes follow), each an approved delta citing D113(3) or D69. Architecture review: GLM and OpenAI approve, no standing mechanism added.
+- **Rejected:** Per-writer skip, a commit-time filter, deleting S12a's trace, and requiring bullet-shaped migration pages were considered and not built.
+
+---
+
+### ADR-800: The golden replay runs the live merge line (D116)
+- **Date:** 2026-12-02
+- **Section:** Iterate - change: golden replay runs the live merge line
+- **Run-ID:** iterate-2026-12-02-u8b-ac16-replay-repin
+- **Context:** The replay still ran the stop-3 merge line gh pr merge --merge, so AC16 stayed exempt from the harness after U6.
+- **Decision:** Re-pin the prose to the live SKILL.md, both drivers run merge-ready and the pinned line, AC16 gets scenarios and promise tests, the exemption is removed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The replay cannot call merge-ready (no run state), so it restates it; equal traces from both drivers keep the restatement honest.
+- **Consequences:** The frozen traces cover the live autonomous merge; the replay's merge-ready restatement must follow any later change of the live procedure.
+- **Rejected:** Calling release.py from the replay (not independent); keeping the exemption.
+- **Details:** [iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md](../planning/adr/iterate-2026-12-02-u8b-ac16-replay-repin-replay-runs-live-merge-line.md)
+
+---
+
+### ADR-801: A hand release does not start over a running automatic release
+- **Date:** 2026-12-02
+- **Section:** Iterate - feature: refuse a hand release while an automatic one runs (U9, Q3)
+- **Run-ID:** iterate-2026-12-02-u9-q3-refuse-concurrent-release
+- **Context:** A hand release.py prepare overwrote the run state of a pipeline or autonomous release, so a release waiting for its PR merge lost its resume mark and its tag was never pushed.
+- **Decision:** A standalone prepare refuses (automatic_release_in_progress, nothing written) while the stored automatic release is waiting, its PR was closed, or it is unfinished and under 48 h; --take-over-release starts a new release and records took_over; close-phase and cancel write release_ended.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The run state already is the record of the release; a second lock file would be a second source of truth with its own stale handling.
+- **Consequences:** Old closed pipeline states block for up to 48 h (override); the guard is best-effort, same checkout only, no lock; an autonomous project cannot tell a person from an autonomous standalone run (D149-D152).
+- **Rejected:** A warning only (still overwrites), a separate lock file, documenting the overlap away.
+- **Details:** [iterate-2026-12-02-u9-q3-refuse-concurrent-release-refuse-hand-release.md](../planning/adr/iterate-2026-12-02-u9-q3-refuse-concurrent-release-refuse-hand-release.md)
+
+---
+
+### ADR-802: Bump lighthouse and ws in the perf runner
+- **Date:** 2026-12-02
+- **Section:** Iterate — bug: perf runner ws/zod advisories
+- **Run-ID:** iterate-2026-12-02-ws-zod-audit-fix
+- **Context:** ws unbounded-pong DoS (CVE-2026-140009) and a zod oversized-collection advisory hit the Lighthouse runner's dependencies.
+- **Decision:** Bump lighthouse to 13.6.0 (pulls puppeteer-core 25.19, chromium-bidi 157, zod 4.6.7) and pin ws ^8.23.1; no overrides.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A ws 7.5.14 override under lighthouse would have downgraded puppeteer-core, which needs ws ^8.23; the lighthouse bump removes the vulnerable zod 3 chain.
+- **Consequences:** npm audit is clean; one deduped ws 8.23.1. Future advisories need a further bump.
+- **Rejected:** Overrides for ws and zod: zod 4 under chromium-bidi 17 (needs zod 3) would break it.
+
+---
+
+### ADR-803: Merge readiness tool: a verdict, never a merge
+- **Date:** 2026-12-03
+- **Section:** Iterate - change: campaign merge readiness
+- **Run-ID:** iterate-2026-12-03-g1-merge-readiness
+- **Context:** Campaign step 3g stopped on any red check, even when PR Review was the only blocker and the operator holds a standing admin-merge grant.
+- **Decision:** campaign_merge.py answers merge, review_red_only or stop and prints the literal merge command; close wraps the existing mark-merged and update-status writers.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The gate posts one description for a model block and an unfinished review, so the tool reports and a person judges; only required checks block.
+- **Consequences:** A review-only red no longer stops blind: the orchestrator reads the head's own review reasons first. A review that left no comment for this head stops the unit.
+- **Rejected:** Doing nothing (openai reject): contradicts the normative G1 scope and operator decision 5b. More shell in the line-capped 3g.
+- **Details:** [iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md](../planning/adr/iterate-2026-12-03-g1-merge-readiness-merge-readiness-tool.md)
+
+---
+
+### ADR-804: Per-review attestation state and a report-only refresh tool
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: review refresh after a squash or merge
+- **Run-ID:** iterate-2026-12-03-g2-review-refresh
+- **Context:** After a squash every review read stale, docs counted as code, and attest returned only the first failure, so the orchestrator could not see which review to redo.
+- **Decision:** attest and a new review_states share one evaluator; review_refresh.py reports current/stale/missing per review with files, evidence and a re-bind record line only where reviewed code is unchanged; commit previews on a temporary commit, --write commits only reviews.json.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One evaluator means the per-review answer cannot drift from review_attested.py; a report that never prints a line recording an unseen pass keeps the decision with the orchestrator (P4).
+- **Consequences:** The rule is unchanged (docs still count as code, a squash still reads stale); the orchestrator decides whether to re-record. Changed code or a missing review gets no record line, only a re-run instruction.
+- **Rejected:** Loosening the rule for squashes or docs-only merges; folding refresh into review_attested.py (its one-line contract is parsed by 3f-bis); deferring the commit preview (the brief names it).
+- **Details:** [iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md](../planning/adr/iterate-2026-12-03-g2-review-refresh-review-refresh-tool.md)
+
+---
+
+### ADR-805: One Disposition line per finding and a read-only closure check
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: findings disposition
+- **Run-ID:** iterate-2026-12-03-g3-findings-disposition
+- **Context:** A campaign findings report had no uniform answer per finding, so a campaign could not prove its findings were closed; the pilot had 181, 82 of them list items.
+- **Decision:** Each finding gets one Disposition line (unit, PR, accepted, operator decision, card, later); closed means exactly one well-formed line; a read-only check lists the open ones, advisory in F11, blocking in G9.
+- **Commit:** (assigned post-merge)
+- **Rationale:** An inline line works for table rows and list items alike, adds no second store, and the reader checks only shape so it cannot invent an answer.
+- **Consequences:** The pilot file is migrated (131 answered, 50 open on purpose); G9 can refuse to close on open findings and show later, unit and operator-decision answers apart.
+- **Rejected:** A column per table (list items have none), a JSON register (a second file to keep in step), one triage card per finding (volume).
+- **Details:** [iterate-2026-12-03-g3-findings-disposition-findings-disposition.md](../planning/adr/iterate-2026-12-03-g3-findings-disposition-findings-disposition.md)
+
+---
+
+### ADR-806: One checked definition file per plugin for generated conversions
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: plugin definition
+- **Run-ID:** iterate-2026-12-03-g4-plugin-definition
+- **Context:** A generated conversion campaign needs the facts about a plugin in one machine-checkable place, in this repository and in a customer repository with no plugins folder.
+- **Decision:** A schema plus a read-only validator and loader check a definition against the repository; monorepo-only checks run only where their source exists; the Tz registry stays separate and is linked, never copied.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A separate small format keeps the registry the single source for converted plugins and works in a customer repository; reading a pinned commit keeps the changelog fixture stable.
+- **Consequences:** Later units (restored tooling, generator) read plugins through this loader; two pinned fixtures (grade, changelog at the pilot's P0 commit) exist for them.
+- **Rejected:** Extending the registry (mixes converted and planned plugins), plugin manifest fields (customers have none), doing nothing (blocks the generator).
+- **Details:** [iterate-2026-12-03-g4-plugin-definition-plugin-definition.md](../planning/adr/iterate-2026-12-03-g4-plugin-definition-plugin-definition.md)
+
+---
+
+### ADR-807: Restored conversion tooling driven by the plugin definition
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: restored conversion tooling (G5)
+- **Run-ID:** iterate-2026-12-03-g5-restore-tooling
+- **Context:** The pilot's inventory, coverage and prose-pin tools were retired at P7 and tied to one plugin; the generator needs them generic.
+- **Decision:** Restore them as conversion_* modules plus one CLI, driven by the G4 definition (version 2 adds prose_inputs); add the P11 break command and a weight inventory with anchors.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Anchors by heading path and hash end hand-pinned line numbers; the break runs in a throwaway worktree so the live tree is never written.
+- **Consequences:** A plugin definition alone yields inventory, coverage, pins and a weight list; the changelog P0 fixture reproduces 13 files and 30 tests; whole-root discovery stays operator-run.
+- **Rejected:** Reviving the old files unchanged (plugin constants); a line-number inventory; running pins inside F0.
+- **Details:** [iterate-2026-12-03-g5-restore-tooling-restore-tooling.md](../planning/adr/iterate-2026-12-03-g5-restore-tooling-restore-tooling.md)
+
+---
+
+### ADR-808: Generator init writes T0 only and a durable gate hold keeps the loop open
+- **Date:** 2026-12-03
+- **Section:** Iterate - feature: generator init and gate hold
+- **Run-ID:** iterate-2026-12-03-g6-generator-init
+- **Context:** A generated conversion campaign can only start with its inventory unit; the runner finalizes a loop once every unit is terminal and extend refuses a finalized loop.
+- **Decision:** init writes T0 through campaign_init, then the loop, then a gate_hold flag under loop.lock; next-batch answers exit 7 instead of exit 2 when it is set and every unit is merged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest mechanism: one new module, a 5-line hook at the one branch, no growth of the capped files; the session lock cannot span the wait.
+- **Consequences:** The orchestrator stops cleanly at gate 1; finalize by hand under a hold is not refused in code (capped files), the reference forbids it. Plugin runtime files change: cache sync after merge.
+- **Rejected:** extend reopens a finalized loop; all units up front with a blocked marker; a pseudo pending unit; a session-lock hold.
+- **Details:** [iterate-2026-12-03-g6-generator-init-gate-hold.md](../planning/adr/iterate-2026-12-03-g6-generator-init-gate-hold.md)
+
+---
+
+### ADR-809: Gate-1 document and the decisions file
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: gate-1 document and decisions file (dfp-generator G7)
+- **Run-ID:** iterate-2026-12-03-g7-gate1-document
+- **Context:** A generated conversion needs one plain-language document the operator answers once, and one answers file code can validate, that survives a new session.
+- **Decision:** conversion_report.py gate1 renders the document from T0's outputs; decisions validates one JSON answers file (approvals, an intent per finding, an action and intent per W-nn weight row, a fingerprint of T0's outputs and findings).
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest option that outlives a session and is checkable by code; shared gates get keep-only rows so every gate appears with an anchor or a row; conditional removal is the operator's named test, not inferred.
+- **Consequences:** G8 and G9 read resolved outcomes from the file; W-nn ids resolve only there after the gate; the file must be written by the operator, which code cannot check.
+- **Rejected:** Chat answers (lost with the session), answers edited into the markdown (fragile parse), an interactive loop, inferring conditional rows in code.
+- **Details:** [iterate-2026-12-03-g7-gate1-document.md](../planning/adr/iterate-2026-12-03-g7-gate1-document.md)
+
+---
+
+### ADR-810: Appending units to a running campaign loop, and the generator extend
+- **Date:** 2026-12-03
+- **Section:** Iterate - feature: generator extend and the append command for loop units (G8)
+- **Run-ID:** iterate-2026-12-03-g8-generator-extend
+- **Context:** A generated conversion campaign starts with one unit; the rest depends on the operator's gate-1 answers, and a started loop could not take new units.
+- **Decision:** loop_claim add-units appends units under loop.lock in the order specs, campaign.md, status.json, loop state last, clearing the gate hold in the same write; extend builds and appends the units from the once-read, recorded answers.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A unit is claimable only through the loop row, written last, so no crash leaves a half unit; clearing the hold in that write means no moment with units missing and hold gone.
+- **Consequences:** campaign_progress takes the same lock; a retry heals an interrupted append; extend needs every unit merged, T0's merge in HEAD, an operator name and all approvals yes.
+- **Rejected:** A second campaign and loop; merging units into the start command; all units at start with some skipped.
+- **Details:** [iterate-2026-12-03-g8-generator-extend.md](../planning/adr/iterate-2026-12-03-g8-generator-extend.md)
+
+---
+
+### ADR-811: Conversion stop rules, fix-wave checker, closure and final report
+- **Date:** 2026-12-03
+- **Section:** Iterate - feature: stop rules, wave checker and final report of a generated conversion (G9)
+- **Run-ID:** iterate-2026-12-03-g9-stop-rules-final-report
+- **Context:** A generated plugin conversion needs one place that says when the campaign must stop, what a fix-wave unit may change, when the campaign is closed, and one plain report for the operator.
+- **Decision:** Fail-closed stop function with eight conditions and their sources; a wave checker that ties every lock, REQUIRED and trace move to the unit's own gate-approved id and refuses baseline-gate removals without a promise test and a probe record; closure and final report as new modules under 300 lines.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The checker reads T0 and the promise lock at the branch point, never from the unit's tree, and every missing fact refuses (fail closed); a lock exemption exists only inside a wave unit and only with a cited approved id.
+- **Consequences:** A wave unit cannot remove or shrink a baseline gate unnoticed inside the modelled scope; the report asks only for the orphan list. The checker is advisory unless a unit or the orchestrator runs it; in-place weakening and removals outside the plugin's own sources are stated limits.
+- **Rejected:** Folding the checker into the promise lock (the freeze test cannot read operator answers); one file (300-line cap); dropping probe_records.json (the brief names it).
+- **Details:** [iterate-2026-12-03-g9-stop-rules-final-report.md](../planning/adr/iterate-2026-12-03-g9-stop-rules-final-report.md)
+
+---
+
+### ADR-812: R3-0: the path resolver gets an off-by-default writer switch and the root_after_flip abort
+- **Date:** 2026-12-03
+- **Section:** Iterate - change: R3-0 writer switch (off) and the post-flip abort
+- **Run-ID:** iterate-2026-12-03-r3-flip
+- **Context:** The writers of the moving root files still create the root file because the resolver answers the root when a file exists nowhere. R3 needs one switch for that answer and an abort for a real root file with no migrated copy; operator go 2026-12-03 to prepare R3-0 to R3-3 while campaigns run.
+- **Decision:** shipwright_paths.FLIPPED (off) is passed to shipwright_layout.locate only when on; on, a file that exists nowhere resolves to the new place and a real root file with no migrated copy raises LayoutError root_after_flip; path_for_write creates the new folder for a writer. R3-4 turns the switch on with FLIP_RELEASE.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The keyword is passed only when on, so a half-synced plugin cache with an older layout file still works while off; the abort text names the way out of a stale regenerated root file.
+- **Consequences:** No behaviour change while the switch is off. A test ties FLIPPED to FLIP_RELEASE so R3-4 cannot flip only one. The R3-2 to R3-4 hand-offs (handlers for the new code, a flipped-plugin legacy-repo matrix case, mandatory pause, cache sync, symlink containment) are recorded in the spec.
+- **Rejected:** One global flip in rel() (BRIEF 12.1 forbids it); deriving the switch from the plugin version at run time; creating folders inside path() (a reader must not create folders).
+
+---
+
+### ADR-813: R3-3: close and harden the new place
+- **Date:** 2026-12-03
+- **Section:** Iterate - change: R3-3 boundaries and containment
+- **Run-ID:** iterate-2026-12-03-r3-gates
+- **Context:** Before the new place .shipwright/config holds real files it must be closed to the wrong writer and reader: a plan or design session could write it through the blanket prefix, and a symlink could redirect a writer or reader outside the project. Operator go 2026-12-03 for R3-0 to R3-3.
+- **Decision:** phase_write_boundary closes .shipwright/config/ to the blanket .shipwright/ entry; the layout treats a symlink at the new place as a copy; ensure_parent (with a new is_inside helper) refuses a folder, ancestor or leaf link that leaves the project; the evidence read checks containment; a root stub is re-read once; with the switch on a stale root dev-server record never blocks the new one.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Each rule is small and local; the stale-record rule is limited to runtime records so tracked evidence stays loud.
+- **Consequences:** No change for a healthy repo while the switch is off. R3-4 obligations (delete stale root dev-server record in the migration, cache sync, two ensure_parent callers outside their error handling, align the test_results fix text) are recorded in the spec.
+- **Rejected:** Deleting the stale dev-server record inside a reader (a reader must not write); refusing every symlink everywhere (a linked repo folder outside .shipwright is a supported setup).
+
+---
+
+### ADR-814: R3-2: the writers of the moving files create their new folder
+- **Date:** 2026-12-03
+- **Section:** Iterate - change: R3-2 writers create the new folder
+- **Run-ID:** iterate-2026-12-03-r3-writers
+- **Context:** With the writer switch on (R3-0) a moving file that exists nowhere resolves into .shipwright/config or .shipwright/runtime, a folder that does not exist in a fresh project. Eleven writers wrote bare and would fail with FileNotFoundError; operator go 2026-12-03 to prepare R3-0 to R3-3 while campaigns run.
+- **Decision:** shipwright_paths.ensure_parent(path, root) creates the folder only strictly below an existing project root; path_for_write and the six bare writers use it, the build, plan and project config writers and write_config call path_for_write. The inventory test and the frozen-constant scan learn path_for_write.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One rule behind every writer keeps the switched-off behaviour byte for byte; the inventory test would otherwise lose two scripts and any future path_for_write caller.
+- **Consequences:** No behaviour change while the switch is off (a root file's folder is the project root). The R3-3/R3-4 hand-offs (gitignore precondition, partial-migration rule, cache skew, mint_ac_ids lock, fail-open handlers) are recorded in the spec.
+- **Rejected:** A getattr fallback for an older shared tree (after the flip it would write without creating the folder); creating folders inside path() (a reader must not).
+
+---
+
+### ADR-815: The release audit reports its failing findings without blocking the release
+- **Date:** 2026-12-03
+- **Section:** Iterate - change: release audit failures are shown, not blocking
+- **Run-ID:** iterate-2026-12-03-release-audit-visible
+- **Context:** The release audit exits 0 when its findings contain a failure, so a release goes through unnoticed (STOP3 report, observation Audit exit code). Operator decision 2026-12-03: do not block the release, make the findings visible.
+- **Decision:** audit_compliance_lifecycle.py takes --summary-out and writes a small {failing, mirrored, triage} record; refresh_compliance_docs.py --release-audit reads it, adds findings_summary to its JSON and prints one stderr line; release.py echoes that line from a green verify-evidence.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A file carries the counts because the caller keeps only the first 1000 characters of the audit output; the doubt review found that release.py printed a command's stderr only on failure, so it now echoes this one line.
+- **Consequences:** No exit code changes. The failure count is shown at every release; a missing or malformed record says the summary is unavailable. An audit that did not complete gets no all-clear.
+- **Rejected:** Blocking the release on any audit failure (declined by the operator); parsing the truncated audit stdout; a count in the commit-and-tag payload plus skill text.
+
+---
+
+### ADR-816: Recompute-equality gate for intent confirmation records
+- **Date:** 2026-12-03
+- **Section:** Iterate — feature: intent confirmation recompute gate
+- **Run-ID:** iterate-2026-12-03-u2b-2-recompute-gate
+- **Context:** The recorder checked element lines but not the question prose, header, multiSelect or options, so a ticked wrong item could be recorded as select = accept (U2b doubt review).
+- **Decision:** build_records rebuilds the expected question from intent.md, the committed German sidecar and the Stand line and requires exact equality (multiSelect only for NG); the record carries question_sha256, writer /2; old records read as unverified.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Reuses the real builders, so no second copy of the question shape; an unverified record replaces an earlier verified accept, which is the module's existing fail-closed rule.
+- **Consequences:** A mismatch is recorded unverified with the named field (not dropped); older records stop confirming; German questions need the sidecar committed at HEAD; change-question OLD text stays information.
+- **Rejected:** A signed token from the builder tool (same user can sign), storing the full question for a later F11 compare (bigger records, later detection), a hook-generated dialog (a hook cannot start one).
+- **Details:** [iterate-2026-12-03-u2b-2-recompute-gate-recompute-equality-gate.md](../planning/adr/iterate-2026-12-03-u2b-2-recompute-gate-recompute-equality-gate.md)
+
+---
+
+### ADR-817: Changelog run harness build, collect and report in shared/testkit
+- **Date:** 2026-12-04
+- **Section:** Iterate - feature: run harness moved into the shared testkit (G10a)
+- **Run-ID:** iterate-2026-12-04-g10a-harness-modules
+- **Context:** The harness that exercises the changelog skill with a model run lived outside the repository, hard-coded to one skill and one folder; CI and the next plugin could not reach it.
+- **Decision:** Build, collect and report moved into eleven shared/testkit modules under 300 lines plus the verbatim gh shim and a small command line; dry, the generic loader and the procedure are G10b; launch stays refused.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A faithful move keeps a changed trace attributable to the port or to the later redesign; the shim is copied into each run and the prompt names the repo given, so a run does not depend on a checkout.
+- **Consequences:** The changelog behaviour is proven equal to the original by fixtures the original produced; the testkit still imports the changelog scenarios until G10b makes the loader generic.
+- **Rejected:** Leaving it outside the repo; a generic rewrite in the same unit.
+- **Details:** [iterate-2026-12-04-g10a-harness-modules.md](../planning/adr/iterate-2026-12-04-g10a-harness-modules.md)
+
+---
+
+### ADR-818: Flip the root files into .shipwright/config in release 0.38.0
+- **Date:** 2026-12-04
+- **Section:** R3-4 the flip
+- **Run-ID:** iterate-2026-12-04-r3-flip4-final
+- **Context:** The root-files campaign moves a project's settings, baselines and registers from the project root into .shipwright/config/. R1-R3-3 built the resolver, the migration tool, the gates and the containment; the writers still targeted the root. Operator go 2026-12-04 for R3-4 with every Shipwright session paused.
+- **Decision:** Release 0.38.0 flips the writers: shipwright_paths.FLIPPED is True, FLIP_RELEASE is 0.38.0, the 30 version slots carry it, this repo is migrated in the same commit (18 files moved, pointer stub at the root run config), prose and templates name the new paths. Under pytest the resolver keeps the legacy layout unless SHIPWRIGHT_TEST_FLIPPED=1 (operator decision: a later campaign reviews the tests per plugin). A project that still has root files stops with root_after_flip and the migration page.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One atomic flip with a version gate and a migration tool is the smallest option that ends the dual-layout cost; guards fail on a stray root copy or a version below the flip release.
+- **Consequences:** Merge ships 0.38.0 to marketplace users; the curated release, the machine-wide cache sync and the migration of webui and leadwright follow in a fixed order (spec: pre-flight, order and rollback). The ordinary test suite runs the legacy layout; a flipped CI run and retiring that branch belong to the tests campaign. Frozen manifest-sync.md and release_scratch.py are release-step items.
+- **Rejected:** A shim that keeps writing the root copy (two sources of truth); a per-plugin flip (plugins disagree about the layout in one session); keeping dual-read forever; deferring the flip.
+- **Details:** [2026-12-04-r3-flip4.md](../planning/iterate/2026-12-04-r3-flip4.md)

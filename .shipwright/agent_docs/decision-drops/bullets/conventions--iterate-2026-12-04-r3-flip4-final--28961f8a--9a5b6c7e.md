@@ -1,1 +1,0 @@
-- **iterate-2026-12-04-r3-flip4-final** (2026-12-04): Convention — Settings, baselines and registers live in .shipwright/config/ (release 0.38.0); an unmigrated project stops with root_after_flip; the ordinary test suite runs the legacy layout unless SHIPWRIGHT_TEST_FLIPPED=1. → decision_log (ADR via Run-ID: iterate-2026-12-04-r3-flip4-final)

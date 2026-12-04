@@ -1,1 +1,0 @@
-Changelog golden tests build one template scratch project per shape per test process and give each test a fresh copy, so the changelog suite spends less time creating git projects (508 s to 467 s wall at -n 8 locally).

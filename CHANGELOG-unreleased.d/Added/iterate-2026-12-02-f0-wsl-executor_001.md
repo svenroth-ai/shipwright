@@ -1,1 +1,0 @@
-Maintainer tooling (not shipped): scripts/f0_wsl.py runs the F0 test step for this repository, shipwright-webui and leadwright in WSL2 from a Windows session (git handoff, one slot of the per-user pool, artefacts copied back; exit 75 = run natively)
