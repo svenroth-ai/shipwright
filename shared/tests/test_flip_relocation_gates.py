@@ -108,3 +108,17 @@ def test_the_base_layout_scope_sets_the_variable_and_puts_it_back(monkeypatch) -
     with regen._base_layout():
         assert os.environ[sp.LEGACY_LAYOUT_ENV] == "1"
     assert os.environ[sp.LEGACY_LAYOUT_ENV] == "0"
+
+@pytest.mark.covers("FR-01.11")
+def test_a_file_that_merely_shares_the_name_of_a_root_file_is_not_a_relocation(git_origin_repo) -> None:
+    """The origin is the layout registry's legacy path for the key, not "same file name at the root"."""
+    from tools.verifiers.derived_snapshot_gate import _is_unchanged_relocation
+
+    work, _origin = git_origin_repo
+    _fork_with_root_ledger(work)
+    (work / "docs").mkdir()
+    _write(work, "docs/shipwright_test_results.json", '{"coverage": {"total": 87.2}}\n')
+    _git(work, "add", "--", "docs/shipwright_test_results.json")
+    _git(work, "commit", "-m", "docs: a same-named file elsewhere")
+
+    assert _is_unchanged_relocation(work, "HEAD", "docs/shipwright_test_results.json") is False
