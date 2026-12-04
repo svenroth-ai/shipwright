@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- Category: bug\n- Severity: high\n- File:line \u2014 [shared/testkit/fullrun_prompts.py:64](shared/testkit/fullrun_prompts.py#L64)\n- Finding: The generated helper command interpolates `env.sh` and the scratch repo path without shell quoting. With the wiring test\u2019s own `run dir` path, Bash splits the path at the space and `source` fails before the helper can run any release command.\n- Suggestion: Shell-quote both paths when rendering the command. Extend the wiring test to execute the generated command prefix from a run directory containing a space.\n\n- Category: bug\n- Severity: medium\n- File:line \u2014 [shared/testkit/fullrun_env.py:70](shared/testkit/fullrun_env.py#L70)\n- Finding: On POSIX, `write_bytes` creates the bare `gh` shim without execute permission. Bash can skip it and reach a later `gh` on `PATH`, bypassing the harness\u2019s timed stub. The build and capture code also writes Git hooks without execute permission, so Git ignores the push logger and the scenario fault hooks on POSIX.\n- Suggestion: Set execute permissions on the generated shell shim and hooks. Exercise a bare `gh` call and verify that a local push produces evidence in a POSIX test.\n\n- Category: test\n- Severity: medium\n- File:line \u2014 [shared/tests/test_fullrun_harness.py:109](shared/tests/test_fullrun_harness.py#L109)\n- Finding: The wiring test replaces the archive with the live checkout and checks whether imports came from that same checkout. It would pass if the harness accidentally loaded live modules for an archived run. The test also supplies `git status` as the only helper command and checks artifact existence, so it can pass without demonstrating that a release command reaches the collected trace.\n- Suggestion: Run one fixed scenario against an archive or a distinct exported tree, assert the imported module locations, and check a classified release command in the resulting `commands.json` and trace.\n\n**Ship-with-fixes.** Fix helper command execution and evidence capture before shipping. Local shell access was blocked, so this review used the supplied diff and section context. I could not verify the normative brief or original harness, and the supplied scope assigns the `dry` command to G10b.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "Overall this is a careful, well-tested port: the equality fixtures are generated from the original harness (with provenance hashes), the launch refusal, line cap, and repo-internal-out guards are all directly tested, and the wiring test exercises build\u2192collect end-to-end offline. I found only a few concrete issues, none of which break the AC97 equality requirement.\n\n- Category: edge-case\n  Severity: medium\n  File: shared/testkit/fullrun_env.py:66\u201369 (`write_shims`)\n  Finding: The bare `gh` / `gh.cmd` shims are written with `write_bytes`, which never sets the executable bit. On POSIX (CI/Linux), a model run that types `gh pr create` gets \"permission denied\", so the whole `--via=bare` route is broken there. The original harness lived on a Windows maintainer box, so this only surfaces now that the code moved into a cross-platform testkit.\n  Suggestion: `os.chmod(ghbin / \"gh\", 0o755)` after writing (and skip the `.cmd`).\n\n- Category: edge-case\n  Severity: low\n  File: shared/testkit/fullrun_build.py:55 (`gh_missing` PATH scrub)\n  Finding: `Path(p) != s.stub_state / \"bin\"` only removes an exact path match; PATH entries with a trailing separator, a different case (POSIX), or a relative form let the stub `gh` remain reachable in the S16f \"gh is absent\" scenario, silently changing the scenario's semantics.\n  Suggestion: Normalize each entry (`Path(p).resolve()` inside a try) before comparing, or compare against both `stub_state/bin` and its resolved form.\n\n- Category: edge-case\n  Severity: low\n  File: shared/testkit/fullrun_tree.py:29\u201336 (`export_tree`)\n  Finding: The check-then-populate of `t-<sha8>` (rmtree + extract + `.complete` marker) has no lock; two concurrent builds of the same sha can race and one can read a half-extracted tree. The git-archive sha makes this a real, if narrow, window once the harness is in CI.\n  Suggestion: Extract to a temp directory and atomically rename, or write `.complete` only after extraction (already done) and re-check it before reuse \u2014 the rmtree-while-reading case is the one to close.\n\n- Category: edge-case\n  Severity: low\n  File: shared/testkit/fullrun_classify.py:24\u201336 (RULES with `ARGS`/`[^\\n]*` spanning `&&`)\n  Finding: `git push[^\\n]*--tags` claims the *first* `git push` of a chained command like `git push origin HEAD && git push --tags`, so the head push is misclassified and `finditer`'s non-overlap means `push-head` never matches the second occurrence (fixture case 5 shows `push-tags` + `push-other`). This is byte-equal to the original, so it satisfies AC97, but the classification is wrong for a plausible model transcript and worth a follow-up.\n  Suggestion: Constrain the flags pattern to a single command (`(?:[^\\n;&|]|\\\\\\n)*` as used for `ARGS`) in the push/tag rules too.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_fullrun_harness.py / fixtures\n  Finding: The model-transcript branch of the real `collect()` command (transcript.jsonl \u2192 commands.json \u2192 diff) is never exercised end-to-end; the wiring test covers only the `final.txt` subagent branch, and the transcript path is covered only through the pure functions in `compute_collect`. A wiring bug (e.g. transcript file lookup order, `run.json` field mismatches) in that branch would pass the suite.\n  Suggestion: Extend the wiring test with a `transcript.jsonl` variant using the fixture transcript.\n\nNote on the acceptance criterion \"dry mode reproduces the changelog replay traces in CI\": that is explicitly G10b per the brief (generic loader + dry port + operator procedure), and the diff correctly scopes itself to G10a (build/collect/report move + AC97). No `dry` command exists yet in `runscenario.py`; this diff alone cannot satisfy the done-when \u2014 that is expected, not a defect.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10a-harness-modules",
+    "at": "2026-12-04T00:45:51.083775+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -1,0 +1,8 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Build, collect and report moved into shared/testkit as 11 small modules plus the verbatim gh shim and a thin command line; dry, the generic loader and the procedure document are left to G10b; launch stays refused; compare_runs and baseline-runs are not vendored."},
+{"name":"Error Handling","verdict":"pass","note":"The moved code keeps the original refusals (non-empty build directory, unknown scenario or layout, nothing to collect); the only error-path edit is that launch refuses without the dead code after it."},
+{"name":"Security Basics","verdict":"pass","note":"No private path in the moved code (the default repo and the work folder are derived), no run data or private text vendored, fixtures are synthetic; the model step still needs an agent-spawned helper."},
+{"name":"Test Quality","verdict":"pass","note":"One test each for build, collect and report against expected values produced by the original harness from the same inputs, plus launch refusal, command line from another folder and the line cap; all tagged with the AC and none skipped."},
+{"name":"Performance Basics","verdict":"pass","note":"Moved code unchanged; the tests make a few local git calls."},
+{"name":"Naming & Structure","verdict":"pass","note":"Every file under 300 lines (largest 147), flat fullrun_* names next to the existing testkit modules, no new bloat entry."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer and consumer of run.json, env.sh, the gh shims, the transcript and the collected files are all inside the moved set; a real build of scenario S1 and a collect over a subagent final text were run by hand against the moved code, and the original-equality tests cover the formats."}]}

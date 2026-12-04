@@ -1,0 +1,15 @@
+{
+ "section": "G10a CodeQL delta (78f71dca4 vs ae0289ebc)",
+ "verdict": "APPROVE",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/testkit/fullrun_classify.py",
+   "line": 52,
+   "finding": "No test covers READ_ONLY (git tag / git tag -l cases). Rewrite matches exactly the same inputs, so this is a missing guard, not a bug.",
+   "suggestion": "Optional parametrized test: matches 'git tag', 'git tag -l', 'git tag --list', 'git tag\\n', 'cd x && git tag'; rejects 'git tag v1', 'git tag ', 'git tag\\nrm -rf x'."
+  }
+ ],
+ "notes": "Both changes behave exactly as before; no blocking findings. Earlier lows at ae0289ebc stay as recorded in the previous round."
+}

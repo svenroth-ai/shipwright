@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "PASS for the 2-line CodeQL delta at 78f71dca4: default=repr equals the identity lambda; READ_ONLY has no MULTILINE flag so (?=\\n?\\Z) accepts exactly the strings the old $ accepted. Behaviour equal to the original harness for the changelog case; no G10a requirement touched. Equality tests not re-run by the reviewer."
+}

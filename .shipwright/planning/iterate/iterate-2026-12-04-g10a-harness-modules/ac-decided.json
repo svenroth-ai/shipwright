@@ -1,0 +1,67 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC97",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given the maintainer's run harness for the changelog skill (it builds a throw-away project for one release scenario with the instructions for a model run, collects the evidence and the trace of a run, and reports how the run differs from the recorded replay), when it is moved into the shared test kit of the repository, then each of its three parts produces, for the same fixed example input, the same instructions for the helper, the same helper environment, the same classification of the helper's commands, the same evidence and the same human-readable comparison as the harness it was moved from, no file of it is longer than 300 lines, and starting a model run from the harness itself stays refused, because the model step is a helper the agent spawns.",
+      "files": [
+        "shared/testkit/fullrun_build.py",
+        "shared/testkit/fullrun_collect.py",
+        "shared/testkit/fullrun_diff.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC97",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-04-g10a-harness-modules",
+  "bind_id": "dfp-generator--G10a@2026-12-02T21:46:22.034765+00:00",
+  "exemption_check": "tested against the current diff (36 file(s), 24 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "shared/testkit/fullrun_agg.py",
+      "shared/testkit/fullrun_build.py",
+      "shared/testkit/fullrun_capture.py",
+      "shared/testkit/fullrun_classify.py",
+      "shared/testkit/fullrun_collect.py",
+      "shared/testkit/fullrun_diff.py",
+      "shared/testkit/fullrun_env.py",
+      "shared/testkit/fullrun_evidence.py",
+      "shared/testkit/fullrun_prompts.py",
+      "shared/testkit/fullrun_tree.py",
+      "shared/testkit/gh_model_shim.py",
+      "shared/testkit/runscenario.py"
+    ],
+    "ignored": 24
+  }
+}

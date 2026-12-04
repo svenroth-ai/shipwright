@@ -1,0 +1,7 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "trigger": "post-review delta at head 78f71dca4",
+ "doubts": [],
+ "summary": "No defect. No behaviour difference found for either change (checked trailing newline, CRLF, trailing spaces, multi-line, git tag with args). Older quirk, not introduced here: 'git tag' with trailing spaces or CRLF is UNCLASSIFIED (conservative, low)."
+}
