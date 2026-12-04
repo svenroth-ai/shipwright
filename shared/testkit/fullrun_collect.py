@@ -27,6 +27,8 @@ def collect(out: Path, run: dict, s, golden, transcript: Path | None) -> None:
     (out / "collected").mkdir(exist_ok=True)
     transcript = transcript or (out / "transcript.jsonl" if (out / "transcript.jsonl").is_file() else None)
     cmds, questions = [], []
+    if (out / "dry_steps.json").is_file() and (transcript or (out / "final.txt").is_file()):
+        raise SystemExit(f"{out} holds a dry replay and model evidence: the scratch is mixed, build a new run")
     if transcript:
         source = "model"
         tr = parse_transcript(transcript)

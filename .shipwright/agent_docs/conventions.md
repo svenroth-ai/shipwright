@@ -633,6 +633,7 @@ Python 3.11+ with uv as package manager. All scripts are invoked via uv run. Hoo
 - (2026-12-02) confirmation-hook - a campaign wave shares ONE run-pointer file per session (last writer wins): any reader that follows it must skip a pointer naming a sibling unit and must not trust one it cannot tie to the caller. Visible-text questions: only the question text is certainly rendered. [-> iterate-2026-12-02-u2b-draft-shipwright-intent]
 - (2026-12-03) iterate/campaign — an ADR spec file in .shipwright/planning/adr/ must reach INDEX.md in the same commit (write_decision_drop refreshes it): committing the file first reds F0 on a stale index; a command that may run again on resume (gate document) must keep an existing answers file, never fail on it. → iterate-2026-12-03-g7-gate1-document
 - (2026-12-03) iterate/campaign — a unit added to a started loop goes through `loop_claim.py add-units` (specs, campaign.md, status.json, loop state LAST, gate hold cleared in that write); every writer of status.json takes loop.lock; a validated answers file is read once and recorded, a resume uses the record. → iterate-2026-12-03-g8-generator-extend
+- (2026-12-04) testkit — the scratch environment drops a PATH folder that holds a real gh, and uv can live in that folder (Linux/WSL): a harness that replays through env.sh must keep uv reachable without exposing gh, and a bare gh on PATH is the logged-in model shim, so a replay stand-in drops it. [→ iterate-2026-12-04-g10b-harness-generic-loader]
 
 ## Contributing
 
