@@ -91,7 +91,7 @@ def plan_standard_writes(
         ProposedWrite(_sp.planned_rel("iterate_config"), "create", "external review enabled, code-review cascade enabled, events_context.mode=compact"),
         ProposedWrite(_sp.planned_rel("compliance_config"), "create", "seeded_by_adopt=true"),
         ProposedWrite(_sp.planned_rel("run_config"), "create", "status=complete, written LAST"),
-        ProposedWrite(_sp.planned_rel("events"), "create", "1x adopted event + backfilled commits"),
+        ProposedWrite(_sp.rel("events"), "create", "1x adopted event + backfilled commits"),
         # NB: .claude/settings.json is NOT written — the suggest_iterate
         # UserPromptSubmit hook is plugin-owned (registered in
         # plugins/shipwright-iterate/hooks/hooks.json). Retired

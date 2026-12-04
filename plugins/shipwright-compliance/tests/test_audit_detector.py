@@ -262,7 +262,7 @@ def test_disabled_checks_in_default_config_empty(tmp_path):
 def test_framework_audit_config_disables_expected_checks():
     """The repo-root audit_config.json declares the framework repo's N/A checks."""
     repo_root = PLUGIN_ROOT.parent.parent
-    cfg_path = repo_root / "audit_config.json"
+    cfg_path = repo_root / ".shipwright" / "config" / "audit_config.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     # BP-1 re-enabled D1 (all-time coverage + FR backfill make it pass honestly).
     # iterate-2026-07-23-tests-skipped-tracking re-enabled D4: its stale-snapshot

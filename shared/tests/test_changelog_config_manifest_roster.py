@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _declared_manifests() -> list[dict]:
     config = json.loads(
-        (REPO_ROOT / "shipwright_changelog_config.json").read_text(encoding="utf-8")
+        (REPO_ROOT / ".shipwright" / "config" / "shipwright_changelog_config.json").read_text(encoding="utf-8")
     )
     return config["published_manifests"]
 

@@ -85,7 +85,7 @@ def test_recovered_runs_have_a_durable_f5c_summary_reachable_from_main():
 
 
 def test_recovered_summaries_are_pinned_and_present_in_the_current_checkout():
-    config = json.loads((_REPO_ROOT / "shipwright_run_config.json").read_text())
+    config = json.loads((_REPO_ROOT / ".shipwright" / "config" / "shipwright_run_config.json").read_text())
     assert set(_RECOVERED) <= set(config.get("iterate_retention_pins", []))
     for run_id in _RECOVERED:
         artifact = _ITERATES / f"{run_id}.json"

@@ -36,7 +36,7 @@ def test_every_host_request_is_capped_to_the_hardware_budget(monkeypatch):
 
 
 def test_repo_policy_allows_two_siblings_and_keeps_integration_serial():
-    payload = json.loads((_REPO_ROOT / "shipwright_test_config.json").read_text(
+    payload = json.loads((_REPO_ROOT / ".shipwright" / "config" / "shipwright_test_config.json").read_text(
         encoding="utf-8"))["suite"]
     assert payload["max_workers"] == 11
     assert payload["xdist"]["shared/tests"] == 8

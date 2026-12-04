@@ -43,7 +43,7 @@ def _bundled(name: str = BUNDLED) -> dict:
 
 @pytest.mark.parametrize("config", CONFIGS)
 def test_every_config_names_the_profile_and_resolves_to_the_project_file(config):
-    name = _load(ROOT / config)["profile"]
+    name = _load(ROOT / ".shipwright" / "config" / config)["profile"]
     assert name == NAME
     res = pr.resolve_profile(name, ROOT)
     assert res.source == "project" and Path(res.path) == ROOT / ".shipwright" / "profiles" / f"{NAME}.json"
@@ -94,7 +94,7 @@ def test_each_repo_only_mechanism_is_invoked_by_something():
     assert "anti_ratchet_check.py" in wf and "shipwright_rel_at.py bloat_baseline" in wf and "exit 1" in wf   # R1d: resolved per commit
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "ci_test_groups.py run" in ci   # every root runs through the group runner, one pytest per root
-    groups = json.loads((ROOT / "shipwright_test_config.json").read_text(encoding="utf-8"))["suite"]["ci_groups"]
+    groups = json.loads((ROOT / ".shipwright" / "config" / "shipwright_test_config.json").read_text(encoding="utf-8"))["suite"]["ci_groups"]
     assert any("shared/tests" in g.get("roots", []) for g in groups["groups"].values())
     hooks = (ROOT / "plugins" / "shipwright-iterate" / "hooks" / "hooks.json").read_text(encoding="utf-8")
     assert "bloat_gate_on_stop.py" in hooks and "check_file_size.py" in hooks
