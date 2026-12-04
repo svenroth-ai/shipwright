@@ -1,1 +1,0 @@
-feat(iterate): review_refresh.py reports the state of the spec, code and doubt reviews after a squash or merge (current, stale with its files, or missing), prints the exact command to record each stale review again, and its commit step writes only the review record; the attestation rule is unchanged

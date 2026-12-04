@@ -1,1 +1,0 @@
-The maintainer's run harness for the changelog skill (build the throw-away project and the model-run instructions, collect the evidence and trace, report the difference to the replay) now lives in the shared test kit, split into small modules; the model step stays a helper the agent spawns

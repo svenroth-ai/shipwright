@@ -1,1 +1,0 @@
-Shipwright's project files will stay trackable by git in their new .shipwright/config/ folder, even when a project's own ignore rules match them; a pull request that edits the inline-suppression baseline now needs a full review, and the A4 audit check reports a config it cannot read instead of skipping it (no files move yet)

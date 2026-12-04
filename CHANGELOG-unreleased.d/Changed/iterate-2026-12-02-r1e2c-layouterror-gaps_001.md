@@ -1,1 +1,0 @@
-The remaining places that read a moved Shipwright file now say a broken layout instead of guessing: adoption refuses before writing, a partial compliance audit refuses, refused background events are reported, the session start tells the model about any faulty file, and a test lists every caller so a new one cannot swallow the error (R1e-2c).

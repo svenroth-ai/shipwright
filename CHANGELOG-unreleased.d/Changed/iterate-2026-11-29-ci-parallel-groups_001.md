@@ -1,1 +1,0 @@
-CI runs every test root in parallel groups defined once in shipwright_test_config.json (suite.ci_groups), with the two long roots split into shards, so a pull request waits about half as long; a test root that is in no group or in two stops CI at planning time.

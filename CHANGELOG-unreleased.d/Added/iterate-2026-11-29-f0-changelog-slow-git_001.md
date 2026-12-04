@@ -1,1 +1,0 @@
-Local F0 can leave out a named group of slow tests when the change touches none of the files that could break them, and says which group it left out and why; the first group is the changelog plugin's real-git tests. A changed trigger file or an unknown diff runs everything, and CI still runs every test.

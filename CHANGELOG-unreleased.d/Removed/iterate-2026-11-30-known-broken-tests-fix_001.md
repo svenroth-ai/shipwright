@@ -1,1 +1,0 @@
-The known-broken test list and its report-only CI job; a failing test must now be fixed rather than listed, and the test map refuses the old list. The CI gate that stops a slow test lane from being dropped or exempted stays, renamed 'CI test lanes only shrink'

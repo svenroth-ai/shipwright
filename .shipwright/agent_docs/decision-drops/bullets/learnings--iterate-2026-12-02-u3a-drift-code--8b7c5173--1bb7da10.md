@@ -1,1 +1,0 @@
-- (2026-12-02) drift check — lexical drift detection needs a theme that repeats in >=3 criteria; 8-10 scattered or themed seeds did not route on held-out data, so never claim recall beyond the one large known case (U3a ADR).

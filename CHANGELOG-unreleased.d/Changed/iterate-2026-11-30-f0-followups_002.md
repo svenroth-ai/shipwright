@@ -1,1 +1,0 @@
-F0 always runs the test roots holding tests of the run's own acceptance criteria; a failing diff-coverage or F11 layer-coverage check names the roots F0 skipped and points to SHIPWRIGHT_F0_FULL=1 (trg-7fc66a2e)

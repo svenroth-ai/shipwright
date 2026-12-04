@@ -1,1 +1,0 @@
-A release no longer writes empty decision indexes, the upgrade note reads as a changelog bullet, the release-page test scenario has a trace of its own, and the conversion check refuses a bad registry with exit 2 (changelog follow-ups U8)

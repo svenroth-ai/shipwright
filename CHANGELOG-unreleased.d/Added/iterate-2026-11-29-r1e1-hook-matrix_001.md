@@ -1,1 +1,0 @@
-shipwright-iterate: a test runs every registered hook in a project laid out the way the root-files move will leave it, and a probe tool does the same with the hooks of another release, so the move cannot start while an installed hook would block a session or write a second copy of a moved file (no runtime change).

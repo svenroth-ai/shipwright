@@ -1,1 +1,0 @@
-- (2026-12-04) A tool moved out of its own folder must not derive run paths from the checkout it started in: copy what a run executes (the gh shim) into the run directory and take repo names from arguments, or the run breaks when the worktree goes.

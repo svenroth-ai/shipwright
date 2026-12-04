@@ -1,1 +1,0 @@
-- (2026-11-28) Adding an audit group letter is pinned in five tests over two roots (detector default set, adapters, groups_a_d, group_b in the compliance root; the registry-vs-lifecycle pin in shared/tests): grep the old set literal AND ALL_GROUPS before the first run, and write an advisory-only exclusion as a constant, not as prose.

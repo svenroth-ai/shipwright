@@ -1,1 +1,0 @@
-- (2026-11-30) changelog release — a tag on origin is not proof of a merge: a stand-down that trusts the remote tag must also check the tagged commit is on origin's base branch; and git cat-file -e on a peeled rev (^{commit}) turns a git failure into a false 'missing'. [→ iterate-2026-11-29-u7-guard-trunk-from-state]

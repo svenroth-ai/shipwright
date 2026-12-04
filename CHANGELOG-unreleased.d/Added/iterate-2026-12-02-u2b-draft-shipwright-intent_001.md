@@ -1,1 +1,0 @@
-feat(intent): draft Shipwright's own intent.md (all assumption), fill the Capability column and scenario paths, confirm intent in visible text with German labels, record confirmations in the running change's worktree (U2b)

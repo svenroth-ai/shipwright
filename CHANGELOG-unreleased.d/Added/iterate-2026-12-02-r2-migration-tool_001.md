@@ -1,1 +1,0 @@
-A migration tool, migrate_root_files.py, for the planned move of the shipwright_* root files into .shipwright/config/: it previews by default, moves per file without overwriting, leaves a pointer stub, can roll back, and refuses a real run until the flip release exists; with a migration page (R2).
