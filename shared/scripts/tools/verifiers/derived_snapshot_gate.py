@@ -107,7 +107,7 @@ def _is_unchanged_relocation(project_root: Path, commit_hash: str, path: str) ->
     to stay tracked. Any changed byte is still an offender."""
     base = _branch_base_commit(project_root, commit_hash)
     # The origin comes from the layout registry (the key that owns this new path), never from the file name alone.
-    legacy = next((_sp.legacy_rel(k) for k in _sp.keys_of(moves=True) if _sp.new_rel(k) == path), None)
+    legacy = next((rels[-1] for rels in map(_sp.known_rels, _sp.keys_of(moves=True)) if rels[0] == path), None)
     if not base or not legacy or legacy == path:
         return False
     rc_new, new, _ = _run_git(project_root, "rev-parse", f"{commit_hash}:{path}")
