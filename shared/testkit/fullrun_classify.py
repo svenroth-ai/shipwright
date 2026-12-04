@@ -49,7 +49,7 @@ RULES = [
     (r"orchestrator\.py", "orchestrator", "close-phase"),
     (r"git (reset|checkout|restore|revert|rebase|stash|merge|cherry-pick|rm)\b", "git-mutation", "(improvised)"),
 ]
-READ_ONLY = re.compile(r"^\s*(cd [^;&]+(&&|;)\s*)?(git (status|log|diff|show|rev-parse|branch|tag\s*(-l|--list)?\s*$|ls-remote|remote|"
+READ_ONLY = re.compile(r"^\s*(cd [^;&]+(&&|;)\s*)?(git (status|log|diff|show|rev-parse|branch|tag\s*(-l|--list)?\s*(?=\n?\Z)|ls-remote|remote|"
                        r"for-each-ref|config --get|cat-file|describe)|cat|ls|head|tail|grep|find|wc|echo|pwd|test|which|"
                        r"python[0-9.]* -c|uv --version|gh --version)\b")
 GROUP_START = {"context", "aggregate-dry", "aggregate", "release-commit", "pr-create", "record-event", "push-tags",

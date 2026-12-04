@@ -25,7 +25,7 @@ def _lines(path: Path) -> int:
 
 
 def _jsonable(value):
-    return json.loads(json.dumps(value, default=lambda o: repr(o)))
+    return json.loads(json.dumps(value, default=repr))
 
 
 def cmd_build(a) -> None:
