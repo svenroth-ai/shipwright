@@ -16,6 +16,8 @@ unrelated edit, not subtle drift.
 
 from __future__ import annotations
 
+import pytest
+
 import json
 from pathlib import Path
 
@@ -45,6 +47,7 @@ def test_the_discovery_module_calls_it_a_decision_not_a_gap():
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_register_file_header_points_operators_at_the_baseline():
     """The register is the file an operator opens when they want to record a
     suppression. It must tell them where an inline one goes instead."""
@@ -54,6 +57,7 @@ def test_the_register_file_header_points_operators_at_the_baseline():
     assert "inline_suppressions_cli.py" in text, "and how to check it"
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_baseline_readme_points_back_at_the_register():
     """Both directions, or a reader who starts at the baseline never learns
     why the register does not cover this."""

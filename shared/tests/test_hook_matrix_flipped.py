@@ -44,6 +44,7 @@ def _flipped(monkeypatch):
     monkeypatch.setenv(hm.FLIPPED_ENV, "1")
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_sample_is_not_empty():
     assert SAMPLE
 

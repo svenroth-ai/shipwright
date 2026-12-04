@@ -10,6 +10,8 @@ A branch that moves the config files forks from a base that still keeps them at 
 
 from __future__ import annotations
 
+import pytest
+
 import os
 import sys
 from pathlib import Path
@@ -35,6 +37,7 @@ def _fork_with_root_ledger(work: Path) -> None:
     _git(work, "checkout", "-b", "iterate/the-flip")  # a branch of its own, as in a real run
 
 
+@pytest.mark.covers("FR-01.11")
 def test_an_unchanged_ledger_that_only_moved_is_not_an_offender(git_origin_repo) -> None:
     from tools.verifiers.derived_snapshot_gate import check_no_derived_snapshots_committed
 
@@ -47,6 +50,7 @@ def test_an_unchanged_ledger_that_only_moved_is_not_an_offender(git_origin_repo)
     assert check_no_derived_snapshots_committed(work, _RUN_ID, "HEAD").ok is True
 
 
+@pytest.mark.covers("FR-01.11")
 def test_a_ledger_that_moved_and_changed_is_still_an_offender(git_origin_repo) -> None:
     from tools.verifiers.derived_snapshot_gate import check_no_derived_snapshots_committed
 
@@ -64,6 +68,7 @@ def test_a_ledger_that_moved_and_changed_is_still_an_offender(git_origin_repo) -
     assert _NEW_LEDGER in result.detail
 
 
+@pytest.mark.covers("FR-01.11")
 def test_a_new_ledger_with_no_root_original_is_still_an_offender(git_origin_repo) -> None:
     from tools.verifiers.derived_snapshot_gate import check_no_derived_snapshots_committed
 
@@ -77,6 +82,7 @@ def test_a_new_ledger_with_no_root_original_is_still_an_offender(git_origin_repo
     assert check_no_derived_snapshots_committed(work, _RUN_ID, "HEAD").ok is False
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_legacy_layout_variable_reads_the_switch_as_off(monkeypatch) -> None:
     from lib import shipwright_paths as sp
 
@@ -87,6 +93,7 @@ def test_the_legacy_layout_variable_reads_the_switch_as_off(monkeypatch) -> None
     assert sp._flipped() is False
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_base_layout_scope_sets_the_variable_and_puts_it_back(monkeypatch) -> None:
     from lib import shipwright_paths as sp
     from tools.verifiers import _layer_coverage_regen as regen

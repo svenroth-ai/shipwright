@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-04-r3-flip4-final",
-  "date": "2026-12-04T14:39:22.976047Z",
+  "date": "2026-12-04T14:52:39.364391Z",
   "event_at": "2026-12-04T14:36:26.596535+00:00",
   "type": "change",
   "complexity": "medium",
@@ -72,12 +72,12 @@
     }
   },
   "surface_verification": {
-    "surface": "cli",
-    "runner": "uv run pytest shared/tests/test_hook_matrix_flipped.py shared/tests/test_flip_repo_guards.py shared/tests/test_shipwright_flip_switch.py shared/tests/test_writers_create_new_place.py -q -p no:cacheprovider",
+    "surface": "web",
+    "runner": "npm.cmd --prefix integration-tests/e2e-webui run test:unit",
     "exit_code": 0,
-    "tests_run": 193,
+    "tests_run": 112,
     "evidence_path": ".shipwright/runs/iterate-2026-12-04-r3-flip4-final/surface_verification.json",
-    "timestamp": "2026-12-04T14:34:05.227Z"
+    "timestamp": "2026-12-04T14:52:24.264Z"
   },
   "declared_removals": [],
   "exemptions": {

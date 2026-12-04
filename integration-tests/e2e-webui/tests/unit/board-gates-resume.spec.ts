@@ -52,7 +52,7 @@ test("resume: accepted only for the same run identity, a direct run-* child, not
     fs.mkdirSync(path.join(run, "project", "brief"), { recursive: true });
     writeManifest(run, id);
     write(run, "project/brief/brief.json", JSON.stringify({ package_sha256: id.packageSha256 }));
-    write(run, "project/shipwright_run_config.json", JSON.stringify({ status: "in_progress" }));
+    write(run, "project/.shipwright/config/shipwright_run_config.json", JSON.stringify({ status: "in_progress" }));
     markPipelineStarted(run);
     const plan = planResume(run, work, id);
     expect(plan.skipPackageCopy).toBe(true);
@@ -65,12 +65,12 @@ test("resume: accepted only for the same run identity, a direct run-* child, not
     expect(() => planResume(path.join(work, "notarun"), work, id)).toThrow(/run-<id>/);
     expect(() => planResume(path.join(work, "run-Missing"), work, id)).toThrow(/does not exist/);
 
-    write(run, "project/shipwright_run_config.json", JSON.stringify({ status: "complete" }));
+    write(run, "project/.shipwright/config/shipwright_run_config.json", JSON.stringify({ status: "complete" }));
     expect(planResume(run, work, id).skipStartPipeline).toBe(true); // pipeline done, checks not: still resumable
     markFinished(run);
     expect(() => planResume(run, work, id)).toThrow(/already finished/);
     writeManifest(run, id); // a fresh manifest: not finished (and not started)
-    write(run, "project/shipwright_run_config.json", JSON.stringify({ status: "failed" }));
+    write(run, "project/.shipwright/config/shipwright_run_config.json", JSON.stringify({ status: "failed" }));
     write(run, "project/brief/brief.json", JSON.stringify({ package_sha256: "0".repeat(64) }));
     expect(() => planResume(run, work, id)).toThrow(/not the package/);
 
@@ -146,7 +146,7 @@ test("resume: a run-config alone does not skip New pipeline; a live process of t
     fs.mkdirSync(path.join(run, "home"), { recursive: true });
     fs.mkdirSync(path.join(run, "project"), { recursive: true });
     writeManifest(run, id);
-    write(run, "project/shipwright_run_config.json", JSON.stringify({ status: "in_progress" }));
+    write(run, "project/.shipwright/config/shipwright_run_config.json", JSON.stringify({ status: "in_progress" }));
     expect(planResume(run, work, id).skipStartPipeline).toBe(false); // config without the recorded click
     markPipelineStarted(run);
     expect(planResume(run, work, id).skipStartPipeline).toBe(true);

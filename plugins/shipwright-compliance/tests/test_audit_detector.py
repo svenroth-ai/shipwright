@@ -259,6 +259,7 @@ def test_disabled_checks_in_default_config_empty(tmp_path):
     assert cfg.get("disabled_checks") == []
 
 
+@pytest.mark.covers("FR-01.11")
 def test_framework_audit_config_disables_expected_checks():
     """The repo-root audit_config.json declares the framework repo's N/A checks."""
     repo_root = PLUGIN_ROOT.parent.parent

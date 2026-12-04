@@ -223,6 +223,7 @@ def test_plan_review_boundary_probe_round_trip(repo: Path) -> None:
     assert agent_model_param(resolved) == "opus"
 
 
+@pytest.mark.covers("FR-01.11")
 def test_shipped_root_config_round_trips_through_resolver(repo: Path) -> None:
     """Round-trip the actual bytes of the repo's own `shipwright_model_config.json`
     (not a re-typed fixture) through the resolver in an isolated repo — so this
