@@ -162,8 +162,9 @@ def test_the_shell_shim_is_executable_where_the_mode_matters(tmp_path):
 
 
 def _git(cwd, *args):
-    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=str(cwd), check=True,
-                   capture_output=True, env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")})
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
+                   cwd=str(cwd), check=True, capture_output=True, env=env)
 
 
 @pytest.mark.covers("FR-01.11/AC97")
@@ -175,6 +176,9 @@ def test_nothing_is_written_into_the_main_checkout_that_holds_the_worktree(tmp_p
     _git(main, "add", "f.txt")
     _git(main, "commit", "-q", "-m", "init")
     _git(main, "worktree", "add", "-q", str(linked), "-b", "unit")
+    monkeypatch.setattr(fullrun_tree, "WORK_ROOT", tmp_path / "home")
+    monkeypatch.setattr(fullrun_tree, "warm_uv", lambda tree, tmp: None)
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "not-the-repo"))  # -C must still decide where the guard looks
     for out in (main / "runs" / "S1", linked / "runs" / "S1", main / ".worktrees" / "other" / "S1"):
         with pytest.raises(SystemExit) as stopped:
             runscenario.main(["build", "S1", "--out", str(out), "--repo", str(linked)])

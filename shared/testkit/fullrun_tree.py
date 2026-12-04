@@ -20,7 +20,7 @@ import tarfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-WORK_ROOT = Path(os.environ.get("SHIPWRIGHT_FULLRUN_HOME") or Path.home() / "shipwright-fullrun")
+WORK_ROOT = Path(os.environ.get("SHIPWRIGHT_FULLRUN_HOME") or Path.home() / "shipwright-fullrun").expanduser().resolve()
 DEFAULT_REPO = HERE.parents[1]
 MODULES = ("scenarios_release", "scenarios_version", "scenarios_rerun", "scenarios_assets", "scenarios_branches",
            "scenarios_modes", "scenarios_refusals")
@@ -28,9 +28,12 @@ MODULES = ("scenarios_release", "scenarios_version", "scenarios_rerun", "scenari
 
 def repo_roots(repo: Path) -> list[Path]:
     """The work tree of ``repo`` and, for a linked worktree, the main checkout that holds it."""
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")}  # -C must decide
     roots = []
     for args in (["--show-toplevel"], ["--path-format=absolute", "--git-common-dir"]):
-        done = subprocess.run(["git", "-C", str(repo), "rev-parse", *args], capture_output=True, text=True, check=True)
+        done = subprocess.run(["git", "-C", str(repo), "rev-parse", *args], capture_output=True, text=True, env=env)
+        if done.returncode != 0:
+            raise SystemExit(f"--repo {repo} is not a git work tree: {done.stderr.strip()[-200:]}")
         roots.append(Path(done.stdout.strip()).resolve())
     return [roots[0], roots[1].parent]
 
