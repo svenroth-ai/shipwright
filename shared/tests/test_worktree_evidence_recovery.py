@@ -9,6 +9,8 @@ stay byte-for-byte unedited -- this run supplements it, never rewrites it.
 
 from __future__ import annotations
 
+import pytest
+
 import hashlib
 import json
 from pathlib import Path
@@ -84,6 +86,7 @@ def test_recovered_runs_have_a_durable_f5c_summary_reachable_from_main():
         assert doc["run_id"] == run_id
 
 
+@pytest.mark.covers("FR-01.11")
 def test_recovered_summaries_are_pinned_and_present_in_the_current_checkout():
     config = json.loads((_REPO_ROOT / ".shipwright" / "config" / "shipwright_run_config.json").read_text())
     assert set(_RECOVERED) <= set(config.get("iterate_retention_pins", []))
