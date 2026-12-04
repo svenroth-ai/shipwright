@@ -1,0 +1,1 @@
+Shipwright now keeps its settings, baselines and registers in .shipwright/config/ (release 0.38.0); a project that still has them at the root stops with root_after_flip until it is migrated (docs/migrations/root-files-into-config.md).
