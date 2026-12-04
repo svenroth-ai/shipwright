@@ -1,0 +1,61 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given the run harness for the changelog skill and a plugin's conversion definition, when the harness lists scenarios and builds a run, then the plugin, its skill and its scenario modules come from that definition instead of names fixed in the harness, a definition that is malformed, points outside the repository or names a scenario that does not exist is refused, and the dry command replays a built run without any model and produces the same trace as the committed replay of every scenario that runs the plain release flow with the default answers, while a run captured after the first step of the flow is refused.",
+      "files": [
+        "shared/testkit/fullrun_definition.py",
+        "shared/testkit/fullrun_dry.py",
+        "shared/testkit/runscenario.py"
+      ],
+      "ac": "FR-01.11.AC98",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC98",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+  "bind_id": "dfp-generator--G10b@2026-12-02T21:46:22.034765+00:00",
+  "exemption_check": "tested against the current diff (28 file(s), 22 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "shared/testkit/fullrun_build.py",
+      "shared/testkit/fullrun_definition.py",
+      "shared/testkit/fullrun_dry.py",
+      "shared/testkit/fullrun_env.py",
+      "shared/testkit/fullrun_tree.py",
+      "shared/testkit/runscenario.py"
+    ],
+    "ignored": 22
+  }
+}

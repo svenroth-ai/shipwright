@@ -1,0 +1,91 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+    "date": "2026-12-04",
+    "unit": {
+      "status": "passed",
+      "passed": 19000,
+      "skipped": 70,
+      "total": 19070
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the plugin, its skill and its scenario modules come from the conversion definition (parse, discovery, scenario ids, the changelog pilot found in the real repository, a definition file outside the tree, a run.json without a definition)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_loader.py::test_the_scenario_modules_come_from_the_definition_not_from_the_code PASSED; ::test_the_changelog_pilot_is_found_by_convention_in_the_real_repository PASSED; ::test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses PASSED"
+        },
+        {
+          "behavior": "a malformed definition, a path leaving the tree, a missing golden root or helper module, an unknown or duplicate scenario id is refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_loader.py::test_a_malformed_definition_is_refused PASSED; ::test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused PASSED; ::test_a_plugin_without_the_changelog_helper_modules_is_refused_early PASSED"
+        },
+        {
+          "behavior": "dry replays a built run without a model and the collected trace equals the committed replay trace step by step (S1 both layouts, S12a, S14a), from the exported tree's own testkit modules",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (4 cases, Windows and WSL)"
+        },
+        {
+          "behavior": "dry refuses a run captured after the first step of the flow; uv stays reachable when the scratch path drops its folder",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_a_run_captured_after_the_first_step PASSED; ::test_uv_stays_reachable_when_the_scratch_path_drops_its_folder PASSED"
+        },
+        {
+          "behavior": "the G10a equality tests and the wiring test keep passing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_harness.py (11 tests) PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 18,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
+      "timestamp": "2026-12-04T02:53:19.744Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

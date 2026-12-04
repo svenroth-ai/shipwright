@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+  "date": "2026-12-04",
+  "section": "Iterate - feature: run harness generic loader, dry, operator procedure",
+  "title": "The run harness finds its plugin through the conversion definition",
+  "context": "The run harness moved into the testkit still named the changelog plugin, its seven scenario modules and skill folder in code, and the replay-only dry command had been left out.",
+  "decision": "A loader reads the plugin's conversion definition and finds scenario modules by the golden-root convention; dry is ported onto it; docs/harness-model-runs.md is the operator procedure.",
+  "consequences": "A second plugin with a golden root of the changelog's shape loads without code edits; capture, prompts and evidence stay changelog-specific and the loader refuses a plugin that lacks them.",
+  "rationale": "The schema already carries every field needed, so no schema change; a CI test holds dry equal to the committed replay traces of four scenarios.",
+  "rejected": "Extending the schema with a module list, and a plugin-neutral rewrite of capture and prompts before a second plugin needs it.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-04-g10b-harness-generic-loader.md"
+}

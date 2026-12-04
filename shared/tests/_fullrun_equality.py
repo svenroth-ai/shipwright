@@ -75,7 +75,7 @@ def compute_build(api, work: Path) -> dict:
                               "git": [[_plain(a, s.root) for a in c] for c in s.calls]})
     env = dict(inp["env"]["run_env"], PATH=os.pathsep.join(inp["env"]["run_env"]["PATH"]))
     (work / "envout").mkdir()
-    path = api.write_env_sh(work / "envout", env, Path("/work/t-abc"), inp["env"]["scenario"])
+    path = api.write_env_sh(work / "envout", env, Path("/work/t-abc"), inp["env"]["scenario"], "plugins/shipwright-changelog")
     res["env_sh"] = path.read_bytes().decode("utf-8")
     (work / "shimout").mkdir()
     ghbin = api.write_shims(work / "shimout", Path("/work/t-abc"))

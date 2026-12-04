@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given the run harness for the changelog skill and a plugin's conversion definition, when the harness lists scenarios and builds a run, then the plugin, its skill and its scenario modules come from that definition instead of names fixed in the harness, a definition that is malformed, points outside the repository or names a scenario that does not exist is refused, and the dry command replays a built run without any model and produces the same trace as the committed replay of every scenario that runs the plain release flow with the default answers, while a run captured after the first step of the flow is refused.",
+   "files": [
+    "shared/testkit/fullrun_definition.py",
+    "shared/testkit/fullrun_dry.py",
+    "shared/testkit/runscenario.py"
+   ],
+   "ac": "FR-01.11.AC98"
+  }
+ ]
+}

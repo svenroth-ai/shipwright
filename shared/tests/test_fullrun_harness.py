@@ -92,7 +92,8 @@ def test_every_harness_file_stays_under_the_line_cap():
 
 
 @pytest.mark.covers("FR-01.11/AC97")
-def test_build_refuses_a_run_directory_inside_the_repository():
+def test_build_refuses_a_run_directory_inside_the_repository(tmp_path, monkeypatch):
+    monkeypatch.setattr(fullrun_tree, "WORK_ROOT", tmp_path / "home")
     repo = _TESTS.parent.parent
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["build", "S1", "--out", str(repo / "some-run"), "--repo", str(repo)])
@@ -146,7 +147,8 @@ def test_build_then_collect_run_offline_through_the_command_line(tmp_path, monke
 
 
 @pytest.mark.covers("FR-01.11/AC97")
-def test_build_refuses_paths_the_prompt_would_have_to_quote(tmp_path):
+def test_build_refuses_paths_the_prompt_would_have_to_quote(tmp_path, monkeypatch):
+    monkeypatch.setattr(fullrun_tree, "WORK_ROOT", tmp_path / "home")
     repo = _TESTS.parent.parent
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["build", "S1", "--out", str(tmp_path / "run dir"), "--repo", str(repo)])

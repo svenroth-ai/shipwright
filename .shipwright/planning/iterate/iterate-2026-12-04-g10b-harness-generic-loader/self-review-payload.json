@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "The loader is driven by the conversion definition, dry is ported and held equal to the committed replay traces by a CI test, the procedure document is written; launch stays refused, no baseline data or compare_runs vendored."
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "A malformed definition, a path leaving the tree, a missing golden root or helper module, an unknown or duplicate scenario id, a plugin name mismatch and a run captured after the first step each refuse with a plain message and a test."
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "Definition paths are relative POSIX and checked against the exported tree, the plugin name has a pattern, the loader imports Python only from the exported tree and says definitions and trees are trusted input; no private text vendored."
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "One file for generic loading and one for dry replay equality over four real scenarios plus a refusal, all tagged with the AC and none skipped; the dry test sets live testkit modules aside and asserts the exported tree supplied them."
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "The dry test shares one exported tree per module and takes about 50 seconds; the loader does a directory listing and a few imports."
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "Two new fullrun_* modules next to the existing ones, every file under 300 lines, no new bloat entry."
+  },
+  {
+   "name": "Affected Boundaries",
+   "verdict": "pass",
+   "note": "run.json gains a definition record (producer: build; consumers: collect, dry), a run.json without it reads as the changelog; a real build, dry and collect ran for every scenario of the golden root by hand and through the CI test for four."
+  },
+  {
+   "name": "Test Hygiene Probe",
+   "verdict": "pass",
+   "note": "scan_test_hygiene --diff reports no finding; the only conditional in the new tests is an os.name branch inside one test body, no skipif and no skip."
+  }
+ ]
+}
