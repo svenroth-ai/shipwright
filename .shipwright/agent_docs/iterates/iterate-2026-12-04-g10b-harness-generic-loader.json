@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
-  "date": "2026-12-04T02:54:50.169291Z",
+  "date": "2026-12-04T03:59:09.518176Z",
   "event_at": "2026-12-04T02:54:24.353549+00:00",
   "type": "feature",
   "complexity": "medium",
@@ -37,11 +37,16 @@
         "behavior": "the G10a equality tests and the wiring test keep passing",
         "disposition": "tested",
         "evidence": "shared/tests/test_fullrun_harness.py (11 tests) PASSED"
+      },
+      {
+        "behavior": "every changelog scenario is equal to its committed trace, or refused with a stated reason; dry marks a started replay and refuses used folders, faults, dispatched runs and unknown flow settings",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (26 cases); ::test_every_changelog_scenario_is_held_equal_or_named_with_its_reason PASSED; ::test_dry_refuses_what_it_cannot_replay PASSED; ::test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run PASSED"
       }
     ],
     "counts": {
-      "testable": 5,
-      "tested": 5,
+      "testable": 6,
+      "tested": 6,
       "untestable": 0,
       "untested_testable": 0
     },
@@ -54,9 +59,9 @@
     "surface": "cli",
     "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 18,
+    "tests_run": 53,
     "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
-    "timestamp": "2026-12-04T02:53:19.744Z",
+    "timestamp": "2026-12-04T03:58:52.742Z",
     "attempts": 1
   },
   "declared_removals": [],
