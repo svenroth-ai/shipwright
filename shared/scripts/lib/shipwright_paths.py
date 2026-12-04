@@ -153,9 +153,14 @@ FLIPPED: bool = True
 #: the legacy layout they build their fixture projects in, so the switch reads as off; a test of the flipped layout
 #: sets this variable to ``1``. It has no effect outside a test run.
 TEST_FLIPPED_ENV = "SHIPWRIGHT_TEST_FLIPPED"
+#: Set to ``1`` while reading a tree that predates the flip (the archived merge-base of a branch that does the
+#: flip): the switch reads as off there, so that tree is read in the layout it was written in.
+LEGACY_LAYOUT_ENV = "SHIPWRIGHT_LEGACY_LAYOUT"
 
 
 def _flipped() -> bool:
+    if os.environ.get(LEGACY_LAYOUT_ENV) == "1":
+        return False
     return FLIPPED and not ("PYTEST_CURRENT_TEST" in os.environ and os.environ.get(TEST_FLIPPED_ENV) != "1")
 
 
