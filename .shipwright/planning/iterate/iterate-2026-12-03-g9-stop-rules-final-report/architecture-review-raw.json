@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Something should exist \u2014 an unattended generated campaign that mutates frozen locks and guarding gates needs a stop rule and a proof-before-removal check \u2014 but not three new modules plus a command; most of it can live inside machinery this campaign already has.\n\n2. **The smallest thing that would do.** One file (not three modules plus a command): a stop function and a wave-check function over plain facts, both called by the existing orchestrator and units \u2014 no new command surface. And the wave checker should not be a new checker at all: the promise-lock (P21) already trips on moved trace fields, lock entries and `REQUIRED` changes. Add to it the one thing it lacks \u2014 the \"cited gate-approved id\" exemption \u2014 and the \"refuse a removal without a failing probe record\" rule, rather than building a second enforcement path that must be kept in agreement with the first. The report renderer is a function in the same file.\n\n3. **What it costs to keep.** Every future campaign change to locks, gates, hooks or trace fields must reason about the checker's exemption list, the probe-record schema (`probe_records.json` is a new place data gets written that must be kept correct and populated), and the stop-condition list. Two parallel enforcement paths (promise-lock and wave checker) double that cost: they will drift, and each change to frozen behaviour has to be checked against both.\n\n4. **What it forecloses.** Mostly none, if kept small. Option 3 (making the freeze test and bloat hook wave-aware) would be the foreclosing choice \u2014 it welds campaign-specific concepts into permanent repository gates that outlive this campaign. The proposal correctly avoids that.\n\n5. **Findings**\n\n- Category: simpler-alternative\n  Severity: high\n  Finding: The wave checker duplicates enforcement the promise-lock already performs \u2014 both refuse moved trace fields, lock entries and `REQUIRED` changes; the checker adds only the cited-id exemption and the probe rule.\n  Suggestion: Extend the existing promise-lock check with the approved-id exemption and the probe-record requirement; delete the separate wave checker module. One enforcement path, one thing to keep correct.\n\n- Category: proportionality\n  Severity: medium\n  Finding: Three new modules plus a command is a standing surface (naming, wiring, a CLI to keep documented) for what are plain functions the orchestrator already invokes.\n  Suggestion: One file under the 300-line cap exporting stop-check, wave-check and render; the orchestrator imports it. No new command.\n\n- Category: existence\n  Severity: low\n  Finding: `probe_records.json` is a new standing data artifact written per removal; nothing outside this campaign reads it, and it will exist after the campaign ends.\n  Suggestion: Have the wave unit's own delta record the probe test id and red run id inline (the spec already requires the citation in the same diff); no separate file.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision.** Choose option 2 and keep the stop, wave, and closure checks inside the campaign runner, where they can enforce the operator\u2019s decisions during unattended execution.\n\n**Smallest thing that would do.** Use one stop function over runner facts, one read-only checker that compares each wave diff with the existing decisions and removal probes, and one `final` command that checks closure and renders the report from existing records.\n\n**What it costs to keep.** The generator maintainer must keep the checks aligned with the campaign\u2019s stop rules, decision records, and enforcement baseline. The runner surfaces violations when it reaches the relevant step.\n\n**What it forecloses.** The fix wave cannot absorb unapproved scope changes or remove baseline enforcement without the required proof. Hooks stay outside the wave\u2019s removal scope.\n\n**Findings**\n\nNo findings.\n\nI based this review on the supplied specification and architecture brief. Workspace access was blocked, so I could not verify the cited rev 6 sections.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-03-g9-stop-rules-final-report",
+    "at": "2026-12-03T16:48:00.319722+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}

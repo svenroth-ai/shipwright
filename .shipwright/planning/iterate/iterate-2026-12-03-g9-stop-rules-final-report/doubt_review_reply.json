@@ -1,0 +1,1 @@
+{"stage": "doubt", "gating": "advisory-must-address", "trigger": "refactor of the fall-back predicate in the conversion wave gate (shared/scripts/lib/conversion_wave.py, head f4248e775)", "doubts": [], "summary": "No defect. I tried to find a behaviour difference between the removed `nothing_changed` local and the new `_clean_fallback(...)` helper and found none."}

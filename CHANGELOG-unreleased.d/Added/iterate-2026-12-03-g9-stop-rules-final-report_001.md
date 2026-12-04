@@ -1,0 +1,1 @@
+Generated plugin conversions get their stop rules, fix-wave checker, closure check and plain final report (conversion_wave: stop, check, closure, final), so a wave unit cannot move a lock or remove a baseline gate without a gate-approved id, a promise test and a probe record

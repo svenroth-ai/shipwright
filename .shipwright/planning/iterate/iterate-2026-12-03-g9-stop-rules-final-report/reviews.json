@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-03-g9-stop-rules-final-report",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T18:06:41.698956+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"A fact the caller leaves out cannot stop anything: stated limit.\" For a stop function, missing facts are a fail-open posture. If the orchestrator fails to assemble, say, the T1/Tp observation or the record kind, the run continues when the brief demands it halt.",
+          "suggestion": "Distinguish \"fact not applicable\" from \"fact not provided.\" Require the caller to positively assert absence (e.g. `t1_status=\"green\"` vs. `t1_status=None`), and have `evaluate` refuse observations missing any mandatory key — you already refuse unknown keys, so this is symmetric and cheap.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Hooks are \"keep-only\" per the brief, yet the enforcement baseline includes hooks and the plan's removal rules talk about the baseline generically. It's ambiguous whether a hook removal is ever permitted (even with a probe), since a promise test runs only in F0/CI and can't replace a hook.",
+          "suggestion": "State explicitly in `conversion_baseline.py` (and a test) that hook rows are never removable, and that the removable execution points are exactly required CI jobs and verify_local guards. Right now a reader could implement generic baseline removal and accept hooks via the probe path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "P24 savings require JUnit duration and F0/CI job time, but nothing in the plan says where these numbers come from at Tz and after the last wave unit. The closure/final modules need a reader for those run artifacts.",
+          "suggestion": "Name the artifact (JUnit XML report, CI job log/timing file) the collector reads, and make the \"not measured unless timed\" default explicit in the record schema. Otherwise the second measurement is unverifiable.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Probe-record authenticity (\"the named run really was red cannot be checked\") means an attacker or careless author can launder a baseline-gate removal with a fabricated probe record. That's a genuine weakening of the enforcement baseline.",
+          "suggestion": "At minimum, verify the record's run id exists in the run history / test results artifact, and include the probe record content in the gate-1 approval payload so the operator sees what is being removed and on what evidence. That keeps the human as the authenticity check, which matches P7's \"operator decides\" spirit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "closure refuses open findings or weight rows without a decision` — but post-gate-1 findings default to `later`. The plan lists \"refuses weight rows without a decision\" while also defaulting new rows to `later`. These two rules collide unless `later` counts as a decision.",
+          "suggestion": "Define the closure predicate precisely: a row is closed if it has an explicit decision of `remove`/`keep`, or an accepted default of `later`; refuse only rows that are neither decided nor defaulted (i.e., pre-gate-1 rows with no entry). Add a test for each of the three states.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Five modules plus a CLI for this is reasonable, but `conversion_wave_collect.py` reads moves at file granularity while the brief's stop condition P9 is about field-level trace moves. The plan flags this under Risks but the wave checker's \"ties every moved frozen file\" check will silently pass a field-level move inside an unmoved file.",
+          "suggestion": "Make sure the P9 field-move detection lives in whatever assembles the stop-function observation (as the plan implies), and state in the docs that the wave checker is a second, coarser net — not the P9 enforcement. Add one test proving a field move inside an unchanged file still trips the stop path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Lock-file exemption \"outside a wave unit (operator-run stop-2 iterate writes them)\" requires the checker to reliably know whether it's running inside a wave unit. If that context is inferred (e.g. from a flag) rather than required, an operator-less invocation could wrongly exempt lock changes.",
+          "suggestion": "Make the wave-unit context an explicit, required CLI argument (`--in-wave` / `--wave-unit <id>`); refuse to run the checker without it.  Overall the approach is sound, matches the brief's structure, and the stated limits are honest rather than papered over. The findings above are refinements — chiefly making the stop function fail-closed on missing facts and resolving the hooks-keep-only ambiguity — but none invalidate the design.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T18:06:41.857878+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: risk — Severity: medium**\n**Finding:** \"A fact the caller leaves out cannot stop anything: stated limit.\" For a *stop* function, missing facts are a fail-open posture. If the orchestrator fails to assemble, say, the T1/Tp observation or the record kind, the run continues when the brief demands it halt.\n**Suggestion:** Distinguish \"fact not applicable\" from \"fact not provided.\" Require the caller to positively assert absence (e.g. `t1_status=\"green\"` vs. `t1_status=None`), and have `evaluate` refuse observations missing any mandatory key — you already refuse unknown keys, so this is symmetric and cheap.\n\n**Category: edge-case — Severity: medium**\n**Finding:** Hooks are \"keep-only\" per the brief, yet the enforcement baseline includes hooks and the plan's removal rules talk about the baseline generically. It's ambiguous whether a hook removal is ever permitted (even with a probe), since a promise test runs only in F0/CI and can't replace a hook.\n**Suggestion:** State explicitly in `conversion_baseline.py` (and a test) that hook rows are never removable, and that the removable execution points are exactly required CI jobs and verify_local guards. Right now a reader could implement generic baseline removal and accept hooks via the probe path.\n\n**Category: dependency — Severity: medium**\n**Finding:** P24 savings require JUnit duration and F0/CI job time, but nothing in the plan says where these numbers come from at Tz and after the last wave unit. The closure/final modules need a reader for those run artifacts.\n**Suggestion:** Name the artifact (JUnit XML report, CI job log/timing file) the collector reads, and make the \"not measured unless timed\" default explicit in the record schema. Otherwise the second measurement is unverifiable.\n\n**Category: risk — Severity: low**\n**Finding:** Probe-record authenticity (\"the named run really was red cannot be checked\") means an attacker or careless author can launder a baseline-gate removal with […truncated]\n\n[openai] The shell was blocked by policy, so this review uses the supplied change specification and mini-plan. The rev 6 brief and its operator decisions could not be checked directly.\n\n1. **Category** security · **Severity** high  \n   **Finding** The plan exempts lock files outside the wave. The specification limits the exception to three named lock files and `REQUIRED` files, each with a cited, gate-approved ID. The broader exemption lets an ordinary conversion change alter a lock without approval.  \n   **Suggestion** Apply the exact file allowlist and verify the cited `F-nn` or `W-nn` against gate decisions in every phase. Within the wave, also require the approval and delta to belong to the current unit.\n\n2. **Category** approach · **Severity** high  \n   **Finding** The wave collector works at file granularity, so it cannot enforce the rule for each moved trace field or lock entry. One valid delta could cover a file that also contains an unrelated, unauthorized edit.  \n   **Suggestion** Compare structured before-and-after values for trace fields and lock entries, then match each change to its own approved delta. Use the Git diff to identify which files need inspection.\n\n3. **Category** dependency · **Severity** high  \n   **Finding** The plan adds standalone commands but leaves their enforcement points unspecified. A caller can omit a stop fact, and the plan does not identify what prevents wave execution before Tz and successful closure. A missing runner field or bypassed CLI step can silently permit progress.  \n   **Suggestion** Wire stop evaluation into the existing campaign path, require explicit values for facts applicable to that stage, and make wave entry verify Tz and closure. Cover those paths in the end-to-end test, including the operator handoff for P7.\n\n4. **Category** risk · **Severity** high  \n   **Finding** A probe record passes validation if it names the test and has the expected shape. That can authorize removal using a run ID for a different  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:03:18.715400+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9",
+      "reviewer_notes": "Verdict: APPROVE, no findings. (1) It keeps the old behaviour. The old code was `do == \"remove_if_tp_test\" and not (removals or gone or moves or deltas or dropped or required_dropped)`. The new `_clean_fallback` in C:/01_Development/shipwright/.worktrees/campaign-dfp-generator--G9/shared/scripts/lib/conversion_wave.py (line 193) works it out in the same order and gives the same result. The only change is that the `.get()` lookups are now skipped when `do` is not remove_if_tp_test, and those lookups have no side effects. The call site (line 226) passes the same `moves`/`deltas`/`dropped` lists that `_dicts` built before, so the `elif` and flag logic do not change. (2) It returns one type on every path. The early return is `False`, and the other path is `not (...)`, which is always a bool, so the `-> bool` annotation holds. The `do: str | None` annotation matches where `do` comes from: a literal \"fix\", or `.get(\"do\")` after the `approved` gate, which means `do` is in `_WEIGH […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:03:18.831488+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/conversion_wave.py` (`main`, exception tuple)",
+          "line": null,
+          "finding": "The CLI maps `AttributeError`, `KeyError`, `TypeError` to exit 2 (\"unusable input\"). These are exactly the exception types an implementation bug in the new modules would raise (e.g. `render` doing `sav[\"tz\"][k]` on a malformed-but-dict savings, or `resolved[\"weight\"]` holding a non-dict value). A code defect would be reported as bad operator input and could mask a checker that silently \"refuses\" everything as exit 2 rather than crashing loudly.",
+          "suggestion": "Narrow the catch to `DefinitionError/ViewError/Unusable/ValueError/OSError` and let genuine `KeyError/TypeError/AttributeError` surface as tracebacks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/conversion_baseline.py:27-44` (`required_paths`)",
+          "line": null,
+          "finding": "Only `ast.Assign` is recognized for `REQUIRED`. An annotated assignment (`REQUIRED: tuple[str, ...] = (...)`, i.e. `ast.AnnAssign`) silently yields an empty frozen set, so REQUIRED-file moves/drops would go undetected by `collect`/`baseline_hits`. The real freeze test uses a plain assign (the test confirms), so this is latent, but the reader's own doc claims to mirror \"what the runtime reads.\"",
+          "suggestion": "Also walk `ast.AnnAssign` nodes (value only) in the same pass.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/conversion_wave.py` (`cmd_stop`, `clash` check)",
+          "line": null,
+          "finding": "The contradiction check compares `required` and `approved_ids` for exact equality against the derived sorted list; an observation carrying the same set in a different order (or as a list vs. tuple) is refused as a \"contradiction.\" Fail-closed, so not dangerous, but the error message (\"differ from the definition\") is misleading for an order-only mismatch.",
+          "suggestion": "Compare as sets for these two keys.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_wave.py` (`check`, decisions-file guard)",
+          "line": null,
+          "finding": "p.rsplit(\"/\", 1)[-1].startswith(\"decisions\")` refuses any path whose basename merely starts with \"decisions\" (e.g. `src/decisions_helper.py`). Over-broad refusal; harmless direction but can false-stop a legitimate fix-wave edit.",
+          "suggestion": "Match the exact basenames `decisions.json`, `decisions.recorded.json`, `decisions.resolved.json` (or any basename whose stem is exactly `decisions` or starts with `decisions.`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/conversion_wave.py` (`cmd_check`)",
+          "line": null,
+          "finding": "head_refs` (used for \"a file an enforcement source still names\") is read from `view`, which under `--use-pin` is opened at the definition's `base_commit` — i.e. the pre-change text, not the post-change tree. With `--use-pin` the \"still names it after this change\" guarantee weakens to \"named it before\". (The `base_entries` path does cover hook scripts independently, so impact is limited to workflow/guard/CODEOWNERS text under pin mode.)",
+          "suggestion": "Read `head_refs` from a head view (no pin) or from the working tree.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-iterate/tests/test_conversion_wave_units.py",
+          "line": 25,
+          "finding": "The test asserts the exact spec string and that the script file exists, but doesn't invoke the CLI; if the tool's argument names later drifted (e.g. `--base` renamed), the text in the unit prompt would describe a broken command and this test would still pass. Minor: a smoke `main([\"check\", ...])` with a bad unit id asserting a refusal would pin the interface.",
+          "suggestion": "Add one end-to-end invocation asserting the documented command parses and exits non-zero on a refusal.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-03T18:06:42.317189+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/tools/conversion_wave.py` (`main`, exception tuple)\n  Finding: The CLI maps `AttributeError`, `KeyError`, `TypeError` to exit 2 (\"unusable input\"). These are exactly the exception types an implementation bug in the new modules would raise (e.g. `render` doing `sav[\"tz\"][k]` on a malformed-but-dict savings, or `resolved[\"weight\"]` holding a non-dict value). A code defect would be reported as bad operator input and could mask a checker that silently \"refuses\" everything as exit 2 rather than crashing loudly.\n  Suggestion: Narrow the catch to `DefinitionError/ViewError/Unusable/ValueError/OSError` and let genuine `KeyError/TypeError/AttributeError` surface as tracebacks.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/lib/conversion_baseline.py:27-44` (`required_paths`)\n  Finding: Only `ast.Assign` is recognized for `REQUIRED`. An annotated assignment (`REQUIRED: tuple[str, ...] = (...)`, i.e. `ast.AnnAssign`) silently yields an empty frozen set, so REQUIRED-file moves/drops would go undetected by `collect`/`baseline_hits`. The real freeze test uses a plain assign (the test confirms), so this is latent, but the reader's own doc claims to mirror \"what the runtime reads.\"\n  Suggestion: Also walk `ast.AnnAssign` nodes (value only) in the same pass.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/conversion_wave.py` (`cmd_stop`, `clash` check)\n  Finding: The contradiction check compares `required` and `approved_ids` for exact equality against the derived sorted list; an observation carrying the same *set* in a different order (or as a list vs. tuple) is refused as a \"contradiction.\" Fail-closed, so not dangerous, but the error message (\"differ from the definition\") is misleading for an order-only mismatch.\n  Suggestion: Compare as sets for these two keys.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/lib/conversion_wave.py` (`check`, decisions-fi […truncated]\n\n[openai] I reviewed the supplied diff against the G9 section context. Workspace access was blocked, so I could not read the normative brief’s sections 0 and 5 or run the tests.\n\n- **Category** spec · **Severity** high · `plugins/shipwright-iterate/scripts/lib/conversion_extend_units.py:124`  \n  **Finding** The generated checker command contains the literal placeholder `<the definition>` and omits `--run-id`. Even after the runner substitutes the definition path, the git-backed checker collects no AC items without a run ID and refuses a valid wave unit. The generated-command test asserts the placeholder and checks that the script exists, so it misses this failure. The weight-unit command has the same problem.  \n  **Suggestion** Render the actual definition path and pass the current run ID from the runner. Add an integration test that runs the generated command against a valid wave diff.\n\n- **Category** spec · **Severity** high · `shared/scripts/lib/conversion_stops.py:132`  \n  **Finding** The stop command accepts `approved_deltas` from the observation and treats a matching scenario and field as approval. An entry containing only those two fields suppresses the P9 stop. The command never checks whether the delta exists in the campaign’s approved records.  \n  **Suggestion** Load approved deltas from the authoritative campaign artifact and match the observed move against that record. Test that an observation-supplied delta cannot suppress a stop on its own.\n\n- **Category** bug · **Severity** high · `shared/scripts/lib/conversion_wave_collect.py:100`  \n  **Finding** For a changed `golden.lock.json` entry, the move records the old lock hash and the current file hash, discarding the new lock value. If a unit changes only the stored hash or drops the entry while leaving the file intact, the checker can accept a citation for a file whose contents stayed identical. The collector test checks that the scenario appears, which leaves the incorrect before-and-after values unte […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:03:18.588748+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T18:06:42.046859+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-03T18:06:42.174424+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

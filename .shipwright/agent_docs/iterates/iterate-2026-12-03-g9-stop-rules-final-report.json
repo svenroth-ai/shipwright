@@ -1,0 +1,75 @@
+{
+  "run_id": "iterate-2026-12-03-g9-stop-rules-final-report",
+  "date": "2026-12-03T18:05:34.798879Z",
+  "event_at": "2026-12-03T15:37:45.653542+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-dfp-generator--G9",
+  "spec": "C:/01_Development/shipwright/.worktrees/campaign-dfp-generator/.shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G9-stop-rules-final-report.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-03-g9-stop-rules-final-report",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "each of the eight stop conditions stops with its named source, and a missing or unknown fact is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_stops.py (11 tests) PASSED"
+      },
+      {
+        "behavior": "a lock/REQUIRED/trace move needs a cited approved id of the unit's own, only inside a wave unit",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_stops.py::test_a_promise_lock_trip_stops_except_a_wave_units_lock_or_required_change_that_cites_a_gate_approved_id, shared/tests/test_conversion_wave.py::test_a_lock_or_required_change_with_a_cited_approved_id_passes_and_without_one_is_refused PASSED"
+      },
+      {
+        "behavior": "a baseline gate removal without a promise test and a complete probe record for its own row is refused; hooks keep-only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave.py::test_removing_an_enforcement_baseline_gate_without_a_failing_probe_is_refused, ::test_a_probe_record_counts_only_for_the_row_it_names, ::test_a_hook_a_shared_gate_an_anchored_gate_and_a_keep_row_are_never_removed PASSED"
+      },
+      {
+        "behavior": "the checker reads git, T0 and the promise lock at the merge-base, refuses unresolved bases and edits of its own inputs, in a real git repository",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_conversion_wave_cli.py (10 tests, real git repos and the CLI end to end) PASSED"
+      },
+      {
+        "behavior": "closure refuses open findings and undecided rows; final renders removals and both savings measurements and asks only for the orphan list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_final.py (10 tests) PASSED"
+      },
+      {
+        "behavior": "the wave unit texts name the checker with the real definition and run id",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_conversion_wave_units.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_conversion_wave_cli.py shared/tests/test_conversion_final.py -q",
+    "exit_code": 0,
+    "tests_run": 20,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-03-g9-stop-rules-final-report/surface_verification.json",
+    "timestamp": "2026-12-03T17:50:02Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_io_boundary"
+  ]
+}

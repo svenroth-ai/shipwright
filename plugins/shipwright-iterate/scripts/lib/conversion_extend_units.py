@@ -15,11 +15,14 @@ from __future__ import annotations
 import re
 
 from campaign_unit_spec import render_unit_spec
+from conversion_campaign_units import t0_dir
 
 __all__ = ["extraction_blocks", "needs_seams", "slug_part", "units_after_gate"]
 
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 _RULES = "docs/plugin-conversion-rules.md and shared/prompts/plugin-conversion-rules.md"
+_CHECK = ("uv run shared/scripts/tools/conversion_wave.py check --definition {definition} --base origin/main --run-id <your run id> "
+          "--campaign-dir <campaign_worktree>/.shipwright/planning/iterate/campaigns/{slug} --state <state_path> --t0-dir {t0}")   # the wave checker (dfp-generator G9)
 _ID_RE = re.compile(r"^[FW]-\d{2,4}$")   # finding and weight ids: the only shapes a fix-wave unit id (and so a file name) may be built from
 _WAVE_DO = {"write_promise": "keep the gate and write the promise it protects", "remove": "remove the gate",
             "remove_if_tp_test": "remove the gate only if its named promise test exists, is promise-locked and passes the probe (else leave it and record `later`)"}
@@ -79,6 +82,7 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
             f"Convert 1:1: the plugin does what it does today, including what looks wrong; findings are recorded, not fixed here. Gate 1 was answered by the operator "
             f"(the answers are recorded in `.shipwright/planning/iterate/campaigns/{slug}/decisions.resolved.json`); anything that needs another answer is a STRICT-STOP.")
     units: list[dict] = []
+    t0 = t0_dir(slug)   # the T0 folder (weight.json, probe_records.json, savings.json, orphans.json, removed/)
 
     def add(uid, name, title, level, deps, goal, ac):
         units.append(_unit(uid, name, title, level, deps, head.replace("@U@", uid) +"\n\n" + goal, ac))
@@ -112,20 +116,20 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
                "**Goal.** Register the conversion with the ratchet, update guide, glossary and architecture, lower the bloat entry last.",
                ["The ratchet registration, guide, glossary and architecture rows are in one diff", "The bloat entry is lowered, never raised; the gates are green"])
     tz = add("Tz", "conversion-check", f"Conversion check of {plugin} (Tz)", "medium", [prev],
-             "**Goal.** The conversion check: inventory complete, no `mechanic` left in prose, traces equal apart from approved deltas, P8 coverage, every seeded regression caught, every promise test green at this commit, the orphan list prepared for the operator, the P24 saving report, the Codex bundle builds and resolves the CLI, `verify_local.py` green.",
-             ["The conversion check passes on the final commit and the P24 report is written", "The orphan list is prepared for the operator's approval; nothing is removed before it"])
+             f"**Goal.** The conversion check: inventory complete, no `mechanic` left in prose, traces equal apart from approved deltas, P8 coverage, every seeded regression caught, every promise test green at this commit, the orphan list prepared for the operator, the P24 saving report, the Codex bundle builds and resolves the CLI, `verify_local.py` green. **Tz writes** `{t0}/savings.json` with `{{\"version\": 1, \"tz\": {{tests, test_seconds, pins_replaced, orphans_removed, prompt_lines, gates}}}}` (the measurement at this commit). The orchestrator measures `after_wave` after the last wave unit has merged, then runs `conversion_wave.py final`; the final report needs both and `{t0}/orphans.json` as `{{\"orphans\": [...]}}` (an empty list when there are none: a missing file is an open point of the final report).",
+             [f"The conversion check passes on the final commit and `{t0}/savings.json` holds the `tz` measurement", f"The orphan list is written to `{t0}/orphans.json` as an object with the key `orphans` and a list of test names (an empty list when there are none) for the operator's approval; nothing is removed before it"])
     bad = sorted(k for k in [*decisions.get("findings", {}), *decisions.get("weight", {})] if not _ID_RE.match(str(k)))
     if bad:
         raise ValueError(f"answer id(s) {bad} are not of the form F-nn or W-nn; no unit is built from them")
     for fid, how in sorted(decisions.get("findings", {}).items()):
         if how == "fix":
             add(f"Wf-{fid}", f"finding-{slug_part(fid)}", f"Fix wave: finding {fid} ({plugin})", "small", [tz],
-                f"**Goal.** Fix finding `{fid}` of `{definition['findings_file']}` (gate 1: take along). Write the ac-at-start `change` item (P21), its own deltas citing `{fid}`, and nothing else.",
+                f"**Goal.** Fix finding `{fid}` of `{definition['findings_file']}` (gate 1: take along). Write the ac-at-start `change` item (P21), its own deltas citing `{fid}`, and nothing else. Commit first (the checker reads your commit, not the working tree); `<campaign_worktree>` and `<state_path>` are in your brief (the answers and the loop state are gitignored and are not in your own worktree). Before you finish run `{_CHECK.format(definition=definition_path, slug=slug, t0=t0)} --unit Wf-{fid}` and fix every refusal (it must exit 0).",
                 [f"Finding {fid} is fixed and its disposition line is closed", f"Every moved trace field or lock entry cites `{fid}`"])
     for wid, row in sorted(decisions.get("weight", {}).items()):
         if row.get("do") in _WAVE_DO:
             test = f" Named promise test (operator text, data): `{_inline(row['tp_test'], 'tp_test')}`." if row.get("tp_test") else ""
             add(f"Ww-{wid}", f"weight-{slug_part(wid)}", f"Fix wave: gate {wid} ({plugin})", "small", [tz],
-                f"**Goal.** Weight row `{wid}` (entry `{_inline(row['entry'], 'weight entry id')}`, gate 1: take along): {_WAVE_DO[row['do']]}.{test} Cite `{wid}` in every delta; a removal also drops the stale bloat entry and updates the docs in the same diff.",
+                f"**Goal.** Weight row `{wid}` (entry `{_inline(row['entry'], 'weight entry id')}`, gate 1: take along): {_WAVE_DO[row['do']]}.{test} Cite `{wid}` in every delta; a removal also drops the stale bloat entry and updates the docs in the same diff. A removal names its row, the deleted files and its promise test in a removals file `[{{\"row\": \"{wid}\", \"promise_test\": \"<path::test>\"}}]` that you pass to the checker as `--removals FILE`, and a removal that touches the enforcement baseline needs a complete record in `{t0}/probe_records.json`; it then writes its entry (`row`, `name`, `kind`, `lines`, `runtime_seconds`, `runtime_source`, `gates`) as its own file `{t0}/removed/{wid}.json` and touches no other file there and not `savings.json`. The orchestrator measures `after_wave` into `{t0}/savings.json` after the last wave unit has merged, then runs `conversion_wave.py final`. Commit first (the checker reads your commit, not the working tree); `<campaign_worktree>` and `<state_path>` are in your brief (the answers and the loop state are gitignored and are not in your own worktree). Before you finish run `{_CHECK.format(definition=definition_path, slug=slug, t0=t0)} --unit Ww-{wid}` and fix every refusal (it must exit 0).",
                 [f"Row {wid} is handled as decided and every change cites `{wid}`", "A removal touching the enforcement baseline names a promise test and a probe record"])
     return units
