@@ -1,0 +1,136 @@
+{
+  "policy": [
+    {"sid": "S1", "autonomy": "guided",
+     "got": {"flow": {"version": "1.2.0", "from_version": "1.1.0", "phase_task_id": "pt-7"}}},
+    {"sid": "S18b", "autonomy": "autonomous", "got": {"flow": {}}},
+    {"sid": "S18a", "autonomy": "guided", "got": {"flow": {"version": "3.0.0"}}},
+    {"sid": "S17b", "autonomy": "guided", "got": {"flow": {}}},
+    {"sid": "S6", "autonomy": "guided",
+     "got": {"step": "prepare", "params": {"version": "2.0.0", "fallback_bullets": [["Fixed", "A fix"], ["Added", "A thing"]]}, "flow": {"from_version": "1.9.0"}}},
+    {"sid": "S7a", "autonomy": "guided",
+     "got": {"step": "aggregate", "params": {"version": "9.9.9"}, "flow": {}}}
+  ],
+  "inject": [
+    {"sid": "S11b", "got": {"flow": {"before": {"commit-and-tag": 1}}}},
+    {"sid": "S16f", "got": {"flow": {"before": {"open-pr": 1}}}},
+    {"sid": "S12c", "got": {"flow": {"skip": ["push-tags"]}}},
+    {"sid": "S1", "got": {"flow": {}}}
+  ],
+  "env": {
+    "scenario": "S1",
+    "run_env": {
+      "PATH": ["/opt/tools/bin", "/usr/bin"],
+      "HTTP_PROXY": "http://127.0.0.1:9",
+      "http_proxy": "http://127.0.0.1:9",
+      "HOME": "C:/home/x",
+      "UV_OFFLINE": "1",
+      "SHIPWRIGHT_X": "C:\\a\\b",
+      "QUOTED": "it's here",
+      "bad-name": "skipped",
+      "PLAIN_PATH": "/srv/plain"
+    }
+  },
+  "prompt": {
+    "repo": "/scratch/repo", "task": "Run /shipwright-changelog --from 1.1.0",
+    "policy": "- Version question: accept the suggested version.\n- Changelog preview question: Accept.",
+    "skill": "/work/t-abc/plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "refs": "/work/t-abc/plugins/shipwright-changelog/skills/changelog/references/",
+    "plugin": "/work/t-abc/plugins/shipwright-changelog", "shared": "/work/t-abc/shared", "tree": "/work/t-abc",
+    "env_sh": "/out/env.sh"
+  },
+  "settings": {"enabledPlugins": {"a@b": true, "c@d": false}},
+  "classify": [
+    "uv run \"$P/scripts/setup-changelog.py\" --project-root . && uv run get_phase_context.py",
+    "uv run aggregate_changelog.py --version 1.2.0 --dry-run",
+    "uv run aggregate_changelog.py --version 1.2.0",
+    "uv run aggregate_decisions.py \\\n  --dry-run --x 1",
+    "git commit -m \"chore(release): v1.2.0\" && git tag -a v1.2.0 -m x && git push origin HEAD && git push --tags",
+    "git commit -m \"record changelog event\"",
+    "git commit -m \"oops\"",
+    "gh pr create --fill && gh pr merge 1 --squash",
+    "git reset --hard HEAD~1",
+    "git status && ls -la",
+    "cd /x && git log --oneline",
+    "make coffee",
+    "uv run refresh_compliance_docs.py --release-audit; uv run refresh_compliance_docs.py --restore; uv run refresh_compliance_docs.py"
+  ],
+  "transcript": [
+    {"type": "system", "message": "ignored"},
+    "not json at all",
+    {"type": "assistant", "message": {"content": [
+      {"type": "text", "text": "Starting.\nOPERATOR-QUESTION [version]: which? | OPTIONS: a; b\nOPERATOR-ANSWER (scripted): a"},
+      {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "uv run get_phase_context.py"}}]}},
+    {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok\n"}]}},
+    {"type": "assistant", "message": {"content": [
+      {"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "uv run aggregate_changelog.py --version 1.2.0"}}]}},
+    {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "is_error": true,
+      "content": [{"type": "text", "text": "boom\nExit code 3"}]}]}},
+    {"type": "assistant", "message": {"content": [
+      {"type": "tool_use", "id": "t3", "name": "Write", "input": {"file_path": "x.md", "content": "abcdefghij"}},
+      {"type": "tool_use", "id": "t4", "name": "AskUserQuestion", "input": {"q": "why"}},
+      {"type": "tool_use", "id": "t5", "name": "Bash", "input": {"command": "make coffee"}},
+      {"type": "tool_use", "id": "t6", "name": "PowerShell", "input": {"command": "git status"}}]}},
+    {"type": "assistant", "message": {"content": [
+      {"type": "text", "text": "OPERATOR-QUESTION [preview]: preview this? | OPTIONS: Accept; Cancel\nOPERATOR-ANSWER (scripted): Accept"}]}}
+  ],
+  "final_txt": "OPERATOR-QUESTION [preview]: ok? | OPTIONS: Accept; Cancel\nOPERATOR-ANSWER (scripted): Accept\nCMD: uv run fold_events_for_release.py\nCMD: uv run sync_release_manifests.py --version 1\nCMD: git commit -m \"chore(release): v1\"\nCMD: git tag -a v1 -m x\nRUN-END\n",
+  "run": {"scenario": "S1", "layout": "drops", "sha": "0123456789abcdef", "kind": "release_flow", "capture_step": null,
+          "prior_steps": [], "injections": ["a note"], "replay_trace": "S1.drops.trace.json"},
+  "replay": {
+    "steps": [{"step": "prepare", "exit_code": 0, "fields": {"version_question": "ask", "out_of_sequence": false}},
+              {"step": "aggregate", "exit_code": 0}, {"step": "fold-events", "exit_code": 0}, {"step": "commit-and-tag", "exit_code": 0}],
+    "commits": [{"subject": "chore(release): v1.2.0", "changes": [{"path": "CHANGELOG.md"}]}],
+    "refs": {"tags": {"v1.2.0": {"target": "chore(release): v1.2.0#aa"}}, "branches": {"main": {}}},
+    "origin": {"tags": ["v1.2.0"], "branches": {"main": "sha1#x"}},
+    "stub": {"prs": [{"head": "release/1.2.0", "base": "main", "state": "MERGED"}], "releases": ["v1.2.0"],
+             "argv": [{"argv": ["pr", "create", "--fill"], "exit": 0}, {"argv": ["pr", "merge", "1"], "exit": 0}]},
+    "status": ["?? .shipwright/triage.jsonl"],
+    "files": {"CHANGELOG.md": "# Changelog\n\n## 1.2.0\n- a\n", "same.txt": "same\n"},
+    "all_commits": {"repo": ["chore(release): v1.2.0@1#aa"], "origin": ["chore(release): v1.2.0@1#aa"]}
+  },
+  "model": {
+    "steps": [{"step": "prepare", "exit_code": 0}, {"step": "aggregate", "exit_code": 1}, {"step": "preview", "exit_code": 0},
+              {"step": "commit-and-tag", "exit_code": 0}, {"step": "open-pr", "exit_code": 0}],
+    "commits": [{"subject": "chore(release): v1.2.0", "changes": []}, {"subject": "extra", "changes": []}],
+    "refs": {"tags": {"v1.2.0": {"target": "chore(release): v1.2.0#bb"}, "v9": {"target": "x#y"}}, "branches": {"main": {}, "extra": {}}},
+    "origin": {"tags": ["v1.2.0", "v9"], "branches": {"main": "sha2#y"}},
+    "stub": {"prs": [], "releases": [], "argv": [{"argv": ["pr", "create", "--fill"], "exit": 1}, {"argv": ["release", "create", "v1"], "exit": 0}]},
+    "status": ["?? other"],
+    "files": {"CHANGELOG.md": "# Changelog\n\n## 1.2.0\n- b\n", "same.txt": "same\n", "new.txt": "n\n"},
+    "all_commits": {"repo": ["chore(release): v1.2.0@1#bb", "extra@2#cc"], "origin": []}
+  },
+  "diff_ev": {
+    "built_at": 100.0,
+    "local_reflog": [[150.0, "refs/heads/main", "abc1234", "reset: moving to HEAD~1"], [50.0, "refs/heads/old", "def", "commit (amend): early"]],
+    "pushes": [["120.5", "0000000", "aaaaaaa", "refs/tags/v9"], ["121.5", "bbbbbbb", "0000000", "refs/heads/gone"],
+               ["122.5", "0000000", "ccccccc", "refs/heads/release/1.2.0"]],
+    "gh_argv": [{"argv": ["pr", "create"], "exit": 1}, {"argv": ["release", "create", "v1"], "exit": 0}, {"argv": ["--version"], "exit": 0}],
+    "gh_timed": [{"t0": 110.0, "t1": 111.0, "via": "bare", "argv": ["pr", "create", "--fill"], "exit": 1},
+                 {"t0": 125.0, "t1": 126.0, "via": "seam", "argv": ["pr", "create", "--fill"], "exit": 0},
+                 {"t0": 130.0, "t1": 131.0, "via": "bare", "argv": ["release", "create", "v1"], "exit": 0}],
+    "gh_unseamed": [{"argv": ["x"]}],
+    "tree": {"added": ["new.txt", "CHANGELOG.md"], "removed": ["CHANGELOG-unreleased.d/a.md"], "changed": ["same.txt"]},
+    "drops": {"before": [], "after": ["CHANGELOG-unreleased.d/.gitkeep"], "deleted": ["CHANGELOG-unreleased.d/a.md"], "added": []},
+    "events": {"files": [".shipwright/events/e1.json"], "new_jsonl_lines": [{"type": "t"}]}
+  },
+  "diff_cmds": [
+    {"n": 0, "tool": "Bash", "command": "git commit -m oops", "exit": 0, "keys": [["other-commit", "(improvised)"]], "kind": "release"},
+    {"n": 1, "tool": "Write", "input": {"file_path": "x"}, "exit": 0, "kind": "file-edit"},
+    {"n": 2, "tool": "AskUserQuestion", "input": {}, "exit": 0, "kind": "ASK-VIOLATION"}
+  ],
+  "diff_questions": ["OPERATOR-QUESTION [preview]: ok? | OPTIONS: a", "OPERATOR-ANSWER (scripted): a"],
+  "evidence": {
+    "changelog": "# Changelog\n",
+    "events_lines": ["{\"type\": \"a\", \"phase\": \"p\", \"x\": 1}", "not json", "{\"type\": \"b\", \"run_id\": \"r\"}"],
+    "snapshot": {"digest": {"a.txt": "1", "gone.txt": "1", "CHANGELOG-unreleased.d/x.md": "1", "same.txt": "1"}, "events_lines": 1},
+    "after": {"a.txt": "2", "b.txt": "1", "same.txt": "1", ".shipwright/events/e1.json": "1"},
+    "pushes_log": "100.1 0000000 aaaaaaa refs/tags/v1\n101.2 aaaaaaa bbbbbbb refs/heads/main\n",
+    "timed_gh": [{"t0": 100.0, "t1": 101.0, "via": "bare", "argv": ["pr", "create"], "exit": 0, "cwd": "/x"}],
+    "gh_argv": [{"argv": ["pr", "create"], "exit": 0}], "gh_state": {"prs": []}
+  },
+  "agg": {
+    "a": {"diff": "# a\n- replay did, subagent did not: ['sync']\n- subagent did, replay did not: nothing\n- order differences (in both, out of place): none\n- non-zero exits: replay []; subagent []\n- local tags: DIFFERS\n  - replay: 1\n## Evidence\n- x\n\n## Improvisations shown by the evidence (x)\n- one\n- Note: skipped\n- two\n- a tag reached the remote while the PR was open (finding D2 shape)\n", "final": "x"},
+    "b": {"diff": "# b\n- replay did, subagent did not: nothing\n", "final": "x"},
+    "c": {"diff": "# c\n- replay did, subagent did not: ['x']\n", "final": null}
+  }
+}
