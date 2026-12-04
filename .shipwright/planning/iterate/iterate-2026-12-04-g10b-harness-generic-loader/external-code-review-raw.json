@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "- Category: bug\n- Severity: high\n- File: shared/testkit/runscenario.py (main(), the two `ls = sub.add_parser(\"list\")` registrations)\n- Finding: the `list` subparser is registered twice \u2014 once early with `--plugin`/`--definition`, once later (the old registration kept) with only `--repo`. `add_parser` with a duplicate name silently overwrites the map entry, so parsing `list` yields the *second* parser, which has no `--plugin`/`--definition`. `cmd_list` then hits `a.plugin` \u2192 `AttributeError`, and `runscenario.py list [--plugin ...]` \u2014 the first step of the documented operator procedure \u2014 is broken from the CLI.\n- Suggestion: register `list` once: keep a single `ls = sub.add_parser(\"list\")` and add `--repo`, `--plugin`, `--definition` to it. Add a CLI-level test that actually invokes `runscenario.main([\"list\", ...])` (the loader tests call `fd.resolve` directly, so this passes today even though the command is broken).\n\n- Category: bug\n- Severity: medium\n- File: shared/testkit/fullrun_dry.py:28 (`if run.get(\"kind\") != \"release_flow\" and run.get(\"capture_step\") != \"prepare\"`)\n- Finding: the guard uses `and`, so a run with `kind == \"release_flow\"` but `capture_step != \"prepare\"` (exactly the case the module docstring says is refused: \"captured at a step other than the first\") slips through and `dry` replays a flow the scratch was not built for. The refusal test only covers a `kind == \"step\"` scenario, so it would not catch this.\n- Suggestion: change to `or`, and add a test building a release-flow scenario captured mid-flow (or unit-test the guard directly).\n\n- Category: bug\n- Severity: medium\n- File: shared/testkit/fullrun_dry.py:36\u201339 (`s.env[\"PATH\"].split(os.pathsep)` / `Path(p).as_posix() != ghbin`)\n- Finding: the PATH to filter comes from a Git-Bash `source env.sh` dump, so it is `:`-separated even on Windows, but the code splits on `os.pathsep` (`;` on Windows). On a Windows host the split is a no-op and the gh shim folder stays on PATH for the whole dry run \u2014 the exact failure the comment says this prevents. The harness's home machine is Windows (`C:\\Users\\SvenRoth\\...`).\n- Suggestion: split the bash-dumped PATH on `\":\"` (it came from a POSIX shell), or normalize before comparing; test with a synthetic `a:b` PATH string.\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_fullrun_loader.py:56 (fixture `isol_imports`) and test_fullrun_dry.py fixture\n- Finding: the loader test's `isolated_imports` fixture only snapshots/restores `sys.path` and new modules; `import_golden` prepends to `sys.path` on every call, and the two test modules both permanently insert `shared/testkit` into `sys.path` at import time, mutating global interpreter state for any test that runs after them in the same process. Not a defect on its own, but it makes test isolation order-dependent.\n- Suggestion: acceptable for the harness's own suite, but at least assert in the fixture teardown that no `golden` module survives in `sys.modules` (the dry-test fixture does this; the loader-test one does not).\n\n- Category: edge-case\n- Severity: low\n- File: shared/testkit/fullrun_definition.py:99 (`sys.path[:0] = [...]` inside `import_golden`)\n- Finding: `import_golden` prepends the tree paths unconditionally on every call; `list`, `build` and `dry` in one process accumulate stale trees at the front of `sys.path`. Combined with `run_conversion`'s fallback, a stale earlier tree's `golden` package (already imported under the name `golden`) could satisfy `importlib.import_module(\"golden\")` for a different plugin; the `is_relative_to(tree)` check catches a wrong *first* tree, which mitigates this, but repeated prepends still grow `sys.path`.\n- Suggestion: insert the tree paths at a fixed position (or remove the previous harness entries first).\n\nThe G10b scope itself is implemented: generic definition-driven loader, `dry` ported onto it, CI test that pins the dry trace to the committed replay, operator procedure document, and the regression fixes to the older harness tests. The defects above are concrete and worth fixing before ship \u2014 the broken `list` subparser especially, since it's step 1 of the documented procedure.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** bug \u00b7 **Severity** high \u00b7 `shared/testkit/fullrun_dry.py:46`\n  \n  **Finding** `load()` passes `run[\"env\"]` to the scratch handle. Clearing and repopulating `s.env` overwrites the saved replay environment before `KEEP_FROM_REPLAY` reads it. The dry run can therefore use the model environment\u2019s home directory and lose the replay\u2019s dead proxy, undermining trace parity and replay isolation.\n  \n  **Suggestion** Snapshot `KEEP_FROM_REPLAY` before mutating `s.env`, or give the scratch handle a separate copy of `run[\"env\"]`. Test with different home directories and a proxy present only in the saved replay environment.\n\n- **Category** bug \u00b7 **Severity** high \u00b7 `docs/harness-model-runs.md:42`\n  \n  **Finding** The optional dry check runs and collects a full release against the same output directory the next step gives the Opus subagent. That leaves the model starting from a scratch repository already modified by the replay, so its evidence can include commits, refs, and stub calls from the dry run.\n  \n  **Suggestion** Run the optional dry check in a separate build directory. Use a fresh build of the same scenario and layout for the model run.\n\n- **Category** bug \u00b7 **Severity** medium \u00b7 `shared/testkit/fullrun_definition.py:133`\n  \n  **Finding** Python reuses the cached `golden` package when the harness loads a second plugin in the same process. The origin check accepts any package inside the exported tree, so two plugins in that tree can silently share the first plugin\u2019s scenarios when their module names and scenario IDs overlap. The tests isolate imports between calls and miss this case.\n  \n  **Suggestion** Check the package origin against the selected plugin\u2019s exact golden directory and isolate cached modules when switching roots. Add a test that loads two plugins from the same tree in one process.\n\n**Overall assessment** Ship-with-fixes. The supplied diff covers the loader, dry command, and operator procedure, but the findings above can invalidate replay or model-run evidence. Shell access was blocked, so I could not read the normative brief or run the tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+    "at": "2026-12-04T02:59:06.223425+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
