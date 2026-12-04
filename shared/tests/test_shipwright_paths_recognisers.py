@@ -88,9 +88,9 @@ def test_a_risk_register_or_bloat_baseline_in_the_new_place_is_a_sensitive_path(
 @pytest.mark.covers("FR-01.11")
 def test_the_ledger_is_skip_safe_where_it_lives():
     """Skip-safety LOOSENS the required review gate, so unlike every other set it does not run ahead of the move:
-    it follows the file: the root place and, since R3-4, the new place; a planted name borrows nothing."""
+    it follows the file: the new place since R3-4; a second copy at the old root name or a planted name borrows nothing."""
     skip = _load("plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py", "pr_review_skip_safety_r1c3")
-    assert skip.is_safe_to_skip_review(sp.legacy_rel("test_results"))
+    assert not skip.is_safe_to_skip_review(sp.legacy_rel("test_results"))   # the root name is a second copy now
     assert skip.is_safe_to_skip_review(_new("test_results"))   # R3-4 moved the ledger there
     assert not skip.is_safe_to_skip_review("src/" + sp.name("test_results"))   # a planted name borrows nothing
 
@@ -141,9 +141,7 @@ _REL_ALLOWED = {"shared/scripts/lib/shipwright_paths.py", "plugins/shipwright-ad
                 # the hook matrix builds the legacy layout and checks that no copy appears at a root name (R1e-1)
                 "shared/scripts/lib/hook_matrix_fixture.py"}
 #: Module constants kept on purpose: the legacy ledger name tests write (sets use ``TEST_RESULTS_RELS``).
-_REL_KEPT = {("shared/scripts/lib/churn_merge.py", "test_results"),
-             # skip-safety lists the root place next to the new one (an unmigrated project)
-             ("plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py", "test_results")}
+_REL_KEPT = {("shared/scripts/lib/churn_merge.py", "test_results")}
 
 
 def _production_py() -> list[str]:

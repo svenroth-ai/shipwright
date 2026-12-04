@@ -169,7 +169,8 @@ def ensure_layout_key(project_root: Path | str) -> bool:
 
     Never removes or overwrites an existing key ("absent = legacy" stays valid forever, but an
     explicit key survives a later plugin that changes the default). Creates a minimal config when
-    none exists; leaves an unparsable one alone. Returns True when the file was written.
+    none exists; leaves an unparsable one alone. Returns True when the file was written. An ``OSError`` on the
+    write (a config folder that leaves the project, R3-3) propagates to the init / adopt caller on purpose.
     """
     try:
         path = _sp.path("sync_config", Path(project_root))

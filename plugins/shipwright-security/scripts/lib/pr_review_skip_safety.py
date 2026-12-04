@@ -30,8 +30,8 @@ __all__ = ["is_safe_to_skip_review"]
 # never the actual regenerated artifact the basename rule was written for —
 # must not borrow that classification (Stage-3 doubt review, medium finding).
 _SKIP_REVIEW_CANONICAL_BASENAME_PATHS = frozenset({
-    _sp.rel("test_results"),   # the root place (an unmigrated project); skip-safety loosens a gate, so it follows
-    _sp.new_rel("test_results"),   # the file: the new place counts since R3-4 moved the ledger there (R1c-3 review)
+    _sp.new_rel("test_results"),   # the NEW place only, since R3-4 moved the ledger there: skip-safety loosens a gate,
+                                 # so it follows the file; a second copy at the root would also break every reader
     _sp.rel("events"),
     ".shipwright/triage.jsonl",
     ".shipwright/triage.outbox.jsonl",

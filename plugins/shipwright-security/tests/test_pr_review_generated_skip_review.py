@@ -118,7 +118,8 @@ def test_the_three_agent_instruction_docs_are_NOT_safe_to_skip():
 
 
 def test_canonical_basename_paths_stay_safe_to_skip():
-    assert S.is_safe_to_skip_review("shipwright_test_results.json")
+    assert S.is_safe_to_skip_review(".shipwright/config/shipwright_test_results.json")   # R3-4: the new place
+    assert not S.is_safe_to_skip_review("shipwright_test_results.json")   # a second copy at the old root name
     assert S.is_safe_to_skip_review("shipwright_events.jsonl")
     assert S.is_safe_to_skip_review(".shipwright/triage.jsonl")
     assert S.is_safe_to_skip_review(".shipwright/triage.outbox.jsonl")

@@ -28,7 +28,8 @@ SAMPLE = [c for c in CASES if c.plugin in ("shipwright-build", "shipwright-itera
 
 def _settings(snap):
     """The part of a snapshot a flipped hook must not touch before the repo is migrated: the root settings and
-    registers, anything under the new place, and the git index (runtime records and markers may be written)."""
+    registers, anything under the new place, and the git index (runtime records and run markers may be written;
+    the event log is a root ``shipwright_*`` name and counts: no hook may append to it)."""
     return {k: v for k, v in snap.items() if k.startswith(".shipwright/config/") or k == fx._GIT_STATE
             or ("/" not in k and (k.startswith("shipwright_") or k == "audit_config.json"))}
 
@@ -55,7 +56,7 @@ def test_a_flipped_hook_leaves_an_unmigrated_repo_alone(case, templates, tmp_pat
     run = hm.run_hook(case, PLUGINS, root)
     assert not run.launch_error
     assert "Traceback (most recent call last)" not in run.stderr, run.stderr[-800:]
-    assert run.returncode in (0, 2, None), run.stderr[-800:]
+    assert run.returncode in (0, 2), run.stderr[-800:]   # None = the hook hung or was killed
     assert _settings(fx.snapshot(root)) == _settings(before)   # no setting written, moved, staged or committed
 
 
