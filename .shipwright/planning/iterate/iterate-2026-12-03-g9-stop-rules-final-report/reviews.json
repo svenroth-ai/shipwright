@@ -98,71 +98,33 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/tools/conversion_wave.py",
-          "line": 130,
-          "finding": "Probe guard works out the path from cwd-resolved t0 while the read at line 146 uses repo_root-resolved t0_rel; the two can differ for a relative --t0-dir run outside the repo root (no false green, because the verdict reads HEAD), and the line is about 200 characters",
-          "suggestion": "Compute t0_rel before the guard and use it in both the guard condition and the read",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_wave.py",
-          "line": 220,
-          "finding": "A conditional unit whose promise test is present, locked and probed but which removes nothing also exits 0 with fallback_later=true; a forgotten removal shows up as 'later', not as a refusal",
-          "suggestion": "Optional: state this case in the ADR round-5 entry",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T23:44:57.767435+00:00",
+      "completed_at": "2026-12-04T00:03:18.715400+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35",
-      "reviewer_notes": "Architecture-rules block not re-checked; the delta does not touch conventions.md or profiles. No external LLM review run. Tests not executed; behaviour checked by reading the code. Verdict: APPROVE, no high or medium findings (round 6, head 882a7508)."
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9",
+      "reviewer_notes": "Verdict: APPROVE, no findings. (1) It keeps the old behaviour. The old code was `do == \"remove_if_tp_test\" and not (removals or gone or moves or deltas or dropped or required_dropped)`. The new `_clean_fallback` in C:/01_Development/shipwright/.worktrees/campaign-dfp-generator--G9/shared/scripts/lib/conversion_wave.py (line 193) works it out in the same order and gives the same result. The only change is that the `.get()` lookups are now skipped when `do` is not remove_if_tp_test, and those lookups have no side effects. The call site (line 226) passes the same `moves`/`deltas`/`dropped` lists that `_dicts` built before, so the `elif` and flag logic do not change. (2) It returns one type on every path. The early return is `False`, and the other path is `not (...)`, which is always a bool, so the `-> bool` annotation holds. The `do: str | None` annotation matches where `do` comes from: a literal \"fix\", or `.get(\"do\")` after the `approved` gate, which means `do` is in `_WEIGH […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "hidden coupling & blast radius",
-          "file": "shared/scripts/lib/conversion_wave.py",
-          "line": null,
-          "finding": "Claim under doubt: a conditional unit that gets the clean fall-back exemption changed nothing — `nothing_changed` (shared/scripts/lib/conversion_wave.py:219) only covers what the checker models: removals, gone, moves, deltas, deltas_dropped and required_dropped. It does not look at `touched`. A `remove_if_tp_test` unit can commit in-place edits to files that are not frozen and not deleted, for example a guard script's logic, a `continue-on-error` in ci.yml, a hooks.json command whose id stays the same, or a test body that is not promise-locked. That unit gets ok=true and fallback_later=true with no AC item. Every other refusal still runs: bloat, T0 allowlist, probe diff (removes=False, so a fall-back unit cannot touch probe_records), decisions, definition, findings-line. So nothing the AC rule caught before is lost. The AC rule never compared the item to what changed (ADR 'More limits': the item is not matched to the moved entry), so any unit with a stock `change` item could already merge the same in-place edits. Weakening in place is already a stated limit (ADR line 94). The only real difference is how it reads: a result saying 'fell back, nothing changed' can sit on a PR that does carry edits.",
-          "suggestion": "Optional hardening: grant the exemption only when `touched` holds no paths beyond the unit's own findings-disposition line and its AC record, so 'fall back' means an empty diff. Otherwise rebut it as the stated in-place-weakening limit plus the AC item's existing lack of content matching. Not an exploitable defect.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/tools/conversion_wave.py",
-          "line": null,
-          "finding": "Claim under doubt: an empty `moves` really means no lock changed — The runner picks `--golden-dir` (tools/conversion_wave.py:134). A wrong folder makes both locks read as empty, so `moves` comes back empty and the unit now falls into the exemption with no AC item. Before this round, a wrong folder hid the same moves, but an AC item was still required. This is the same class as the stated `--t0-dir` / `--base` limit (flags the runner chooses, echoed in `inputs`), and the generated text passes the definition's default.",
-          "suggestion": "Rebut it under the stated runner-chosen-flags limit, or refuse a `--golden-dir` that differs from `{plugin_root}/tests/golden` unless it is explicitly overridden. Theoretical.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T23:44:57.904750+00:00",
+      "completed_at": "2026-12-04T00:03:18.831488+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35"
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9"
     },
     "external_code": {
       "review_type": "external_code",
@@ -241,14 +203,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-03T23:44:57.655321+00:00",
+      "completed_at": "2026-12-04T00:03:18.588748+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "882a7508854cdedd8d5a74ab89d524338e709c35"
+      "reviewed_commit": "f4248e775247cacd0b24f36c4070597a9c6d6fe9"
     },
     "plan_internal": {
       "review_type": "plan_internal",
