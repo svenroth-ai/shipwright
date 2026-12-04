@@ -124,95 +124,77 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/testkit/fullrun_tree.py",
-          "line": null,
-          "finding": "repo_roots treats the parent of --git-common-dir as the main checkout. That holds for a normal clone but not for worktrees of a bare clone (the parent of the common dir, e.g. the home folder, is then treated as the repository and refused) nor for submodules. On git older than 2.31 the unknown --path-format flag is echoed back instead of failing.",
-          "suggestion": "Only use the common dir's parent when the common dir is not bare, or take the first entry of git worktree list --porcelain.",
+          "line": 1001,
+          "finding": "The guard and the export can look at different repositories. repo_roots (line ~983) removes GIT_DIR, GIT_WORK_TREE and GIT_COMMON_DIR so that `-C` decides which repository is meant. export_tree's `git -C repo rev-parse HEAD` and `git archive` (lines 1001 and 1006) still run with the inherited environment. When GIT_DIR is set (for example a build started from a git hook, or a shell that exported GIT_DIR), the guard checks --repo but the export reads HEAD from the GIT_DIR repository. The WORK_ROOT check was then made against a repository that is not the one exported. The commit says 'the guard ignores inherited GIT_DIR', which is only half true: the action it guards does not. No test covers it, because test_nothing_is_written_into_the_main_checkout sets GIT_DIR but every case stops at the guard before the export runs.",
+          "suggestion": "Give export_tree the same stripped environment, for example a small `_repo_env()` shared by repo_roots and export_tree, passed as `env=` to both subprocess calls. With GIT_DIR unset the output is byte-identical, so nothing the baseline runs measured changes. Optionally add one test that exports with GIT_DIR pointing elsewhere and checks that run.json's sha is HEAD of --repo.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
-          "file": "shared/testkit/fullrun_tree.py",
-          "line": null,
-          "finding": "repo_roots runs git with check=True: when --repo is not a git repository the user gets a CalledProcessError traceback instead of a SystemExit message. The call also inherits GIT_DIR/GIT_WORK_TREE from the environment.",
-          "suggestion": "Catch CalledProcessError and raise SystemExit; pass an environment without GIT_DIR/GIT_WORK_TREE.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
           "file": "shared/tests/test_fullrun_harness.py",
-          "line": null,
-          "finding": "`assert \"scenarios_release\" in capsys.readouterr().out` calls a method that consumes the capture buffer inside an assert (and a second one later).",
-          "suggestion": "Bind first, then assert.",
+          "line": 2398,
+          "finding": "No test checks that the hooks are executable. The ADR (difference 4 and the external-code-review row) says the shell shim and the post-receive, pre-commit and pre-receive hooks are made executable. Only `ghbin/gh` has its mode asserted. Removing the hook chmod calls at fullrun_capture.py:257 and 270 or fullrun_build.py:127 would keep every test green, even though git silently skips a hook that is not executable on POSIX, and that is the S11b/S12c fault injection.",
+          "suggestion": "In the inject equality computation (FakeScratch already writes the S11b and S12c hooks), or in a small POSIX-only test like the shim test, assert `st_mode & 0o111` for out/hooks/pre-commit and origin.git/hooks/pre-receive. For post-receive, assert it inside test_build_then_collect_run_offline (s.origin from run.json).",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/_fullrun_equality.py",
-          "line": null,
-          "finding": "The shims dict comprehension is one line of about 260 characters with eight chained .replace calls; the FakeScratch env line is about 230 characters.",
-          "suggestion": "Pull the placeholder substitution into a small helper and wrap the env dict.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/testkit/fullrun_classify.py",
-          "line": null,
-          "finding": "parse_transcript reassigns `content` inside the loop that iterates over it; correct, carried over unchanged from the original.",
-          "suggestion": "Name the payload result_content (optional).",
+          "category": "correctness",
+          "file": "shared/tests/test_fullrun_harness.py",
+          "line": 2390,
+          "finding": "Two tests depend on the real SHIPWRIGHT_FULLRUN_HOME. test_build_refuses_paths_the_prompt_would_have_to_quote and test_build_refuses_a_run_directory_inside_the_repository do not monkeypatch fullrun_tree.WORK_ROOT, so cmd_build's second guard (fullrun_build.py:88) runs against the developer's or CI's real SHIPWRIGHT_FULLRUN_HOME or ~/shipwright-fullrun. The whitespace test then depends on that folder being outside the repository: if it is inside (an env var pointing into the checkout), the test fails with 'inside the repository' instead of 'whitespace'. It also spawns two extra git processes against the real checkout. Nothing is written in either case, because both guards run before out.mkdir.",
+          "suggestion": "monkeypatch.setattr(fullrun_tree, 'WORK_ROOT', tmp_path / 'home') in both tests, as the two wiring tests already do.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/testkit/fullrun_tree.py",
-          "line": null,
-          "finding": "tar.extractall(..., filter=\"data\") needs Python 3.11.4 or later; the project declares 3.11+. WORK_ROOT keeps a relative SHIPWRIGHT_FULLRUN_HOME as given, so collect breaks when started from another folder.",
-          "suggestion": "Use Path(...).expanduser().resolve() for WORK_ROOT; document the 3.11.4 floor or fall back.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": ".shipwright/planning/iterate/iterate-2026-12-04-g10a-harness-modules/mini-plan.md",
-          "line": null,
-          "finding": "The Risk section says the real build of a scenario is not run in CI, but the offline wiring test runs build for S1 over a real git archive; only warm_uv is stubbed.",
-          "suggestion": "Reword it.",
+          "line": 988,
+          "finding": "repo_roots takes the main checkout to be the folder that holds `--git-common-dir`. That is right for a normal repository and its linked worktrees. For a `--separate-git-dir` clone or a submodule (common dir `<super>/.git/modules/<x>`), the second root is an unrelated folder, so the 'main checkout' half of the guard protects the wrong place. The work-tree half (`--show-toplevel`) still holds, so the effect is limited.",
+          "suggestion": "Document it under the ADR's stated limits, or skip roots[1].parent when its name is not '.git' (keep `--show-toplevel` either way).",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-04T01:05:58.450693+00:00",
+      "completed_at": "2026-12-04T01:28:14.629514+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "a5f5385200bd123be954f30dc8cd56233b8af280",
-      "reviewer_notes": "Residual severity: all findings are low. Nothing blocks the merge. The two medium doubts from earlier rounds are resolved at this head (guard covers the main checkout and list; regenerate_expected.py committed; seam prefix asserted). Worktree test is correct on Linux CI. CodeQL patterns: only the capsys.readouterr calls inside assert. Line cap holds. Architecture-rules check: not run by this reviewer. External LLM review: not run."
+      "reviewed_commit": "ae0289ebc699f1ae459b5a6f800ebc08be299d82",
+      "reviewer_notes": "Checked and clean. (1) Behaviour against the originals in C:/Users/SvenRoth/shipwright-stop3-harness/runscenario.py: export_tree, import_golden, write_env_sh, write_shims and cmd_build (lines 45-64, 296-385) match the moved code line for line, apart from the deliberate differences the ADR lists: WORK_ROOT, dev_repo, the copied shim with the seam prefix pointing at the copy, the chmods and the whitespace and in-repo refusals. (2) Secrets: run.json 'env' and env.sh come from release_scratch.build_env (built, never inherited; it has assert_no_secrets), and env.sh unsets the API keys and GITHUB_TOKEN. No private text is in the code or the fixtures; the only private-looking value is the 'C:/01_Development/shipwright' literal, kept as data to prove equality, which the ADR accepts. (3) Injection: every subprocess call uses an argv list, there is no shell=True, and env.sh quoting (`_q`) is correct for single quotes; variable names are filtered to [A-Za-z0-9_]. (4) Windows/WSL: is_ […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 7,
       "findings": [
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "shared/testkit/fullrun_tree.py",
+          "file": "shared/testkit/fullrun_build.py",
           "line": null,
-          "finding": "Claim under doubt: after the fix, the guard and the export work on the same repository — repo_roots now strips GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR, so -C <repo> decides which repository the guard checks. export_tree's own calls (rev-parse HEAD, archive) do not strip them: if GIT_DIR points at another repository B, the guard checks --repo A but the sha and exported content come from B. The write location is still the one the guard checked, the scratch repos are isolated, so the cost is wrong content, not a write in the wrong place.",
-          "suggestion": "Lift the env filter into a module-level helper and pass env= to the rev-parse HEAD and archive calls as well; or rebut: a GIT_DIR that differs from --repo is an operator error.",
+          "finding": "Claim under doubt: the {dev_repo} fence is the best available choice and a stated limit — fullrun_build.py passes dev_repo=Path(a.repo).resolve().as_posix(). Built from a campaign worktree (the normal case here), the model run is told to stay out of <main>/.worktrees/<unit> only. The original's literal C:/01_Development/shipwright covered the main checkout AND every worktree under it, so the fence is narrower than before. The ADR's reason (the prompt text is what the baselines measured) points the other way: repo_roots(Path(a.repo))[1], the main checkout, is already computed for the guard. On the maintainer machine it gives back exactly the original literal, so the prompt would be byte-identical to the baselines whether you build from main or from a worktree.",
+          "suggestion": "dev_repo=tree_mod.repo_roots(Path(a.repo))[1].as_posix(), or rebut why the worktree path is preferred",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/testkit/fullrun_env.py",
+          "line": null,
+          "finding": "Claim under doubt: copying the shim into <out>/ghbin pins the run to one source — write_shims copies SHIM from the live checkout (Path(__file__).parent), while gh_stub, the scenarios and the skill come from the exported HEAD tree. An uncommitted edit to gh_model_shim.py therefore reaches the run while every other file is HEAD. This breaks the 'everything from the export' rule the module docstrings state. The original had the same mix (the shim came from HERE). Now that the shim lives in the repo, the export already contains it: tree/shared/testkit/gh_model_shim.py.",
+          "suggestion": "copy from tree / 'shared' / 'testkit' / 'gh_model_shim.py' (write_shims already receives tree), or state the mix in the ADR",
           "source": "doubt-reviewer"
         },
         {
@@ -220,13 +202,49 @@
           "category": "boundary & contract",
           "file": "shared/testkit/fullrun_tree.py",
           "line": null,
-          "finding": "Claim under doubt: a bad --repo now ends in a clean SystemExit instead of a traceback — Holds for a non-repo, a bare repo and a bogus GIT_DIR. Not covered: git missing from PATH (FileNotFoundError), a repo with no commits (CalledProcessError in export_tree), and git older than 2.31 echoing the unknown --path-format flag (predates this delta). None is a safety failure.",
-          "suggestion": "Optional: catch FileNotFoundError, give rev-parse HEAD a returncode check; or accept as maintainer-tool edge cases.",
+          "finding": "Claim under doubt: the guard ignores inherited GIT_DIR, so it and the export agree on the repository — repo_roots strips GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR, but export_tree's `git -C repo rev-parse HEAD` and `git archive` run with the inherited environment. With GIT_DIR set (inside a git hook, or a wrapper that exports it), the guard checks --repo while the export takes HEAD from another repository, and run.json records that sha. Nothing is written into a repository (writes still go only to out and WORK_ROOT), so this is a silent wrong-tree risk, not a safety hole. The new test sets GIT_DIR but only reaches the refusals, never the export.",
+          "suggestion": "use the same stripped env for the rev-parse and archive calls in export_tree",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility / blast radius",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "Claim under doubt: the repository guard cannot be bypassed — Disproved for symlinks/junctions (both sides resolve()), Windows case (WindowsPath compares case-insensitively), linked worktrees under the main checkout (common-dir parent), relative paths and an existing symlinked out (resolved; out must be empty). Gaps found: (a) on case-insensitive POSIX filesystems (macOS APFS, WSL drvfs under /mnt/c), PosixPath compares case-sensitively and resolve() does not fix case, so --out /mnt/c/01_development/SHIPWRIGHT/x passes; (b) a sibling worktree outside the main checkout is not covered; (c) with --repo pointing at another clone, the harness's own checkout (DEFAULT_REPO) is not guarded; (d) `collect` runs no guard on --out or on the run.json paths it writes into (apply_phase, collected/). All of these need an operator mistake; none is an attack surface.",
+          "suggestion": "optionally add DEFAULT_REPO's roots to the guard and casefold on POSIX when the filesystem is case-insensitive; otherwise list (a)-(d) as stated limits",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/testkit/fullrun_build.py",
+          "line": null,
+          "finding": "Claim under doubt: refusing whitespace in the run directory and in SHIPWRIGHT_FULLRUN_HOME is the right-sized fix — Too broad: the default WORK_ROOT is ~/shipwright-fullrun, so on a Windows profile with a space (e.g. C:/Users/First Last) every build with the default settings refuses. WORK_ROOT paths reach the prompt only as prose ({skill}, {refs}, {tree}); env.sh quotes them with _q and the shims quote them. Only the out-derived paths ({env_sh}, {repo_posix}) sit unquoted in the shell line. Too narrow: '&', ';', '(', ')', '$' and quotes in --out break or inject into `source {env_sh} && cd {repo_posix}` exactly like a space does, and they pass the check. The wiring test also fails on any dev machine whose pytest tmp path contains a space.",
+          "suggestion": "check only out, against a shell-metacharacter set (or require shlex.quote(p) == p), and leave WORK_ROOT unchecked; or state the default-profile limitation",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering / hidden coupling",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "Claim under doubt: a shared WORK_ROOT tree is a faithful, immutable copy of HEAD — export_tree trusts .complete without comparing the full sha it holds, and keys trees by 8 hex chars. The tree is also writable: uv/__pycache__ and any model improvisation inside the plugin files persist and are reused by every later build at that sha, from every checkout, now that WORK_ROOT is shared by default rather than per harness folder. A reused, edited tree silently changes what a later run measures. The ADR states '.complete trust' and the missing lock as carried over, but not the cross-run reuse of a mutated tree.",
+          "suggestion": "compare .complete content to sha (one line) and add 'a tree is reused across runs and is not re-verified' to the stated limits",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract (oracle)",
+          "file": "shared/tests/fixtures/fullrun/inputs.json",
+          "line": null,
+          "finding": "Claim under doubt: expected.json proves the moved harness equals the original — I read the moved and original sources side by side. classify/RULES/READ_ONLY/GROUP_START, parse_transcript, model_commands, synth_steps, evidence, local_reflog, evidence_improvisations, timeline, order_flags, write_diff, collect, policy_for, inject, prompts, write_env_sh/model_env/settings, the gh shim and agg match apart from the deliberate differences: chmod, dev_repo, the shim copy, and the summarize wrap, which is output-equivalent because open() and read_text both translate newlines and the 4-space indent matches. The fixture runs never reach these branches: local_reflog parsing (the evidence repo is empty), the forced-push merge-base branch, check-ignore with an ignored entry, the dispatch/apply_phase branch, and the cmd_build seam/PATH/gh_missing wiring. A later edit to any of them would pass all three equality tests. The sha256 provenance cannot be checked inside the repo because the originals are not vendored. The ADR's narrowed claim is accurate. My source comparison closes the gap for this commit, not for future edits.",
+          "suggestion": "optionally add a non-zero-old push whose merge-base fails plus a committed reflog entry to the evidence fixture; before merge, run regenerate_expected.py against C:/Users/SvenRoth/shipwright-stop3-harness once (it should exit 0 and leave expected.json unchanged)",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-04T01:09:23.781147+00:00",
+      "completed_at": "2026-12-04T01:28:14.747385+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
@@ -330,14 +348,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-04T01:04:07.053603+00:00",
+      "completed_at": "2026-12-04T01:28:14.512601+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "a5f5385200bd123be954f30dc8cd56233b8af280"
+      "reviewed_commit": "ae0289ebc699f1ae459b5a6f800ebc08be299d82"
     },
     "plan_internal": {
       "review_type": "plan_internal",
