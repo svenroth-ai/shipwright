@@ -18,7 +18,7 @@ import importlib
 import json
 import re
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 PILOT = {"version": 2, "plugin": "shipwright-changelog", "plugin_root": "plugins/shipwright-changelog",
@@ -46,7 +46,13 @@ class Conversion:
 
     @classmethod
     def from_run(cls, data: dict) -> "Conversion":
-        return cls(**{**data, "scenario_ids": tuple(data["scenario_ids"])})
+        """The definition a run recorded, read back through ``parse`` so a hand-edited run.json passes the same checks."""
+        names = {f.name for f in fields(cls)}
+        if not isinstance(data, dict) or set(data) != names or not isinstance(data["scenario_ids"], (list, tuple)):
+            raise SystemExit(f"run.json: the recorded definition must hold exactly {', '.join(sorted(names))}")
+        return parse({"version": 2, "plugin": data["plugin"], "plugin_root": data["plugin_root"], "skill_path": data["skill_path"],
+                      "test_roots": [data["tests_root"]], "scenarios": [{"id": i} for i in data["scenario_ids"]]},
+                     str(data["source"]))
 
 
 def _relative(value, what: str) -> str:
@@ -131,24 +137,23 @@ def module_names(tree: Path, conv: Conversion) -> list[str]:
 
 def import_golden(tree: Path, conv: Conversion):
     """The golden package and its scenario modules, imported FROM THE EXPORTED TREE; every id the definition lists must exist."""
-    golden_dir(tree, conv)
-    sys.path[:0] = [str(tree / "shared" / "testkit"), str(tree / conv.tests_root)]
-    golden = importlib.import_module("golden")
-    if Path(golden.__file__).resolve().parent != golden_dir(tree, conv):
-        raise SystemExit(f"golden imported from {golden.__file__}, not from {conv.tests_root}/golden of {tree}")
-    absent = [m for m in (*HELPERS, *CAPTURE_MODULES)
-              if not (tree / conv.tests_root / "golden" / f"{m}.py").is_file()]
-    if absent:
+    golden_path = golden_dir(tree, conv)
+    absent = [m for m in (*HELPERS, *CAPTURE_MODULES) if not (golden_path / f"{m}.py").is_file()]
+    if absent:  # before anything of the tree is imported
         raise SystemExit(f"{conv.plugin}: the harness still follows the changelog's golden root; {conv.tests_root}/golden lacks "
                          f"{', '.join(m + '.py' for m in absent)}")
+    sys.path[:0] = [str(tree / conv.tests_root), str(tree / "shared" / "testkit")]
+    golden = importlib.import_module("golden")
+    if Path(golden.__file__).resolve().parent != golden_path:
+        raise SystemExit(f"golden imported from {golden.__file__}, not from {conv.tests_root}/golden of {tree}")
     mods = {m: importlib.import_module(f"golden.{m}") for m in module_names(tree, conv)}
     for name, mod in mods.items():
         if not isinstance(getattr(mod, "SCENARIOS", None), dict):
             raise SystemExit(f"{conv.tests_root}/golden/{name}.py has no SCENARIOS dict")
     known = {sid for mod in mods.values() for sid in mod.SCENARIOS}
-    absent = sorted(set(conv.scenario_ids) - known)
-    if absent:
-        raise SystemExit(f"the definition lists scenarios the golden modules do not define: {', '.join(absent)}")
+    unknown_ids = sorted(set(conv.scenario_ids) - known)
+    if unknown_ids:
+        raise SystemExit(f"the definition lists scenarios the golden modules do not define: {', '.join(unknown_ids)}")
     return golden, mods
 
 

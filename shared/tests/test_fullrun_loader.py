@@ -106,6 +106,10 @@ def test_a_malformed_definition_is_refused(change, message):
     with pytest.raises(SystemExit) as stopped:
         fd.parse(_definition(**change), "t")
     assert message in str(stopped.value)
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+def test_a_definition_without_a_skill_path_is_refused():
     broken = _definition()
     del broken["skill_path"]
     with pytest.raises(SystemExit) as missing:
@@ -135,3 +139,15 @@ def test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused
     with pytest.raises(SystemExit) as dup:
         fd.all_scenarios({"scenarios_a": type("M", (), {"SCENARIOS": {"D1": 1}}), "scenarios_b": type("M", (), {"SCENARIOS": {"D1": 2}})})
     assert "defined in scenarios_a and in scenarios_b" in str(dup.value)
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+@pytest.mark.parametrize("change, message", [({"extra": 1}, "must hold exactly"), ({"scenario_ids": "D1"}, "must hold exactly"),
+                                              ({"tests_root": "../x"}, "exactly one entry inside"), ({"plugin_root": "/abs"}, "repo-relative")])
+def test_a_hand_edited_run_definition_is_refused_in_plain_words(change, message):
+    recorded = fd.parse(_definition(), "t").as_run()
+    assert fd.Conversion.from_run(recorded) == fd.parse(_definition(), "t")
+    with pytest.raises(SystemExit) as stopped:
+        fd.Conversion.from_run({**recorded, **change})
+    assert message in str(stopped.value)
+

@@ -1,4 +1,9 @@
-"""``dry`` replays a built run without a model, through the generic loader, and reproduces the committed replay trace (G10b)."""
+"""``dry`` replays a built run without a model, through the generic loader, and reproduces the committed replay trace (G10b).
+
+Every changelog scenario is either held equal to its committed trace here (``EQUAL``) or named with its by-design reason
+(``BY_DESIGN``); a test checks that the two tables together cover every scenario the changelog's golden root defines.
+Network: the first build of the module runs the harness's one online ``uv`` resolve (``warm_uv``) for the exported tree; the
+later builds reuse that cache, and the refusal tests that never replay skip the warm-up altogether."""
 
 from __future__ import annotations
 
@@ -51,25 +56,45 @@ def home(tmp_path_factory):
     return tmp_path_factory.mktemp("fullrun-home")
 
 
-def _build(tmp_path, home, monkeypatch, scenario: str, layout: str | None = None) -> Path:
+_REAL_WARM = fullrun_tree.warm_uv
+_WARMED: list[bool] = []
+
+
+def _warm_once(tree, tmp) -> None:
+    if not _WARMED:
+        _REAL_WARM(tree, tmp)
+        _WARMED.append(True)
+
+
+def _build(tmp_path, home, monkeypatch, scenario: str, layout: str | None = None, warm: bool = True) -> Path:
     monkeypatch.setattr(fullrun_tree, "WORK_ROOT", home)
+    monkeypatch.setattr(fullrun_tree, "warm_uv", _warm_once if warm else (lambda tree, tmp: None))
     out = tmp_path / "run"
     argv = ["build", scenario, "--out", str(out), "--repo", str(_REPO)] + (["--layout", layout] if layout else [])
     runscenario.main(argv)
     return out
 
 
-# The scenarios that run the whole release flow with the default answers and no injected fault: the dry run can reproduce them.
-# (A scenario with a fault hook, such as S11b or S12c, differs from its trace by design: a model run gets the fault through
-# the environment, the replay driver gets it between steps.)
+# The changelog scenarios whose whole release flow dry reproduces: (id, layout). A scenario built in both layouts appears twice.
+EQUAL = [("S1", "legacy"), ("S1", "drops"), ("S1d", None), ("S1t", None), ("S2g", "legacy"), ("S2g", "drops"), ("S2a", "legacy"),
+         ("S2a", "drops"), ("S2u", "legacy"), ("S2u", "drops"), ("S5a", None), ("S5b", None), ("S11a", None), ("S12a", None),
+         ("S12b", None), ("S12c", None), ("S14a", None), ("S14b", None), ("S14c", None), ("S14d", None), ("S14e", None),
+         ("S15", None), ("S16a", None), ("S16b", None), ("S16c", None), ("S16d", None)]
+_STEP = "built at a single step (the scenario's own test drives the steps one by one): dry refuses it"
+_HOOK = "a fault hook runs between two steps in the golden test and cannot be rebuilt from run.json: dry refuses it"
+BY_DESIGN = {**{i: _STEP for i in ("S3", "S3b", "S3c", "S4", "S6", "S7a", "S7b", "S7c", "S8", "S8b", "S9", "S10",
+                                   "S17a", "S17b", "S18a", "S18b", "S18c", "S19")},
+             **{i: _HOOK for i in ("S2h", "S2m", "S2s", "S11b", "S16e", "S16f")},
+             "S13": "a dispatched run that waits for a person's merge and resumes in a second pass: dry replays one pass"}
+
+
 @pytest.mark.covers("FR-01.11/AC98")
-@pytest.mark.parametrize("scenario, layout", [("S1", "legacy"), ("S1", "drops"), ("S12a", None), ("S14a", None)])
+@pytest.mark.parametrize("scenario, layout", EQUAL, ids=[f"{i}-{lay or 'default'}" for i, lay in EQUAL])
 def test_dry_reproduces_the_committed_replay_trace_step_by_step(tmp_path, home, monkeypatch, capsys, isolated_imports, scenario, layout):
     out = _build(tmp_path, home, monkeypatch, scenario, layout)
     runscenario.main(["dry", "--out", str(out)])
     steps = json.loads((out / "dry_steps.json").read_text(encoding="utf-8"))
-    assert steps and all(s["exit_code"] == 0 for s in steps)
-    assert (out / "dry_commands.json").is_file()
+    assert steps and (out / "dry_commands.json").is_file()
     capsys.readouterr()
     runscenario.main(["collect", "--out", str(out)])
     assert "dry trace IDENTICAL to the committed replay trace" in capsys.readouterr().out
@@ -84,14 +109,28 @@ def test_dry_reproduces_the_committed_replay_trace_step_by_step(tmp_path, home, 
 
 
 @pytest.mark.covers("FR-01.11/AC98")
-@pytest.mark.parametrize("scenario", ["S10", "S3"])  # S10 is captured at a later step, S3 at the first: neither calls a release flow
-def test_dry_refuses_a_run_that_was_captured_at_a_step(tmp_path, home, monkeypatch, isolated_imports, scenario):
-    out = _build(tmp_path, home, monkeypatch, scenario)
-    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["kind"] == "step"
+def test_every_changelog_scenario_is_held_equal_or_named_with_its_reason(isolated_imports):
+    import fullrun_definition as fd
+    known = set(fd.all_scenarios(fd.import_golden(_REPO, fd.resolve(_REPO))[1]))
+    equal = {sid for sid, _ in EQUAL}
+    assert not equal & set(BY_DESIGN)
+    assert equal | set(BY_DESIGN) == known
+
+
+_WHOLE = "dry replays a whole release flow"
+_REFUSALS = [("S10", "step", _WHOLE), ("S3", "step", _WHOLE), ("S11b", "release_flow", "injects a fault before commit-and-tag"),
+             ("S13", "release_flow", "waits for a person's merge")]
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+@pytest.mark.parametrize("scenario, kind, text", _REFUSALS)
+def test_dry_refuses_what_it_cannot_replay(tmp_path, home, monkeypatch, isolated_imports, scenario, kind, text):
+    out = _build(tmp_path, home, monkeypatch, scenario, warm=False)
+    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["kind"] == kind
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["dry", "--out", str(out)])
-    assert "dry replays a whole release flow" in str(stopped.value)
-    assert not (out / "dry_steps.json").exists()
+    assert text in str(stopped.value)
+    assert not (out / "dry.started").exists()
 
 
 @pytest.mark.covers("FR-01.11/AC98")
@@ -110,12 +149,26 @@ def test_uv_stays_reachable_when_the_scratch_path_drops_its_folder(tmp_path):
 
 @pytest.mark.covers("FR-01.11/AC98")
 def test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run(tmp_path, home, monkeypatch, isolated_imports):
-    out = _build(tmp_path, home, monkeypatch, "S1", "legacy")
+    out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
+    for name in ("final.txt", "transcript.jsonl", "dry_steps.json", "dry.started"):  # dry.started: a replay that died half-way
+        (out / name).write_text("x\n", encoding="utf-8")
+        with pytest.raises(SystemExit) as stopped:
+            runscenario.main(["dry", "--out", str(out)])
+        assert name in str(stopped.value)
+        (out / name).unlink()
+    (out / "dry.started").write_text("x\n", encoding="utf-8")
     (out / "final.txt").write_text("RUN-END\n", encoding="utf-8")
-    with pytest.raises(SystemExit) as stopped:
-        runscenario.main(["dry", "--out", str(out)])
-    assert "final.txt" in str(stopped.value) and not (out / "dry_steps.json").exists()
-    (out / "dry_steps.json").write_text("[]", encoding="utf-8")
     with pytest.raises(SystemExit) as mixed:
         runscenario.main(["collect", "--out", str(out)])
     assert "dry replay and model evidence" in str(mixed.value)
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+def test_dry_refuses_a_flow_setting_it_does_not_know(tmp_path, home, monkeypatch, isolated_imports):
+    out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    run["flow"]["surprise"] = 1
+    (out / "run.json").write_text(json.dumps(run), encoding="utf-8")
+    with pytest.raises(SystemExit) as stopped:
+        runscenario.main(["dry", "--out", str(out)])
+    assert "does not know the flow setting(s) surprise" in str(stopped.value)

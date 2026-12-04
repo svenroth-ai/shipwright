@@ -39,13 +39,20 @@ All commands run from the repository root; `runscenario.py` starts from any fold
    The build runs the scenario's own set-up up to the point where the model takes over and writes `prompt-sub.md`,
    `env.sh`, `run.json`, the gh shims under `ghbin/`, and prints the prompt. It does one online `uv` resolve first;
    the run itself is offline. The build exports the commit `HEAD`, so **commit before you build**: uncommitted changes are not in the run.
-3. **Check the harness first (optional but cheap), in a build of its own:** `uv run shared/testkit/runscenario.py dry --out <check dir>` (a separate
-   `build` into `<check dir>`, never the run dir the model will use: the replay changes the scratch project) replays the
-   recorded flow over the built scratch with no model, then `collect` (step 5) must print
-   `dry trace IDENTICAL to the committed replay trace`. If it does not, the harness or the scratch is wrong, not the
-   model: stop there. a `differs` for a scenario nobody analysed is a question for the operator, not proof that the harness is broken. `dry` covers the scenarios built at a whole release flow with the default
-   answers (accept the preview, no fault); a scenario that injects a fault (S11b, S12c) differs from its
-   trace by design, and `dry` refuses a run built at a single step (S3, S4, S10 and others). CI holds a representative set equal to its committed trace (S1 in both layouts, S12a, S14a); a survey of all scenarios found about half equal and the rest to be fault, autonomy or policy variants that were not analysed.
+3. **Check the harness first (optional but cheap), in a build of its own:** `uv run shared/testkit/runscenario.py dry --out <check dir>`
+   (a separate `build` into `<check dir>`, never the run dir the model will use: the replay changes the scratch project, and `dry`
+   refuses a folder it or a model has already used) replays the recorded flow over the built scratch with no model. Then
+   `collect` (step 5) prints `dry trace IDENTICAL to the committed replay trace`; **only that printed line counts: `collect` exits 0 even
+   for a differing trace.** If it prints `differs` for a scenario in the equal list below, the harness or the scratch is wrong, not the
+   model: stop there. Builds at one commit run one at a time (the exported tree is shared and a second build can replace it mid-extract).
+   Which changelog scenarios `dry` covers, all 47 accounted for (a test checks the two lists against the golden root):
+   - **Equal to the committed trace, held in CI:** S1 (both layouts), S1d, S1t, S2g, S2a, S2u (both layouts each), S5a, S5b, S11a, S12a, S12b,
+     S12c, S14a to S14e, S15, S16a to S16d.
+   - **Refused, a run built at a single step** (the scenario's test drives the steps one by one, so there is no whole flow to replay):
+     S3, S3b, S3c, S4, S6, S7a, S7b, S7c, S8, S8b, S9, S10, S17a, S17b, S18a, S18b, S18c, S19.
+   - **Refused, a fault hook** (it runs between two steps in the golden test and is not in `run.json`, so the replay would differ by design):
+     S2h, S2m, S2s, S11b, S16e, S16f.
+   - **Refused, a dispatched run that waits for a person's merge:** S13 (the replay is one pass, the scenario has two).
 4. **Spawn the Opus subagent** with the content of `<run dir>/prompt-sub.md` as its prompt (Agent tool, model `opus`).
    It reads the skill from the exported tree, runs every shell command as `source <run dir>/env.sh && cd <scratch> && ...`
    and ends with its closing summary, the `OPERATOR-QUESTION` and `OPERATOR-ANSWER` lines, one `CMD:` line per command and
