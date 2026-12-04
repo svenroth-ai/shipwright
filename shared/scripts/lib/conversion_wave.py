@@ -190,6 +190,13 @@ def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
     return [f"{rel or 'the findings file'}: a wave unit may change only the disposition line of its own id ({own}); changed: {str(x)[1:][:80]!r}" for x in lines if not own_line.match(str(x)[1:])]
 
 
+def _clean_fallback(do: str | None, change: dict, moves: list, deltas: list, dropped: list) -> bool:
+    """A ``remove_if_tp_test`` row that removes and moves nothing at all."""
+    if do != "remove_if_tp_test":
+        return False
+    return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped"))
+
+
 def check(change: dict, ctx: dict) -> dict:
     """``{"ok", "unit", "refusals", "fallback_later"}`` for one wave unit's change; nothing is written."""
     out: list[str] = []
@@ -216,8 +223,7 @@ def check(change: dict, ctx: dict) -> dict:
     dropped = _dicts(change, "deltas_dropped")
     out += [f"delta for {d.get('scenario')}/{d.get('field')} does not cite {own}: each wave unit writes its own deltas citing its own id" for d in deltas if own not in (d.get("cites") or [])]
     out += [f"{m.get('scenario')} ({m.get('field') or 'any field'}) moved with no approved delta citing {own} (a frozen file's delta must also name its before and after hash)" for m in moves if not _tied(m, deltas, own)]
-    nothing_changed = not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped"))
-    if do == "remove_if_tp_test" and nothing_changed:   # a conditional row that falls back to later deletes and moves nothing: there is no change an ac-at-start item could authorize
+    if _clean_fallback(do, change, moves, deltas, dropped):   # a conditional row that falls back to later deletes and moves nothing: there is no change an ac-at-start item could authorize
         flags["fallback_later"] = True
     elif not [i for i in ac_items if i.get("kind") in ("change", "remove")]:
         out.append("no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)")
