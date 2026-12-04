@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-04-g10a-harness-modules",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:33:10.620583+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach / risk",
+          "file": null,
+          "line": null,
+          "finding": "The acceptance criterion (\"done when `dry` mode reproduces the changelog replay traces in CI\") cannot be satisfied by this plan: `cmd_dry` and the generic loader are explicitly deferred to G10b, and the test suite even asserts \"`dry` is absent.\" Either the criterion belongs to G10b, or G10a is not \"done\" by its own AC.",
+          "suggestion": "Resolve explicitly against the brief (which wins on conflict). If the AC is G10a's, add a note stating it is met incrementally and finalize at G10b, or get an operator decision recorded — otherwise CI/verification will block on an unreachable criterion.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Module split is done by symbol relocation, and the expected outputs (`expected.json`) are generated once from the original harness on the author's machine. Windows path/encoding assumptions in the original (`_msys`, `_q`, `split(os.sep)`) may make the Linux CI golden comparison fail or, worse, silently diverge (e.g., CRLF in fixtures, locale-dependent stderr capture in `Captured`).",
+          "suggestion": "Regenerate `expected.json` on Linux CI from the original harness in the same PR (or commit both a Windows and POSIX golden), and pin `PYTHONUTF8=1`/newline handling in `Captured` so the golden is environment-independent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "New `WORK_ROOT = SHIPWRIGHT_FULLRUN_HOME or ~/shipwright-fullrun` — no handling of unset var with read-only/no home, and nothing states how the operator's existing `baseline-runs` (25 MB, kept as data) relates to the new root. Old run directories produced by the external harness used `HERE`; existing partial runs will not be found after the move.",
+          "suggestion": "Document in the operator notes that prior run artifacts stay at the old location; consider erroring clearly if `WORK_ROOT` exists but lacks expected layout, rather than failing cryptically inside `collect`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Cross-module split introduces import cycles risk: `fullrun_tree.py` is \"shared by build and collect,\" and `collect` keeps the `dry_steps.json` branch even though nothing here writes it — dead-until-G10b code that's hard to test through the golden fixture.",
+          "suggestion": "Keep the `dry_steps.json` branch but add a small unit path exercising it (a fixture file in the run dir) so it isn't untested for a full sub-iterate.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The \"every harness file ≤ 300 lines\" test will break on the first legitimate edit that pushes a file to 301 lines; it tests a style rule, not behaviour, and the cap is already satisfied by design here.",
+          "suggestion": "Acceptable as a guard, but make the failure message point at the split convention rather than reading like a functional regression, and exclude `gh_model_shim.py` if it's vendored verbatim (its length is inherited, not chosen).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "write_shims`/`write_env_sh` write executable shell scripts into `WORK_ROOT` and are invoked by an agent-spawned Opus subagent. If `WORK_ROOT` is ever set to a shared or world-writable path, a pre-planted shim would be executed with the operator's gh credentials.",
+          "suggestion": "Assert `WORK_ROOT` is not group/world-writable before writing shims (cheap check in `fullrun_env.py`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "fullrun_agg.py` now takes run name from path instead of `split(os.sep)[1]`; original relied on relative invocation. No mention of whether `agg` was ever called with an absolute path in operator workflow — if the operator procedure (G10b doc) shows absolute paths, verify the new extraction handles trailing separators.",
+          "suggestion": "Use `Path(p).name` semantics and add a one-line test.  Overall assessment: The split is well-scoped, behavior-preserving in intent, and appropriately avoids over-production; the main gaps are the AC/G10b boundary ambiguity and environment-portability of the golden fixtures. Both are concrete and fixable within this iterate.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The acceptance criteria require `dry` to reproduce the changelog replay traces in CI. The mini-plan explicitly leaves `dry` to G10b and tests that the command is absent. Build, collect, and report fixtures cannot establish end-to-end replay parity.",
+          "suggestion": "Verify the acceptance gate against the rev 6 brief. If replay parity gates G10a, include the minimum replay wiring and exercise it through the CLI in CI. If the brief assigns that gate to G10b or to the combined change, document that assignment and keep G10a’s parity checks scoped to the moved functionality. Remove the test that requires `dry` to be absent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The move changes how the CLI locates the checkout and how generated Git Bash wrappers locate `gh_model_shim.py`. The proposed fixtures can pass even if build or collect fails when invoked from outside the checkout, or if the wrapper mishandles a path containing spaces.",
+          "suggestion": "Add a network-free smoke test through the supported CLI from a different working directory, using a temporary `SHIPWRIGHT_FULLRUN_HOME` with spaces. Stub the UV warm-up and any model call so the test can exercise the generated wrapper, verify argument forwarding, and confirm collect finds the run and writes its report.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan requires fixtures with no private text, but it does not say how `expected.json` was checked. The collector processes model text and Git evidence, so a golden file generated by the original harness could preserve local paths, Git identities, or transcript excerpts.",
+          "suggestion": "Generate the committed fixtures from synthetic transcripts and a scratch repository with fixed dummy Git identities. Inspect both fixture files, including embedded report text, before committing them.  The module split is sound for a behavior-preserving move, but the replay gate needs to be reconciled and the relocated CLI and shim need a smoke test. Shell execution was blocked in this session, so this review relies on the supplied specification and mini-plan without independent verification of the brief or harness source.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-04T00:32:56.704795+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- **Category: approach / risk — Severity: medium**\n  **Finding:** The acceptance criterion (\"done when `dry` mode reproduces the changelog replay traces in CI\") cannot be satisfied by this plan: `cmd_dry` and the generic loader are explicitly deferred to G10b, and the test suite even asserts \"`dry` is absent.\" Either the criterion belongs to G10b, or G10a is not \"done\" by its own AC.\n  **Suggestion:** Resolve explicitly against the brief (which wins on conflict). If the AC is G10a's, add a note stating it is met incrementally and finalize at G10b, or get an operator decision recorded — otherwise CI/verification will block on an unreachable criterion.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Module split is done by symbol relocation, and the expected outputs (`expected.json`) are generated once from the original harness on the author's machine. Windows path/encoding assumptions in the original (`_msys`, `_q`, `split(os.sep)`) may make the Linux CI golden comparison fail or, worse, silently diverge (e.g., CRLF in fixtures, locale-dependent stderr capture in `Captured`).\n  **Suggestion:** Regenerate `expected.json` on Linux CI from the original harness in the same PR (or commit both a Windows and POSIX golden), and pin `PYTHONUTF8=1`/newline handling in `Captured` so the golden is environment-independent.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** New `WORK_ROOT = SHIPWRIGHT_FULLRUN_HOME or ~/shipwright-fullrun` — no handling of unset var with read-only/no home, and nothing states how the operator's existing `baseline-runs` (25 MB, kept as data) relates to the new root. Old run directories produced by the external harness used `HERE`; existing partial runs will not be found after the move.\n  **Suggestion:** Document in the operator notes that prior run artifacts stay at the old location; consider erroring clearly if `WORK_ROOT` exists but lacks expected layout, rather than failing cryptically inside `collect`.\n\n- […truncated]\n\n[openai] 1. **Category:** dependency · **Severity:** high  \n   **Finding:** The acceptance criteria require `dry` to reproduce the changelog replay traces in CI. The mini-plan explicitly leaves `dry` to G10b and tests that the command is absent. Build, collect, and report fixtures cannot establish end-to-end replay parity.  \n   **Suggestion:** Verify the acceptance gate against the rev 6 brief. If replay parity gates G10a, include the minimum replay wiring and exercise it through the CLI in CI. If the brief assigns that gate to G10b or to the combined change, document that assignment and keep G10a’s parity checks scoped to the moved functionality. Remove the test that requires `dry` to be absent.\n\n2. **Category:** risk · **Severity:** medium  \n   **Finding:** The move changes how the CLI locates the checkout and how generated Git Bash wrappers locate `gh_model_shim.py`. The proposed fixtures can pass even if build or collect fails when invoked from outside the checkout, or if the wrapper mishandles a path containing spaces.  \n   **Suggestion:** Add a network-free smoke test through the supported CLI from a different working directory, using a temporary `SHIPWRIGHT_FULLRUN_HOME` with spaces. Stub the UV warm-up and any model call so the test can exercise the generated wrapper, verify argument forwarding, and confirm collect finds the run and writes its report.\n\n3. **Category:** security · **Severity:** medium  \n   **Finding:** The plan requires fixtures with no private text, but it does not say how `expected.json` was checked. The collector processes model text and Git evidence, so a golden file generated by the original harness could preserve local paths, Git identities, or transcript excerpts.  \n   **Suggestion:** Generate the committed fixtures from synthetic transcripts and a scratch repository with fixed dummy Git identities. Inspect both fixture files, including embedded report text, before committing them.\n\nThe module split is sound for a behavior-preservi […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "repo_roots treats the parent of --git-common-dir as the main checkout. That holds for a normal clone but not for worktrees of a bare clone (the parent of the common dir, e.g. the home folder, is then treated as the repository and refused) nor for submodules. On git older than 2.31 the unknown --path-format flag is echoed back instead of failing.",
+          "suggestion": "Only use the common dir's parent when the common dir is not bare, or take the first entry of git worktree list --porcelain.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "repo_roots runs git with check=True: when --repo is not a git repository the user gets a CalledProcessError traceback instead of a SystemExit message. The call also inherits GIT_DIR/GIT_WORK_TREE from the environment.",
+          "suggestion": "Catch CalledProcessError and raise SystemExit; pass an environment without GIT_DIR/GIT_WORK_TREE.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_fullrun_harness.py",
+          "line": null,
+          "finding": "`assert \"scenarios_release\" in capsys.readouterr().out` calls a method that consumes the capture buffer inside an assert (and a second one later).",
+          "suggestion": "Bind first, then assert.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/_fullrun_equality.py",
+          "line": null,
+          "finding": "The shims dict comprehension is one line of about 260 characters with eight chained .replace calls; the FakeScratch env line is about 230 characters.",
+          "suggestion": "Pull the placeholder substitution into a small helper and wrap the env dict.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/testkit/fullrun_classify.py",
+          "line": null,
+          "finding": "parse_transcript reassigns `content` inside the loop that iterates over it; correct, carried over unchanged from the original.",
+          "suggestion": "Name the payload result_content (optional).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "tar.extractall(..., filter=\"data\") needs Python 3.11.4 or later; the project declares 3.11+. WORK_ROOT keeps a relative SHIPWRIGHT_FULLRUN_HOME as given, so collect breaks when started from another folder.",
+          "suggestion": "Use Path(...).expanduser().resolve() for WORK_ROOT; document the 3.11.4 floor or fall back.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/iterate/iterate-2026-12-04-g10a-harness-modules/mini-plan.md",
+          "line": null,
+          "finding": "The Risk section says the real build of a scenario is not run in CI, but the offline wiring test runs build for S1 over a real git archive; only warm_uv is stubbed.",
+          "suggestion": "Reword it.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-04T01:05:58.450693+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a5f5385200bd123be954f30dc8cd56233b8af280",
+      "reviewer_notes": "Residual severity: all findings are low. Nothing blocks the merge. The two medium doubts from earlier rounds are resolved at this head (guard covers the main checkout and list; regenerate_expected.py committed; seam prefix asserted). Worktree test is correct on Linux CI. CodeQL patterns: only the capsys.readouterr calls inside assert. Line cap holds. Architecture-rules check: not run by this reviewer. External LLM review: not run."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "Claim under doubt: after the fix, the guard and the export work on the same repository — repo_roots now strips GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR, so -C <repo> decides which repository the guard checks. export_tree's own calls (rev-parse HEAD, archive) do not strip them: if GIT_DIR points at another repository B, the guard checks --repo A but the sha and exported content come from B. The write location is still the one the guard checked, the scratch repos are isolated, so the cost is wrong content, not a write in the wrong place.",
+          "suggestion": "Lift the env filter into a module-level helper and pass env= to the rev-parse HEAD and archive calls as well; or rebut: a GIT_DIR that differs from --repo is an operator error.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/testkit/fullrun_tree.py",
+          "line": null,
+          "finding": "Claim under doubt: a bad --repo now ends in a clean SystemExit instead of a traceback — Holds for a non-repo, a bare repo and a bogus GIT_DIR. Not covered: git missing from PATH (FileNotFoundError), a repo with no commits (CalledProcessError in export_tree), and git older than 2.31 echoing the unknown --path-format flag (predates this delta). None is a safety failure.",
+          "suggestion": "Optional: catch FileNotFoundError, give rev-parse HEAD a returncode check; or accept as maintainer-tool edge cases.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-04T01:09:23.781147+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ae0289ebc699f1ae459b5a6f800ebc08be299d82"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/testkit/fullrun_env.py:66–69 (`write_shims`)",
+          "line": null,
+          "finding": "The bare `gh` / `gh.cmd` shims are written with `write_bytes`, which never sets the executable bit. On POSIX (CI/Linux), a model run that types `gh pr create` gets \"permission denied\", so the whole `--via=bare` route is broken there. The original harness lived on a Windows maintainer box, so this only surfaces now that the code moved into a cross-platform testkit.",
+          "suggestion": "os.chmod(ghbin / \"gh\", 0o755)` after writing (and skip the `.cmd`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/testkit/fullrun_build.py:55 (`gh_missing` PATH scrub)",
+          "line": null,
+          "finding": "Path(p) != s.stub_state / \"bin\"` only removes an exact path match; PATH entries with a trailing separator, a different case (POSIX), or a relative form let the stub `gh` remain reachable in the S16f \"gh is absent\" scenario, silently changing the scenario's semantics.",
+          "suggestion": "Normalize each entry (`Path(p).resolve()` inside a try) before comparing, or compare against both `stub_state/bin` and its resolved form.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/testkit/fullrun_tree.py:29–36 (`export_tree`)",
+          "line": null,
+          "finding": "The check-then-populate of `t-<sha8>` (rmtree + extract + `.complete` marker) has no lock; two concurrent builds of the same sha can race and one can read a half-extracted tree. The git-archive sha makes this a real, if narrow, window once the harness is in CI.",
+          "suggestion": "Extract to a temp directory and atomically rename, or write `.complete` only after extraction (already done) and re-check it before reuse — the rmtree-while-reading case is the one to close.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/testkit/fullrun_classify.py:24–36 (RULES with `ARGS`/`[^\\n]` spanning `&&`)",
+          "line": null,
+          "finding": "git push[^\\n]--tags` claims the first `git push` of a chained command like `git push origin HEAD && git push --tags`, so the head push is misclassified and `finditer`'s non-overlap means `push-head` never matches the second occurrence (fixture case 5 shows `push-tags` + `push-other`). This is byte-equal to the original, so it satisfies AC97, but the classification is wrong for a plausible model transcript and worth a follow-up.",
+          "suggestion": "Constrain the flags pattern to a single command (`(?:[^\\n;&|]|\\\\\\n)` as used for `ARGS`) in the push/tag rules too.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_fullrun_harness.py / fixtures",
+          "line": null,
+          "finding": "The model-transcript branch of the real `collect()` command (transcript.jsonl → commands.json → diff) is never exercised end-to-end; the wiring test covers only the `final.txt` subagent branch, and the transcript path is covered only through the pure functions in `compute_collect`. A wiring bug (e.g. transcript file lookup order, `run.json` field mismatches) in that branch would pass the suite.",
+          "suggestion": "Extend the wiring test with a `transcript.jsonl` variant using the fixture transcript.  Note on the acceptance criterion \"dry mode reproduces the changelog replay traces in CI\": that is explicitly G10b per the brief (generic loader + dry port + operator procedure), and the diff correctly scopes itself to G10a (build/collect/report move + AC97). No `dry` command exists yet in `runscenario.py`; this diff alone cannot satisfy the done-when — that is expected, not a defect.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — [shared/testkit/fullrun_prompts.py:64](shared/testkit/fullrun_prompts.py#L64)",
+          "line": null,
+          "finding": "The generated helper command interpolates `env.sh` and the scratch repo path without shell quoting. With the wiring test’s own `run dir` path, Bash splits the path at the space and `source` fails before the helper can run any release command.",
+          "suggestion": "Shell-quote both paths when rendering the command. Extend the wiring test to execute the generated command prefix from a run directory containing a space.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — [shared/testkit/fullrun_env.py:70](shared/testkit/fullrun_env.py#L70)",
+          "line": null,
+          "finding": "On POSIX, `write_bytes` creates the bare `gh` shim without execute permission. Bash can skip it and reach a later `gh` on `PATH`, bypassing the harness’s timed stub. The build and capture code also writes Git hooks without execute permission, so Git ignores the push logger and the scenario fault hooks on POSIX.",
+          "suggestion": "Set execute permissions on the generated shell shim and hooks. Exercise a bare `gh` call and verify that a local push produces evidence in a POSIX test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — [shared/tests/test_fullrun_harness.py:109](shared/tests/test_fullrun_harness.py#L109)",
+          "line": null,
+          "finding": "The wiring test replaces the archive with the live checkout and checks whether imports came from that same checkout. It would pass if the harness accidentally loaded live modules for an archived run. The test also supplies `git status` as the only helper command and checks artifact existence, so it can pass without demonstrating that a release command reaches the collected trace.",
+          "suggestion": "Run one fixed scenario against an archive or a distinct exported tree, assert the imported module locations, and check a classified release command in the resulting `commands.json` and trace.  Ship-with-fixes. Fix helper command execution and evidence capture before shipping. Local shell access was blocked, so this review used the supplied diff and section context. I could not verify the normative brief or original harness, and the supplied scope assigns the `dry` command to G10b.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-04T00:52:12.098568+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Overall this is a careful, well-tested port: the equality fixtures are generated from the original harness (with provenance hashes), the launch refusal, line cap, and repo-internal-out guards are all directly tested, and the wiring test exercises build→collect end-to-end offline. I found only a few concrete issues, none of which break the AC97 equality requirement.\n\n- Category: edge-case\n  Severity: medium\n  File: shared/testkit/fullrun_env.py:66–69 (`write_shims`)\n  Finding: The bare `gh` / `gh.cmd` shims are written with `write_bytes`, which never sets the executable bit. On POSIX (CI/Linux), a model run that types `gh pr create` gets \"permission denied\", so the whole `--via=bare` route is broken there. The original harness lived on a Windows maintainer box, so this only surfaces now that the code moved into a cross-platform testkit.\n  Suggestion: `os.chmod(ghbin / \"gh\", 0o755)` after writing (and skip the `.cmd`).\n\n- Category: edge-case\n  Severity: low\n  File: shared/testkit/fullrun_build.py:55 (`gh_missing` PATH scrub)\n  Finding: `Path(p) != s.stub_state / \"bin\"` only removes an exact path match; PATH entries with a trailing separator, a different case (POSIX), or a relative form let the stub `gh` remain reachable in the S16f \"gh is absent\" scenario, silently changing the scenario's semantics.\n  Suggestion: Normalize each entry (`Path(p).resolve()` inside a try) before comparing, or compare against both `stub_state/bin` and its resolved form.\n\n- Category: edge-case\n  Severity: low\n  File: shared/testkit/fullrun_tree.py:29–36 (`export_tree`)\n  Finding: The check-then-populate of `t-<sha8>` (rmtree + extract + `.complete` marker) has no lock; two concurrent builds of the same sha can race and one can read a half-extracted tree. The git-archive sha makes this a real, if narrow, window once the harness is in CI.\n  Suggestion: Extract to a temp directory and atomically rename, or write `.complete` only after extraction (already done) and re-check it befo […truncated]\n\n[openai] - Category: bug\n- Severity: high\n- File:line — [shared/testkit/fullrun_prompts.py:64](shared/testkit/fullrun_prompts.py#L64)\n- Finding: The generated helper command interpolates `env.sh` and the scratch repo path without shell quoting. With the wiring test’s own `run dir` path, Bash splits the path at the space and `source` fails before the helper can run any release command.\n- Suggestion: Shell-quote both paths when rendering the command. Extend the wiring test to execute the generated command prefix from a run directory containing a space.\n\n- Category: bug\n- Severity: medium\n- File:line — [shared/testkit/fullrun_env.py:70](shared/testkit/fullrun_env.py#L70)\n- Finding: On POSIX, `write_bytes` creates the bare `gh` shim without execute permission. Bash can skip it and reach a later `gh` on `PATH`, bypassing the harness’s timed stub. The build and capture code also writes Git hooks without execute permission, so Git ignores the push logger and the scenario fault hooks on POSIX.\n- Suggestion: Set execute permissions on the generated shell shim and hooks. Exercise a bare `gh` call and verify that a local push produces evidence in a POSIX test.\n\n- Category: test\n- Severity: medium\n- File:line — [shared/tests/test_fullrun_harness.py:109](shared/tests/test_fullrun_harness.py#L109)\n- Finding: The wiring test replaces the archive with the live checkout and checks whether imports came from that same checkout. It would pass if the harness accidentally loaded live modules for an archived run. The test also supplies `git status` as the only helper command and checks artifact existence, so it can pass without demonstrating that a release command reaches the collected trace.\n- Suggestion: Run one fixed scenario against an archive or a distinct exported tree, assert the imported module locations, and check a classified release command in the resulting `commands.json` and trace.\n\n**Ship-with-fixes.** Fix helper command execution and evidence capture before shipping. Lo […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T01:04:07.053603+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a5f5385200bd123be954f30dc8cd56233b8af280"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:35:24.692640+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-04T00:32:56.571007+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

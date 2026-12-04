@@ -1,0 +1,91 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-04-g10a-harness-modules",
+    "date": "2026-12-04",
+    "unit": {
+      "status": "passed",
+      "passed": 19002,
+      "skipped": 62,
+      "total": 19064
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_fullrun_harness.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 10,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10a-harness-modules/surface_verification.log",
+      "timestamp": "2026-12-04T01:00:00Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the build part (policy lines, hooks, env file, shims, prompts, settings) gives the original harness's output for fixed inputs",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_harness.py::test_build_part_equals_the_original PASSED"
+        },
+        {
+          "behavior": "the collect part (command classification, transcript parsing, step synthesis) gives the original's output",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_harness.py::test_collect_part_equals_the_original PASSED"
+        },
+        {
+          "behavior": "the report part (diff, evidence over a real git scratch, improvisations, timeline, summary) gives the original's output",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_harness.py::test_report_part_equals_the_original PASSED"
+        },
+        {
+          "behavior": "list, build and collect run offline through the command line over a real export, with the three collect sources",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_fullrun_harness.py::test_build_then_collect_run_offline_through_the_command_line PASSED"
+        },
+        {
+          "behavior": "launch stays refused; whitespace and in-repo paths are refused; the shim is executable on POSIX; every file stays under 300 lines",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_fullrun_harness.py (launch, refusals, shim mode, line cap, command line from another folder) PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

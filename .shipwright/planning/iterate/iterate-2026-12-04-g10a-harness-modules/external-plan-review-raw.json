@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- **Category: approach / risk \u2014 Severity: medium**\n  **Finding:** The acceptance criterion (\"done when `dry` mode reproduces the changelog replay traces in CI\") cannot be satisfied by this plan: `cmd_dry` and the generic loader are explicitly deferred to G10b, and the test suite even asserts \"`dry` is absent.\" Either the criterion belongs to G10b, or G10a is not \"done\" by its own AC.\n  **Suggestion:** Resolve explicitly against the brief (which wins on conflict). If the AC is G10a's, add a note stating it is met incrementally and finalize at G10b, or get an operator decision recorded \u2014 otherwise CI/verification will block on an unreachable criterion.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Module split is done by symbol relocation, and the expected outputs (`expected.json`) are generated once from the original harness on the author's machine. Windows path/encoding assumptions in the original (`_msys`, `_q`, `split(os.sep)`) may make the Linux CI golden comparison fail or, worse, silently diverge (e.g., CRLF in fixtures, locale-dependent stderr capture in `Captured`).\n  **Suggestion:** Regenerate `expected.json` on Linux CI from the original harness in the same PR (or commit both a Windows and POSIX golden), and pin `PYTHONUTF8=1`/newline handling in `Captured` so the golden is environment-independent.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** New `WORK_ROOT = SHIPWRIGHT_FULLRUN_HOME or ~/shipwright-fullrun` \u2014 no handling of unset var with read-only/no home, and nothing states how the operator's existing `baseline-runs` (25 MB, kept as data) relates to the new root. Old run directories produced by the external harness used `HERE`; existing partial runs will not be found after the move.\n  **Suggestion:** Document in the operator notes that prior run artifacts stay at the old location; consider erroring clearly if `WORK_ROOT` exists but lacks expected layout, rather than failing cryptically inside `collect`.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** Cross-module split introduces import cycles risk: `fullrun_tree.py` is \"shared by build and collect,\" and `collect` keeps the `dry_steps.json` branch even though nothing here writes it \u2014 dead-until-G10b code that's hard to test through the golden fixture.\n  **Suggestion:** Keep the `dry_steps.json` branch but add a small unit path exercising it (a fixture file in the run dir) so it isn't untested for a full sub-iterate.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** The \"every harness file \u2264 300 lines\" test will break on the first legitimate edit that pushes a file to 301 lines; it tests a style rule, not behaviour, and the cap is already satisfied by design here.\n  **Suggestion:** Acceptable as a guard, but make the failure message point at the split convention rather than reading like a functional regression, and exclude `gh_model_shim.py` if it's vendored verbatim (its length is inherited, not chosen).\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** `write_shims`/`write_env_sh` write executable shell scripts into `WORK_ROOT` and are invoked by an agent-spawned Opus subagent. If `WORK_ROOT` is ever set to a shared or world-writable path, a pre-planted shim would be executed with the operator's gh credentials.\n  **Suggestion:** Assert `WORK_ROOT` is not group/world-writable before writing shims (cheap check in `fullrun_env.py`).\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** `fullrun_agg.py` now takes run name from path instead of `split(os.sep)[1]`; original relied on relative invocation. No mention of whether `agg` was ever called with an absolute path in operator workflow \u2014 if the operator procedure (G10b doc) shows absolute paths, verify the new extraction handles trailing separators.\n  **Suggestion:** Use `Path(p).name` semantics and add a one-line test.\n\nOverall assessment: The split is well-scoped, behavior-preserving in intent, and appropriately avoids over-production; the main gaps are the AC/G10b boundary ambiguity and environment-portability of the golden fixtures. Both are concrete and fixable within this iterate.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** dependency \u00b7 **Severity:** high  \n   **Finding:** The acceptance criteria require `dry` to reproduce the changelog replay traces in CI. The mini-plan explicitly leaves `dry` to G10b and tests that the command is absent. Build, collect, and report fixtures cannot establish end-to-end replay parity.  \n   **Suggestion:** Verify the acceptance gate against the rev 6 brief. If replay parity gates G10a, include the minimum replay wiring and exercise it through the CLI in CI. If the brief assigns that gate to G10b or to the combined change, document that assignment and keep G10a\u2019s parity checks scoped to the moved functionality. Remove the test that requires `dry` to be absent.\n\n2. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** The move changes how the CLI locates the checkout and how generated Git Bash wrappers locate `gh_model_shim.py`. The proposed fixtures can pass even if build or collect fails when invoked from outside the checkout, or if the wrapper mishandles a path containing spaces.  \n   **Suggestion:** Add a network-free smoke test through the supported CLI from a different working directory, using a temporary `SHIPWRIGHT_FULLRUN_HOME` with spaces. Stub the UV warm-up and any model call so the test can exercise the generated wrapper, verify argument forwarding, and confirm collect finds the run and writes its report.\n\n3. **Category:** security \u00b7 **Severity:** medium  \n   **Finding:** The plan requires fixtures with no private text, but it does not say how `expected.json` was checked. The collector processes model text and Git evidence, so a golden file generated by the original harness could preserve local paths, Git identities, or transcript excerpts.  \n   **Suggestion:** Generate the committed fixtures from synthetic transcripts and a scratch repository with fixed dummy Git identities. Inspect both fixture files, including embedded report text, before committing them.\n\nThe module split is sound for a behavior-preserving move, but the replay gate needs to be reconciled and the relocated CLI and shim need a smoke test. Shell execution was blocked in this session, so this review relies on the supplied specification and mini-plan without independent verification of the brief or harness source.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10a-harness-modules",
+    "at": "2026-12-04T00:31:46.187709+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

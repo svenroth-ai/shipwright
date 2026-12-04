@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Should this mechanism exist?** Yes \u2014 this is code moving into the repository, not a new standing mechanism; the smallest thing that would do is option 2, moved as-is and split under the cap, with the 25 MB of baseline runs and the model-spawning step left outside.\n\n2. **The smallest thing that would do.** Vendor `runscenario.py`, `fullrun_report.py` and `gh_model_shim.py` into `shared/testkit/` unchanged in behaviour. Do not vendor `baseline-runs` (the spec already keeps it as data \u2014 keep it out of the repo or as a downloadable artifact, not committed). Do not make anything generic in this unit; that is G10b and can be judged then.\n\n3. **What it costs to keep.** The harness becomes shared surface: every future plugin that adopts it constrains its module layout and report format. That obligation is real but small \u2014 it is exercised only when a second consumer appears, and G10b is where that commitment is actually made. The agent-spawned model step stays an operator procedure, so nothing scheduled or credentialed is being added.\n\n4. **What it forecloses.** Option 1 (leave outside, document) is genuinely smaller in code but fails on ownership: an undocumented harness outside the repo that CI's `dry` mode must reproduce is exactly the \"broken and unnoticed\" case \u2014 the CI acceptance criterion in this very spec cannot be met by scripts the repo cannot see. Option 3 (rewrite generic now) forecloses nothing extra but couples the move to a redesign, so a bug in one obscures the other.\n\n5. **Findings**\n\n- Category: existence\n- Severity: low\n- Finding: The change adds no standing mechanism beyond the code itself \u2014 no job, credential, gate or new data destination; the only new permanent obligation is that `shared/testkit/` gains a consumer contract when G10b lands.\n- Suggestion: none \u2014 proceed, but treat the generic loader in G10b as the unit where the standing-mechanism question actually bites.\n\nNo findings beyond that.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose option 2 and move the existing harness into the repository, where future plugins can reuse it.\n\nMove only the build, collect, and report pieces into `shared/testkit/`, preserve their behavior, and defer the generic loader to G10b.\n\nThe repository takes on keeping those modules aligned with the existing testkit and replay fixtures.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10a-harness-modules",
+    "at": "2026-12-04T00:32:13.449638+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
