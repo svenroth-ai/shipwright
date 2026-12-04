@@ -1,6 +1,6 @@
 {
-  "stage": "spec-compliance",
-  "verdict": "PASS",
-  "spec_citations": [],
-  "summary": "PASS for G10a at code head ae0289ebc. I checked every sentence of the scope against the diff, the brief's G10a/G10b section and the original harness. Build: fullrun_build.py, fullrun_capture.py, fullrun_env.py, fullrun_prompts.py, fullrun_tree.py. Collect: fullrun_collect.py, fullrun_classify.py, fullrun_evidence.py. Report: fullrun_diff.py, fullrun_agg.py (from agg.py). Also moved: gh_model_shim.py and the runscenario.py command-line entry point. Each file is under 300 lines (largest fullrun_evidence.py at 147); a test pins the cap. expected.json was produced by running the same inputs through the original harness and records sha256 hashes of the four original files; the equality tests compare build, collect and report part by part. collect() matches fullrun_report.py:366-413 line for line; gh_model_shim.py is byte-identical; agg.py logic unchanged. Deliberate differences (WORK_ROOT / SHIPWRIGHT_FULLRUN_HOME, dev_repo field, shim copied into the run folder, executable hooks, refusal of run folders inside the repository or with whitespace) are guards that come with the new location and not scope creep. launch stays disabled (cmd_launch only stops with a message; test_launch_stays_disabled pins it). compare_runs.py is not vendored. No baseline-runs data. No G10b work (no generic loader, no dry port, no operator document). No private text. Done-when: 'dry mode reproduces the changelog replay traces in CI' is the shared G10a/G10b criterion and can only be met once G10b ports dry; G10a keeps the dry branch of collect. The 26/7/0/8/2 baseline split is not a done criterion."
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "PASS for the 2-line CodeQL delta at 78f71dca4: default=repr equals the identity lambda; READ_ONLY has no MULTILINE flag so (?=\\n?\\Z) accepts exactly the strings the old $ accepted. Behaviour equal to the original harness for the changelog case; no G10a requirement touched. Equality tests not re-run by the reviewer."
 }
