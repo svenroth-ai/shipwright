@@ -33,51 +33,185 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/testkit/fullrun_dry.py",
+          "line": 31,
+          "finding": "The single-use guard looks only for dry_steps.json, final.txt and transcript.jsonl. dry_steps.json is written only after core.release_flow returns. If the replay raises or is interrupted part-way, the scratch has already changed but no marker exists, so a second `dry` replays over a half-changed scratch without warning. It fails closed (the trace would most likely differ, not show a false IDENTICAL), but the 'used once' promise does not hold in these cases.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_fullrun_dry.py",
+          "line": 112,
+          "finding": "The new guard test covers only the final.txt branch for both dry and collect. Not covered: dry refused because dry_steps.json already exists, dry refused because of transcript.jsonl, and collect refused for dry_steps.json plus an explicit --transcript.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/harness-model-runs.md",
+          "line": 46,
+          "finding": "The new sentence starts in lower case. It sits right after 'If it does not, the harness or the scratch is wrong, not the model: stop there', so the paragraph first says any non-IDENTICAL result means the harness is broken, then softens that. The scope of the first rule (analysed scenarios only) is not stated where the rule is.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/testkit/fullrun_env.py",
+          "line": 61,
+          "finding": "Older code, boy-scout note only, not blocking. The env.sh unset list names ANTHROPIC/OPENAI/OPENROUTER keys and GITHUB_TOKEN, but not GH_TOKEN, GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN. The doc now describes this correctly.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-04T03:23:39.959749+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98723f1e3eb56ab5e46c144d9a084ce6e9b872f8",
+      "reviewer_notes": "No high or medium findings at head 98723f1. The round-3 delta closes the earlier points (fullmatch, type check before the entry count, required plugin_root with both callers passing it, dry and collect refusals, case-insensitive ghbin filter). No test skips in CI. Four low items remain."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: code now enforces the never-twice rule: dry runs once per build and never on a folder a model has used — The guard looks for the replay's own OUTPUT (dry_steps.json), written only after core.release_flow returns. If the replay stops partway with an exception, the scratch has already been changed but no marker exists; a second dry then passes the guard. Two dry processes started together on one folder both pass the check. A damaged scratch is very unlikely to come out IDENTICAL, so the risk is a model run judged on a corrupted scratch, not a false green.",
+          "suggestion": "Write a start marker with exclusive create before release_flow and treat it as dry evidence, or state that a failed dry means the build is thrown away.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: no vacuous pass: the operator's equality check really gates — On a mismatch, collect prints 'dry trace differs' and exits 0. The rule 'stop if it does not print IDENTICAL' depends on an agent reading stdout. The CI test itself is not vacuous: it asserts got == committed, step names and all dry exit codes == 0.",
+          "suggestion": "Exit non-zero when a dry trace differs, or rebut: a differs is information for fault and unanalysed scenarios.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: dry covers exactly the whole-flow, default-answer, no-fault scenarios; the others are refused or clearly marked — build records run['before_hooks'] and leaves 'before' out of run['flow']. dry checks only kind == 'release_flow', so S11b/S12c are accepted, replayed without their fault, and reported as differs. Only the prose in the doc tells this by-design difference from a real break.",
+          "suggestion": "Refuse in dry when before_hooks is non-empty, or print that the scenario injects a fault, or rebut: the operator page covers it.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-04T03:23:40.102828+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98723f1e3eb56ab5e46c144d9a084ce6e9b872f8"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "shared/testkit/runscenario.py (main(), the two `ls = sub.add_parser(\"list\")` registrations)",
+          "line": null,
+          "finding": "the `list` subparser is registered twice — once early with `--plugin`/`--definition`, once later (the old registration kept) with only `--repo`. `add_parser` with a duplicate name silently overwrites the map entry, so parsing `list` yields the second parser, which has no `--plugin`/`--definition`. `cmd_list` then hits `a.plugin` → `AttributeError`, and `runscenario.py list [--plugin ...]` — the first step of the documented operator procedure — is broken from the CLI.",
+          "suggestion": "register `list` once: keep a single `ls = sub.add_parser(\"list\")` and add `--repo`, `--plugin`, `--definition` to it. Add a CLI-level test that actually invokes `runscenario.main([\"list\", ...])` (the loader tests call `fd.resolve` directly, so this passes today even though the command is broken).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/testkit/fullrun_dry.py:28 (`if run.get(\"kind\") != \"release_flow\" and run.get(\"capture_step\") != \"prepare\"`)",
+          "line": null,
+          "finding": "the guard uses `and`, so a run with `kind == \"release_flow\"` but `capture_step != \"prepare\"` (exactly the case the module docstring says is refused: \"captured at a step other than the first\") slips through and `dry` replays a flow the scratch was not built for. The refusal test only covers a `kind == \"step\"` scenario, so it would not catch this.",
+          "suggestion": "change to `or`, and add a test building a release-flow scenario captured mid-flow (or unit-test the guard directly).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/testkit/fullrun_dry.py:36–39 (`s.env[\"PATH\"].split(os.pathsep)` / `Path(p).as_posix() != ghbin`)",
+          "line": null,
+          "finding": "the PATH to filter comes from a Git-Bash `source env.sh` dump, so it is `:`-separated even on Windows, but the code splits on `os.pathsep` (`;` on Windows). On a Windows host the split is a no-op and the gh shim folder stays on PATH for the whole dry run — the exact failure the comment says this prevents. The harness's home machine is Windows (`C:\\Users\\SvenRoth\\...`).",
+          "suggestion": "split the bash-dumped PATH on `\":\"` (it came from a POSIX shell), or normalize before comparing; test with a synthetic `a:b` PATH string.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_fullrun_loader.py:56 (fixture `isol_imports`) and test_fullrun_dry.py fixture",
+          "line": null,
+          "finding": "the loader test's `isolated_imports` fixture only snapshots/restores `sys.path` and new modules; `import_golden` prepends to `sys.path` on every call, and the two test modules both permanently insert `shared/testkit` into `sys.path` at import time, mutating global interpreter state for any test that runs after them in the same process. Not a defect on its own, but it makes test isolation order-dependent.",
+          "suggestion": "acceptable for the harness's own suite, but at least assert in the fixture teardown that no `golden` module survives in `sys.modules` (the dry-test fixture does this; the loader-test one does not).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/testkit/fullrun_definition.py:99 (`sys.path[:0] = [...]` inside `import_golden`)",
+          "line": null,
+          "finding": "import_golden` prepends the tree paths unconditionally on every call; `list`, `build` and `dry` in one process accumulate stale trees at the front of `sys.path`. Combined with `run_conversion`'s fallback, a stale earlier tree's `golden` package (already imported under the name `golden`) could satisfy `importlib.import_module(\"golden\")` for a different plugin; the `is_relative_to(tree)` check catches a wrong first tree, which mitigates this, but repeated prepends still grow `sys.path`.",
+          "suggestion": "insert the tree paths at a fixed position (or remove the previous harness entries first).  The G10b scope itself is implemented: generic definition-driven loader, `dry` ported onto it, CI test that pins the dry trace to the committed replay, operator procedure document, and the regression fixes to the older harness tests. The defects above are concrete and worth fixing before ship — the broken `list` subparser especially, since it's step 1 of the documented procedure.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-04T03:23:51.160318+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] - Category: bug\n- Severity: high\n- File: shared/testkit/runscenario.py (main(), the two `ls = sub.add_parser(\"list\")` registrations)\n- Finding: the `list` subparser is registered twice — once early with `--plugin`/`--definition`, once later (the old registration kept) with only `--repo`. `add_parser` with a duplicate name silently overwrites the map entry, so parsing `list` yields the *second* parser, which has no `--plugin`/`--definition`. `cmd_list` then hits `a.plugin` → `AttributeError`, and `runscenario.py list [--plugin ...]` — the first step of the documented operator procedure — is broken from the CLI.\n- Suggestion: register `list` once: keep a single `ls = sub.add_parser(\"list\")` and add `--repo`, `--plugin`, `--definition` to it. Add a CLI-level test that actually invokes `runscenario.main([\"list\", ...])` (the loader tests call `fd.resolve` directly, so this passes today even though the command is broken).\n\n- Category: bug\n- Severity: medium\n- File: shared/testkit/fullrun_dry.py:28 (`if run.get(\"kind\") != \"release_flow\" and run.get(\"capture_step\") != \"prepare\"`)\n- Finding: the guard uses `and`, so a run with `kind == \"release_flow\"` but `capture_step != \"prepare\"` (exactly the case the module docstring says is refused: \"captured at a step other than the first\") slips through and `dry` replays a flow the scratch was not built for. The refusal test only covers a `kind == \"step\"` scenario, so it would not catch this.\n- Suggestion: change to `or`, and add a test building a release-flow scenario captured mid-flow (or unit-test the guard directly).\n\n- Category: bug\n- Severity: medium\n- File: shared/testkit/fullrun_dry.py:36–39 (`s.env[\"PATH\"].split(os.pathsep)` / `Path(p).as_posix() != ghbin`)\n- Finding: the PATH to filter comes from a Git-Bash `source env.sh` dump, so it is `:`-separated even on Windows, but the code splits on `os.pathsep` (`;` on Windows). On a Windows host the split is a no-op and the gh shim folder stays on PATH for the whole dr […truncated]\n\n[openai] - **Category** bug · **Severity** high · `shared/testkit/fullrun_dry.py:46`\n  \n  **Finding** `load()` passes `run[\"env\"]` to the scratch handle. Clearing and repopulating `s.env` overwrites the saved replay environment before `KEEP_FROM_REPLAY` reads it. The dry run can therefore use the model environment’s home directory and lose the replay’s dead proxy, undermining trace parity and replay isolation.\n  \n  **Suggestion** Snapshot `KEEP_FROM_REPLAY` before mutating `s.env`, or give the scratch handle a separate copy of `run[\"env\"]`. Test with different home directories and a proxy present only in the saved replay environment.\n\n- **Category** bug · **Severity** high · `docs/harness-model-runs.md:42`\n  \n  **Finding** The optional dry check runs and collects a full release against the same output directory the next step gives the Opus subagent. That leaves the model starting from a scratch repository already modified by the replay, so its evidence can include commits, refs, and stub calls from the dry run.\n  \n  **Suggestion** Run the optional dry check in a separate build directory. Use a fresh build of the same scenario and layout for the model run.\n\n- **Category** bug · **Severity** medium · `shared/testkit/fullrun_definition.py:133`\n  \n  **Finding** Python reuses the cached `golden` package when the harness loads a second plugin in the same process. The origin check accepts any package inside the exported tree, so two plugins in that tree can silently share the first plugin’s scenarios when their module names and scenario IDs overlap. The tests isolate imports between calls and miss this case.\n  \n  **Suggestion** Check the package origin against the selected plugin’s exact golden directory and isolate cached modules when switching roots. Add a test that loads two plugins from the same tree in one process.\n\n**Overall assessment** Ship-with-fixes. The supplied diff covers the loader, dry command, and operator procedure, but the findings above can invalidat […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-04T03:23:39.815525+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "98723f1e3eb56ab5e46c144d9a084ce6e9b872f8",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC98",
+          "verdict": "matches",
+          "diff_location": "shared/testkit/fullrun_definition.py:284-377; shared/testkit/fullrun_dry.py:419-455",
+          "reason": "The plugin, its skill and its scenario modules come from the definition. The loader refuses a malformed definition, a path outside the repo and a listed scenario id that does not exist. dry replays with no model, and CI checks its trace equals the committed one; it also refuses any run captured at a step. Two notes. First, it refuses a run captured at the first step too, which is stricter than the claim requires but does not contradict it. Second, CI proves trace equality only for a representati",
+          "weakens": null
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
