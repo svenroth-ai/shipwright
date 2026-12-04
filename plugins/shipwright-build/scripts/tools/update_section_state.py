@@ -7,7 +7,7 @@ Usage:
         --design-fidelity partial --design-groups-file /tmp/groups.json \
         --design-screen 01-login.html --design-screen 02-register.html
 
-Updates shipwright_build_config.json in the project root.
+Updates shipwright_build_config.json in .shipwright/config/.
 Also updates design-fidelity-report.json (canonical Build→Test design fidelity artifact).
 """
 

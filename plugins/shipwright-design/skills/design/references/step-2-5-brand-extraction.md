@@ -2,7 +2,7 @@
 
 **Goal:** Auto-extract design tokens from the user's existing website before asking design questions.
 
-**Trigger:** If the user has an existing website (mentioned in project interview, requirements, or `shipwright_project_config.json`).
+**Trigger:** If the user has an existing website (mentioned in project interview, requirements, or `.shipwright/config/shipwright_project_config.json`).
 
 **Brand source on claude.ai:** if the Artifact tool is available, first ask whether the user keeps a Design System on claude.ai (e.g. their own brand) and offer to use it. If yes, follow [brand-from-design-system.md](brand-from-design-system.md) instead of the WebFetch flow below; its result carries into Step 3 the same way.
 

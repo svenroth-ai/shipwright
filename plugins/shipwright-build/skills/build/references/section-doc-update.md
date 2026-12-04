@@ -43,7 +43,7 @@ section silently deletes that marker and Canon C3 reports "no canon marker" for
 closes. It is not a canon closure, so it must not pass `--canon-marker`.
 
 This writes `.shipwright/agent_docs/session_handoff.md`. The shared handoff writer
-reads `shipwright_build_config.json` automatically, so the current
+reads `.shipwright/config/shipwright_build_config.json` automatically, so the current
 split, current section, completion counts, last events, and recent
 ADRs all get populated from the persisted state — no extra flags
 needed. The `--reason` string becomes the header line so the next

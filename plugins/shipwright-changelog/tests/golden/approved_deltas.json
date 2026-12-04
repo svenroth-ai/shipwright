@@ -34,5 +34,14 @@
     "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): the CLI driver passes `--autonomous` to `prepare` when the scenario's scratch run config says autonomous or unattended (what a person does per call); no trace moves; no scenario, trace or promise moves; also under the same U11 approval: the driver runs the release code with its own runner so the two origin calls of prepare (the trunk fetch item 1 adds) read the fixture's fake fetch address as the local origin",
     "date": "2026-12-02",
     "source": "FINDINGS D170-D172; brief unit U11"
+  },
+  {
+    "scenario": "shared/testkit/release_scratch.py",
+    "field": "sha256",
+    "before": "e1945a812a373e538fbf993959ecb9cdbc8e0e83a4df311fa7e9315a49f47e5b",
+    "after": "79f6ea5e54915d6e6890eb0a1a5b27d290670103cccc827886fe336441223996",
+    "approver": "operator decision 2026-12-04, given in chat by Sven ('yes') to: write this delta for release_scratch.py because ordinary tests stay in the legacy layout while the root files move; the explicit scenario environment passes PYTEST_CURRENT_TEST so the release scripts keep the legacy layout in their synthetic repos; no trace changes",
+    "date": "2026-12-04",
+    "source": "R3-4 root-files flip (campaign root-files-into-config)"
   }
 ]

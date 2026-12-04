@@ -90,7 +90,7 @@ For each acceptance criterion / requirement / explicit step in the spec, answer:
    follows the other side REJECTS as `unfaithful`. An unresolved `Design contradiction:`
    line, or a difference no decision covers, is still REJECT `contradiction`.
 6. **Autonomous run: settle by rule, never escalate what a rule decides.** Applies ONLY
-   when `shipwright_run_config.json` has a `brief_package`, or `autonomy` is
+   when `.shipwright/config/shipwright_run_config.json` has a `brief_package`, or `autonomy` is
    `autonomous`/`unattended` (read it); an interactive run keeps items 3 and 5 as written.
    One order decides, top wins: **hard requirement** (no layout shift, no height change,
    no horizontal scroll, no overlap, nothing moves) > **explicit brief value** > approved

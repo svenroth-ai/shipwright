@@ -32,7 +32,7 @@ SKILL_PATH = (
 )
 REFERENCES_DIR = SKILL_PATH.parent / "references"
 REPO_ROOT = Path(__file__).resolve().parents[3]
-BLOAT_BASELINE_PATH = REPO_ROOT / "shipwright_bloat_baseline.json"
+BLOAT_BASELINE_PATH = REPO_ROOT / ".shipwright" / "config" / "shipwright_bloat_baseline.json"
 
 # F-phase references this iterate produces. The names mirror SKILL.md
 # section anchors so a future reader can grep both sides.

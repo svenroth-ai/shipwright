@@ -1,7 +1,7 @@
 # Backfilling `phase_tasks[]` on already-adopted projects
 
 Campaign `p4-04-retire-write-once-steps`, sub-iterate s2, started seeding
-`phase_tasks[]` entries into `shipwright_run_config.json` at adoption time
+`phase_tasks[]` entries into `.shipwright/config/shipwright_run_config.json` at adoption time
 (`write_run_config`, via `write_all`). That only serves **new** adoptions —
 a project adopted before s2 landed (2026-09-09) has `completed_steps` and no
 `phase_tasks[]` at all.
@@ -19,7 +19,7 @@ just predate the writer that would have recorded them.
 
 Only for a project that:
 
-1. Was onboarded via `/shipwright-adopt` (its `shipwright_run_config.json`
+1. Was onboarded via `/shipwright-adopt` (its `.shipwright/config/shipwright_run_config.json`
    has an `adoption` key), and
 2. Has `completed_steps` but no `phase_tasks[]` entry for one or more of
    them — i.e. it was adopted before 2026-09-09.

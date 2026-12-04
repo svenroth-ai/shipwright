@@ -1,0 +1,54 @@
+{
+  "section": "r3-flip4 (R3-4, the flip)",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "security",
+      "file": "plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py",
+      "line": 33,
+      "finding": "The test-results file is now skip-safe in both places (the root name at :33 and `.shipwright/config/` at :34). The check sees only the path, not whether the file was added or modified. So a PR whose only change adds the other copy skips the review gate with no model call. In a migrated repo that is a root `shipwright_test_results.json`; in an unmigrated one it is a `.shipwright/config/` copy. After merge, every `_sp.path(\"test_results\", ...)` call raises LayoutError (`both_copies`, or `root_after_flip` when the new copy is absent). That breaks about 20 readers and writers: deploy `test_gate.py:45`, `phase_validators_late.py:70`, the verifiers `test_checks`/`deploy_checks`/`_test_gate_fidelity`, and the F0 writer. Separately, the file's content is trusted by the deploy test gate. That is the same 'an exact path is not provenance' shape this module removed for `ci-security.json` and the event folders. That part existed before for the root path; R3-4 adds a second path with the same trust.",
+      "suggestion": "Make only the place that matches the repo's layout skip-safe: the new place once the root `shipwright_run_config.json` is a stub, otherwise the root. Or pass the git change status in and grant skip-safety only to a modification (M) of an already-tracked file, never to an addition (A). Add a test: a diff that only adds the root copy in a migrated repo is NOT skip-safe."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/testkit/release_scratch.py",
+      "line": 123,
+      "finding": "`build_env` always sets PYTEST_CURRENT_TEST, so every process run with that env takes the legacy branch of `shipwright_paths._flipped()`. The env is not used only inside pytest. `fullrun_capture.make_project_factory` (:27) and `fullrun_tree.load` (:98) rebuild the maintainer's full-run harness from it (G10a), and that harness runs the changelog scenarios outside pytest. So the full-run acceptance of the 0.38.0 release exercises the legacy layout that no production session uses. This is the 'pytest legacy mode leaks outside a test' path the review asked about. It is invisible because the variable name says pytest.",
+      "suggestion": "Set the marker only when a pytest test calls `build_scratch` (pass a `legacy_layout=True` parameter from the golden conftest), or let the full-run CLI drop it / set SHIPWRIGHT_TEST_FLIPPED=1. Record in the docstring which harness runs which layout."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/events_sentinel.py",
+      "line": 187,
+      "finding": "The hand-off asked to 'wrap ensure_parent in the error handling'. Here it moved into a `try/finally` with no `except`. The finally only unlinks the temp file, so an OSError from `ensure_parent` (the symlink-escape refusal or a mkdir failure) still escapes `ensure_layout_key`. `audit_disclosure.record_audit_run` (:269-275) by contrast now returns `recorded: False`. `test_writers_create_new_place.py:85` even asserts the OSError. The behaviour is unchanged from before the commit, so the hand-off is closed for audit_disclosure only, and the docstring does not say the function raises.",
+      "suggestion": "Either catch OSError and return False with a `_say`-style stderr line (consistent with the LayoutError branch at :176), or state in the docstring that an OSError on write propagates to the init/adopt caller and mark the hand-off closed accordingly."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/shipwright_paths.py",
+      "line": 159,
+      "finding": "Legacy mode under pytest is decided only by PYTEST_CURRENT_TEST, which every subprocess a test spawns inherits. A test that runs a tool or hook against the real checkout (REPO, not tmp_path) reads correctly, because migrated files resolve to the new place. But it writes any file that is absent from both places to the ROOT, the dev-server record and test results being likely examples. The next flipped production session in that worktree then stops with `root_after_flip` for that key. Nothing detects a root `shipwright_*` file created by a test run.",
+      "suggestion": "Add a session-scoped autouse check in the repo-root conftest. It fails when a moving `shipwright_*` file (other than the run_config stub) appears at the real repo root during the session. Alternatively, tests that run tools against the real repo set SHIPWRIGHT_TEST_FLIPPED=1."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_hook_matrix_flipped.py",
+      "line": 58,
+      "finding": "`run.returncode in (0, 2, None)` accepts None, which `HookRun` uses for a timed-out, killed hook. A flipped hook that hangs on an unmigrated repo therefore passes. The test also checks only that nothing was written and no traceback appeared. It does not check that the hook says `root_after_flip` or points to the migration. A hook that silently swallows the LayoutError passes, even though AC3 says the plugin 'stops ... with the migration instructions'. `test_shipwright_flip_switch.py` covers it only at the `locate` level.",
+      "suggestion": "Drop None from the accepted codes, or assert `run.returncode is not None`. For at least the SessionStart/UserPromptSubmit samples, assert that `root_after_flip` or the migration doc path appears in stdout or stderr."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_hook_matrix_flipped.py",
+      "line": 30,
+      "finding": "The `_settings` docstring says 'markers may be written'. The filter (`\"/\" not in k and k.startswith(\"shipwright_\")`) includes the root `shipwright_events.jsonl`, which is the marker. So a hook that appends an event on an unmigrated repo fails the test, contrary to the stated intent; or the intent is wrong.",
+      "suggestion": "Exclude `_sp.legacy_rel(\"events\")` explicitly if events may be written, or fix the docstring if appending an event is meant to be forbidden."
+    }
+  ],
+  "notes": "I reviewed by reading the files at HEAD (ff53f98c5) in C:\\01_Development\\shipwright\\.worktrees\\r3-flip4-final. I had no shell, so I took no git diff against 711d0fed0 and did not run behavior_snapshot. External LLM review: not run (no shell). Checked and found correct: `_flipped`/`path`/`path_for_write`/`planned_rel`; `ensure_parent`, including relative and '.' roots and the leaf-link refusal; `is_inside` on Windows (normcase+realpath on both sides, ValueError across drives handled); `locate` state table for flipped/regenerated; `root_files_gates` FLIP_RELEASE handling; the audit_disclosure try-block; `hook_env` FLIPPED_ENV passthrough after the SHIPWRIGHT_* strip; .gitignore keeps `.shipwright/config/shipwright_*.json` tracked and `*.tmp`/`*.lock` ignored. The worktree root holds only the run_config stub and the event log; 18 files sit in .shipwright/config (no stale dev-server record). No production `root / _sp.rel(...)` join remains: the leftover `rel()` constants are the event log, which stays at the root, or name-only uses. Hard-coded root literals survive only in `_sp is None` degraded fallbacks (security_gate, rtm_gate_support), as allowlisted. No CI, shell or pre-commit file names a moved file by root path. Design observation, not a finding: `root_after_flip` is decided per file, so a flipped writer of a file that exists nowhere still creates it under `.shipwright/config/` in an otherwise unmigrated repo, a mixed layout. The migration tool accepts that as 'already moved'. Architecture rules: the block in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo, which exists in .shipwright/profiles/) is present, single and paired. I found no violations in the reviewed files and did not see the diff edit the block or the profile. Not checked: rule-id parity with the profile (needs render_architecture_rules.py --check, no shell)."
+}

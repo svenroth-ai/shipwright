@@ -31,7 +31,7 @@
       "default_answer": "Full Pipeline",
       "constitution": false,
       "fires": "never",
-      "summary": "A.1 first-turn: full pipeline vs standalone spec. Skipped when shipwright_run_config.json already exists (the orchestrator pre-writes it)."
+      "summary": "A.1 first-turn: full pipeline vs standalone spec. Skipped when .shipwright/config/shipwright_run_config.json already exists (the orchestrator pre-writes it)."
     },
     {
       "id": "project.target-directory",

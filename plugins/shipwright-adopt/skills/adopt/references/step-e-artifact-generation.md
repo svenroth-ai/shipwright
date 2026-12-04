@@ -30,7 +30,7 @@ Writes — **in order**:
 3. `.shipwright/planning/<split>/spec.md`
 4. The six required configs (project / plan / build / iterate /
    compliance / + optional sync — `--no-sync` skips it), and
-   **`shipwright_run_config.json` LAST**. The iterate config carries
+   **`.shipwright/config/shipwright_run_config.json` LAST**. The iterate config carries
    the documented mode/opt-out fields (`events_context.mode: compact`,
    `external_review.feedback_iterations`
    for plan/iterate-mode review, `external_code_review.enabled` for the

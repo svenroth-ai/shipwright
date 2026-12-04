@@ -41,6 +41,7 @@ _GIT_ENV = {
     **os.environ,
     "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t.invalid",
     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t.invalid",
+    "PYTEST_CURRENT_TEST": "f0 cli fixture (legacy layout)",  # built at import: the scripts must see a test run
 }
 #: What `run_test_suite.py` needs on disk to run standalone in a synthetic repo.
 #: `durable_publish` and `file_lock_registry` are here because `atomic_write` and

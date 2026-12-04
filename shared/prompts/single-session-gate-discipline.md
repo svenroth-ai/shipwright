@@ -2,7 +2,7 @@
 
 **Applies to:** every phase-runner subagent (project / design / plan / build /
 test / changelog / deploy) running under the **single-session pipeline**
-(`shipwright_run_config.json` `mode: "single_session"`, Campaign 2026-07-07).
+(`.shipwright/config/shipwright_run_config.json` `mode: "single_session"`, Campaign 2026-07-07).
 
 **Inert outside a driven run.** For a standalone / adopted / mode-less config,
 or any unrecognised mode, this contract does nothing — every gate resolves to

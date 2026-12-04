@@ -14,6 +14,7 @@ from lib import shipwright_paths as sp  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def flipped(monkeypatch):
+    monkeypatch.setenv("SHIPWRIGHT_TEST_FLIPPED", "1")
     monkeypatch.setattr(sp, "FLIPPED", True)
 
 

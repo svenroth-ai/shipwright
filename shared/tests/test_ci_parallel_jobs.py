@@ -254,7 +254,7 @@ def test_a_lost_coverage_file_cannot_be_skipped_past():
 
 @pytest.mark.covers("FR-01.17/AC02")
 def test_the_new_check_is_declared_advisory_not_required():
-    cfg = json.loads((REPO_ROOT / "shipwright_run_config.json").read_text(encoding="utf-8"))
+    cfg = json.loads((REPO_ROOT / ".shipwright" / "config" / "shipwright_run_config.json").read_text(encoding="utf-8"))
     advisory = cfg.get("required_checks_advisory") or []
     assert "Tests (shared)" in advisory and "Tests (plugins + integration + replay)" in advisory
     for name in ("Plan test groups", "Test group (${{ matrix.title }})"):

@@ -58,7 +58,7 @@ def _real():
 def test_the_real_config_declares_selection_and_its_fallbacks():
     units, rules = _real()
     assert rules is not None, "suite.selection must stay configured (one source of truth)"
-    raw = json.loads((_REPO / "shipwright_test_config.json").read_text(encoding="utf-8"))
+    raw = json.loads((_REPO / ".shipwright" / "config" / "shipwright_test_config.json").read_text(encoding="utf-8"))
     assert "selection" in raw["suite"]
     for must in ("pyproject.toml", "uv.lock", "conftest.py", ".github/**", "shared/testkit/**"):
         assert must in rules.run_all_paths, f"{must} must run everything"

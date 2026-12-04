@@ -29,7 +29,7 @@ pass — retry it.
 
 Resolve the model tier first (no `--plan-review-model` override here — that
 per-run flag is `/shipwright-iterate`'s to expose; this standalone phase reads
-only the project's `shipwright_model_config.json`):
+only the project's `.shipwright/config/shipwright_model_config.json`):
 
 ```bash
 uv run "{shared_root}/scripts/tools/resolve_model_tier.py" --project-root "{project_root}"

@@ -33,7 +33,7 @@ const finished = (t: Record<string, unknown>): boolean => t.status === "done" ||
  */
 export function stopReached(projectPath: string, spec: StopSpec): boolean {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(projectPath, "shipwright_run_config.json"), "utf8")) as { status?: string; phase_tasks?: Record<string, unknown>[] };
+    const raw = JSON.parse(fs.readFileSync(path.join(projectPath, ".shipwright", "config", "shipwright_run_config.json"), "utf8")) as { status?: string; phase_tasks?: Record<string, unknown>[] };
     const tasks = raw.phase_tasks ?? [];
     const own = tasks.filter((t) => t.phase === spec.phase && (spec.split === null || (t.splitId ?? null) === spec.split));
     if (own.length === 0 || !own.every(finished)) return false;

@@ -21,9 +21,9 @@ If `has_frontend_changes == false`, skip. Otherwise Browser Verify is mandatory.
 
 ## Prerequisite Self-Healing (before running — do NOT skip)
 
-- URL precedence (same as `dev_server.py` and the test phase smoke test): the profile's `dev_server` block first, then `shipwright_build_config.json` `dev_url`.
+- URL precedence (same as `dev_server.py` and the test phase smoke test): the profile's `dev_server` block first, then `.shipwright/config/shipwright_build_config.json` `dev_url`.
 - A profile that declares `dev_server` (for example `chat-first-json`, served pane on port 3900) needs nothing here: step 2 starts exactly that block and it never falls back to the `npm run dev` default.
-- If profile has no `dev_server` config but `shipwright_build_config.json` has `dev_url`: use that URL.
+- If profile has no `dev_server` config but `.shipwright/config/shipwright_build_config.json` has `dev_url`: use that URL.
 - If neither: autodetect via `package.json` scripts (Vite 5173 / Next 3000 / Astro 4321).
 - If `.shipwright/designs/visual-guidelines.md` missing but mockups exist in `.shipwright/designs/screens/`: auto-generate from CSS `:root` variables (same derivation as test phase Step B3).
 - If ALL resolution paths fail: escalate via AskUserQuestion with the list of changed frontend files. Do NOT silently skip.
@@ -44,7 +44,7 @@ uv run "{shared_root}/scripts/dev_server.py" start --profile {profile} --cwd {pr
 
 A profile problem (exit 2/3, `kind` in the output) is not fixable here: stop and show the message; do not retry.
 
-If profile has no `dev_server` config: check `shipwright_build_config.json` for `dev_url` and start on that port. Then fall through to autodetect before escalating.
+If profile has no `dev_server` config: check `.shipwright/config/shipwright_build_config.json` for `dev_url` and start on that port. Then fall through to autodetect before escalating.
 
 3. **Run browser verify:**
 
@@ -52,7 +52,7 @@ If profile has no `dev_server` config: check `shipwright_build_config.json` for 
 uv run "{shared_root}/scripts/browser_verify.py" --cwd {project_root} --url "{dev_url}"
 ```
 
-`{dev_url}` is the URL step 2 started: the profile's `dev_server` block (`{scheme}://{host}:{port}`; for `chat-first-json`: `http://127.0.0.1:3900`), else `shipwright_build_config.json` `dev_url`, else `http://localhost:3000` (the `browser_verify.py` default). Always pass it: without `--url` a profile on another port is checked against the wrong address.
+`{dev_url}` is the URL step 2 started: the profile's `dev_server` block (`{scheme}://{host}:{port}`; for `chat-first-json`: `http://127.0.0.1:3900`), else `.shipwright/config/shipwright_build_config.json` `dev_url`, else `http://localhost:3000` (the `browser_verify.py` default). Always pass it: without `--url` a profile on another port is checked against the wrong address.
 
 4. **Evaluate result:**
    - **Success** (no console errors, page loads): Continue to Step 5

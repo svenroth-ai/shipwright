@@ -120,6 +120,7 @@ def build_env(stub_state: Path, *, events_layout: str | None = None,
     source = os.environ if parent is None else parent
     env = {name: source[name] for name in _PASS_THROUGH if name in source}
     env.update(_uv_dirs(source, sys.platform))
+    env["PYTEST_CURRENT_TEST"] = "release scratch (legacy layout)"  # the explicit env hides the parent test run from the scripts
     shim_dir = stub_state / "bin"
     env["PATH"] = _path_with_shims(source.get("PATH", ""), shim_dir)
     _write_gh_shims(shim_dir)

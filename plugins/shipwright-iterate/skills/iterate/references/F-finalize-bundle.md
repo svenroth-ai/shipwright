@@ -16,7 +16,7 @@ F5b `finalize_iterate`). The bundle only changes how many LLM turns invoke them.
 Use it for the normal finalization of a run once F0/F0.5 have passed and you have
 done the **manual** steps that stay outside the bundle:
 
-- **F5** — write `shipwright_test_results.json` (incl. the ledger) **BEFORE** the
+- **F5** — write `.shipwright/config/shipwright_test_results.json` (incl. the ledger) **BEFORE** the
   bundle, because F5b's compliance regen reads it.
 - **F2** (architecture.md bullet) / **F3a** (conventions.md `## Learnings`) — the
   conditional agent-doc bullets; if F2 flags an impact, put the matching value in
@@ -128,7 +128,7 @@ by file-identity (one file per `run_id`), not by bytes — a retry rewrites it w
 a fresh `date`, which is expected and unchecked downstream.
 
 **F5 precondition (not enforced).** The bundle does NOT verify that F5
-(`shipwright_test_results.json`) was written first — do it before the bundle so
+(`.shipwright/config/shipwright_test_results.json`) was written first — do it before the bundle so
 F5b's compliance regen reads it. finalize_iterate treats compliance regen as
 best-effort (it re-runs at F11 / on Stop), so a skipped regen does not fail the
 bundle; its status is surfaced under `steps.F5b.finalize_steps` (the

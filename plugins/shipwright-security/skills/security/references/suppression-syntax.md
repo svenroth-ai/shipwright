@@ -9,7 +9,7 @@ remediation is a justified suppression rather than a code fix, and any time you
 add a by-design `# nosemgrep:` comment to existing code.
 
 > **Getting the syntax right is only half of it.** Inline suppressions are
-> ratcheted: `shipwright_inline_suppressions.json` freezes a `max_sites` per
+> ratcheted: `.shipwright/config/shipwright_inline_suppressions.json` freezes a `max_sites` per
 > rule, and `shared/tests/test_inline_suppressions_repo_guard.py` blocks a rule
 > that gained a site or has no entry. Adding a suppression therefore means
 > raising that count **in the same change**, with a `rationale_ref` naming a

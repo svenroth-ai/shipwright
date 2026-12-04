@@ -223,6 +223,7 @@ def test_plan_review_boundary_probe_round_trip(repo: Path) -> None:
     assert agent_model_param(resolved) == "opus"
 
 
+@pytest.mark.covers("FR-01.11")
 def test_shipped_root_config_round_trips_through_resolver(repo: Path) -> None:
     """Round-trip the actual bytes of the repo's own `shipwright_model_config.json`
     (not a re-typed fixture) through the resolver in an isolated repo — so this
@@ -232,7 +233,7 @@ def test_shipped_root_config_round_trips_through_resolver(repo: Path) -> None:
     Pins `review: opus` — the value this repo intends, distinct from the
     `plan_review` role, which stays independently configurable per
     iterate-2026-08-08-plan-reviewer-configurable."""
-    source_path = Path(__file__).resolve().parents[2] / "shipwright_model_config.json"
+    source_path = Path(__file__).resolve().parents[2] / ".shipwright" / "config" / "shipwright_model_config.json"
     raw = source_path.read_text(encoding="utf-8")
     config_dict = json.loads(raw)
     assert config_dict["review"] == "opus"

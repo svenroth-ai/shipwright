@@ -1,0 +1,92 @@
+{
+  "run_id": "iterate-2026-12-04-r3-flip4-final",
+  "date": "2026-12-04T14:52:39.364391Z",
+  "event_at": "2026-12-04T14:36:26.596535+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/r3-flip4-final",
+  "spec": ".shipwright/planning/iterate/2026-12-04-r3-flip4.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-04-r3-flip4-final",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "AC1 this repo keeps no moved file at the root but the pointer stub",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_flip_repo_guards.py::test_no_moved_file_is_tracked_at_the_root_but_the_stub PASSED"
+      },
+      {
+        "behavior": "AC1 the root run config is the stub and the real one is at the new place",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_flip_repo_guards.py::test_the_root_run_config_is_the_pointer_stub_and_the_real_one_is_at_the_new_place PASSED"
+      },
+      {
+        "behavior": "AC1 every shipped version is at or above the flip release",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_flip_repo_guards.py::test_every_shipped_version_is_at_or_above_the_flip_release PASSED"
+      },
+      {
+        "behavior": "AC2 the switch is on in the release and off for an ordinary test",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shipwright_flip_switch.py::test_the_switch_is_on_in_this_release_and_off_for_an_ordinary_test PASSED"
+      },
+      {
+        "behavior": "AC2 off, a root file is still found",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shipwright_flip_switch.py::test_off_the_same_root_file_is_still_found[run_config] PASSED"
+      },
+      {
+        "behavior": "AC3 a flipped hook leaves an unmigrated repo alone",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_flipped.py::test_a_flipped_hook_leaves_an_unmigrated_repo_alone PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "AC3 on, a root file without a migrated copy is an error",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shipwright_flip_switch.py::test_on_a_real_root_file_without_a_migrated_copy_is_an_error PASSED"
+      },
+      {
+        "behavior": "AC3 a flipped session start still serves a migrated repo",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hook_matrix_flipped.py::test_a_flipped_session_start_still_serves_a_migrated_repo PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "AC4 verify_local and the full suite on the migrated tree",
+        "disposition": "tested",
+        "evidence": "full F0 suite GREEN (30586 tests collected), verify_local GREEN"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "web",
+    "runner": "npm.cmd --prefix integration-tests/e2e-webui run test:unit",
+    "exit_code": 0,
+    "tests_run": 112,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-04-r3-flip4-final/surface_verification.json",
+    "timestamp": "2026-12-04T14:52:24.264Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_shared_infra",
+    "cross_split",
+    "touches_io_boundary"
+  ]
+}

@@ -15,6 +15,8 @@ per-plugin roots that already match that one glob).
 
 from __future__ import annotations
 
+import pytest
+
 import importlib.util
 import json
 import sys
@@ -45,7 +47,7 @@ def _configured_test_root_dirs() -> set[Path]:
     a ``**`` entry or a non-string/empty entry is skipped there too — so this parity
     guard can't pass by being more permissive than the collector it is pinning."""
     config = json.loads(
-        (REPO_ROOT / "shipwright_compliance_config.json").read_text(encoding="utf-8")
+        (REPO_ROOT / ".shipwright" / "config" / "shipwright_compliance_config.json").read_text(encoding="utf-8")
     )
     entries = config["traceability"]["test_roots"]
     resolved: set[Path] = set()
@@ -56,6 +58,7 @@ def _configured_test_root_dirs() -> set[Path]:
     return resolved
 
 
+@pytest.mark.covers("FR-01.11")
 def test_every_discovered_shared_root_is_in_the_traceability_scan():
     conftest = _load_root_conftest()
     discovered = conftest.discover_test_roots(REPO_ROOT)
@@ -81,6 +84,7 @@ def test_every_discovered_shared_root_is_in_the_traceability_scan():
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_every_discovered_plugin_root_is_covered_by_the_glob():
     conftest = _load_root_conftest()
     discovered = conftest.discover_test_roots(REPO_ROOT)
@@ -90,7 +94,7 @@ def test_every_discovered_plugin_root_is_covered_by_the_glob():
     assert plugin_roots, "expected at least one plugins/*/tests root to exist"
 
     config = json.loads(
-        (REPO_ROOT / "shipwright_compliance_config.json").read_text(encoding="utf-8")
+        (REPO_ROOT / ".shipwright" / "config" / "shipwright_compliance_config.json").read_text(encoding="utf-8")
     )
     assert "plugins/*/tests" in config["traceability"]["test_roots"], (
         "the plugins/*/tests glob entry was removed from "

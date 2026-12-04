@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case \u2014 Severity: medium**\n  Switching on \"am I under pytest\" (plus `SHIPWRIGHT_TEST_FLIPPED=1`) is a runtime-environment heuristic that leaks into subprocesses only if `release_scratch.py` propagates it \u2014 which is exactly the frozen-file delta you had to patch. Any *other* tool that runs pytest under the hood (nox, tox, IDE test runners, subprocess-spawning testkit code you haven't patched) may silently pick the flipped layout and invalidate the \"ordinary tests stay legacy\" guarantee. Suggestion: verify the flip tests cover \"pytest invoked in a subprocess without the marker\" and consider documenting that `SHIPWRIGHT_TEST_FLIPPED` must never be set in dev shells; a stray export in the operator's environment would make every test run use the new layout.\n\n- **Category: risk \u2014 Severity: medium**\n  The \"merge = ships\" ordering means marketplace users get flipped plugins the moment the PR merges, but the curated release, migration notice, and cache sync all happen *after*. There's a window where an installed-flipped-plugin user on an unmigrated repo hits `root_after_flip` before any migration docs are published. Suggestion: confirm the `root_after_flip` error text is fully self-contained (names the migration command and where to find the tool) rather than pointing at the release notes that don't exist yet.\n\n- **Category: risk \u2014 Severity: medium**\n  Rollback says \"revert the PR, sync previous release's plugins and shared tree\" \u2014 but repos migrated with `--apply` before the rollback need `--reverse` individually. On a multi-repo machine (webui, leadwright, plus any user repos migrated in the interim), the rollback procedure is manual per-repo with no enumeration. Suggestion: add a step (or note) that finds migrated repos, e.g. presence of the pointer stub, and reverses them; otherwise rollback is incomplete and old plugins will refuse the flipped layout.\n\n- **Category: edge-case \u2014 Severity: low**\n  \"This repo migrated \u2026 committed atomically with the flip\" combined with \"PR merged squash-only\" \u2014 if the migration commit and the code change land as one squash, bisecting a mid-history checkout gives pre-flip code against a post-flip tree or vice versa is actually fine (it's one commit), but checkouts of *tags before 0.38.0* on the now-migrated working tree will expect legacy layout and fail. You noted worktrees were backed up; make sure the rollback drill actually tested a pre-flip checkout on the migrated clone.\n\n- **Category: dependency \u2014 Severity: low**\n  The half-synced-cache `TypeError` is acknowledged but only resolved post-merge. If the cache sync step fails partway, every repo on the machine is broken until the operator re-runs it. Suggestion: sequence the `--strict` probe immediately after the sync in a single script/runbook step so the window is minutes, and confirm the error message names the fix.\n\n- **Category: edge-case \u2014 Severity: low**\n  `SHIPWRIGHT_TEST_FLIPPED=1` CI run is deferred to a later campaign, meaning the flipped code path under pytest is currently exercised only by the dedicated flip tests and hook matrix. AC1/AC2 are checked but the broad test suite never runs flipped. This is a conscious, operator-approved deferral \u2014 just confirm the dedicated flip tests cover the main readers/writers, not only the path-switch function itself.\n\n**Overall assessment:** This is a well-run, unusually careful flip \u2014 gating, migration, rollback, and pre-flight evidence are all addressed, and the deferred items are explicitly owned rather than dropped. The main residual risks are operational (the merge-to-notice window, per-repo rollback completeness) rather than design flaws.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 High**\n   - **Finding:** The squash merge ships 0.38.0 to marketplace users while the migration notice and the `manifest-sync.md` correction are scheduled for afterward. Users can hit `root_after_flip` before the notice goes out, and the release procedure still points at a moved config file when the release step begins.\n   - **Suggestion:** Make the approved `manifest-sync.md` correction and publication of the migration instructions pre-merge prerequisites. Verify that the instructions emitted by `root_after_flip` are usable from a legacy checkout before the release tag exists.\n\n2. **Risk \u00b7 Medium**\n   - **Finding:** The mixed-version preflight and strict cache probe cover discovery of incompatible versions. The cutover has no stated recovery step if a sync fails partway and leaves the shared cache in the known `TypeError` state. The cutover also names only webui and leadwright despite the machine-wide cache.\n   - **Suggestion:** Confirm which processes use the shared cache and keep them stopped until sync and the strict probe succeed. If either fails, restore both the previous plugins and shared tree, then rerun the probe before restarting. Verify that rollback can invoke `--reverse` from a known-good tool copy and check for conflicting root files before restoring them.\n\n3. **Edge-case \u00b7 Medium**\n   - **Finding:** Ordinary pytest and the release scratch harness exercise legacy paths. The focused flip tests cover the gate and repository guards, but the plan gives no explicit evidence that normal plugin entry points can both read migrated settings and write a moved record in flipped mode.\n   - **Suggestion:** Before merge, run a targeted CI smoke test with `SHIPWRIGHT_TEST_FLIPPED=1` against a migrated fixture. Use normal entry points to read a moved setting and update a moved record, such as the test-results ledger, then assert that no legacy root file was recreated. Keep the full per-plugin suite migration in the tests campaign.\n\nThe atomic repository migration and explicit legacy-layout gate are sound. Coordinate the migration guidance with the actual shipping point, define recovery for a partial cache sync, and verify a representative flipped read/write flow before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-04-r3-flip4-final",
+    "at": "2026-12-04T13:23:27.884676+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

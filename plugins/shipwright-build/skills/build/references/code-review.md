@@ -165,7 +165,7 @@ git diff HEAD > "$(uv run "{shared_root}/scripts/tools/review_scratch.py" resolv
 
 **If findings exist:**
 
-**Autonomous mode** (a `brief_package` in `shipwright_run_config.json`, or `autonomy` is `autonomous` or `unattended`):
+**Autonomous mode** (a `brief_package` in `.shipwright/config/shipwright_run_config.json`, or `autonomy` is `autonomous` or `unattended`):
 Fix all findings immediately — no AskUserQuestion. For each finding:
 
 1. Apply the suggested fix
@@ -197,7 +197,7 @@ second-opinion gate, not a replacement for Step 6b. The order is always
 internal first, external second — the same as `/shipwright-iterate`.
 
 **Trigger:** runs unless `external_code_review.enabled` is `false` in
-`shipwright_build_config.json` (per-project or per-section override).
+`.shipwright/config/shipwright_build_config.json` (per-project or per-section override).
 Default value when absent: `true`, the shared default
 (`is_external_code_review_enabled`) that iterate also uses. The nested form
 keeps the door open for future settings (`external_code_review.providers`,
@@ -205,7 +205,7 @@ keeps the door open for future settings (`external_code_review.providers`,
 contract.
 
 ```jsonc
-// shipwright_build_config.json — example opt-out
+// .shipwright/config/shipwright_build_config.json — example opt-out
 {
   "external_code_review": {
     "enabled": false

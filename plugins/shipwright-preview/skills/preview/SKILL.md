@@ -30,7 +30,7 @@ Execute these checks in order. Stop at the first failure and help the user fix i
 
 #### Step 1: Build Check
 
-Check if `shipwright_build_config.json` exists in the project root and has at least one section with `"status": "complete"`.
+Check if `.shipwright/config/shipwright_build_config.json` exists in the project root and has at least one section with `"status": "complete"`.
 
 - **If no build config or no complete sections:** Tell the user:
   > "Preview is not available yet. Complete at least one build split first (`/shipwright-build`)."
@@ -63,7 +63,7 @@ Parse the JSON output. If `"running": true`, skip to Step 5.
 #### Step 4: Start Dev Server
 
 Start the dev server using the project's own stack profile. Read `profile` from
-`${SHIPWRIGHT_PROJECT_ROOT}/shipwright_run_config.json` (do not assume a stack). The name
+`${SHIPWRIGHT_PROJECT_ROOT}/.shipwright/config/shipwright_run_config.json` (do not assume a stack). The name
 must match `^[a-z0-9][a-z0-9-]*$`, otherwise stop. Gate on the resolver (exit 0 with empty output = built-in defaults; any other non-zero exit = stop and show the message, do not retry):
 
 ```bash

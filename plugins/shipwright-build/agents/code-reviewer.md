@@ -282,11 +282,11 @@ Shipwright-specific bloat rules (enforced post-commit by Group H audit
 in `plugins/shipwright-compliance`):
 
 - **Allowlist** — A new file crossing its LOC limit (300 source, 400
-  runtime-prompt) MUST appear in `shipwright_bloat_baseline.json`
+  runtime-prompt) MUST appear in `.shipwright/config/shipwright_bloat_baseline.json`
   BEFORE the diff merges. A new crossing not in the baseline is a hook
   bypass (audit H1, HIGH).
 - **Anti-Ratchet** — Increasing `current` upward in
-  `shipwright_bloat_baseline.json` is a contract violation. The baseline
+  `.shipwright/config/shipwright_bloat_baseline.json` is a contract violation. The baseline
   records grandfathered crossings, not a sliding ceiling. Reject the
   diff (audit H3, HIGH).
 - **ADR-gated exceptions** — A baseline entry with `state: exception`

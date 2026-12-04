@@ -66,8 +66,8 @@ uv run --project {plugin_root} {plugin_root}/scripts/checks/check-plan-gates.py 
 ```
 
 Fails if this session's own uncommitted changes touch anything outside
-`.shipwright/`, `shipwright_run_config.json`, `shipwright_project_config.json`,
-`shipwright_plan_config.json`, or `CHANGELOG-unreleased.d/`. A non-git project
+`.shipwright/`, `.shipwright/config/shipwright_run_config.json`, `.shipwright/config/shipwright_project_config.json`,
+`.shipwright/config/shipwright_plan_config.json`, or `CHANGELOG-unreleased.d/`. A non-git project
 passes trivially — nothing to check against. "This session's own" is measured
 against the baseline `setup-planning-session.py` records when the session starts
 (`.shipwright/plan-boundary-baseline-<split>.json`, one per split, output `boundary_baseline`): files an

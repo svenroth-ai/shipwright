@@ -19,7 +19,7 @@ sessions.
 
 The master alternates two orchestrator subcommands with a phase-runner subagent
 in between. Both reuse `phase_task_lifecycle` — there is **no bespoke completion
-path** and the master **never mutates `shipwright_run_config.json` directly**.
+path** and the master **never mutates `.shipwright/config/shipwright_run_config.json` directly**.
 
 Repeat until a terminal signal:
 
@@ -159,7 +159,7 @@ Repeat until a terminal signal:
      --project-root "{project_root}"
    ```
    It returns `{ok, context:{runId, status, mode, splitsFrozen, phaseSummaries[],
-   summaryCharBudget}}` — built from `shipwright_run_config.json` + the compact
+   summaryCharBudget}}` — built from `.shipwright/config/shipwright_run_config.json` + the compact
    `phase_tasks[].result` summaries, never a phase transcript (bounded context
    regardless of run length).
 
@@ -199,7 +199,7 @@ Repeat until a terminal signal:
 
 Loop state persists to `.shipwright/run_loop_state.json` (distinct from the
 campaign loop's `loop_state.json`); the authoritative per-phase status stays in
-`shipwright_run_config.json`.
+`.shipwright/config/shipwright_run_config.json`.
 
 **If the master conversation dies mid-run, just re-invoke `/shipwright-run`.**
 Step 4 detects `mode: single_session` + a live loop-state on a non-terminal run and

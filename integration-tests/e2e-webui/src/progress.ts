@@ -12,7 +12,7 @@ export interface RunState {
 }
 
 export function readRunState(projectPath: string): RunState {
-  const file = path.join(projectPath, "shipwright_run_config.json");
+  const file = path.join(projectPath, ".shipwright", "config", "shipwright_run_config.json");
   if (!fs.existsSync(file)) return { status: "missing", phases: [], raw: null };
   try {
     const raw = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;

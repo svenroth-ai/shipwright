@@ -1,7 +1,7 @@
 # Using Shipwright
 
 > Injected at SessionStart by `session_start_using_shipwright.py` whenever
-> `shipwright_run_config.json` is present in the project root. It orients a
+> `.shipwright/config/shipwright_run_config.json` is present in the project root. It orients a
 > fresh session so the user does not have to prime it.
 >
 > Adapted from the obra/superpowers `using-superpowers` bootstrap pattern

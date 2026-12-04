@@ -2,14 +2,14 @@
 
 Provides:
 - ``load_review_config(path=None, project_root=None)`` — load shared/config/external_review.json,
-  optionally deep-merging ``<project_root>/shipwright_iterate_config.json`` over it
+  optionally deep-merging ``<project_root>/.shipwright/config/shipwright_iterate_config.json`` over it
 - ``is_external_review_enabled(config)`` — True iff feedback_iterations > 0 and a key is set
 - ``is_external_code_review_enabled(config)`` — True iff external_code_review.enabled (default True)
 - ``get_external_review_status(config)`` — three-way status: user_disabled | available | missing_keys
 - ``resolve_model(config, model_key)`` — resolve a model name with env-var override
 
 Per-project override:
-``shipwright_iterate_config.json`` at the project root carries the documented
+``shipwright_iterate_config.json`` in ``.shipwright/config/`` carries the documented
 opt-out fields ``external_review.feedback_iterations`` (controls plan/iterate-mode
 review) and ``external_code_review.enabled`` (controls the code-review cascade
 gate, independent per iteration-reviews.md:191-194). When ``project_root`` is
@@ -90,7 +90,7 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
 
 
 def _load_project_iterate_config(project_root: Path) -> dict[str, Any]:
-    """Read ``<project_root>/shipwright_iterate_config.json`` defensively.
+    """Read ``<project_root>/.shipwright/config/shipwright_iterate_config.json`` defensively.
 
     Returns ``{}`` if the file doesn't exist or is malformed. Malformed
     JSON emits a stderr warning so operators see why their override

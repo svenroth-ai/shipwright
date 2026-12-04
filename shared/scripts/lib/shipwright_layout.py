@@ -61,9 +61,10 @@ _FIX = {
     "pointer_edited": "{old} is a pointer stub that was edited (over 512 bytes). Restore it from git; "
                       "the real configuration lives at {new}.",
     "root_after_flip": "{old} is still at the project root but this Shipwright release keeps it at {new}. "
-                       "Run the migration (docs/migrations/root-files-into-config.md) or install the "
-                       "previous Shipwright release. If it is a regenerated file (test results, dev-server "
-                       "record) that an older plugin wrote after the move, delete {old}; it is rebuilt at {new}. "
+                       "Run the migration (https://github.com/svenroth-ai/shipwright/blob/main/docs/migrations/root-files-into-config.md: "
+                       "migrate_root_files.py in the Shipwright shared tools, dry run first) or go back to the "
+                       "previous Shipwright release (the plugins AND the shared tree of the plugin cache). If it is the regenerated dev-server record "
+                       "that an older plugin wrote after the move, delete {old}; it is rebuilt at {new}. "
                        "Nothing is written until then.",
     "stub_at_new_path": "{new} holds a pointer stub instead of the configuration. Restore the real file "
                         "from git.",

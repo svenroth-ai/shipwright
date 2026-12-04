@@ -33,7 +33,7 @@ Output:
 
 Before starting the project interview:
 
-1. Check for `{project_path}/shipwright_run_config.json`.
+1. Check for `{project_path}/.shipwright/config/shipwright_run_config.json`.
 2. **If present**: skip this gate, proceed directly to the normal interview flow (Step B).
 3. **If missing**: call `AskUserQuestion` (single question):
    - question: "This is a new project with no pipeline config. Full pipeline run (project → plan → build → test → deploy → changelog) or standalone spec (project phase only, no downstream pipeline)?"
@@ -45,7 +45,7 @@ Before starting the project interview:
 5. Read the user's choice from the AskUserQuestion tool_result.
 6. **If "Full Pipeline"**:
    - Run the plugin script: `uv run "{plugin_root}/scripts/write_run_config.py" --project-root {project_path}`
-   - This writes `shipwright_run_config.json` with `status="pending"`, `profile=detected`, `created_at=now`.
+   - This writes `.shipwright/config/shipwright_run_config.json` with `status="pending"`, `profile=detected`, `created_at=now`.
    - Given a Brief package, add `--brief-dir {package_dir}`: it is verified first (exit 5 = refused, nothing written), its `profile` wins over detection and `brief_dir` is stored.
    - Then proceed with the normal interview flow.
 7. **If "Standalone Spec"**:
@@ -109,7 +109,7 @@ Create `<project>/.shipwright/planning/` and proceed to Step E.
 ## D. Detect Invocation Mode
 
 **The `phaseTaskId` the orchestrator hands you at dispatch is the authority** — NOT any
-state field inside `shipwright_run_config.json`. The pipeline's v1 state fields are no
+state field inside `.shipwright/config/shipwright_run_config.json`. The pipeline's v1 state fields are no
 longer advanced, so keying on them made every driven phase past the first misclassify
 itself as standalone; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
 **Never re-derive the mode yourself.** Ask the resolver:

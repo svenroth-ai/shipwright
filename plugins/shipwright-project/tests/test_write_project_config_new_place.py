@@ -16,6 +16,7 @@ def test_write_project_config_creates_the_new_place(tmp_path, monkeypatch, capsy
     mod = importlib.util.module_from_spec(spec)
     monkeypatch.syspath_prepend(str(SCRIPT.parents[1]))
     spec.loader.exec_module(mod)
+    monkeypatch.setenv("SHIPWRIGHT_TEST_FLIPPED", "1")
     monkeypatch.setattr(mod._sp, "FLIPPED", True)
     monkeypatch.setattr(sys, "argv", ["write-project-config.py", "--planning-dir", str(tmp_path / ".shipwright" / "planning"),
                                       "--profile", "supabase-nextjs", "--scope", "full_app", "--status", "in_progress"])

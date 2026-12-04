@@ -181,7 +181,7 @@ are recommended-not-enum strings (extensibility):
 ```json
 "test_gate": {
   "policy": "strict",
-  "results_source": "shipwright_test_results.json"
+  "results_source": ".shipwright/config/shipwright_test_results.json"
 }
 ```
 

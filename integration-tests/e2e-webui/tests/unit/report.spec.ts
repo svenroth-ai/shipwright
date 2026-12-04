@@ -127,7 +127,8 @@ test("project file checks: complete project passes H01-H04, a missing screen fai
       fs.copyFileSync(path.join(mockups, m), path.join(designs, "uploads", m));
       fs.copyFileSync(path.join(mockups, m), path.join(designs, "screens", m));
     }
-    fs.writeFileSync(path.join(dir, "shipwright_run_config.json"),
+    fs.mkdirSync(path.join(dir, ".shipwright", "config"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".shipwright", "config", "shipwright_run_config.json"),
       JSON.stringify({ status: "complete", profile: "skill-companion-app", brief_dir: "brief", phase_tasks: [] }));
     const ok = new Checklist(parseChecklist(expected));
     checkProjectFiles(dir, path.join(fixtures, FIXTURE_NAME), ok);

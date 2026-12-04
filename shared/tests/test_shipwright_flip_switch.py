@@ -24,12 +24,15 @@ def _put(root: Path, rel: str, data: bytes | str = "{}") -> None:
 
 @pytest.fixture
 def flipped(monkeypatch):
+    monkeypatch.setenv("SHIPWRIGHT_TEST_FLIPPED", "1")
     monkeypatch.setattr(sp, "FLIPPED", True)
 
 
 @pytest.mark.covers("FR-01.11")
-def test_the_switch_is_off_in_this_release():
-    assert sp.FLIPPED is False
+def test_the_switch_is_on_in_this_release_and_off_for_an_ordinary_test(monkeypatch):
+    monkeypatch.delenv(sp.TEST_FLIPPED_ENV, raising=False)  # the default, whatever the launch environment sets
+    assert sp.FLIPPED is True
+    assert sp._flipped() is False  # an ordinary test run keeps the legacy layout (SHIPWRIGHT_TEST_FLIPPED unset)
 
 
 @pytest.mark.covers("FR-01.11")

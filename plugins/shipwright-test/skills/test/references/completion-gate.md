@@ -21,7 +21,7 @@ If any layer has NO result (was never executed and has no skip reason):
 - Set phase status to `incomplete`
 
 **A failing layer must also carry the known-vs-genuine split.** Where
-`shipwright_known_failures.json` exists, a `fail` result states how many
+`.shipwright/config/shipwright_known_failures.json` exists, a `fail` result states how many
 failures are known-and-accepted and how many are genuine. `fail` on its own —
 one red number covering both — is not an explicit result: it is the shape that
 made the audit and this phase disagree about the same run.

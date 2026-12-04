@@ -89,7 +89,7 @@ also needs `tests.total > 0` — normally folded in automatically from this
 run's own F5 ledger (`lib.iterate_tests_block.fold_into_event`, so you rarely
 set `tests` by hand here) — **or** a one-line `no_tests_reason` when that fold
 finds nothing (no ledger, or a stale/foreign `run_id` in
-`shipwright_test_results.json`). A `spec_impact: none` event that still
+`.shipwright/config/shipwright_test_results.json`). A `spec_impact: none` event that still
 *references* an existing FR via `affected_frs` (re-verifying it without
 claiming to have changed its behavior — see BP-2's reconciliation mechanism)
 is never gated by this rule. **`new_frs` is always gated regardless of

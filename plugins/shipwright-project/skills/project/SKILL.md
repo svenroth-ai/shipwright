@@ -26,7 +26,7 @@ ASK FIRST / NEVER boundaries).
 in [references/first-actions.md](references/first-actions.md):
 
 - **A.** Print intro banner
-- **A.1** Startup check (first turn only — `shipwright_run_config.json`
+- **A.1** Startup check (first turn only — `.shipwright/config/shipwright_run_config.json`
   presence; if missing, AskUserQuestion + END TURN)
 - **A.2** Startup check next turn (handle Full Pipeline vs Standalone
   Spec answer)
@@ -45,7 +45,7 @@ required.
 ### Single-Session Gate Discipline
 
 When this phase runs as a phase-runner subagent under the **single-session
-pipeline** (`shipwright_run_config.json` `mode: "single_session"`), interactive
+pipeline** (`.shipwright/config/shipwright_run_config.json` `mode: "single_session"`), interactive
 `AskUserQuestion` gates — incl. **A.1** and **Step 4** — follow a per-gate policy.
 Resolve each before stopping:
 
@@ -244,7 +244,7 @@ canon, and the final summary banner.
    NOT complete. Never judges prose quality, only structural completeness.
 
    **Project brief mode** (the run was started with a Brief package, i.e.
-   `shipwright_run_config.json` carries `brief_dir`): the interview is
+   `.shipwright/config/shipwright_run_config.json` carries `brief_dir`): the interview is
    replaced by `brief_project_mode.py` — see
    [references/brief-mode.md](references/brief-mode.md). The same dispatcher
    also runs `brief_evidence_anchors` and `brief_fr_names` for such a run:

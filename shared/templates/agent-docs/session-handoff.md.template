@@ -29,10 +29,10 @@
 
 ## Config Files to Read
 
-- `shipwright_run_config.json` — scope, profile, autonomy
-- `shipwright_project_config.json` — split state
-- `shipwright_plan_config.json` — planning state
-- `shipwright_build_config.json` — implementation state, commit hashes
+- `.shipwright/config/shipwright_run_config.json` — scope, profile, autonomy
+- `.shipwright/config/shipwright_project_config.json` — split state
+- `.shipwright/config/shipwright_plan_config.json` — planning state
+- `.shipwright/config/shipwright_build_config.json` — implementation state, commit hashes
 
 ## Open Issues
 

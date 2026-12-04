@@ -68,7 +68,7 @@ uv run "{shared_root}/scripts/tools/review_via_codex.py" \
     build printed `claims` above 0; otherwise omit — the reply then carries `ac_verdicts: null`}"] \
   [--codex-model "{a per-run override for the Codex reviewer model, e.g.
     gpt-6.2-sol — optional; unset defers to this role's session env var,
-    then shipwright_model_config.json's codex_review/codex_plan_review key,
+    then .shipwright/config/shipwright_model_config.json's codex_review/codex_plan_review key,
     then the hardcoded default}"]
 ```
 

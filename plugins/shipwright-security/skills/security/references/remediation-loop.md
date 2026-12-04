@@ -74,11 +74,11 @@ Each finding gets a `_remediation_status`:
 - `declined` — user chose to skip
 - `deferred` — marked for later
 
-Final status is written to `shipwright_security_config.json` for compliance.
+Final status is written to `.shipwright/config/shipwright_security_config.json` for compliance.
 
 ## Integration with Compliance
 
-`shipwright-compliance` reads `shipwright_security_config.json` and includes:
+`shipwright-compliance` reads `.shipwright/config/shipwright_security_config.json` and includes:
 - Security findings in the Traceability Matrix (RTM)
 - Remediation status in Test Evidence Report
 - Dependency vulnerabilities in SBOM
@@ -113,5 +113,5 @@ rest did not matter.
 
 Carry the chosen scope into Steps 3-5: findings outside it get
 `_remediation_status: "deferred"` and land in the `remediation.deferred` count of
-`shipwright_security_config.json`, so the next scan sees them again — never
+`.shipwright/config/shipwright_security_config.json`, so the next scan sees them again — never
 `fixed`, never silently dropped.

@@ -29,12 +29,13 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.churn_merge import norm  # noqa: E402
+from lib import shipwright_paths as _sp  # noqa: E402
 from lib.derived_snapshots import (  # noqa: E402
     DERIVED_SNAPSHOTS,
     RESTORABLE_SNAPSHOTS,
 )
 from .common import CheckResult, Severity  # noqa: E402
-from .git_helpers import _branch_base_commit, _iterate_changed_paths  # noqa: E402
+from .git_helpers import _branch_base_commit, _iterate_changed_paths, _run_git  # noqa: E402
 
 __all__ = ["check_no_derived_snapshots_committed"]
 
@@ -99,6 +100,21 @@ def _remedy(project_root: Path, commit_hash: str, offenders: list[str]) -> str:
     )
 
 
+def _is_unchanged_relocation(project_root: Path, commit_hash: str, path: str) -> bool:
+    """A snapshot that only MOVED: its blob at the commit equals the blob of its root-named file at the
+    merge-base (the layout flip relocates the ledger into ``.shipwright/config/``). A relocation is not a
+    rewrite: it adds no content two open PRs could collide on, and the tests that read the ledger need it
+    to stay tracked. Any changed byte is still an offender."""
+    base = _branch_base_commit(project_root, commit_hash)
+    # The origin comes from the layout registry (the key that owns this new path), never from the file name alone.
+    legacy = next((rels[-1] for rels in map(_sp.known_rels, _sp.keys_of(moves=True)) if rels[0] == path), None)
+    if not base or not legacy or legacy == path:
+        return False
+    rc_new, new, _ = _run_git(project_root, "rev-parse", f"{commit_hash}:{path}")
+    rc_old, old, _ = _run_git(project_root, "rev-parse", f"{base}:{legacy}")
+    return rc_new == 0 and rc_old == 0 and bool(new.strip()) and new.strip() == old.strip()
+
+
 def check_no_derived_snapshots_committed(
     project_root: Path,
     run_id: str,
@@ -128,7 +144,8 @@ def check_no_derived_snapshots_committed(
             severity=Severity.SKIPPED.value,
         )
 
-    offenders = sorted({norm(p) for p in paths} & DERIVED_SNAPSHOTS)
+    offenders = sorted(p for p in {norm(p) for p in paths} & DERIVED_SNAPSHOTS
+                       if not _is_unchanged_relocation(project_root, commit_hash, p))
     # (see _restore_flags and _remedy for why the remedy is not a fixed string)
     if not offenders:
         return CheckResult(_NAME, True, f"{len(paths)} path(s), none derived")

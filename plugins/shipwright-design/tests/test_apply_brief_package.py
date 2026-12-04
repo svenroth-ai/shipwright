@@ -160,7 +160,7 @@ _SKILL = _REPO / "plugins" / "shipwright-design" / "skills" / "design" / "SKILL.
 @pytest.mark.covers("FR-01.04")
 def test_skill_routes_a_recorded_brief_package_before_a_new_design_session():
     text = _SKILL.read_text(encoding="utf-8")
-    brief = text.index("**Brief package** (`shipwright_run_config.json` records `brief_dir`")
+    brief = text.index("**Brief package** (`.shipwright/config/shipwright_run_config.json` records `brief_dir`")
     new_session = text.index("**New Design Session**")
     upload = text.index("**Upload Integration**")
     assert brief < new_session < upload  # evaluated first, not nested under --upload

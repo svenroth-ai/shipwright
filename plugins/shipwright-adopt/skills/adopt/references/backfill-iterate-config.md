@@ -1,7 +1,7 @@
-# Backfilling `shipwright_iterate_config.json` on already-adopted projects
+# Backfilling `.shipwright/config/shipwright_iterate_config.json` on already-adopted projects
 
 Projects adopted before 2026-05-05 ship without
-`shipwright_iterate_config.json`. To backfill:
+`.shipwright/config/shipwright_iterate_config.json`. To backfill:
 
 ```bash
 uv run python -c "

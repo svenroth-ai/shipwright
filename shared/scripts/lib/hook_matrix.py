@@ -47,6 +47,8 @@ _GH_TOKENS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPR
 _STRIP_PREFIXES = ("GIT_", "SHIPWRIGHT_", "CLAUDE_")
 #: The second edit target of a write-tool case: a moved config at its new place (a guard on config edits).
 CONFIG_TARGET = ".shipwright/config/shipwright_test_config.json"
+#: Test switch that makes a hook read the flipped layout under pytest (``shipwright_paths.TEST_FLIPPED_ENV``).
+FLIPPED_ENV = "SHIPWRIGHT_TEST_FLIPPED"
 _WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 
 
@@ -194,6 +196,8 @@ def hook_env(case: HookCase, plugins_root: Path | str, root: Path, gh_config_dir
                SHIPWRIGHT_LOOP_ID="hook-matrix-loop", SHIPWRIGHT_LOOP_UNIT_ID="hook-matrix-unit",
                SHIPWRIGHT_PHASE_QUALITY="1", CLAUDE_PROJECT_DIR=str(root),
                CLAUDE_PLUGIN_ROOT=(Path(plugins_root) / case.plugin).resolve().as_posix())
+    if os.environ.get(FLIPPED_ENV) == "1":  # R3-4: run the hook as a flipped plugin (stripped above with SHIPWRIGHT_*)
+        env[FLIPPED_ENV] = "1"
     return env
 
 

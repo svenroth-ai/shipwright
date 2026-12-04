@@ -72,7 +72,7 @@ def _integration_step() -> dict:
         if isinstance(step, dict)
         and "ci_test_groups.py run" in str(step.get("run", ""))
     ]
-    cfg = json.loads((REPO_ROOT / "shipwright_test_config.json").read_text(encoding="utf-8"))
+    cfg = json.loads((REPO_ROOT / ".shipwright" / "config" / "shipwright_test_config.json").read_text(encoding="utf-8"))
     groups = cfg["suite"]["ci_groups"]["groups"]
     assert sum("integration-tests" in g.get("roots", []) for g in groups.values()) == 1, (
         "integration-tests is not in exactly one CI test group - it would not run in CI"

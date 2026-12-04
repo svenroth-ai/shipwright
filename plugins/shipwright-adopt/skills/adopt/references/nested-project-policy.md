@@ -3,7 +3,7 @@
 Adopt detects sub-directories that look like independent projects and
 asks the user how to handle them. The canonical case in this monorepo
 is `webui/` — an embedded Shipwright sub-project with its own
-`shipwright_run_config.json`, its own `CLAUDE.md`, its own
+`.shipwright/config/shipwright_run_config.json`, its own `CLAUDE.md`, its own
 `.shipwright/agent_docs/`, and its own pipeline state.
 
 ## Detection markers
@@ -11,7 +11,7 @@ is `webui/` — an embedded Shipwright sub-project with its own
 A directory is flagged as a nested project if it has **any** of:
 
 - A `.git/` directory (git submodule or separate clone)
-- A `shipwright_run_config.json` (separate Shipwright pipeline state)
+- A `.shipwright/config/shipwright_run_config.json` (separate Shipwright pipeline state)
 - Both `CLAUDE.md` and `.shipwright/agent_docs/` (has own Shipwright artifacts)
 - A `package.json` AND one of the above (workspace inside a larger
   project)
@@ -46,7 +46,7 @@ When a nested project is excluded:
 2. The crawler (`route_crawler.py`) starts from the parent's dev-server
    only — sub-project routes are not discoverable unless the parent
    includes them.
-3. `shipwright_run_config.json.adoption.nested_excluded` records the
+3. `.shipwright/config/shipwright_run_config.json.adoption.nested_excluded` records the
    excluded paths for future audit.
 4. The sub-project's existing `shipwright_*_config.json` files are
    **not modified** — they remain intact for the sub-project's own

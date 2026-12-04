@@ -40,4 +40,4 @@ def test_section_writer_writes_the_marker_only_in_autonomous_runs():
 
 def test_build_autonomy_definition_matches_design_and_plan():
     text = _read("skills/build/references/code-review.md")
-    assert "a `brief_package` in `shipwright_run_config.json`, or `autonomy` is `autonomous` or `unattended`" in text
+    assert "a `brief_package` in `.shipwright/config/shipwright_run_config.json`, or `autonomy` is `autonomous` or `unattended`" in text

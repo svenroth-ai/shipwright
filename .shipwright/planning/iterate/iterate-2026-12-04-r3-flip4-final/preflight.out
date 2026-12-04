@@ -1,0 +1,31 @@
+v0.37.0
+== combo A: old plugins, new shared
+A rc=0
+      "findings": []
+    }
+  ],
+  "exit": 0
+}
+== combo B: new plugins, old shared
+B rc=0
+      "findings": []
+    }
+  ],
+  "exit": 0
+}
+== open branches touching moved root files
+origin/iterate/campaign-U1c-install-fr: shipwright_ac_registry.json 
+origin/iterate/campaign-dfp-changelog-followups--U10: shipwright_test_config.json 
+origin/iterate/campaign-dfp-changelog-followups--U11: shipwright_test_config.json 
+origin/iterate/campaign-dfp-changelog-followups--U7: shipwright_test_config.json 
+origin/iterate/campaign-dfp-changelog-followups--U9: shipwright_test_config.json 
+origin/iterate/campaign-dfp-pilot-changelog-p3-p8--P6: shipwright_bloat_baseline.json 
+origin/iterate/changelog-template-repo: shipwright_test_config.json 
+origin/iterate/ci-parallel-groups: shipwright_bloat_baseline.json shipwright_run_config.json shipwright_test_config.json 
+origin/iterate/compliance-hygiene-b: shipwright_test_config.json 
+origin/iterate/f0-changelog-slow-git: shipwright_test_config.json 
+origin/iterate/f0-diff-selection: shipwright_test_config.json 
+origin/iterate/known-broken-tests-fix: shipwright_run_config.json shipwright_test_config.json 
+origin/iterate/shared-tests-duration: shipwright_test_config.json 
+== scan done
+exit 0

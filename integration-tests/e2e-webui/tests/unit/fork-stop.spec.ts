@@ -14,7 +14,8 @@ const base = { SHIPWRIGHT_E2E_PERMISSION_MODE: "acceptEdits", SHIPWRIGHT_E2E_WEB
 
 function project(tasks: object[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stop-after-"));
-  fs.writeFileSync(path.join(dir, "shipwright_run_config.json"), JSON.stringify({ phase_tasks: tasks }));
+  fs.mkdirSync(path.join(dir, ".shipwright", "config"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".shipwright", "config", "shipwright_run_config.json"), JSON.stringify({ phase_tasks: tasks }));
   return dir;
 }
 

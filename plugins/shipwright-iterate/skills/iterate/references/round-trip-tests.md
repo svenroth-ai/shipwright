@@ -73,7 +73,7 @@ add a subprocess invocation:
 
 ```python
 def test_round_trip_cross_process(tmp_path):
-    file_path = tmp_path / "shipwright_run_config.json"
+    file_path = tmp_path / ".shipwright/config/shipwright_run_config.json"
     expected = {"profile": "next-supabase", "status": "complete"}
 
     # Producer subprocess

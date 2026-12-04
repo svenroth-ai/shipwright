@@ -35,8 +35,9 @@ def test_every_host_request_is_capped_to_the_hardware_budget(monkeypatch):
     assert host_mod.cpu_budget(SuiteConfig(max_workers=440)) == 22
 
 
+@pytest.mark.covers("FR-01.11")
 def test_repo_policy_allows_two_siblings_and_keeps_integration_serial():
-    payload = json.loads((_REPO_ROOT / "shipwright_test_config.json").read_text(
+    payload = json.loads((_REPO_ROOT / ".shipwright" / "config" / "shipwright_test_config.json").read_text(
         encoding="utf-8"))["suite"]
     assert payload["max_workers"] == 11
     assert payload["xdist"]["shared/tests"] == 8

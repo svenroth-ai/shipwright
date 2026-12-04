@@ -128,7 +128,7 @@ export function planResume(requested: string, workdir: string, current: RunIdent
     // home/ is where the login is copied to and deleted from: a link there could point at the real HOME.
     if (fs.lstatSync(sub, { throwIfNoEntry: false })?.isSymbolicLink()) throw new ResumeError(`Refusing to resume: ${path.basename(sub)} inside the run folder is a link.`);
   }
-  const config = readJson(path.join(projectPath, "shipwright_run_config.json"));
+  const config = readJson(path.join(projectPath, ".shipwright", "config", "shipwright_run_config.json"));
   // A completed PIPELINE is resumable while the checks after it have not finished (a crash during preview or checks).
   const live = lockedPids(asked).filter(alive);
   if (live.length > 0) throw new ResumeError(`Refusing to resume: process ${live[0]} of the earlier run is still alive. ${STALE_HINT}`);

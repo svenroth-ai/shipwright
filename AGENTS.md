@@ -49,13 +49,13 @@ CHANGELOG-unreleased.d/     # Pending changelog drop files (aggregated at releas
 ### Codex operating policy
 
 - Do not use `xhigh` or `max` unless concrete risk, complexity, or a failed review justifies it.
-- `shipwright_model_config.json`'s `review`/`finalization`/`execution`/`plan_review` keys are Claude model tiers — do not reinterpret or edit those values as Codex model names. Its separate `codex_review`/`codex_plan_review` keys are Codex model slugs on a different axis entirely, validated only by a syntactic allowlist, never a Claude tier.
+- `.shipwright/config/shipwright_model_config.json`'s `review`/`finalization`/`execution`/`plan_review` keys are Claude model tiers — do not reinterpret or edit those values as Codex model names. Its separate `codex_review`/`codex_plan_review` keys are Codex model slugs on a different axis entirely, validated only by a syntactic allowlist, never a Claude tier.
 - For triage-item implementation, follow the locally installed Shipwright iterate skill. In this monorepo its source is `plugins/shipwright-iterate/skills/iterate/SKILL.md`; the active Claude Code runtime resolves Shipwright from `~/.claude/plugins/cache/shipwright/`.
 - A webui-driven Codex launch path is documented in `Spec/codex-light-webui.md`.
 - Use one isolated worktree and branch per iterate; never push `main` directly.
 - Preserve unrelated and unexplained changes. Do not rewrite, discard, or absorb them silently.
 - Reviews through the configured OpenRouter route are authorized.
-- Do not commit mutable derived snapshots such as the root `shipwright_test_results.json`. Preserve the required test ledger, surface evidence, and `declared_removals` through the current F5c/F6 contract in the iterate skill.
+- Do not commit mutable derived snapshots such as the root `.shipwright/config/shipwright_test_results.json`. Preserve the required test ledger, surface evidence, and `declared_removals` through the current F5c/F6 contract in the iterate skill.
 - Delivery is complete only when `deliver_pr.py` reports `DELIVERED`.
 - For plugin/shared changes, follow the marketplace/cache-sync procedure below.
 
@@ -196,7 +196,7 @@ bash scripts/install-hooks.sh       # POSIX / Git-Bash on Windows
 This sets `git config core.hooksPath scripts/hooks` (idempotent;
 refuses to overwrite an existing different value without `--force`).
 The hook only blocks commits that ratchet an existing entry in
-`shipwright_bloat_baseline.json` — new crossings are surfaced by the
+`.shipwright/config/shipwright_bloat_baseline.json` — new crossings are surfaced by the
 Group H detective audit post-merge. See `shared/glossary.md` for the
 terminology and `shared/scripts/lib/anti_ratchet.py` for the rule.
 

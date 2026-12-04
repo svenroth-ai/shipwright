@@ -22,7 +22,9 @@ when a gate actually fires (git available, merge-base resolvable, and — cross-
 
 from __future__ import annotations
 
+import contextlib
 import importlib
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -35,6 +37,7 @@ from ._layer_coverage_evidence import fresh_evidence  # noqa: E402
 from ._tree_materialise import _archive_tree  # noqa: E402,F401  (re-exported: rollout)
 from .git_helpers import _run_git, git_context  # noqa: E402
 
+_LEGACY_ENV = "SHIPWRIGHT_LEGACY_LAYOUT"  # = shipwright_paths.LEGACY_LAYOUT_ENV (the collector loads lazily, no import)
 _COLLECTOR: tuple | None = None
 _COLLECTOR_MODULES = (
     "scripts.lib.collectors.test_links",
@@ -192,6 +195,22 @@ def clear_regen_cache() -> None:
     _HEAD_CACHE.clear()
 
 
+@contextlib.contextmanager
+def _base_layout():
+    """Read the archived merge-base in the layout it was written in (a branch that flips the layout forks from
+    a root-layout base; the flipped resolver would stop on it with ``root_after_flip``). An environment
+    variable, not a module flag, so a second import of the resolver and every child process agree."""
+    prev = os.environ.get(_LEGACY_ENV)
+    os.environ[_LEGACY_ENV] = "1"
+    try:
+        yield
+    finally:
+        if prev is None:
+            os.environ.pop(_LEGACY_ENV, None)
+        else:
+            os.environ[_LEGACY_ENV] = prev
+
+
 def _base_and_renames(project_root: Path, commit_hash: str, test_links, io):
     key = (str(project_root), commit_hash)
     if key in _BASE_CACHE:
@@ -200,7 +219,7 @@ def _base_and_renames(project_root: Path, commit_hash: str, test_links, io):
     base_sha = _merge_base(project_root, commit_hash)
     if base_sha:
         try:
-            with tempfile.TemporaryDirectory(prefix="sw-trace-base-") as bd:
+            with tempfile.TemporaryDirectory(prefix="sw-trace-base-") as bd, _base_layout():
                 base_root = Path(bd)
                 if _archive_tree(project_root, base_sha, base_root):
                     prune = io.configured_prune_dirs(base_root)

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-04-r3-flip4-final",
+  "date": "2026-12-04",
+  "section": "R3-4 the flip",
+  "title": "Flip the root files into .shipwright/config in release 0.38.0",
+  "context": "The root-files campaign moves a project's settings, baselines and registers from the project root into .shipwright/config/. R1-R3-3 built the resolver, the migration tool, the gates and the containment; the writers still targeted the root. Operator go 2026-12-04 for R3-4 with every Shipwright session paused.",
+  "decision": "Release 0.38.0 flips the writers: shipwright_paths.FLIPPED is True, FLIP_RELEASE is 0.38.0, the 30 version slots carry it, this repo is migrated in the same commit (18 files moved, pointer stub at the root run config), prose and templates name the new paths. Under pytest the resolver keeps the legacy layout unless SHIPWRIGHT_TEST_FLIPPED=1 (operator decision: a later campaign reviews the tests per plugin). A project that still has root files stops with root_after_flip and the migration page.",
+  "consequences": "Merge ships 0.38.0 to marketplace users; the curated release, the machine-wide cache sync and the migration of webui and leadwright follow in a fixed order (spec: pre-flight, order and rollback). The ordinary test suite runs the legacy layout; a flipped CI run and retiring that branch belong to the tests campaign. Frozen manifest-sync.md and release_scratch.py are release-step items.",
+  "rationale": "One atomic flip with a version gate and a migration tool is the smallest option that ends the dual-layout cost; guards fail on a stray root copy or a version below the flip release.",
+  "rejected": "A shim that keeps writing the root copy (two sources of truth); a per-plugin flip (plugins disagree about the layout in one session); keeping dual-read forever; deferring the flip.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/iterate/2026-12-04-r3-flip4.md"
+}

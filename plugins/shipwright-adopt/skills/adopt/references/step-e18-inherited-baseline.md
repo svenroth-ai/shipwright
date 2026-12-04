@@ -26,7 +26,7 @@ onboarding, and an entire campaign now exists to repair it years later.
 
 ## What it does
 
-1. **Writes `shipwright_known_failures.json`** — the accepted-baseline register.
+1. **Writes `.shipwright/config/shipwright_known_failures.json`** — the accepted-baseline register.
    Two independent blocks, deliberately kept apart:
 
    | Block | Holds | Read by |

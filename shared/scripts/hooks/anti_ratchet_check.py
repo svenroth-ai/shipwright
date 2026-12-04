@@ -43,7 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--baseline",
         default=None,
-        help="Override baseline path (default: <root>/shipwright_bloat_baseline.json).",
+        help="Override baseline path (default: <root>/.shipwright/config/shipwright_bloat_baseline.json).",
     )
     mode = p.add_mutually_exclusive_group()
     mode.add_argument(

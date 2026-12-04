@@ -22,6 +22,7 @@ lists (:func:`names_of` & co.) and every candidate location (:func:`known_rels`,
 from __future__ import annotations
 
 import importlib.util
+import os
 import os.path as _osp  # not pathlib: import must survive a faked os.name (test_dev_server_path_anchors)
 import sys
 import zlib
@@ -122,6 +123,11 @@ def rel(key: str) -> str:
     return spec(key).basename
 
 
+def planned_rel(key: str) -> str:
+    """Repo-relative path a writer creates *key* at in the CURRENT mode (the new place once flipped)."""
+    return (new_rel(key) if _flipped() else None) or spec(key).basename
+
+
 def name(key: str) -> str:
     """The bare FILE NAME of *key* (never a path): for ``Path.name`` / basename comparisons."""
     return spec(key).basename
@@ -142,7 +148,20 @@ def rel_at(key: str, commit: str | None, root: Path | str, *, strict: bool = Fal
 
 #: R3: ``True`` in the release whose writers target the new place (the same release sets
 #: ``root_files_gates.FLIP_RELEASE``). ``False``: a file that exists nowhere resolves to the root, as in R1/R2.
-FLIPPED: bool = False
+FLIPPED: bool = True
+#: Under pytest (``PYTEST_CURRENT_TEST`` is set, and inherited by the scripts a test spawns) the ordinary tests keep
+#: the legacy layout they build their fixture projects in, so the switch reads as off; a test of the flipped layout
+#: sets this variable to ``1``. It has no effect outside a test run.
+TEST_FLIPPED_ENV = "SHIPWRIGHT_TEST_FLIPPED"
+#: Set to ``1`` while reading a tree that predates the flip (the archived merge-base of a branch that does the
+#: flip): the switch reads as off there, so that tree is read in the layout it was written in.
+LEGACY_LAYOUT_ENV = "SHIPWRIGHT_LEGACY_LAYOUT"
+
+
+def _flipped() -> bool:
+    if os.environ.get(LEGACY_LAYOUT_ENV) == "1":
+        return False
+    return FLIPPED and not ("PYTEST_CURRENT_TEST" in os.environ and os.environ.get(TEST_FLIPPED_ENV) != "1")
 
 
 def path(key: str, root: Path | str) -> Path:
@@ -152,7 +171,7 @@ def path(key: str, root: Path | str) -> Path:
     (match ``.code`` across trees)."""
     # the keyword only when it matters: switched off, the call is the R1 call and also works against an older
     # ``shipwright_layout`` file in a half-synced plugin cache (``locate`` there has no ``flipped``)
-    extra = {"flipped": True, "regenerated": spec(key).kind == STATE} if FLIPPED else {}
+    extra = {"flipped": True, "regenerated": spec(key).kind == STATE} if _flipped() else {}
     return _LAYOUT.locate(key, root, new_rel(key), legacy_rel(key), stub_capable=key == "run_config",
                           classify=_POINTER.classify, **extra)
 

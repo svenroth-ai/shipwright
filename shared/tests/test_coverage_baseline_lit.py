@@ -25,8 +25,8 @@ from tools.verifiers.test_compliance import (  # noqa: E402
     check_w4_coverage_meets_threshold,
 )
 
-_CONFIG = _REPO_ROOT / "shipwright_test_config.json"
-_RESULTS = _REPO_ROOT / "shipwright_test_results.json"
+_CONFIG = _REPO_ROOT / ".shipwright" / "config" / "shipwright_test_config.json"
+_RESULTS = _REPO_ROOT / ".shipwright" / "config" / "shipwright_test_results.json"
 
 
 def _coverage_min() -> float:

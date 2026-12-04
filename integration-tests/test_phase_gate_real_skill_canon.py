@@ -82,6 +82,8 @@ def _canon_block(phase: str, split: str | None, *, drop: str | None = None) -> s
         del lines[start:end]
     script = "\n".join(lines)
     script = script.replace('uv run "', f'"{Path(sys.executable).as_posix()}" "')
+    # The skill names its config at the new place; this fixture project is an ordinary test's (legacy layout): root files.
+    script = re.sub(r"\.shipwright/config/(shipwright_[a-z_]+\.json)", r"\1", script)
     script = script.replace("{shared_root}", (REPO / "shared").as_posix())
     script = script.replace("{plugin_root}", (REPO / "plugins" / plugin).as_posix())
     for key, value in {**_FILL, "{split_name}": split or "", "{current_split}": split or "",

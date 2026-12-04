@@ -124,7 +124,7 @@ tools**, BEFORE you return. Do not rely on any Stop / SubagentStop hook to
 capture your output — that indirection is exactly the failure that lost a
 section-writer's output in a live run (it had no write tool and the hook did not
 fire). If you produced it, you write it. The orchestrator reloads pipeline state
-from `shipwright_run_config.json` + your compact summary, so anything not on disk
+from `.shipwright/config/shipwright_run_config.json` + your compact summary, so anything not on disk
 and not summarised is **lost**.
 
 ## Workflow

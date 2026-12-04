@@ -16,6 +16,8 @@ unrelated edit, not subtle drift.
 
 from __future__ import annotations
 
+import pytest
+
 import json
 from pathlib import Path
 
@@ -23,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 _DECISION = "iterate-2026-08-05-inline-suppression-ratchet"
 _BASELINE = "shipwright_inline_suppressions.json"
+_CONFIG_DIR = ".shipwright/config/"
 
 
 def _read(rel: str) -> str:
@@ -44,19 +47,21 @@ def test_the_discovery_module_calls_it_a_decision_not_a_gap():
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_register_file_header_points_operators_at_the_baseline():
     """The register is the file an operator opens when they want to record a
     suppression. It must tell them where an inline one goes instead."""
-    text = _read("shipwright_accepted_risks.yaml")
+    text = _read(_CONFIG_DIR + "shipwright_accepted_risks.yaml")
     assert _DECISION in text
     assert _BASELINE in text
     assert "inline_suppressions_cli.py" in text, "and how to check it"
 
 
+@pytest.mark.covers("FR-01.11")
 def test_the_baseline_readme_points_back_at_the_register():
     """Both directions, or a reader who starts at the baseline never learns
     why the register does not cover this."""
-    doc = json.loads(_read(_BASELINE))
+    doc = json.loads(_read(_CONFIG_DIR + _BASELINE))
     readme = "\n".join(doc["_readme"])
     assert "shipwright_accepted_risks.yaml" in readme
     assert _DECISION in readme

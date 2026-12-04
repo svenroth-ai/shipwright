@@ -2,7 +2,7 @@
 
 Run **one script** that writes the entry file, handles legacy-array
 migration (if this project still carries an `iterate_history` array in
-`shipwright_run_config.json`), enforces retention, and records any
+`.shipwright/config/shipwright_run_config.json`), enforces retention, and records any
 quarantined legacy rows for operator review:
 
 ```bash
@@ -44,7 +44,7 @@ F12 and the PR body print the count (`exemption_summary.py`).
 
 **The complete test snapshot is mandatory input, not another field in
 `--entry-json`.** Before changing the summary store, the tool reads
-`shipwright_test_results.json` once as bytes, requires unambiguous UTF-8 JSON
+`.shipwright/config/shipwright_test_results.json` once as bytes, requires unambiguous UTF-8 JSON
 with an object-valued `iterate_latest` whose canonical `run_id` equals
 `--run-id`, and fails closed on missing, malformed, unattributed or foreign
 content. It installs those exact bytes (no reserialization or newline
@@ -85,7 +85,7 @@ its unperformed review passes with — `iteration-reviews.md`), and fails withou
 it. The code is refused above trivial.
 
 **Carry the three evidence blocks here, not only in
-`shipwright_test_results.json`.** An iterate does not commit that file, so the copy
+`.shipwright/config/shipwright_test_results.json`.** An iterate does not commit that file, so the copy
 a worktree is checked out with is `HEAD`'s — `main`'s, i.e. the PREVIOUS run's
 evidence sitting in this run's worktree, shaped exactly like this run's would be and
 separable from it by nothing but `run_id`. (F11's integration used to *rewind* it
@@ -109,7 +109,7 @@ the numbers again". Writing them here once is the durable form.
 Writes: `.shipwright/agent_docs/iterates/<run_id>.test-results.json` (exact,
 immutable bytes) followed by `<run_id>.json` (atomic, under the same file lock).
 F11 verifies the evidence is valid, attributed and committed; F6's existing
-directory-level add stages both while root `shipwright_test_results.json`
+directory-level add stages both while root `.shipwright/config/shipwright_test_results.json`
 remains excluded. `run_id` and `date`
 are added by the tool itself (canonical ISO-8601 UTC `...Z` form) —
 do NOT set them in `--entry-json`.
@@ -160,7 +160,7 @@ instead of computing it per-branch — should be re-evaluated rather than
 raising the cap again.
 
 The 200-entry retention applies only to compact `<run_id>.json` summaries. A
-project may set `iterate_retention_pins` in `shipwright_run_config.json` for
+project may set `iterate_retention_pins` in `.shipwright/config/shipwright_run_config.json` for
 named summaries that must remain reachable; retention evicts unpinned entries
 first and retains up to ~200 unpinned summaries (see above) in addition to
 those explicit pins.

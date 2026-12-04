@@ -1,9 +1,10 @@
 # Migration — root files into `.shipwright/config/` (`root-files-into-config`)
 
 **Applies to:** every project that uses Shipwright plugins.
-**Introduced by:** the `root-files-into-config` campaign, step R2 (the tool). The writers flip in R3.
-**Do you have to do anything?** Not yet. Until the flip release your project keeps working exactly as before and the
-tool refuses to run for real (it knows the flip release as a constant, empty until R3 sets it; the dry run always works). Read "Before you move" when the flip release is out.
+**Introduced by:** the `root-files-into-config` campaign, step R2 (the tool). The writers flipped in release 0.38.0 (R3).
+**Do you have to do anything?** Yes, once you install 0.38.0 or later. A project that still keeps these files at the root
+stops with `root_after_flip` and a pointer to this page until it is migrated (or you go back to the previous plugin version).
+The tool runs for real with `--flip-version 0.38.0`; the dry run always works. Read "Before you move" first.
 
 ## What changes
 
@@ -13,6 +14,8 @@ the accepted-risks list, `audit_config.json`) move to `.shipwright/config/`; `sh
 `shipwright_run_config.json` stays as a short **pointer stub** (first line `SHIPWRIGHT-POINTER/1`), so an older plugin
 that still looks for it fails with a clear message instead of treating the project as new. Do not edit or delete the stub.
 `shipwright_test_results.json` is derived and is not moved: the tool deletes the old copy (so no second copy can appear) and the next run writes it at the new place.
+
+The release that flips the writers is **0.38.0** (`--flip-version 0.38.0`).
 
 ## Before you move
 
@@ -74,9 +77,13 @@ rebase every open branch before the move, or copy such an edit by hand afterward
 
 ## Supported combinations
 
+The plugin cache holds ONE shared tree that every installed plugin version uses, so the layout the code follows is set by the newest synced release, not by one plugin's own version. To go back to the previous release, sync the previous release's plugins and shared tree (`scripts/update-marketplace.sh` from that release, then `scripts/check_plugin_cache_sync.py --strict`); a project already migrated can be moved back with `migrate_root_files.py --reverse`.
+
 | Plugins | Project layout | Result |
 |---|---|---|
-| dual-read release or newer | root files or migrated | works |
+| dual-read release up to the release before 0.38.0 | root files or migrated | works |
+| 0.38.0 or newer | migrated | works |
+| 0.38.0 or newer | root files | stops with `root_after_flip` until the project is migrated |
 | before the dual-read release | root files | works |
 | before the dual-read release | migrated (stub at the root) | the run config is refused with the stub text, but some older readers (baseline checks, a few verifiers) skip silently and an older writer recreates a root file: never keep such plugins in use after the move |
 

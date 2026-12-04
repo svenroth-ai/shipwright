@@ -74,7 +74,7 @@ Test layers:
 
 ### B. Detect Profile
 
-Read `shipwright_project_config.json` from project root; the profile is looked up by NAME
+Read `.shipwright/config/shipwright_project_config.json` from project root; the profile is looked up by NAME
 (project, then user, then bundled; the runners below resolve it themselves). If no config, detect from
 `package.json` / `pyproject.toml` (the detected name must be a known profile name -- see `uv run --no-project "{shared_root}/scripts/tools/resolve_profile.py" list --project-root "{project_root}"` -- or `generic` when unsure; never an invented name). Full detection rules: see
 [first-actions](references/first-actions.md).
@@ -85,7 +85,7 @@ Resolve it with `{shared_root}/scripts/tools/get_phase_context.py --phase-task-i
 "{phaseTaskId}" --phase test` (**omit `--phase-task-id` entirely if the orchestrator did not hand you one** — that is what selects standalone) and store the returned `mode` as `invocation_mode`.
 **The dispatch token the orchestrator hands you is the authority — never re-derive
 the mode from run-config state.** `pipeline` → full integration. `standalone` (no
-token) → add `"mode": "standalone"` to `shipwright_test_results.json`, skip pipeline
+token) → add `"mode": "standalone"` to `.shipwright/config/shipwright_test_results.json`, skip pipeline
 state updates, and ASK first when `requires_out_of_sequence_warning` is true.
 `error` → **STOP** (never continue as standalone: the validator rejects
 standalone-stamped results and the run deadlocks).
@@ -94,7 +94,7 @@ Full rules: see [first-actions](references/first-actions.md).
 ### B3. Load Project Context
 
 Read `.shipwright/agent_docs/architecture.md` and previous
-`shipwright_test_results.json`. Missing files: skip silently.
+`.shipwright/config/shipwright_test_results.json`. Missing files: skip silently.
 
 ### B4. Prerequisite Self-Healing
 
@@ -153,7 +153,7 @@ uv run "{shared_root}/scripts/smoke_test.py" --url "{dev_url}" --timeout 10 --he
 ```
 
 DEV URL sources (in order): the profile's `dev_server` block (URL and
-`ready_path` as `--health-path`) -> `shipwright_build_config.json.dev_url` ->
+`ready_path` as `--health-path`) -> `.shipwright/config/shipwright_build_config.json.dev_url` ->
 `SHIPWRIGHT_DEV_URL` env -> `http://localhost:3000` default (same precedence as Browser Verify and `dev_server.py`).
 The smoke-test script is shared (`{shared_root}/scripts/smoke_test.py`), not a
 project file. On failure: diagnose, autonomous fix, retry, then ASK after 2.
@@ -183,7 +183,7 @@ Full body: see [step-3-playwright-e2e](references/step-3-playwright-e2e.md).
 ## Step 3.5: E2E Results Verification
 
 Read `e2e-results.json` (Playwright authoritative). Filter to the `chromium`
-project (exclude `setup`). Reconcile `shipwright_test_results.json.e2e` with
+project (exclude `setup`). Reconcile `.shipwright/config/shipwright_test_results.json.e2e` with
 Playwright's `expected + unexpected + flaky + skipped`, carry `flaky` +
 `flaky_tests` into the record, write an `e2e_verification_note` if divergent,
 and verify `playwright-report/index.html`. Counting is per test, not per
@@ -219,10 +219,10 @@ Full body: see [step-3.7b-screenshot-check](references/step-3.7b-screenshot-chec
 ## Step 3.8: Performance Budget Check (if applicable)
 
 Runs if `profile.testing.performance.enabled: true` OR
-`shipwright_test_config.json.performance.enabled: true`. Lighthouse via
+`.shipwright/config/shipwright_test_config.json.performance.enabled: true`. Lighthouse via
 Playwright Chromium; bundle measurement = gzip-compressed `*.js`/`*.css` in
 `build_output_dir`. Gate `warn` (default) vs `block` (opt-in).
-Override precedence: `--gate` -> `shipwright_test_config.json.performance` ->
+Override precedence: `--gate` -> `.shipwright/config/shipwright_test_config.json.performance` ->
 profile -> defaults (LH 85, bundle 250 KB gz, LCP 2500 ms, gate warn).
 Full body: see [step-3.8-performance-budget](references/step-3.8-performance-budget.md).
 
@@ -241,7 +241,7 @@ Full body: see [step-3.9-stop-dev-server](references/step-3.9-stop-dev-server.md
 ## Step 3.95: Boundary Coverage Report (if --report-boundary-coverage)
 
 Runs only when invoked with `--report-boundary-coverage` OR
-`shipwright_test_config.json.boundary_coverage.enabled: true`. Audit hook for
+`.shipwright/config/shipwright_test_config.json.boundary_coverage.enabled: true`. Audit hook for
 ADR-024. Scans `.shipwright/planning/iterate/**/*.md` for `## Affected
 Boundaries`, correlates against `shipwright_events.jsonl`, writes coverage
 summary + drift signals. Non-blocking (WARNINGs in test summary).
@@ -262,7 +262,7 @@ fidelity now do what the performance budget always did. Then print the
 SHIPWRIGHT-TEST RESULTS summary (unit / integration / pgTAP / smoke / e2e /
 journeys / consistency / design fidelity / performance / security / overall) and
 the preview banner when the profile has UI. Failures declared in
-`shipwright_known_failures.json` — the same list the audit phase reads — are
+`.shipwright/config/shipwright_known_failures.json` — the same list the audit phase reads — are
 reported as known-and-accepted, separately from genuine failures. Capture learnings into
 `conventions.md#Learnings`. Record `test_run` + `phase_completed` events,
 update build dashboard, write canon-marker handoff, append `phase_history`,

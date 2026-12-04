@@ -49,7 +49,7 @@ REAL_GIT_SIGNALS = (
 
 
 def _entry() -> dict:
-    cfg = json.loads((ROOT / "shipwright_test_config.json").read_text(encoding="utf-8"))
+    cfg = json.loads((ROOT / ".shipwright" / "config" / "shipwright_test_config.json").read_text(encoding="utf-8"))
     return cfg["suite"]["diff_gated_markers"]["slow_git"]
 
 

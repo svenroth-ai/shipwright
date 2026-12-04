@@ -53,7 +53,7 @@ uv run "{shared_root}/scripts/checks/check_unit_lease.py" touch \
 1. Branch off `base_branch`, fetching first ONLY for a remote (serial) base so a
    stacked / `origin`-less run still works: serial (`origin/…`) → `git -C "{project_root}" fetch origin && git -C "{project_root}" checkout -b {branch_name} {base_branch}`; stacked (local base) → `git -C "{project_root}" checkout -b {branch_name} {base_branch}`; first stacked (null base) → `git -C "{project_root}" checkout -b {branch_name}`.
 2. Read `CLAUDE.md`, `.shipwright/agent_docs/`, existing specs + architecture docs, the
-   sub-iterate spec at `{sub_iterate_spec}`, and `shipwright_run_config.json`.
+   sub-iterate spec at `{sub_iterate_spec}`, and `.shipwright/config/shipwright_run_config.json`.
 
 ### Step 2: Classify Complexity
 
@@ -246,7 +246,7 @@ perform; F6-verify checks all three ran.
   NOT an F-phase — it was labelled `F2` here until 2026-07-31, which is `architecture.md`
   everywhere else, and the collision hid F2's absence. Detect via `detect_frontend_changes.py
   --since "$(git -C "{project_root}" merge-base HEAD {branch_name})"`; none → skip to F1. Else resolve the dev server
-  (`profile.dev_server` → `shipwright_build_config.json#dev_url` → `package.json` autodetect →
+  (`profile.dev_server` → `.shipwright/config/shipwright_build_config.json#dev_url` → `package.json` autodetect →
   escalate), run `dev_server.py start` (exit 2/3 = profile problem: stop, show the message, do not retry) → `playwright_setup.py` → `browser_verify.py`. JS errors:
   inline retry (no browser-fixer spawn), max 3 (screenshot + `console_errors` → fix → re-run); still
   failing → `result.json` `status:"failed"` + DO NOT commit.
@@ -264,7 +264,7 @@ perform; F6-verify checks all three ran.
 - **F4:** Changelog DROP via `write_changelog_drop.py` → `CHANGELOG-unreleased.d/<category>/`
   (`references/F4.md`). NEVER append to `CHANGELOG.md [Unreleased]` directly — that is the
   split-brain F4.md warns about; `/shipwright-changelog` aggregates drops at release.
-- **F5 (MANDATORY small+):** write `iterate_latest` into `shipwright_test_results.json`
+- **F5 (MANDATORY small+):** write `iterate_latest` into `.shipwright/config/shipwright_test_results.json`
   (`references/F5.md`) — PRODUCER of both the `test_completeness` ledger and the
   `surface_verification` block F0.5 fills, read from exactly there by F6-verify, so a
   sub-iterate that skips F5 fails its own gate. F5c carries the ledger durably too.
@@ -489,11 +489,11 @@ Shipwright-specific bloat rules (enforced post-commit by Group H audit
 in `plugins/shipwright-compliance`):
 
 - **Allowlist** — A new file crossing its LOC limit (300 source, 400
-  runtime-prompt) MUST appear in `shipwright_bloat_baseline.json`
+  runtime-prompt) MUST appear in `.shipwright/config/shipwright_bloat_baseline.json`
   BEFORE the diff merges. A new crossing not in the baseline is a hook
   bypass (audit H1, HIGH).
 - **Anti-Ratchet** — Increasing `current` upward in
-  `shipwright_bloat_baseline.json` is a contract violation. The baseline
+  `.shipwright/config/shipwright_bloat_baseline.json` is a contract violation. The baseline
   records grandfathered crossings, not a sliding ceiling. Reject the
   diff (audit H3, HIGH).
 - **ADR-gated exceptions** — A baseline entry with `state: exception`

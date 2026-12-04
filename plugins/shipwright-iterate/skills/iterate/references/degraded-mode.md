@@ -19,5 +19,5 @@ When metadata is incomplete:
   design fidelity check, design_fidelity marked "degraded", note in
   ADR.
 
-Record all degraded conditions in `shipwright_test_results.json` →
+Record all degraded conditions in `.shipwright/config/shipwright_test_results.json` →
 `degraded` array.
