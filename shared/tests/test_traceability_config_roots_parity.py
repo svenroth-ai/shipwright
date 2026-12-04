@@ -15,6 +15,8 @@ per-plugin roots that already match that one glob).
 
 from __future__ import annotations
 
+import pytest
+
 import importlib.util
 import json
 import sys
@@ -56,6 +58,7 @@ def _configured_test_root_dirs() -> set[Path]:
     return resolved
 
 
+@pytest.mark.covers("FR-01.11")
 def test_every_discovered_shared_root_is_in_the_traceability_scan():
     conftest = _load_root_conftest()
     discovered = conftest.discover_test_roots(REPO_ROOT)
@@ -81,6 +84,7 @@ def test_every_discovered_shared_root_is_in_the_traceability_scan():
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_every_discovered_plugin_root_is_covered_by_the_glob():
     conftest = _load_root_conftest()
     discovered = conftest.discover_test_roots(REPO_ROOT)
