@@ -231,7 +231,9 @@ def test_nothing_outside_the_resolver_asks_for_the_new_place_alone():
                "shared/scripts/lib/root_files_plan.py", "shared/scripts/lib/root_files_gates.py",
                "shared/scripts/tools/migrate_root_files.py",
                # R3-3: the plan and design write boundary names the folder to keep it closed to a phase session
-               "shared/scripts/lib/phase_write_boundary.py"}
+               "shared/scripts/lib/phase_write_boundary.py",
+               # R3-4: skip-safety lists the ledger at the new place next to the root (it follows the file)
+               "plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py"}
     scope = ["--", "plugins", "shared", "scripts", ".github", ":!*/tests/*", ":!shared/testkit/*"]
     asked = subprocess.run(["git", "grep", "-l", "--untracked", "-E", r"\bnew_rel\(", *scope],
                            capture_output=True, text=True, cwd=str(REPO)).stdout.split()

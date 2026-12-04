@@ -123,6 +123,11 @@ def rel(key: str) -> str:
     return spec(key).basename
 
 
+def planned_rel(key: str) -> str:
+    """Repo-relative path a writer creates *key* at in the CURRENT mode (the new place once flipped)."""
+    return (new_rel(key) if _flipped() else None) or spec(key).basename
+
+
 def name(key: str) -> str:
     """The bare FILE NAME of *key* (never a path): for ``Path.name`` / basename comparisons."""
     return spec(key).basename

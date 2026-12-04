@@ -984,7 +984,7 @@ A round claiming it changed a requirement is refused unless a requirements file 
 
 **What it needs:**
 
-- `shipwright_project_config.json` in the project root (for profile detection)
+- `.shipwright/config/shipwright_project_config.json` (for profile detection)
 - A unit test setup matching your profile (e.g., Vitest for Next.js, pytest for Python)
 - For smoke tests: a running dev server or a configured `SHIPWRIGHT_DEV_URL`
 - For E2E: Playwright installed and a `playwright.config.ts` in the project

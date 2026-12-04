@@ -183,9 +183,9 @@ def ensure_layout_key(project_root: Path | str) -> bool:
     if not isinstance(cfg, dict) or "events_layout" in cfg or drops_present(project_root):
         return False  # drops present: writing "legacy" would switch the guard off over a live drops repo
     cfg["events_layout"] = "legacy"
-    _sp.ensure_parent(path, Path(project_root))  # the new place may not exist yet (R3)
     tmp = path.with_name(path.name + ".tmp")
     try:
+        _sp.ensure_parent(path, Path(project_root))  # the new place may not exist yet (R3)
         tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         tmp.replace(path)
     finally:

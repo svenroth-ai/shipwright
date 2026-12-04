@@ -2196,7 +2196,7 @@ monorepo-scoped (no-ops unless `scripts/update-marketplace.sh` is present), so
 end-user projects never see the sync reminder.
 
 **`shared/scripts/hooks/session_start_using_shipwright.py` — SessionStart
-(SP2).** When `shipwright_run_config.json` is present in the project root,
+(SP2).** When `shipwright_run_config.json` is present (`.shipwright/config/`),
 emits `shared/prompts/using-shipwright.md` as
 `hookSpecificOutput.additionalContext` so a fresh session knows to route
 changes to `/shipwright-iterate`, compliance to `/shipwright-compliance`,
@@ -3275,7 +3275,7 @@ Two surfaces (plan v7 Option Z, 2026-04-19):
    dashboard-only regen would leave the other four reporting the previous
    answer at the exact moment the operator asked for the check.
    **Applicability (iterate-2026-05-31 `compliance-check-context-gate`):** a
-   repo-root `audit_config.json` may set `disabled_checks: ["B7","D1",…]` —
+   `.shipwright/config/audit_config.json` may set `disabled_checks: ["B7","D1",…]` —
    detective checks that are structurally not-applicable to the project type.
    `run_all` rewrites a listed check's finding to `skip` (before the triage
    mirror, so it drops out of `any_fail` + the `compliance:backlog` bundle).
@@ -6352,7 +6352,7 @@ fixes this with a pure run-id match:
 ### Audit Targets for the Verifier
 
 The canon verifier runs against **Shipwright-managed consumer projects**
-(those with `shipwright_run_config.json` at project root), not against
+(those with `shipwright_run_config.json` in `.shipwright/config/`), not against
 the Shipwright monorepo itself. The monorepo root is plugin development
 and intentionally has no `shipwright_*_config.json`, `.shipwright/agent_docs/`, or
 `build_dashboard.md`; running `verify_phase.py --project-root . --phase all`

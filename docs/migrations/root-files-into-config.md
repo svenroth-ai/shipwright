@@ -1,9 +1,10 @@
 # Migration — root files into `.shipwright/config/` (`root-files-into-config`)
 
 **Applies to:** every project that uses Shipwright plugins.
-**Introduced by:** the `root-files-into-config` campaign, step R2 (the tool). The writers flip in R3.
-**Do you have to do anything?** Not yet. Until the flip release your project keeps working exactly as before and the
-tool refuses to run for real (it knows the flip release as a constant, empty until R3 sets it; the dry run always works). Read "Before you move" when the flip release is out.
+**Introduced by:** the `root-files-into-config` campaign, step R2 (the tool). The writers flipped in release 0.38.0 (R3).
+**Do you have to do anything?** Yes, once you install 0.38.0 or later. A project that still keeps these files at the root
+stops with `root_after_flip` and a pointer to this page until it is migrated (or you go back to the previous plugin version).
+The tool runs for real with `--flip-version 0.38.0`; the dry run always works. Read "Before you move" first.
 
 ## What changes
 
