@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u3b-drift-ai",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: drift reviewer (U3b)",
+  "title": "Drift reviewer: two isolated Sonnet calls, checked by code, one information card",
+  "context": "Code can route a requirement whose criteria drifted but cannot say what they are about or whether that fits the confirmed intent.",
+  "decision": "Two separate Sonnet processes per requirement (criteria alone, then comparison), every answer validated in code, one low-severity triage card per finding; run on request only.",
+  "consequences": "Information for a reader, nothing is edited from it; a failed call is not_checked with no card. Calibration shows seeds found but visible false alarms on short descriptions; wiring is the operator's call.",
+  "rationale": "Isolation by process keeps the first reading blind to the requirement; a wrong answer can only create or miss one card, so the fallback is continue with a warning.",
+  "rejected": "One call seeing criteria and requirement together (anchors the reading); an automatic hook or release wiring (operator decides at Stop 3).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u3b-drift-ai-drift-reviewer-two-isolated-calls.md"
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: approach** \u2014 **Severity: medium** \u2014 Isolation of Call 1 (\"sees only the criteria\") is asserted via input text, but the criteria text itself often leaks the requirement identity (e.g., \"FR-01.01 shall\u2026\" phrasing or criteria quoting the requirement name). The isolation guarantee is weaker than the brief implies, and the test only proves the harness withheld fields, not that back-translation is genuinely blind. **Suggestion:** acknowledge this in the calibration; consider whether criteria text should be lightly normalized, or accept and document that isolation is structural, not semantic.\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 No handling stated for a requirement with multiple drifted criteria or with *no* acceptance criteria at all. D1 may route on one criterion while others are fine; does the card aggregate per-FR (dedup key suggests yes) or per-criterion? And an FR with zero ACs is presumably never routed, but should be stated. **Suggestion:** specify one card per FR with all flagged criterion ids listed, and explicitly document that AC-less FRs are out of scope.\n\n- **Category: risk** \u2014 **Severity: medium** \u2014 \"Never change the status or text of a confirmed element in intent.md\" vs. building the compare call's non-goals/capabilities input from intent: if the model output or card generation ever feeds back into intent editing flows, the constraint could be violated. Also, `ac-drift-reviewer.md` says \"never extend the Codex bundle\" \u2014 confirm the agent definition and CLI live only in the shipwright-compliance plugin and no Codex-side manifest references them. **Suggestion:** add an assertion/test that no confirmed intent element is mutated by the tool path.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 One retry then `not_checked` with exit 1 vs. the fallback stating \"exit 1, no card, continue with a warning\": the CLI section says exit codes 0/1/2 but the mapping of 1 (finding) vs. 2 (failure) vs. the cosmetic-fallback path isn't pinned down. Triage producers consuming exit codes will care. **Suggestion:** state explicitly: 0 = no findings, 1 = card emitted (or model failure \u2014 pick one), 2 = hard error; and whether `not_checked` emits a card-less warning visible in triage.\n\n- **Category: security** \u2014 **Severity: low** \u2014 Prompt injection through criterion text is noted with \"fenced data, closed answer shape\" \u2014 good, but the validators should also cap the model summary length (stated: \"lengths\") and reject summaries containing instruction-like artifacts. Since output severity is fixed at `low` and nothing acts on cards, blast radius is genuinely small \u2014 this is adequately mitigated by design. **Suggestion:** ensure the `compare` call treats the Call-1 summary as untrusted too, not just criterion text.\n\n- **Category: dependency** \u2014 **Severity: low** \u2014 Depends on D1's drift routing being stable (flagged criterion ids \"come from D1\") and on the triage card schema supporting source `drift`. Neither dependency's readiness is stated. **Suggestion:** confirm the triage store's dedup on `drift:<FR>:ac-theme` keys works with the existing duplicate-detection test the tool tests assume (\"second run `duplicate`\").\n\n- **Category: over-production check** \u2014 **Severity: low** \u2014 No findings. Three lib modules plus a CLI plus an agent md is reasonable given the model-invocation isolation, validation, and dual input sources (project vs. fixture). A single-file version would couple prompt construction to process spawning; the split is justified. 37+8 tests is proportionate to a model-mediated pipeline.\n\n## Overall Assessment\n\nThe plan is well-shaped: genuine two-call isolation with code-side validation, a conservative fallback, and calibration evidence for Stop 3 address the main risks. Pin down the exit-code semantics and the per-FR card aggregation, and verify the D1 routing and triage-dedup dependencies exist before shipping.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** Production routing can skip clean FRs before either Sonnet call. A calibration that uses only D1 routing could report zero false positives without exercising the reviewer on a clean requirement.  \n   **Suggestion.** Use `--fr` to run both calls on FR-01.01 and the clean controls. Record the outcomes separately from the D1 routing check. Count `not_checked` as an incomplete calibration result and record the operator\u2019s Stop 3 read before marking the change done.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan adds a CLI and an I11 documentation note but leaves the producer\u2019s invocation unspecified. Exit 1 for a cosmetic model failure could also stop an existing run if its caller treats every nonzero exit as fatal.  \n   **Suggestion.** Name the production entry point that invokes the reviewer and define how it handles all three exit codes. Verify that a model failure warns and lets the run continue, and that a routed drift finding reaches the project\u2019s triage store.\n\n3. **Category** security \u00b7 **Severity** medium  \n   **Finding.** Fencing and shape validation leave a path for criterion text to steer the first model\u2019s summary and, through that summary, the second model\u2019s verdict. The source criterion IDs remain trustworthy, but the theme and verdict can still be misleading.  \n   **Suggestion.** Treat criterion text and the generated summary as untrusted data in their respective prompts. Add an adversarial calibration case that tries to dictate the verdict or supply an unrelated capability. Keep triage metadata and identifiers code-owned, and verify that the second call receives a fresh session with only the intended inputs.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** `drift:<FR>:ac-theme` defines repeat-run deduplication, but the plan leaves changed evidence unspecified. If the store suppresses every later write under that key, a stale card could hide a new theme after the reviewed criteria change.  \n   **Suggestion.** Check the store\u2019s behavior for an existing card whose evidence has changed. Test that an identical rerun deduplicates and that materially changed evidence remains visible, using the store\u2019s existing update semantics if available.\n\nThe two-call design fits the required isolation. Shell access was blocked, so the review is based on the supplied specification and mini-plan. Verify the production invocation, triage deduplication, and clean-control calibration before implementation sign-off.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u3b-drift-ai",
+    "at": "2026-12-05T22:44:02.031968+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

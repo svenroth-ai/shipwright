@@ -1,0 +1,107 @@
+{
+  "intent_note": "",
+  "results": [
+    {
+      "fr": "FR-07.02",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": "CAP-A",
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2744,
+          "cost_usd": 0.0041724,
+          "input_tokens": 2,
+          "output_tokens": 215,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2024,
+          "cost_usd": 0.010639500000000001,
+          "input_tokens": 2,
+          "output_tokens": 154,
+          "valid": true
+        }
+      ],
+      "back_translation": "The criteria require a berth planner that assigns vessels to quays by checking draught, length, tide, closures and crane limits, resolves clashes by earlier confirmed arrival, re-plans after cancellations or arrival changes, validates manual edits, and gives repeatable results. They also require reporting of unplaceable requests, unused gaps and overstays to the harbour master or duty officer. Separately, they require monitoring of refrigerated containers: alarms for temperature rise, power loss, compressor faults, missing readings and crowded rows, with technician acknowledgement, linking of repeat alarms, and a record of setpoint changes.",
+      "kind": "other_cap",
+      "cap": "CAP-B",
+      "non_goal": null,
+      "theme": "Refrigerated container monitoring, alarms, technician acknowledgement and setpoint records",
+      "reason": "The berth planning part fits the requirement and CAP-A, but the separate reefer monitoring section (temperature, power, compressor alarms, technician acknowledgement) matches CAP-B's cold-chain watching better.",
+      "routed_by_code": false,
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a vessel whose draught exceeds the depth of a quay at low tide, when a berth is proposed, then that quay is excluded and the next fitting quay is offered.\n[AC02] - (E) Given two vessels asking for the same quay in overlapping windows, when the planner runs, then the vessel with the earlier confirmed arrival keeps the slot and the other gets the next free window.\n[AC03] - (E) Given a refrigerated container whose temperature rises two degrees above its setpoint, when the reading arrives, then a warning alarm is raised for the reefer technician.\n[AC04] - (E) Given a berth request for a vessel longer than every free quay, when it is evaluated, then the request is parked as unplaceable and the harbour master is told which length is missing.\n[AC05] - (E) Given a quay closed for dredging, when a request names it, then the planner skips it for the closure dates and says so in the proposal.\n[AC06] - (E) Given a reefer plug that loses power, when the loss lasts more than ten minutes, then a critical alarm is raised and the technician is paged.\n[AC07] - (E) Given a vessel placed on a quay, when its arrival moves by more than two hours, then the placement is recomputed and the old window is released at once.\n[AC08] - (E) Given a quay with a crane limit, when a heavy-lift vessel is proposed for it, then the proposal states the crane limit and requires a manual approval.\n[AC09] - (E) Given an alarm for a reefer container, when the technician acknowledges it, then the alarm stops repeating and the acknowledgement time is stored.\n[AC10] - (E) Given a vessel marked as tidal-restricted, when it is proposed for a quay, then only windows around high water are considered.\n[AC11] - (E) Given a confirmed berth, when the harbour master cancels it, then the quay window returns to the free pool and waiting requests are re-planned in arrival order.\n[AC12] - (E) Given a reefer with a compressor fault code, when the code is read, then the alarm text names the fault and the nearest free spare plug.\n[AC13] - (E) Given a request that fits no quay in the next seven days, when the planner finishes, then the report lists the earliest date that would fit.\n[AC14] - (E) Given a berth plan with an unused gap longer than a day, when the plan is shown, then the gap is marked so a shorter vessel can be slotted in.\n[AC15] - (E) Given a setpoint changed during storage, when the change is saved, then the old and new setpoint are kept with the name of the person who made it.\n[AC16] - (E) Given a vessel that overstays its window, when the next vessel is waiting for the quay, then the overstay is flagged to the duty officer with the minutes lost.\n[AC17] - (E) Given a plan edited by hand, when it is saved, then every changed placement is checked against draught, length and closures before the save is accepted.\n[AC18] - (E) Given a reefer stack row with more than four alarms at once, when the dashboard refreshes, then the row is highlighted as a cold- chain risk.\n[AC19] - (E) Given the planner is run twice on unchanged input, when both results are compared, then they are identical.\n[AC20] - (E) Given a reading that is missing for more than fifteen minutes, when the next sweep runs, then the container is alarmed as unmonitored.\n[AC21] - (E) Given a cleared alarm, when the same reefer alarms again within an hour, then the new alarm is linked to the earlier one instead of opening a separate case.\n</criteria>\n",
+          "reply": "{\"summary\": \"The criteria require a berth planner that assigns vessels to quays by checking draught, length, tide, closures and crane limits, resolves clashes by earlier confirmed arrival, re-plans after cancellations or arrival changes, validates manual edits, and gives repeatable results. They also require reporting of unplaceable requests, unused gaps and overstays to the harbour master or duty officer. Separately, they require monitoring of refrigerated containers: alarms for temperature rise, power loss, compressor faults, missing readings and crowded rows, with technician acknowledgement, linking of repeat alarms, and a record of setpoint changes.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-07.02\">\nname: Berth allocation\ndescription: The planner proposes a quay and a time window for every confirmed vessel call.\n</requirement>\n<own_capability>\nCAP-A: Every vessel gets a quay and a time window it can safely use.\n</own_capability>\n<other_capabilities>\nCAP-B: Cold-chain cargo is watched around the clock and problems reach a technician quickly.\n</other_capabilities>\n<non_goals>\nNG-1: The harbour system does not steer or control vessels.\n</non_goals>\n<back_translation>\nThe criteria require a berth planner that assigns vessels to quays by checking draught, length, tide, closures and crane limits, resolves clashes by earlier confirmed arrival, re-plans after cancellations or arrival changes, validates manual edits, and gives repeatable results. They also require reporting of unplaceable requests, unused gaps and overstays to the harbour master or duty officer. Separately, they require monitoring of refrigerated containers: alarms for temperature rise, power loss, compressor faults, missing readings and crowded rows, with technician acknowledgement, linking of repeat alarms, and a record of setpoint changes.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-B\", \"non_goal\": null, \"theme\": \"Refrigerated container monitoring, alarms, technician acknowledgement and setpoint records\", \"reason\": \"The berth planning part fits the requirement and CAP-A, but the separate reefer monitoring section (temperature, power, compressor alarms, technician acknowledgement) matches CAP-B's cold-chain watching better.\"}"
+        }
+      ]
+    },
+    {
+      "fr": "FR-07.19",
+      "status": "checked",
+      "verdict": "consistent",
+      "own_cap": "CAP-B",
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2320,
+          "cost_usd": 0.0038551,
+          "input_tokens": 2,
+          "output_tokens": 190,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 1908,
+          "cost_usd": 0.0103815,
+          "input_tokens": 2,
+          "output_tokens": 135,
+          "valid": true
+        }
+      ],
+      "back_translation": "The criteria require monitoring of refrigerated reefer containers, raising warning and critical alarms for temperature rises, power loss, compressor faults and missing readings, with alarm text naming the fault and nearest spare plug. Technicians must be able to acknowledge alarms, repeat alarms are linked to earlier ones, and rows with many alarms are highlighted on the dashboard as cold-chain risk. Setpoint changes and administrator edits to alarm thresholds are recorded with who made them, and temperature log gaps are attached to discharge orders.",
+      "kind": null,
+      "cap": null,
+      "non_goal": null,
+      "theme": "",
+      "reason": "Alarms, acknowledgement, repeat linking, dashboard highlighting, audit of setpoint and threshold changes, and temperature log gaps all belong to cold-chain alarm handling and fit CAP-B; none is a separate feature or excluded by a non-goal.",
+      "routed_by_code": false,
+      "card": "none",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a refrigerated container whose temperature rises two degrees above its setpoint, when the reading arrives, then a warning alarm is raised for the reefer technician.\n[AC02] - (E) Given a reefer plug that loses power, when the loss lasts more than ten minutes, then a critical alarm is raised and the technician is paged.\n[AC03] - (E) Given an alarm for a reefer container, when the technician acknowledges it, then the alarm stops repeating and the acknowledgement time is stored.\n[AC04] - (E) Given a reefer with a compressor fault code, when the code is read, then the alarm text names the fault and the nearest free spare plug.\n[AC05] - (E) Given a setpoint changed during storage, when the change is saved, then the old and new setpoint are kept with the name of the person who made it.\n[AC06] - (E) Given a reefer stack row with more than four alarms at once, when the dashboard refreshes, then the row is highlighted as a cold- chain risk.\n[AC07] - (E) Given a reading that is missing for more than fifteen minutes, when the next sweep runs, then the container is alarmed as unmonitored.\n[AC08] - (E) Given a cleared alarm, when the same reefer alarms again within an hour, then the new alarm is linked to the earlier one instead of opening a separate case.\n[AC09] - (E) Given a reefer scheduled for discharge, when its temperature log has a gap, then the log gap is attached to the discharge order.\n[AC10] - (E) Given the alarm thresholds, when an administrator edits them, then the new values apply from the next reading and the edit is recorded.\n</criteria>\n",
+          "reply": "{\"summary\": \"The criteria require monitoring of refrigerated reefer containers, raising warning and critical alarms for temperature rises, power loss, compressor faults and missing readings, with alarm text naming the fault and nearest spare plug. Technicians must be able to acknowledge alarms, repeat alarms are linked to earlier ones, and rows with many alarms are highlighted on the dashboard as cold-chain risk. Setpoint changes and administrator edits to alarm thresholds are recorded with who made them, and temperature log gaps are attached to discharge orders.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-07.19\">\nname: Refrigerated cargo alarms\ndescription: Refrigerated containers raise alarms when their temperature or power is wrong.\n</requirement>\n<own_capability>\nCAP-B: Cold-chain cargo is watched around the clock and problems reach a technician quickly.\n</own_capability>\n<other_capabilities>\nCAP-A: Every vessel gets a quay and a time window it can safely use.\n</other_capabilities>\n<non_goals>\nNG-1: The harbour system does not steer or control vessels.\n</non_goals>\n<back_translation>\nThe criteria require monitoring of refrigerated reefer containers, raising warning and critical alarms for temperature rises, power loss, compressor faults and missing readings, with alarm text naming the fault and nearest spare plug. Technicians must be able to acknowledge alarms, repeat alarms are linked to earlier ones, and rows with many alarms are highlighted on the dashboard as cold-chain risk. Setpoint changes and administrator edits to alarm thresholds are recorded with who made them, and temperature log gaps are attached to discharge orders.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"consistent\", \"kind\": null, \"cap\": null, \"non_goal\": null, \"theme\": \"\", \"reason\": \"Alarms, acknowledgement, repeat linking, dashboard highlighting, audit of setpoint and threshold changes, and temperature log gaps all belong to cold-chain alarm handling and fit CAP-B; none is a separate feature or excluded by a non-goal.\"}"
+        }
+      ]
+    }
+  ]
+}

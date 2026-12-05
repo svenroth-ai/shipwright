@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u3b-drift-ai",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T22:46:35.157048+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach** — **Severity: medium** — Isolation of Call 1 (\"sees only the criteria\") is asserted via input text, but the criteria text itself often leaks the requirement identity (e.g., \"FR-01.01 shall…\" phrasing or criteria quoting the requirement name). The isolation guarantee is weaker than the brief implies, and the test only proves the harness withheld fields, not that back-translation is genuinely blind. **Suggestion:** acknowledge this in the calibration; consider whether criteria text should be lightly normalized, or accept and document that isolation is structural, not semantic.\n\n- **Category: edge-case** — **Severity: medium** — No handling stated for a requirement with multiple drifted criteria or with *no* acceptance criteria at all. D1 may route on one criterion while others are fine; does the card aggregate per-FR (dedup key suggests yes) or per-criterion? And an FR with zero ACs is presumably never routed, but should be stated. **Suggestion:** specify one card per FR with all flagged criterion ids listed, and explicitly document that AC-less FRs are out of scope.\n\n- **Category: risk** — **Severity: medium** — \"Never change the status or text of a confirmed element in intent.md\" vs. building the compare call's non-goals/capabilities input from intent: if the model output or card generation ever feeds back into intent editing flows, the constraint could be violated. Also, `ac-drift-reviewer.md` says \"never extend the Codex bundle\" — confirm the agent definition and CLI live only in the shipwright-compliance plugin and no Codex-side manifest references them. **Suggestion:** add an assertion/test that no confirmed intent element is mutated by the tool path.\n\n- **Category: edge-case** — **Severity: low** — One retry then `not_checked` with exit 1 vs. the fallback stating \"exit 1, no card, continue with a warning\": the CLI section says exit codes 0/1/2 but the mapping of 1 (finding) vs. 2 (failure) vs. the cosmet […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding.** Production routing can skip clean FRs before either Sonnet call. A calibration that uses only D1 routing could report zero false positives without exercising the reviewer on a clean requirement.  \n   **Suggestion.** Use `--fr` to run both calls on FR-01.01 and the clean controls. Record the outcomes separately from the D1 routing check. Count `not_checked` as an incomplete calibration result and record the operator’s Stop 3 read before marking the change done.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding.** The plan adds a CLI and an I11 documentation note but leaves the producer’s invocation unspecified. Exit 1 for a cosmetic model failure could also stop an existing run if its caller treats every nonzero exit as fatal.  \n   **Suggestion.** Name the production entry point that invokes the reviewer and define how it handles all three exit codes. Verify that a model failure warns and lets the run continue, and that a routed drift finding reaches the project’s triage store.\n\n3. **Category** security · **Severity** medium  \n   **Finding.** Fencing and shape validation leave a path for criterion text to steer the first model’s summary and, through that summary, the second model’s verdict. The source criterion IDs remain trustworthy, but the theme and verdict can still be misleading.  \n   **Suggestion.** Treat criterion text and the generated summary as untrusted data in their respective prompts. Add an adversarial calibration case that tries to dictate the verdict or supply an unrelated capability. Keep triage metadata and identifiers code-owned, and verify that the second call receives a fresh session with only the intended inputs.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding.** `drift:<FR>:ac-theme` defines repeat-run deduplication, but the plan leaves changed evidence unspecified. If the store suppresses every later write under that key, a stale card c […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:46:35.308179+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:46:35.451055+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
