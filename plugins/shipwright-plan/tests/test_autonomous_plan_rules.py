@@ -33,3 +33,19 @@ def test_design_check_autonomy_counts_only_while_run_is_not_complete():
     """After #1207 the readers ignore autonomy and brief_package once the run is complete."""
     step9 = _flat("skills/plan/references/step-9-completion.md")
     assert "only while the run is not complete" in step9
+
+
+def test_section_writer_autonomy_counts_only_while_run_is_not_complete():
+    w = _flat("agents/section-writer.md")
+    assert "or autonomy is `autonomous`/`unattended`, either only while the run is not complete" in w
+    assert "(same definition as above: a brief package, or autonomy `autonomous`/`unattended`, only while the run is not complete)" in w
+
+
+def test_generate_batch_tasks_autonomy_counts_only_while_run_is_not_complete():
+    src = _flat("scripts/checks/generate-batch-tasks.py")
+    assert "autonomy autonomous/unattended, only while the run is not complete) apply the rule instead" in src
+
+
+def test_check_design_contradictions_autonomy_counts_only_while_run_is_not_complete():
+    src = _flat("scripts/checks/check-design-contradictions.py")
+    assert "autonomy autonomous/unattended, only while the run is not complete) with problems" in src
