@@ -105,6 +105,12 @@
    `## Scenario paths` row leads through every capability. Fix a warning by completing the
    intent (Step 1b) or the table (Step 6), never by hand-editing statuses. The same rules, with
    the size information, are audit group P (advisory, `/shipwright-compliance`).
+   Before printing, let code set the statuses (ask dialog 1 again first if Step 6 changed any text):
+
+   ```bash
+   uv run "{shared_root}/scripts/tools/intent_write.py" confirm --project-root "$(pwd)"
+   ```
+
    Then print the capability summary and the page link for the final banner:
 
    ```bash

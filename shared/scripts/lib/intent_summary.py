@@ -18,16 +18,11 @@ def _short(text: str, limit: int) -> str:
 
 
 def render_summary(doc: dict, ctx: Context, link: str) -> str:
-    """``Intent of <product>`` + one line per CAP (name, FR count, first words of its sentence) + counts + the link; no AC text."""
-    per_cap: dict[str | None, int] = {}
-    for fr in ctx.frs:
-        per_cap[fr.cap] = per_cap.get(fr.cap, 0) + 1
+    """``Intent of <product>`` + one line per CAP (name and sentence) + counts + the link; no FR or AC text, so it reads the same before and after Step 6."""
     caps = doc["capabilities"]
     lines = [f"Intent of {doc['product']}: {len(caps)} capabilities, {len(doc['scenarios'])} key scenarios, {len(doc['non_goals'])} non-goals."]
     for cap in caps:
-        n = per_cap.get(cap["id"], 0)
-        count = f" ({n} requirement{'' if n == 1 else 's'})" if ctx.frs else ""      # before Step 6 there are none yet: no "(0 requirements)" to misread
-        lines.append(_short(f"- {cap['id']} {cap['name']}{count}: {cap['text']}", _LINE_MAX))
+        lines.append(_short(f"- {cap['id']} {cap['name']}: {cap['text']}", _LINE_MAX))      # no counts: the same lines at approval and at the end (the page and map carry the FRs)
     open_els = sum(1 for k in ("intent", "non_goals", "capabilities", "scenarios") for e in doc[k] if e["status"] != "confirmed")
     lines.append(f"{open_els} element(s) still assumption (you decide, the AI does not).")
     lines.append(f"Read the page: {link}")

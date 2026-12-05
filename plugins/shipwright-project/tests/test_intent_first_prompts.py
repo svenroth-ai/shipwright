@@ -64,7 +64,9 @@ def test_step_4_points_at_the_page_runs_the_two_dialogs_and_lets_code_set_the_st
     assert "intent_confirm_question.py" in step4 and "UNCHANGED" in step4 and "Dialog 2" in step4
     assert "intent_write.py" in step4 and "confirm" in step4 and "Never edit a status by hand" in step4
     assert "Present the manifest" not in step4
-    assert step4.index("## 3. The split structure") < step4.index("## 4. Let code set the status")      # confirm last: a confirmed draft is frozen
+    assert step4.index("## 3. The split structure") < step4.index("## 4. Let code set the status") and "Do NOT run it in this step" in step4
+    assert "intent_write.py\" confirm" in _read(REFS / "step-8-completion.md")      # confirm last: a confirmed draft is frozen
+    assert "continue at Step 1b" in _read(REFS / "step-1-interview.md") and "no `intent.md`" in _read(REFS / "step-6-spec-gen.md")
     assert "Step 4" in _read(SKILL_DIR / "SKILL.md") and "not\nthe manifest text" in _read(SKILL_DIR / "SKILL.md")
 
 

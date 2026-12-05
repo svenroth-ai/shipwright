@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding** The plan puts intent first in the prompt and adds a warning, but leaves the requirement creation boundary unspecified. A resumed session could reach the requirement writer before a valid `intent.md` exists, and a generated FR row could name zero, multiple, or unknown capabilities. The two green briefs exercise the expected sequence only.  \n   **Suggestion** At the project-phase requirement creation step, require a successfully written, parseable intent and validate each new requirement\u2019s single capability reference against it. Keep the project audit advisory. Add a regression test for resuming before the intent write completes.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The confirmation probe covers edited text staying unconfirmed, but the page and final banner have no specified refresh point. The second dialog can change text or drop a non-goal after the first render, leaving the linked page stale. A byte-identical summary and page can still describe an earlier draft.  \n   **Suggestion** Render the page from the current `intent.md` before each dialog that refers to it, and render again after confirmation for the final banner. Test an edit between dialogs and verify that the final link and summary reflect the persisted intent and that the edited text requires fresh acceptance.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding** Reimplementing P1\u2013P3 as a shorter project check creates two definitions of the same rules. Agreement on two green briefs and one seeded gap leaves room for the implementations to diverge as capability references and scenario paths evolve.  \n   **Suggestion** Put the predicates that both callers need in one shared module. Let the project check report those findings as warnings while group P retains its additional checks and reporting. This preserves the plugin boundary and gives each shared rule one implementation.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The plan names both FR-table headers as canonical but leaves the rollout behavior for existing projects unclear. An older project with requirements and no intent could receive warnings on every project check and for every design flow, even though migration is outside this change.  \n   **Suggestion** Define applicability for legacy projects and test a saved project with the old header and untagged flows. Run the scenario-reference check when an intent exists, and ensure a present but malformed intent produces a useful warning.\n\nThe code-owned confirmation model and advisory design checks fit the change. Before shipping, specify where intent-first is enforced, verify the page across both dialogs, and pin legacy behavior with a regression case.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** The template header change (8 columns, new `Capability` column) is called out as a risk but the mitigation is thin. The FR table is read by `fr_table_reader`, gate P, and `check_intent_first` \u2014 any downstream consumer that still expects the old column count will break at runtime, not just in the \"converged-shape tests.\"\n**Suggestion:** Enumerate every reader of the FR table explicitly (grep for the reader, not just the listed boundaries) and confirm each handles the new column before merging; consider a version marker in the header so old tools fail loudly rather than silently misparse.\n\n**Category: approach \u2014 Severity: medium**\n**Finding:** Duplicating P1\u2013P3 in the shared `check_intent_first` while group P remains the full set in the compliance plugin creates two sources of truth for the same rules. They can drift, and a project that passes the shared check can still trip group P.\n**Suggestion:** Acceptable for this unit only if the compliance test explicitly asserts the shared short-form is consistent with group P's P1\u2013P3 results on the same briefs \u2014 the plan says it runs both over the same briefs, so make that a permanent test, not a one-time probe. If the shared check is hand-coplicated logic instead of a subset invocation, that's the thing to fix.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** `confirm` semantics depend on hook-written records (`.shipwright/intent-confirmations.d/*.jsonl`). Unhandled: what happens when the person edits `intent.md` *between* the two dialogs (statuses now stale relative to records), and what happens on a re-run of the project phase where `intent.md` already exists with confirmed elements.\n**Suggestion:** The probes cover \"edited element\" and \"unticked non-goal\" individually, but add an explicit test for re-run idempotency (draft on an existing confirmed intent must not clobber confirmed text \u2014 the plan mentions \"keeps confirmed text\" for behavior #1; verify this is the same path as a phase re-entry, not just an in-session edit).\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** The scenario tag spec says a flow names \"the one\" key scenario, but a flow may plausibly realise more than one. If `scan_designs_dir` takes the first `<!-- Scenario: -->` comment or errors on multiples, that behavior is unspecified.\n**Suggestion:** Decide and test: multiple tags = either all counted or first-wins with a note; also ensure the scanner ignores the tag inside fenced code blocks (design flows will contain HTML examples).\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** The summary link points at `.shipwright/runtime/intent-page.md` \u2014 a runtime-rendered artifact. If the page is only produced by running `intent_render.py --summary` manually, the \"page link\" shown at phase end can be a dead link unless the skill guarantees rendering first.\n**Suggestion:** Either render the page as part of the phase's final step before showing the link (prompt change), or make the verification command part of the mandated step-8 flow and test that the link target exists at that point (behavior #3 covers byte-identity, not existence-at-link-time).\n\n**Category: over-production \u2014 Severity: low**\n**Finding:** Minor: `intent_write.py` with two subcommands plus a separate `intent_render.py` and `intent_summary.py` is on the edge of sprawl, but given the confirmation hook boundary (confirm must go through code that matches recorded confirmations), the split looks justified \u2014 not a finding to change, just confirm `lib/intent_summary.py` isn't a single-use wrapper around trivial formatting; if it is, fold it into `intent_draft.py`'s module.\n\n## Overall Assessment\n\nThe approach is sound: driving draft/confirm through code rather than hand-editing is the right call given the recorded-confirmation constraint, and the test ledger is unusually honest (the tty limitation is properly marked untestable). The main things to tighten before build are the FR-table consumer inventory, making the shared-vs-group-P consistency a permanent test, and re-run idempotency of confirmed intent text.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u4-project-design",
+    "at": "2026-12-05T10:57:37.852315+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

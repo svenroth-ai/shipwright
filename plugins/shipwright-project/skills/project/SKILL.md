@@ -145,7 +145,7 @@ See [references/step-4-confirmation.md](references/step-4-confirmation.md).
 
 **Goal:** The person reads the intent on a page (link, not pasted text), decides its text in two
 dialogs built by code (`intent_confirm_question.py`), the split structure is approved by path, not
-the manifest text, and only then code sets the statuses. Not interactive: elements stay `assumption`.
+the manifest text; code sets the statuses last, at Step 8. Not interactive: elements stay `assumption`.
 On approval, proceed to Step 5.
 
 ---

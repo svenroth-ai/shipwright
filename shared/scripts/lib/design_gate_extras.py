@@ -145,7 +145,10 @@ def flow_scenario_warnings(flows: dict[str, list[str]], intent_path: Path | None
     """
     if intent_path is None or not intent_path.is_file():
         return []
-    known = set(_INTENT_SCN_RE.findall(intent_path.read_text(encoding="utf-8", errors="ignore")))
+    try:
+        known = set(_INTENT_SCN_RE.findall(intent_path.read_text(encoding="utf-8", errors="ignore")))
+    except OSError:      # advisory: an unreadable intent.md never stops the flows gate
+        return ["intent.md could not be read: scenario names were not checked"]
     out = [f"{name}: names no key scenario (add <!-- Scenario: SCN-nn -->)" for name, ids in flows.items() if not ids]
     out += [f"{name}: names {s}, which intent.md does not have" for name, ids in flows.items() for s in ids if s not in known]
     return out

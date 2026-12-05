@@ -67,6 +67,9 @@ def check_intent_first(project_root: Path) -> CheckResult:
     loose = [fr.id for fr in ctx.frs if fr.cap not in caps]
     if loose:
         problems.append(f"requirement(s) naming no existing capability: {_list(loose)}")
+    unknown = sorted({scn for scn, _frs in ctx.paths if scn not in scns})
+    if unknown:
+        problems.append(f"scenario path(s) naming a scenario intent.md does not have: {_list(unknown)}")
     reached = {cap_of[f] for scn, frs in ctx.paths if scn in scns for f in frs if f in cap_of}
     bare = [c for c in caps if not any(cap == c for cap in cap_of.values())]
     if bare:

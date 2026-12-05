@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u4-project-design",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:02:16.699196+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The template header change (8 columns, new `Capability` column) is called out as a risk but the mitigation is thin. The FR table is read by `fr_table_reader`, gate P, and `check_intent_first` — any downstream consumer that still expects the old column count will break at runtime, not just in the \"converged-shape tests.\"",
+          "suggestion": "Enumerate every reader of the FR table explicitly (grep for the reader, not just the listed boundaries) and confirm each handles the new column before merging; consider a version marker in the header so old tools fail loudly rather than silently misparse.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Duplicating P1–P3 in the shared `check_intent_first` while group P remains the full set in the compliance plugin creates two sources of truth for the same rules. They can drift, and a project that passes the shared check can still trip group P.",
+          "suggestion": "Acceptable for this unit only if the compliance test explicitly asserts the shared short-form is consistent with group P's P1–P3 results on the same briefs — the plan says it runs both over the same briefs, so make that a permanent test, not a one-time probe. If the shared check is hand-coplicated logic instead of a subset invocation, that's the thing to fix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "confirm` semantics depend on hook-written records (`.shipwright/intent-confirmations.d/.jsonl`). Unhandled: what happens when the person edits `intent.md` between the two dialogs (statuses now stale relative to records), and what happens on a re-run of the project phase where `intent.md` already exists with confirmed elements.",
+          "suggestion": "The probes cover \"edited element\" and \"unticked non-goal\" individually, but add an explicit test for re-run idempotency (draft on an existing confirmed intent must not clobber confirmed text — the plan mentions \"keeps confirmed text\" for behavior #1; verify this is the same path as a phase re-entry, not just an in-session edit).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The scenario tag spec says a flow names \"the one\" key scenario, but a flow may plausibly realise more than one. If `scan_designs_dir` takes the first `<!-- Scenario: -->` comment or errors on multiples, that behavior is unspecified.",
+          "suggestion": "Decide and test: multiple tags = either all counted or first-wins with a note; also ensure the scanner ignores the tag inside fenced code blocks (design flows will contain HTML examples).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The summary link points at `.shipwright/runtime/intent-page.md` — a runtime-rendered artifact. If the page is only produced by running `intent_render.py --summary` manually, the \"page link\" shown at phase end can be a dead link unless the skill guarantees rendering first.",
+          "suggestion": "Either render the page as part of the phase's final step before showing the link (prompt change), or make the verification command part of the mandated step-8 flow and test that the link target exists at that point (behavior #3 covers byte-identity, not existence-at-link-time).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Minor: `intent_write.py` with two subcommands plus a separate `intent_render.py` and `intent_summary.py` is on the edge of sprawl, but given the confirmation hook boundary (confirm must go through code that matches recorded confirmations), the split looks justified — not a finding to change, just confirm `lib/intent_summary.py` isn't a single-use wrapper around trivial formatting; if it is, fold it into `intent_draft.py`'s module.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:01:57.103516+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: risk — Severity: medium**\n**Finding:** The template header change (8 columns, new `Capability` column) is called out as a risk but the mitigation is thin. The FR table is read by `fr_table_reader`, gate P, and `check_intent_first` — any downstream consumer that still expects the old column count will break at runtime, not just in the \"converged-shape tests.\"\n**Suggestion:** Enumerate every reader of the FR table explicitly (grep for the reader, not just the listed boundaries) and confirm each handles the new column before merging; consider a version marker in the header so old tools fail loudly rather than silently misparse.\n\n**Category: approach — Severity: medium**\n**Finding:** Duplicating P1–P3 in the shared `check_intent_first` while group P remains the full set in the compliance plugin creates two sources of truth for the same rules. They can drift, and a project that passes the shared check can still trip group P.\n**Suggestion:** Acceptable for this unit only if the compliance test explicitly asserts the shared short-form is consistent with group P's P1–P3 results on the same briefs — the plan says it runs both over the same briefs, so make that a permanent test, not a one-time probe. If the shared check is hand-coplicated logic instead of a subset invocation, that's the thing to fix.\n\n**Category: edge-case — Severity: medium**\n**Finding:** `confirm` semantics depend on hook-written records (`.shipwright/intent-confirmations.d/*.jsonl`). Unhandled: what happens when the person edits `intent.md` *between* the two dialogs (statuses now stale relative to records), and what happens on a re-run of the project phase where `intent.md` already exists with confirmed elements.\n**Suggestion:** The probes cover \"edited element\" and \"unticked non-goal\" individually, but add an explicit test for re-run idempotency (draft on an existing confirmed intent must not clobber confirmed text — the plan mentions \"keeps confirmed text\" for […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding** The plan puts intent first in the prompt and adds a warning, but leaves the requirement creation boundary unspecified. A resumed session could reach the requirement writer before a valid `intent.md` exists, and a generated FR row could name zero, multiple, or unknown capabilities. The two green briefs exercise the expected sequence only.  \n   **Suggestion** At the project-phase requirement creation step, require a successfully written, parseable intent and validate each new requirement’s single capability reference against it. Keep the project audit advisory. Add a regression test for resuming before the intent write completes.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** The confirmation probe covers edited text staying unconfirmed, but the page and final banner have no specified refresh point. The second dialog can change text or drop a non-goal after the first render, leaving the linked page stale. A byte-identical summary and page can still describe an earlier draft.  \n   **Suggestion** Render the page from the current `intent.md` before each dialog that refers to it, and render again after confirmation for the final banner. Test an edit between dialogs and verify that the final link and summary reflect the persisted intent and that the edited text requires fresh acceptance.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** Reimplementing P1–P3 as a shorter project check creates two definitions of the same rules. Agreement on two green briefs and one seeded gap leaves room for the implementations to diverge as capability references and scenario paths evolve.  \n   **Suggestion** Put the predicates that both callers need in one shared module. Let the project check report those findings as warnings while group P retains its additional checks and reporting. This preserves the plugin boundary and gives each shared rule one implementation.\n\n4. **Category** ri […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:01:57.329826+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:01:57.556752+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

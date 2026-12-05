@@ -46,7 +46,7 @@ def build_doc(spec: dict) -> dict:
                 el = {"id": el["id"], "name": " ".join(name.split()), "text": el["text"], "status": "assumption"}
             out.append(el)
         doc[key] = out
-    for key, _kind, _ in _KINDS[2:]:
+    for key in ("intent", "capabilities", "scenarios"):
         if not doc[key]:
             raise ValueError(f"the draft needs at least one of: {key}")
     return doc
@@ -74,7 +74,7 @@ def ready_report(intent_text: str | None) -> dict:
     if intent_text is None:
         raise ValueError("intent.md does not exist: write the intent first (project Step 1b), no requirement before it")
     doc = parse_intent(intent_text)
-    for key, what in (("capabilities", "capability"), ("scenarios", "key scenario")):
+    for key, what in (("intent", "intent statement (what the product is for)"), ("capabilities", "capability"), ("scenarios", "key scenario")):
         if not doc[key]:
             raise ValueError(f"intent.md declares no {what}: a requirement has nothing to hang under")
     return {"ready": True, "capabilities": [f"{c['id']} {c['name']}" for c in doc["capabilities"]], "scenarios": [s["id"] for s in doc["scenarios"]]}

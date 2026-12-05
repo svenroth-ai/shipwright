@@ -46,7 +46,10 @@ Name the manifest by its path and give one line per split (name and what it hold
 approval. Apply requested changes to `project-manifest.md` directly and re-ask. A change that moves a requirement between
 capabilities is AI-owned and needs no intent confirmation; a change to a capability or scenario sentence goes back through Section 2 (nothing is confirmed yet, so `draft` still works).
 
-## 4. Let code set the status (last, after the split structure is approved)
+## 4. Let code set the status (last: Step 8, after the specs are written)
+
+Do NOT run it in this step. Step 6 can still reveal a missing capability or scenario, and `draft` refuses a file that holds a `confirmed`
+element. Step 8 (item 8) runs, once the specs exist:
 
 ```bash
 uv run "{shared_root}/scripts/tools/intent_write.py" confirm --project-root "$(pwd)"
@@ -58,6 +61,6 @@ unticked. Never edit a status by hand. `left_assumption` in its report is a vali
 **Not interactive:** under Codex (no AskUserQuestion hook) and in a driven single-session run whose `project.manifest-confirm` gate
 is `auto-default`, dialogs 1 and 2 are NOT asked and never answered for the person: every element stays `assumption`, and Step 8 says so.
 
-Run it only now: once an element is `confirmed` the draft is frozen (`draft` refuses), and the project phase has no change flow. If `intent_write.py confirm` finds no trusted record at all after dialogs were asked, tell the person their answers could not be recorded (the recording hook comes with `shipwright-iterate`; without it nothing can be confirmed) rather than showing a plain `left_assumption`.
+Once an element is `confirmed` the draft is frozen (`draft` refuses) and the project phase has no change flow, which is why it runs last. If an element's text was edited after its dialog (Step 6 gap), ask dialog 1 again for the changed file before Step 8: a record of older text confirms nothing. If `intent_write.py confirm` finds no trusted record at all after dialogs were asked, tell the person their answers could not be recorded (the recording hook comes with `shipwright-iterate`; without it nothing can be confirmed) rather than showing a plain `left_assumption`.
 
-**On approval:** proceed to Step 5 (Create Directories).
+**On approval of the split structure:** proceed to Step 5 (Create Directories).

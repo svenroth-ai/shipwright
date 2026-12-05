@@ -118,7 +118,7 @@ def test_summary_has_one_line_per_capability_writes_the_page_and_names_it_as_the
     first = render_cli.render(root, False, True)
     lines = first.splitlines()
     assert lines[0].startswith("Intent of Recipe Box: 2 capabilities, 2 key scenarios, 2 non-goals")
-    assert [ln.split(" ")[1] for ln in lines if ln.startswith("- CAP-")] == ["CAP-01", "CAP-02"] and "(1 requirement)" in lines[1]
+    assert [ln.split(" ")[1] for ln in lines if ln.startswith("- CAP-")] == ["CAP-01", "CAP-02"] and "requirement" not in lines[1]
     page = root / ".shipwright" / "runtime" / "intent-page.md"
     assert lines[-1] == f"Read the page: {page.resolve()}" and page.is_file() and "**CAP-01 Collection**" in page.read_text(encoding="utf-8")
     assert "assumption" in lines[-2] and first == render_cli.render(root, False, True)       # byte-identical over two runs
@@ -229,3 +229,15 @@ def test_the_summary_before_any_requirement_shows_no_zero_counts(tmp_path):
     root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
     (root / ".shipwright" / "planning" / "01-box" / "spec.md").unlink()
     assert "requirement" not in render_cli.render(root, False, True).split("Read the page")[0].split("\n", 1)[1]
+
+
+def test_a_draft_without_a_purpose_is_refused_and_so_is_ready(tmp_path):
+    with pytest.raises(ValueError, match="intent"):
+        draft_text({**SPEC, "intent": []}, None)
+
+
+def test_a_scenario_path_naming_an_unknown_scenario_is_reported(tmp_path):
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    spec = root / ".shipwright" / "planning" / "01-box" / "spec.md"
+    spec.write_text(spec.read_text(encoding="utf-8").rstrip("\n") + "\n| SCN-09 | FR-01.01 |\n", encoding="utf-8")
+    assert "SCN-09" in check_intent_first(root).detail
