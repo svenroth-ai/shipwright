@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u4-project-design",
+  "date": "2026-12-05",
+  "section": "Iterate — feature: project phase asks for intent first",
+  "title": "Intent first in the project phase, written and confirmed through code",
+  "context": "The project phase wrote requirements first; intent.md (the layer above them) was never produced there, so nothing existed to check requirements against.",
+  "decision": "Step 1b drafts intent.md through intent_write.py (statuses forced to assumption); Step 4 shows a page plus two dialogs; code sets confirmed at Step 8 from hook records; Step 6 needs the ready guard and a Capability column; check_intent_first warns.",
+  "consequences": "Every new project carries an intent before its first FR; gate P is green on two briefs; legacy projects only get warnings; non-interactive runs leave elements assumption.",
+  "rationale": "Code owns ids, statuses and the guard, the agent only supplies texts; confirm reuses the F11 evaluate rule per element so no second trust path exists; confirm runs last because a confirmed draft is frozen.",
+  "rejected": "Prompt-only writing (agent could set confirmed); folding --summary into intent_write.py (glm suggestion, kept separate: read vs write); blocking project check (deferred to U11); adopt template (U5).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

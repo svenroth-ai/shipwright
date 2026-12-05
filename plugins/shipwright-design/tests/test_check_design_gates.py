@@ -128,6 +128,7 @@ def _warnings(out):
     return next(g for g in out["gates"] if g["gate"] == "flows")["warnings"]
 
 
+@pytest.mark.covers("FR-01.04/AC15")
 def test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning(project):
     """Intent pyramid U4: ``<!-- Scenario: SCN-02 -->`` ties a flow to intent.md; a flow with none warns, a gate never fails on it."""
     (project / ".shipwright" / "planning" / "intent.md").write_text(
@@ -144,6 +145,7 @@ def test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning(
     ]
 
 
+@pytest.mark.covers("FR-01.04/AC15")
 def test_without_an_intent_a_flow_needs_no_scenario(project):
     _flow(project, "legacy", "<html></html>")
     code, out = run_gates(project, "flows")

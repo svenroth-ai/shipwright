@@ -22,7 +22,7 @@ sys.path.insert(0, str(REPO / "shared" / "scripts" / "lib"))
 
 from fr_table_shape import FR_TABLE_HEADER_WITH_CAPABILITY, columns_of_canonical_header  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.02")  # the project phase's elicitation; no AC is claimed
+pytestmark = [pytest.mark.covers("FR-01.02/AC16"), pytest.mark.covers("FR-01.02/AC17")]  # intent first; page, dialogs and summary
 
 
 def _read(path: Path) -> str:

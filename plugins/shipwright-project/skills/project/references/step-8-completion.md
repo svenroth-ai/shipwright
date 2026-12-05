@@ -103,7 +103,7 @@
    Application project `.shipwright/planning/intent.md` exists and parses, every live FR names
    one existing capability in its `Capability` column, every capability has an FR, and a
    `## Scenario paths` row leads through every capability. Fix a warning by completing the
-   intent (Step 1b) or the table (Step 6), never by hand-editing statuses. The same rules, with
+   table (Step 6); an intent change after `confirm` goes through `/shipwright-iterate`'s change flow (the draft is frozen then), never by hand-editing statuses. Show `unresolved` from the `confirm` report to the person if it is not empty. The same rules, with
    the size information, are audit group P (advisory, `/shipwright-compliance`).
    Before printing, let code set the statuses (ask dialog 1 again first if Step 6 changed any text):
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -40,7 +41,9 @@ def _record_files(root: Path) -> dict[str, str]:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
+    os.replace(tmp, path)                        # atomic: an interrupted write never leaves half a file
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -39,7 +39,7 @@ def _scope(project_root: Path) -> str | None:
 
 
 def _warn(detail: str) -> CheckResult:
-    return CheckResult(CHECK_NAME, False, detail, severity=Severity.WARNING.value)
+    return CheckResult(CHECK_NAME, False, detail, severity=Severity.WARNING.value, strict_exempt=True)      # rollout transition until U11: an upgrade never reds --strict
 
 
 def _list(items: list[str]) -> str:

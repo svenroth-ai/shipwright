@@ -24,7 +24,19 @@ def _text(item) -> str:
     return (item.get("text") if isinstance(item, dict) else item) if isinstance(item, (str, dict)) else ""
 
 
-def build_doc(spec: dict) -> dict:
+def _kept_ids(items: list, key: str, old: dict | None) -> list[str | None]:
+    """The id each new item keeps: an old element of the same name (capabilities) or text keeps its id, so a re-draft never renumbers."""
+    pool = {}
+    for el in (old or {}).get(key, []):
+        pool.setdefault(" ".join((el["name"] if key == "capabilities" else el["text"]).split()), el["id"])
+    out = []
+    for item in items:
+        label = item.get("name") if key == "capabilities" and isinstance(item, dict) else _text(item)
+        out.append(pool.pop(" ".join(label.split()), None) if isinstance(label, str) else None)
+    return out
+
+
+def build_doc(spec: dict, old: dict | None = None) -> dict:
     """The document of a draft input ``{"product", "intent": [text], "non_goals": [text], "capabilities": [{"name","text"}], "scenarios": [text]}``."""
     if not isinstance(spec, dict) or not isinstance(spec.get("product"), str) or not spec["product"].strip():
         raise ValueError("the draft needs a non-empty product name")
@@ -34,11 +46,14 @@ def build_doc(spec: dict) -> dict:
         if not isinstance(items, list):
             raise ValueError(f"{key} must be a list")
         out = []
-        for n, item in enumerate(items, 1):
+        kept = _kept_ids(items, key, old)
+        used = {i for i in kept if i}
+        free = (n for n in range(1, 10_000) if f"{kind}-{n:02d}" not in used)
+        for n, (item, keep) in enumerate(zip(items, kept), 1):
             text = _text(item)
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"{key} #{n} has no text")
-            el = {"id": f"{kind}-{n:02d}", "text": " ".join(text.split()), "status": "assumption"}
+            el = {"id": keep or f"{kind}-{next(free):02d}", "text": " ".join(text.split()), "status": "assumption"}
             if key == "capabilities":
                 name = item.get("name") if isinstance(item, dict) else None
                 if not isinstance(name, str) or not name.strip():
@@ -58,12 +73,12 @@ def draft_text(spec: dict, existing_text: str | None) -> str:
         try:
             old = parse_intent(existing_text)
         except ValueError:      # fail closed: an unreadable file that still shows a confirmed status is never overwritten
-            if "[confirmed]" in existing_text:
-                raise ValueError("intent.md does not parse and still holds a confirmed element: fix or restore it first")
+            if existing_text.strip():       # fail closed: any unreadable, non-empty file is the person's to fix or delete
+                raise ValueError("intent.md exists but does not parse: fix or delete it first, the draft does not overwrite it")
             old = None
         if old and any(e["status"] == "confirmed" for e in elements_of(old)):
             raise ValueError("intent.md already holds confirmed elements: an agent does not rewrite them (use the change flow)")
-    return format_intent(build_doc(spec))
+    return format_intent(build_doc(spec, old if existing_text is not None else None))
 
 
 def ready_report(intent_text: str | None) -> dict:
@@ -93,6 +108,7 @@ def _unticked(doc: dict, files: dict[str, str]) -> list[str]:
             if isinstance(entry, dict) and isinstance(entry.get("id"), str):
                 latest[entry["id"]] = (rec, entry)
     return [e["id"] for e in doc["non_goals"] if e["id"] in latest and latest[e["id"]][1].get("selected") is False
+            and latest[e["id"]][0].get("action") == "select" and e["status"] != "confirmed"
             and is_verified(latest[e["id"]][0]) and latest[e["id"]][1].get("sha256") == element_hash(e)]
 
 
@@ -115,7 +131,9 @@ def confirm_doc(intent_text: str, files: dict[str, str]) -> tuple[str, dict]:
         else:
             el["status"] = "confirmed"
             report["confirmed"].append(el["id"])
-    return format_intent(doc), report
+    text = format_intent(doc)
+    report["unresolved"] = evaluate(text, files)      # what F11 would still red on this file: Step 8 shows it, a later iterate does not trip on it
+    return text, report
 
 
 __all__ = ["build_doc", "confirm_doc", "draft_text", "ready_report"]

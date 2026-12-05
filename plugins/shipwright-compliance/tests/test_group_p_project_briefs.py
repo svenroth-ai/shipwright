@@ -18,7 +18,7 @@ sys.path.insert(0, str(PLUGIN_ROOT))
 
 from scripts.audit import group_p  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.10")  # advisory audit group over the intent pyramid; no AC is claimed
+pytestmark = [pytest.mark.covers("FR-01.10"), pytest.mark.covers("FR-01.02/AC16")]  # advisory audit group over the intent pyramid; no AC is claimed
 
 _SHARED = PLUGIN_ROOT.parent.parent / "shared" / "scripts" / "tools"
 _HEAD = "| ID | Area | Capability | Name | Priority | Description | Basis | Layers |\n|---|---|---|---|---|---|---|---|\n"

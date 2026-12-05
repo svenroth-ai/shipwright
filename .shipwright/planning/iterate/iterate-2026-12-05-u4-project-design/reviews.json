@@ -87,15 +87,83 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-design/tests/test_check_design_gates.py",
+          "line": 131,
+          "finding": "None of the tests for the three new acceptance criteria carry the new AC's tag. FR-01.04/AC15 is tested by test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning, which has no @pytest.mark.covers(\"FR-01.04/AC15\"), although every other gate test in the file carries its AC-level tag. FR-01.02/AC16 and AC17 are the same: test_intent_first_prompts.py says 'no AC is claimed', test_group_p_project_briefs.py covers FR-01.10 and test_intent_project_phase.py covers FR-01.16. The ACs are written into spec.md but no test claims them, so traceability shows them uncovered.",
+          "suggestion": "Add @pytest.mark.covers(\"FR-01.04/AC15\") to the flow-scenario test (and to test_without_an_intent_a_flow_needs_no_scenario). Tag the step-order, ready and draft tests with FR-01.02/AC16, and the summary/Step 4/Step 8 banner tests with FR-01.02/AC17.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_draft.py",
+          "line": 111,
+          "finding": "confirm_doc throws away the evaluate() problems that keep an element at assumption. One damaged or foreign record file blocks every confirmation. The report then lists all elements under left_assumption with no reason. Failing closed is correct here; leaving out the reason is the defect.",
+          "suggestion": "Collect the problems that blocked each element (or the global ones) and put them in the report, e.g. report['why'] = {eid: [...]} plus report['blocking'].",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/intent_draft.py",
+          "line": 88,
+          "finding": "Reducibility D (duplication): _unticked repeats the 'sort trusted records by ts, map id to its latest (record, entry)' loop of intent_confirmation_rule.evaluate. It also imports the private _trusted_records across modules. If the two copies drift, confirm and F11 disagree on which record is 'latest'.",
+          "suggestion": "Add a public latest_by_id(files) to intent_confirmation_rule, use it in both evaluate and _unticked, and stop importing _trusted_records.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/lib/design_gate_extras.py",
+          "line": 137,
+          "finding": "flow_scenario_warnings reads intent.md with its own regex instead of the one parser (lib.intent_parser). An intent.md that exists but declares no scenarios also makes every flow warn, although AC15 applies only when an intent with key scenarios exists. check-design-gates.py:142 also hard-codes '.shipwright/planning/intent.md'.",
+          "suggestion": "Call lib.intent_parser.read_intent in check-design-gates.py and pass the set of scenario ids (or None) into flow_scenario_warnings; return [] when the set is empty.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/intent_render.py",
+          "line": 38,
+          "finding": "Reducibility D: 'mkdir runtime dir, write render_page(...) to PAGE_RELPATH, return the resolved path' now exists twice, here and in intent_change_report.py:80-83.",
+          "suggestion": "Add write_page(root, doc, ctx) -> Path to lib/intent_summary.py and call it from both tools.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_intent_project_phase.py",
+          "line": 204,
+          "finding": "test_the_shared_check_and_group_p_agree_on_the_same_briefs only asserts that another test file exists. It tests no behaviour. Separately, test_a_draft_without_a_purpose_is_refused_and_so_is_ready does not exercise 'ready', despite its name.",
+          "suggestion": "Delete the pointer test (put the note in the module docstring). Either rename the line-234 test or add the ready assertion it promises.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py",
+          "line": 142,
+          "finding": "A single ~250-character return line builds the gate dict, the flow map and the intent path inline, which is hard to read and to diff.",
+          "suggestion": "Split it into local variables, following the iteration_gate pattern at line 218-219.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T11:09:02.060612+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "cca27f4e214b8aa770fe741237cc311cdb138069",
+      "reviewer_notes": "Binding rule checked: an agent cannot set an element to confirmed outside the recorded flow. build_doc forces 'assumption' whatever the input says. draft_text refuses to overwrite a file holding a confirmed element and fails closed on an unparseable file that still shows '[confirmed]'. confirm_doc flips an element only when the F11 rule (evaluate) reports no problem for that element on the candidate text. It also drops only unticked non-goals with a verified record of the current text, and writes no records. No violation found. The diff was reviewed by reading the changed files at HEAD; no git or Bash tool was available, so behavior_snapshot.py was not run. All reducibility findings are therefore advisory, not block-eligible."
     },
     "doubt": {
       "review_type": "doubt",
@@ -111,27 +179,89 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-project/skills/project/references/spec-generation.md (~line 180) vs. the adopt plugin's template",
+          "line": null,
+          "finding": "The project FR-table template gained the `Capability` column, but the diff does not touch `/shipwright-adopt`'s template or `fr_table_shape.FR_TABLE_HEADER`. The old text explicitly said the header was \"the one converged shape, emitted byte-identically by `/shipwright-project` and `/shipwright-adopt`\", and a root integration test (`integration-tests/test_fr_table_shape_convergence.py`, referenced in the diff's own docstring of `test_spec_generation_qr_fold.py`) pins that convergence. If adopt still emits the seven-column header, that convergence test now fails, and adopt-written projects diverge from what `fr_table_reader` / gate P see.",
+          "suggestion": "Verify `test_fr_table_shape_convergence.py` still passes; either update adopt's template to the eight-column header or make the convergence test accept both documented shapes explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py:278 (`results.append(flows_gate(designs_dir, project_root))`)",
+          "line": null,
+          "finding": "project_root` is referenced in `main()` but the diff does not show its definition. If `main()` only computed `designs_dir` (e.g., from `--designs-dir`), this is a NameError on every `--gate flows` run.",
+          "suggestion": "Confirm `project_root` is an existing local/arg in `main()`; if not, derive it (e.g., `designs_dir.parent.parent` or a `--project-root` arg) before shipping.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py:143-147 (`flows_gate`)",
+          "line": null,
+          "finding": "Only the flows gate gains a `\"warnings\"` key; every other gate dict from `_gate` lacks it. Any consumer that iterates gates uniformly and reads `g.get(\"warnings\")` is fine, but a consumer doing `g[\"warnings\"]` on all gates will KeyError; the JSON-shape change is also observable by existing consumers of the flows gate output.",
+          "suggestion": "Either add `\"warnings\": []` in `_gate` for all gates, or confirm no existing consumer assumes a fixed key set on gate results.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/intent_first_check.py:66-70 (`reached`)",
+          "line": null,
+          "finding": "Scenario-path rows whose SCN id is not in `intent.md` (a typo, e.g. `SCN-09`) are silently skipped when computing `reached`, so a capability whose only path row names a bogus scenario would be flagged \"without a scenario path\" — good — but a path row naming a valid capability via an unknown SCN is dropped without any warning naming the unknown SCN itself, unlike the design-flow gate which does warn on unknown ids. The two checks report differently on the same mistake.",
+          "suggestion": "Add the unknown-SCN ids found in `## Scenario paths` to the problem list (still WARNING), matching `flow_scenario_warnings`' behaviour.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-project/tests/test_intent_first_prompts.py:75 (`step8.index(\"## Print Summary\")`)",
+          "line": null,
+          "finding": "The test slices from a `\"## Print Summary\"` heading in `step-8-completion.md`, but neither the heading nor its section is shown or added in the diff's edit to that file. If the heading text differs (case, wording), the test errors with ValueError rather than failing informatively — and it is the only pin that the final banner carries the summary.",
+          "suggestion": "Use a tolerant lookup (e.g., a regex for a `Print Summary` heading) or add the heading in this diff so the anchor is visible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_draft.py:82-90 (`_unticked`) / `confirm_doc",
+          "line": null,
+          "finding": "confirm_doc` blocks confirming an element when `evaluate` returns any problem whose id is not in the current doc. After an untick drops a non-goal, its records still reference the removed id; if `evaluate` ever reports such orphan records, no element can be confirmed after a drop. The current tests pass, so `evaluate` evidently tolerates orphans — but this coupling is implicit and one F11-rule change away from \"confirm silently confirms nothing\".",
+          "suggestion": "Add a regression test that, after a drop, a different element still confirms (the existing drop test happens to confirm NG-01, so this is partially covered — make the coverage explicit with a CAP confirm after an NG drop).  No security issues: the tools are local-file CLIs with no untrusted-input sinks; record files are read as data, not executed.  Overall the implementation is thorough, the round-trip tests use the real hook and real group P (not mocks), and error paths are covered. The main thing to settle before shipping is the project/adopt header-convergence regression and confirming `project_root` exists in `check-design-gates.main()`.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:05:08.398321+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: regression\n  - Severity: medium\n  - File: plugins/shipwright-project/skills/project/references/spec-generation.md (~line 180) vs. the adopt plugin's template\n  - Finding: The project FR-table template gained the `Capability` column, but the diff does not touch `/shipwright-adopt`'s template or `fr_table_shape.FR_TABLE_HEADER`. The old text explicitly said the header was \"the one converged shape, emitted byte-identically by `/shipwright-project` and `/shipwright-adopt`\", and a root integration test (`integration-tests/test_fr_table_shape_convergence.py`, referenced in the diff's own docstring of `test_spec_generation_qr_fold.py`) pins that convergence. If adopt still emits the seven-column header, that convergence test now fails, and adopt-written projects diverge from what `fr_table_reader` / gate P see.\n  - Suggestion: Verify `test_fr_table_shape_convergence.py` still passes; either update adopt's template to the eight-column header or make the convergence test accept both documented shapes explicitly.\n\n- Category: bug\n  - Severity: low\n  - File: plugins/shipwright-design/scripts/checks/check-design-gates.py:278 (`results.append(flows_gate(designs_dir, project_root))`)\n  - Finding: `project_root` is referenced in `main()` but the diff does not show its definition. If `main()` only computed `designs_dir` (e.g., from `--designs-dir`), this is a NameError on every `--gate flows` run.\n  - Suggestion: Confirm `project_root` is an existing local/arg in `main()`; if not, derive it (e.g., `designs_dir.parent.parent` or a `--project-root` arg) before shipping.\n\n- Category: bug\n  - Severity: low\n  - File: plugins/shipwright-design/scripts/checks/check-design-gates.py:143-147 (`flows_gate`)\n  - Finding: Only the flows gate gains a `\"warnings\"` key; every other gate dict from `_gate` lacks it. Any consumer that iterates gates uniformly and reads `g.get(\"warnings\")` is fine, but a consumer doing `g[\"warnings\"]` on all gates will KeyError; t […truncated]\n\n[openai] - **Category** spec · **Severity** high · `plugins/shipwright-project/skills/project/references/step-1-interview.md:42`  \n  **Finding** The Brief package path still jumps directly to Step 4. That bypasses Step 1b, where the brief is supposed to become `intent.md`. Step 4 then asks the person to read and confirm a file that does not exist, and Step 6’s guard rejects the run. The two brief tests miss this because their fixture calls the writer directly before creating specs.  \n  **Suggestion** Route Brief package runs through Step 1b before Step 4. Add a routing assertion that fails if the brief instructions bypass the writer.\n\n- **Category** regression · **Severity** high · `plugins/shipwright-project/skills/project/references/step-6-spec-gen.md:14`  \n  **Finding** Step 6 unconditionally requires `intent_write.py ready` to succeed. Step 1b explicitly skips Extensions of legacy projects without `intent.md`, so those Extensions enter a loop between a guard that requires the file and a step that skips creating it. The new row instructions also require a capability ID that these projects have no source for.  \n  **Suggestion** Exempt legacy Extensions from the readiness guard and use the seven-column FR table for them. Keep capability mapping for Extensions whose projects already declare intent.\n\n- **Category** spec · **Severity** medium · `shared/scripts/lib/intent_summary.py:29`  \n  **Finding** AC17 requires the phase to end with the same capability summary shown during approval. The approval summary omits requirement counts because Step 6 has yet to run, while the final summary inserts those counts into each capability line. On long lines, the inserted count also pushes some capability text past the truncation limit. The byte-identity test renders the same project state twice and never exercises this transition.  \n  **Suggestion** Keep the capability lines stable across both renders and put requirement counts on the page. Test the summary before and after  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T11:09:01.881099+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "cca27f4e214b8aa770fe741237cc311cdb138069"
     },
     "plan_internal": {
       "review_type": "plan_internal",

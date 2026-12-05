@@ -1,0 +1,1 @@
+feat(project): the project phase asks for intent, non-goals, capabilities and key scenarios before any requirement, writes intent.md through code, confirms it on a page in two dialogs and ends with a capability summary and page link; design flows name their key scenario
