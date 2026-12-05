@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
-  "date": "2026-12-05T16:02:04.761828Z",
-  "event_at": "2026-12-05T15:02:23.790106+00:00",
+  "date": "2026-12-05T16:37:11.329905Z",
+  "event_at": "2026-12-05T16:02:11.766867+00:00",
   "type": "change",
   "complexity": "medium",
   "prior_source": "keyword",
@@ -49,9 +49,9 @@
     "surface": "cli",
     "runner": "uv run pytest plugins/shipwright-compliance/tests/test_test_evidence.py plugins/shipwright-compliance/tests/test_test_evidence_full_suites.py plugins/shipwright-compliance/tests/test_test_evidence_readers.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 46,
+    "tests_run": 45,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6a2\\.shipwright\\runs\\iterate-2026-12-05-u6a2-test-evidence-merge\\surface_verification.log",
-    "timestamp": "2026-12-05T16:01:23.121Z",
+    "timestamp": "2026-12-05T16:37:02.413Z",
     "attempts": 1
   },
   "declared_removals": [],
