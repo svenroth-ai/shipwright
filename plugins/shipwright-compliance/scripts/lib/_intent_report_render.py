@@ -133,7 +133,7 @@ def footer_lines(report: dict) -> list[str]:
         "---",
         "",
         f"_Intent report v{REPORT_VERSION}, computed by code from `intent.md`, the FR tables' `Capability` column, "
-        "the `## Scenario paths` tables, each requirement's RTM status and the committed audit record; "
+        "the `## Scenario paths` tables, each requirement's RTM status, the control-grade dimensions and the committed audit record; "
         "machine-readable twin `intent-report.json` (shape `shared/schemas/intent_report.schema.json`). "
         "Covered = status Tested in the traceability matrix; a scenario is proven when every requirement on "
         "its path is Tested; an open gap is an untested requirement, an unproven scenario, or a capability "

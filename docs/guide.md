@@ -2500,7 +2500,7 @@ The `/shipwright-compliance` skill generates audit-ready documentation from the 
 
 | Report | Contents |
 |--------|----------|
-| **Compliance Dashboard** | Page one (at most 40 lines): the grade line, which says what is not fine under the grade (for example "Grade A (92/100), but the cross-check is 121 days old and failed"), then a table with one row per capability (its key scenarios proven, its requirements covered, its open gaps; with very many capabilities the ones with the most gaps come first and the full table is folded just below). Control dimensions, security, quality indicators (bloat included) and the review table follow folded; links to all artifacts |
+| **Compliance Dashboard** | Page one (at most 40 lines): the grade line, which says what is not fine under the grade (for example "Grade A (92/100), but the cross-check is 121 days old and failed"), then a table of the capabilities, one row each as long as they fit (key scenarios proven, requirements covered, open gaps); when they do not all fit, the ones with the most gaps come first and the full table is folded just below. Control dimensions, security, quality indicators (bloat included) and the review table follow folded; links to all artifacts |
 | **Requirements Traceability Matrix (RTM)** | Maps every requirement to work events that verify it, grouped by capability, with one plain status per requirement, the tests passing, the date it was last verified and the key scenarios it belongs to |
 | **Test Evidence** | Per-requirement test drill-down and the real full-suite runs (the per-event history is in the RTM) |
 | **Change History** | Conventional Commits mapped to requirements, with commit hashes and timestamps |

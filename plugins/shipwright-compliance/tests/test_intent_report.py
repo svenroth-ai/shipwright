@@ -233,7 +233,7 @@ def test_unpublishable_names_a_real_shape_problem_and_ignores_a_missing_validato
 
 
 @pytest.mark.covers("FR-01.10/AC20")
-def test_the_report_is_replaced_atomically_not_written_in_place(tmp_path):
+def test_publishing_the_report_leaves_no_temp_file_behind(tmp_path):
     root = _project(tmp_path)
     generate_file(root, _data(root, 3, {1}))
     leftovers = [p.name for p in (root / ".shipwright" / "compliance").iterdir() if p.name.endswith(".tmp")]
@@ -280,7 +280,7 @@ def test_a_parse_error_is_reduced_to_the_intent_character_set():
 
 
 @pytest.mark.covers("FR-01.10/AC20")
-def test_a_gap_detail_carries_no_markdown_link(tmp_path):
+def test_a_gap_detail_carries_no_markdown_link():
     from scripts.lib import _intent_report_rows as rows
     assert rows._status_token("Open finding \u2192 [trg-1](x.md)") == "Open finding"
     assert rows._status_token("Never verified") == "Never verified"

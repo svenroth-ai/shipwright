@@ -858,7 +858,8 @@ _Where the work detail lives_ at the end of this document.
   footer (the provenance lines stay under the title); and a
   machine-readable report of the same numbers is written beside the dashboard in a published
   shape that a reader reads through the compliance contract. A project without a declared
-  intent keeps the grade line, shows no capability table and gets no such report.
+  intent keeps the grade line, shows no capability table and gets no such report; a project whose
+  intent declares no capabilities gets the report but no capability table.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
