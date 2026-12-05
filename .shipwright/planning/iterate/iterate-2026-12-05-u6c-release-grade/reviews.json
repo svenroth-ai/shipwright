@@ -123,15 +123,17 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T19:41:30.526407+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "8625ef133dbe7d547729e7da71d2af95939b1bfe"
     },
     "plan_internal": {
       "review_type": "plan_internal",
