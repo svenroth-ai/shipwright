@@ -98,3 +98,27 @@ def test_an_unticked_record_with_another_action_drops_nothing_and_a_stale_one_is
     assert forged != files
     monkeypatch.setattr(write_draft, "is_verified", lambda rec: True)      # isolate the action predicate from the hash chain
     assert write_draft._unticked(doc, files) == ["NG-02"] and write_draft._unticked(doc, forged) == []
+
+
+def test_an_id_named_by_a_spec_row_or_a_record_is_never_reissued_even_two_drafts_later(tmp_path):
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)      # spec.md names SCN-01 and SCN-02
+    for scenarios in ([SPEC["scenarios"][1]], [SPEC["scenarios"][1], "A third, brand new scenario."]):
+        (root / "draft.json").write_text(json.dumps({**SPEC, "scenarios": scenarios}), encoding="utf-8")
+        assert write_cli.main(["draft", "--project-root", str(root), "--from-json", str(root / "draft.json")]) == 0
+    ids = [s["id"] for s in parse_intent((root / ic.INTENT_REL).read_text(encoding="utf-8"))["scenarios"]]
+    assert ids == ["SCN-02", "SCN-03"]      # SCN-01 (dropped in draft 2) stays a hole in draft 3
+
+
+def test_an_exact_name_match_is_never_stolen_by_a_text_match_and_the_order_does_not_matter(tmp_path):
+    old = draft_text({**SPEC, "capabilities": [{"name": "Login", "text": "Users sign in."}]}, None)
+    new = [{"name": "Sign-in", "text": "Users sign in."}, {"name": "Login", "text": "Users sign in with SSO."}]
+    for caps in (new, new[::-1]):
+        got = {c["name"]: c["id"] for c in parse_intent(draft_text({**SPEC, "capabilities": caps}, old))["capabilities"]}
+        assert got["Login"] == "CAP-01" and got["Sign-in"] == "CAP-02"
+
+
+def test_a_capability_without_text_is_a_clean_refusal_with_and_without_an_old_file():
+    bad = {**SPEC, "capabilities": [{"name": "X"}]}
+    for existing in (None, draft_text(SPEC, None)):
+        with pytest.raises(ValueError, match="no text"):
+            draft_text(bad, existing)

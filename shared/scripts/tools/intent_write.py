@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -39,12 +40,26 @@ def _record_files(root: Path) -> dict[str, str]:
     return {p.name: _read(p) or "" for p in sorted(folder.glob("*.jsonl"))} if folder.is_dir() else {}
 
 
+_ID_RE = re.compile(r"\b(?:INT|NG|CAP|SCN)-\d{2,}\b")
+
+
+def _issued_ids(root: Path) -> frozenset[str]:
+    """Every intent id the project has used: the confirmation records and the requirement specs name them, so a dropped id is never refilled."""
+    found: set[str] = set()
+    for text in _record_files(root).values():
+        found.update(_ID_RE.findall(text))
+    planning = root / ".shipwright" / "planning"
+    for spec in sorted(planning.glob("*/spec.md")) if planning.is_dir() else []:
+        found.update(_ID_RE.findall(_read(spec) or ""))
+    return frozenset(found)
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     try:
         tmp.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
-        os.replace(tmp, path)                        # atomic: an interrupted write never leaves half a file
+        os.replace(tmp, path)                        # an interrupted write never leaves half a file (single-writer tool: one fixed tmp name)
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -62,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             if not args.from_json:
                 raise ValueError("draft needs --from-json FILE")
             spec = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
-            _write(target, draft_text(spec, _read(target)))
+            _write(target, draft_text(spec, _read(target), _issued_ids(root)))
             report = {"written": INTENT_RELPATH, "status": "all assumption"}
         elif args.mode == "ready":
             report = ready_report(_read(target))
