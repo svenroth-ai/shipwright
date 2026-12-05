@@ -99,7 +99,8 @@
         "capabilities_clear": {"type": "integer", "minimum": 0, "description": "Capabilities with no open gap."},
         "scenarios": {"type": "integer", "minimum": 0},
         "scenarios_proven": {"type": "integer", "minimum": 0},
-        "frs": {"type": "integer", "minimum": 0},
+        "scenarios_without_path": {"type": "integer", "minimum": 0, "description": "Key scenarios no Scenario paths row gives a path (never proven, and on no capability's row). Added in report_version 1 as an optional key."},
+        "frs":{"type": "integer", "minimum": 0},
         "frs_tested": {"type": "integer", "minimum": 0}
       }
     },

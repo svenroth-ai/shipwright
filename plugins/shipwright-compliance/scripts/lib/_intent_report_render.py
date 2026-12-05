@@ -36,7 +36,7 @@ def _label(cap: dict) -> str:
 def verdict_sentence(report: dict) -> str:
     """The one plain sentence under the grade line."""
     if not report["applicable"]:
-        return f"**No capability table: {report['reason']}.**"
+        return f"**No capability table: {str(report['reason']).rstrip('.')}.**"
     s = report["summary"]
     if not s["capabilities"]:
         return "**intent.md declares no capabilities yet.**"
@@ -44,6 +44,9 @@ def verdict_sentence(report: dict) -> str:
     loose = report["unassigned"]["frs_total"] - report["unassigned"]["frs_tested"]
     tail = (f" {loose} requirement{'s' if loose != 1 else ''} outside any declared capability "
             f"{'are' if loose != 1 else 'is'} not tested.") if loose else ""
+    no_path = s.get("scenarios_without_path", 0)
+    if no_path:
+        tail += f" {no_path} key scenario{'s' if no_path != 1 else ''} {'have' if no_path != 1 else 'has'} no path through any requirement."
     if clear == n:
         return f"**All {n} capabilities have every scenario proven and every requirement tested.{tail}**"
     left = n - clear
@@ -107,7 +110,7 @@ def page_one(report: dict, budget: int) -> tuple[list[str], list[str]]:
     fold_rows: list[str] = []
     table_caps, pending, room = caps, 0, max(avail - _ATTENTION_FRAME, 0)
     if avail < 0:                                     # not even the table fits: the gap-bearing rows only, the rest folded
-        shown = max(budget - _FIXED_LINES - extra - 1, 1)         # -1: the "more in the folded table" row
+        shown = max(budget - _FIXED_LINES - extra - 1, 0)         # -1: the "more in the folded table" row
         table_caps = (ranked + [c for c in caps if not c["open_gaps"]])[:shown]
         pending = len(caps) - len(table_caps)
         fold_rows = _table(caps, loose)

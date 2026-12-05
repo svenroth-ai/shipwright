@@ -215,7 +215,7 @@ def build_report(data: ComplianceData) -> dict:
         "cross_check": check,
         "capabilities": [], "scenarios": [],
         "unassigned": {"frs_total": 0, "frs_tested": 0, "frs": []},
-        "summary": {"capabilities": 0, "capabilities_clear": 0, "scenarios": 0, "scenarios_proven": 0,
+        "summary": {"capabilities": 0, "capabilities_clear": 0, "scenarios": 0, "scenarios_proven": 0, "scenarios_without_path": 0,
                     "frs": 0, "frs_tested": 0},
         "page_one": None,
     }
@@ -231,6 +231,7 @@ def build_report(data: ComplianceData) -> dict:
     report["summary"] = {
         "capabilities": len(caps), "capabilities_clear": sum(c["open_gaps"] == 0 for c in caps),
         "scenarios": len(scenarios), "scenarios_proven": sum(s["proven"] for s in scenarios),
+        "scenarios_without_path": sum(not s["frs"] for s in scenarios),
         "frs": len(rows), "frs_tested": sum(r.ok for r in rows),
     }
     return report
@@ -282,7 +283,11 @@ def validate_report(doc: object) -> list[str]:
         import jsonschema
     except ImportError:
         return ["jsonschema is not installed: the report cannot be checked"]
-    validator = jsonschema.Draft202012Validator(json.loads(schema_path().read_text(encoding="utf-8")))
+    try:
+        shape = json.loads(schema_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [f"the published shape cannot be read: {type(exc).__name__}"]
+    validator = jsonschema.Draft202012Validator(shape)
     return [f"{'/'.join(str(p) for p in e.absolute_path) or '(report)'}: {e.message}"[:200]
             for e in sorted(validator.iter_errors(doc), key=lambda e: [str(p) for p in e.absolute_path])]
 
