@@ -26,13 +26,19 @@ def _text(item) -> str:
 
 def _kept_ids(items: list, key: str, old: dict | None) -> list[str | None]:
     """The id each new item keeps: an old element of the same name (capabilities) or text keeps its id, so a re-draft never renumbers."""
-    pool = {}
+    pool, by_text = {}, {}
     for el in (old or {}).get(key, []):
-        pool.setdefault(" ".join((el["name"] if key == "capabilities" else el["text"]).split()), el["id"])
+        pool.setdefault(" ".join((el.get("name") or el["text"] if key == "capabilities" else el["text"]).split()), el["id"])
+        by_text.setdefault(" ".join(el["text"].split()), el["id"])
     out = []
     for item in items:
         label = item.get("name") if key == "capabilities" and isinstance(item, dict) else _text(item)
-        out.append(pool.pop(" ".join(label.split()), None) if isinstance(label, str) else None)
+        hit = pool.pop(" ".join(label.split()), None) if isinstance(label, str) else None
+        if hit is None and key == "capabilities":      # a renamed capability with the same sentence keeps its id
+            hit = by_text.get(" ".join(_text(item).split()))
+        if hit is not None and hit in out:
+            hit = None
+        out.append(hit)
     return out
 
 
@@ -47,7 +53,7 @@ def build_doc(spec: dict, old: dict | None = None) -> dict:
             raise ValueError(f"{key} must be a list")
         out = []
         kept = _kept_ids(items, key, old)
-        used = {i for i in kept if i}
+        used = {i for i in kept if i} | {e["id"] for e in (old or {}).get(key, [])}      # an old id is never handed to a new element: a dropped one leaves a hole
         free = (n for n in range(1, 10_000) if f"{kind}-{n:02d}" not in used)
         for n, (item, keep) in enumerate(zip(items, kept), 1):
             text = _text(item)

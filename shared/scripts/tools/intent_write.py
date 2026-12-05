@@ -42,8 +42,11 @@ def _record_files(root: Path) -> dict[str, str]:
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
-    os.replace(tmp, path)                        # atomic: an interrupted write never leaves half a file
+    try:
+        tmp.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
+        os.replace(tmp, path)                        # atomic: an interrupted write never leaves half a file
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> int:
