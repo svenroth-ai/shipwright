@@ -88,125 +88,52 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": 4531,
-          "finding": "The reader inventory table has two rows for `pr_review_skip_safety.py`, and they contradict each other. Row 4531 says the file names test-evidence.md in a comment. Row 4532 says it names `test-evidence-index.json`, 'not this file'. The source agrees with the second row: `plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py:107` mentions only `test-evidence-index.json`. This table is the single source of truth (SSOT) the later drop step will rely on, so the stale row is a real error.",
-          "suggestion": "Delete row 4531 and keep the correct row 4532. Also check whether this module belongs in the reader inventory at all (see the next finding).",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/tests/test_test_evidence_readers_inventory.py",
-          "line": 875,
-          "finding": "The inventory pins `pr_review_skip_safety.py` as a reader with the literal 'test-evidence'. That literal matches only `test-evidence-index.json`, which is a different file. So the pin passes for a module that does not read test-evidence.md, and it would not fail if that module started naming the real file or stopped doing so. `churn_merge.py` has the same looseness: it builds the name as \"test-evidence\" plus a suffix (shared/scripts/lib/churn_merge.py:33), so that loose literal is unavoidable there. For the security module, though, the entry is simply wrong. This also contradicts the module docstring's claim that 'each entry must still name the file'.",
-          "suggestion": "Remove `pr_review_skip_safety.py` from READERS, since it is not a reader of this file. Keep `churn_merge` with a short comment that it builds the name from a stem. Optionally add `adr_seeding.py`, which the doc table lists but the pin omits, so the doc and the pin match.",
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 121,
+          "finding": "`layer_idx = layer_idx or load_layer_index(...)` uses truthiness as a None test, and the new `layer_idx=None` parameter at line 113 has no type hint. It works today only because LayerIndex defines neither __len__ nor __bool__ (it uses __slots__, so it is always truthy). If someone later adds __len__, an empty index that a caller passed in would be silently thrown away and the manifest read again. Nothing breaks today; it is simply not the intended contract.",
+          "suggestion": "Change the signature to `layer_idx: LayerIndex | None = None` and the line to `if layer_idx is None: layer_idx = load_layer_index(data.project_root)`.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
-          "line": 457,
-          "finding": "The docstring of `_full_suite_runs_from_work_events` still says the rows are capped 'at the last _SYNTHESIS_CAP in file order'. Line 467 now sorts by `_ts_key(timestamp)` before capping, so it keeps the newest by time, not by file order. No test covers this behaviour change: every fixture is already in time order. The comment 'File-order preserved: ev-A first' in test_test_evidence_synthesis.py (around line 240) now describes time order too.",
-          "suggestion": "Change the docstring to 'cap at the newest _SYNTHESIS_CAP by timestamp'. Add one test with events written out of time order, asserting that the newest-by-time run is kept and rows appear in time order. Reword the synthesis test comment to match.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "architecture",
-          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
-          "line": 263,
-          "finding": "`test_evidence.py` imports the private helper `_ts_key` from `_latest_suite`. A leading underscore marks a module-internal helper, so this cross-module use bypasses the module's public surface (`full_suite_events` and `resolve_latest_full_suite`).",
-          "suggestion": "Either let `full_suite_events` return its events in time order (one owner for both 'what is a full suite' and its order), or export the key under a public name such as `timestamp_key`.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
-          "line": 174,
-          "finding": "Reducibility D (duplication, boy-scout, non-blocking). `_last_verified` repeats `_rtm_capability_view.last_verified` (lines 191-196) except for the link target: cross-file `event_anchor(id, RTM)` here versus in-file `_evt_anchor_ref` there. About 6 lines could be saved by passing the anchor function as a parameter. The output and the tests (the `[iter](traceability-matrix.md#evt-...)` assertion) would stay unchanged. G5 arguably applies (two documents, two link forms), so this is advisory only.",
-          "suggestion": "Optional: let `last_verified(latest, shown, anchor=_evt_anchor_ref)` take the anchor function and call it with `lambda i: event_anchor(i, RTM)` from the drill-down.",
+          "file": "plugins/shipwright-compliance/tests/test_rtm_layer_columns.py",
+          "line": 175,
+          "finding": "Only one blank line before the new top-level `@pytest.mark.covers` decorator (pycodestyle E302). The curated ruff gate probably does not include E302, so this is cosmetic.",
+          "suggestion": "Add a second blank line after line 174.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T15:32:56.256653+00:00",
+      "completed_at": "2026-12-05T17:04:24.035071+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "37c50a2f530bb730495fff24b1e3a2366c4e14b4",
-      "reviewer_notes": "Architecture rules block read from conventions.md (profile shipwright-monorepo, a single well-formed block). The diff breaks no declared rule. The profile-id comparison and the mechanism-path existence check were not run in this review. Spec coverage: the per-requirement drill-down (status, latest result, layer state) and the real-full-suite filter match FR-01.10 AC19. The reader inventory and hooks-and-pipeline.md were updated. The snapshot lists are unchanged on purpose because the file stays. The spec's 'webui e2e green' criterion cannot be checked from this diff. The known half-of-largest heuristic was accepted and is not re-raised. No external LLM review was run."
+      "reviewed_commit": "168570983e06ddfcaa41b2da5d82c83e553e534a",
+      "reviewer_notes": "Each earlier finding was checked in code; all are fixed. (1) The layers regression pin now goes through generate() and load_layer_index: tests/test_test_evidence_drilldown.py writes a real v4 manifest (coverage MISSING, unit link executed=not_run) and asserts Status == 'Tested' and Unit == 'tagged, not run'. If the tagged branch in layer_states/layer_problems were reverted, the test would fail. (2) Unknown coverage: load_layer_index records present-but-unrecognised values in LayerIndex.unknown (_rtm_layer_columns.py:100), and layer_states skips them (lines 143-144), so the cell renders as an em dash. Pinned twice, both would fail on revert. (3) Collisions: layer_problems now returns ([], []) for a colliding id (line 121), matching layer_states. This does not change RTM status, because _layer_gap (_rtm_capability_view.py:102) already settles the collision before it calls layer_problems. (4) build_rows signature: the only other callers are rtm_generator.py:314 and test_test_ […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
-      "findings": [
-        {
-          "severity": "high",
-          "category": "boundary-contract",
-          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
-          "line": 163,
-          "finding": "Claim under doubt: (3) the drill-down's layer glyph mapping behaves correctly on real data — The committed test-traceability.json (schema v4) has 0 tests with executed pass or fail; every one is 'not_run'. So every coverage value present is 'MISSING'; layer_cells passes that raw value through and the drill-down turns it into 'missing' on practically every row, next to a Status from build_rows that does not treat 'tagged but not run' as a gap. Rows read 'Tested' beside 'missing'. Second defect: coverage only lists REQUIRED layers, so a layer that is not required renders as an em dash, and 'n/a' never appears on real data. The unit test uses a hand-made manifest, so it cannot catch either problem.",
-          "suggestion": "Derive the cell from layer_problems plus index.tagged: required + tagged + not run -> 'tagged, not run'; required + untagged -> 'none tagged'; recorded fail -> 'failed'; not required -> 'n/a'. Add a test built from a not_run-only manifest.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "hidden-coupling",
-          "file": "plugins/shipwright-compliance/scripts/lib/compliance_report.py",
-          "line": 274,
-          "finding": "Claim under doubt: (2) removing the per-event table loses no evidence a gate or dashboard needs — compliance_report.py:274 still writes '{gap} testable change(s) without tests - see test-evidence.md' into the dashboard WARN row. Only the removed Test Progression table identified which changes those were. The WARN pointer now leads to a document that cannot answer it.",
-          "suggestion": "Point the WARN row to where the gap is visible (event log, traceability matrix), or list the untested changes.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "hidden-coupling",
-          "file": "plugins/shipwright-compliance/tests/test_markdown_table_wrap_drift.py",
-          "line": 158,
-          "finding": "Claim under doubt: every test pinned to the removed table was updated — test_markdown_table_wrap_drift.py:158-162 still holds case 'test_evidence.test_progression.description'. It now passes only by accident, because the needle event carries review_type='self-review' and reaches the Code Review Evidence table.",
-          "suggestion": "Rename the case to the cell it actually exercises.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary-contract",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": 4527,
-          "finding": "Claim under doubt: the reader inventory (doc table and pin test) is accurate — pr_review_skip_safety.py:107 names only 'test-evidence-index.json'. The doc carries two contradictory rows and the pin uses a literal that matches the index filename.",
-          "suggestion": "Delete the first row and drop the READERS entry.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden-coupling",
-          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
-          "line": 174,
-          "finding": "Claim under doubt: the drill-down cannot drift from the RTM — _last_verified in the drill-down re-implements _rtm_capability_view.last_verified with a cross-file anchor instead of the same-file one.",
-          "suggestion": "Give last_verified an anchor-builder parameter and reuse it, or accept the copy.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T15:34:41.461733+00:00",
+      "completed_at": "2026-12-05T17:04:24.168090+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "37c50a2f530bb730495fff24b1e3a2366c4e14b4"
+      "reviewed_commit": "166b9c5b9e7e4acf5af66fc7e6848b6c9e4f3d39"
     },
     "external_code": {
       "review_type": "external_code",
@@ -266,15 +193,15 @@
       "status": "completed",
       "findings_count": 0,
       "findings": [],
-      "provider": "anthropic",
-      "completed_at": "2026-12-05T15:33:11.326646+00:00",
+      "provider": null,
+      "completed_at": "2026-12-05T17:04:23.892078+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "31de1ac85581830f2db1c7fbee4b228c9f1057ce"
+      "reviewed_commit": "168570983e06ddfcaa41b2da5d82c83e553e534a"
     },
     "plan_internal": {
       "review_type": "plan_internal",
