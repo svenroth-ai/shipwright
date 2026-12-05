@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-opus-leg-tools-flag",
+  "date": "2026-12-05",
+  "section": "Iterate — bug: Opus CLI leg tools flag and exit classification",
+  "title": "Opus CLI review leg uses --tools \"\" and classifies structured exit errors",
+  "context": "A real one-turn review exited 1 with empty stderr; stdout JSON reported error_max_turns and stop_reason=tool_use. --allowedTools \"\" does not remove built-in tools, and the nonzero path read only stderr.",
+  "decision": "Launch with the explicit empty built-in set --tools \"\". On a nonzero exit, report allowlisted fields (subtype, stop_reason, is_error, terminal_reason) from the stdout JSON, enum-shaped values only, before the stderr fallback. Helper lives in external_review_opus_errors.py to hold the 300-LOC cap.",
+  "consequences": "Reviews can no longer spend their single turn on a tool call, and a failure names its cause without logging review text or transcripts. The exit-0 is_error path still echoes result[:300] (pre-existing, out of scope).",
+  "rationale": "Allowlisting enum-shaped values (external OpenAI review finding) keeps free text out even from permitted fields.",
+  "rejected": "Parsing the whole payload or logging result text: leaks review output.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

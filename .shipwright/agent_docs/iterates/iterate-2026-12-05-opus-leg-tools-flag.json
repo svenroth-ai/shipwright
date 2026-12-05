@@ -1,0 +1,62 @@
+{
+  "run_id": "iterate-2026-12-05-opus-leg-tools-flag",
+  "date": "2026-12-05T09:29:38.743447Z",
+  "event_at": "2026-12-05T07:42:58.762466+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/opus-leg-tools-flag",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-opus-leg-tools-flag",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Opus CLI launcher passes --tools \"\" and not --allowedTools",
+        "disposition": "tested",
+        "evidence": "test_external_review_opus_leg_errors.py::test_launcher_uses_empty_tools_set_not_allowed_tools + dispatch test PASSED"
+      },
+      {
+        "behavior": "Nonzero exit with JSON error on stdout and empty stderr is classified from allowlisted enum-shaped fields, no result/transcript leak",
+        "disposition": "tested",
+        "evidence": "test_exit_1_with_json_error_on_stdout_and_empty_stderr_is_classified PASSED"
+      },
+      {
+        "behavior": "exit_detail edge cases (non-dict JSON, free text in allowed field, overlong value, empty) fall back safely",
+        "disposition": "tested",
+        "evidence": "test_exit_detail_edge_cases (7 params) PASSED"
+      },
+      {
+        "behavior": "Non-JSON stdout falls back to last stderr line",
+        "disposition": "tested",
+        "evidence": "test_exit_nonzero_with_non_json_stdout_falls_back_to_stderr PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_external_review_opus_leg_errors.py shared/tests/test_external_review_opus_leg_dispatch.py shared/tests/test_external_review_opus_leg.py -q",
+    "exit_code": 0,
+    "tests_run": 41,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\opus-leg-tools-flag\\.shipwright\\runs\\iterate-2026-12-05-opus-leg-tools-flag\\surface_verification.log",
+    "timestamp": "2026-12-05T09:29:09.391Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
