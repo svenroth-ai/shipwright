@@ -38,6 +38,14 @@ def _scope(project_root: Path) -> str | None:
         return None
 
 
+def _scope_or_none(project_root: Path) -> str | None:
+    """The project scope; a root whose layout cannot be resolved is 'not applicable' (an advisory check never stops a phase)."""
+    try:
+        return _scope(project_root)
+    except _sp.LayoutError:
+        return None
+
+
 def _warn(detail: str) -> CheckResult:
     return CheckResult(CHECK_NAME, False, detail, severity=Severity.WARNING.value, strict_exempt=True)      # rollout transition until U11: an upgrade never reds --strict
 
@@ -47,7 +55,7 @@ def _list(items: list[str]) -> str:
 
 
 def check_intent_first(project_root: Path) -> CheckResult:
-    if _scope(project_root) != "full_app":
+    if _scope_or_none(project_root) != "full_app":
         return CheckResult(CHECK_NAME, True, "not applicable: not a Full Application project")
     ctx = load_context(project_root)
     if not ctx.frs:
