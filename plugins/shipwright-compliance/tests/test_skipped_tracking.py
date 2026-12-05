@@ -4,7 +4,7 @@ grandfathered ``test_test_evidence.py`` / ``test_audit_groups_a_d.py`` /
 ``test_data_collector.py`` are not ratcheted past their bloat baseline.
 
 Covers three readers that must agree on the SAME present/absent predicate
-(``isinstance(skipped, int)``): the test-evidence Test Progression renderer
+(``isinstance(skipped, int)``): the test-evidence drill-down Result cell
 (``_progression_result``), the D4 detective (``_failed_count``), and — for the
 model side — ``WorkEvent.from_dict``.
 """

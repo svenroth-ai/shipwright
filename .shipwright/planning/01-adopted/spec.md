@@ -844,6 +844,7 @@ _Where the work detail lives_ at the end of this document.
   capability with one plain status each (never a covered mark next to a missing one) and
   names each requirement by its title only, so the first page stays short enough to read
   in one sitting.
+- (E) [AC19] Given the test evidence is read, when it is produced, then it lists one row per requirement with its latest test result and the state of each test layer, and names as full-suite runs only runs that reach at least half of the largest run recorded, so small partial runs and zero-test events are left out (a large partial run above that line is not told apart from a full run until the event carries an explicit full-versus-diff marker) and the change-by-change history stays in the traceability evidence.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

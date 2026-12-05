@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scripts.lib._rtm_layer_columns import layer_problems, load_layer_index
+from scripts.lib._rtm_layer_columns import layer_problems, layer_states, load_layer_index
 from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEvent
 from scripts.lib.rtm_generator import generate
 import pytest
@@ -172,3 +172,28 @@ def test_local_key_derivation_matches_the_shared_model(tmp_path):
     from scripts.lib._rtm_layer_columns import _key_for_id  # noqa: PLC0415
     for fr in ("FR-01.01", "FR-42.99", "FR-07.02"):
         assert _key_for_id(fr) == requirement_model.key_for_id(fr)
+
+
+@pytest.mark.covers("FR-01.10/AC19")
+def test_layer_states_read_the_manifest_as_the_rtm_status_does(tmp_path):
+    _write_manifest(tmp_path, {"01::FR-01.01": _node(
+        "FR-01.01", ["unit", "integration"], {"unit": "MISSING", "integration": "MISSING"},
+        {"unit": [_link("unit")], "integration": [_link("integration", "fail")]})})
+    idx = load_layer_index(tmp_path)
+    assert layer_states(idx, "FR-01.01") == {"unit": "tagged, not run", "integration": "failed", "e2e": "n/a"}
+    assert layer_states(idx, "FR-09.99") == {}
+
+
+@pytest.mark.covers("FR-01.10/AC19")
+def test_an_unrecognised_coverage_value_is_unknown_not_not_required(tmp_path):
+    _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["unit", "e2e"], {"unit": "ok", "e2e": "weird"})})
+    assert layer_states(load_layer_index(tmp_path), "FR-01.01") == {"unit": "ok", "integration": "n/a"}
+
+
+@pytest.mark.covers("FR-01.10/AC19")
+def test_an_ambiguous_id_claims_nothing_in_both_readers(tmp_path):
+    _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "MISSING"}),
+                               "02::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "MISSING"})})
+    idx = load_layer_index(tmp_path)
+    assert layer_problems(idx, "FR-01.01") == ([], [])
+    assert layer_states(idx, "FR-01.01") == {}

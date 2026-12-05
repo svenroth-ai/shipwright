@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:30.280948+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The change spec's Done-when and reader inventory explicitly include the webui (`shipslog-docs-reader.ts`, e2e A16/A16b), but the mini-plan declares \"the WebUI is out of scope\" and contains no work item touching it. If the reader renders or links to the \"Test Progression\" table being dropped (or anchors into the body), A16/A16b could go red with the file merged.",
+          "suggestion": "Either inventory the webui reader and confirm it only depends on path/header (add it to the shared inventory test), or explicitly document that its e2e seeds/renders are body-agnostic with evidence. Don't resolve a scope conflict by fiat in the mini-plan.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "Dropping the per-event \"Test Progression\" table is a content change to the file body, while Work item 3 asserts \"nothing reads the body; path and header are kept, so all stay green.\" That claim is load-bearing but not evidenced in the plan — `audit_staleness.py`, `pr_review_skip_safety.py`, and the docs reader are exactly the kind of tools that hash, grep, or diff bodies.",
+          "suggestion": "Make the inventory test verify body-independence concretely: mutate the body and assert every reader still passes, rather than relying on the round-trip generator test (which only pins self-consistency).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The \">= half of the largest run\" heuristic for `_latest_suite.full_suite_events` is fragile: a single large run sets the bar; a deliberately partial-but-large run (e.g., a targeted e2e subset at 60% of full) is misclassified as \"full\"; and with only one event ever recorded, everything qualifies.",
+          "suggestion": "Prefer an explicit flag from the suite event itself (run-type/full-suite metadata) if it exists; if the heuristic is kept, add tests for the single-run baseline and the large-partial-run case, and document the cutoff in `hooks-and-pipeline.md` where \"only real full suites\" is promised.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Drill-down rows from RTM `build_rows` need handling for requirements with zero events (empty Last verified / event-count links) and for events whose tests are all skipped — \"skip-aware Result\" is mentioned but the skip-only outcome (pass-with-skips vs. effectively-untested) should be pinned in tests.",
+          "suggestion": "Add explicit test cases for the no-events and all-skipped requirement rows.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The brief says capabilities now run CAP-01–CAP-09 and scenarios SCN-01–SCN-17; the drill-down is RTM-derived so it likely inherits correct IDs, but any hardcoded FR/event references in `test_evidence.py` or the docs (`hooks-and-pipeline.md` reader-inventory section) could still cite stale SCN/CAP numbering from the brief.",
+          "suggestion": "Grep the touched files for stale identifiers before merge.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "\"Done when\" includes \"snapshot lists updated\" but no Work item covers it — likely an oversight given the generator round-trip test, but it should be a checklist item so it isn't dropped when tests pass first.",
+          "suggestion": "Add snapshot-list update to the Work list explicitly.  No security concerns: this is generator/docs logic over internal artifacts with no input parsing of untrusted data.  Overall: the core design (keep path/header, RTM-driven drill-down, real-suites-only synthesis) is sound, but the plan's central safety claim — \"nothing reads the body\" — is unverified and contradicted by its own scope handling of the webui, and the full-suite heuristic needs either metadata or hardened tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T15:27:49.271068+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: dependency | Severity: high**\n  **Finding:** The change spec's Done-when and reader inventory explicitly include the webui (`shipslog-docs-reader.ts`, e2e A16/A16b), but the mini-plan declares \"the WebUI is out of scope\" and contains no work item touching it. If the reader renders or links to the \"Test Progression\" table being dropped (or anchors into the body), A16/A16b could go red with the file merged.\n  **Suggestion:** Either inventory the webui reader and confirm it only depends on path/header (add it to the shared inventory test), or explicitly document that its e2e seeds/renders are body-agnostic with evidence. Don't resolve a scope conflict by fiat in the mini-plan.\n\n- **Category: risk | Severity: medium**\n  **Finding:** Dropping the per-event \"Test Progression\" table is a content change to the file body, while Work item 3 asserts \"nothing reads the body; path and header are kept, so all stay green.\" That claim is load-bearing but not evidenced in the plan — `audit_staleness.py`, `pr_review_skip_safety.py`, and the docs reader are exactly the kind of tools that hash, grep, or diff bodies.\n  **Suggestion:** Make the inventory test verify body-independence concretely: mutate the body and assert every reader still passes, rather than relying on the round-trip generator test (which only pins self-consistency).\n\n- **Category: edge-case | Severity: medium**\n  **Finding:** The \">= half of the largest run\" heuristic for `_latest_suite.full_suite_events` is fragile: a single large run sets the bar; a deliberately partial-but-large run (e.g., a targeted e2e subset at 60% of full) is misclassified as \"full\"; and with only one event ever recorded, everything qualifies.\n  **Suggestion:** Prefer an explicit flag from the suite event itself (run-type/full-suite metadata) if it exists; if the heuristic is kept, add tests for the single-run baseline and the large-partial-run case, and document the cutoff in `hooks-and-pipeline.m […truncated]\n\n[openai] 1. **Dependency · High — The WebUI prerequisite and snapshot updates are missing.** The specification calls for a WebUI iterate that makes `shipslog-docs-reader.ts` tolerate an absent `test-evidence.md`. Keeping the file in the seeded fixtures only exercises the present-file path. Complete the WebUI prerequisite first, cover absence in A16/A16b alongside the merged-file case, and name the snapshot lists that will be updated and verified.\n2. **Approach · High — The run-size threshold cannot establish that a suite was run in full.** A targeted run can execute more than half the tests in the largest recorded run and still appear under “Full Suite Runs.” Use an explicit invocation or event marker that establishes full-suite scope. If historical events lack that evidence, omit the ambiguous runs from the table and test that a large partial run stays out.\n3. **Risk · Medium — The proposed inventory test may miss reader-specific breakage.** The plan says readers ignore the body, but preserving the path and header alone does not demonstrate that migration, churn merge, staleness, and review-skip behavior still works with the new format. Map each inventoried reader to an existing test and exercise the merged artifact through those entry points. Add focused cases only where that coverage is missing.\n4. **Dependency · Medium — The required review gates are absent from the plan.** Track the ADR, recorded Opus review cascade, and F11 as explicit completion gates alongside the acceptance checks.\n\nKeeping the artifact path and reusing RTM row construction are sound choices. This review is based on the supplied text because workspace reads were blocked, so the reader inventory and existing test coverage remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 121,
+          "finding": "`layer_idx = layer_idx or load_layer_index(...)` uses truthiness as a None test, and the new `layer_idx=None` parameter at line 113 has no type hint. It works today only because LayerIndex defines neither __len__ nor __bool__ (it uses __slots__, so it is always truthy). If someone later adds __len__, an empty index that a caller passed in would be silently thrown away and the manifest read again. Nothing breaks today; it is simply not the intended contract.",
+          "suggestion": "Change the signature to `layer_idx: LayerIndex | None = None` and the line to `if layer_idx is None: layer_idx = load_layer_index(data.project_root)`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/tests/test_rtm_layer_columns.py",
+          "line": 175,
+          "finding": "Only one blank line before the new top-level `@pytest.mark.covers` decorator (pycodestyle E302). The curated ruff gate probably does not include E302, so this is cosmetic.",
+          "suggestion": "Add a second blank line after line 174.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T17:04:24.035071+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "168570983e06ddfcaa41b2da5d82c83e553e534a",
+      "reviewer_notes": "Each earlier finding was checked in code; all are fixed. (1) The layers regression pin now goes through generate() and load_layer_index: tests/test_test_evidence_drilldown.py writes a real v4 manifest (coverage MISSING, unit link executed=not_run) and asserts Status == 'Tested' and Unit == 'tagged, not run'. If the tagged branch in layer_states/layer_problems were reverted, the test would fail. (2) Unknown coverage: load_layer_index records present-but-unrecognised values in LayerIndex.unknown (_rtm_layer_columns.py:100), and layer_states skips them (lines 143-144), so the cell renders as an em dash. Pinned twice, both would fail on revert. (3) Collisions: layer_problems now returns ([], []) for a colliding id (line 121), matching layer_states. This does not change RTM status, because _layer_gap (_rtm_capability_view.py:102) already settles the collision before it calls layer_problems. (4) build_rows signature: the only other callers are rtm_generator.py:314 and test_test_ […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T17:04:24.168090+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "166b9c5b9e7e4acf5af66fc7e6848b6c9e4f3d39"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_latest_suite.py",
+          "line": 53,
+          "finding": "A test count cannot establish that a run covered the full suite. A targeted run of 600 tests after a 1,000-test full run is listed as a full suite, and a targeted run is also listed when it is the only run recorded. The new tests explicitly accept both outcomes, which conflicts with U6a2’s requirement to list only real full suites.",
+          "suggestion": "Record and consume an explicit suite-scope marker. For historical runs whose scope cannot be established, omit them from the full-suite table or label their scope as unknown.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+          "line": 44,
+          "finding": "The new drill-down is gated on `data.work_events`. A project with adopted requirements and no recorded work events gets no requirement rows, so the report hides the requirements that have never been verified.",
+          "suggestion": "Render the drill-down independently of work-event availability and test a report with requirements and an empty event log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4519,
+          "finding": "The supplied change does not establish the required WebUI acceptance result. The documented A16/A16b fixtures seed the file, and the diff includes neither an absent-file check nor a passing WebUI e2e result. It also provides no evidence of the required ADR, recorded Opus review cascade, or F11.",
+          "suggestion": "Include the preceding WebUI iterate and its passing e2e results, covering the absent-file case. Link the ADR, review cascade, and F11 records if they were produced outside this diff.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_test_evidence.py",
+          "line": 120,
+          "finding": "The drill-down test never supplies a traceability manifest or asserts the Unit, Integration, and E2E cells. Rendering `—` for every layer would still pass, despite layer state being part of the required output.",
+          "suggestion": "Seed a manifest with distinct states across the three layers and assert each rendered cell in its corresponding column.  Overall assessment: Ship-with-fixes. The report structure is in place, but full-suite classification and zero-history reporting need correction. This review was limited to the supplied diff because workspace commands were blocked, so reader compatibility and WebUI e2e results remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T15:31:05.624995+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: bug** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:82` — the row format string is `f\"| {layers[0]}| {layers[1]} | ...\"`: the missing space between `{layers[0]}` and the `|` produces cells like `| ok| missing |`, breaking the markdown table column alignment. | **Suggestion:** add the space: `f\"... {layers[0]} | {layers[1]} ...\"`.\n\n- **Category: bug** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:47-49` — `drilldown_section` does function-level `from markdown_table import ...` and `from tests_block import ...` relying on `test_evidence.py`'s module-import side effect that puts `shared/scripts` on `sys.path`. Any caller that imports the drill-down without first importing `test_evidence` gets `ImportError`/`ModuleNotFoundError` (and the module docstring claims \"Stdlib + sibling leaf modules\", which it violates). | **Suggestion:** set up the `sys.path` entry inside `_test_evidence_drilldown.py` itself (or hoist the path setup into a shared bootstrap module) so the module is importable standalone.\n\n- **Category: edge-case** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:26,72` — `_GLYPH = {\"ok\": \"ok\", \"MISSING\": \"missing\", \"n/a\": \"n/a\"}`: the uppercase `\"MISSING\"` is inconsistent with the lowercase `\"ok\"`/`\"n/a\"` values it sits beside. If the traceability manifest actually stores `\"missing\"` (or any other glyph vocabulary), every layer cell silently renders as `\"—\"` (unknown) and the drill-down shows no layer state at all — and no test in the diff pins the glyph vocabulary end-to-end, so the tests would still pass with all-`—` cells. | **Suggestion:** verify the exact strings `LayerIndex.by_key` carries against this map, and add a test with a real (fixture) `test-traceability.json` asserting a non-`—` layer cell appears.\n\n- **Category: regression** | **Severity: medium** | `plugins/shi […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/_latest_suite.py:53`  \n  **Finding:** A test count cannot establish that a run covered the full suite. A targeted run of 600 tests after a 1,000-test full run is listed as a full suite, and a targeted run is also listed when it is the only run recorded. The new tests explicitly accept both outcomes, which conflicts with U6a2’s requirement to list only real full suites.  \n  **Suggestion:** Record and consume an explicit suite-scope marker. For historical runs whose scope cannot be established, omit them from the full-suite table or label their scope as unknown.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/test_evidence.py:44`  \n  **Finding:** The new drill-down is gated on `data.work_events`. A project with adopted requirements and no recorded work events gets no requirement rows, so the report hides the requirements that have never been verified.  \n  **Suggestion:** Render the drill-down independently of work-event availability and test a report with requirements and an empty event log.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `docs/hooks-and-pipeline.md:4519`  \n  **Finding:** The supplied change does not establish the required WebUI acceptance result. The documented A16/A16b fixtures seed the file, and the diff includes neither an absent-file check nor a passing WebUI e2e result. It also provides no evidence of the required ADR, recorded Opus review cascade, or F11.  \n  **Suggestion:** Include the preceding WebUI iterate and its passing e2e results, covering the absent-file case. Link the ADR, review cascade, and F11 records if they were produced outside this diff.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/tests/test_test_evidence.py:120`  \n  **Finding:** The drill-down test never supplies a traceability man […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T17:04:23.892078+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "168570983e06ddfcaa41b2da5d82c83e553e534a"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:05.971990+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:05.799462+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

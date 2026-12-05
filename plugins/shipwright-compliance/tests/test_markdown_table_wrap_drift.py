@@ -156,7 +156,7 @@ def _case_rtm_verification_timeline():
 
 
 def _case_test_evidence_progression():
-    """test_evidence.py — _test_progression row, `description` field."""
+    """test_evidence.py — Code Review Evidence row (the fixture event carries a review_type), `description` field."""
     d = _minimal_data()
     d.work_events = [_work_event(description=_NEEDLE_WORK_DESC)]
     return generate_test_evidence(d), _NEEDLE_WORK_DESC
@@ -197,7 +197,7 @@ def _case_compliance_report_reason():
 _CASES = {
     "change_history.description": _case_change_history,
     "rtm.verification_timeline.description": _case_rtm_verification_timeline,
-    "test_evidence.test_progression.description": _case_test_evidence_progression,
+    "test_evidence.code_review.description": _case_test_evidence_progression,
     "compliance_report.external_review.provider": _case_compliance_report_provider,
     "compliance_report.external_review.reason": _case_compliance_report_reason,
 }

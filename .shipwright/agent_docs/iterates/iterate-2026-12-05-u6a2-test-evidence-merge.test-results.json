@@ -1,0 +1,80 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 17368,
+      "skipped": 58,
+      "total": 17426
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "skipped",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "test-evidence.md lists one row per requirement with the RTM status, skip-aware result and layer states",
+          "disposition": "tested",
+          "evidence": "test_test_evidence.py::TestDrilldownReplacesProgression PASSED"
+        },
+        {
+          "behavior": "tagged-but-never-run layers do not read as a gap",
+          "disposition": "tested",
+          "evidence": "test_test_evidence.py::test_tagged_but_never_run_layers_never_read_as_a_gap PASSED"
+        },
+        {
+          "behavior": "only real full-suite runs are listed (half of largest run)",
+          "disposition": "tested",
+          "evidence": "test_test_evidence_full_suites.py PASSED"
+        },
+        {
+          "behavior": "no Shipwright reader depends on the body; header round trip",
+          "disposition": "tested",
+          "evidence": "test_test_evidence_readers.py and shared/tests/test_test_evidence_readers_inventory.py PASSED",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+    "commit": "cf6e10963f719ecc03917f81182fee689fdc17e2",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
