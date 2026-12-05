@@ -81,3 +81,8 @@ Prompt-only writing (the agent could set `confirmed`); a blocking project check 
 - **Doubt review, low-medium:** "exactly those elements" invited a hand-built question, which the hook marks unverified. Fixed by the same wording (the builder's question, passed unchanged).
 - **Not changed, stated plainly:** no code gates the `phase_completed` record (`check_intent_first` stays a warning until U11), so "the phase does not complete" is prompt-enforced; the exit code is the code guard. U11 owns the hard gate.
 - **Code review, lows left:** the round-trip probe does not read statuses back from disk (the clean-path write is covered in `test_intent_project_phase.py`); the held-back recovery path after a second `confirm` is reasoned, not tested.
+## Round 4 on 8719ad8 (final opus spec, code and doubt: PASS, PASS, PASS)
+
+- **Doubt review, three lows (prompt wording), fixed in step 4 and step 8:** the two prompts now share one bound defined by outcome, not by answer type ("the same line is still printed after ONE re-ask: stop"), which also covers an untick of an already confirmed non-goal; both say to stop when `intent_confirm_question.py` itself exits 1.
+- **Code review, low (catch-all), fixed in the same two prompts:** "the line is any other shape" stops and hands to the operator, so the split is total.
+- **Code review, low, accepted without a code change:** the stderr hint of `intent_write confirm` still says "ask dialog 1 again or fix the element" for every unresolved line. The stdout report and the prompts carry the split remedy and an agent follows the prompt; changing the string would force another review round for a message. Candidate for the shared hook-bytes follow-up unit.
