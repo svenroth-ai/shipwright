@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+  "date": "2026-12-05",
+  "section": "Iterate — change: test-evidence.md stays as per-requirement drill-down",
+  "title": "test-evidence.md keeps its path; body becomes drill-down plus real full suites",
+  "context": "The report repeated the RTM timeline and listed subset runs as full suites; the WebUI and several verifiers read the file by path or header.",
+  "decision": "Keep the file and its provenance header; render a per-requirement drill-down from the RTM's build_rows and list only runs reaching half of the largest run.",
+  "consequences": "No reader breaks; the WebUI is untouched. Dropping the file later needs a WebUI iterate first (A16/A16b, COMPLIANCE_DOCS), then one Shipwright iterate for the readers and snapshot lists.",
+  "rationale": "A path and header contract is all any reader uses, so the body can change freely; one source (build_rows) keeps RTM and report consistent.",
+  "rejected": "Deleting the file now (breaks the WebUI listing and e2e); keeping the per-event table (duplicates the RTM); an explicit full-suite marker (needs a producer change, follow-up).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md"
+}

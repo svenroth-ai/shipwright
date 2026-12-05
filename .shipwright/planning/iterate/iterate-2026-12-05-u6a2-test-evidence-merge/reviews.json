@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:30.280948+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The change spec's Done-when and reader inventory explicitly include the webui (`shipslog-docs-reader.ts`, e2e A16/A16b), but the mini-plan declares \"the WebUI is out of scope\" and contains no work item touching it. If the reader renders or links to the \"Test Progression\" table being dropped (or anchors into the body), A16/A16b could go red with the file merged.",
+          "suggestion": "Either inventory the webui reader and confirm it only depends on path/header (add it to the shared inventory test), or explicitly document that its e2e seeds/renders are body-agnostic with evidence. Don't resolve a scope conflict by fiat in the mini-plan.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "Dropping the per-event \"Test Progression\" table is a content change to the file body, while Work item 3 asserts \"nothing reads the body; path and header are kept, so all stay green.\" That claim is load-bearing but not evidenced in the plan — `audit_staleness.py`, `pr_review_skip_safety.py`, and the docs reader are exactly the kind of tools that hash, grep, or diff bodies.",
+          "suggestion": "Make the inventory test verify body-independence concretely: mutate the body and assert every reader still passes, rather than relying on the round-trip generator test (which only pins self-consistency).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The \">= half of the largest run\" heuristic for `_latest_suite.full_suite_events` is fragile: a single large run sets the bar; a deliberately partial-but-large run (e.g., a targeted e2e subset at 60% of full) is misclassified as \"full\"; and with only one event ever recorded, everything qualifies.",
+          "suggestion": "Prefer an explicit flag from the suite event itself (run-type/full-suite metadata) if it exists; if the heuristic is kept, add tests for the single-run baseline and the large-partial-run case, and document the cutoff in `hooks-and-pipeline.md` where \"only real full suites\" is promised.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Drill-down rows from RTM `build_rows` need handling for requirements with zero events (empty Last verified / event-count links) and for events whose tests are all skipped — \"skip-aware Result\" is mentioned but the skip-only outcome (pass-with-skips vs. effectively-untested) should be pinned in tests.",
+          "suggestion": "Add explicit test cases for the no-events and all-skipped requirement rows.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The brief says capabilities now run CAP-01–CAP-09 and scenarios SCN-01–SCN-17; the drill-down is RTM-derived so it likely inherits correct IDs, but any hardcoded FR/event references in `test_evidence.py` or the docs (`hooks-and-pipeline.md` reader-inventory section) could still cite stale SCN/CAP numbering from the brief.",
+          "suggestion": "Grep the touched files for stale identifiers before merge.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "\"Done when\" includes \"snapshot lists updated\" but no Work item covers it — likely an oversight given the generator round-trip test, but it should be a checklist item so it isn't dropped when tests pass first.",
+          "suggestion": "Add snapshot-list update to the Work list explicitly.  No security concerns: this is generator/docs logic over internal artifacts with no input parsing of untrusted data.  Overall: the core design (keep path/header, RTM-driven drill-down, real-suites-only synthesis) is sound, but the plan's central safety claim — \"nothing reads the body\" — is unverified and contradicted by its own scope handling of the webui, and the full-suite heuristic needs either metadata or hardened tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T15:27:49.271068+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: dependency | Severity: high**\n  **Finding:** The change spec's Done-when and reader inventory explicitly include the webui (`shipslog-docs-reader.ts`, e2e A16/A16b), but the mini-plan declares \"the WebUI is out of scope\" and contains no work item touching it. If the reader renders or links to the \"Test Progression\" table being dropped (or anchors into the body), A16/A16b could go red with the file merged.\n  **Suggestion:** Either inventory the webui reader and confirm it only depends on path/header (add it to the shared inventory test), or explicitly document that its e2e seeds/renders are body-agnostic with evidence. Don't resolve a scope conflict by fiat in the mini-plan.\n\n- **Category: risk | Severity: medium**\n  **Finding:** Dropping the per-event \"Test Progression\" table is a content change to the file body, while Work item 3 asserts \"nothing reads the body; path and header are kept, so all stay green.\" That claim is load-bearing but not evidenced in the plan — `audit_staleness.py`, `pr_review_skip_safety.py`, and the docs reader are exactly the kind of tools that hash, grep, or diff bodies.\n  **Suggestion:** Make the inventory test verify body-independence concretely: mutate the body and assert every reader still passes, rather than relying on the round-trip generator test (which only pins self-consistency).\n\n- **Category: edge-case | Severity: medium**\n  **Finding:** The \">= half of the largest run\" heuristic for `_latest_suite.full_suite_events` is fragile: a single large run sets the bar; a deliberately partial-but-large run (e.g., a targeted e2e subset at 60% of full) is misclassified as \"full\"; and with only one event ever recorded, everything qualifies.\n  **Suggestion:** Prefer an explicit flag from the suite event itself (run-type/full-suite metadata) if it exists; if the heuristic is kept, add tests for the single-run baseline and the large-partial-run case, and document the cutoff in `hooks-and-pipeline.m […truncated]\n\n[openai] 1. **Dependency · High — The WebUI prerequisite and snapshot updates are missing.** The specification calls for a WebUI iterate that makes `shipslog-docs-reader.ts` tolerate an absent `test-evidence.md`. Keeping the file in the seeded fixtures only exercises the present-file path. Complete the WebUI prerequisite first, cover absence in A16/A16b alongside the merged-file case, and name the snapshot lists that will be updated and verified.\n2. **Approach · High — The run-size threshold cannot establish that a suite was run in full.** A targeted run can execute more than half the tests in the largest recorded run and still appear under “Full Suite Runs.” Use an explicit invocation or event marker that establishes full-suite scope. If historical events lack that evidence, omit the ambiguous runs from the table and test that a large partial run stays out.\n3. **Risk · Medium — The proposed inventory test may miss reader-specific breakage.** The plan says readers ignore the body, but preserving the path and header alone does not demonstrate that migration, churn merge, staleness, and review-skip behavior still works with the new format. Map each inventoried reader to an existing test and exercise the merged artifact through those entry points. Add focused cases only where that coverage is missing.\n4. **Dependency · Medium — The required review gates are absent from the plan.** Track the ADR, recorded Opus review cascade, and F11 as explicit completion gates alongside the acceptance checks.\n\nKeeping the artifact path and reusing RTM row construction are sound choices. This review is based on the supplied text because workspace reads were blocked, so the reader inventory and existing test coverage remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4531,
+          "finding": "The reader inventory table has two rows for `pr_review_skip_safety.py`, and they contradict each other. Row 4531 says the file names test-evidence.md in a comment. Row 4532 says it names `test-evidence-index.json`, 'not this file'. The source agrees with the second row: `plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py:107` mentions only `test-evidence-index.json`. This table is the single source of truth (SSOT) the later drop step will rely on, so the stale row is a real error.",
+          "suggestion": "Delete row 4531 and keep the correct row 4532. Also check whether this module belongs in the reader inventory at all (see the next finding).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/tests/test_test_evidence_readers_inventory.py",
+          "line": 875,
+          "finding": "The inventory pins `pr_review_skip_safety.py` as a reader with the literal 'test-evidence'. That literal matches only `test-evidence-index.json`, which is a different file. So the pin passes for a module that does not read test-evidence.md, and it would not fail if that module started naming the real file or stopped doing so. `churn_merge.py` has the same looseness: it builds the name as \"test-evidence\" plus a suffix (shared/scripts/lib/churn_merge.py:33), so that loose literal is unavoidable there. For the security module, though, the entry is simply wrong. This also contradicts the module docstring's claim that 'each entry must still name the file'.",
+          "suggestion": "Remove `pr_review_skip_safety.py` from READERS, since it is not a reader of this file. Keep `churn_merge` with a short comment that it builds the name from a stem. Optionally add `adr_seeding.py`, which the doc table lists but the pin omits, so the doc and the pin match.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+          "line": 457,
+          "finding": "The docstring of `_full_suite_runs_from_work_events` still says the rows are capped 'at the last _SYNTHESIS_CAP in file order'. Line 467 now sorts by `_ts_key(timestamp)` before capping, so it keeps the newest by time, not by file order. No test covers this behaviour change: every fixture is already in time order. The comment 'File-order preserved: ev-A first' in test_test_evidence_synthesis.py (around line 240) now describes time order too.",
+          "suggestion": "Change the docstring to 'cap at the newest _SYNTHESIS_CAP by timestamp'. Add one test with events written out of time order, asserting that the newest-by-time run is kept and rows appear in time order. Reword the synthesis test comment to match.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+          "line": 263,
+          "finding": "`test_evidence.py` imports the private helper `_ts_key` from `_latest_suite`. A leading underscore marks a module-internal helper, so this cross-module use bypasses the module's public surface (`full_suite_events` and `resolve_latest_full_suite`).",
+          "suggestion": "Either let `full_suite_events` return its events in time order (one owner for both 'what is a full suite' and its order), or export the key under a public name such as `timestamp_key`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+          "line": 174,
+          "finding": "Reducibility D (duplication, boy-scout, non-blocking). `_last_verified` repeats `_rtm_capability_view.last_verified` (lines 191-196) except for the link target: cross-file `event_anchor(id, RTM)` here versus in-file `_evt_anchor_ref` there. About 6 lines could be saved by passing the anchor function as a parameter. The output and the tests (the `[iter](traceability-matrix.md#evt-...)` assertion) would stay unchanged. G5 arguably applies (two documents, two link forms), so this is advisory only.",
+          "suggestion": "Optional: let `last_verified(latest, shown, anchor=_evt_anchor_ref)` take the anchor function and call it with `lambda i: event_anchor(i, RTM)` from the drill-down.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T15:32:56.256653+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "37c50a2f530bb730495fff24b1e3a2366c4e14b4",
+      "reviewer_notes": "Architecture rules block read from conventions.md (profile shipwright-monorepo, a single well-formed block). The diff breaks no declared rule. The profile-id comparison and the mechanism-path existence check were not run in this review. Spec coverage: the per-requirement drill-down (status, latest result, layer state) and the real-full-suite filter match FR-01.10 AC19. The reader inventory and hooks-and-pipeline.md were updated. The snapshot lists are unchanged on purpose because the file stays. The spec's 'webui e2e green' criterion cannot be checked from this diff. The known half-of-largest heuristic was accepted and is not re-raised. No external LLM review was run."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary-contract",
+          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+          "line": 163,
+          "finding": "Claim under doubt: (3) the drill-down's layer glyph mapping behaves correctly on real data — The committed test-traceability.json (schema v4) has 0 tests with executed pass or fail; every one is 'not_run'. So every coverage value present is 'MISSING'; layer_cells passes that raw value through and the drill-down turns it into 'missing' on practically every row, next to a Status from build_rows that does not treat 'tagged but not run' as a gap. Rows read 'Tested' beside 'missing'. Second defect: coverage only lists REQUIRED layers, so a layer that is not required renders as an em dash, and 'n/a' never appears on real data. The unit test uses a hand-made manifest, so it cannot catch either problem.",
+          "suggestion": "Derive the cell from layer_problems plus index.tagged: required + tagged + not run -> 'tagged, not run'; required + untagged -> 'none tagged'; recorded fail -> 'failed'; not required -> 'n/a'. Add a test built from a not_run-only manifest.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-compliance/scripts/lib/compliance_report.py",
+          "line": 274,
+          "finding": "Claim under doubt: (2) removing the per-event table loses no evidence a gate or dashboard needs — compliance_report.py:274 still writes '{gap} testable change(s) without tests - see test-evidence.md' into the dashboard WARN row. Only the removed Test Progression table identified which changes those were. The WARN pointer now leads to a document that cannot answer it.",
+          "suggestion": "Point the WARN row to where the gap is visible (event log, traceability matrix), or list the untested changes.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-compliance/tests/test_markdown_table_wrap_drift.py",
+          "line": 158,
+          "finding": "Claim under doubt: every test pinned to the removed table was updated — test_markdown_table_wrap_drift.py:158-162 still holds case 'test_evidence.test_progression.description'. It now passes only by accident, because the needle event carries review_type='self-review' and reaches the Code Review Evidence table.",
+          "suggestion": "Rename the case to the cell it actually exercises.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary-contract",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4527,
+          "finding": "Claim under doubt: the reader inventory (doc table and pin test) is accurate — pr_review_skip_safety.py:107 names only 'test-evidence-index.json'. The doc carries two contradictory rows and the pin uses a literal that matches the index filename.",
+          "suggestion": "Delete the first row and drop the READERS entry.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+          "line": 174,
+          "finding": "Claim under doubt: the drill-down cannot drift from the RTM — _last_verified in the drill-down re-implements _rtm_capability_view.last_verified with a cross-file anchor instead of the same-file one.",
+          "suggestion": "Give last_verified an anchor-builder parameter and reuse it, or accept the copy.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T15:34:41.461733+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "37c50a2f530bb730495fff24b1e3a2366c4e14b4"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_latest_suite.py",
+          "line": 53,
+          "finding": "A test count cannot establish that a run covered the full suite. A targeted run of 600 tests after a 1,000-test full run is listed as a full suite, and a targeted run is also listed when it is the only run recorded. The new tests explicitly accept both outcomes, which conflicts with U6a2’s requirement to list only real full suites.",
+          "suggestion": "Record and consume an explicit suite-scope marker. For historical runs whose scope cannot be established, omit them from the full-suite table or label their scope as unknown.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+          "line": 44,
+          "finding": "The new drill-down is gated on `data.work_events`. A project with adopted requirements and no recorded work events gets no requirement rows, so the report hides the requirements that have never been verified.",
+          "suggestion": "Render the drill-down independently of work-event availability and test a report with requirements and an empty event log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4519,
+          "finding": "The supplied change does not establish the required WebUI acceptance result. The documented A16/A16b fixtures seed the file, and the diff includes neither an absent-file check nor a passing WebUI e2e result. It also provides no evidence of the required ADR, recorded Opus review cascade, or F11.",
+          "suggestion": "Include the preceding WebUI iterate and its passing e2e results, covering the absent-file case. Link the ADR, review cascade, and F11 records if they were produced outside this diff.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_test_evidence.py",
+          "line": 120,
+          "finding": "The drill-down test never supplies a traceability manifest or asserts the Unit, Integration, and E2E cells. Rendering `—` for every layer would still pass, despite layer state being part of the required output.",
+          "suggestion": "Seed a manifest with distinct states across the three layers and assert each rendered cell in its corresponding column.  Overall assessment: Ship-with-fixes. The report structure is in place, but full-suite classification and zero-history reporting need correction. This review was limited to the supplied diff because workspace commands were blocked, so reader compatibility and WebUI e2e results remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T15:31:05.624995+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: bug** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:82` — the row format string is `f\"| {layers[0]}| {layers[1]} | ...\"`: the missing space between `{layers[0]}` and the `|` produces cells like `| ok| missing |`, breaking the markdown table column alignment. | **Suggestion:** add the space: `f\"... {layers[0]} | {layers[1]} ...\"`.\n\n- **Category: bug** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:47-49` — `drilldown_section` does function-level `from markdown_table import ...` and `from tests_block import ...` relying on `test_evidence.py`'s module-import side effect that puts `shared/scripts` on `sys.path`. Any caller that imports the drill-down without first importing `test_evidence` gets `ImportError`/`ModuleNotFoundError` (and the module docstring claims \"Stdlib + sibling leaf modules\", which it violates). | **Suggestion:** set up the `sys.path` entry inside `_test_evidence_drilldown.py` itself (or hoist the path setup into a shared bootstrap module) so the module is importable standalone.\n\n- **Category: edge-case** | **Severity: medium** | `plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py:26,72` — `_GLYPH = {\"ok\": \"ok\", \"MISSING\": \"missing\", \"n/a\": \"n/a\"}`: the uppercase `\"MISSING\"` is inconsistent with the lowercase `\"ok\"`/`\"n/a\"` values it sits beside. If the traceability manifest actually stores `\"missing\"` (or any other glyph vocabulary), every layer cell silently renders as `\"—\"` (unknown) and the drill-down shows no layer state at all — and no test in the diff pins the glyph vocabulary end-to-end, so the tests would still pass with all-`—` cells. | **Suggestion:** verify the exact strings `LayerIndex.by_key` carries against this map, and add a test with a real (fixture) `test-traceability.json` asserting a non-`—` layer cell appears.\n\n- **Category: regression** | **Severity: medium** | `plugins/shi […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/_latest_suite.py:53`  \n  **Finding:** A test count cannot establish that a run covered the full suite. A targeted run of 600 tests after a 1,000-test full run is listed as a full suite, and a targeted run is also listed when it is the only run recorded. The new tests explicitly accept both outcomes, which conflicts with U6a2’s requirement to list only real full suites.  \n  **Suggestion:** Record and consume an explicit suite-scope marker. For historical runs whose scope cannot be established, omit them from the full-suite table or label their scope as unknown.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/test_evidence.py:44`  \n  **Finding:** The new drill-down is gated on `data.work_events`. A project with adopted requirements and no recorded work events gets no requirement rows, so the report hides the requirements that have never been verified.  \n  **Suggestion:** Render the drill-down independently of work-event availability and test a report with requirements and an empty event log.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `docs/hooks-and-pipeline.md:4519`  \n  **Finding:** The supplied change does not establish the required WebUI acceptance result. The documented A16/A16b fixtures seed the file, and the diff includes neither an absent-file check nor a passing WebUI e2e result. It also provides no evidence of the required ADR, recorded Opus review cascade, or F11.  \n  **Suggestion:** Include the preceding WebUI iterate and its passing e2e results, covering the absent-file case. Link the ADR, review cascade, and F11 records if they were produced outside this diff.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/tests/test_test_evidence.py:120`  \n  **Finding:** The drill-down test never supplies a traceability man […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "anthropic",
+      "completed_at": "2026-12-05T15:33:11.326646+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "31de1ac85581830f2db1c7fbee4b228c9f1057ce"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:05.971990+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T15:31:05.799462+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

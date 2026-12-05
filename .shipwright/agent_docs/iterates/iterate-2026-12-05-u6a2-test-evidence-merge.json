@@ -1,0 +1,63 @@
+{
+  "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+  "date": "2026-12-05T16:02:04.761828Z",
+  "event_at": "2026-12-05T15:02:23.790106+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-intent-pyramid--U6a2",
+  "spec": ".shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U6a2-test-evidence-merge.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u6a2-test-evidence-merge",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "test-evidence.md lists one row per requirement with the RTM status, skip-aware result and layer states",
+        "disposition": "tested",
+        "evidence": "test_test_evidence.py::TestDrilldownReplacesProgression PASSED"
+      },
+      {
+        "behavior": "tagged-but-never-run layers do not read as a gap",
+        "disposition": "tested",
+        "evidence": "test_test_evidence.py::test_tagged_but_never_run_layers_never_read_as_a_gap PASSED"
+      },
+      {
+        "behavior": "only real full-suite runs are listed (half of largest run)",
+        "disposition": "tested",
+        "evidence": "test_test_evidence_full_suites.py PASSED"
+      },
+      {
+        "behavior": "no Shipwright reader depends on the body; header round trip",
+        "disposition": "tested",
+        "evidence": "test_test_evidence_readers.py and shared/tests/test_test_evidence_readers_inventory.py PASSED",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest plugins/shipwright-compliance/tests/test_test_evidence.py plugins/shipwright-compliance/tests/test_test_evidence_full_suites.py plugins/shipwright-compliance/tests/test_test_evidence_readers.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 46,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6a2\\.shipwright\\runs\\iterate-2026-12-05-u6a2-test-evidence-merge\\surface_verification.log",
+    "timestamp": "2026-12-05T16:01:23.121Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
