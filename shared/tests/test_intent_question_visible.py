@@ -23,7 +23,6 @@ from lib.intent_question import GROUPS, MAX_QUESTIONS_PER_CALL, diff_questions, 
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, german_line  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC73")
-
 REPO = Path(__file__).resolve().parents[2]
 CLI = load_cli("intent_confirm_question")
 
@@ -150,6 +149,7 @@ def test_non_goals_are_a_pick_list_with_german_labels_and_unticked_ones_are_drop
     assert rec["verified"] and [e["selected"] for e in rec["elements"]] == [True, True, False]
 
 
+@pytest.mark.covers("FR-01.11/AC101")
 def test_a_long_non_goal_stays_in_the_pick_list_because_its_full_text_is_in_the_question():
     long_text = "Not a plain code generator: code is generated automatically, but only inside the guardrails of the tool (plan, tests, checks and review), and you still own the intent and the check of what comes out, every time."
     assert len(long_text) > 200

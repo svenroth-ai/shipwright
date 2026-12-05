@@ -1243,6 +1243,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
 - (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
   (iterate-2026-12-05-campaign-stop-guard)
+- (E) [AC101] Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and a non-goal longer than 200 characters is still offered as a pick-list instead of being reduced to accept or reject.
+  (iterate-2026-12-05-u2b-3-stop2-dialogs)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
