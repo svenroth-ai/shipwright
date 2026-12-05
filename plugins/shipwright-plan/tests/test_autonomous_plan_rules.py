@@ -37,7 +37,7 @@ def test_design_check_autonomy_counts_only_while_run_is_not_complete():
 
 def test_section_writer_autonomy_counts_only_while_run_is_not_complete():
     w = _flat("agents/section-writer.md")
-    assert "or autonomy is `autonomous`/`unattended`, either only while the run is not complete" in w
+    assert "or autonomy is `autonomous`/`unattended` (both only while the run is not complete)" in w
     assert "(same definition as above: a brief package, or autonomy `autonomous`/`unattended`, only while the run is not complete)" in w
 
 
