@@ -1,0 +1,1 @@
+Goal: Prompt-injection --diff scan resolves changed files against the scan root, not the repo top level | Reason: Code review of #1209: with --path on a repo subfolder, git diff paths were joined wrongly and silently dropped; non-ASCII names were quoted and dropped | Reference: iterate-2026-12-05-pis-changed-files-toplevel

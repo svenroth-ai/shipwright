@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Five functions match skip names below the project or tree root; nested skip folders stay skipped; two negligible sites (suite_gating_paths, a test) deliberately left."},
+{"name":"Error Handling","verdict":"pass","note":"relative_to cannot raise: every path comes from glob or rglob of the same root."},
+{"name":"Security Basics","verdict":"n/a","note":"Path filtering only."},
+{"name":"Test Quality","verdict":"pass","note":"14 cases fail on the old code; dropping the filters fails three tests; nested skip folders are pinned at every site."},
+{"name":"Performance Basics","verdict":"n/a","note":"Same walks."},
+{"name":"Naming & Structure","verdict":"pass","note":"New tests sit in new files because two source files and their old tests are at their bloat baselines; the two source files kept their exact length."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The prompt_injection_scan --diff path bug is its own triage card."},
+{"name":"Verification","verdict":"pass","note":"ruff 0.15.15 clean; F0 on the committed tree."}
+]}

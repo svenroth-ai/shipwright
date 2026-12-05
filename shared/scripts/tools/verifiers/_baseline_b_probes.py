@@ -30,7 +30,7 @@ _SKIP_DIRS = {".venv", "node_modules", "__pycache__", "fixtures", "site-packages
 
 def _prod_files(tree: Path) -> list[Path]:
     files = [p for base in [tree / "shared", *sorted((tree / "plugins").glob("*/scripts"))] for p in base.rglob("*.py")]
-    return sorted(p for p in files if not (_SKIP_DIRS & set(p.parts)) and not is_test_path(p.relative_to(tree).as_posix()) and p.name != "__init__.py")
+    return sorted(p for p in files if not (_SKIP_DIRS & set(p.relative_to(tree).parts)) and not is_test_path(p.relative_to(tree).as_posix()) and p.name != "__init__.py")
 
 
 def _site(node: ast.AST, lines: list[str]):
@@ -108,7 +108,7 @@ def candidate_tests(tree: Path, probe: dict, cap: int = 8) -> dict[str, list[str
     roots = [tree / r for r in ("shared/tests", "shared/scripts/tests", "shared/scripts/tools/tests", "integration-tests")] + sorted((tree / "plugins").glob("*/tests"))
     for base in roots:
         for f in base.rglob("test_*.py"):
-            if _SKIP_DIRS & set(f.parts):
+            if _SKIP_DIRS & set(f.relative_to(tree).parts):  # below the tree only: a checkout under fixtures/ still counts
                 continue
             text = f.read_text(encoding="utf-8", errors="replace")
             if "covers(" in text and pat.search(text):
