@@ -33,6 +33,8 @@ _spec.loader.exec_module(sec_report)
 
 from triage import read_all_items  # noqa: E402
 
+pytestmark = pytest.mark.scenario("SCN-06")
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:

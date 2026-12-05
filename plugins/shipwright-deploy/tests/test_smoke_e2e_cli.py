@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.scenario("SCN-03")
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 SMOKE = str(REPO_ROOT / "shared" / "scripts" / "smoke_test.py")
 JELASTIC_PROFILE = str(REPO_ROOT / "shared" / "profiles" / "deploy" / "jelastic.json")

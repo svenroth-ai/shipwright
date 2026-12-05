@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Re-review after the Stage-1 REJECT: the cited divergence (AC105 per-change target) is fixed via target_holds on every history row, a target column in the table and a summary count; no new divergence. The golden-frozen changelog pyproject carries no scenario marker, stated in the spec."}

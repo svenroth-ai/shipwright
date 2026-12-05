@@ -272,3 +272,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The intent report: page one of the dashboard and a published intent-report.json](iterate-2026-12-05-u6b-report-intent-report.md)
 - [Release drift sweep as information, and "not applicable" intent in the grade](iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md)
 - [Split FR-01.01 into pipeline, technology profile selection and architecture rules (U7, run iterate-2026-12-05-u7-split-fr)](iterate-2026-12-05-u7-split-fr-split-fr-01-01.md)
+- [Scenario marker and per-change scenario selection](iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md)

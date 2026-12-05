@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.scenario("SCN-10")
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT))
 
@@ -27,7 +28,6 @@ from scripts.audit.audit_adapters import SOURCE_DETECTIVE_ONLY  # noqa: E402
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
-
 _GREENFIELD = """\
 ## 2. Functional Requirements
 

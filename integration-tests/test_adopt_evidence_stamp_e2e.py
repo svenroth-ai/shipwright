@@ -39,10 +39,10 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.scenario("SCN-04")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SHARED_SCRIPTS = REPO_ROOT / "shared" / "scripts"
 TOOL = SHARED_SCRIPTS / "tools" / "refresh_compliance_docs.py"
-
 sys.path.insert(0, str(SHARED_SCRIPTS))
 
 from lib.compliance_refresh import REFRESH_SET  # noqa: E402

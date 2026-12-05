@@ -1,0 +1,7 @@
+{"review": [
+  {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/scenario_reach.py", "line": 101, "finding": "test_closure walked every parent folder, so a repo-root conftest joined every bound test's closure.", "suggestion": "stop the walk at the test root", "disposition": "fixed: walk stops at test_root_of; test added"},
+  {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/scenario_index.py", "line": 70, "finding": "annotated and augmented pytestmark assignments were not read although the tag gate treats them as mark scopes.", "suggestion": "read AnnAssign and AugAssign", "disposition": "fixed: both read; tests added"},
+  {"severity": "low", "category": "performance", "file": "shared/scripts/tools/measure_scenario_selection.py", "line": 75, "finding": "timing subprocess had no timeout.", "suggestion": "add a timeout", "disposition": "fixed: 1800 s default, TimeoutExpired becomes the existing exit 4 error; pool slot not taken (disclosed: native timing tool)"},
+  {"severity": "low", "category": "performance", "file": "shared/scripts/tools/scenario_index.py", "line": 120, "finding": "every tracked python file parsed.", "suggestion": "skip files without the word scenario", "disposition": "fixed"},
+  {"severity": "low", "category": "readability", "file": "shared/config/scenario_selection.json", "line": 2, "finding": "comment named a guard test file that does not exist.", "suggestion": "name the real guards", "disposition": "fixed"}
+]}

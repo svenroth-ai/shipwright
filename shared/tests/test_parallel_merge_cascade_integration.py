@@ -29,6 +29,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -41,6 +43,8 @@ from test_integrate_campaign_status import (  # noqa: E402  (campaign event + pr
 from test_integrate_main import _git, _set_repo_identity, _write  # noqa: E402
 from lib import gitattributes_union as gu  # noqa: E402
 from tools import integrate_main, integrate_merge  # noqa: E402
+
+pytestmark = pytest.mark.scenario("SCN-07")
 
 _ARCH = ".shipwright/agent_docs/architecture.md"
 _DASH = ".shipwright/compliance/dashboard.md"
