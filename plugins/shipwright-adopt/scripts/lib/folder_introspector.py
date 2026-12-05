@@ -52,7 +52,7 @@ def _count_loc(directory: Path) -> int:
     for path in directory.rglob("*"):
         if not path.is_file():
             continue
-        if any(part in _IGNORE_DIRS for part in path.parts):
+        if any(part in _IGNORE_DIRS for part in path.relative_to(directory).parts):
             continue
         if path.suffix.lower() not in _CODE_EXTENSIONS:
             continue

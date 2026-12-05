@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from lib.folder_introspector import introspect_folders
 
 
@@ -33,3 +35,15 @@ def test_excludes_webui(nested_shipwright: Path) -> None:
     for layer in result["layers"]:
         for path in layer["paths"]:
             assert not path.startswith("webui")
+
+
+@pytest.mark.covers("FR-01.13")
+def test_loc_is_counted_for_a_project_that_lives_under_a_skipped_folder_name(tmp_path: Path) -> None:
+    """A checkout under build/ or dist/ keeps its lines of code; a build/ folder BELOW the project is still ignored."""
+    root = tmp_path / "build" / "app"
+    (root / "api").mkdir(parents=True)
+    (root / "api" / "main.py").write_text("a = 1\nb = 2\n", encoding="utf-8")
+    (root / "api" / "build").mkdir()
+    (root / "api" / "build" / "gen.py").write_text("x = 1\ny = 2\nz = 3\n", encoding="utf-8")
+    result = introspect_folders(root)
+    assert sum(result["loc_by_layer"].values()) == 2
