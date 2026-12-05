@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-autonomy-only-while-run-active",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:58.952708+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:57.917016+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/plan_design_check.py",
+          "line": 94,
+          "finding": "The 'complete' check also disables the brief_package branch. If someone re-runs /shipwright-design or /shipwright-plan by hand on a finished brief-package project (update-step in_progress does not reset run status, step_planning.py:268-269), gate #6 now fails approved package links (autonomous_rules.py:166), record-non-ui-frs asks about every non-UI FR, and the plan design check only gives notes. This contradicts docs/guide.md:870 'A Brief package makes a run autonomous whatever its autonomy setting'.",
+          "suggestion": "Judgement call: keep it (consistent with D173) and update guide.md:870, or let brief_package outlive completion only if that is the intended semantics.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/autonomous_rules.py",
+          "line": 7,
+          "finding": "The docstring and the docs still define an autonomous run without the new 'only while the run is active' condition: docs/hooks-and-pipeline.md:4426 and :4432, plugins/shipwright-plan/skills/plan/references/step-9-completion.md:175, docs/guide.md:870, :962, :1005.",
+          "suggestion": "Add one clause ('while the run is not yet complete') to the autonomous_rules docstring and to hooks-and-pipeline.md near line 4432; check guide.md:870.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:57.382001+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Architecture rules block found in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo); none of its rules is affected by this diff. Status writers checked: step_planning.py:258, phase_task_lifecycle.py:279, phase_task_recovery.py:149, single_session_recovery.py:205-209, config_factory.py:287. 'complete' is written only after the last pipeline phase, and no autonomous reader runs after it; iterate uses none of the readers. 'failed' still counting as active is defensible because recover re-opens the run. release_prepare.py:59 reads autonomy directly and is not covered by this fix (out of scope). No external LLM review was run."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:57.652213+00:00",
+      "disposition": "small change: one early return in a reader function; no migration, async design, cross-plugin import or irreversible operation",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:58.677077+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:57.102930+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:58.163077+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T16:52:58.420767+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

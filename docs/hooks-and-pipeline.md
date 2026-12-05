@@ -4423,14 +4423,14 @@ section-writer subagent (has a Write tool — SS4)
   → SubagentStop write-section-on-stop.py fires = non-blocking fallback
        (no-op if the file exists; salvages from transcript only if missing)
 design SKILL (Brief mode, no hook; `scripts/checks/record-non-ui-frs.py`, after Step 6 and before the `fr-coverage` gate)
-  → autonomous run (brief package, or autonomy autonomous/unattended): every unmapped FR whose `brief.md` section states `UI: none` on a line of its own
+  → autonomous run (brief package, or autonomy autonomous/unattended, only while the run's status is not `complete`): every unmapped FR whose `brief.md` section states `UI: none` on a line of its own
     (the brief format's non-UI marker; a missing mockup reference does not count) is written under `## Non-UI FRs` in design-manifest.md citing ONE decision-log entry the tool appends
     (`write_decision_log.py`); no screen is invented. Exit 1 lists `ask[]` (no `UI: none` marker, or a section that names an unmapped Mockup):
     only those stay a question. Interactive run: untouched (`action: ask`).
 plan SKILL Step 9 design check (no hook; `check-plan-gates.py --gate sections` +
   `check-design-contradictions.py --record-decisions`, lib `plan_design_check.py`)
   → autonomous run (brief_package in shipwright_run_config.json, or autonomy
-    autonomous/unattended): section text vs approved screens in .shipwright/designs/screens
+    autonomous/unattended, only while the run's status is not `complete`): section text vs approved screens in .shipwright/designs/screens
     (quoted UI text near-misses, breakpoint widths, kit colors); fails on an unresolved
     mismatch or a `Design contradiction:` line not marked `rule cannot decide`; the rule
     (screen over section text, explicit brief override over screen) is written as

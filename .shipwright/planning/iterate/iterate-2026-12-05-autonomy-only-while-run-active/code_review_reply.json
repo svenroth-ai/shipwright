@@ -1,0 +1,22 @@
+{
+ "section": "autonomy-only-while-run-active",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/plan_design_check.py",
+   "line": 94,
+   "finding": "The 'complete' check also disables the brief_package branch. If someone re-runs /shipwright-design or /shipwright-plan by hand on a finished brief-package project (update-step in_progress does not reset run status, step_planning.py:268-269), gate #6 now fails approved package links (autonomous_rules.py:166), record-non-ui-frs asks about every non-UI FR, and the plan design check only gives notes. This contradicts docs/guide.md:870 'A Brief package makes a run autonomous whatever its autonomy setting'.",
+   "suggestion": "Judgement call: keep it (consistent with D173) and update guide.md:870, or let brief_package outlive completion only if that is the intended semantics."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/lib/autonomous_rules.py",
+   "line": 7,
+   "finding": "The docstring and the docs still define an autonomous run without the new 'only while the run is active' condition: docs/hooks-and-pipeline.md:4426 and :4432, plugins/shipwright-plan/skills/plan/references/step-9-completion.md:175, docs/guide.md:870, :962, :1005.",
+   "suggestion": "Add one clause ('while the run is not yet complete') to the autonomous_rules docstring and to hooks-and-pipeline.md near line 4432; check guide.md:870."
+  }
+ ],
+ "notes": "Architecture rules block found in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo); none of its rules is affected by this diff. Status writers checked: step_planning.py:258, phase_task_lifecycle.py:279, phase_task_recovery.py:149, single_session_recovery.py:205-209, config_factory.py:287. 'complete' is written only after the last pipeline phase, and no autonomous reader runs after it; iterate uses none of the readers. 'failed' still counting as active is defensible because recover re-opens the run. release_prepare.py:59 reads autonomy directly and is not covered by this fix (out of scope). No external LLM review was run."
+}
