@@ -142,8 +142,9 @@ def test_build_then_collect_run_offline_through_the_command_line(tmp_path, monke
     (out / "final.txt").unlink()
     (out / "dry_steps.json").write_text(json.dumps([{"step": "prepare", "exit_code": 0, "output": {}}]), encoding="utf-8")
     capsys.readouterr()
-    runscenario.main(["collect", "--out", str(out)])
-    assert "dry trace differs from the committed replay trace" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as differs:  # a differing dry trace is a harness problem: non-zero, after collected/ is written
+        runscenario.main(["collect", "--out", str(out)])
+    assert differs.value.code == 1 and "dry trace differs from the committed replay trace" in capsys.readouterr().out
 
 
 @pytest.mark.covers("FR-01.11/AC97")
