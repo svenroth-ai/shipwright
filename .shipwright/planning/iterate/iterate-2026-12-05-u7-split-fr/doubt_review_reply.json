@@ -1,0 +1,24 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "trigger": "irreversible-ish catalog restructure (FR split, AC re-anchoring across plugin locks / live-catalog pins)",
+ "doubts": [
+  {
+   "severity": "low",
+   "lens": "hidden-coupling",
+   "claim_under_doubt": "the pin updates are complete and self-explaining",
+   "disproof_attempt": "integration-tests/test_fr_table_shape_convergence.py now asserts 26 in two places, but the history comments next to them stop at '23 -> 24: FR-01.24 2026-11-29' (line ~111) and '...FR-01.24 2026-11-29' (line ~132). The asserts and comments now disagree. The other three files did add the 24 -> 26 history. This is not a failure, only comment drift in a file whose comments are meant to explain each bump.",
+   "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U7/integration-tests/test_fr_table_shape_convergence.py",
+   "what_would_resolve_it": "append '24 -> 26: FR-01.25/FR-01.26 2026-12-05 (U7 split)' to both comments, or rebut as cosmetic"
+  },
+  {
+   "severity": "low",
+   "lens": "boundary-contract",
+   "claim_under_doubt": "the move left the spec layout clean",
+   "disproof_attempt": "The fix diff adds an extra blank line before <a id=\"fr-0125\"> and two blank lines before '## AC-Move-Map' (spec.md ~1789 and ~1840-1841). No parser I found depends on this: the heading parse, anchors, table rows and AC-Move-Map all read correctly. Only a markdown lint with no-multiple-blanks would flag it, and I found no such gate.",
+   "file": "C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U7/.shipwright/planning/01-adopted/spec.md",
+   "what_would_resolve_it": "collapse to single blank lines, or rebut as cosmetic"
+  }
+ ],
+ "summary": "Round 2: both round-1 findings are fixed, and I found no new failure. I attacked four areas. (1) Criterion text: AC09-AC22 and AC30-AC38 are byte-identical between the removed FR-01.01 lines and the added FR-01.25/FR-01.26 lines, in the full diff and in the fix diff. (2) Heading and anchor order: it now runs FR-01.01..FR-01.24, FR-01.25, FR-01.26, then '## AC-Move-Map', with no other ## section in between. The FR table rows (26), the Capability column (FR-01.25 = CAP-01, FR-01.26 = CAP-06), the Scenario paths (SCN-05 = FR-01.25, FR-01.26; SCN-02 includes FR-01.25), the AC-Move-Map (23 rows, AC numbers kept) and .shipwright/config/shipwright_ac_registry.json (FR-01.25: 12, FR-01.26: 38, matching the highest AC number in each) all agree. (3) Other pins on the catalog's size or order: I searched integration-tests, shared/tests, shared/scripts(/tools)/tests, plugins/*/tests and docs for range(1, 25), == 24, FR-01.24-keyed dicts and the live 01-adopted/spec.md path. Only the four files already fixed pin the live catalog. test_rtm_deep_links compares the matrix against the catalog anchors in one direction only, so a frozen RTM without FR-01.25 and FR-01.26 still passes. test_ac_drift reads a frozen fixture copy (fixtures/ac_drift/shipwright_catalog.md and labels.json), not the live spec, so the split does not touch it. The CAP and SCN tests use fixtures. The other hits (P1-P24 range, throttle == 24.0) are unrelated. (4) Plugin conversion lock: the only FR-01.01/AC09-38 references outside the spec are old iterate records, events, test_fr_split and the frozen drift fixture. No approved_deltas or lock entry pins those ids, and the move-map rows meet the narrow re-anchor exception (rows added in the same diff, AC numbers kept, text equal). I did not run the tests myself. I rely on the implementer's report that the four integration files pass, and on F0/CI for the claim that D1 no longer routes FR-01.01 on the live catalog. Verdict: no blocking doubts. The two low notes need a fix or a one-line rebuttal, and then the change may go to commit."
+}

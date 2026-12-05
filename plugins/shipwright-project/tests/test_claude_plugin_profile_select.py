@@ -6,7 +6,7 @@ import pytest
 
 from lib.profile_check import check_profile
 
-pytestmark = pytest.mark.covers("FR-01.01/AC30")
+pytestmark = pytest.mark.covers("FR-01.26/AC30")
 
 
 def test_bundled_claude_plugin_profile_can_be_selected_by_name(tmp_path):

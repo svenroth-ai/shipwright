@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u7-split-fr",
+  "date": "2026-12-05",
+  "section": "Iterate — change: split FR-01.01 into pipeline, profile selection and architecture rules",
+  "title": "Split FR-01.01 three ways (intent pyramid U7)",
+  "context": "FR-01.01 held 32 criteria, 23 about technology profiles rather than the pipeline; D1 routed it as drifting and CAP-06 Extend had no requirement of its own.",
+  "decision": "fr_split.py cut AC09-12 into FR-01.25 Technology profile selection (CAP-01) and AC13-22, AC30-38 into FR-01.26 Architecture rules per technology profile (CAP-06); FR-01.01 keeps AC01-08, AC39. SCN-05 passes FR-01.25 and FR-01.26, SCN-02 also FR-01.25.",
+  "consequences": "Criteria moved byte-for-byte with ids kept; 22 test files re-pointed, AC-Move-Map recorded; D1 no longer routes FR-01.01. Next candidates: FR-01.11, FR-01.03.",
+  "rationale": "The brief names AC09-12 as profile selection and AC13-38 as architecture rules; the existing conservation-checked tool makes the cut safe. AC23-29 never existed in FR-01.01.",
+  "rejected": "Hand-editing the spec (no conservation check); splitting AC30-33 (plugin profile) out as a third part (kept with rules, as the brief's AC13-38 range).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u7-split-fr-split-fr-01-01.md"
+}
