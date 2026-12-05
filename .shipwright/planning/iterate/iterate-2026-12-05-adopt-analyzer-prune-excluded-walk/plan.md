@@ -1,0 +1,1 @@
+Goal: The adopt analyzer prunes excluded and vendored directories before it walks them | Reason: verify_local's Contract surface gate crashed on Python 3.11 when a stale excluded .worktrees copy held a path over 260 characters | Reference: iterate-2026-12-05-adopt-analyzer-prune-excluded-walk

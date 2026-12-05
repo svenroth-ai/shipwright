@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"_scan_py_routes no longer walks excluded or vendored dirs; same 500-file cap, results unchanged for non-excluded files."},
+{"name":"Error Handling","verdict":"pass","note":"os.walk onerror skips unreadable entries instead of raising; the path that crashed on Python 3.11 is covered by a test."},
+{"name":"Security Basics","verdict":"pass","note":"No user input reaches a shell or query; read-only filesystem walk."},
+{"name":"Test Quality","verdict":"pass","note":"New test fails on Python 3.11 before the fix (FileNotFoundError on the excluded dir) and passes after; asserts no scandir of the excluded dir plus real route found."},
+{"name":"Performance Basics","verdict":"pass","note":"Pruning removes work (no walk into .worktrees, node_modules, .git, venvs); early return at the cap."},
+{"name":"Naming & Structure","verdict":"pass","note":"Helper _py_files beside its only caller; file stays well under 300 lines."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"799 adopt tests pass on Python 3.11; ruff 0.15.15 clean."}
+]}
