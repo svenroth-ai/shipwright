@@ -23,7 +23,7 @@ product: Shipwright
 - CAP-03 Ship: A finished version goes live with readable release notes and a safe way back. [assumption]
 - CAP-04 Prove: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F. [assumption]
 - CAP-05 Evolve: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open. [assumption]
-- CAP-06 Extend: Teams plug in their own technology rules per stack profile without changing the framework. [assumption]
+- CAP-06 Extend: Shipwright allows you to plug in your own technology rules per stack profile without changing the framework. [assumption]
 - CAP-07 Install: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date. [assumption]
 - CAP-08 Take over: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other. [assumption]
 - CAP-09 Enforce: The rules around the AI are enforced by hooks and gates instead of requests, inside Claude Code, including when Codex-backed models do the work through Codextender. [assumption]

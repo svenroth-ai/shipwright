@@ -11,7 +11,7 @@
   "CAP-03": {"name": "Ausliefern", "text": "Eine fertige Version geht live, mit lesbaren Versionshinweisen und einem sicheren Weg zurück."},
   "CAP-04": {"name": "Nachweisen", "text": "Jederzeit zeigt Shipwright, welche Anforderung von welchem Test abgedeckt ist, was sich wann geändert hat und was eine Sitzung gekostet hat. Außerdem kann es jedem Projekt eine geschätzte Note von A bis F geben."},
   "CAP-05": {"name": "Weiterentwickeln", "text": "Laufende Änderungen bekommen genau so viel Vorgehen, wie sie brauchen. Jeder Befund aus den Prüfungen landet einmal in einem Eingangskorb, und der Bediener wird erinnert, was noch offen ist."},
-  "CAP-06": {"name": "Erweitern", "text": "Teams schließen eigene technische Regeln je Vorlage an, ohne das Grundgerüst zu ändern."},
+  "CAP-06": {"name": "Erweitern", "text": "Shipwright erlaubt es Ihnen, eigene technische Regeln je Vorlage anzuschließen, ohne das Grundgerüst zu ändern."},
   "CAP-07": {"name": "Installieren", "text": "Shipwright wird mit einem einzigen Befehl in Claude Code installiert, prüft sein eigenes Setup und bleibt aktuell."},
   "SCN-01": {"text": "Sie bitten in einem Satz um eine Änderung, Shipwright schätzt den Umfang ein und baut sie zuerst mit einem Test, prüft sie gegen das, was Sie entschieden haben, und liefert einen Änderungsvorschlag (Pull Request) mit Wirkungsnachweis und Belegen zurück. Sobald alle Prüfungen auf dem Code-Server grün sind, wird die Änderung zusammengeführt."},
   "SCN-02": {"text": "Sie beschreiben ein neues Produkt, und Shipwright führt es durch Anforderungen, Gestaltung, Planung, Bau, Test und Versionshinweise, bis eine laufende App entsteht."},
