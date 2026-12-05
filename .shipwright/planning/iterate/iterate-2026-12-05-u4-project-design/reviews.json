@@ -123,54 +123,45 @@
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "high",
-          "category": "hidden coupling & blast radius",
-          "file": "shared/scripts/lib/intent_draft.py:56-57",
-          "line": null,
-          "finding": "Claim under doubt: an old id is never handed to a new element: a dropped one leaves a hole (intent_draft.py:56) — `used` is built only from the IMMEDIATE predecessor document. The hole lasts for one draft and is then refilled. Draft 1 has SCN-01 and SCN-02. Draft 2 drops SCN-01, giving [SCN-03, SCN-02]. Draft 3 adds one new scenario: used = {SCN-03, SCN-02}, so `free` yields SCN-01. The dangling path row now silently points at an unrelated scenario. The same happens when the drop goes through confirm_doc (untick) and a later re-draft.",
-          "suggestion": "Seed `used` from every id the project has ever issued: the ids named in the confirmation records and in the requirement/path rows; or persist a high-water mark. Add a test that runs three drafts (drop, then add).",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/intent_draft.py:34-41",
-          "line": null,
-          "finding": "Claim under doubt: a capability keeps its id by name first and falls back to text only for a rename — Matching is greedy in input order, so a text-fallback hit on an earlier item steals the id from a later exact-name match; id assignment depends on list order.",
-          "suggestion": "Two passes: resolve every exact name match first, then the text fallback only for items still unmatched and old ids not yet claimed. Pin it with a test.",
+          "severity": "low",
+          "category": "boundary/contract",
+          "file": "plugins/shipwright-project/skills/project/references/step-4-confirmation.md",
+          "line": 59,
+          "finding": "Claim under doubt: Step 4 and Step 8 give the same, complete stop condition for the confirm re-ask loop — Step 4 stopped only on 'an answer that stays unverified after one re-ask'; Step 8 (:106) stops on 'a latest answer that is still not a verified accept after one re-ask'. An already-confirmed element whose re-ask comes back as a verified reject or edit stays unresolved forever (intent_confirmation_rule.py:98-100; confirm_doc skips confirmed elements, intent_draft.py:127; draft refuses the file), so Step 4's bound never fires.",
+          "suggestion": "Use Step 8's wording in Step 4.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/lib/intent_draft.py:38",
-          "line": null,
-          "finding": "Claim under doubt: bad draft input is refused cleanly with ValueError and exit 1 — For a capability dict without 'text' (or null), _text returns None and None.split() raises AttributeError inside _kept_ids before build_doc's own ValueError.",
-          "suggestion": "Guard with isinstance(t, str) and add a test with a capability missing its text, with and without an old doc.",
+          "category": "ordering",
+          "file": "plugins/shipwright-project/skills/project/references/step-8-completion.md",
+          "line": 106,
+          "finding": "Claim under doubt: Step 8's bound 'still not a verified accept after one re-ask' always ends the loop — ACCEPTING = ('accept', 'select') (intent_confirmation.py:46), so a verified multi-select untick counts as an accept action. A confirmed non-goal unticked again stays red (intent_confirmation_rule.py:101), _unticked skips it (intent_draft.py:115), so the bound does not clearly fire while the prompt says re-ask. Only on the resumed-after-confirm path.",
+          "suggestion": "Phrase the bound by outcome, 'the same line is still printed after one re-ask: stop', not by answer type.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "concurrency & ordering",
-          "file": "shared/scripts/tools/intent_write.py:44",
-          "line": null,
-          "finding": "Claim under doubt: the stray intent.md.tmp is gone — The tmp name is fixed, so two concurrent intent_write runs share it; 'atomic' overstates it for concurrent writers. The result is a clean refusal, not corruption.",
-          "suggestion": "Use a unique tmp name, or accept it as a single-writer tool and say so in the comment.",
+          "category": "boundary/contract",
+          "file": "shared/scripts/tools/intent_confirm_question.py",
+          "line": 149,
+          "finding": "Claim under doubt: The element-id remedy (re-run intent_confirm_question.py, pass unchanged) always has a next step — intent_confirm_question.py can exit 1 on re-run (oversize element :152-155, visible_problem :149, plan mismatch). Neither prompt says what to do then; both forbid a hand-built question but did not say stop.",
+          "suggestion": "Add 'if it exits 1, stop and hand to the operator' to the element-id branch in both step-4-confirmation.md and step-8-completion.md.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T11:24:14.371112+00:00",
+      "completed_at": "2026-12-05T14:07:54.978051+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "acd74af39e111d08b47618d1375c926050c0fb6d"
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc"
     },
     "external_code": {
       "review_type": "external_code",
