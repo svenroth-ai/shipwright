@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Strict UTF-8 byte read, fail-open on invalid bytes, subprocess cp1252 test, AC98/AC99; no extra feature."},
+{"name":"Error Handling","verdict":"pass","note":"A UnicodeDecodeError prints one stderr note and is swallowed by main's fail-open except; exit 0, no record, no stdout."},
+{"name":"Security Basics","verdict":"pass","note":"No new input surface; the payload is still parsed only as JSON; strict decoding refuses malformed bytes instead of replacing them."},
+{"name":"Test Quality","verdict":"pass","note":"Happy path, wrong-codepage control and invalid-bytes path assert on the written record; verified the subprocess test fails against the old json.load(sys.stdin)."},
+{"name":"Performance Basics","verdict":"pass","note":"One bytes read per hook call; no new loops or I/O."},
+{"name":"Naming & Structure","verdict":"pass","note":"read_payload next to main in the existing hook; test file in shared/tests with the existing fixtures; files stay under 300 lines."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer Claude Code (UTF-8 stdin) to consumer hook to record file; round trip run in a subprocess under cp1252 console; non-ASCII probes: umlauts, sharp s, middle dot; BOM not a producer behaviour."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no finding for the new test file."}]}

@@ -1,0 +1,42 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "irreversible-adjacent guard (PreToolUse deny on .shipwright/intent-confirmations.d/) + hook stdin contract",
+    "doubts": [
+      {
+        "severity": "medium",
+        "lens": "hidden coupling & blast radius",
+        "claim_under_doubt": "the other shipwright-iterate hooks only garble non-ASCII text; checking them is a findings-only item",
+        "disproof_attempt": "Python's cp1252 codec is strict and has no mapping for bytes 0x81, 0x8D, 0x8F, 0x90 and 0x9D, and sys.stdin uses errors='strict' on Windows. UTF-8 text produces those bytes for common characters: U+1F44D (F0 9F 91 8D), 'Á' (C3 81), 'Ý' (C3 9D), 'Ő' (C5 90). With such a character in the payload, json.load(sys.stdin) raises UnicodeDecodeError, and every one of these guards catches it and fails open. So on Windows, a Bash command or Write content containing one of those characters gets past a guard without a deny. The hooks still using json.load(sys.stdin) are bare_python_stdin_guard.py:221, runner_spawn_guard.py:122, iterate_worktree_gate.py:263, codex_pretooluse_gate.py:203, iterate_stop_guard.py:37 and codex_activation_mint.py:129. This is a real guard bypass on the 'fail-open' side, not just a cosmetic garble. Before U2b-4 the intent guard had the same bypass. The diff closes it for this one hook.",
+        "file": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py (and the others listed)",
+        "what_would_resolve_it": "Record in the iterate record (spec 'Done when' item 3) that the sibling deny guards fail open on these bytes, rated as a guard bypass, not only as garbled text. Then open a triage/follow-up unit to move them to read_payload-style byte decoding. This diff does not need to change them."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "test_the_guard_denies_a_write_into_the_record_folder_under_a_cp1252_console proves the deny guard is safe under the new decoding",
+        "disproof_attempt": "The probe content 'Größe · äöü' gives UTF-8 bytes (C3 B6, C3 9F, C2 B7, C3 A4, C3 BC) that all decode under cp1252 without error. The test therefore passes against the OLD code too, so it is a non-regression check only. It does not show the one real improvement this change makes to the guard: the old code failed open on undefined cp1252 bytes, and the new code denies.",
+        "file": "shared/tests/test_intent_hook_utf8.py:147",
+        "what_would_resolve_it": "Add a character whose UTF-8 bytes include 0x8D/0x81/0x9D (for example U+1F44D or 'Á') to the guard probe's content or file_path. The test is then red before the fix (no stdout, fail-open) and green after it."
+      },
+      {
+        "severity": "low",
+        "lens": "concurrency & ordering / boundary (fail-open direction)",
+        "claim_under_doubt": "strict UTF-8 cannot weaken the deny guard",
+        "disproof_attempt": "On the PreToolUse path, invalid UTF-8 now raises and the hook fails open (no deny). Before, cp1252 would have decoded most such bytes and the guard would still have matched the path. I tried to build a real payload that is invalid UTF-8 and could not. Claude Code serializes JS strings: JSON.stringify escapes lone surrogates as ASCII \\uXXXX, and Buffer encoding produces well-formed UTF-8. Path and command fields are therefore always valid UTF-8 in practice. In theory the change trades a garble-tolerant guard for a stricter one, but no real input reaches that case.",
+        "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py:263-267",
+        "what_would_resolve_it": "A one-line rebuttal in the record is enough: the source is always well-formed UTF-8, so the strict branch is the recorder's AC99 refusal and opens no route around the guard. An optional hardening would decode with errors='replace' only for the PreToolUse branch, but I do not recommend it, because it would muddy AC99."
+      }
+    ],
+    "checked_and_not_broken": [
+      "BOM: decode('utf-8') keeps U+FEFF and json.loads then raises 'Unexpected UTF-8 BOM', which fails open. The old cp1252 path failed the same way, so this is no regression, and Claude Code sends no BOM.",
+      "Partial reads: BufferedReader.read() with no size reads to EOF, so the payload cannot be cut short.",
+      "Newline translation: sys.stdin.buffer is binary (Python sets O_BINARY on the Windows std streams). CRLF is JSON whitespace in any case, and Ctrl-Z has no EOF meaning on a binary pipe.",
+      "stdin None or closed: sys.stdin.buffer raises AttributeError or ValueError, which the main except catches and returns 0. Same as before.",
+      "Vacuous tests: no existing test monkeypatches sys.stdin with a StringIO (which has no .buffer and would now silently return 0). The grep over shared/tests/*intent* found none.",
+      "Deny output encoding: json.dumps(decision) uses ensure_ascii=True by default, so the deny JSON on stdout is ASCII even under a cp1252 stdout.",
+      "Red-before check: test 1 (cp1252 console, German payload) and test 3 (cp1252 bytes) would both fail against the old json.load(sys.stdin), so they really pin the fix. Test 2 is an in-process control only.",
+      "PYTHONIOENCODING=cp1252 also overrides the stdin encoding on Linux CI, so the subprocess test reproduces the bug off Windows."
+    ],
+    "summary": "Attempted to disprove along boundary/contract (encodings, BOM, partial reads, None stdin, newline translation, stdout encoding), fail-open direction of the deny guard, and blast radius. No defect in the diff itself. One medium doubt: the sibling deny guards in shipwright-iterate (runner_spawn_guard, iterate_worktree_gate, bare_python_stdin_guard, codex_pretooluse_gate) still use json.load(sys.stdin). On Windows they fail open on any payload containing a character whose UTF-8 bytes include 0x81/0x8D/0x8F/0x90/0x9D (an emoji such as U+1F44D, or 'Á'), which is a guard bypass and must go into the iterate record as such. Two low doubts: the guard test cannot go red against the old code, and the theoretical fail-open on invalid UTF-8 needs a written rebuttal. The implementer must answer each one in writing before commit."
+}

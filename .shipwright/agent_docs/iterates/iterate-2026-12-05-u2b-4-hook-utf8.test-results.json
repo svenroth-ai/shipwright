@@ -1,0 +1,88 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-u2b-4-hook-utf8",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 30525,
+      "skipped": 95,
+      "total": 30620
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 4,
+      "total": 4
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --with pytest python C:/Users/SvenRoth/AppData/Local/Temp/claude/ba2c9fcfeaaf0c50/c7be30c9-d0a8-4936-98b6-bb359d9e8446/scratchpad/u2b4/surface.py C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid--U2b-4",
+      "exit_code": 0,
+      "tests_run": 4,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U2b-4\\.shipwright\\runs\\iterate-2026-12-05-u2b-4-hook-utf8\\surface_verification.log",
+      "timestamp": "2026-12-05T11:32:29.972Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a German question with umlauts and the middle dot, delivered as UTF-8 bytes to the real hook under a cp1252 console (PYTHONIOENCODING=cp1252, no PYTHONUTF8), is recorded verified with action accept (AC98); hook, recompute gate, committed sidecar and drop file compose",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_intent_hook_utf8.py::test_a_german_question_with_umlauts_and_the_middle_dot_is_verified_under_a_cp1252_console PASSED; red against json.load(sys.stdin), green after"
+        },
+        {
+          "behavior": "the same payload decoded with the wrong code page (the pre-fix behaviour) is not verified",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_hook_utf8.py::test_the_same_payload_read_with_the_wrong_code_page_is_not_verified PASSED"
+        },
+        {
+          "behavior": "bytes that are not valid UTF-8 record nothing, print a stderr note, exit 0 and write nothing to stdout (AC99)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_hook_utf8.py::test_bytes_that_are_not_utf8_record_nothing_and_do_not_crash PASSED"
+        },
+        {
+          "behavior": "the PreToolUse guard still denies a write into the record folder under a cp1252 console, including payload text with bytes cp1252 cannot decode",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_hook_utf8.py::test_the_guard_denies_a_write_into_the_record_folder_under_a_cp1252_console PASSED; red against json.load(sys.stdin)"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-05-u2b-4-hook-utf8",
+    "commit": "c5fb3c3c5408302859a47d83c1881e799bf0f7c5",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
