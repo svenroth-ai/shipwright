@@ -1,5 +1,32 @@
-{"stage":"doubt","gating":"advisory-must-address","trigger":"irreversible operations (dry mutates the built scratch for good) + cross-module loader executing code from an exported tree","doubts":[
-{"severity":"low","lens":"reversibility","claim_under_doubt":"code now enforces the never-twice rule: dry runs once per build and never on a folder a model has used","disproof_attempt":"The guard looks for the replay's own OUTPUT (dry_steps.json), written only after core.release_flow returns. If the replay stops partway with an exception, the scratch has already been changed but no marker exists; a second dry then passes the guard. Two dry processes started together on one folder both pass the check. A damaged scratch is very unlikely to come out IDENTICAL, so the risk is a model run judged on a corrupted scratch, not a false green.","what_would_resolve_it":"Write a start marker with exclusive create before release_flow and treat it as dry evidence, or state that a failed dry means the build is thrown away."},
-{"severity":"low","lens":"boundary & contract","claim_under_doubt":"no vacuous pass: the operator's equality check really gates","disproof_attempt":"On a mismatch, collect prints 'dry trace differs' and exits 0. The rule 'stop if it does not print IDENTICAL' depends on an agent reading stdout. The CI test itself is not vacuous: it asserts got == committed, step names and all dry exit codes == 0.","what_would_resolve_it":"Exit non-zero when a dry trace differs, or rebut: a differs is information for fault and unanalysed scenarios."},
-{"severity":"low","lens":"hidden coupling","claim_under_doubt":"dry covers exactly the whole-flow, default-answer, no-fault scenarios; the others are refused or clearly marked","disproof_attempt":"build records run['before_hooks'] and leaves 'before' out of run['flow']. dry checks only kind == 'release_flow', so S11b/S12c are accepted, replayed without their fault, and reported as differs. Only the prose in the doc tells this by-design difference from a real break.","what_would_resolve_it":"Refuse in dry when before_hooks is non-empty, or print that the scenario injects a fault, or rebut: the operator page covers it."}
-],"summary":"Three low doubts and no medium or high at 98723f1. Checked and holding: --plugin uses fullmatch; the type check runs before the count; definition paths are relative POSIX with no '..', ':' or backslash; golden_dir resolves inside the tree; the cached golden package origin is checked; write_env_sh shell-quotes every value; the case-insensitive ghbin filter works on Windows; the dry and collect refusals are tested; the CI test is not vacuous."}
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "6fa737fa1",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "file": "shared/tests/test_fullrun_dry.py",
+      "line": 136,
+      "claim_under_doubt": "the refusal test proves that a non-_SETS_UP build runs no uv command",
+      "finding": "The check sees only replay steps and drive_to_changelog; S17a and S17b run the real orchestrator in set-up and are not seen. The claim holds today by call path, not by assertion. No false pass on the refusal itself."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "file": "shared/testkit/fullrun_evidence.py",
+      "line": 96,
+      "claim_under_doubt": "diff.md reports every bare gh call neutrally",
+      "finding": "Wording is neutral everywhere; bare pr create and pr merge appear only in the order timeline (pre-existing, covered by the order findings)."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "file": "shared/testkit/fullrun_dry.py",
+      "line": 43,
+      "claim_under_doubt": "every new guard is under test",
+      "finding": "Both guards are live under mutation; the not-isinstance(flow, dict) half is untested (defensive branch capture never reaches)."
+    }
+  ],
+  "summary": "No high or medium doubts at 6fa737fa1; the round-2 medium (bare-gh wording contradicting the doc) is resolved."
+}

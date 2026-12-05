@@ -1,6 +1,15 @@
-{"section":"G10b-harness-generic-loader","review":[
-{"severity":"low","category":"correctness","file":"shared/testkit/fullrun_dry.py","line":31,"finding":"The single-use guard looks only for dry_steps.json, final.txt and transcript.jsonl. dry_steps.json is written only after core.release_flow returns. If the replay raises or is interrupted part-way, the scratch has already changed but no marker exists, so a second `dry` replays over a half-changed scratch without warning. It fails closed (the trace would most likely differ, not show a false IDENTICAL), but the 'used once' promise does not hold in these cases."},
-{"severity":"low","category":"correctness","file":"shared/tests/test_fullrun_dry.py","line":112,"finding":"The new guard test covers only the final.txt branch for both dry and collect. Not covered: dry refused because dry_steps.json already exists, dry refused because of transcript.jsonl, and collect refused for dry_steps.json plus an explicit --transcript."},
-{"severity":"low","category":"readability","file":"docs/harness-model-runs.md","line":46,"finding":"The new sentence starts in lower case. It sits right after 'If it does not, the harness or the scratch is wrong, not the model: stop there', so the paragraph first says any non-IDENTICAL result means the harness is broken, then softens that. The scope of the first rule (analysed scenarios only) is not stated where the rule is."},
-{"severity":"low","category":"security","file":"shared/testkit/fullrun_env.py","line":61,"finding":"Older code, boy-scout note only, not blocking. The env.sh unset list names ANTHROPIC/OPENAI/OPENROUTER keys and GITHUB_TOKEN, but not GH_TOKEN, GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN. The doc now describes this correctly."}
-],"notes":"No high or medium findings at head 98723f1. The round-3 delta closes the earlier points (fullmatch, type check before the entry count, required plugin_root with both callers passing it, dry and collect refusals, case-insensitive ghbin filter). No test skips in CI. Four low items remain."}
+{
+  "section": "G10b-harness-generic-loader",
+  "reviewed_commit": "6fa737fa1",
+  "verdict": "approve",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": ".shipwright/events/drops/iterate-2026-12-04-g10b-harness-generic-loader--5639e762--21419ba3.jsonl",
+      "line": 1,
+      "finding": "The work_completed event still named FR-01.11.AC98 after the renumber (AC98 is main's UTF-8 recorder criterion). Resolved in 5f9c768d0 (event now names the harness AC); later renumbered to AC102 in the merge commit."
+    }
+  ],
+  "summary": "Neutral bare-gh wording, (id, layout) refusal test with set-up, guard tests, single replay read and exit-1 doc note all verified; expected.json matches; no regressions found."
+}
