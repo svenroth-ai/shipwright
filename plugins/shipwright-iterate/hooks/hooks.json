@@ -71,6 +71,10 @@
           },
           {
             "type": "command",
+            "command": "uv run --no-project \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/campaign_stop_guard.py\""
+          },
+          {
+            "type": "command",
             "command": "uv run --no-project \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/iterate_stop_finalize.py\""
           },
           {

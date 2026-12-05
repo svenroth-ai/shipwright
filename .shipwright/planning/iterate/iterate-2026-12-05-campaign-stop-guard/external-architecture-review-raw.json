@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a campaign Stop guard is a real mechanism that should exist; the problem (an autonomous campaign ending its turn with actionable work left) is exactly the class of failure a Stop hook is for, and the proposal mostly rides existing machinery rather than inventing new state.\n\n2. **The smallest thing that would do.** What is proposed is close: one Stop hook that reuses the existing guard's hard-blocker store, background tracker and state file, plus a small discovery module and a bounded decision log. The one place I would trim: consider making the campaign check a branch of the existing `iterate_stop_guard` entry (same Stop registration, dispatch on campaign ownership) rather than a second registered Stop hook with parallel library modules \u2014 \"standalone behavior unchanged\" can be satisfied by a dispatch that only takes the campaign path when the lock+run-pointer ownership test passes, and it leaves one Stop guard to reason about instead of two.\n\n3. **What it costs to keep.** A second Stop-hook path to keep correct against Claude Code and Codextender payload drift; the decision-log directory under `.shipwright/runtime/` (a new place data gets written, with counters that must stay sane across sessions); two new blocker codes in the shared catalog; and the 3-futile/40-per-campaign bounds, which are exactly the kind of tuning that gets revisited. The fail-open plus recorded-failure design means it won't silently wedge a campaign, which keeps the obligation affordable.\n\n4. **What it forecloses.** Mildly: the plugin conversion owns \"any list of standard steps or allow rules,\" and the guard deliberately does not \u2014 that's the right boundary. A second guard module makes future consolidation of the two Stop guards slightly harder, nothing more.\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: A second registered Stop hook plus two parallel library modules duplicates the standing surface of the existing iterate guard; every future Stop-hook change now has to consider two entries with shared conventions (state file, blockers, fail-open policy).\n- Suggestion: Register one Stop entry that dispatches: campaign ownership test passes \u2192 campaign check; otherwise \u2192 existing standalone check unchanged. Same acceptance criteria, one guard to keep alive. If the two-entry fan-out in `hooks.json` is already the established pattern and cheap to reason about, the proposed shape is acceptable as-is.\n\n- Category: proportionality\n- Severity: low\n- Finding: The decision log with per-campaign continuation counters is a new durable artifact; its only consumers are operators and follow-up tooling that doesn't exist yet.\n- Suggestion: Keep the log minimal (reason, counters, timestamp) and resist growing it until the follow-up consumer is real \u2014 it's already correctly excluded from `shipwright_events.jsonl`.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Campaign stop enforcement should exist, with one Stop hook dispatching to a campaign policy when the session owns an active campaign.\n\n**Smallest thing that would do**  \nExtend the existing Stop entry point. Use the run pointer, session lock, and campaign state to select the campaign policy, preserve the standalone path, and reuse the blocker store, background tracker, and continuation bounds. Keep one campaign decision log for the required durable record until event-log integration is in scope.\n\n**What it costs to keep**  \nMaintain the campaign stop policy as campaign state and runner semantics evolve, along with its reason catalog, counters, and decision log.\n\n**What it forecloses**  \nnone identified\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A second registered Stop hook makes future changes to Stop behavior account for two independently invoked guards and their scope rules.  \nSuggestion: Dispatch from one Stop entry point to separate campaign and standalone policies. The observed premature stops justify enforcement, and the existing entry point can carry it without expanding the standalone policy.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-05-campaign-stop-guard",
+    "at": "2026-12-05T10:36:22.928186+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
