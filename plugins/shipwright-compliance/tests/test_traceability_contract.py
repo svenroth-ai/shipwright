@@ -43,8 +43,6 @@ from traceability_contract_support import (
     require_baseline_ref,
 )
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
-
 __all__ = ["repo"]  # re-exported pytest fixture
 
 
@@ -147,6 +145,7 @@ class TestTheGate:
         assert not diff.is_breaking
 
 
+    @pytest.mark.covers("FR-01.10/AC18")
     def test_4_1_stays_additive_over_the_frozen_4_0_shape(self, repo: Path):
         """U6a1: fixture 4.1 adds ``capability`` and ``scenarios`` to a requirement node and
         nothing else - a v4.0 consumer (the WebUI reads ``id``/``tests``/``generated_at``) keeps
