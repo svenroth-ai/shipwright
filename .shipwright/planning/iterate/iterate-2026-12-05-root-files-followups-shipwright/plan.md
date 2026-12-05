@@ -1,0 +1,1 @@
+Goal: Finish the shipwright-repo follow-ups of the root-files campaign: the changelog SKILL.md wording, a release test on a migrated project, resolver tests for link states | Reason: Section 15.3 of the campaign brief lists them as open | Reference: iterate-2026-12-05-root-files-followups-shipwright

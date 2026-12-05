@@ -3,8 +3,8 @@
     "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
     "field": "sha256",
     "before": "56a36b8edc09f7c15a4aecf508d566320860bf3f4bdd69ada6ec8b1b38b27de4",
-    "after": "0aa3f134ccaee599357add1e6b1425f35be886278150a6a899b78adec25f598b",
-    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stops `trunk_behind_origin`, `trunk_fetch_failed` and `trunk_compare_failed`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves; the D20 promise anchor (Step 7) is re-hashed in promise_list.json after this edit, its sentence still holds (it is about the event and history, not the merge line)",
+    "after": "a69ff7687d369f19e5f50c5aacaa5597d0b6bfabed775cedce96f75e2bd83372",
+    "approver": "operator decision 2026-11-30 (Sven approved unit U11 incl. item 3: the merge switch is per call, pipeline mode takes the pipeline run's switch, the project key is no longer read for a release): `prepare` takes `--autonomous` (the per-call switch) and names the stops `trunk_behind_origin`, `trunk_fetch_failed` and `trunk_compare_failed`; the hand-invoked merge paragraph says `prepared with --autonomous` instead of project autonomy; no scenario, trace or promise moves; the D20 promise anchor (Step 7) is re-hashed in promise_list.json after this edit, its sentence still holds (it is about the event and history, not the merge line) | AND operator instruction 2026-12-05 (Sven, in the session that finished the root-files follow-ups: do all follow-ups, SKILL.md line 45 included): Step C now names `.shipwright/config/shipwright_run_config.json` instead of the old root file; the sentence is otherwise unchanged and no scenario, trace or promise moves",
     "date": "2026-12-02",
     "source": "FINDINGS D170-D172; brief unit U11"
   },

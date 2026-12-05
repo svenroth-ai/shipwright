@@ -42,7 +42,7 @@ The JSON on stdout is the answer:
 ### C. Detect Invocation Mode
 
 **The `phaseTaskId` the orchestrator hands you at dispatch is the authority** — NOT any
-state field inside `shipwright_run_config.json`; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
+state field inside `.shipwright/config/shipwright_run_config.json`; the rationale is in `shared/scripts/lib/phase_invocation_mode.py`.
 **Never re-derive the mode yourself.** `prepare` asks the resolver
 (`get_phase_context.py --phase-task-id "{phaseTaskId}" --phase changelog`). Set `invocation_mode` from the returned
 `mode`, which is exactly one of:
