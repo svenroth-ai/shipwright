@@ -49,7 +49,7 @@ def test_a_self_referencing_intent_symlink_is_not_an_intent_and_never_crashes(tm
     try:
         link.symlink_to(link)
     except (OSError, NotImplementedError):
-        pytest.skip("symlinks are not available here")
+        pytest.skip("symlinks are not available here")  # test-hygiene: allow-silent-skip - creating a symlink needs a privilege on Windows (an upstream-state gate), the same rule runs on POSIX CI
     assert intent_note(tmp_path) == NOT_APPLICABLE
 
 
@@ -61,7 +61,7 @@ def test_a_symlink_out_of_the_repository_is_not_followed(tmp_path: Path):
     try:
         (repo / INTENT_RELPATH).symlink_to(outside)
     except (OSError, NotImplementedError):
-        pytest.skip("symlinks are not available here")
+        pytest.skip("symlinks are not available here")  # test-hygiene: allow-silent-skip - creating a symlink needs a privilege on Windows (an upstream-state gate), the same rule runs on POSIX CI
     assert intent_note(repo) == NOT_APPLICABLE
 
 
@@ -93,3 +93,17 @@ def test_declaring_an_intent_changes_no_dimension_and_no_score(well_run_repo: Pa
     assert (after["grade"], after["score"], [d["key"] for d in after["dimensions"]]) == (
         before["grade"], before["score"], [d["key"] for d in before["dimensions"]])
     assert not [f for f in dataclasses.fields(type(canonical_model())) if "intent" in f.name]
+
+
+def test_declaring_an_intent_in_a_repository_without_a_shipwright_directory_keeps_the_grade(well_run_repo: Path, capsys):
+    """Adding only intent.md creates the .shipwright/ directory, so the routing state moves from absent to partial (both route to
+    the heuristic engine): the grade, the score and the dimensions are the same, the routing reason is not part of "the grade"."""
+    import shutil
+
+    shutil.rmtree(well_run_repo / ".shipwright")
+    assert run([str(well_run_repo), "--format", "json"]) == 0
+    before = json.loads(capsys.readouterr().out)
+    _declare_intent(well_run_repo)
+    assert run([str(well_run_repo), "--format", "json"]) == 0
+    after = json.loads(capsys.readouterr().out)
+    assert (after["grade"], after["score"], after["dimensions"]) == (before["grade"], before["score"], before["dimensions"])

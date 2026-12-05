@@ -18,6 +18,7 @@ from .release_runner import Recorder, uv_script
 
 KEY = "drift-sweep"
 TIMEOUT = 180  # seconds; the sweep reads the specs and test files once, a slow disk must not stall a release for the default 600
+SWEEP_VERSION = 1  # the answer shape this module reads; shared/scripts/tools/intent_drift_sweep.py prints the same number
 _STATUSES = ("ok", "skipped", "unavailable")
 _IDS_SHOWN = 8
 _DETAIL_CAP = 600
@@ -30,7 +31,7 @@ def _unavailable(why: str) -> dict[str, Any]:
 def _object(text: str) -> dict[str, Any]:
     try:
         value = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: JSON nested deeper than the interpreter allows
         return {}
     return value if isinstance(value, dict) else {}
 
@@ -40,11 +41,11 @@ def run(rec: Recorder, shared: Path, root: Path) -> dict[str, Any]:
     done = rec.run(KEY, uv_script(shared / "scripts" / "tools" / "intent_drift_sweep.py", "--project-root", str(root)), timeout=TIMEOUT)
     out = _object(done.stdout)
     routed, detail = out.get("routed"), out.get("detail")
-    if (done.exit != 0 or out.get("status") not in _STATUSES or not isinstance(detail, str)
+    if (done.exit != 0 or out.get("sweep_version") != SWEEP_VERSION or out.get("status") not in _STATUSES
+            or out.get("intent") not in ("declared", "none") or not isinstance(detail, str)
             or not isinstance(routed, list) or not all(isinstance(r, str) for r in routed)):
         return _unavailable(f"the drift sweep gave no usable answer (exit {done.exit})")
-    return {"status": out["status"], "routed": routed, "detail": detail[:_DETAIL_CAP],
-            "intent": "declared" if out.get("intent") == "declared" else "none"}
+    return {"status": out["status"], "routed": routed, "detail": detail[:_DETAIL_CAP], "intent": out["intent"]}
 
 
 def notices(sweep: dict[str, Any]) -> list[str]:

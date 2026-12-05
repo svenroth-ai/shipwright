@@ -4,13 +4,13 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T19:50:39.204120+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "self-review",
       "parse_status": null,
       "raw_excerpt": null
     },
@@ -87,39 +87,186 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/scripts/lib/intent_note.py",
+          "line": 46,
+          "finding": "_declared catches only OSError. On Python 3.10-3.12, a non-strict Path.resolve() on POSIX stats its result and raises RuntimeError('Symlink loop ...') on ELOOP. A target repository with .shipwright/planning/intent.md as a self- or cyclic symlink therefore raises an uncaught RuntimeError at grade.py:119. That is inside the `with` but outside the TargetError/EngineUnavailableError handlers, so the grade of a cloned public repository (git clone creates symlinks on Linux/macOS) ends in a traceback instead of a report. This file only exists to add one informational line, so it must never be the thing that stops a grade. The same pattern sits in shared/scripts/tools/intent_drift_sweep.py:686-689. There the second _result call (line 719) is outside the try, so the tool would exit 1 with a traceback. The release would still classify that as 'unavailable' (no gate), but the notice would say only 'exit 1'.",
+          "suggestion": "Catch (OSError, RuntimeError, ValueError) in both _declared functions, or resolve with is_symlink()/os.path.realpath guarded the same way. Add a test with a symlink loop (skip when symlinks are unavailable) next to test_a_symlink_out_of_the_repository_is_not_followed.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/intent_drift_sweep.py",
+          "line": 709,
+          "finding": "The tool finds the compliance plugin at `_ROOT / 'plugins' / 'shipwright-compliance'`, with _ROOT = shared/.. . release_paths.py:3-7 names four layouts. In the Codex bundle, shared resolves to <bundle>/shared, but the sibling plugins live under <bundle>/origin/ (see orchestrator_path's second candidate and test_release_paths_and_boundary.py:40), so this path does not exist there. Every Codex `prepare` then prints 'Notice: the drift sweep could not run'. That is a permanent false notice, and the feature is dead in that layout. In the installed cache, the tool depends on the cache's mirror tree (cache/shipwright/plugins/...), which can be a different snapshot from cache/shipwright/shared. A mirror without drift_sweep turns into ImportError, which reads as unavailable. The ADR's 'checked' (line 54) covers the installed cache only. The precedent it cites, audit_compliance_lifecycle.py, is a maintainer tool, not a consumer release path.",
+          "suggestion": "Resolve the compliance plugin with the same candidate list as release_paths.orchestrator_path: the plugins/ sibling, origin/<plugin> for the bundle, and the versioned cache dir with the same version first. Do this in the tool, or pass the path from release.py as an argument, e.g. --compliance-root from a release_paths helper. Extend test_release_paths_and_boundary.py's layout fixtures to cover it. If you decide not to, record the Codex limitation in the ADR's Known limitations.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
+          "line": 100,
+          "finding": "Formatting regression introduced by the diff: `routes ={r[\"fr\"]: r ...}` (the space after '=' was dropped). The curated ruff set omits E225, so lint will not catch it. The rest of the change to this line is noise.",
+          "suggestion": "Restore `routes = {r[\"fr\"]: r for r in drift.routed(results)}`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
+          "line": 13,
+          "finding": "The module docstring still says the module 'returns ``(status, detail)``'. It now has two public entry points: drift_report returns a pair, drift_sweep returns (status, detail, routed).",
+          "suggestion": "Name both functions: 'drift_report returns (status, detail) for I11; drift_sweep adds the routed FR ids (U6c release sweep)'.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T19:45:20.461288+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "8625ef133dbe7d547729e7da71d2af95939b1bfe",
+      "reviewer_notes": "Checked and found sound: (1) Not a gate. release_drift_sweep.run converts every non-zero exit, timeout (124), missing uv (127), non-JSON, non-dict, unknown status, or non-str/non-list field to 'unavailable'. Recorder/subprocess_runner never raise for those cases. The sweep runs after release_runstate.save and after every early-return path, and prepare's return code is unconditionally 0 on that path. (2) drift_report keeps its pair return via [:2]. Its only caller, group_i.py:287, unpacks the pair into _finding. Every return branch of _drift_report and drift_sweep now yields a triple. (3) Windows encoding: json.dumps defaults to ensure_ascii=True, and the runner decodes utf-8 with errors=replace. Test test_the_output_is_ascii_so_no_code_page_can_mangle_it covers this. (4) Clone-purge lifetime in grade.py: intent_note(target.local_path) runs inside the `with` (line 119), and `intent` is a plain str used after purge. On any exception path, the function returns before `intent` […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_runner.py",
+          "line": null,
+          "finding": "Claim under doubt: the sweep is bounded at 180 s and can never delay a release without limit — release_runner.py:41-46 uses subprocess.run(timeout=...). On a timeout, CPython kills only the direct child (`uv`). On Windows it then calls process.communicate(), which waits for EOF on the pipes. The grandchild python started by `uv run` inherited those pipe handles, so the wait lasts until the grandchild exits, not 180 s. On POSIX it only waits for uv, and the orphaned python keeps running. I did not check whether uv on Windows kills its child when uv itself is terminated (a job object would). So the doc's '180 s limit' (docs/hooks-and-pipeline.md, new paragraph) is not proven. This is not new: every uv_script call in prepare (release_prepare.py:87,101,115,121) has the same weakness. But the sweep is the first prepare step whose work, reading all specs and walking test files (fr_cluster_evidence.py:46), can realistically come near the limit.",
+          "suggestion": "Check uv's Windows child-kill behaviour, or rebut it as an existing property of the runner and soften the doc to 'times out after 180 s (uv's child included where uv propagates the kill)'.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+          "line": null,
+          "finding": "Claim under doubt: AC11: the grade is the same with or without a declared intent; the test proves it — routing.py:244-254: a repository with no `.shipwright/` directory is STATE_ABSENT ('no .shipwright/ directory'). Adding only `.shipwright/planning/intent.md` creates that directory and moves the repository to STATE_PARTIAL ('.shipwright/ present but no event log or RTM'). Both states route to heuristic, so grade and score stay the same and the AC wording ('the grade is the same') holds. But routing_state and routing_reason are ReportModel fields (report_model.py:137-138, 246-247), so the JSON and any renderer that prints the reason differ. test_intent_note.py:652 uses well_run_repo, which already has a `.shipwright/` directory, so it never exercises this transition.",
+          "suggestion": "Add the AC11 test case for a repository without `.shipwright/` (assert grade, score and dimensions equal), or state that a routing-reason change is acceptable under 'grade is the same'.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/intent_drift_sweep.py",
+          "line": null,
+          "finding": "Claim under doubt: the tool resolves the compliance plugin 'as release_paths resolves the run plugin' (ADR line 54-55, tool docstring) — release_paths.orchestrator_path (release_paths.py:81) puts the version that matches the calling plugin first. intent_drift_sweep.compliance_plugin (tool lines 729-739) always takes the newest non-orphaned version, and checks the mirror `plugins/` first. Its marker only checks that group_i_drift.py exists, not that it defines `drift_sweep`. A stale mirror tree, or a version that does not match the single shared tree, gives ImportError, which becomes 'unavailable' plus a false 'could not run' notice while a working copy exists. It never blocks the release, so this is a wrong description plus possible notice noise, not a stop.",
+          "suggestion": "Either correct the ADR and docstring wording ('newest first', not 'as release_paths'), or pass the changelog plugin's version and prefer it.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py",
+          "line": null,
+          "finding": "Claim under doubt: AC17 'writes no file' — The tool itself writes nothing: I searched ac_catalog, ac_drift, ac_drift_fit, intent_parser, group_p, group_i_clusters and audit_adapters for any write call and found none. The golden scenario checks `git status --ignored` before and after. But the process is `uv run` with cwd = the project root (release_runner.py:41, Recorder cwd). In a project with a pyproject.toml, uv may sync `.venv` or `uv.lock` there, and a self-release of this repository writes `__pycache__` under plugins/ and shared/. Both are existing effects of the earlier uv_script calls in prepare; by the time the sweep runs, the environment is already in sync.",
+          "suggestion": "Rebuttal is enough: an existing effect, gitignored, and the earlier prepare calls already caused it.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T19:50:02.408303+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "adbb0742725bc6153252f7a2dfa130cefb05caab"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "AC17 says \"when that check cannot run, the preparation says so and the release goes on.\" A `skipped` sweep (e.g. `could not read: no spec.md at all` — the check could not run) produces no notice at all; only `unavailable` does. The docs paragraph reinterprets this (\"a clean or skipped sweep says nothing\"), but the AC text and the docs now disagree for the skipped case. Either amend AC17's wording to exclude \"nothing to examine\" or emit a notice for skipped too.",
+          "suggestion": "Since the shipped docs and tests consistently define skipped as silent, the cheapest fix is tightening the AC wording (\"when the check itself fails\"); otherwise add a `skipped` branch in `notices()`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "A valid `routed` list is stored uncapped in the JSON (`drift_sweep[\"routed\"]`), while only `detail` is capped at 600. A pathological project routing hundreds of FRs bloats the release JSON (and the persisted run state) even though the notice shows 8 ids. Not a correctness break, just inconsistent with the \"a huge answer cannot flood the JSON\" intent stated by the tests.",
+          "suggestion": "Either document that `routed` is trusted (tool output) or cap the stored list (e.g. keep first 100 + count) — but note the golden test asserts the full routed list `[\"FR-01.01\"]`, so capping would need a test update.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Version-directory sort key `tuple(int(n) for n in re.findall(r\"\\d+\", v.name))` — a directory named without digits sorts as an empty tuple, which compares fine against digit tuples, but a name like `0.2.2-beta` yields (0,2,2) and could tie/outrank unexpectedly. Also, if multiple digit-bearing versions tie, order is filesystem-dependent. Low impact since a wrong pick still holds the marker file check.",
+          "suggestion": "Acceptable as-is; if tightening, filter candidates to names matching a strict version pattern.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "sys.path.insert(0, str(plugin))` can shadow an existing `scripts` package already on `sys.path` when the tool is imported in-process (the test loader does this), and the path is never removed. In the CLI subprocess this is harmless; only in-process reuse could mis-import. The test suite explicitly guards against leakage, so this is acknowledged.",
+          "suggestion": "No change needed for the subprocess path; worth a comment if the module is ever imported long-lived.  Verified as sound (no defects found): the `drift_report` → `drift_sweep[:2]` delegation preserves I11's pair; `_declared` correctly rejects directories, out-of-repo symlinks, and loops, with the same rule duplicated consistently in both the tool and `intent_note.py`; renderer keywords default to `None` so absent-note output is byte-identical (tested); the prepare wiring runs the sweep after run-state save and after all gating commands, and every unusable answer shape is parameterized to `unavailable` with exit 0; the tool's exit-2 missing-root path and the ASCII-only JSON output are both tested; the timeout and `exit 124` case degrade to `unavailable`; the golden scenario confirms tree/index invariance with the real tool.  The tests are behavior-anchored: the golden test compares `git status --porcelain --ignored` before/after (read-only claim), the CLI test parses actual rendered output in all four formats and asserts `\"intent\"` is absent from JSON, and the shape-check tests would catch a regression in the nine unusable-answer shapes. A broken implementation (e.g. one that swallowed `routed`, scored intent, or wrote files) would fail these.  Overall: ship-as-is; the work is a faithful implementation of both ACs with genuine read-only and wire-shape guarantees. The AC17/skipped wording mismatch is the only item worth resolving before merge, and it's a one-line spec or notice change.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/intent_drift_sweep.py",
+          "line": 82,
+          "finding": "On a cold run, Python can write `__pycache__` files when the sweep imports the compliance modules. That violates AC17’s read-only requirement and can dirty the target checkout when Shipwright prepares its own release. The subprocess tests snapshot a separate scratch target, so they miss writes beside the imported modules.",
+          "suggestion": "Set `sys.dont_write_bytecode = True` before importing the compliance modules. Add a subprocess test that snapshots a writable, cold copy of the tool and its sibling modules as well as the target.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py",
+          "line": 33,
+          "finding": "Sufficiently nested JSON raises `RecursionError` in `json.loads`. The handler catches only `ValueError`, so a malformed sweep response can abort `prepare` after it saves the run state. The existing malformed-response tests cover ordinary parse failures and shallow invalid shapes.",
+          "suggestion": "Catch `RecursionError` in the response parser and add an injected-runner case that verifies `prepare` still exits successfully and reports the sweep as `unavailable`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "line — `plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py",
+          "line": 44,
+          "finding": "The shape check accepts a response with a missing or unsupported `sweep_version`, and it silently converts any missing or invalid `intent` to `none`. An incompatible sibling tool can therefore yield an apparently valid advisory result or incorrectly report that the project has no declared intent.",
+          "suggestion": "Require the supported `sweep_version` and an `intent` value of `declared` or `none`. Add malformed-response tests for both fields.  Overall assessment — ship-with-fixes. The grade changes satisfy the requested rendering behavior. The release sweep needs to honor its read-only and failure-isolation guarantees before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T19:46:57.218487+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec | Severity: low | File: plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py:50-55 (notices) and .shipwright/planning/01-adopted/spec.md (AC17)\n  Finding: AC17 says \"when that check cannot run, the preparation says so and the release goes on.\" A `skipped` sweep (e.g. `could not read: no spec.md at all` — the check could not run) produces no notice at all; only `unavailable` does. The docs paragraph reinterprets this (\"a clean or skipped sweep says nothing\"), but the AC text and the docs now disagree for the skipped case. Either amend AC17's wording to exclude \"nothing to examine\" or emit a notice for skipped too.\n  Suggestion: Since the shipped docs and tests consistently define skipped as silent, the cheapest fix is tightening the AC wording (\"when the check itself fails\"); otherwise add a `skipped` branch in `notices()`.\n\n- Category: bug | Severity: low | File: plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py:41-44\n  Finding: A valid `routed` list is stored uncapped in the JSON (`drift_sweep[\"routed\"]`), while only `detail` is capped at 600. A pathological project routing hundreds of FRs bloats the release JSON (and the persisted run state) even though the notice shows 8 ids. Not a correctness break, just inconsistent with the \"a huge answer cannot flood the JSON\" intent stated by the tests.\n  Suggestion: Either document that `routed` is trusted (tool output) or cap the stored list (e.g. keep first 100 + count) — but note the golden test asserts the full routed list `[\"FR-01.01\"]`, so capping would need a test update.\n\n- Category: edge-case | Severity: low | File: shared/scripts/tools/intent_drift_sweep.py:70-77 (compliance_plugin)\n  Finding: Version-directory sort key `tuple(int(n) for n in re.findall(r\"\\d+\", v.name))` — a directory named without digits sorts as an empty tuple, which compares fine against digit tuples, but a name like `0.2.2-beta` yields (0,2,2) and could tie/outrank unexpectedly. […truncated]\n\n[openai] - **Category:** spec\n  **Severity:** medium\n  **File:line** — `shared/scripts/tools/intent_drift_sweep.py:82`\n  **Finding:** On a cold run, Python can write `__pycache__` files when the sweep imports the compliance modules. That violates AC17’s read-only requirement and can dirty the target checkout when Shipwright prepares its own release. The subprocess tests snapshot a separate scratch target, so they miss writes beside the imported modules.\n  **Suggestion:** Set `sys.dont_write_bytecode = True` before importing the compliance modules. Add a subprocess test that snapshots a writable, cold copy of the tool and its sibling modules as well as the target.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:line** — `plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py:33`\n  **Finding:** Sufficiently nested JSON raises `RecursionError` in `json.loads`. The handler catches only `ValueError`, so a malformed sweep response can abort `prepare` after it saves the run state. The existing malformed-response tests cover ordinary parse failures and shallow invalid shapes.\n  **Suggestion:** Catch `RecursionError` in the response parser and add an injected-runner case that verifies `prepare` still exits successfully and reports the sweep as `unavailable`.\n\n- **Category:** bug\n  **Severity:** low\n  **File:line** — `plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py:44`\n  **Finding:** The shape check accepts a response with a missing or unsupported `sweep_version`, and it silently converts any missing or invalid `intent` to `none`. An incompatible sibling tool can therefore yield an apparently valid advisory result or incorrectly report that the project has no declared intent.\n  **Suggestion:** Require the supported `sweep_version` and an `intent` value of `declared` or `none`. Add malformed-response tests for both fields.\n\n**Overall assessment — ship-with-fixes.** The grade changes satisfy the requested rendering behavior. The release sweep n […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
     },
     "spec": {
       "review_type": "spec",

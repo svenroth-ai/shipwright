@@ -62,6 +62,10 @@ def test_a_long_list_is_cut_to_eight_ids_with_the_rest_counted(tmp_path, plugin_
     {"drift-sweep": {"exit": 3, "stdout": json.dumps(ROUTED)}},                           # a non-zero exit is no answer
     {"drift-sweep": {"exit": 124, "stderr": "timed out after 180 s"}},
     {"drift-sweep": {"exit": 2, "stderr": "no such project root"}},
+    {"drift-sweep": {"stdout": "[" * 100000}},                                            # JSON nested past the recursion limit
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "sweep_version": 2})}},             # a tool of another shape
+    {"drift-sweep": {"stdout": json.dumps({k: v for k, v in ROUTED.items() if k != "sweep_version"})}},
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "intent": "maybe"})}},
 ])
 def test_no_usable_answer_is_unavailable_and_the_release_goes_on(tmp_path, plugin_root, answer):
     code, out = run_prepare(tmp_path, plugin_root, ok_runner(**answer))

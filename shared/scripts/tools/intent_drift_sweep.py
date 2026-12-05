@@ -24,6 +24,8 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # read-only: importing the compliance modules must not leave __pycache__ beside them
+
 _ROOT = Path(__file__).resolve().parents[3]
 _INTENT_RELPATH = ".shipwright/planning/intent.md"  # lib.intent_parser.INTENT_RELPATH; not imported, so a half-synced cache cannot break the tool
 SWEEP_VERSION = 1
@@ -61,8 +63,8 @@ _MARKER = ("scripts", "audit", "group_i_drift.py")
 
 
 def compliance_plugin(base: Path) -> Path:
-    """The compliance plugin next to the shared tree ``base``/shared, in every layout the release ships in (as ``release_paths``
-    resolves the run plugin): checkout and the cache's mirror (``plugins/``), the Codex bundle (``origin/``), the installed cache
+    """The compliance plugin next to the shared tree ``base``/shared, in the layouts ``release_paths`` names (unlike it, no
+    preference for the calling plugin's own version): checkout and the cache's mirror (``plugins/``), the Codex bundle (``origin/``), the installed cache
     (``shipwright-compliance/<version>``, newest first). The first candidate that holds the audit's drift module wins; when none
     does, the checkout path comes back and the import says what is missing."""
     candidates = [base / "plugins" / _COMPLIANCE, base / "origin" / _COMPLIANCE]

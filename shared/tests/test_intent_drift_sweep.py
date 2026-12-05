@@ -107,7 +107,7 @@ def test_a_self_referencing_intent_symlink_never_crashes_the_tool(tmp_path):
     try:
         link.symlink_to(link)
     except (OSError, NotImplementedError):
-        pytest.skip("symlinks are not available here")
+        pytest.skip("symlinks are not available here")  # test-hygiene: allow-silent-skip - creating a symlink needs a privilege on Windows (an upstream-state gate), the same rule runs on POSIX CI
     assert _load_tool()._declared(tmp_path) is False
 
 
@@ -127,6 +127,22 @@ def test_the_compliance_plugin_is_found_in_every_layout_the_release_ships_in(tmp
             if orphan:
                 (other / ".orphaned_at").write_text("", encoding="utf-8")
     assert tool.compliance_plugin(tmp_path) == plugin
+
+
+def test_a_cold_run_leaves_no_bytecode_beside_the_modules_it_imports(tmp_path):
+    repo = Path(__file__).resolve().parents[2]
+    layout = tmp_path / "layout"
+    tools = layout / "shared" / "scripts" / "tools"
+    tools.mkdir(parents=True)
+    shutil.copy2(TOOL, tools / TOOL.name)
+    shutil.copytree(repo / "plugins" / "shipwright-compliance" / "scripts", layout / "plugins" / "shipwright-compliance" / "scripts",
+                    ignore=shutil.ignore_patterns("__pycache__", "tests"))
+    shutil.copytree(repo / "shared" / "scripts" / "lib", layout / "shared" / "scripts" / "lib", ignore=shutil.ignore_patterns("__pycache__"))
+    project = tmp_path / "project"
+    _project(project)
+    done = _run(tools / TOOL.name, project)
+    assert json.loads(done.stdout)["status"] in ("ok", "unavailable"), done.stdout  # the answer is not the point: the layout may lack a sibling
+    assert not list(layout.rglob("__pycache__")), [str(p) for p in layout.rglob("__pycache__")]
 
 
 def test_a_missing_project_root_is_a_usage_error(tmp_path):

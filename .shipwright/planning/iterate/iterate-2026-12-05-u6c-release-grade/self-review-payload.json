@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "FR-01.09 AC17 and FR-01.18 AC11 are implemented as worded and each has tests carrying covers(); the intent-report.json decision is recorded in the ADR."},
+  {"name": "Error Handling", "verdict": "pass", "note": "The sweep never raises into prepare: non-zero exit, timeout, bad JSON, deep nesting, wrong version or shape all become unavailable; the grade note catches OSError, RuntimeError and ValueError."},
+  {"name": "Security Basics", "verdict": "pass", "note": "No user input reaches a shell (argv list); the tool is read-only, writes no bytecode, and treats an out-of-repo symlink or a directory as no intent."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Tests assert outcomes (notice text, JSON keys, unchanged tree, byte-identical renderers); the bytecode test was mutation-checked to fail without the fix; a real-tool test and a real golden scenario cover the routed path."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "One extra uv process per prepare pass with a 180 s runner timeout; the cost is disclosed in the ADR."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "New files follow release_* / intent_* naming; the new tool is small; group_i_drift gained one public function and keeps its pair-returning drift_report."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "Producer intent_drift_sweep.py JSON and consumer release_drift_sweep.run are round-tripped by a real-process test (shared tool through the real runner) and shape-checked with sweep_version."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff reports no findings; the three symlink skips carry the allow-silent-skip marker with a rationale."}
+]}

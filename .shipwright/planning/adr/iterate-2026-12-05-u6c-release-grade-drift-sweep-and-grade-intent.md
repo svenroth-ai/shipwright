@@ -37,6 +37,14 @@ repository does not count), `not scored` with it. The JSON output is unchanged, 
 - The drift notice is console output of `prepare` only: it is not written to the changelog, the release notes or the release event.
 - The sweep passes I10's evidence too (`splittable_full`), so its routed ids and detail match the audit's I11 finding; the notice only lists ids and points at I11 for the evidence.
 
+- The 180 s limit is the release runner's `subprocess.run(timeout=...)` as for every other `prepare` command. On Windows the grandchild python that `uv run` starts may outlive a
+  kill of `uv` itself and hold the pipes, so the bound is not proven there; this is a property of the runner, not of the sweep, and is left as it is.
+- "Writes no file" is the tool's own behaviour (no write in the code layers it calls, no bytecode: `sys.dont_write_bytecode`). `uv run` with the project as working directory
+  may sync a `.venv` or lock file, as every earlier `uv run` of `prepare` already did; by the time the sweep runs that state is in sync.
+- A repository with no `.shipwright/` directory moves from routing state absent to partial when it adds `intent.md`; both route to the heuristic engine, so grade, score and
+  dimensions stay the same (tested); the routing reason text differs.
+- `skipped` (no readable requirements) is silent in `prepare`; "cannot run" in AC17 means the sweep itself failed (`unavailable`). Judgement call, left as written.
+
 ## Golden traces
 
 The release golden traces record repository state and a fixed set of `prepare` fields. The sweep is read-only and adds a field the CLI driver does not copy,
@@ -51,7 +59,7 @@ Internal plan review (opus-plan-reviewer, medium), fixed: a fault inside I11 (a 
 the tool prints ASCII-only JSON (a Windows pipe writes the locale code page, the release decodes UTF-8); the tool's `intent` field uses the grade's rule (file inside the
 project); the golden scenario above. Disclosed: the sweep adds one `uv run` per `prepare` pass (a re-run after an answered question runs it again); guide.md describes
 prepare's merge switch and its concurrency rule, not its output or notices, so it was not changed.
-External plan review: glm approve, openai revise (installed layout, UI path, a real routed fixture): the tool resolves the compliance plugin as `release_paths` resolves the run plugin
+External plan review: glm approve, openai revise (installed layout, UI path, a real routed fixture): the tool resolves the compliance plugin in the same four layouts `release_paths` names
 (`plugins/` for a checkout and the cache mirror, `origin/` for the Codex bundle, `shipwright-compliance/<version>` newest first without orphaned ones in the installed cache;
-tested per layout), after the code review found the first draft knew only the checkout layout; the WebUI limitation is recorded above; the routed fixture is the new scenario and a real-tool test.
+unlike `release_paths` it does not prefer the version of the calling plugin; tested per layout), after the code review found the first draft knew only the checkout layout; the WebUI limitation is recorded above; the routed fixture is the new scenario and a real-tool test.
 Architecture review: internal approve (two completeness points, both addressed: failure handling is tested, the UI gap is recorded); glm and openai approve.
