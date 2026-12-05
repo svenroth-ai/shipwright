@@ -4,10 +4,12 @@ The RTM (``traceability-matrix.md``) is the one-page view: one honest status per
 requirement and the folded history. ``test-evidence.md`` used to repeat that history as a
 row per work event (hundreds of rows). It now carries what the RTM page does not: for each
 requirement the latest test result, the state of each test layer (unit / integration /
-end-to-end, from the traceability manifest), how many events touched it, and the link into
-the RTM's folded history for that requirement.
+end-to-end, from the traceability manifest), how many events touched it, and the link to
+the requirement's row in the RTM.
 
-The status words are the RTM's own (``build_rows``), so the two documents cannot disagree.
+The status words are the RTM's own (``build_rows``, one shared layer index), so the two documents
+cannot disagree on a requirement's status. (Without recorded work events the report keeps its
+legacy body and no drill-down: the RTM's legacy view reads the sections there, not these rows.)
 Sibling leaf modules plus two shared helpers (path set up here); never imports ``test_evidence`` or ``rtm_generator``.
 """
 
@@ -59,10 +61,10 @@ def drilldown_section(data: ComplianceData) -> list[str]:
     from markdown_table import escape_cell  # noqa: PLC0415 - shared/scripts is on sys.path (test_evidence)
     from tests_block import progression_result  # noqa: PLC0415 - shared skip-vs-fail SSOT (FR-01.10 AC12)
 
-    rows = build_rows(data)
+    layer_idx = load_layer_index(data.project_root)
+    rows = build_rows(data, layer_idx)
     if not rows:
         return []
-    layer_idx = load_layer_index(data.project_root)
     shown = shown_event_ids(data)
     counts = _events_per_fr(data)
     lines = [
@@ -73,7 +75,7 @@ def drilldown_section(data: ComplianceData) -> list[str]:
         "(`ok` = a passing test is recorded, `tagged, not run` = tests exist but no result is recorded, "
         "`none tagged` = a required layer without a tagged test, `failed` = a recorded failure, "
         "`n/a` = layer not required, `—` = unknown). "
-        f"*Events* links to the requirement's folded history in the [RTM]({RTM}).",
+        f"*Events* links to the requirement's row in the [RTM]({RTM}).",
         "",
         "| Requirement | Status | Tests passing | Result | Unit | Integration | E2E | Events | Last verified |",
         "|-------------|--------|---------------|--------|------|-------------|-----|--------|---------------|",
@@ -83,7 +85,8 @@ def drilldown_section(data: ComplianceData) -> list[str]:
         layers = [states.get(layer, "—") for layer in _LAYERS]
         n = counts.get(r.req.id, 0)
         events = f"[{n}]({RTM}#{fr_anchor_id(r.req.id)})" if n else "0"
-        # Skip-aware: a gap to the total is skipped tests, never a failure (FR-01.10 AC12).
+        # Skip-aware: a gap to the total is skipped tests, never a failure (FR-01.10 AC12); an explicit
+        # skip count with a residual still reads FAIL (as the D4 detective does), even beside Tested.
         result = (
             progression_result(r.latest.tests_passed, r.latest.tests_total,
                                r.latest.tests_skipped, data.baseline_failure_count)

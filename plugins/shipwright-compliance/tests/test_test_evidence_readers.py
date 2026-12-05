@@ -9,10 +9,10 @@ The reader inventory itself (which file names the path) is pinned in
 
 from __future__ import annotations
 
-
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEvent
 from scripts.lib.test_evidence import generate, generate_file

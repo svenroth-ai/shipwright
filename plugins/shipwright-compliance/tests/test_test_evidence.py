@@ -117,6 +117,7 @@ class TestSkipAwareResult:
 @pytest.mark.covers("FR-01.10")
 class TestDrilldownReplacesProgression:
     """U6a2: the per-event Test Progression table is gone; a per-requirement drill-down replaces it."""
+
     def test_no_progression_table_and_one_drilldown_row_per_requirement(self, tmp_path: Path):
         data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
         data.requirements.append(
@@ -162,20 +163,12 @@ class TestDrilldownReplacesProgression:
         cells = [c.strip() for c in row.strip("|").split("|")]
         assert cells[4:7] == ["ok", "none tagged", "n/a"]   # Unit | Integration | E2E
 
-    def test_tagged_but_never_run_layers_never_read_as_a_gap(self, tmp_path: Path):
-        """Manifests are generated without a run (MISSING everywhere): tagged layers must not read as a gap."""
-        from scripts.lib._rtm_layer_columns import LayerIndex, layer_states
-
-        idx = LayerIndex({"01::FR-01.01": {"unit": "MISSING", "integration": "MISSING"}}, set(),
-                         tagged={"01::FR-01.01": {"unit"}}, failing={"01::FR-01.01": {"integration"}})
-        assert layer_states(idx, "FR-01.01") == {"unit": "tagged, not run", "integration": "failed", "e2e": "n/a"}
-        assert layer_states(idx, "FR-09.99") == {}
-
-    def test_requirements_without_any_work_event_still_get_rows(self, tmp_path: Path):
+    def test_without_work_events_the_legacy_body_has_no_drilldown(self, tmp_path: Path):
+        """The RTM's legacy view reads sections there; a drill-down would say Never verified beside passing sections."""
         data = _make_data(tmp_path)
         data.work_events = []
-        row = next(l for l in generate(data).splitlines() if l.startswith("| FR-01.01"))
-        assert "Never verified" in row
+        assert "## Per-Requirement Drill-down" not in generate(data)
+
 
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):

@@ -2,7 +2,7 @@
 
 Produces .shipwright/compliance/test-evidence.md: a summary, the per-requirement
 drill-down (``_test_evidence_drilldown``), the real full-suite runs and the code-review
-evidence. The per-event timeline is the RTM's (``traceability-matrix.md``); the file stays
+evidence (the drill-down only when work events are recorded). The per-event timeline is the RTM's (``traceability-matrix.md``); the file stays
 at its path because the WebUI lists it and several verifiers read its provenance header.
 """
 
@@ -61,8 +61,8 @@ def generate(data: ComplianceData) -> str:
         lines.extend(_e2e_details(data))
         lines.extend(_code_review_evidence_events(data))
     else:
-        # Legacy fallback (requirements with no recorded work still get their rows)
-        lines.extend(drilldown_section(data))
+        # Legacy fallback: no work events, so no drill-down (it would say "Never verified"
+        # while the section results below pass).
         lines.extend(_test_execution_summary(data))
         lines.extend([
             "## Test Pyramid",
@@ -469,8 +469,8 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     # Parenthesized concat (NOT adjacent literals inside the list) so CodeQL's
     # py/implicit-string-concatenation-in-list doesn't read it as a missing comma.
     note = (
-        "_Synthesized from per-iterate **unit** results of the full-suite runs (subset runs are "
-        "left out) — Integration / pgTAP / E2E / Smoke "
+        "_Synthesized from per-iterate **unit** results of the full-suite runs (runs below half of "
+        "the largest recorded run are left out) — Integration / pgTAP / E2E / Smoke "
         "read `—` because no `test_run` events (the only source of a full layer breakdown) are "
         "recorded; an empty column means the breakdown is unavailable, not that a layer failed._"
     )

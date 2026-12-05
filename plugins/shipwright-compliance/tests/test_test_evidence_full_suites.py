@@ -5,9 +5,9 @@ Split from test_test_evidence_synthesis.py, which sits at its bloat baseline.
 
 from __future__ import annotations
 
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 from scripts.lib.data_collector import ComplianceData, WorkEvent
 from scripts.lib.test_evidence import generate
