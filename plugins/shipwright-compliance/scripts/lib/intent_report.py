@@ -221,8 +221,8 @@ def write_report(project_root: Path, report: dict) -> Path | None:
     """Write ``intent-report.json`` beside the dashboard; ``None`` when the project declares no intent.
 
     A project without a usable ``intent.md`` gets no file (its dashboard still carries the grade
-    line), and a stale file left by an earlier ``intent.md`` is removed, so a reader never sees
-    a report for an intent that is gone. LF bytes, whatever the platform.
+    line), and a stale file left by an earlier ``intent.md`` is removed (unless the delete fails, which
+    ``generate_file`` warns about), so a reader does not see a report for an intent that is gone. LF bytes, whatever the platform.
 
     The file is replaced atomically and durably (``atomic_write.durable_atomic_write``): a reader
     sees the old report or the new one, never half of one.

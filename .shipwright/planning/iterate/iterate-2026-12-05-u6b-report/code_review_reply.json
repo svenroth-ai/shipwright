@@ -1,38 +1,46 @@
 {
-  "section": "U6b-report",
+  "section": "U6b-report (run iterate-2026-12-05-u6b-report, commit f616437bd4dfab918d455b0abbe54abece1a31b3)",
   "review": [
     {
       "severity": "low",
-      "category": "readability",
-      "file": "plugins/shipwright-compliance/scripts/lib/_intent_report_render.py",
-      "line": 427,
-      "finding": "The footer and the AC20 wording say page one is 'everything before the page-one marker', but the marker is an HTML comment (`<!-- intent-report:page-one-end -->`). Anyone reading the rendered dashboard cannot see where page one ends. The rule is correct for code (page_one_lines) but not something a human reader can check.",
-      "suggestion": "Optional: point to something the reader can see (for example 'everything above the first folded section'), or leave it as is and accept that only code uses this definition."
+      "category": "correctness",
+      "file": "plugins/shipwright-compliance/scripts/lib/_dashboard_top.py",
+      "line": 324,
+      "finding": "The page-one budget is PAGE_ONE_MAX_LINES - len(head), and production never checks that it holds. page_one() keeps to the budget only while budget >= _FIXED_LINES + extra + 1 (overflow branch: shown = max(budget - 9 - extra - 1, 0), but the fixed lines are emitted anyway). If the provenance block ever grows enough to leave fewer than about 11 lines, page one goes past 40 lines without any error, and only the on-repo test would catch it. Today's head is small (31 of 40 on this repo), so the risk is latent.",
+      "suggestion": "Optional: when page_one_lines(text) > PAGE_ONE_MAX_LINES in render(), log it or assert it, or add a unit test that pins the head size. Not blocking."
     },
     {
       "severity": "low",
-      "category": "architecture",
-      "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py",
-      "line": 42,
-      "finding": "intent_report.py imports the private helper `_day` from `_audit_disclosure_render`, and `_intent_report_rows.py:9` imports the private constant `_UNASSIGNED` from `_rtm_capability_view`. Both reach into another module's private names inside the same plugin. This works, but a rename in either source module would break the report without warning.",
-      "suggestion": "Optional boy-scout fix: give both names a public alias in their source modules. Not blocking."
-    },
-    {
-      "severity": "low",
-      "category": "readability",
-      "file": "plugins/shipwright-compliance/tests/test_intent_report.py",
-      "line": 1135,
-      "finding": "Blank lines between top-level definitions are uneven. There is one blank line instead of two before several tests (test_intent_report.py around lines 1135, 1183 and 1193 of the diff; test_intent_report_edges.py around 1307, 1328 and 1340; integration-tests/test_intent_report_contract.py around 168) and before `__all__` in shared/contracts/compliance.py (diff line 1584). There are three blank lines after the imports in test_intent_report.py. The curated ruff gate does not check this, so it is cosmetic only.",
-      "suggestion": "Normalise to two blank lines while the files are open anyway. Not blocking."
+      "category": "correctness",
+      "file": "shared/contracts/compliance.py",
+      "line": 1663,
+      "finding": "The new contract-reader branch has no test through the contract: a schema that cannot be read (UNCHECKABLE prefix), which must give back the dict and not raise. test_an_unreadable_schema_file_does_not_stop_the_dashboard covers only the writer side (generate_file).",
+      "suggestion": "Add one integration test in integration-tests/test_intent_report_contract.py: monkeypatch the schema path to point at a missing file and assert that read_intent_report returns the dict."
     },
     {
       "severity": "low",
       "category": "architecture",
       "file": "shared/scripts/lib/compliance_refresh.py",
-      "line": 75,
-      "finding": "Two unrelated comment blocks (DERIVES_FROM_CI_HISTORY and RUN_WRITTEN) were shortened only to make room for the new lines. The file now sits at exactly 300 lines, the source limit. The meaning of the comments is kept, but the next addition will cross the limit.",
-      "suggestion": "Nothing to do now. Note for the next unit that touches this file: split it, do not compress more comments."
+      "line": 1833,
+      "finding": "Two comment blocks that have nothing to do with the feature (DERIVES_FROM_CI_HISTORY, RUN_WRITTEN) were reworded only so the file stays at exactly 300 lines after the INTENT_REPORT additions. No information is lost, but the file now sits at its limit with no headroom, and the new EXCLUDED entry is one line of about 260 characters.",
+      "suggestion": "Acceptable as it is. The next change to this file should split it instead of compressing comments again."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py",
+      "line": 751,
+      "finding": "Imports private names across modules: `_day` from _audit_disclosure_render and `_UNASSIGNED` from _rtm_capability_view (in _intent_report_rows.py). Both are now load-bearing for the published report, but their owners treat them as internal.",
+      "suggestion": "Optional: give them public names (day_of / UNASSIGNED) in their own modules when those modules are next touched."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-compliance/tests/test_intent_report.py",
+      "line": 1194,
+      "finding": "Inconsistent spacing between tests: some test functions have one blank line between them (test_intent_report.py at about 1194, 1242, 1252; test_intent_report_edges.py at about 1366, 1387, 1399, 1407; test_intent_report_contract.py at 215; test_intent_report_grade_line.py at 1445), and three blank lines follow the imports. ruff's curated set does not gate this.",
+      "suggestion": "Normalise to two blank lines. Cosmetic."
     }
   ],
-  "notes": "VERDICT: PASS. No correctness, security or performance defects found; the 4 findings are all low and non-blocking. The architecture rules check (.shipwright/agent_docs/conventions.md) was not run in this pass, so I make no claim about architecture-rule violations. Line counts in the worktree, against the 300 limit: intent_report.py 277, _intent_report_render.py 159, _intent_report_rows.py 54, _dashboard_top.py 36, _dashboard_legacy.py 52, test_intent_report.py 286, test_intent_report_edges.py 113, test_intent_report_grade_line.py 82, test_intent_report_on_shipwright.py 68, integration-tests/test_intent_report_contract.py 134 (from the diff header), shared/contracts/compliance.py 281, derived_snapshots.py 276, run_written_ledger.py 268, compliance_refresh.py 300 (at the limit, not over). compliance_report.py is 332, down from its grandfathered baseline of 359 (.shipwright/config/shipwright_bloat_baseline.json line 280), so no ratchet. No new file crosses a limit and no baseline entry changed. Points I checked and found sound: (1) page_one keeps the line budget in all three branches, including the short-budget branch with its 'N more in the folded table' row; avail<0 guarantees pending>=1; the full table is folded right after the marker. (2) The report is validated before either file is replaced; the dashboard is written first and the report second, both atomically, and both carry the same 'generated' stamp. (3) The schema's verdict enum (pass/fail/null) matches audit_disclosure._VERDICTS, so a recorded audit cannot fail the shape. The grade letters A/B/'?' match control_grade. Timestamp defaults to '' and the schema accepts it as a string. (4) Text from intent.md cannot inject markup: reasons go through _plain; capability labels go through escape_cell; markup or pipes in a declaration are refused by the parser (tested); an OSError reason carries no machine path (tested). (5) The handling of derived snapshots is consistent across all files: DERIVED_SNAPSHOTS (14 entries) minus RESTORABLE_SNAPSHOTS (10) = {ledger x2, handoff, intent report}; BEST_EFFORT_CARRY and the EXCLUDED/CLASSIFICATION entries in compliance_refresh match; both .gitignore copies carry the line. (6) The contract reader returns None when the file is missing, raises ValueError when the file is unreadable, has the wrong version or breaks the shape, and accepts extra keys; the 'jsonschema missing' leniency is the same on the writer and reader side. (7) AC20 parts each have a test: grade line first, capability table with gaps ranked first plus the fold pointer, the other sections folded, the footer, a JSON report beside the dashboard, no intent means no table and no JSON, and an intent without capabilities means a report but no table. Known and decided items (JSON report, schema and reader kept; report gitignored and outside the seven-file refresh set; scenario capability ids not filtered) were not raised again. Files: spec C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid\\.shipwright\\planning\\iterate\\campaigns\\intent-pyramid\\sub-iterates\\U6b-report.md; diff C:\\Users\\SvenRoth\\AppData\\Local\\Temp\\claude\\ba2c9fcfeaaf0c50\\c7be30c9-d0a8-4936-98b6-bb359d9e8446\\scratchpad\\u6b_code.diff; reviewed tree C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6b at commit 7f51c0e1cc782e639134d7e5ec90fc4b24823e12."
+  "notes": "Line counts (measured in the worktree): compliance_report.py 335, under its grandfathered 359, so it shrinks and does not ratchet. intent_report.py 286, _intent_report_render.py 159, _intent_report_rows.py 54, _dashboard_top.py 36, _dashboard_legacy.py 52, shared/contracts/compliance.py 283, derived_snapshots.py 276, run_written_ledger.py 268, compliance_refresh.py 300 (at the limit, not over). The test files are all under 300 (test_intent_report.py 286). No new crossing needs a baseline entry.\n\nArchitecture rules: the block in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo) was read and checked. No violation; intent-report.json sits beside dashboard.md (generated-files-next-to-source). The profile-id comparison was not performed (no .shipwright/profiles/shipwright-monorepo.json was looked up in this review).\n\nItems checked, no finding:\n- AuditRecord.verdict is restricted to pass/fail at parse time, so the schema enum [pass, fail, null] cannot reject a real record.\n- ComplianceData.timestamp defaults to \"\" (string), which matches the schema.\n- durable_read_text raises FileNotFoundError (subclass of OSError, caught first), so 'no report' still returns None and a decode error becomes ValueError.\n- page_one budget arithmetic holds in both branches (9 + caps + extra + 3 + items <= budget; overflow branch 9 + shown + extra + 1 == budget).\n- The OSError-as-warning path in generate_file is tested.\n- A schema-shape failure stops the run before either file is replaced, and this is tested.\n- Hostile intent text cannot reach the page (parser refusal plus escape_cell plus _plain).\n- No machine path leaks into the reason.\n\nBehaviour change outside the spec, harmless: generate_file now writes dashboard.md through durable_atomic_write (LF bytes) instead of Path.write_text, so on Windows the working copy of dashboard.md goes from CRLF to LF. .gitattributes has no rule for it, so this shows only in local byte comparisons.\n\nExternal LLM review: not run in this pass.\n\nVerdict: PASS (low findings only, none blocking)."
 }

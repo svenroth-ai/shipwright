@@ -29,4 +29,5 @@ Whether the report must be committed on the default branch. Today it is gitignor
 
 - Scenario `capabilities` in the JSON list every capability id from the FR tables, including ids `intent.md` does not declare; capability counts are unaffected (low, accepted).
 - `group_e`'s snapshot-audit `--fix` still rewrites only `dashboard.md`; the next compliance run rewrites both (low, accepted).
+- A failed report write (a Windows lock) or a failed delete of a stale report is a stderr warning; `update_compliance` still reports success and carries no warning field (low, accepted: no gate reads the file). The contract reader does not detect a stale pair; consumers compare `generated` with the dashboard.
 - `build_report` recomputes the grade, the RTM rows and the audit freshness that the dashboard sections also compute (one extra pass of file reads per run).

@@ -238,7 +238,9 @@ def read_intent_report(project_root: "Path | str") -> "dict | None":
     ``None`` means there is no report: the project declares no intent, or compliance has not
     run yet. A file that exists but cannot be read, is not JSON, has another ``report_version``
     or does not validate against the published shape raises ``ValueError`` naming the problem,
-    never a half-read dict.
+    never a half-read dict (the shape check is skipped when it cannot be made: no ``jsonschema``, an unreadable
+    schema file). The reader does not detect a report left from an earlier run: compare its ``generated`` with
+    the ``Generated:`` line of ``dashboard.md`` when that matters.
     """
     path = Path(project_root) / INTENT_REPORT_RELPATH
     try:
