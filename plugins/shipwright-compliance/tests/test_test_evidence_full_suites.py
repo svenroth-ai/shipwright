@@ -5,6 +5,8 @@ Split from test_test_evidence_synthesis.py, which sits at its bloat baseline.
 
 from __future__ import annotations
 
+
+import pytest
 from pathlib import Path
 
 from scripts.lib.data_collector import ComplianceData, WorkEvent
@@ -12,6 +14,7 @@ from scripts.lib.test_evidence import generate
 
 
 class TestFullSuiteRunsAreReal:
+    @pytest.mark.covers("FR-01.10")
     def test_only_real_full_suites_are_listed(self, tmp_path: Path):
         """U6a2: subset runs (< half of the largest run) and zero-test events are not full suites."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
@@ -28,6 +31,7 @@ class TestFullSuiteRunsAreReal:
         assert "1000/1000" in suite_section
         assert "40/40" not in suite_section
 
+    @pytest.mark.covers("FR-01.10")
     def test_rows_are_oldest_first_by_timestamp_not_log_order(self, tmp_path: Path):
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
         data.work_events = [
@@ -40,6 +44,7 @@ class TestFullSuiteRunsAreReal:
         section = generate(data).split("## Full Suite Runs")[1]
         assert section.index("10/10") < section.index("11/11")
 
+    @pytest.mark.covers("FR-01.10")
     def test_single_recorded_run_is_the_full_suite(self, tmp_path: Path):
         """The cutoff is relative to the largest run: with one run recorded, that run is the baseline."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
@@ -48,6 +53,7 @@ class TestFullSuiteRunsAreReal:
         data.test_runs = []
         assert "7/7" in generate(data).split("## Full Suite Runs")[1]
 
+    @pytest.mark.covers("FR-01.10")
     def test_a_large_partial_run_is_a_documented_limit(self, tmp_path: Path):
         """No event carries an explicit full-suite marker, so a partial run at or above half of the
         largest run IS listed (documented in hooks-and-pipeline.md); one below half is not."""

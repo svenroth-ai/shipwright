@@ -9,6 +9,8 @@ The reader inventory itself (which file names the path) is pinned in
 
 from __future__ import annotations
 
+
+import pytest
 import sys
 from pathlib import Path
 
@@ -37,12 +39,14 @@ def _data(tmp_path: Path) -> ComplianceData:
     return data
 
 
+@pytest.mark.covers("FR-01.10")
 def test_file_is_written_at_the_path_the_readers_name(tmp_path: Path):
     path = generate_file(tmp_path, _data(tmp_path))
     assert path == tmp_path / ".shipwright" / "compliance" / "test-evidence.md"
     assert path.read_text(encoding="utf-8").startswith("# Test Evidence Report\n")
 
 
+@pytest.mark.covers("FR-01.10")
 def test_provenance_header_precedes_every_section(tmp_path: Path):
     lines = generate(_data(tmp_path)).splitlines()
     first_section = next(i for i, l in enumerate(lines) if l.startswith("## "))
@@ -51,6 +55,7 @@ def test_provenance_header_precedes_every_section(tmp_path: Path):
     assert "Source-State: run=run-1" in header
 
 
+@pytest.mark.covers("FR-01.10")
 def test_header_readers_do_not_depend_on_the_body(tmp_path: Path):
     """Replace everything below the header with unrelated text: the header consumers still work."""
     path = generate_file(tmp_path, _data(tmp_path))
@@ -62,6 +67,7 @@ def test_header_readers_do_not_depend_on_the_body(tmp_path: Path):
     assert "Generated: 2026-12-05T00:00:00Z" in mutated and "Source-State: run=run-1" in mutated
 
 
+@pytest.mark.covers("FR-01.10")
 def test_phase_stamp_round_trips_and_staleness_ignores_it(tmp_path: Path):
     path = generate_file(tmp_path, _data(tmp_path))
     stamp_phase_source(path, PhaseRunSource("test", "run-xyz"))

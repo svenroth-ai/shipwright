@@ -1,0 +1,1 @@
+- **iterate-2026-12-05-u6a2-test-evidence-merge** (2026-12-05): Convention — test-evidence.md keeps its path and provenance header; its body is a per-requirement drill-down plus real full-suite runs, built from the RTM's own build_rows. → decision_log (ADR via Run-ID: iterate-2026-12-05-u6a2-test-evidence-merge)

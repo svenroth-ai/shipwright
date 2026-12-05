@@ -114,9 +114,9 @@ class TestSkipAwareResult:
         assert "skipped" not in result
 
 
+@pytest.mark.covers("FR-01.10")
 class TestDrilldownReplacesProgression:
     """U6a2: the per-event Test Progression table is gone; a per-requirement drill-down replaces it."""
-
     def test_no_progression_table_and_one_drilldown_row_per_requirement(self, tmp_path: Path):
         data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
         data.requirements.append(
