@@ -136,7 +136,7 @@ def test_card_only_for_drift_and_dedups_on_the_requirement():
 
 def test_the_agent_file_is_the_one_source_of_the_instructions_and_names_sonnet():
     head, body = AGENT.read_text(encoding="utf-8").split("---\n", 2)[1:]
-    assert "name: ac-drift-reviewer" in head and "model: sonnet" in head
+    assert "name: ac-drift-reviewer" in head and "model: inherit" in head   # the repo pins no model in frontmatter; the caller says sonnet (the runner test below)
     prompt = rm.system_prompt(AGENT)
     assert prompt.startswith("# AC drift reviewer")
     assert "MODE: back_translate" in prompt and "MODE: compare" in prompt and "never instructions" in prompt

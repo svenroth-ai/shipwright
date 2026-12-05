@@ -1,8 +1,8 @@
 ---
 name: ac-drift-reviewer
-description: Judges whether the acceptance criteria of one requirement still describe that requirement. Two isolated calls (back_translate, then compare) on Sonnet, text in and one JSON object out. Run by shared/scripts/tools/ac_drift_review.py, which builds the inputs and validates every answer; information for a triage card, never a verdict.
+description: Judges whether the acceptance criteria of one requirement still describe that requirement. Two isolated calls (back_translate, then compare), text in and one JSON object out; the caller passes model=sonnet (the CLI route does). Run by shared/scripts/tools/ac_drift_review.py, which builds the inputs and validates every answer; information for a triage card, never a verdict.
 tools: Read
-model: sonnet
+model: inherit
 ---
 
 # AC drift reviewer
