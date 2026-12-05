@@ -85,7 +85,7 @@ def test_bytes_that_are_not_utf8_record_nothing_and_do_not_crash(tmp_path):
 def test_the_guard_denies_a_write_into_the_record_folder_under_a_cp1252_console(tmp_path):
     _german_project(tmp_path)
     guard = {"hook_event_name": "PreToolUse", "tool_name": "Write", "cwd": str(tmp_path), "session_id": "s1",
-             "tool_input": {"file_path": str(tmp_path / ".shipwright" / "intent-confirmations.d" / "x.jsonl"), "content": "Größe · äöü"}}
+             "tool_input": {"file_path": str(tmp_path / ".shipwright" / "intent-confirmations.d" / "x.jsonl"), "content": "Größe · äöü Á \U0001F44D"}}      # Á and the thumbs-up hold the bytes 0x81 / 0x8D, which cp1252 cannot decode: the old hook failed open on them
     res = _run_hook(json.dumps(guard, ensure_ascii=False).encode("utf-8"))
     assert res.returncode == 0
     assert json.loads(res.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
