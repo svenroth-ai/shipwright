@@ -39,6 +39,9 @@ repository does not count), `not scored` with it. The JSON output is unchanged, 
 
 - The 180 s limit is the release runner's `subprocess.run(timeout=...)` as for every other `prepare` command. On Windows the grandchild python that `uv run` starts may outlive a
   kill of `uv` itself and hold the pipes, so the bound is not proven there; this is a property of the runner, not of the sweep, and is left as it is.
+- The answer check does not trust, rather than repair, an answer it cannot print: a `detail` or `routed` id holding a lone surrogate (JSON `\ud800` decodes to one; a non-UTF-8 file name on
+  WSL can produce `\udcXX`) makes the sweep `unavailable`, because `release.py` prints strict UTF-8 after the run state is saved and would otherwise end in a traceback. `sweep_version` must be
+  the integer 1 (neither `true` nor `1.0`).
 - "Writes no file" is the tool's own behaviour (no write in the code layers it calls, no bytecode: `sys.dont_write_bytecode`). `uv run` with the project as working directory
   may sync a `.venv` or lock file, as every earlier `uv run` of `prepare` already did; by the time the sweep runs that state is in sync.
 - A repository with no `.shipwright/` directory moves from routing state absent to partial when it adds `intent.md`; both route to the heuristic engine, so grade, score and

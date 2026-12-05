@@ -36,14 +36,27 @@ def _object(text: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _text(value: Any) -> bool:
+    """A string the release can print: JSON ``\\ud800`` decodes to a lone surrogate, which ``release.py``'s strict UTF-8 output would
+    refuse with a traceback after the run state was saved. An answer holding one is not trusted (``unavailable``), not repaired."""
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def run(rec: Recorder, shared: Path, root: Path) -> dict[str, Any]:
     """The sweep's answer, shape-checked. Anything but a well-formed answer is ``unavailable``, never an exception."""
     done = rec.run(KEY, uv_script(shared / "scripts" / "tools" / "intent_drift_sweep.py", "--project-root", str(root)), timeout=TIMEOUT)
     out = _object(done.stdout)
     routed, detail = out.get("routed"), out.get("detail")
-    if (done.exit != 0 or out.get("sweep_version") != SWEEP_VERSION or out.get("status") not in _STATUSES
-            or out.get("intent") not in ("declared", "none") or not isinstance(detail, str)
-            or not isinstance(routed, list) or not all(isinstance(r, str) for r in routed)):
+    version = out.get("sweep_version")
+    if (done.exit != 0 or type(version) is not int or version != SWEEP_VERSION  # `is int`: neither true nor 1.0 is version 1
+            or out.get("status") not in _STATUSES or out.get("intent") not in ("declared", "none")
+            or not _text(detail) or not isinstance(routed, list) or not all(_text(r) for r in routed)):
         return _unavailable(f"the drift sweep gave no usable answer (exit {done.exit})")
     return {"status": out["status"], "routed": routed, "detail": detail[:_DETAIL_CAP], "intent": out["intent"]}
 

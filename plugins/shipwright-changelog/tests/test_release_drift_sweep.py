@@ -66,12 +66,27 @@ def test_a_long_list_is_cut_to_eight_ids_with_the_rest_counted(tmp_path, plugin_
     {"drift-sweep": {"stdout": json.dumps({**ROUTED, "sweep_version": 2})}},             # a tool of another shape
     {"drift-sweep": {"stdout": json.dumps({k: v for k, v in ROUTED.items() if k != "sweep_version"})}},
     {"drift-sweep": {"stdout": json.dumps({**ROUTED, "intent": "maybe"})}},
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "sweep_version": True})}},          # true and 1.0 are not the integer 1
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "sweep_version": 1.0})}},
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "detail": "x \ud800"})}},            # a lone surrogate cannot be printed as UTF-8
+    {"drift-sweep": {"stdout": json.dumps({**ROUTED, "routed": ["FR-01.01", "FR-\udcff"]})}},
 ])
 def test_no_usable_answer_is_unavailable_and_the_release_goes_on(tmp_path, plugin_root, answer):
     code, out = run_prepare(tmp_path, plugin_root, ok_runner(**answer))
     assert (code, out["status"]) == (0, "ok") and out["version"] == "1.3.0"
     assert out["drift_sweep"]["status"] == "unavailable" and out["drift_sweep"]["routed"] == []
     assert any(n.startswith("Notice: the drift sweep could not run") and "the release goes on" in n for n in out["notices"])
+
+
+@pytest.mark.parametrize("bad", [{"detail": "x \ud800"}, {"routed": ["FR-\udcff"]}])
+def test_an_unprintable_answer_never_reaches_the_cli_output_and_the_release_still_prints_its_json(tmp_path, capsys, bad):
+    """The CLI's real output path (``release.main``: strict UTF-8, ``json.dumps(ensure_ascii=False)``), not only ``prepare``'s return value."""
+    import release
+    fake = ok_runner(**{"drift-sweep": {"stdout": json.dumps({**ROUTED, **bad})}})
+    code = release.main(["prepare", "--project-root", str(tmp_path)], runner=fake)
+    printed = json.loads(capsys.readouterr().out)
+    assert code == 0 and printed["status"] == "ok"
+    assert printed["drift_sweep"]["status"] == "unavailable" and printed["drift_sweep"]["routed"] == []
 
 
 def test_the_real_tool_through_the_real_runner_routes_a_drifting_requirement_and_writes_nothing(tmp_path, plugin_root):
