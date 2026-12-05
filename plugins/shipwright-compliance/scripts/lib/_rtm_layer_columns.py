@@ -121,4 +121,11 @@ def layer_problems(index: LayerIndex, fr_id: str) -> tuple[list[str], list[str]]
     return untagged, failed
 
 
-__all__ = ["LayerIndex", "layer_problems", "load_layer_index"]
+def layer_cells(index: LayerIndex, fr_id: str) -> dict[str, str]:
+    """``{layer: glyph}`` for an FR, ``{}`` when the manifest does not know it or the id is ambiguous."""
+    if fr_id in index.collisions:
+        return {}
+    return dict(index.by_key.get(_key_for_id(fr_id), {}))
+
+
+__all__ = ["LayerIndex", "layer_cells", "layer_problems", "load_layer_index"]

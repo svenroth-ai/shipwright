@@ -102,13 +102,15 @@ class TestEventDisplayName:
 # --- AC-1 Test Progression Source link -----------------------------------
 
 class TestProgressionSourceLink:
+    """AC-1 (U6a2): the Last verified cell of the per-requirement drill-down links the RTM timeline row."""
+
     def test_canonical_iterate_links_cross_file(self, tmp_path):
         out = te_generate(_data(tmp_path, [_ev("evt-7620210f", "2026-06-01T00:00:00Z")]))
-        assert "[iterate](traceability-matrix.md#evt-7620210f)" in out
+        assert "[iter](traceability-matrix.md#evt-7620210f)" in out
 
     def test_noncanonical_id_stays_plain(self, tmp_path):
         out = te_generate(_data(tmp_path, [_ev("ev-x", "2026-06-01T00:00:00Z")]))
-        assert "traceability-matrix.md#" not in out
+        assert "traceability-matrix.md#evt-" not in out
 
 
 # --- AC-2 Requirements Coverage (iter) link + AC-3 anchor ----------------

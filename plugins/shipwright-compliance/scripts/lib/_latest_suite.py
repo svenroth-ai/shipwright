@@ -42,6 +42,18 @@ class LatestSuite:
     changes_since: int  # work events recorded after it (no full re-run)
 
 
+def full_suite_events(work_events) -> list:
+    """The work events that are real full suites (same predicate as the latest-suite pick), in input order.
+
+    Subset (``--related``) runs and docs-only events (0 tests) are not full suites and are
+    left out; an empty list when no event ran any test."""
+    tested = [we for we in work_events if we.tests_total > 0]
+    if not tested:
+        return []
+    threshold = max(we.tests_total for we in tested) * FULL_SUITE_FRACTION
+    return [we for we in tested if we.tests_total >= threshold]
+
+
 def resolve_latest_full_suite(work_events) -> LatestSuite | None:
     """Return the most recent full-suite run, or None when none qualifies.
 

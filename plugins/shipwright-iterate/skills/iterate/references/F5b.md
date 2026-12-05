@@ -122,7 +122,7 @@ uv run "{shared_root}/scripts/tools/finalize_iterate.py" \
 
 **Plain-language `summary` (readability).** The one-sentence, jargon-free
 `summary` says what changed in terms a non-expert can read. The compliance Event
-column (Test Evidence "Test Progression" + RTM "Verification Timeline") prefers
+column (RTM "Verification Timeline" + Test Evidence drill-down) prefers
 it over the technical `description`; omit it and the column falls back to
 `description`. Merged verbatim via `--event-extras-json`; forward-only (it only
 affects events recorded from now on).

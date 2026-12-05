@@ -134,7 +134,7 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
                 id=f"ev-q-{i}",
                 timestamp=f"2026-04-{(i % 28) + 1:02d}T00:00:00Z",
                 source="iterate", description=f"qualifying {i}",
-                tests_passed=10 + i, tests_total=20 + i,
+                tests_passed=100 + i, tests_total=120 + i,
             ))
         # 10 non-qualifying (tests_total=0) interleaved.
         for i in range(10):
@@ -156,8 +156,8 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         assert len(table_lines) == 30, (
             f"expected 30 rows after filter+cap, got {len(table_lines)}"
         )
-        # The last qualifying event MUST appear (passed=10+34=44, total=20+34=54).
-        assert "44/54" in result
+        # The last qualifying event MUST appear (passed=100+34=134, total=120+34=154).
+        assert "134/154" in result
 
     def test_integration_pgtap_e2e_smoke_all_dash(self, tmp_path: Path):
         """work_completed events don't carry Integration / pgTAP / Smoke
@@ -213,7 +213,7 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         source_events = [
             WorkEvent(
                 id="ev-A", timestamp="2026-05-20T10:00:00Z", source="iterate",
-                description="A change", tests_passed=10, tests_total=10,
+                description="A change", tests_passed=10, tests_total=11,
             ),
             WorkEvent(
                 id="ev-B", timestamp="2026-05-21T11:00:00Z", source="build",
@@ -241,7 +241,7 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
                 f"expected 8 cells per row, got {len(cells)}: {cells!r}"
             )
         # File-order preserved: ev-A first, ev-B second.
-        assert parsed[0][1] == "iterate" and parsed[0][2] == "10/10"
+        assert parsed[0][1] == "iterate" and parsed[0][2] == "10/11"
         assert parsed[1][1] == "build" and parsed[1][2] == "20/22"
 
     def test_drift_protection_both_branches_render_same_columns(

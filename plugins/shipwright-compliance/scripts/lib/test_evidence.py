@@ -1,7 +1,9 @@
 """Test Evidence Report generator.
 
-Produces .shipwright/compliance/test-evidence.md with per-section test results,
-test execution summary (unit/smoke/e2e), and links to specs and test files.
+Produces .shipwright/compliance/test-evidence.md: a summary, the per-requirement
+drill-down (``_test_evidence_drilldown``), the real full-suite runs and the code-review
+evidence. The per-event timeline is the RTM's (``traceability-matrix.md``); the file stays
+at its path because the WebUI lists it and several verifiers read its provenance header.
 """
 
 from __future__ import annotations
@@ -11,9 +13,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib.mermaid import testing_pyramid_diagram
-from scripts.lib._latest_suite import resolve_latest_full_suite  # AR-02
-from scripts.lib._rtm_timeline import shown_event_ids
-from scripts.lib.event_display import event_anchor, event_display_name
+from scripts.lib._latest_suite import full_suite_events, resolve_latest_full_suite  # AR-02
+from scripts.lib._test_evidence_drilldown import drilldown_section
+from scripts.lib.event_display import event_display_name
 from scripts.lib._provenance import provenance_lines
 
 # Cross-cutting markdown helper lives at shared/scripts/markdown_table.py
@@ -23,7 +25,7 @@ _SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
 if str(_SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SHARED_SCRIPTS))
 from markdown_table import escape_cell  # noqa: E402
-import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p); from tests_block import progression_result  # noqa: E402 — shared skip-vs-fail SSOT
+import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)
 
 if TYPE_CHECKING:
     from scripts.lib.data_collector import ComplianceData
@@ -40,20 +42,19 @@ def generate(data: ComplianceData) -> str:
 
     # Use event-based generation if events exist
     if data.work_events:
-        lines.extend(_test_progression(data))
-        # Iterate-2026-05-21-empirical-followups AC-2: when no explicit
-        # test_run events exist on the wire (the common case empirically
-        # — both shipwright and webui carry zero today), synthesize the
-        # Full Suite Runs table from work_completed events instead of
-        # silently omitting the section. test_run-based rendering wins
-        # when present (canonical 4-layer breakdown). Synthesis branch
-        # is gated on BOTH (a) no test_runs AND (b) at least one
-        # qualifying work_event — gate is explicit at the call site
-        # (code-review OpenAI finding #2) so reading `generate()` makes
-        # the fallback condition obvious.
+        lines.extend(_summary(data))
+        # Intent pyramid U6a2: the per-event "Test Progression" table is gone (the RTM
+        # carries the folded per-requirement history); this report keeps a per-requirement
+        # drill-down and the real full-suite runs.
+        lines.extend(drilldown_section(data))
+        # When no explicit test_run events exist on the wire (the common case: both
+        # shipwright and webui carry zero), synthesize the Full Suite Runs table from the
+        # work_completed events that ARE full suites (see `full_suite_events`); test_run-based
+        # rendering wins when present (canonical 4-layer breakdown). The gate is explicit at
+        # the call site: no test_runs AND at least one qualifying work_event.
         if data.test_runs:
             lines.extend(_full_suite_runs(data))
-        elif any(we.tests_total > 0 for we in data.work_events):
+        elif full_suite_events(data.work_events):
             lines.extend(_full_suite_runs_from_work_events(data))
         # else: no test_runs AND no qualifying work_events — emit nothing
         # (matches prior behavior: `_full_suite_runs(data)` returned `[]`).
@@ -366,11 +367,8 @@ def _code_review_evidence(data: ComplianceData) -> list[str]:
 # Event-based generation
 # ---------------------------------------------------------------------------
 
-def _test_progression(data: ComplianceData) -> list[str]:
-    """Test progression timeline from work events."""
-    if not data.work_events:
-        return []
-
+def _summary(data: ComplianceData) -> list[str]:
+    """Summary metrics from work events (the per-event timeline lives in the RTM)."""
     iterate_events = [we for we in data.work_events if we.source == "iterate"]
     new_from_iterate = sum(we.tests_new for we in iterate_events)
 
@@ -392,75 +390,8 @@ def _test_progression(data: ComplianceData) -> list[str]:
     if new_from_iterate:
         lines.append(f"| New tests from iterations | +{new_from_iterate} |")
 
-    lines.extend([
-        "",
-        "## Test Progression",
-        "",
-        "| # | Event | Source | Layer | New Tests | Suite Total | Result | Date |",
-        "|---|-------|--------|-------|-----------|-------------|--------|------|",
-    ])
-    rtm_anchored = shown_event_ids(data)  # the RTM folds history per FR, so link only what it still carries
-    for i, we in enumerate(reversed(data.work_events), 1):
-        name = we.section if we.source == "build" else event_display_name(we)
-        # Source links to the event's Verification Timeline row in the RTM (AC-1); else plain text.
-        frag = event_anchor(we.id, "traceability-matrix.md") if we.id in rtm_anchored else None
-        source = f"[{we.source}]({frag})" if frag else we.source
-        layer = _classify_work_event_layer(we)
-
-        # New tests display
-        if we.source == "iterate":
-            new_parts = []
-            if we.tests_new:
-                new_parts.append(f"+{we.tests_new}")
-            if we.tests_modified:
-                new_parts.append(f"{we.tests_modified} mod")
-            new_cell = ", ".join(new_parts) if new_parts else "+0"
-        else:
-            new_cell = f"+{we.tests_total}" if we.tests_total > 0 else "—"
-
-        suite = f"{we.tests_passed}/{we.tests_total}" if we.tests_total > 0 else "—"
-        result = progression_result(
-            we.tests_passed, we.tests_total, we.tests_skipped, data.baseline_failure_count
-        )
-        date = we.timestamp[:10]
-
-        lines.append(
-            f"| {i} | {escape_cell(name)} | {escape_cell(source)} "
-            f"| {escape_cell(layer)} | {escape_cell(new_cell)} | {escape_cell(suite)} "
-            f"| {escape_cell(result)} | {escape_cell(date)} |"
-        )
-
     lines.append("")
     return lines
-
-
-def _classify_work_event_layer(we) -> str:
-    """Classify which test layers a work_completed event exercised.
-
-    Iterate B.3 (ADR-057): solo-dev quick-read column on the Test
-    Progression table. Derived from the existing ``tests`` block —
-    no new event field. Heuristic:
-
-    - ``e2e_run=True`` and ``tests.total > 0`` → ``"mixed"``
-    - ``e2e_run=True`` only                    → ``"e2e"``
-    - ``tests.total > 0`` only                 → ``"unit"``
-    - otherwise                                → ``"—"``
-
-    Integration / pgtap layers don't land on per-event work-completed
-    records today; they only appear on full-suite ``test_run`` events
-    where the Full Suite Runs table already breaks them out. Promoting
-    them to per-work-event granularity is deferred (would require a
-    new ``tests.layers`` array on the work_completed wire format).
-    """
-    has_unit = we.tests_total > 0
-    has_e2e = bool(we.e2e_run)
-    if has_unit and has_e2e:
-        return "mixed"
-    if has_e2e:
-        return "e2e"
-    if has_unit:
-        return "unit"
-    return "—"
 
 
 def _full_suite_runs(data: ComplianceData) -> list[str]:
@@ -520,24 +451,25 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     would mislead operators. The honest note under the heading says exactly that
     so an empty column reads as "breakdown unavailable", not "tests missing".
 
-    Selection: filter on ``tests_total > 0`` FIRST (zero-test docs / tooling
-    iterates don't consume the cap), then cap at the last ``_SYNTHESIS_CAP`` in
-    file order. Returns ``[]`` (no section) when no qualifying events exist.
+    Selection (U6a2): only REAL full suites - events that reach half of the largest run
+    seen (``full_suite_events``); subset runs and zero-test docs / tooling iterates are not
+    full suites and are left out - then cap at the last ``_SYNTHESIS_CAP`` in file order.
+    Returns ``[]`` (no section) when no qualifying events exist.
     """
     if not data.work_events:
         return []
 
-    qualifying = [we for we in data.work_events if we.tests_total > 0]
+    qualifying = full_suite_events(data.work_events)
     if not qualifying:
         return []
 
-    # Cap at the last 30 in file order (filter-first per OpenAI #3).
     rows = qualifying[-_SYNTHESIS_CAP:]
 
     # Parenthesized concat (NOT adjacent literals inside the list) so CodeQL's
     # py/implicit-string-concatenation-in-list doesn't read it as a missing comma.
     note = (
-        "_Synthesized from per-iterate **unit** results — Integration / pgTAP / E2E / Smoke "
+        "_Synthesized from per-iterate **unit** results of the full-suite runs (subset runs are "
+        "left out) — Integration / pgTAP / E2E / Smoke "
         "read `—` because no `test_run` events (the only source of a full layer breakdown) are "
         "recorded; an empty column means the breakdown is unavailable, not that a layer failed._"
     )

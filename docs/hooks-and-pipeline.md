@@ -4515,6 +4515,26 @@ Code, never the agent, builds what the person is asked and what they read first.
 
 ---
 
+## `test-evidence.md` after the RTM merge (intent-pyramid U6a2)
+
+The file **stays** at `.shipwright/compliance/test-evidence.md` with its provenance header (`Generated:`, `Source-State:`, `Consistency-audit:`, and the `Test-Evidence-Phase:` stamp `update_compliance` adds). Only its body changed: the per-event `## Test Progression` table (it repeated the RTM's Verification Timeline, hundreds of rows) is gone; the report is `## Summary`, `## Per-Requirement Drill-down` (`_test_evidence_drilldown.py`: one row per requirement with the RTM's own status from `build_rows`, tests passing, the skip-aware Result of FR-01.10 AC12, the unit / integration / e2e layer state from the traceability manifest, the event count linking to the requirement's folded history in the RTM, and a Last verified link), `## Full Suite Runs` (test_run events, or the synthesis from **real full suites only**: `_latest_suite.full_suite_events`, runs reaching half of the largest run seen) and the code-review evidence. **What "real full suite" means:** no event carries an explicit full-suite marker, so the shared heuristic applies (`_latest_suite.FULL_SUITE_FRACTION`): a run counts when it reaches half of the largest run recorded; a partial run above that line is still listed (pinned as a known limit in `test_test_evidence_synthesis.py`), and a lone recorded run is its own baseline. An explicit marker on the event is the proper fix and a later step.
+
+**Reader inventory
+
+**Reader inventory (all stay green; pinned by `shared/tests/test_test_evidence_readers_inventory.py` and `plugins/shipwright-compliance/tests/test_test_evidence_readers.py`).** None of them reads the body; they use the path or the header.
+
+| Reader | What it uses |
+|---|---|
+| `phase_validators_late.py` (compliance phase validator) | the file exists |
+| `test_evidence_phase_source.py`, `verifiers/test_evidence_phase.py` (I2) | the `Test-Evidence-Phase:` header line |
+| `verifiers/iterate_compliance.py` (W3) | the `Source-State: run=` header line |
+| `audit_staleness.py` | strips the headers, compares the rest with a fresh render |
+| `_control_block.py`, `compliance_report.py` | link text naming the file |
+| adopt `dry_run_reporter.py`, `adr_seeding.py` | proposed write path / prose |
+| `churn_merge.COMPLIANCE_MDS`, `derived_snapshots.DERIVED_MDS` | the name in the snapshot and regenerate-on-merge lists (unchanged: the file is still a derived snapshot); `artifact_migrations.py` moves the compliance directory as a whole and never names the file |
+| Command Center WebUI (`shipslog-docs-reader.ts`, e2e A16 / A16b) | lists the file by name in the Ship's Log; a missing file is skipped without an error row. It never parses the body (A16 and A16b write their own stub body, `# test-evidence.md`, into the fixture project and never see generated content) (`mission-context/test-evidence.ts` reads `agent_docs/iterates/<run>.test-results.json`, a different file) |
+
+**Before the file may be dropped (a later step, not this one):** the WebUI e2e A16 and A16b seed `test-evidence.md` in their fixtures and assert the Ship's Log lists five compliance documents, so a WebUI iterate must (1) change both specs to expect the document list without it, (2) remove the row in `COMPLIANCE_DOCS` (the reader already skips a missing file silently), and then Shipwright drops `phase_validators_late`'s requirement, the I2/W3 checks, the three snapshot lists and the adopt seeding in one iterate. Until then the file is a readable, regenerated stub-plus-drilldown and nothing on either side breaks.
 ## Config File Data Flow
 
 Since release 0.38.0 the `shipwright_*` settings, baselines and registers named below live in `.shipwright/config/` (the dev-server record in `.shipwright/runtime/`); only the event log `shipwright_events.jsonl` and the run-config pointer stub stay at the project root. A project that still keeps them at the root stops with `root_after_flip` until it is migrated (`docs/migrations/root-files-into-config.md`).
