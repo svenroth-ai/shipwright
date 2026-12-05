@@ -845,6 +845,18 @@ _Where the work detail lives_ at the end of this document.
   names each requirement by its title only, so the first page stays short enough to read
   in one sitting.
 - (E) [AC19] Given the test evidence is read, when it is produced, then it lists one row per requirement with its latest test result and the state of each test layer, and names as full-suite runs only runs that reach at least half of the largest run recorded, so small partial runs and zero-test events are left out (a large partial run above that line is not told apart from a full run until the event carries an explicit full-versus-diff marker) and the change-by-change history stays in the traceability evidence.
+- (E) [AC20] Given the compliance dashboard is read, when it is produced, then its first page
+  (at most 40 lines, by a line budget the producer keeps) opens with the grade line, which
+  states what is not fine under the grade (a cross-check that is stale, failed, partial or has
+  never run, a control dimension with a gap), and with one table row per capability of the
+  project's declared intent: how many of the key scenarios passing through it are proven (every
+  requirement on the scenario's path is tested), how many of its requirements are covered and how
+  many gaps are open; the control dimensions, the security, quality-indicator (bloat included) and
+  external-review sections follow folded and the notes on how the report is computed form the
+  footer (the provenance lines stay under the title); and a
+  machine-readable report of the same numbers is written beside the dashboard in a published
+  shape that a reader reads through the compliance contract. A project without a declared
+  intent keeps the grade line, shows no capability table and gets no such report.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

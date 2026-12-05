@@ -58,6 +58,7 @@ from lib.churn_merge import (
 
 __all__ = [
     "DERIVED_SNAPSHOTS",
+    "INTENT_REPORT",
     "RESTORABLE_SNAPSHOTS",
     "SESSION_HANDOFF",
     "restore_derived_to_head",
@@ -74,13 +75,21 @@ __all__ = [
 #: of silently emptying the carve-out.
 SESSION_HANDOFF = ".shipwright/agent_docs/session_handoff.md"
 
-#: The twelve paths. Derived from the churn registry so a new derived MD is picked
-#: up here automatically instead of drifting into a second hand-maintained list.
+#: The dashboard's machine-readable twin (intent pyramid U6b), written by the compliance regeneration
+#: beside ``dashboard.md``. Added BY HAND, here, rather than through ``lib/churn_merge.py`` (at its
+#: size limit) or the path registry: a new derived path is a decision somebody makes on purpose, in
+#: BOTH lists below, and ``test_derived_snapshots_run_written.py`` pins both answers.
+INTENT_REPORT = ".shipwright/compliance/intent-report.json"
+
+#: The thirteen paths (fourteen strings: the test-results ledger is recognised in either place).
+#: Derived from the churn registry so a new derived MD is picked up here automatically instead of
+#: drifting into a second hand-maintained list.
 DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
     CI_SECURITY_SUMMARY,
     TEST_TRACEABILITY,
     *_sp.snapshot_paths(),   # kind=derived: shipwright_test_results.json (+ the new path from R1)
     THROUGHPUT_REPORT,
+    INTENT_REPORT,
 }
 
 #: The subset :func:`restore_derived_to_head` may reset — everything a producer can
@@ -156,7 +165,13 @@ DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
 #: the release refresh recompute this on the default branch?"* — and its answer is
 #: correctly "no, a refresh could only invent a run id". This set answers *"may the
 #: mid-run restore reset this to HEAD?"*. Two axes, deliberately not one.
-RESTORABLE_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - _sp.run_written_paths() - {SESSION_HANDOFF}
+#:
+#: **The third exclusion is** :data:`INTENT_REPORT` (intent pyramid U6b, decided in the unit's spec):
+#: it is written by the run's own compliance regeneration (F5b and F11), so a mid-run reset to ``HEAD``
+#: would swap the report this run produced for an older one, and it is carried across the merge like
+#: the other run-written paths (``run_written_ledger``) instead. Unlike the ledger it CAN be recomputed,
+#: so the carry is best-effort (``run_written_ledger.BEST_EFFORT_CARRY``): a lost copy costs one regeneration.
+RESTORABLE_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - _sp.run_written_paths() - {SESSION_HANDOFF, INTENT_REPORT}
 
 
 def _git(project_root: Path, *args: str) -> subprocess.CompletedProcess[str]:

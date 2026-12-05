@@ -2500,12 +2500,13 @@ The `/shipwright-compliance` skill generates audit-ready documentation from the 
 
 | Report | Contents |
 |--------|----------|
-| **Compliance Dashboard** | Quality indicators from events, project velocity, links to all artifacts |
+| **Compliance Dashboard** | Page one (at most 40 lines): the grade line, which says what is not fine under the grade (for example "Grade A (92/100), but the cross-check is 121 days old and failed"), then one row per capability with its key scenarios proven, its requirements covered and its open gaps. Control dimensions, security, quality indicators (bloat included) and the review table follow folded; links to all artifacts |
 | **Requirements Traceability Matrix (RTM)** | Maps every requirement to work events that verify it, grouped by capability, with one plain status per requirement, the tests passing, the date it was last verified and the key scenarios it belongs to |
 | **Test Evidence** | Per-requirement test drill-down and the real full-suite runs (the per-event history is in the RTM) |
 | **Change History** | Conventional Commits mapped to requirements, with commit hashes and timestamps |
 | **SBOM (Software Bill of Materials)** | Dependencies with versions, extracted from `package.json` / `package-lock.json` |
 | **Test Traceability** (`test-traceability.json`) | Per-FR, per-layer test coverage derived from `@FR-XX.YY` test tags (Section 4.6) — the machine-readable index the RTM's coverage columns are rendered from |
+| **Intent Report** (`intent-report.json`) | The same numbers as page one of the dashboard as data (written only when the project has an `intent.md`; gitignored, regenerated with every compliance run). Shape: `shared/schemas/intent_report.schema.json`; read it through `read_intent_report` in `shared/contracts/compliance.py` |
 | **CI Security** (`ci-security.json`) | Public-safe summary pulled from the latest `security.yml` CI run: findings by severity, critical-gate pass/fail, accepted-risk register with expiry — no finding detail |
 
 #### How current are these documents?

@@ -28,6 +28,11 @@ Stable surface
   invokes the named generator with the canonical signature.
   Encapsulates the ``generate_file`` vs ``generate`` signature
   dispatch so consumers don't reimplement it.
+* :func:`read_intent_report` — the dashboard's page one as data (intent pyramid U6b):
+  ``None`` without a report, a validated dict otherwise, ``ValueError`` on a damaged one.
+  Shape: ``shared/schemas/intent_report.schema.json`` (:func:`intent_report_schema_path`,
+  :func:`validate_intent_report`); ``INTENT_REPORT_RELPATH`` / ``INTENT_REPORT_VERSION`` name
+  the file and the shape version. Additive: a reader ignores keys it does not know.
 
 **Backwards compatibility.** Future iterates may split
 `plugins/shipwright-compliance/scripts/lib/data_collector.py` into
@@ -44,6 +49,7 @@ Usage::
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -187,6 +193,15 @@ from scripts.tools.update_compliance import (  # type: ignore[import-not-found] 
     PHASE_REPORTS,
 )
 
+# The intent report's published shape (U6b): path, version and validator re-exported so a consumer
+# never reaches into the plugin's lib. The schema itself is shared/schemas/intent_report.schema.json.
+from scripts.lib.intent_report import (  # type: ignore[import-not-found]  # noqa: E402, F401
+    REPORT_RELPATH as INTENT_REPORT_RELPATH,
+    REPORT_VERSION as INTENT_REPORT_VERSION,
+    schema_path as intent_report_schema_path,
+    validate_report as validate_intent_report,
+)
+
 
 def run_report(
     project_root: "Path", data: "ComplianceData", report_name: str
@@ -209,6 +224,38 @@ def run_report(
     return gen_fn(project_root, data)
 
 
+def read_intent_report(project_root: "Path | str") -> "dict | None":
+    """The project's intent report (``.shipwright/compliance/intent-report.json``), or ``None``.
+
+    The machine-readable twin of the dashboard's page one (intent pyramid U6b): the grade line
+    and the contradiction it carries, the cross-check facts, one entry per capability (scenarios
+    proven, requirements covered, open gaps) and per key scenario. The shape is published as
+    ``shared/schemas/intent_report.schema.json`` and is **additive**: a reader ignores keys it
+    does not know, and a change of meaning bumps ``report_version`` (today ``1``).
+
+    ``None`` means there is no report: the project declares no intent, or compliance has not
+    run yet. A file that exists but cannot be read, is not JSON, has another ``report_version``
+    or does not validate against the published shape raises ``ValueError`` naming the problem,
+    never a half-read dict.
+    """
+    path = Path(project_root) / INTENT_REPORT_RELPATH
+    if not path.is_file():
+        return None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"{INTENT_REPORT_RELPATH} is unreadable: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("report_version") != INTENT_REPORT_VERSION:
+        raise ValueError(
+            f"{INTENT_REPORT_RELPATH}: report_version is "
+            f"{doc.get('report_version') if isinstance(doc, dict) else None!r}, this reader reads {INTENT_REPORT_VERSION}"
+        )
+    # the writer skips this one problem too (``intent_report.unpublishable``): no validator, no verdict
+    problems = [p for p in validate_intent_report(doc) if "jsonschema is not installed" not in p]
+    if problems:
+        raise ValueError(f"{INTENT_REPORT_RELPATH} does not match the published shape: {'; '.join(problems[:5])}")
+    return doc
+
 __all__ = [
     "ComplianceData",
     "CommitEntry",
@@ -216,6 +263,8 @@ __all__ = [
     "DependencyInfo",
     "ExternalReviewState",
     "GENERATORS",
+    "INTENT_REPORT_RELPATH",
+    "INTENT_REPORT_VERSION",
     "KnownFailure",
     "PHASE_REPORTS",
     "RequirementInfo",
@@ -225,5 +274,8 @@ __all__ = [
     "TestRunEvent",
     "WorkEvent",
     "collect_all",
+    "intent_report_schema_path",
+    "read_intent_report",
     "run_report",
+    "validate_intent_report",
 ]

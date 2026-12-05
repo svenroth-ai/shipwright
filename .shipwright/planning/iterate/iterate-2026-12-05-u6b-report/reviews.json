@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u6b-report",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:09:13.216167+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The grade line \"states its own contradiction\" (e.g., \"121 days old and failed\") — this is a time-dependent value. Nothing in the plan mentions how the staleness day-count is computed or how tests pin it (determinism test is listed but the fresh-cross-check clock dependency will make outputs churn day to day, and the committed-vs-regenerated drift comparisons may flake around day boundaries).",
+          "suggestion": "Define the staleness anchor explicitly (date of last cross-check run, read from a stored timestamp, not wall clock at render time), and freeze that anchor in tests. Record the anchor date in the build footer so the \"121 days\" is reproducible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The report is gitignored and not restorable, so on a fresh clone (or after a cleanup pass) `intent-report.json` won't exist, yet `shared/contracts/compliance.py::read_intent_report` is a published contract. Consumers can hit a missing-file state that the plan doesn't address.",
+          "suggestion": "Specify the contract's missing-file behavior explicitly (raise a typed error, or return None with `validate` reporting it), and add a test for the fresh-clone path — including the dashboard rendering when the report file is absent but intent exists.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The line-budget fallback (\"attention list shrinks first, then the table keeps only gap rows\") has unhandled corner: what happens when gap rows alone still exceed ~40 lines (plan tests 1–100 capabilities but doesn't state the truncation behavior at the far end — hard cap? \"and N more\" line?).",
+          "suggestion": "Define the terminal truncation behavior (e.g., collapse to a count line) and test the 100-capability case against the budget, not just the happy range.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "reducibility",
+          "file": null,
+          "line": null,
+          "finding": "Three new private modules (`_intent_report_render`, `_dashboard_top`, `_dashboard_legacy`) plus a model module is four files for one report. Unless `compliance_report.py` is already very large, `_dashboard_top`/`_dashboard_legacy` look like single-use partitions whose only job is keeping one file from growing.",
+          "suggestion": "If `compliance_report.py` is genuinely over budget, fine — but consider merging `_dashboard_top` into `_intent_report_render` (they change together) and keep the legacy split only if it's actually separable. Two files would be enough.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "generate_file` \"removes a stale report when no intent\" — make sure this also happens on the merge/carry path (step 5 mentions \"best-effort carry across merge\"), or a stale carried report can outlive the intent that produced it, and the contract reader would serve numbers with no backing intent.",
+          "suggestion": "Have the carry step validate the carried report against current intent (or simply regenerate on carry failure) rather than carrying unvalidated.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "No injection/exposure concerns for the JSON itself, but the report embeds failure/staleness data that presumably derives from run records. Confirm nothing from run-owned files (paths, secrets, environment details) leaks into the published `intent-report.json` shape, since it's contract-exposed and possibly carried across merges.",
+          "suggestion": "Assert in the schema that report fields are the curated set, not pass-through of run metadata.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan relies on `shared/schemas/intent_report.schema.json` existing but doesn't list creating it as a work item — only \"validation against\" it. If it doesn't already exist, it's an unstated prerequisite.",
+          "suggestion": "Add schema authoring/publishing to the work list (and the contract's `intent_report_schema_path` should reference the published location, not a local-only path).  Overall the approach is sound and the refresh-set rejection is the right call; the main gaps are the unfrozen staleness anchor and undefined contract behavior when the gitignored report is absent.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The page-budget fallback drops capabilities with no open gaps. That hides proven coverage even though the capability table is the first thing readers are expected to see.",
+          "suggestion": "Keep all nine current capabilities on page one and trim the attention list first. If a future inventory exceeds the budget, show an explicit overflow count and put the remaining rows in a folded continuation. Assert that CAP-01 through CAP-09 each appear once in the real-repo test.  2. Category risk · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Changing `compliance_report.render` from text to a tuple can break existing callers that write, print, or compare the rendered Markdown.",
+          "suggestion": "Check all callers before changing the return type. If callers rely on the string API, keep it and have `generate_file` build the report model once for both the Markdown renderer and the JSON writer.  3. Category edge-case · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan leaves the write order and failure behavior undefined. A failed validation or second write can leave the dashboard and JSON describing different runs. The no-intent cleanup also needs to distinguish an absent intent file from one that failed to parse.",
+          "suggestion": "Render and validate both outputs before replacing either, and use the existing atomic-write mechanism for each file. Surface partial publication as a failed run, and delete stale JSON only when the intent file is definitively absent. Test these two failure paths.  4. Category dependency · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The schema path and source-tree round trip do not establish that the published contract reader can locate the schema in a shipped installation.",
+          "suggestion": "Include the schema in the existing packaging or template manifest as applicable, and exercise the reader from the installed or generated layout.  5. Category approach · Severity low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Two additional dashboard modules are proposed to meet a file-size baseline, but the plan gives them no responsibility beyond housing moved code.",
+          "suggestion": "Put the new presentation logic in the intent renderer and leave existing dashboard sections where they are if the baseline permits. If an extraction is needed, move one cohesive rendering block.  A shared report model is a sound basis for keeping the dashboard and JSON consistent. Based on the supplied plan alone, the coverage fallback, caller compatibility, failure behavior, and schema packaging need to be resolved before implementation.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T18:05:09.329181+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The grade line \"states its own contradiction\" (e.g., \"121 days old and failed\") — this is a time-dependent value. Nothing in the plan mentions how the staleness day-count is computed or how tests pin it (determinism test is listed but the fresh-cross-check clock dependency will make outputs churn day to day, and the committed-vs-regenerated drift comparisons may flake around day boundaries).\n  **Suggestion:** Define the staleness anchor explicitly (date of last cross-check run, read from a stored timestamp, not wall clock at render time), and freeze that anchor in tests. Record the anchor date in the build footer so the \"121 days\" is reproducible.\n\n- **Category: risk — Severity: medium**\n  **Finding:** The report is gitignored and not restorable, so on a fresh clone (or after a cleanup pass) `intent-report.json` won't exist, yet `shared/contracts/compliance.py::read_intent_report` is a published contract. Consumers can hit a missing-file state that the plan doesn't address.\n  **Suggestion:** Specify the contract's missing-file behavior explicitly (raise a typed error, or return None with `validate` reporting it), and add a test for the fresh-clone path — including the dashboard rendering when the report file is absent but intent exists.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The line-budget fallback (\"attention list shrinks first, then the table keeps only gap rows\") has unhandled corner: what happens when gap rows alone still exceed ~40 lines (plan tests 1–100 capabilities but doesn't state the truncation behavior at the far end — hard cap? \"and N more\" line?).\n  **Suggestion:** Define the terminal truncation behavior (e.g., collapse to a count line) and test the 100-capability case against the budget, not just the happy range.\n\n- **Category: reducibility — Severity: low**\n  **Finding:** Three new private modules (`_intent_report_render`, `_dashboard_top`, `_ […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding:** The page-budget fallback drops capabilities with no open gaps. That hides proven coverage even though the capability table is the first thing readers are expected to see.  \n   **Suggestion:** Keep all nine current capabilities on page one and trim the attention list first. If a future inventory exceeds the budget, show an explicit overflow count and put the remaining rows in a folded continuation. Assert that CAP-01 through CAP-09 each appear once in the real-repo test.\n\n2. **Category** risk · **Severity** medium  \n   **Finding:** Changing `compliance_report.render` from text to a tuple can break existing callers that write, print, or compare the rendered Markdown.  \n   **Suggestion:** Check all callers before changing the return type. If callers rely on the string API, keep it and have `generate_file` build the report model once for both the Markdown renderer and the JSON writer.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding:** The plan leaves the write order and failure behavior undefined. A failed validation or second write can leave the dashboard and JSON describing different runs. The no-intent cleanup also needs to distinguish an absent intent file from one that failed to parse.  \n   **Suggestion:** Render and validate both outputs before replacing either, and use the existing atomic-write mechanism for each file. Surface partial publication as a failed run, and delete stale JSON only when the intent file is definitively absent. Test these two failure paths.\n\n4. **Category** dependency · **Severity** medium  \n   **Finding:** The schema path and source-tree round trip do not establish that the published contract reader can locate the schema in a shipped installation.  \n   **Suggestion:** Include the schema in the existing packaging or template manifest as applicable, and exercise the reader from the installed or generated layout.\n\n5. **Category** approach · **Severit […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:40.832493+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:06:12.183963+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

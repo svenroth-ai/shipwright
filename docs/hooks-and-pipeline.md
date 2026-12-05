@@ -176,15 +176,24 @@ artifact has exactly one documented resolution strategy:
 > reported **skipped**, never clean — a merge HEAD reports no paths, so "clean"
 > cannot be told from "blind".
 >
-> **Ten of the thirteen, not all thirteen** (trg-ad29a709, then P2.15/trg-01cd6aef). The
-> restore resets `RESTORABLE_SNAPSHOTS` — everything a producer can RE-DERIVE. **Two
-> files (three paths) are excluded**, and the counts are asserted, not narrated
+> **Ten of the fourteen, not all fourteen** (trg-ad29a709, then P2.15/trg-01cd6aef, then U6b). The
+> restore resets `RESTORABLE_SNAPSHOTS` — everything a producer can RE-DERIVE. **Three
+> files (four paths) are excluded**, and the counts are asserted, not narrated
 > (`test_derived_snapshots_run_written.py`), because this paragraph had already fallen a
 > path behind — it read "ten of the eleven" after the throughput report joined the set.
 >
 > - `shipwright_test_results.json` (in either place) — the run WRITES it (the F5 ledger) and nothing can
 >   recompute it: resetting a MODIFIED copy is not undoing a regeneration, it is deleting
 >   this run's evidence, and it did so silently in two separate sessions.
+> - `.shipwright/compliance/intent-report.json` (intent pyramid U6b, decided in the unit's spec and
+>   pinned by `test_the_intent_report_is_decided_in_both_lists`) — the dashboard's machine-readable twin,
+>   written by the run's own compliance regeneration (F5b, F11). A mid-run reset to `HEAD` would
+>   swap the report this run produced for an older one, so it is carried across the merge like the
+>   others — best-effort (`BEST_EFFORT_CARRY`), because unlike the ledger it can be recomputed and a
+>   lost copy costs one regeneration. It is also **gitignored** (canon rule in the template and the
+>   framework block), so it is never tracked, never a churn artifact and never in the churn table above;
+>   committing it on the default branch would mean widening the seven-file refresh set, which is
+>   the operator's decision (`compliance_refresh.EXCLUDED` says so).
 > - `.shipwright/agent_docs/session_handoff.md` — its BODY is re-derivable, but its canon
 >   marker is **run identity**, and identity is not a derivation: it is knowable only from
 >   the session that wrote it, and no producer downstream of the restore is handed the
@@ -211,7 +220,7 @@ artifact has exactly one documented resolution strategy:
 >
 > A *deleted* copy of either is still restored — a deletion has no content to lose, and
 > letting it ride would drop a tracked file — so the exclusion is about content, not about
-> the path. Both stay in `DERIVED_SNAPSHOTS`, so
+> the path. All of them stay in `DERIVED_SNAPSHOTS`, so
 > `check_no_derived_snapshots_committed` keeps them out of every iterate commit
 > regardless; this list decides who may RESET them mid-run, never who may COMMIT them.
 > One operator-facing consequence rides along, and it cuts both ways: `_restore_flags`
@@ -225,7 +234,7 @@ artifact has exactly one documented resolution strategy:
 > finishes the job. Splitting the remedy into one command per class is the real fix and is
 > deliberately not done here — it rewrites operator-facing text well beyond the carve-out.
 >
-> **Carrying is best-effort for the note and terminal for the ledger** — the two members
+> **Carrying is best-effort for the note and the intent report and terminal for the ledger** — the members
 > are not worth the same (`run_written_ledger.BEST_EFFORT_CARRY`). If the bytes cannot be
 > taken off the worktree, the note is reset to `HEAD` so the merge is not blocked; if they
 > cannot be written back, that is a step rather than the terminal `ledger_writeback_failed`.
@@ -290,6 +299,7 @@ to the default branch.
 | `.shipwright/agent_docs/session_handoff.md` | `session_scoped` | nobody — same. **This class is a different axis from the restore carve-out above and must not be harmonised with it** (P2.15): here the question is *"can the release refresh recompute this on the default branch?"* — no, it could only invent a run id — while `RESTORABLE_SNAPSHOTS` answers *"may the mid-run restore reset this to `HEAD`?"*, where the same path is run-written because its canon marker is run identity |
 | `.shipwright/agent_docs/triage_inbox.md` | `derives_from_tree` | nobody — refreshable, but outside the compliance directory and not recomputed by the release phase. Excluded by scope pin, not by classification |
 | `.shipwright/compliance/performance/iterate-throughput.md` | `derives_from_tree` | nobody — refreshable by its OWN producer (`iterate_throughput_report.py` at F5b), same scope pin as `triage_inbox.md`. Row added in P2.15: the register has carried it since the throughput report shipped, and the table read as eleven paths while the set held twelve |
+| `.shipwright/compliance/intent-report.json` | `derives_from_tree` | nobody — written beside `dashboard.md` by the same `_update_compliance` call (U6b), but outside the seven-file scope pin and gitignored, so a release refresh neither commits it nor claims a fixpoint over it (`compliance_refresh.EXCLUDED` names the reason). Widening the set is the operator's decision |
 | `shipwright_test_results.json` | `run_written` | nobody — a run WRITES it and nothing can recompute it (trg-ad29a709) |
 
 Registry + classification: `shared/scripts/lib/compliance_refresh.py`
@@ -4535,6 +4545,26 @@ The file **stays** at `.shipwright/compliance/test-evidence.md` with its provena
 
 **Before the file may be dropped (a later step, not this one):** the WebUI e2e A16 and A16b seed `test-evidence.md` in their fixtures and assert the Ship's Log lists five compliance documents, so a WebUI iterate must (1) change both specs to expect the document list without it, (2) remove the row in `COMPLIANCE_DOCS` (the reader already skips a missing file silently), and then Shipwright drops `phase_validators_late`'s requirement, the I2/W3 checks, the three snapshot lists and the adopt seeding in one iterate. Until then the file is a readable, regenerated stub-plus-drilldown and nothing on either side breaks.
 
+## The intent report: page one of `dashboard.md` and `intent-report.json` (intent-pyramid U6b)
+
+`dashboard.md` now opens with **page one**: every line before the marker `<!-- intent-report:page-one-end -->`, at most 40 lines (`intent_report.PAGE_ONE_MAX_LINES`), kept by a line budget the renderer is handed rather than by luck (`_intent_report_render.page_one`; pinned for 1 to 100 capabilities and on this repository by `test_intent_report.py` and `test_intent_report_on_shipwright.py`). Under the title and the provenance lines (`Generated:`, `Source-State:`, `Consistency-audit:`, `Profile:`, `Scope:`, which stay where verifiers read them) it carries, in this order: the **grade line**, one verdict sentence, the **capability table** (`CAP | Scenarios proven | FRs covered | Open gaps`) and `Needs attention` (at most five capabilities, worst first). When the budget is too short the attention list shrinks first, then the table keeps only the capabilities with gaps and the full table is folded behind the marker.
+
+Behind the marker, in `<details>` folds: the control block with its seven dimensions, the CI-security section (accepted risks and inline suppressions), the quality indicators with the bloat rows and the velocity, and the external-review table. The consistency-audit section and the artifact table stay visible. The notes on how the report is computed are the footer.
+
+**Everything on page one is computed by code** (`lib/intent_report.py`, no markdown in it; `lib/_intent_report_render.py` for the lines):
+
+| What | Rule |
+|---|---|
+| FR *covered* / *tested* | the RTM's own status for it is `Tested` (`_rtm_capability_view.build_rows`), never a second opinion |
+| scenario *proven* | its `## Scenario paths` row names at least one live FR and every one of them is `Tested` |
+| scenario of a capability | its path passes an FR of that capability (the audit P3 derivation; never stored) |
+| *open gaps* of a capability | its untested FRs + its unproven scenarios + one when no scenario passes through it |
+| requirement outside every declared capability | no `Capability` or one `intent.md` does not declare: counted apart (`unassigned`), never in a capability row, and named in the verdict sentence when untested |
+| grade line | `Grade <letter> (<floored score>/100)`, then what is not fine under it: a cross-check that never ran, is unreadable, was partial only, failed, or is older than `CROSS_CHECK_STALE_DAYS` (30) days, and dimensions with a gap. Joined by `, but` when the letter is A or B (a contradiction, `grade.contradicts`), by `;` otherwise (consistent). Age never changes the grade, only the sentence |
+
+**`.shipwright/compliance/intent-report.json`** is the same numbers as a published shape (`shared/schemas/intent_report.schema.json`, `report_version` 1). **Write order:** `generate_file` renders both outputs first and checks the report against the published shape (`intent_report.unpublishable`); a report that breaks its own shape raises and replaces neither file. Then it replaces `dashboard.md` and after it `intent-report.json`, each through `durable_atomic_write` (`shared/scripts/lib/atomic_write.py`: temp file, fsync, rename), so a reader sees the old file or the new one, never half of one. Both carry the same `generated` stamp (the dashboard's `Generated:` line, the report's `generated`), so a reader that opens both can tell a pair from a mismatch; there is no cross-file transaction, and a failed write raises out of `generate_file` (what the caller does with it is the caller's). It is written beside the dashboard only when the project has a parseable `.shipwright/planning/intent.md` (otherwise a stale copy is removed and the dashboard shows the grade line without a capability table). The contract is **additive**: a reader ignores unknown keys, and a change of meaning bumps `report_version`. The published shape is the file `shared/schemas/intent_report.schema.json`, shipped in the same tree as `shared/contracts/compliance.py` (`intent_report_schema_path()` returns it) and nothing else defines the shape: the producer and `read_intent_report` both validate against that one file (`test_the_reader_validates_against_the_schema_file_that_ships_with_it`). Readers go through `shared/contracts/compliance.py`: `read_intent_report(project_root)` returns `None` without a report and raises `ValueError` for a damaged one (`validate_intent_report`, `intent_report_schema_path`, `INTENT_REPORT_RELPATH`, `INTENT_REPORT_VERSION`); `integration-tests/test_intent_report_contract.py` pins the surface and a producer to reader round trip. A later WebUI iterate reads this file and nothing in it changes for that.
+
+**Snapshot lists.** `derived_snapshots.INTENT_REPORT` was added by hand to `DERIVED_SNAPSHOTS` and left out of `RESTORABLE_SNAPSHOTS` (the unit's decision; `test_the_intent_report_is_decided_in_both_lists`): no iterate commits it, a mid-run reset must not swap the run's report for an older one, and it is carried across an integrate merge best-effort. It is gitignored (the canon rule in `shared/templates/shipwright-gitignore.template` and the framework block), so it is not a churn artifact, and `compliance_refresh.EXCLUDED` names why a release refresh does not commit it (the seven-file set is the operator's pin).
 ## Config File Data Flow
 
 Since release 0.38.0 the `shipwright_*` settings, baselines and registers named below live in `.shipwright/config/` (the dev-server record in `.shipwright/runtime/`); only the event log `shipwright_events.jsonl` and the run-config pointer stub stay at the project root. A project that still keeps them at the root stops with `root_after_flip` until it is migrated (`docs/migrations/root-files-into-config.md`).

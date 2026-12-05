@@ -121,7 +121,7 @@ def test_derived_and_restorable_snapshots_come_from_the_kind_list():
     both = frozenset({"shipwright_test_results.json", ".shipwright/config/shipwright_test_results.json"})
     assert sp.snapshot_paths() == both   # either place (R1c-3); retired names are not snapshots
     assert sp.run_written_paths() == sp.snapshot_paths()   # restore exclusion comes from the run_written flag
-    assert "shipwright_test_results.json" in DERIVED_SNAPSHOTS and len(DERIVED_SNAPSHOTS) == 13
+    assert "shipwright_test_results.json" in DERIVED_SNAPSHOTS and len(DERIVED_SNAPSHOTS) == 14   # + the intent report (U6b)
     assert "shipwright_test_results.json" not in RESTORABLE_SNAPSHOTS and len(RESTORABLE_SNAPSHOTS) == 10
 
 

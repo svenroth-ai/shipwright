@@ -35,6 +35,7 @@ sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 from lib.churn_merge import DERIVED_MDS, TEST_RESULTS  # noqa: E402
 from lib.derived_snapshots import (  # noqa: E402
     DERIVED_SNAPSHOTS,
+    INTENT_REPORT,
     restore_derived_to_head,
 )
 
@@ -80,7 +81,8 @@ def test_registry_covers_every_derived_md_plus_the_two_json_snapshots() -> None:
     assert ".shipwright/compliance/ci-security.json" in DERIVED_SNAPSHOTS
     assert ".shipwright/compliance/test-traceability.json" in DERIVED_SNAPSHOTS
     assert ".shipwright/compliance/performance/iterate-throughput.md" in DERIVED_SNAPSHOTS
-    assert len(DERIVED_SNAPSHOTS) == 13   # twelve files; the run-written ledger in both places (R1c-3)
+    assert INTENT_REPORT in DERIVED_SNAPSHOTS   # intent pyramid U6b, added by hand
+    assert len(DERIVED_SNAPSHOTS) == 14   # thirteen files; the run-written ledger in both places (R1c-3)
 
 
 def test_registry_excludes_the_append_logs_and_per_run_paths() -> None:
