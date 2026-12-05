@@ -1,0 +1,32 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-module contract (live requirements catalog read by pinned integration tests) + hidden coupling",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "the split is data-only and nothing else needs to change",
+      "disproof_attempt": "Several integration tests pin the live catalog at 24 requirements, and HEAD a1a29a331 does not change them. The catalog now has 26 table rows and 26 headings. Each of these fails as written: (1) integration-tests/test_fr_table_shape_convergence.py:114 and :132 `assert len(rows) == 24`; (2) integration-tests/test_requirements_catalog_contract.py:35 `EXPECTED_IDS = range(1, 25)`, used by test_all_requirements_survive_with_unchanged_ids; (3) integration-tests/test_requirements_catalog_parsers.py:37 (EXPECTED_IDS), :74-78 (the priority list has 24 entries), :161 `len(headings) == 24`, :179 `len(missing_description) == 24`; (4) integration-tests/test_fr_table_live_catalog_records.py: _EXPECTED_BASIS (:47-83) and the expected layers dict (:129-132) have no FR-01.25/FR-01.26, and both are compared with `==`. The earlier U1c split (FR-01.23/24) updated every one of these files, so the pattern is established. No F0 evidence exists in the run directory yet. CI runs every test root, so this fails there even if local diff selection skips integration-tests.",
+      "file": "integration-tests/test_requirements_catalog_parsers.py, integration-tests/test_requirements_catalog_contract.py, integration-tests/test_fr_table_shape_convergence.py, integration-tests/test_fr_table_live_catalog_records.py",
+      "what_would_resolve_it": "Extend the pins in the U1c way. Set the counts to 26 and EXPECTED_IDS to range(1, 27), and add a dated comment line for each new requirement. Add 'Must', 'Must' to the priority list. Set FR-01.25 and FR-01.26 to 'code' in _EXPECTED_BASIS and to ['unit'] in the expected layers. Then run integration-tests explicitly (f0.py --full, or the integration root), because diff selection may not reach it."
+    },
+    {
+      "severity": "high",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "placing the new requirement sections directly under FR-01.01 is harmless",
+      "disproof_attempt": "integration-tests/test_requirements_catalog_parsers.py::test_the_heading_parser_sees_the_same_set asserts `tuple(h.id for h in parse_fr_headings(catalog)) == EXPECTED_IDS`, which is an ordered comparison. parse_fr_headings (shared/scripts/lib/spec_parser.py:159) returns headings in document order and does not sort them. The spec now puts `### FR-01.25` (line 128) and `### FR-01.26` (line 155) between FR-01.01 and FR-01.02, so the heading order is 01, 25, 26, 02, ..., 24. The table order is 01..24, 25, 26. This test still fails after the count fix in doubt 1: EXPECTED_IDS = range(1, 27) does not equal the heading order. FR-01.24 (the U1c split) has its section at the end of the file, consistent with the ordered pin.",
+      "file": ".shipwright/planning/01-adopted/spec.md (lines 127-175)",
+      "what_would_resolve_it": "Choose one. (a) Move the FR-01.25 and FR-01.26 sections, anchors included, to after FR-01.24, before `## AC-Move-Map`. This keeps the criteria byte-identical and puts headings in id order. (b) Change the test to a set comparison, and justify in the ADR why heading order is no longer part of the contract. Option (a) keeps the existing contract and is the smaller change."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "every generated artifact reflects the split",
+      "disproof_attempt": ".shipwright/compliance/test-traceability.json (source_commit 8f2b457, spec_hash from before the split) still lists the architecture-rules tests under `01::FR-01.01` and has no FR-01.25/26 entry. This file is a derived snapshot and should not be staged by hand (project rule), so this is informational only. Until it is regenerated, the compliance view shows FR-01.01 owning tests that the spec now credits to FR-01.26.",
+      "file": ".shipwright/compliance/test-traceability.json",
+      "what_would_resolve_it": "No change needed in this diff. Mention in the PR or ADR that the traceability snapshot updates at the next compliance or release regeneration."
+    }
+  ],
+  "summary": "2 high doubts and 1 low. The split itself holds up. Fix both (update the pins U1c-style and move the two new sections after FR-01.24, or rebut with evidence that those tests pass) before commit."
+}

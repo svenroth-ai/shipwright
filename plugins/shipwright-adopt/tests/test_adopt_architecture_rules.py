@@ -9,7 +9,7 @@ import pytest
 
 from tools.generate_adoption_artifacts import generate
 
-pytestmark = [pytest.mark.covers("FR-01.01/AC16"), pytest.mark.covers("FR-01.01/AC17")]
+pytestmark = [pytest.mark.covers("FR-01.26/AC16"), pytest.mark.covers("FR-01.26/AC17")]
 
 BEGIN = "<!-- shipwright:architecture-rules:begin"
 RULE = {"id": "thin-routes", "text": "Keep routes thin.", "why": "Logic belongs in lib.",
