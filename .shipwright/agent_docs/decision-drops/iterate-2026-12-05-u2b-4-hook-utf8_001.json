@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u2b-4-hook-utf8",
+  "date": "2026-12-05",
+  "section": "Iterate - fix: confirmation hook reads its payload as UTF-8",
+  "title": "The confirmation hook decodes stdin bytes as strict UTF-8",
+  "context": "On Windows json.load(sys.stdin) decoded Claude Code's UTF-8 payload as cp1252, garbling German question text, so the recompute gate marked every record unverified.",
+  "decision": "Read sys.stdin.buffer and decode strictly as UTF-8 in read_payload; invalid bytes record nothing, print a stderr note and exit 0 (fail-open).",
+  "consequences": "German confirmation dialogs verify under any console code page. Eight sibling hooks still use json.load(sys.stdin); audited and reported, not changed.",
+  "rationale": "The in-hook decode is the smallest fix and holds for every launch route; a subprocess test with a cp1252 console proves it and fails against the old code.",
+  "rejected": "sys.stdin.reconfigure(encoding=utf-8) mutates global stream state; PYTHONUTF8=1 in hooks.json differs per shell and misses other launch routes.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md"
+}

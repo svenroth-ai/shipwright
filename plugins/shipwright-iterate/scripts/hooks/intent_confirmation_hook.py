@@ -253,10 +253,24 @@ def _find_shared_scripts() -> Path:
     return here.parents[4] / "shared" / "scripts"
 
 
+def read_payload(stream) -> object:
+    """The hook payload from a BYTE stream, decoded strictly as UTF-8 on every platform.
+
+    ``json.load(sys.stdin)`` decodes with the console code page (cp1252 on Windows) while Claude Code sends UTF-8, so the German
+    question text arrived garbled and the recompute gate (U2b-2) marked every record unverified (U2b-4). Invalid bytes raise, and
+    ``main`` records nothing for them (fail open, a note on stderr).
+    """
+    try:
+        return json.loads(stream.read().decode("utf-8"))
+    except UnicodeDecodeError:
+        print("intent_confirmation_hook: the hook payload is not valid UTF-8; nothing recorded", file=sys.stderr)
+        raise
+
+
 def main() -> int:
     try:
         sys.path.insert(0, str(_find_shared_scripts()))
-        payload = json.load(sys.stdin)
+        payload = read_payload(sys.stdin.buffer)
         decision = handle_payload(payload) if isinstance(payload, dict) else None
     except Exception:  # noqa: BLE001 -- a hook must never crash the turn
         return 0

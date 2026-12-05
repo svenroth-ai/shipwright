@@ -43,6 +43,48 @@ Step E derives that ADR's title (`subject`) from it via `git log`, and a
 hallucinated sha resolves to nothing. `subject` itself is optional here (Step
 E derives it); omit it rather than guessing.
 
+**Optional `intent` block** (intent pyramid, U5). Besides the keys above, add what the
+code says about the product's intent. Everything in it is written as `assumption`
+(what exists, not what is wanted); a person confirms it later in the confirmation
+dialogs, never adopt:
+
+```json
+"intent": {
+  "intent": ["What the product is, for whom and which problem it solves, one sentence each."],
+  "non_goals": ["What the code clearly does not try to be."],
+  "capabilities": [
+    {"name": "Take orders", "text": "What a user can get done, in one sentence.", "routes": ["/orders", "/cart"]}
+  ],
+  "scenarios": [
+    {"text": "A user does A, the system does B, the result is C.", "routes": ["/cart", "/orders"]}
+  ]
+}
+```
+
+- `intent` needs at least one sentence when the block is present; the other lists may be empty.
+  Leave the whole block out when the code does not support an honest answer: no block means
+  no `intent.md`, never an invented one.
+- A capability is something a user would name as a reason to use the product; split one only
+  when the user's goal differs, merge two a user would not tell apart. At least one scenario
+  per capability. No upper limits, size is information.
+- Every `features[].route` belongs to exactly one capability's `routes`. A feature left out has an
+  empty `Capability` cell, which Step E counts (`results["intent"]["unassigned_frs"]`), the handoff
+  banner reports and audit group P (P1) names.
+- Quality-requirement rows (derived from the CI provider and linter configuration) have no route, so no
+  capability can name them: they are counted as unassigned too.
+- `routes` name features of this same file (the `route` of `features[]`). They fill the
+  `Capability` column of the FR table and the `## Scenario paths` table of `spec.md`; the
+  texts themselves name no id and no FR.
+- Plain one-line sentences in letters, digits, spaces and `. , : ; ( ) ' " - / ! ? %` only:
+  no backticks, brackets, links or markup (`intent.md` refuses text that could hide from the
+  reader). A capability `name` is short and has no colon.
+- An existing `intent.md` is never rewritten (it may hold confirmed elements); the column and
+  paths then reuse its ids, matched by capability name and scenario text.
+- Step E also writes `.shipwright/adopt/intent-questions.json`: one plain question per element
+  not yet confirmed ("is it meant to be like this?"; answers "Yes, intended" / "Is so, should be
+  different" / "Don't know, stays an assumption"). Put them to the person with the confirmation
+  builder (`shared/scripts/tools/intent_confirm_question.py`); `assumption` is a valid end state.
+
 **Quality leitplanken** (respect these in the inline enrichment):
 
 - **`label` + `description` follow `shared/fr-authoring.md`** — they become the

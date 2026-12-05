@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u5-adopt",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T10:51:30.914983+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The \"swap `lib` entries during import\" workaround for ADR-045 (package collision) is fragile: mutating `sys.path`/`sys.modules` at import time to load the shared `intent_parser` from a different `lib` package can silently bind the wrong module in either direction, and order of imports across scripts becomes load-bearing. This is exactly the class of bug the ADR exists to prevent.",
+          "suggestion": "Load the shared parser by file path with `importlib.util.spec_from_file_location` instead of path swapping — no sys.modules mutation, no collision, and adopt's own `lib` never leaves `sys.path`. Keep the \"adopt's lib survives\" test, but make the loader deterministic rather than order-dependent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Existing intent.md is never rewritten; ids reused by name/text\" — but the brief says adopt is meant to be rerunnable. If adopt runs twice, or a fixture repo already has a partially `confirmed` intent.md, the derived FR table Capability column and `## Scenario paths` table can diverge from what the existing intent.md records (adopt derives fresh assumptions; the file holds user-confirmed content). The plan doesn't say what adopt does when the existing file already covers a capability with a different name or the spec gains a feature with no matching intent element.",
+          "suggestion": "Define the merge rule explicitly: derived artifacts cite the existing element's id when text matches (fuzzy or exact — pick one and test it), and newly-derived unmatched elements must be surfaced (in the questions file at minimum) rather than silently appended only to the FR table.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "plan_intent` runs \"before spec\" and `finish_intent` \"after spec,\" but the interaction with gate P on a mixed confirmed/assumption file is only validated in the acceptance test. There's no stated behavior for what happens if intent derivation produces an element that gate P's schema rejects (e.g., a scenario with no capability, a capability with no purpose link) — is that a validation error at adopt time or a late gate failure?",
+          "suggestion": "Validate the built intent document with the same schema gate P uses before writing artifacts, so failures surface at adopt time with a usable message, not in `run_audit`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Ids \"reused by name/text\": if a `confirmed` element's text is edited by the user (allowed — the constraint is adopt can't change it, not that it's immutable), text-based matching will miss it and adopt may mint a duplicate id. Post-hoc id stability isn't addressed.",
+          "suggestion": "If ids are stable across reruns, prefer id-based match with name/text as fallback for legacy files; add one rerun test asserting no duplicate ids after a user edits a confirmed element's text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The spec updates (`spec_table.py` Capability column gated on features carrying `capability`) are backward-compatible only if every existing caller of `spec_table` is checked; the plan lists spec_document.py but not other consumers of feature tables (if any exist outside adopt).",
+          "suggestion": "Confirm with a quick grep that `render_scenario_paths`/Capability column have no other call sites that will now receive unexpected kwargs or silently drop the column.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Two new modules (validator+loader, artifact writer) plus a 7-line wiring shim is proportionate here given the constraints — no finding on length. Only note: if the enrichment `intent` block is a single nested object, folding its validation into the existing `enrichment_schema.py` validator may avoid a one-function module; keep as-is if the file-path loader needs a home.",
+          "suggestion": "Optional consolidation; not blocking.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Prompt-derived content written into run-owned files (`intent.md`, questions file) — no injection surface beyond what adopt already has (LLM output into markdown), but the questions file is user-facing prose; no sanitization concern flagged beyond existing handling. No action needed beyond ensuring the enrichment prompt response is validated against the schema before use (already planned via the validator).",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-05T10:51:15.699000+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category:** approach — **Severity:** high\n**Finding:** The \"swap `lib` entries during import\" workaround for ADR-045 (package collision) is fragile: mutating `sys.path`/`sys.modules` at import time to load the shared `intent_parser` from a different `lib` package can silently bind the wrong module in either direction, and order of imports across scripts becomes load-bearing. This is exactly the class of bug the ADR exists to prevent.\n**Suggestion:** Load the shared parser by file path with `importlib.util.spec_from_file_location` instead of path swapping — no sys.modules mutation, no collision, and adopt's own `lib` never leaves `sys.path`. Keep the \"adopt's lib survives\" test, but make the loader deterministic rather than order-dependent.\n\n**Category:** edge-case — **Severity:** medium\n**Finding:** \"Existing intent.md is never rewritten; ids reused by name/text\" — but the brief says adopt is meant to be rerunnable. If adopt runs twice, or a fixture repo already has a partially `confirmed` intent.md, the derived FR table Capability column and `## Scenario paths` table can diverge from what the existing intent.md records (adopt derives fresh assumptions; the file holds user-confirmed content). The plan doesn't say what adopt does when the existing file already covers a capability with a *different* name or the spec gains a feature with no matching intent element.\n**Suggestion:** Define the merge rule explicitly: derived artifacts cite the existing element's id when text matches (fuzzy or exact — pick one and test it), and newly-derived unmatched elements must be surfaced (in the questions file at minimum) rather than silently appended only to the FR table.\n\n**Category:** risk — **Severity:** medium\n**Finding:** `plan_intent` runs \"before spec\" and `finish_intent` \"after spec,\" but the interaction with gate P on a mixed confirmed/assumption file is only validated in the acceptance test. There's no stated behavior for what happens if  […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding.** Leaving an existing `intent.md` untouched protects confirmed text and status, but `plan_intent` can still generate Capability and Scenario paths references from fresh enrichment. If an inferred name or text changes, or enrichment adds an element, those references can point to IDs absent from the persisted intent.  \n   **Suggestion.** When `intent.md` exists, resolve references against that file and emit only IDs it declares. Surface unmatched inferences in the questions output. Add a rerun test with changed enrichment and a mixed-status intent file that checks byte-for-byte preservation, reference integrity, and gate P.\n\n2. **Category** approach · **Severity** medium  \n   **Finding.** The fixture can meet the acceptance criterion even if normal adopt silently skips intent generation. A fixture that supplies a complete `intent` block exercises artifact generation, while the optional schema and no-block/no-file behavior let the live enrichment path omit the block and still succeed.  \n   **Suggestion.** Keep legacy enrichment files readable. Make the current step B8 flow explicitly handle missing intent with a retry or a visible incomplete-adoption result. Test that path as well as successful CLI generation.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** The plan names an enrichment validator but leaves cross-reference validation unspecified. A well-shaped payload can still contain duplicate identifiers or scenario paths that refer to capabilities or FRs absent from the final documents. Writing the spec before intent also leaves a retry case if artifact generation fails between writes.  \n   **Suggestion.** Validate uniqueness and resolve all links against the final intent and FR IDs before writing either document. Prepare both outputs before publication and ensure a rerun can repair an interrupted write without changing existing confirmed intent.\n\nThe assumption-only approach is […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py",
+          "line": 411,
+          "finding": "finish_intent changes the plan it is given (plan.unassigned += quality_rows, plan.warnings.append, plan.status). A second call on the same plan counts the quality rows twice and repeats the warning. The guard `and plan.doc is not None` is also dead code, because line 408 has already returned when doc is None.",
+          "suggestion": "Work out unassigned as a local (`unassigned = plan.unassigned + quality_rows`) and copy the warnings list before appending, or document that the function is single-shot. Drop the redundant `plan.doc is not None`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py",
+          "line": 429,
+          "finding": "The intent-questions.json key `unmatched` holds every plan warning, not only the unmatched capabilities and scenarios. It also carries the count notices ('N requirement(s) name no capability', 'quality-requirement row(s)...', 'on no scenario path'). A reader of the file is misled about what the list means.",
+          "suggestion": "Rename the key to `warnings`. The test at line 941 already compares it to plan.warnings, so this is the 1-line change plus the assertion.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-adopt/scripts/lib/spec_table.py",
+          "line": 645,
+          "finding": "`with_capability` is set only when a row carries a `capability` key. On a repo with no detected routes but with an intent block, intent.md is still written, yet the rows are the placeholder and the quality-requirement rows, none of which has the key. The FR table therefore has no Capability column while intent.md exists, and gate P reports the missing column instead of the unassigned rows.",
+          "suggestion": "Pass the column decision explicitly: set the column whenever intent_plan.doc is not None, for example by stamping `capability: ''` on the folded quality-requirement rows. Alternatively, warn in plan_intent when features is empty.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:05:18.423545+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1ae1c4911151375294ec962383cbe7489856da7",
+      "reviewer_notes": "Checked the ADR-045 handling in intent_enrichment.shared_intent_parser. It sets all lib/lib.* entries aside, imports lib.intent_parser against shared/scripts and removes the inserted sys.path entry in `finally`. It then drops the lib.* entries the import created, puts the saved ones back and caches only the module under a sentinel. All of this is correct. The round-2 test now clears the sentinel, so it really runs the swap. The guard test confirms intent_parser has only top-level lib imports (line 42, `from lib.intent_markup import element_text_problem`), so the restored module stays sound. parents[4] resolves to the repo root, the same as the existing _load_shared. All round-1 fixes are present and tested: quality_rows counted as unassigned, the plan-time render, duplicate scenario texts rejected, a stale questions file removed, and an exclusive create ('xb') so intent.md is never overwritten. Bloat: generate_adoption_artifacts.py has 709 lines against a grandfathered cur […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:418-429",
+          "line": null,
+          "finding": "Claim under doubt: an intent.md that appears during the run is handled safely — finish_intent's FileExistsError branch keeps the file, which is correct. But by then write_spec has already written the Capability column and Scenario paths with the DRAFT ids (CAP-01, SCN-01...). intent-questions.json and the derived-catalogue `intent` counts are also built from plan.doc (the draft), not from the file on disk. So the spec can link to ids the real file lacks, and the report says `confirmed: 0` even when the real file holds confirmed elements. The harm stays small: intent_confirm_question.py builds its calls from intent.md, not from the questions file, so nothing gets confirmed against the wrong text. The trigger also needs a concurrent writer inside one adopt run.",
+          "suggestion": "In the FileExistsError branch, re-parse the file on disk and build the questions and counts from it (or write no questions file and no counts), and add a warning that the spec links follow the draft ids. Or rebut it: the window is one process run and gate P names any dangling id.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:308",
+          "line": null,
+          "finding": "Claim under doubt: the generated intent.md always satisfies intent.schema.json — The `product` front-matter value is project_root.name (generate_adoption_artifacts.py:268/374), the directory name. No validation applies to it. The schema puts it under $defs/text, which forbids id tokens (e.g. a directory named `fix-INT-12` or `svc-FR-1.2`). The parser does not check product, so format_intent's round trip passes, and gate P's schema check would then fail on a file adopt wrote. In a worktree the product also becomes the worktree's directory name. Unlike every element, this value is never marked assumption and never asked about.",
+          "suggestion": "Run the product through the same _problem/_ID_IN_TEXT check, falling back to a neutral name, or let the intent block carry an optional `product`. Or rebut it: the same name is already used as project_name throughout adopt, and an id token in a directory name is improbable.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:07:36.864435+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1ae1c4911151375294ec962383cbe7489856da7"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py` (plan_intent, `by_route = {_route_key(k): f ...}`)",
+          "line": null,
+          "finding": "by_route` keys features by route string only. The snapshot's `features[]` carry `method` (the fixture itself shows GET `/api/catalogue` vs POST `/api/orders`), and two features routinely share a route (GET + POST on the same path, or `route` + `url` variants). The dict comprehension silently collapses them, so only the last feature per route gets the capability stamped and the earlier duplicate keeps an empty `Capability` cell — reported as \"unassigned\" with no warning, even though the enrichment names the route correctly.",
+          "suggestion": "Key by `(route, method)` when method is present, or at minimum emit a warning when two features collide on the same route key, mirroring the existing \"claimed by two capabilities\" warning.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_enrichment.py` (`shared_intent_parser`)",
+          "line": null,
+          "finding": "The cached sentinel module keeps `lib.intent_parser` alive in `sys.modules` under `_SENTINEL`, but its sibling `lib.intent_markup` is removed from `sys.modules` and the shared `lib` package entries are restored to adopt's own `lib`. If the shared parser ever performs a deferred (function-body) `import lib.intent_markup` or `lib.<anything>`, that import now resolves against adopt's `lib` package and fails or — worse — silently binds the wrong module. The tests only exercise top-level imports and identity checks, so a lazy import added to the shared parser would break here at runtime with no test failing.",
+          "suggestion": "Either assert at load time that the parser's imports are all top-level (e.g. walk its code objects for deferred imports), or keep the shared `lib` entries alive under a sentinel prefix rather than removing them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_enrichment.py` (`validate_intent_block`)",
+          "line": null,
+          "finding": "The enrichment reference (`step-b8-semantic-enrichment.md`) states \"At least one scenario per capability\", but validation enforces neither that nor that capability `routes` are non-empty (`required=False`). A capability with no routes and no scenario passes validation, yields an empty `Capability` column contribution and no path, and is only caught downstream as a P-gate advisory — the \"fail loud before any artifact is written\" stance this module claims is not applied to the documented invariant.",
+          "suggestion": "Validate that each capability has at least one route and that each capability is covered by at least one scenario's routes, raising the same named-element errors.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "integration-tests/test_adopt_intent_gate_p.py` (`_adopt`)",
+          "line": null,
+          "finding": "json.loads(r.stdout[r.stdout.find(\"{\"):])` assumes the first `{` in stdout begins the JSON payload and that nothing but JSON follows. Any warning line printed after the payload (or a brace inside a preceding log line) breaks or corrupts the parse. The assert-on-failure path already prints stderr, so this is a robustness gap that would surface as a confusing `JSONDecodeError` rather than the adopt failure message.",
+          "suggestion": "Use `r.stdout[r.stdout.rfind(\"{\"):]` if the payload is last, or better, have the tool write a machine-readable report file the test reads, as `_group_p` already does for the audit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py` (`finish_intent`, catalogue update)",
+          "line": null,
+          "finding": "The `intent` count block is merged into `derived-catalogue.json` only `if catalogue.is_file()`, and the whole file is re-serialized with `json.dumps(doc, indent=2)`. If `write_summary` ever emits different formatting/key order, this rewrite churns the file (conflicting with the repo's churn-allowlist discipline documented for neighboring artifacts), and if the catalogue is absent the intent counts are silently dropped from the report path that Step H reads. The latter can't happen in the current call order, but the failure is silent rather than loud.",
+          "suggestion": "Append the block only when missing (skip the rewrite when `doc.get(\"intent\")` already matches), and warn loudly when the catalogue is absent so counts aren't silently lost.  Positive notes: the hard constraints hold — the \"never rewrite an existing `intent.md`\" path is byte-preserved and covered by both unit and integration tests; confirmed elements are excluded from questions; the fail-closed catalogue reader is untouched; and the mixed-file gate-P test genuinely flips a status through the real CLI chain rather than mocking it.  Overall: works and is well-tested against the AC; the duplicate-route collapse is the one issue worth fixing before merge.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py",
+          "line": 156,
+          "finding": "Adopt checks for `intent.md` during planning, then opens it for an unconditional overwrite after generating the spec. If a person or another run creates the file between those steps, Adopt replaces it with its all-assumption draft, potentially erasing confirmed text and status.",
+          "suggestion": "Create the file exclusively. If it already exists at publication time, preserve it and rebuild the spec links and question list against the file that won the race.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py",
+          "line": 80,
+          "finding": "A re-adopt without the optional intent block returns before checking for an existing `intent.md`. The generator still rewrites `spec.md`, dropping its Capability column and Scenario paths while leaving the intent file in place. A previously linked project can lose its Gate P coverage on a fallback run.",
+          "suggestion": "Preserve the existing spec’s capability assignments and scenario paths when enrichment supplies no replacement intent mapping.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py",
+          "line": 96,
+          "finding": "The schema accepts two scenarios with the same normalized text and different routes. Adopt gives them distinct IDs in `intent.md`, but the text-to-ID lookup keeps only the last ID. Both paths then use that ID, leaving the first scenario without a path.",
+          "suggestion": "Reject duplicate normalized scenario text during validation, or use the assigned IDs directly for fresh documents and detect ambiguous matches on re-adopt.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "integration-tests/test_adopt_intent_gate_p.py",
+          "line": 136,
+          "finding": "The mixed-status test checks advisory text and the P6 count, but it never asserts that the Group P findings have `pass` status. A regression that emits a failed finding for a mixed file can pass this test if the audit CLI still exits zero.",
+          "suggestion": "Assert that every Group P finding passes, as the all-assumption test does, and verify that the expected checks ran.  Overall assessment: Ship-with-fixes. The basic fixture exercises the intended flow, but Adopt can overwrite newly created intent and lose existing spec links on re-adoption. The supplied diff was the review basis because workspace reads were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-05T11:03:59.090863+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: edge-case | Severity: medium\n- File: `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py` (plan_intent, `by_route = {_route_key(k): f ...}`)\n- Finding: `by_route` keys features by route string only. The snapshot's `features[]` carry `method` (the fixture itself shows GET `/api/catalogue` vs POST `/api/orders`), and two features routinely share a route (GET + POST on the same path, or `route` + `url` variants). The dict comprehension silently collapses them, so only the last feature per route gets the capability stamped and the earlier duplicate keeps an empty `Capability` cell — reported as \"unassigned\" with no warning, even though the enrichment names the route correctly.\n- Suggestion: Key by `(route, method)` when method is present, or at minimum emit a warning when two features collide on the same route key, mirroring the existing \"claimed by two capabilities\" warning.\n\n- Category: bug | Severity: low\n- File: `plugins/shipwright-adopt/scripts/lib/intent_enrichment.py` (`shared_intent_parser`)\n- Finding: The cached sentinel module keeps `lib.intent_parser` alive in `sys.modules` under `_SENTINEL`, but its sibling `lib.intent_markup` is *removed* from `sys.modules` and the shared `lib` package entries are restored to adopt's own `lib`. If the shared parser ever performs a deferred (function-body) `import lib.intent_markup` or `lib.<anything>`, that import now resolves against adopt's `lib` package and fails or — worse — silently binds the wrong module. The tests only exercise top-level imports and identity checks, so a lazy import added to the shared parser would break here at runtime with no test failing.\n- Suggestion: Either assert at load time that the parser's imports are all top-level (e.g. walk its code objects for deferred imports), or keep the shared `lib` entries alive under a sentinel prefix rather than removing them.\n\n- Category: spec | Severity: low\n- File: `plugins/shipwright-adopt/scripts/lib/intent_enrichment […truncated]\n\n[openai] - **Category:** bug\n  **Severity:** high\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:156`\n  **Finding:** Adopt checks for `intent.md` during planning, then opens it for an unconditional overwrite after generating the spec. If a person or another run creates the file between those steps, Adopt replaces it with its all-assumption draft, potentially erasing confirmed text and status.\n  **Suggestion:** Create the file exclusively. If it already exists at publication time, preserve it and rebuild the spec links and question list against the file that won the race.\n\n- **Category:** regression\n  **Severity:** medium\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:80`\n  **Finding:** A re-adopt without the optional intent block returns before checking for an existing `intent.md`. The generator still rewrites `spec.md`, dropping its Capability column and Scenario paths while leaving the intent file in place. A previously linked project can lose its Gate P coverage on a fallback run.\n  **Suggestion:** Preserve the existing spec’s capability assignments and scenario paths when enrichment supplies no replacement intent mapping.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:96`\n  **Finding:** The schema accepts two scenarios with the same normalized text and different routes. Adopt gives them distinct IDs in `intent.md`, but the text-to-ID lookup keeps only the last ID. Both paths then use that ID, leaving the first scenario without a path.\n  **Suggestion:** Reject duplicate normalized scenario text during validation, or use the assigned IDs directly for fresh documents and detect ambiguous matches on re-adopt.\n\n- **Category:** test\n  **Severity:** medium\n  **File:** `integration-tests/test_adopt_intent_gate_p.py:136`\n  **Finding:** The mixed-status test checks advisory text and the P6 count, but it never asserts that the Group P findings have `pass` st […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:25:35.947736+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1ae1c4911151375294ec962383cbe7489856da7"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T10:51:15.869642+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T10:51:16.079091+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

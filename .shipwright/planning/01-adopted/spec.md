@@ -1208,6 +1208,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC95] Given a fix-wave unit of a conversion campaign (one finding or one gate the operator marked take-along at gate 1) and its change read from git, when the wave checker runs, then it refuses, with every reason named and nothing written: a unit the operator did not approve (rows found after gate 1 default to later), a wave started before the conversion-check unit is merged and the closure check passed, a moved frozen file or lock entry or a delta that does not cite the unit's own approved id, a missing ac-at-start change or remove item, a removal of any row but the unit's own, of a hook, of a gate shared with another plugin or of a gate that has an anchor, a removal that touches the enforcement baseline (required checks, guards of the local merge check, hooks, constitution gates, CODEOWNERS paths, the frozen harness set) unless a promise test that runs in F0 or CI replaces it and a complete probe record shows that test going red, a conditional removal whose promise test is missing, not promise-locked or unprobed (that row falls back to later), a stale bloat-baseline entry kept, a new or raised entry, a changed file over 300 lines, and a removal without the pipeline documentation updated in the same diff.
 - (E) [AC96] Given a finished conversion campaign, when the closure check and the final report run, then the closure refuses an open finding and any gate row without a decision (a gate found after gate 1 defaults to later and is listed), and the report shows the units with their pull requests and results, both savings measurements (at the conversion check and after the last wave unit), the findings and what became of them, what the wave removed with the lines, the run time (or not measured) and the number of gates it saved, and what became of every gate; it asks for the orphan list only when one exists, and while anything is open it says so and asks nothing.
 - (E) [AC97] Given the maintainer's run harness for the changelog skill (it builds a throw-away project for one release scenario with the instructions for a model run, collects the evidence and the trace of a run, and reports how the run differs from the recorded replay), when it is moved into the shared test kit of the repository, then each of its three parts produces, for the same fixed example input, the same instructions for the helper, the same helper environment, the same classification of the helper's commands, the same evidence and the same human-readable comparison as the harness it was moved from, no file of it is longer than 300 lines, and starting a model run from the harness itself stays refused, because the model step is a helper the agent spawns.
+- (E) [AC98] Given a confirmation question in German with umlauts and the middle dot is delivered to the recorder as UTF-8 text on a machine whose console uses another code page, when the answer is recorded, then the question is read as it was shown and the record is verified.
+- (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
@@ -1286,6 +1288,15 @@ A nested run uses its parent's grant.
   date — so whoever relies on it learns that it ages at the moment they are
   handed it, instead of from an audit months later. The same statement is left
   behind in the project's own guidance, because a handover is read once.
+- (E) [AC09] Given a codebase is onboarded, when onboarding also works out what the
+  product is for, what it deliberately is not, its capabilities and its key
+  scenarios, then each is written to the project's intent file as an assumption
+  and never as confirmed, each requirement whose route a capability lists names
+  that capability and each scenario lists the requirements of its routes, the
+  requirements left without a capability are counted and reported, an intent file that already exists is never
+  rewritten, and each element not yet confirmed comes with one plain question
+  ("is it meant to be like this?") — what the code does is what exists, not what
+  is wanted.
 
 <a id="fr-0114"></a>
 ### FR-01.14 — Triage Inbox

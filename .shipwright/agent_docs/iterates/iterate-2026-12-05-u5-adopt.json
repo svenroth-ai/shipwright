@@ -1,0 +1,75 @@
+{
+  "run_id": "iterate-2026-12-05-u5-adopt",
+  "date": "2026-12-05T11:14:34.587514Z",
+  "event_at": "2026-12-05T11:14:02.023629+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-intent-pyramid--U5",
+  "spec": ".shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U5-adopt.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u5-adopt",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "adopt writes intent.md with every element assumption",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_adopt_intent_gate_p.py::test_adopt_yields_an_all_assumption_intent_that_passes_gate_p PASSED (F0 WSL green)"
+      },
+      {
+        "behavior": "a mixed confirmed/assumption file passes gate P",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_adopt_intent_gate_p.py::test_a_mixed_confirmed_and_assumption_file_passes_gate_p PASSED"
+      },
+      {
+        "behavior": "an existing intent.md is never rewritten (re-adopt, race, unreadable)",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py byte-for-byte tests + integration re-adopt test PASSED"
+      },
+      {
+        "behavior": "Capability column and Scenario paths read back by the shared readers",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py::test_spec_side_column_and_paths_are_read_back_by_the_shared_readers PASSED"
+      },
+      {
+        "behavior": "malformed intent block fails loud, naming the element",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py::test_a_malformed_block_fails_loud_and_names_the_element PASSED"
+      },
+      {
+        "behavior": "one plain question per unconfirmed element with registry labels",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py::test_every_element_gets_one_plain_question_with_the_registry_labels PASSED"
+      },
+      {
+        "behavior": "features sharing a route, unassigned and quality rows counted",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py::test_two_features_on_one_route_both_get_the_capability and quality-rows test PASSED"
+      },
+      {
+        "behavior": "shared parser loaded without leaving adopt's lib bound wrongly",
+        "disposition": "tested",
+        "evidence": "test_intent_artifacts.py::test_loading_the_shared_parser_leaves_adopts_own_lib_in_place PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}

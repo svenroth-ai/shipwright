@@ -1,0 +1,1 @@
+adopt: onboarding can now write the product intent (purpose, non-goals, capabilities, key scenarios) to intent.md, every line marked as an assumption, with each requirement naming its capability and a plain question per line: is it meant to be like this?
