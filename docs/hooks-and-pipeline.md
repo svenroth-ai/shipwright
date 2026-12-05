@@ -4528,7 +4528,6 @@ The file **stays** at `.shipwright/compliance/test-evidence.md` with its provena
 | `verifiers/iterate_compliance.py` (W3) | the `Source-State: run=` header line |
 | `audit_staleness.py` | strips the headers, compares the rest with a fresh render |
 | `_control_block.py`, `compliance_report.py` | link text naming the file |
-| `pr_review_skip_safety.py` (security) | names the file only in a comment listing generated report names; the PR-review skip itself works on the `.shipwright/compliance/` path prefix (`pr_review_generated.py`), so the body never matters |
 | `pr_review_skip_safety.py` (security) | names `test-evidence-index.json` in a comment listing generated report names, not this file; the PR-review skip works on the `.shipwright/compliance/` path prefix (`pr_review_generated.py`), so the body never matters |
 | adopt `dry_run_reporter.py`, `adr_seeding.py` | proposed write path / prose |
 | `churn_merge.COMPLIANCE_MDS`, `derived_snapshots.DERIVED_MDS` | the name in the snapshot and regenerate-on-merge lists (unchanged: the file is still a derived snapshot); `artifact_migrations.py` moves the compliance directory as a whole and never names the file |

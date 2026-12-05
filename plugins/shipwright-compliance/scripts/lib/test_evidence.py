@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib.mermaid import testing_pyramid_diagram
-from scripts.lib._latest_suite import _ts_key, full_suite_events, resolve_latest_full_suite  # AR-02
+from scripts.lib._latest_suite import full_suite_events, resolve_latest_full_suite  # AR-02
 from scripts.lib._test_evidence_drilldown import drilldown_section
 from scripts.lib.event_display import event_display_name
 from scripts.lib._provenance import provenance_lines
@@ -454,7 +454,7 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
 
     Selection (U6a2): only REAL full suites - events that reach half of the largest run
     seen (``full_suite_events``); subset runs and zero-test docs / tooling iterates are not
-    full suites and are left out - then cap at the last ``_SYNTHESIS_CAP`` in file order.
+    full suites and are left out - then cap at the newest ``_SYNTHESIS_CAP`` by timestamp.
     Returns ``[]`` (no section) when no qualifying events exist.
     """
     if not data.work_events:
@@ -464,7 +464,7 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     if not qualifying:
         return []
 
-    rows = sorted(qualifying, key=lambda we: _ts_key(we.timestamp))[-_SYNTHESIS_CAP:]  # log order is not time order
+    rows = qualifying[-_SYNTHESIS_CAP:]  # newest by timestamp: the log is not time ordered
 
     # Parenthesized concat (NOT adjacent literals inside the list) so CodeQL's
     # py/implicit-string-concatenation-in-list doesn't read it as a missing comma.

@@ -43,7 +43,7 @@ class LatestSuite:
 
 
 def full_suite_events(work_events) -> list:
-    """The work events that are real full suites (same predicate as the latest-suite pick), in input order.
+    """The work events that are real full suites (same predicate as the latest-suite pick), oldest first by timestamp.
 
     Subset (``--related``) runs and docs-only events (0 tests) are not full suites and are
     left out; an empty list when no event ran any test."""
@@ -51,7 +51,7 @@ def full_suite_events(work_events) -> list:
     if not tested:
         return []
     threshold = max(we.tests_total for we in tested) * FULL_SUITE_FRACTION
-    return [we for we in tested if we.tests_total >= threshold]
+    return sorted((we for we in tested if we.tests_total >= threshold), key=lambda we: _ts_key(we.timestamp))
 
 
 def resolve_latest_full_suite(work_events) -> LatestSuite | None:

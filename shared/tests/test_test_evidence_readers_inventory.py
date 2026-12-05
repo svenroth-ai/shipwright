@@ -4,7 +4,7 @@ The file is read by name (existence, freshness header, snapshot lists, adopt see
 Command Center WebUI (a separate repository, which lists it and skips it silently when it is
 missing). Dropping or renaming it is therefore a cross-repo change: this pin names every
 Shipwright reader, so a rename or removal fails here first instead of in a verifier at
-runtime. Each entry must still name the file; the list is the inventory the ADR records.
+runtime. Each entry must still name the file (`churn_merge` builds the name from a stem). `pr_review_skip_safety.py`, named by the spec, only mentions `test-evidence-index.json` and is documented as not a reader; the list is the inventory the ADR records.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ READERS = {
     "plugins/shipwright-compliance/scripts/audit/audit_staleness.py": "test-evidence.md",
     "plugins/shipwright-compliance/scripts/lib/_control_block.py": "test-evidence.md",
     "plugins/shipwright-compliance/scripts/lib/compliance_report.py": "test-evidence.md",
-    "plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py": "test-evidence",
     "plugins/shipwright-adopt/scripts/lib/dry_run_reporter.py": "test-evidence.md",
     "shared/scripts/lib/churn_merge.py": "test-evidence",
     "plugins/shipwright-compliance/scripts/lib/test_evidence.py": "test-evidence.md",

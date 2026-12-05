@@ -28,6 +28,18 @@ class TestFullSuiteRunsAreReal:
         assert "1000/1000" in suite_section
         assert "40/40" not in suite_section
 
+    def test_rows_are_oldest_first_by_timestamp_not_log_order(self, tmp_path: Path):
+        data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
+        data.work_events = [
+            WorkEvent(id="ev-new", timestamp="2026-05-22T10:00:00Z", source="iterate",
+                      description="newer", tests_passed=11, tests_total=11),
+            WorkEvent(id="ev-old", timestamp="2026-05-20T10:00:00Z", source="iterate",
+                      description="older", tests_passed=10, tests_total=10),
+        ]
+        data.test_runs = []
+        section = generate(data).split("## Full Suite Runs")[1]
+        assert section.index("10/10") < section.index("11/11")
+
     def test_single_recorded_run_is_the_full_suite(self, tmp_path: Path):
         """The cutoff is relative to the largest run: with one run recorded, that run is the baseline."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
