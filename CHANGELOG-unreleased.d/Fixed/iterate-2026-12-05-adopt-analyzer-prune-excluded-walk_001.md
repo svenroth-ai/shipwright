@@ -1,0 +1,1 @@
+shipwright-adopt: the codebase analyzer no longer walks excluded or vendored directories, so a stale copy with a very long path inside an excluded folder (for example .worktrees) no longer crashes it on Python 3.11

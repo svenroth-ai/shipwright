@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-adopt-analyzer-prune-excluded-walk",
+  "date": "2026-12-05",
+  "section": "Iterate â€” bug: adopt analyzer walk",
+  "title": "Adopt analyzer prunes excluded dirs before walking",
+  "context": "analyze_codebase crashed with FileNotFoundError on Python 3.11 because Path.rglob walks an excluded .worktrees dir before the filter runs; a path over 260 characters there broke verify_local's Contract surface gate.",
+  "decision": "The python route scan uses a pruned os.walk (excluded paths, node_modules, .venv, venv, .git, __pycache__ never entered, unreadable entries skipped) in place of rglob.",
+  "consequences": "The analyzer no longer depends on what sits inside excluded or vendored directories; the 500-file cap now counts only relevant files.",
+  "rationale": "Filtering after the walk cannot protect against errors raised during the walk.",
+  "rejected": "Deleting the stale worktree only: the next stale or long path would crash the gate again.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

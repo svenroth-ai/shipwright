@@ -7,6 +7,7 @@ cannot run a dev-server + Playwright crawl.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -117,9 +118,35 @@ def _scan_js_routes(project_root: Path, excludes: set[str]) -> list[dict[str, An
     return features
 
 
+_SKIP_WALK_DIRS = frozenset({"__pycache__", ".venv", "venv", "node_modules", ".git"})
+
+
+def _py_files(project_root: Path, excludes: set[str], limit: int = 500) -> list[Path]:
+    """First *limit* ``*.py`` files, never entering an excluded or vendored dir.
+
+    ``Path.rglob`` filters only after it has walked, so one unreadable entry inside an excluded
+    directory (a Windows path over 260 chars in a stale ``.worktrees`` copy) crashed the scan on
+    Python 3.11. Pruning keeps the walk out of there; ``onerror`` skips what is still unreadable.
+    """
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(project_root, onerror=lambda _e: None):
+        here = Path(dirpath)
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in _SKIP_WALK_DIRS
+            and not _is_excluded((here / d).relative_to(project_root).as_posix(), excludes)
+        )
+        for name in sorted(filenames):
+            if name.endswith(".py"):
+                found.append(here / name)
+                if len(found) >= limit:
+                    return found
+    return found
+
+
 def _scan_py_routes(project_root: Path, excludes: set[str]) -> list[dict[str, Any]]:
     features: list[dict[str, Any]] = []
-    candidates = list(project_root.rglob("*.py"))[:500]
+    candidates = _py_files(project_root, excludes)
     for f in candidates:
         rel = f.relative_to(project_root).as_posix()
         if _is_excluded(rel, excludes):

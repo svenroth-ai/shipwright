@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-05-adopt-analyzer-prune-excluded-walk",
+  "date": "2026-12-05T07:25:10.733860Z",
+  "event_at": "2026-12-04T18:22:44.030159+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/adopt-analyzer-prune-excluded-walk",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-adopt-analyzer-prune-excluded-walk",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the python route scan never enters an excluded directory (a FileNotFoundError inside it no longer crashes the analyzer on Python 3.11)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_feature_inferrer.py::test_python_route_scan_never_enters_excluded_dirs PASSED (red before the fix on 3.11)"
+      },
+      {
+        "behavior": "routes in non-excluded files are still found",
+        "disposition": "tested",
+        "evidence": "test_feature_inferrer.py::test_python_fastapi PASSED"
+      },
+      {
+        "behavior": "vendored dirs (node_modules, .venv, .git) are pruned from the walk",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests (799 tests, Python 3.11) PASSED; F0 WSL green"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with jsonschema --with pytest-mock python -m pytest plugins/shipwright-adopt/tests/test_feature_inferrer.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 4,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-adopt-analyzer-prune-excluded-walk/surface_verification.log",
+    "timestamp": "2026-12-05T07:24:39.268Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
