@@ -742,6 +742,7 @@ _Where the work detail lives_ at the end of this document.
   other work after the release was prepared and the chosen way of merging would
   fold that work into the release, then nothing is merged and the operator is told
   to start the release again.
+- (E) [AC17] Given a release is being prepared, when the acceptance criteria of the project's requirements show signs of having drifted away from the requirement they sit under, then the preparation lists those requirements next to its other notices as information only, writes no file and changes neither the version nor the entries nor whether the release goes ahead; and when that check cannot run, the preparation says so and the release goes on.
 
 <a id="fr-0110"></a>
 ### FR-01.10 — Audit-ready compliance evidence
@@ -1678,6 +1679,7 @@ A nested run uses its parent's grant.
   not that it is safe, and never in place of an examination by a person. Where
   it works without the project's own records it is an estimate made from the
   outside and says so, and it recommends nothing and changes nothing.
+- (E) [AC11] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0120"></a>
 ### FR-01.20 — Context-Cost Meter

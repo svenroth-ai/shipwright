@@ -1321,6 +1321,16 @@ After build completes: shows split summary table. After test completes: shows te
 > nothing. `--take-over-release` goes on, replaces the state (the other release's resume mark is gone) and records `took_over` (version, run id, why it counted
 > as running, mode, start, when) in the new one. The take-over starts a new release with its own run id (and date, unless the section is already written), and keeps what the dead one did to the working tree for the same version (`consumed_drops`, `tree_before`, the pathspecs); `took_over` also names its branch and PR. The displaced run will not resume at push-tag, but a new dispatch of it can still start a release (and, for the same unfinished version, adopt the state). A driven dispatch is never asked, and a guided hand state (one started without `--autonomous`) never blocks a hand re-run. A call's own `--autonomous` (U11: the switch belongs to the call, never to the project) passes only for the caller's own re-run of a standalone state: the same branch (a detached checkout, where git answers `HEAD`, is on no branch and never matches, nor does a branch that cannot be read) and the same version when the call names one; any other running release, and every pipeline release, is refused, and `--take-over-release` is the only override. The run state's `autonomy_source` says who set the switch (`default`, `flag` or `pipeline`, see the U11 paragraph above). The guard reads this checkout's run state: it is best-effort (no lock; two prepares started at once can both pass) and covers the same checkout only, not another worktree.
 
+> **The drift sweep (intent pyramid U6c; FR-01.09/AC17; `release_drift_sweep.py`).** `release.py prepare` runs
+> `shared/scripts/tools/intent_drift_sweep.py` once, as its last command (key `drift-sweep`, 180 s limit), after the run
+> state is saved and everything that can stop the release has passed; a `prepare` that stops early never runs it. The tool
+> is read-only: it runs the audit's I11 code layers (D1 per requirement, D2 per criterion, D3 one finding per requirement
+> with I10's evidence) and writes no file, no `intent-report.json`, no audit record. Its answer is the `drift_sweep` key of
+> the JSON (`status` `ok` / `skipped` / `unavailable`, `routed`, `detail`, `intent`); routed requirements, or a sweep that
+> could not run, add one `Notice:` line to `notices`. It never changes the exit code, the version, the entries or the gates:
+> a sweep fault is `unavailable` and the release goes on. `intent-report.json` is not part of the release path: the sweep
+> reads `spec.md` and `intent.md` directly, and the release's evidence set stays the seven documents.
+>
 > **Resumability / recovery + observability (Campaign 2026-07-07, SS5).** The
 > master IS the driver, so a closed/crashed master is simply a paused run:
 > re-invoking `/shipwright-run` detects the live loop-state on a non-terminal run
@@ -3590,6 +3600,14 @@ Phase-Quality integration: registered as phase `adopt` in `PLUGIN_TO_PHASE`, `C4
 > parses the real bytes, catching a wrapper or a changed CLI flag that alters the
 > output while every unit gate stays green. It runs in `ci.yml` as `Contract
 > surface (gate)` (see "Merge gates in this repo's own CI"). See FR-01.15.
+>
+> **Intent in the grade (intent pyramid U6c, FR-01.18/AC11).** The grade never scores a product intent (no
+> dimension, no weight, no `ReportModel` field, so the JSON wire shape and `schema_version` are unchanged).
+> The terminal, Markdown and HTML renderers print one `Intent:` line beside the model
+> (`intent_note.py`; the `intent_note=` keyword of each renderer, absent = byte-identical output): `not
+> applicable` when the target has no `.shipwright/planning/intent.md` (existence inside the repository only; a
+> directory or a symlink out of it does not count), `not scored` when it has one. It reads that one path of
+> the *target* and writes nothing.
 
 ### Plugin-registered (shipwright-iterate)
 

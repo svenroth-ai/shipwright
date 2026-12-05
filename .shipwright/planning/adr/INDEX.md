@@ -268,4 +268,5 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Adopt writes product intent as assumptions only](iterate-2026-12-05-u5-adopt-intent-as-assumptions.md)
 - [ADR (iterate-2026-12-05-u6a2-test-evidence-merge): test-evidence.md stays, as per-requirement drill-down plus real full-suite runs](iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md)
 - [The intent report: page one of the dashboard and a published intent-report.json](iterate-2026-12-05-u6b-report-intent-report.md)
+- [Release drift sweep as information, and "not applicable" intent in the grade](iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md)
 - [Split FR-01.01 into pipeline, technology profile selection and architecture rules (U7, run iterate-2026-12-05-u7-split-fr)](iterate-2026-12-05-u7-split-fr-split-fr-01-01.md)

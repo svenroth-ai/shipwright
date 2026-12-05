@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u6c-release-grade",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: release drift sweep and grade intent (U6c)",
+  "title": "Release drift sweep as information; intent in the grade as a line, not a field",
+  "context": "A release went out without a look at criteria drift, and the grade said nothing about a missing intent; U6b left open whether the release path must carry intent-report.json.",
+  "decision": "release.py prepare runs a read-only sweep over the audit's I11 code and reports it as a notice; the grade prints an Intent line beside the model; the release path does not produce or commit intent-report.json.",
+  "consequences": "A sweep fault never stops a release; no trace moved; the WebUI shows no intent status because the model got no field; the refresh set stays seven files.",
+  "rationale": "Nothing on the release path reads the report, its reader returns None when absent, and the audit run would write a tracked record and dirty the tree.",
+  "rejected": "Running the full audit from prepare; a new grade model field; committing intent-report.json.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md"
+}
