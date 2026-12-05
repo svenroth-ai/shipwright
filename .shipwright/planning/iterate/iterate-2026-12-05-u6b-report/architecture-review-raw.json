@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** A page-one computed view: yes. The published JSON schema and contract reader: not yet \u2014 that is a standing compatibility promise being made on behalf of a reader that does not exist.\n\n2. **The smallest thing that would do.** Option B: compute page one in code from the existing RTM/grade/freshness data, with the page-one budget test. Add the JSON twin, published schema, and contract reader when the WebUI actually consumes it \u2014 at that point the shape is informed by a real reader rather than guessed.\n\n3. **What it costs to keep.** The JSON file itself is cheap (derived on every run, regenerated, never hand-edited). The expensive part is the *published schema*: once external readers exist, every future change to the compliance model must preserve or version that shape, and the drift test pinning both snapshot lists is one more invariant to reason about on every registry change.\n\n4. **What it forecloses.** Publishing the schema before a consumer exists freezes the shape prematurely \u2014 the WebUI's actual needs (a field it wants, a field it doesn't) become migrations instead of edits.\n\n**Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The JSON twin and contract reader are justified by a \"later reader (the WebUI)\" \u2014 a problem the project might have, not one it has. The page-one problem (operator can't see provenness/contradiction) is fully solved by B.\n- Suggestion: Build option B now, including the page-one budget test. When the WebUI work starts, lift the JSON out of the same computation the page already uses \u2014 the data is already gathered, so deferring costs almost nothing and buys a schema shaped by a real consumer.\n\n- Category: existence\n- Severity: low\n- Finding: The drift test asserting `intent-report.json` appears in both `DERIVED_SNAPSHOTS` and not in `RESTORABLE_SNAPSHOTS` adds a registry invariant whose whole point is the file itself; if the file defers, the test defers with it and the registry stays simpler.\n- Suggestion: Skip the snapshot registration and drift test until the file exists.\n\nThe dashboard page-one itself is a good trade: it is computed, not a new service or credential, and the freshness-contradiction in the grade line is a real current problem. Approve that part without reservation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision.** Choose B. The dashboard needs a capability summary now, and the JSON snapshot should wait until the WebUI needs to consume it.\n\n**Smallest change.** Use the existing RTM, grade, and audit data to render the capability table and freshness-qualified grade in the dashboard\u2019s first roughly 40 lines.\n\n**Ongoing cost.** Maintain the dashboard summary and its line budget as the underlying views evolve.\n\n**What it forecloses.** The WebUI cannot consume this view as structured data until an additive contract is published.\n\n**Findings**\n\nCategory: proportionality  \nSeverity: medium  \nFinding: Publishing the JSON twin now commits future report changes to schema compatibility, snapshot registration, and reader maintenance for a future consumer.  \nSuggestion: Ship the dashboard summary now and add a structured contract when the WebUI needs it.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6b-report",
+    "at": "2026-12-05T18:02:11.313082+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "reject"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=reject"
+  }
+}

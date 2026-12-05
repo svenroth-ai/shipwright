@@ -23,10 +23,14 @@ try:
     from triage import read_all_items as _read_triage_items  # noqa: E402
 except ImportError:  # pragma: no cover - triage helper always available in practice
     _read_triage_items = None  # type: ignore[assignment]
-from ._bloat_dashboard_rows import bloat_rows_events_mode, bloat_rows_legacy_mode  # B3
+from ._bloat_dashboard_rows import bloat_rows_events_mode  # B3
 from ._control_block import latest_tests_row, render_consistency_audit, render_control_block  # AR-01/02/03
+from ._dashboard_legacy import quality_indicators_legacy as _quality_indicators_legacy, status_badge as _status_badge
 from ._dashboard_sections import external_review_evidence, project_velocity, render_date
-from ._provenance import provenance_lines
+from ._dashboard_top import dashboard_top
+from ._intent_report_render import fill_page_one, fold, footer_lines  # U6b: page one + folds + footer
+from .collectors._lib_loader import load_shared_lib
+from .intent_report import build_report, unpublishable, write_report
 from ._traceability import iterate_test_coverage, render_traced_row  # BP-1: informational FR-tag row + test-coverage credit
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p); from .ci_security import render_ci_security  # AR-10: CI security ingest
 if TYPE_CHECKING:
@@ -83,33 +87,31 @@ def _triage_open_counts(project_root: Path) -> tuple[int, int]:
 
 def generate(data: ComplianceData) -> str:
     """Generate Compliance Dashboard as Markdown string."""
-    run_config = data.configs.get("run", {})
-    profile = run_config.get("profile", "unknown")
-    scope = run_config.get("scope", "unknown")
+    return render(data)[0]
 
-    lines = [
-        "# Compliance Dashboard",
-        "",
-        *provenance_lines(data),
-        f"Profile: {profile}",
-        f"Scope: {scope}",
-        "",
-    ]
 
-    lines.extend(render_control_block(data))  # AR-01: Control Verdict + Grade
+def render(data: ComplianceData) -> tuple[str, dict]:
+    """``(dashboard markdown, intent report)`` from one pass (U6b): ``generate_file`` writes both.
+
+    Page one (the intent report) comes first; the control block, the security block (accepted risks
+    and inline suppressions), the quality indicators (bloat rows included) and the external-review
+    table follow, each folded; build metadata is the footer.
+    """
+    report = build_report(data)
+    lines = dashboard_top(data, report)
+    lines.extend(fold("Control verdict and grade dimensions", render_control_block(data)))  # AR-01
     # AR-10: drill-down detail for the Security dimension — scan date, severity
     # table, critical-gate, accepted-risk register. Expiry is keyed to the
     # deterministic event-pinned timestamp so the render stays byte-stable.
-    lines.extend(render_ci_security(data.project_root, now=render_date(data.timestamp)))
+    lines.extend(fold("CI security, accepted risks and inline suppressions",
+                      render_ci_security(data.project_root, now=render_date(data.timestamp))))
 
     # Quality indicators — event-based if events exist, legacy otherwise
-    if data.work_events:
-        lines.extend(_quality_indicators_events(data))
-        lines.extend(project_velocity(data))
-    else:
-        lines.extend(_quality_indicators_legacy(data))
+    quality = ([*_quality_indicators_events(data), *project_velocity(data)] if data.work_events
+               else _quality_indicators_legacy(data))
+    lines.extend(fold("Quality indicators, bloat and velocity", quality))
 
-    lines.extend(external_review_evidence(data))
+    lines.extend(fold("External LLM review evidence", external_review_evidence(data)))
     lines.extend(render_consistency_audit(data.project_root, as_of=data.timestamp))  # AR-03
 
     # Compliance artifacts
@@ -148,9 +150,11 @@ def generate(data: ComplianceData) -> str:
         "|----------|------|-------------|",
         *artifact_rows,
         "",
+        *footer_lines(report),
     ])
 
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    return text, fill_page_one(report, text)
 
 
 def _quality_indicators_events(data: ComplianceData) -> list[str]:
@@ -306,43 +310,12 @@ def _quality_indicators_events(data: ComplianceData) -> list[str]:
     return lines
 
 
-def _quality_indicators_legacy(data: ComplianceData) -> list[str]:
-    """Legacy quality indicators from config files."""
-    total_sections = len(data.sections)
-    completed = sum(1 for s in data.sections if s.status == "complete")
-    total_passed = sum(s.tests_passed for s in data.sections)
-    total_tests = sum(s.tests_total for s in data.sections)
-    reviewed = total_sections
-    total_decisions = sum(len(e.decisions) for e in data.decisions)
-    total_deps = len(data.dependencies)
-    copyleft = sum(
-        1 for d in data.dependencies
-        if any(cl in d.license.upper() for cl in ("GPL", "AGPL", "LGPL", "MPL"))
-    )
-
-    return [
-        "## Quality Indicators",
-        "",
-        "| Indicator | Value | Status | Description |",
-        "|-----------|-------|--------|-------------|",
-        f"| All planned splits built | {len(data.splits)} | {_status_badge(len(data.splits) > 0)} | Every project split has been implemented |",
-        f"| All sections completed | {completed}/{total_sections} | {_status_badge(completed == total_sections and total_sections > 0)} | Build sections across all splits |",
-        f"| All unit tests passing | {total_passed}/{total_tests} | {_status_badge(total_passed == total_tests and total_tests > 0)} | Unit tests across all sections |",
-        f"| Code reviewed | {reviewed}/{total_sections} sections | {_status_badge(reviewed == total_sections and total_sections > 0)} | Sections that went through code review |",
-        f"| Architecture decisions logged | {total_decisions} | INFO | ADR entries in decision_log.md |",
-        f"| Third-party dependencies | {total_deps} | INFO | Open-source packages in use |",
-        f"| Copyleft license risk | {copyleft} | {_status_badge(copyleft == 0)} | Packages with GPL/AGPL/LGPL/MPL licenses |",
-        *bloat_rows_legacy_mode(data.project_root),  # B3
-        "",
-    ]
-
-
 COMPLIANCE_DIR = ".shipwright/compliance"
 LEGACY_COMPLIANCE_DIRNAME = "compliance"
 
 
 def generate_file(project_root: Path, data: ComplianceData | None = None) -> Path:
-    """Generate Dashboard and write to .shipwright/compliance/dashboard.md."""
+    """Generate Dashboard and write to .shipwright/compliance/dashboard.md (+ ``intent-report.json`` beside it, U6b)."""
     if data is None:
         from scripts.lib.data_collector import collect_all
         data = collect_all(project_root)
@@ -350,10 +323,13 @@ def generate_file(project_root: Path, data: ComplianceData | None = None) -> Pat
     output_dir = project_root / COMPLIANCE_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "dashboard.md"
-    output_path.write_text(generate(data), encoding="utf-8")
+    text, report = render(data)
+    problems = unpublishable(report)                 # both outputs are checked before either is replaced
+    if problems:
+        raise ValueError(f"intent report does not match its published shape: {'; '.join(problems[:5])}")
+    load_shared_lib("atomic_write").durable_atomic_write(output_path, text)
+    try:
+        write_report(project_root, report)           # follows the dashboard; both carry the same ``generated``
+    except OSError as exc:                           # a lock on a recomputable, gitignored file is no reason to fail the run
+        print(f"warning: intent-report.json was not written ({type(exc).__name__}); the dashboard is current", file=_sys.stderr)
     return output_path
-
-
-def _status_badge(ok: bool) -> str:
-    """Return PASS or WARN text."""
-    return "PASS" if ok else "WARN"

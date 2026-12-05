@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-skip-names-relative-more-sites",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:24.851717+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:23.858092+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/tests/test_baseline_b_relative_skip.py",
+          "line": 40,
+          "finding": "The import_owners test has no node_modules/.venv folder inside the checkout, so a change that drops the skip filter entirely (lines 57 and 66 of _baseline_b_paths.py) still passes. The other two tests in this file cover both sides.",
+          "suggestion": "Add tree/shared/scripts/node_modules/vendored.py and assert 'vendored' not in the result.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-test/tests/test_skip_names_relative.py",
+          "line": 16,
+          "finding": "The '.next' case is checked only above the project; only node_modules is checked inside it, so line 143 of ui_consistency_check.py is half pinned for '.next'.",
+          "suggestion": "Optional: also place a src/components/.next/y.tsx file.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/suite_gating_paths.py",
+          "line": 65,
+          "finding": "Same pattern still left: '__pycache__' is matched against the full path although the relative path is computed on line 64. Listed only, not part of this fix; real impact close to nil.",
+          "suggestion": "Match against Path(rel).parts in a later change, or leave as is.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:23.428722+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Reviewed by reading and searching only; no tests were run. relative_to cannot raise at any changed call site: every path comes from glob/rglob on the same root. Monorepo scans see the same files as before. Other places matching against the full path: suite_gating_paths.py:65, test_slow_git_marker_coverage.py:135 (test code). Architecture rules check not done. External LLM review not run. The two test gaps were closed afterwards (nested skip folders in the import-owner, candidate-test and UI discovery tests; dropping the filters now fails three tests)."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:23.655406+00:00",
+      "disposition": "small change: five path checks now match below the root; no migration, async design, cross-plugin import or irreversible operation",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:24.531722+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:23.203075+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:24.052729+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:09:24.297160+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The grade line \"states its own contradiction\" (e.g., \"121 days old and failed\") \u2014 this is a time-dependent value. Nothing in the plan mentions how the staleness day-count is computed or how tests pin it (determinism test is listed but the fresh-cross-check clock dependency will make outputs churn day to day, and the committed-vs-regenerated drift comparisons may flake around day boundaries).\n  **Suggestion:** Define the staleness anchor explicitly (date of last cross-check run, read from a stored timestamp, not wall clock at render time), and freeze that anchor in tests. Record the anchor date in the build footer so the \"121 days\" is reproducible.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** The report is gitignored and not restorable, so on a fresh clone (or after a cleanup pass) `intent-report.json` won't exist, yet `shared/contracts/compliance.py::read_intent_report` is a published contract. Consumers can hit a missing-file state that the plan doesn't address.\n  **Suggestion:** Specify the contract's missing-file behavior explicitly (raise a typed error, or return None with `validate` reporting it), and add a test for the fresh-clone path \u2014 including the dashboard rendering when the report file is absent but intent exists.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The line-budget fallback (\"attention list shrinks first, then the table keeps only gap rows\") has unhandled corner: what happens when gap rows alone still exceed ~40 lines (plan tests 1\u2013100 capabilities but doesn't state the truncation behavior at the far end \u2014 hard cap? \"and N more\" line?).\n  **Suggestion:** Define the terminal truncation behavior (e.g., collapse to a count line) and test the 100-capability case against the budget, not just the happy range.\n\n- **Category: reducibility \u2014 Severity: low**\n  **Finding:** Three new private modules (`_intent_report_render`, `_dashboard_top`, `_dashboard_legacy`) plus a model module is four files for one report. Unless `compliance_report.py` is already very large, `_dashboard_top`/`_dashboard_legacy` look like single-use partitions whose only job is keeping one file from growing.\n  **Suggestion:** If `compliance_report.py` is genuinely over budget, fine \u2014 but consider merging `_dashboard_top` into `_intent_report_render` (they change together) and keep the legacy split only if it's actually separable. Two files would be enough.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** `generate_file` \"removes a stale report when no intent\" \u2014 make sure this also happens on the merge/carry path (step 5 mentions \"best-effort carry across merge\"), or a stale carried report can outlive the intent that produced it, and the contract reader would serve numbers with no backing intent.\n  **Suggestion:** Have the carry step validate the carried report against current intent (or simply regenerate on carry failure) rather than carrying unvalidated.\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** No injection/exposure concerns for the JSON itself, but the report embeds failure/staleness data that presumably derives from run records. Confirm nothing from run-owned files (paths, secrets, environment details) leaks into the published `intent-report.json` shape, since it's contract-exposed and possibly carried across merges.\n  **Suggestion:** Assert in the schema that report fields are the curated set, not pass-through of run metadata.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** The plan relies on `shared/schemas/intent_report.schema.json` existing but doesn't list creating it as a work item \u2014 only \"validation against\" it. If it doesn't already exist, it's an unstated prerequisite.\n  **Suggestion:** Add schema authoring/publishing to the work list (and the contract's `intent_report_schema_path` should reference the published location, not a local-only path).\n\nOverall the approach is sound and the refresh-set rejection is the right call; the main gaps are the unfrozen staleness anchor and undefined contract behavior when the gitignored report is absent.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding:** The page-budget fallback drops capabilities with no open gaps. That hides proven coverage even though the capability table is the first thing readers are expected to see.  \n   **Suggestion:** Keep all nine current capabilities on page one and trim the attention list first. If a future inventory exceeds the budget, show an explicit overflow count and put the remaining rows in a folded continuation. Assert that CAP-01 through CAP-09 each appear once in the real-repo test.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding:** Changing `compliance_report.render` from text to a tuple can break existing callers that write, print, or compare the rendered Markdown.  \n   **Suggestion:** Check all callers before changing the return type. If callers rely on the string API, keep it and have `generate_file` build the report model once for both the Markdown renderer and the JSON writer.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding:** The plan leaves the write order and failure behavior undefined. A failed validation or second write can leave the dashboard and JSON describing different runs. The no-intent cleanup also needs to distinguish an absent intent file from one that failed to parse.  \n   **Suggestion:** Render and validate both outputs before replacing either, and use the existing atomic-write mechanism for each file. Surface partial publication as a failed run, and delete stale JSON only when the intent file is definitively absent. Test these two failure paths.\n\n4. **Category** dependency \u00b7 **Severity** medium  \n   **Finding:** The schema path and source-tree round trip do not establish that the published contract reader can locate the schema in a shipped installation.  \n   **Suggestion:** Include the schema in the existing packaging or template manifest as applicable, and exercise the reader from the installed or generated layout.\n\n5. **Category** approach \u00b7 **Severity** low  \n   **Finding:** Two additional dashboard modules are proposed to meet a file-size baseline, but the plan gives them no responsibility beyond housing moved code.  \n   **Suggestion:** Put the new presentation logic in the intent renderer and leave existing dashboard sections where they are if the baseline permits. If an extraction is needed, move one cohesive rendering block.\n\nA shared report model is a sound basis for keeping the dashboard and JSON consistent. Based on the supplied plan alone, the coverage fallback, caller compatibility, failure behavior, and schema packaging need to be resolved before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6b-report",
+    "at": "2026-12-05T18:01:05.335541+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

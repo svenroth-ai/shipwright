@@ -1,0 +1,1 @@
+Goal: Match the skip folder names of the route crawler, the UI checks and the baseline verifiers below the project, not in the absolute path | Reason: Triage card trg-ee9cef0f: same bug class as #1204 and #1209 | Reference: iterate-2026-12-05-skip-names-relative-more-sites
