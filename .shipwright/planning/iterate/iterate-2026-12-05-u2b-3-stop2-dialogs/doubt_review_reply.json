@@ -1,0 +1,56 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operation (human confirmation records are append-only evidence) + shared gate constant used across builder/recorder",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "reversibility",
+      "claim_under_doubt": "every committed verified accept was shown in full, so lowering VISIBLE_MAX_CHARS is harmless to the existing records (disposition in reviews.json line 157: 'checked, the gate reports every confirmed element backed at the lowered limit')",
+      "disproof_attempt": "That check cannot prove the claim. F11 never re-measures length: intent_confirmation_rule.evaluate -> is_verified() (lib/intent_confirmation.py:80-84) only reads the stored `verified` flag, writer and question_sha256. visible_problem() runs only in the hook at record time. So the gate stays green whatever the old question lengths were. The real risk runs the other way: the 19:07/19:09 calls (records 1-8 of 05205016-...jsonl, doc_digest 606b49...) were built and verified under the old 2200 cap. The 19:09 CAP-05..09 question was one chunk, and at 19:14 the same group with a shorter CAP-06 split into 4+1. That shows the cap changed between those calls. I counted the German SCN-01..04 question (record line 6, verified accept, still the LATEST record for SCN-01..SCN-04) by hand from the HEAD texts, which have the same element hashes: blocks 624+348+324+488 = 1784, plus ask/part 78, stand 17, hint 160, newlines 8, about 2047 characters. That is above the measured 2000-character panel cut, and it is within a few characters of the operator's '2043-character question that lost its last line'. The cut-off tail is exactly the end of SCN-04's binding English line ('changed the same way as any other. [assumption]', 47 chars). If this holds, SCN-01..04 are [confirmed] on a verified record for text the operator did not fully see. The gate's own rule ('the recorder trusts nothing above it') would have refused it. CAP-01..04 (record line 4) is also built by greedy fill to just under 2200, so it falls in the 1843-2179 band and is unmeasured. SCN-05..09 came to about 1902 by my count, which is fine. Caveat: these are manual counts (+-10), and the German sidecar at 606b may differ slightly from HEAD.",
+      "file": ".shipwright/intent-confirmations.d/05205016-7b1c-4af8-b854-e4dcbe7a656b.campaign-intent-pyramid--U2b-3.jsonl (lines 4, 6; also check 1-3, 7, 8)",
+      "what_would_resolve_it": "Rebuild every question that backs a latest record. Use intent.md and intent.de.json at the commit whose doc_digest is 606b49... (and 080903... for 19:14), match each question against the stored question_sha256, and print len(question). Any question over 2000 characters (strictly, over 1980) means re-confirming those elements in a new dialog, which now splits at 1980. Alternatively, write a reasoned rebuttal into the ADR (e.g. the German reading line above the cut line was fully shown and matches it), with operator acknowledgement. Either way, the 'checked' disposition must be corrected: the gate does not test length."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "the constant change is local to the two library files",
+      "disproof_attempt": "docs/hooks-and-pipeline.md line 4518 still says 'split at 2200 characters' and 'more than 2200 characters is never verified and the tool refuses to emit it'. CLAUDE.md names that file the single source of truth and requires it to change in the same diff when gate behaviour changes. The diff does not touch it. The prior ADR (iterate-2026-12-02-u2b-draft...md:58,80) also carries 2200, but as history, which is acceptable.",
+      "file": "docs/hooks-and-pipeline.md:4518",
+      "what_would_resolve_it": "Update both occurrences to 1980 (measured 2000-character panel cut, 5 December 2026)."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "spec.md's requirement-to-capability/scenario mapping follows the reworded intent",
+      "disproof_attempt": "SCN-11 now reads 'You run Shipwright with Codex-backed models through Codextender inside Claude Code'. FR-01.21 was moved to CAP-09 ('...inside Claude Code, including when Codex-backed models do the work through Codextender'). But FR-01.21 is 'Codex Plugin Distribution': a plugin bundle installed for Codex, with hooks running under Codex via a global config-layer sync. 'Codextender' appears nowhere in spec.md. The unchanged row 'SCN-11 | FR-01.21' and the new CAP-09 mapping therefore claim coverage that the FR does not describe. Meanwhile the Codex-as-host behaviour FR-01.21 does describe is no longer named by any capability: CAP-06 dropped Codex entirely.",
+      "file": ".shipwright/planning/01-adopted/spec.md (FR-01.21 row, SCN-11 row); .shipwright/planning/intent.md CAP-09/SCN-11",
+      "what_would_resolve_it": "Either record a requirement gap (no FR covers the Codextender route) and leave SCN-11 traced honestly, or MODIFY FR-01.21 in a follow-up. This is a judgement call for the operator; it is not a reason to re-confirm intent text."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "SCN-14 is covered by FR-01.01",
+      "disproof_attempt": "SCN-14 is about an approved written brief, an unattended run, and steps that are merged or waiting at a named stop. That is campaign behaviour, which SCN-13 maps to FR-01.11. FR-01.01 is the end-to-end phase pipeline in one conversation.",
+      "file": ".shipwright/planning/01-adopted/spec.md:57",
+      "what_would_resolve_it": "Map SCN-14 to FR-01.11 (alone or as well), or state in the ADR why FR-01.01 was chosen."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "1980 Python characters is a safe margin under the panel's 2000",
+      "disproof_attempt": "One screenshot measured the cut, but not its unit. len() counts code points. If the panel slices a JS string, characters outside the basic plane (emoji, which hiding_markup does not necessarily refuse) count twice. If it measures display width or bytes, German umlauts and quote marks count more. A 20-character margin covers neither case for a long German question.",
+      "file": "shared/scripts/lib/intent_visible_check.py:15-18",
+      "what_would_resolve_it": "Record the unit assumption in the ADR, or run one live check with a question of about 1975 code points full of umlauts and astral characters. Rebutting it with that evidence is enough."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "the Done-when items are all on the branch",
+      "disproof_attempt": "The checkout has no ADR yet that holds 1980/2043 (grep finds them only in iterate scratch JSON and code). Done-when 3 requires the measurement in the ADR, and spec AC1 says 'the ADR records this reading' for the latest-record interpretation. Also, the iterate spec quotes the pre-narrowing AC101 wording, while the committed AC101 says 'when several non-goals are confirmed together'.",
+      "file": ".shipwright/planning/iterate/iterate-2026-12-05-u2b-3-stop2-dialogs/ (untracked)",
+      "what_would_resolve_it": "Land the ADR with the measurement and the latest-record reading before F11, and quote the committed AC101 wording."
+    }
+  ],
+  "summary": "1 high, 2 medium, 3 low. Attacked along all four lenses. (a) Lowering the constant does not turn any committed record red, because F11 never re-checks length. The real exposure is the opposite: verified records written under 2200 may cover text the panel cut. By my count, the SCN-01..04 question is about 2047 characters and is the latest accept for those four elements. That must be measured by rebuilding the questions against question_sha256, then either re-confirmed or rebutted. (b) Could not disprove: all 24 rows of c7be30c9 are timestamped 09:28-10:32. Every one of the 33 elements has a later verified accept or select in 05205016 (19:07-19:14), and the 19:09 CAP-05..09 edit is superseded by the 19:14 accepts. No element's latest record is unverified or a non-accept. (c) Could not disprove: builder and recorder share visible_group, so a version skew between cache and checkout fails closed. A single-non-goal group staying Accept/Reject is the recorded design. (d) The SCN-11/CAP-09 to FR-01.21 trace is incoherent (Codextender inside Claude Code vs a plugin bundle for Codex), SCN-14 to FR-01.01 is weak, and docs/hooks-and-pipeline.md still says 2200."
+}
