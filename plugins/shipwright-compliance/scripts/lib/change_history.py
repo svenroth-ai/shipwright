@@ -32,7 +32,7 @@ def generate(data: ComplianceData) -> str:
         "Total commits: unavailable" if unreadable else f"Total commits: {len(commits)}",
         "",
         "Changes per capability and the AI share are the dashboard block `Change activity` in "
-        "[dashboard.md](./dashboard.md); released changes are in [CHANGELOG.md](../../CHANGELOG.md), every commit in `git log`.",
+        + "[dashboard.md](./dashboard.md); released changes are in [CHANGELOG.md](../../CHANGELOG.md), every commit in `git log`.",
         "",
     ]
     if not commits:
