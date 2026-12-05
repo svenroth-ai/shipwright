@@ -276,14 +276,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T11:00:39.686376+00:00",
+      "completed_at": "2026-12-05T11:22:02.074397+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1bc2fd4851ca2346c82e7e64cb695dc353789ecc"
+      "reviewed_commit": "b1ae1c4911151375294ec962383cbe7489856da7"
     },
     "plan_internal": {
       "review_type": "plan_internal",
