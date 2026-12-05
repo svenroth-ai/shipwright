@@ -68,15 +68,19 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-05T23:14:43.429961+00:00",
+      "disposition": "closed by reason_code stage-1-rejected",
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reason_code": "stage-1-rejected",
+      "verdict": "reject",
+      "reviewed_commit": "96b69f190eb0430ab60287c382b7a337d93bc614"
     },
     "plan_internal": {
       "review_type": "plan_internal",
