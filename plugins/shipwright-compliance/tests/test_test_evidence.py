@@ -163,8 +163,7 @@ class TestDrilldownReplacesProgression:
         assert cells[4:7] == ["ok", "none tagged", "n/a"]   # Unit | Integration | E2E
 
     def test_tagged_but_never_run_layers_never_read_as_a_gap(self, tmp_path: Path):
-        """Real manifests are generated without a run: every required layer reads MISSING there. A layer
-        with tagged tests is "tagged, not run" - the RTM status says Tested, so this column must not say missing."""
+        """Manifests are generated without a run (MISSING everywhere): tagged layers must not read as a gap."""
         from scripts.lib._rtm_layer_columns import LayerIndex, layer_states
 
         idx = LayerIndex({"01::FR-01.01": {"unit": "MISSING", "integration": "MISSING"}}, set(),
