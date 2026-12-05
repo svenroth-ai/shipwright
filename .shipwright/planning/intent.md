@@ -5,26 +5,27 @@ product: Shipwright
 
 ## Intent
 
-- INT-01: Shipwright is an AI software factory that you control: you set the intent and you check the result, and everything in between (plan, build, test, security, review) runs in the factory without you standing in it. [assumption]
-- INT-02: On every change it checks the work back against what you already decided (requirements, architecture, past decisions) and does not let through a change that silently drops a requirement or reverses a call, and that is enforced by code, not left to the AI to remember. [assumption]
-- INT-03: It is built for daily work, from a one-line change to a whole new app, for people who have to stand behind the software they ship and be able to show how it was made. [assumption]
+- INT-01: Shipwright is an AI software factory that you control: you set the intent and the technology stack and you check the result. Planning, building, testing, security, review and documentation run in the factory, to industry best practices, and it asks you only for the decisions that are yours. [assumption]
+- INT-02: What you decided is kept as a baseline: requirements, architecture and past decisions. On every change the work is checked back against that baseline: each change must record whether it adds, changes or removes a requirement, and a changed or removed requirement does not get through without your decision. Code enforces this, it does not depend on the AI remembering. [assumption]
+- INT-03: Every change, from a one-line fix to a whole new app, runs through the same loop of intent, build and check, with fixes and re-checks until the checks pass, and leaves evidence you can read afterwards without asking the AI. It is made for people who have to stand behind the software they ship. [assumption]
 
 ## Non-goals
 
 - NG-01: Not a stack framework: it does not prescribe how your application is built, technology rules are a profile you choose or write yourself. [assumption]
-- NG-02: Not an autonomous code generator that runs without you: you still own the intent and the check of what comes out. [assumption]
+- NG-02: Not a plain code generator: code is generated automatically, but only inside the guardrails of Shipwright (plan, tests, checks and review), and you still own the intent and the check of what comes out. [assumption]
 - NG-03: Not a hosting platform: it releases your app to a hosting target you configure, it does not run your app for you. [assumption]
-- NG-04: Not a project-management tool: its inbox holds findings you have to act on, not your product roadmap. [assumption]
+- NG-04: Not an automated planning suite: its inbox and triage help you work off findings and open work, but it does not plan or steer your product roadmap for you. [assumption]
 
 ## Capabilities
 
 - CAP-01 Build new: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose. [assumption]
 - CAP-02 Verify: Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired. [assumption]
 - CAP-03 Ship: A finished version goes live with readable release notes and a safe way back. [assumption]
-- CAP-04 Prove: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can grade any repository from A to F. [assumption]
-- CAP-05 Evolve: Ongoing changes and taken-over codebases get exactly as much process as they need, every finding lands in one inbox, and the operator is reminded of what is still open. [assumption]
+- CAP-04 Prove: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F. [assumption]
+- CAP-05 Evolve: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open. [assumption]
 - CAP-06 Extend: Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant (Codex, recommended route codextender). [assumption]
 - CAP-07 Install: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date. [assumption]
+- CAP-08 Take over: An existing repository is taken under Shipwright: it is read, a first set of requirements and, where possible, a baseline test are derived, what was assumed is shown, and from then on it is changed like any other. [assumption]
 
 ## Key scenarios
 
