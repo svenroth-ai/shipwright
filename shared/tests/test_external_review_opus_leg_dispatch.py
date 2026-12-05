@@ -18,8 +18,6 @@ if str(_LIB_DIR) not in sys.path:
 
 import external_review_opus_leg as legs  # noqa: E402
 
-pytestmark = pytest.mark.covers_none("tooling")  # a test of the external-review tooling: proves no product requirement (infrastructure class, shared/config/infra_test_paths.json)
-
 _CONFIG = {"models": {"claude_cli": "claude-opus-5-5"}, "claude_cli": {"max_retries": 1}}
 
 
@@ -48,6 +46,7 @@ def test_review_claude_cli_rejects_a_model_identity_mismatch(monkeypatch):
     assert "must use" in result["reason"]
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 def test_review_claude_cli_sends_content_via_stdin_not_argv(monkeypatch):
     """The diff/spec must never land in argv — only in the stdin payload —
     since a hostile shim that slipped past _resolve_claude_binary would

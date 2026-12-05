@@ -14,8 +14,6 @@ if str(_LIB_DIR) not in sys.path:
 
 import external_review_opus_leg as legs  # noqa: E402
 
-pytestmark = pytest.mark.covers_none("tooling")  # a test of the external-review tooling: proves no product requirement (infrastructure class, shared/config/infra_test_paths.json)
-
 _CONFIG = {"models": {"claude_cli": "claude-opus-5-5"}, "claude_cli": {"max_retries": 2}}
 
 
@@ -37,6 +35,7 @@ def _run(monkeypatch, proc):
     return legs.review_claude_cli("c", "x", "sys", "user", _CONFIG), calls
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 def test_launcher_uses_empty_tools_set_not_allowed_tools(monkeypatch):
     _, calls = _run(monkeypatch, _Proc(0, json.dumps({"result": "ok"})))
     argv = calls[0]
@@ -44,6 +43,7 @@ def test_launcher_uses_empty_tools_set_not_allowed_tools(monkeypatch):
     assert "--allowedTools" not in argv
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 def test_exit_1_with_json_error_on_stdout_and_empty_stderr_is_classified(monkeypatch):
     out = json.dumps({
         "is_error": True, "subtype": "error_max_turns", "stop_reason": "tool_use",
@@ -56,6 +56,7 @@ def test_exit_1_with_json_error_on_stdout_and_empty_stderr_is_classified(monkeyp
     assert "SECRET" not in result["reason"]
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 def test_exit_nonzero_with_non_json_stdout_falls_back_to_stderr(monkeypatch):
     result, _ = _run(monkeypatch, _Proc(2, "garbage", "line one\nauth expired\n"))
     assert "auth expired" in result["reason"]
@@ -64,6 +65,7 @@ def test_exit_nonzero_with_non_json_stdout_falls_back_to_stderr(monkeypatch):
 from external_review_opus_errors import exit_detail  # noqa: E402
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 @pytest.mark.parametrize("stdout,stderr,expected", [
     ("[]", "boom\n", "boom"),
     ('"str"', "boom\n", "boom"),
@@ -74,5 +76,6 @@ from external_review_opus_errors import exit_detail  # noqa: E402
     ('{"subtype": "error_max_turns", "is_error": true}', "", "subtype=error_max_turns, is_error=True"),
     ("", "", ""),
 ])
+@pytest.mark.covers("FR-01.11/AC30")
 def test_exit_detail_edge_cases(stdout, stderr, expected):
     assert exit_detail(_Proc(1, stdout, stderr)) == expected
