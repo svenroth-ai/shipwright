@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-brief-root-files-final-state",
+  "date": "2026-12-05",
+  "section": "Iterate — change: root-files BRIEF final state",
+  "title": "Root-files campaign BRIEF brought to its final state",
+  "context": "The BRIEF still read PREPARATION ONLY although R0-R3 shipped in release 0.38.0 and the cache was synced.",
+  "decision": "Status line replaced and a section 15 (final state, cutover verification, open R4 and follow-ups) appended; sections 1-14 unchanged.",
+  "consequences": "A reader sees what shipped, what was verified on 2026-12-05 and what stays open, without reading the history.",
+  "rationale": "The brief is the campaign record; stale status misleads the next session.",
+  "rejected": "Rewriting sections 1-14: they are the binding preparation record.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

@@ -1,6 +1,6 @@
 # Campaign BRIEF — move the root `shipwright_*` files into `.shipwright/config/`
 
-Status: PREPARATION ONLY. Revision 3 (2026-11-14) plus the R0a survey results (section 11, 2026-11-20); the review round named in rev 3 is the one recorded in sections 8-9. No code changed. Implementation happens later, on the operator's go.
+Status: R0-R3 DONE (final state, 2026-12-05, section 15). The flip is released in 0.38.0 and the plugin cache is synced; R4 (cleanup) is open. Sections 1-14 are the preparation record and the binding rules the implementation followed; they are kept unchanged.
 
 ## 0. Operator decisions (2026-11-13)
 1. ONE folder, no split: everything goes to `.shipwright/config/`.
@@ -422,3 +422,24 @@ Shape D stands (all three reviewers). Read-checked by the internal reviewer: no 
 7. **Same-release rule:** stub creation, the writer flip and the hard abort ship in ONE release (R3); the R1 "both copies = loud error" stays live through the whole skew window as the backstop against `create_config` / adopt `write_run_config` recreating a real root file.
 8. **Cutover verification (R3 per-repo gate):** besides the installed plugin version, check the versions actually loaded (the plugin cache the hooks run from) and the WebUI's contract version (`RUN_CONFIG_CONTRACT_VERSION`, bumped for the flip; its `updateAutonomy` writer must be pointer-aware) before migrating a repo. The migration page documents recovery from an overwritten stub: keep the root copy for inspection, the migrated copy is the source of truth.
 9. **Git does not rename-follow `run_config`.** The root path stays occupied by the stub, so git sees "root modified + new file added". A branch that edited the root run config gets a modify/modify conflict against the stub, and its edits do not follow to `.shipwright/config/`. The R3 pre-flight and the migration page name `run_config` as the one file that needs a manual carry-over. The `shipwright_run_config.json text eol=lf` attribute lands in THIS repo's `.gitattributes` too, in the same commit that creates the stub (item 1 already accepts CRLF, so the attribute is hygiene, not a correctness dependency).
+
+## 15. Final state (2026-12-05)
+**Status: R0-R3 done. Release 0.38.0 is out. R4 and the follow-ups below are open.**
+
+### 15.1 What shipped
+- **R0a survey and R0b resolver:** section 11 and 12 (resolver `shipwright_paths.py`, guard test).
+- **R1 dual read (R1a-R1e):** all readers read new-then-old; both copies = loud error; pointer recogniser of 14.1; hook matrix and old-version probe (#1141, #1160, #1164, #1168, #1169, #1170).
+- **R2 migration tool:** `migrate_root_files.py` and the page `docs/migrations/root-files-into-config.md` (#1175).
+- **R3 flip:** writer switch and post-flip abort (R3-0, #1183), writers create the new folder (R3-2, #1185), the new place closed and hardened (R3-3, #1186), the flip itself (R3-4, #1191). Release v0.38.0 (#1192).
+- **Consumer repos:** shipwright migrated itself in R3-4. shipwright-webui: dual read #677, migration #678. leadwright: bloat gate dual read #185, migration #186. All three keep the pointer stub (`SHIPWRIGHT-POINTER/1`) at the root and the files in `.shipwright/config/`.
+- **aiportal is deliberately NOT migrated** (operator: the project goes away). With the 0.38.0 plugins it stops with `root_after_flip`; that is the designed behaviour, not a defect.
+
+### 15.2 Cutover verification (2026-12-05, after the cache sync)
+- `check_plugin_cache_sync.py --strict` exits 0 (14 plugins, `shared/`, mirror in sync). The plugin files in the cache carry 0.38.0. Note: `installed_plugins.json` and the cache folder names still show the per-plugin versions of the earlier install (0.2.1 and similar); the content, not the label, is what Claude Code loads.
+- The resolver from the cache finds `.shipwright/config/shipwright_run_config.json` in shipwright, shipwright-webui and leadwright; aiportal raises `root_after_flip`.
+- A session start in shipwright printed no `root_after_flip`. webui and leadwright were checked through the resolver only, not by a session start.
+- `verify_local.py` was red on the main checkout for an unrelated reason: the adopt analyzer walked an excluded `.worktrees` copy with a path over 260 characters and crashed on Python 3.11. Fixed by pruning the walk (#1193).
+
+### 15.3 Open
+- **R4 cleanup**, per 4.6: remove the root fallbacks, the migration page and tool, the legacy pytest branch, once the supported-version policy is met. D3 (delete the `shipwright_plan_snapshot.json` reader) belongs here.
+- **Follow-ups (not blocking):** `SKILL.md` line 45 still names the old root file (needs an approved delta); golden release scenarios in the flipped layout; legacy pytest branch; shipwright-webui: a layout test for `hasPreviewCapability` and a diagnostic for an incomplete migration; leadwright: remove its root fallback when the vendored checker is refreshed, and fix the wording in its CLAUDE.md and conventions; gaps for junctions and `core.symlinks=false`.

@@ -1,0 +1,40 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-brief-root-files-final-state",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "not_run"
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-05T07:42:56.690Z",
+      "attempts": 0,
+      "justification": "Campaign brief (markdown) only; no code or startable surface changed",
+      "reason_code": "docs-only-surface"
+    },
+    "test_completeness": {
+      "status": "n/a",
+      "reason_code": "trivial-auto"
+    }
+  }
+}
