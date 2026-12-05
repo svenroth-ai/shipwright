@@ -48,7 +48,7 @@ def isolated_imports():
     sys.modules.update(aside)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_the_scenario_modules_come_from_the_definition_not_from_the_code(tmp_path, isolated_imports):
     tree = _plugin_tree(tmp_path / "tree").resolve()
     (tree / "plugins" / "demo" / fd.DEFINITION_NAME).write_text(json.dumps(_definition()), encoding="utf-8")
@@ -63,7 +63,7 @@ def test_the_scenario_modules_come_from_the_definition_not_from_the_code(tmp_pat
     assert (legacy.plugin, legacy.tests_root) == ("shipwright-changelog", "plugins/shipwright-changelog/tests")
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_the_changelog_pilot_is_found_by_convention_in_the_real_repository():
     conv = fd.resolve(_REPO, "shipwright-changelog")
     assert conv.source == "built-in pilot definition"
@@ -75,7 +75,7 @@ def test_the_changelog_pilot_is_found_by_convention_in_the_real_repository():
     assert "no definition for shipwright-no-such-plugin" in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses(tmp_path):
     path = tmp_path / "d.json"
     path.write_text(json.dumps(_definition()), encoding="utf-8")
@@ -90,7 +90,7 @@ def test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses(t
     assert fd.parse(json.loads(committed.read_text(encoding="utf-8")), "grade").plugin_root == "plugins/shipwright-grade"
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 @pytest.mark.parametrize("change, message", [
     ({"version": 1}, "not a version-2"),
     ({"plugin_root": "../x"}, "repo-relative"),
@@ -110,7 +110,7 @@ def test_a_malformed_definition_is_refused(change, message):
     assert message in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_a_definition_without_a_skill_path_is_refused():
     broken = _definition()
     del broken["skill_path"]
@@ -119,7 +119,7 @@ def test_a_definition_without_a_skill_path_is_refused():
     assert "missing skill_path" in str(missing.value)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_a_plugin_without_the_changelog_helper_modules_is_refused_early(tmp_path, isolated_imports):
     tree = _plugin_tree(tmp_path / "tree", helpers=False).resolve()
     with pytest.raises(SystemExit) as stopped:
@@ -128,7 +128,7 @@ def test_a_plugin_without_the_changelog_helper_modules_is_refused_early(tmp_path
     assert "scenario_core.py" in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 def test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused(tmp_path, isolated_imports):
     conv = fd.parse(_definition(scenarios=[{"id": "D1"}, {"id": "GONE"}]), "t")
     with pytest.raises(SystemExit) as no_root:
@@ -143,7 +143,7 @@ def test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused
     assert "defined in scenarios_a and in scenarios_b" in str(dup.value)
 
 
-@pytest.mark.covers("FR-01.11/AC101")
+@pytest.mark.covers("FR-01.11/AC102")
 @pytest.mark.parametrize("change, message", [({"extra": 1}, "must hold exactly"), ({"scenario_ids": "D1"}, "must hold exactly"),
                                               ({"tests_root": "../x"}, "exactly one entry inside"), ({"plugin_root": "/abs"}, "repo-relative")])
 def test_a_hand_edited_run_definition_is_refused_in_plain_words(change, message):

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-plan-autonomy-clauses",
+  "date": "2026-12-05",
+  "section": "Iterate - change: plan autonomy clauses",
+  "title": "Plan agent and plan scripts state that autonomy counts only while the run is not complete",
+  "context": "After #1207 and #1215 the readers count autonomy and brief_package only while the run config is not complete. section-writer.md (lines 102, 104), generate-batch-tasks.py (line 83) and check-design-contradictions.py (docstring) still stated the old rule.",
+  "decision": "Added the clause 'only while the run is not complete' at each of the four places and pinned each in test_autonomous_plan_rules.py. No behavior changed.",
+  "consequences": "Plan agent text, batch-task text and script docstring match the readers, step-9-completion.md, guide.md and hooks-and-pipeline.md.",
+  "rationale": "Smallest edit that removes the last stale wording named in the follow-up of #1215.",
+  "rejected": "Changing reader code: the readers already behave correctly; only wording was stale.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

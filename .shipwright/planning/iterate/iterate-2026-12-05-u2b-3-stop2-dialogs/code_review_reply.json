@@ -1,0 +1,38 @@
+{
+  "section": "iterate-2026-12-05-u2b-3-stop2-dialogs",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_intent_question_visible.py",
+      "line": 178,
+      "finding": "The test name still says `..._verifies_in_at_most_two_dialogs`, but the assertion now allows up to 3 dialogs for the German form (`len(calls) <= 3`). Only the English form is still held to 2. The name now states a promise the test no longer checks.",
+      "suggestion": "Rename it, for example to `test_the_real_shipwright_intent_builds_and_verifies_in_two_english_or_three_german_dialogs`."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_intent_question_visible.py",
+      "line": 267,
+      "finding": "The test name `..._fit_one_question_in_english_and_one_dialog_in_german` is stale. The body now allows the German capability parts to spread over two dialogs (`1 <= len(holding) <= 2`).",
+      "suggestion": "Rename it, for example to `..._fit_one_question_in_english_and_at_most_two_dialogs_in_german`."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_intent_question_visible.py",
+      "line": 25,
+      "finding": "A stray whitespace change: the diff deletes the blank line between `pytestmark = ...` and `REPO = ...`. It is unrelated to the unit's scope and adds noise to the diff.",
+      "suggestion": "Restore the blank line."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "shared/scripts/lib/intent_question.py",
+      "line": 147,
+      "finding": "This is a non-blocking boy-scout suggestion (Goal B). The visible-text builder dropped the `all(len(el['text']) <= _DESCRIPTION_MAX ...)` fallback, but the preview-shape builder in `intent_question.py` keeps it. A non-goal over 200 characters therefore still turns the pick-list into Accept/Reject in the preview shape, which is the same defect fixed here for NG-02/NG-04. Keeping it may be correct, because in the preview shape the option description may be the only place the candidate text is visible. But nothing in the diff, the code comment or the spec records why the two builders now differ.",
+      "suggestion": "Add a one-line comment at `intent_question.py:147` explaining why the preview shape keeps the fallback, or log a triage card if the preview shape needs the same fix. Out of scope for this unit; do not block on it."
+    }
+  ],
+  "notes": "1) No correctness, security or performance defects found in the Python change. Setting `VISIBLE_MAX_CHARS = 1980` lowers the one shared constant, so the builder (`intent_question_visible.py`), the CLI (`intent_confirm_question.py:147`) and the recorder (`intent_visible_check.py:28`) all pick it up and nothing redefines 2200. Removing the pick-list fallback is safe because the option descriptions are still cut to 200 characters by `_short(..., _DESCRIPTION_MAX)` and the full text is in the question itself. In `test_intent_confirmation_guard_f11.py` the switch from `Path('.')` to `tmp_path` is correct: the test no longer depends on the checkout's own record folder. The new AC101 test carries the right tag (`covers('FR-01.11/AC101')`) and covers both `de` and `en`. The 'question split to fit the limit' half of AC101 is covered by the existing real-intent assertions `len(q['question']) <= VISIBLE_MAX_CHARS`.\n2) Data structure checked and consistent. intent.md has 33 elements, all `[confirmed]` (INT 3, NG 4, CAP 9, SCN 17). intent.de.json has exactly the same 33 ids; CAP-08/CAP-09 sit after SCN-11 in key order, which is cosmetic only. In spec.md, FR-01.13 maps to CAP-08 and FR-01.21 to CAP-09. CAP-06 is still backed by FR-01.26. The scenario table has SCN-12 to SCN-17, and every FR named there exists.\n3) Done-when / AC3 says the measured limit is recorded in the ADR. No ADR for this iterate is in the diff, and the earlier ADR (iterate-2026-12-02-u2b-draft..., lines 58 and 80) still says 2200 and 'unmeasured'. I assume F3 finalization writes the new ADR; confirm it before F11.\n4) Architecture rules: the block in .shipwright/agent_docs/conventions.md (profile `shipwright-monorepo`) was read; it is a single paired block and the diff does not edit it. No rule is violated by this diff. Rule ids were not compared against the profile file because that check was out of scope for this diff-only review.\n5) External LLM review was not run here: no API key check was done in this subagent, so this is a Claude-only review."
+}

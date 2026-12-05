@@ -1,0 +1,66 @@
+{
+  "run_id": "iterate-2026-12-05-u2b-3-stop2-dialogs",
+  "date": "2026-12-05T20:17:05.783142Z",
+  "event_at": "2026-12-05T19:15:44.860370+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-intent-pyramid--U2b-3",
+  "spec": ".shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U2b-3-stop2-dialogs.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u2b-3-stop2-dialogs",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a non-goal longer than 200 characters stays in the pick-list (multiSelect, three options, full text in the question) in German and English (AC101)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_a_long_non_goal_stays_in_the_pick_list_because_its_full_text_is_in_the_question PASSED"
+      },
+      {
+        "behavior": "every question of the real 33-element intent fits VISIBLE_MAX_CHARS (1980), the German form needs at most 3 dialogs, the English form at most 2, and every recorded answer verifies",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_the_real_shipwright_intent_builds_and_verifies_in_two_english_or_three_german_dialogs PASSED"
+      },
+      {
+        "behavior": "the English capabilities question stays one question within the limit and the German capability parts fit in at most two dialogs",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_question_visible.py::test_the_real_capabilities_fit_one_question_in_english_and_at_most_two_dialogs_in_german PASSED"
+      },
+      {
+        "behavior": "the F11 intent confirmation check gives its verdict independent of the checkout's own record folder",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_confirmation_guard_f11.py::test_f11_check_scope_and_verdict PASSED"
+      },
+      {
+        "behavior": "every confirmed element of intent.md has a verified accepting latest record in the committed record files (the 24 older unverified rows are superseded)",
+        "disposition": "tested",
+        "evidence": "verify_iterate_finalization intent_confirmation_check: OK, 2 record file(s), every confirmed element is backed"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --with pytest python -m pytest shared/tests/test_intent_question_visible.py shared/tests/test_intent_confirmation_guard_f11.py -q",
+    "exit_code": 0,
+    "tests_run": 66,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-u2b-3-stop2-dialogs/surface_verification.json",
+    "timestamp": "2026-12-05T20:15:40.597Z"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

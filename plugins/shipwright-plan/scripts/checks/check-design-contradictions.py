@@ -4,7 +4,7 @@
     uv run check-design-contradictions.py --planning-dir <p> --project-root <p> [--record-decisions]
 
 Prints JSON ``{autonomous, problems, notes, decisions}``. Exit 1 only for an autonomous design
-run (brief package or autonomy autonomous/unattended) with problems; interactive runs get notes
+run (brief package or autonomy autonomous/unattended, only while the run is not complete) with problems; interactive runs get notes
 and exit 0. ``--record-decisions`` logs every section ``Design decision:`` line to the decision
 log once (``write_decision_log.py``; already-logged ones are skipped).
 """

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: edge-case\n  Severity: medium\n  File: shared/scripts/lib/intent_visible_check.py (VISIBLE_MAX_CHARS 2200 \u2192 1980)\n  Finding: The docstring says \"the recorder trusts nothing above it\" \u2014 a single shared constant used by both the builder and the verification/recorder side. Lowering it from 2200 to 1980 means any already-committed record whose recorded question text is between 1980 and 2200 characters now falls above the trusted limit and would fail re-verification, even though it was legitimately verified under the old constant. The spec's AC1 note says 24 superseded rows are fine because the gate reads the latest trusted record, but a *latest* record in that 1980\u20132200 band would newly fail.\n  Suggestion: Check whether any committed record under `.shipwright/intent-confirmations.d/` has a question in the 1980\u20132200 range; if yes, either re-confirm those elements or make the recorder's trust limit the historical maximum (2200) while only the builder splits at 1980.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/intent_question_visible.py:71-73\n  Finding: After dropping the `_DESCRIPTION_MAX` guard, an option description longer than 200 characters is presumably still emitted (the comment calls it \"a cut-off hint\"), but `_DESCRIPTION_MAX` may now be unused in this module \u2014 if it's still used to *truncate* descriptions elsewhere, the truncation should be verified; if unused, the change relies on the terminal's own cut-off without any test asserting descriptions stay meaningful.\n  Suggestion: Add an assertion in the new AC101 test that each option's label/description still resolves (or is intentionally truncated), and confirm `_DESCRIPTION_MAX` isn't left as dead or inconsistently applied.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_intent_question_visible.py (`len(doc[\"capabilities\"]) >= 7`)\n  Finding: The assertion was weakened from `== 7` to `>= 7`. That is only defensible if the intent data legitimately grew (7 \u2192 9 CAPs per the later comment); a wrong implementation that emitted *no* capabilities question, or duplicated capabilities, would still pass since `len(en) == 1` is asserted but element coverage is only checked for German. Also nothing asserts the English single question stays under VISIBLE_MAX_CHARS in that test \u2014 `en` questions aren't length-checked there.\n  Suggestion: Assert the exact count (`== 9` or the actual number) or derive it from the doc, and add `all(len(q[\"question\"]) <= VISIBLE_MAX_CHARS for q in en)`.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_intent_confirmation_guard_f11.py:82-95\n  Finding: The move to `tmp_path` makes the test independent of the checkout's record folder, as the spec requires \u2014 good. But the monkeypatched `_iterate_changed_paths`/`_show` shims mean the test never exercises the real record-folder lookup inside `tmp_path`; it only proves the guard doesn't trip on the checkout's own `.shipwright/intent-confirmations.d/` contents. A record folder with actual records isn't created in `tmp_path`, so the \"skipped \u2192 error\" transitions are purely driven by the shims.\n  Suggestion: Acceptable as-is, but if cheap, one sub-case writing a synthetic record file into `tmp_path` and asserting the gate turns green would close the gap between \"independent of the checkout\" and \"actually reads a record folder\".\n\nSpec compliance: AC101 is implemented (constant lowered with measurement note, pick-list fallback removed, test tagged `covers FR-01.11/AC101`), the FR-01.11 scenario mapping and the sidecar/spec data changes are present. No security issues. The main real risk is the shared-constant regression on pre-existing 1980\u20132200-character records; verify the record files before shipping.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: medium\n- File: `shared/scripts/lib/intent_question_visible.py:73`\n- Finding: A group containing exactly one non-goal still falls back to Accept / Reject. If that non-goal exceeds 200 characters, AC101 requires it to remain a pick-list so the operator can leave it unticked to drop it.\n- Suggestion: Preserve pick-list mode for a single long non-goal and provide a hook-verifiable way to drop it within the dialog\u2019s option constraints. Add a test that verifies both keeping and dropping it.\n\n- Category: test\n- Severity: low\n- File: `shared/tests/test_intent_question_visible.py:153`\n- Finding: The AC101-tagged test expects a single question and checks the full text of only the first long non-goal. It would pass if the builder clipped the second long non-goal or failed to split a group whose combined text exceeds the 2,000-character limit.\n- Suggestion: Add a fixture whose combined wording exceeds 2,000 characters. Assert that it produces multiple questions, every question fits the limit, and every candidate appears in full with a corresponding pick-list option.\n\nOverall assessment is **ship-with-fixes**. The supplied diff omits the intent, confirmation records, and ADR changes, and workspace commands were blocked, so I could not verify the committed confirmations or the F11 result at HEAD.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u2b-3-stop2-dialogs",
+    "at": "2026-12-05T20:02:57.735524+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

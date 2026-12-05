@@ -8,7 +8,7 @@ from a sidecar JSON ``{"CAP-03": {"name": ..., "text": ...}}``, never from ``int
 is therefore information the human acts on, not something code can catch; the record does NOT store the German text that was
 shown, so the committed sidecar is the reference text, not proof of what a dialog displayed: doubt review round 1).
 
-The limit counts the question text (:data:`VISIBLE_MAX_CHARS`, a conservative unmeasured constant); a group over it is split over
+The limit counts the question text (:data:`VISIBLE_MAX_CHARS`, measured on 5 December 2026: the terminal panel shows the first 2000 characters); a group over it is split over
 further questions, never cut. Same contract otherwise as ``intent_question``: no recommended option, fixed option order, labels
 from the fixed registry (``intent_labels``), a reject always offered. Pure and stdlib-only.
 """
@@ -68,7 +68,9 @@ def visible_group(doc: dict, stand: str, group: str, multi: bool | None, lang: s
     elements = doc[GROUPS[group]]
     german = lang == "de"
     multi = group in MULTI_GROUPS if multi is None else multi
-    multi = multi and len(elements) > 1 and all(len(el["text"]) <= _DESCRIPTION_MAX for el in elements)
+    # The full text of every candidate is in the question itself, so an option description is only a cut-off hint: a long candidate
+    # must not silently turn the pick-list into Accept / Reject (it did for NG-02 and NG-04 once they passed 200 characters).
+    multi = multi and len(elements) > 1
     blocks = ["\n".join([german_line(el, de), format_element(el)]) if german else format_element(el) for el in elements]
     asks = _de_asks(doc["product"]) if german else _asks(doc["product"])
     hint = _DE_HINT if german else _EN_HINT
