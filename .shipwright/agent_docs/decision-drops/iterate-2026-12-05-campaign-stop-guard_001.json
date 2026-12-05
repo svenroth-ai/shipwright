@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-campaign-stop-guard",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: campaign Stop guard",
+  "title": "A state-based Stop guard holds an autonomous campaign orchestrator",
+  "context": "An autonomous campaign orchestrator could end a turn with a status line while units were open, because the standalone iterate guard stands down for campaigns by design.",
+  "decision": "A second Stop hook decides from durable state (session lock, loop_state.json, run pointer, Stop payload): block with the next step, wait for live work, or stop with one catalogued, logged reason; its own failures fail open.",
+  "consequences": "Blockers, gate holds, finalized or stalled campaigns and a quiet lock each have a logged exit; a model that edits the state files can still end its own stop (accepted, visible in the log).",
+  "rationale": "Prompt text alone was measured as model dependent; a Stop block is enforced on both clients, so the decision must come from state and be bounded.",
+  "rejected": "Extending the standalone guard (breaks its PR contract), one dispatching hook (couples two failure domains), an outside watcher (not possible inside the session).",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md"
+}
