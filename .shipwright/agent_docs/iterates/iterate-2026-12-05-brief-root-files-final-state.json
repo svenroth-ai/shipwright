@@ -1,0 +1,33 @@
+{
+  "run_id": "iterate-2026-12-05-brief-root-files-final-state",
+  "date": "2026-12-05T07:42:58.438230Z",
+  "event_at": "2026-12-05T07:25:11.079333+00:00",
+  "type": "change",
+  "complexity": "trivial",
+  "prior_source": "default",
+  "branch": "iterate/brief-root-files-final-state",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-brief-root-files-final-state",
+  "test_completeness": {
+    "status": "n/a",
+    "reason_code": "trivial-auto"
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-05T07:42:56.690Z",
+    "attempts": 0,
+    "justification": "Campaign brief (markdown) only; no code or startable surface changed",
+    "reason_code": "docs-only-surface"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

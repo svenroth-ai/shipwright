@@ -1,0 +1,1 @@
+Goal: The root-files campaign BRIEF states the final state: R0-R3 done, release 0.38.0, repos migrated, R4 and follow-ups open | Reason: The BRIEF still said preparation only after the flip shipped | Reference: iterate-2026-12-05-brief-root-files-final-state

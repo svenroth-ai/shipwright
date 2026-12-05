@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Status line and new section 15 state the final state: R0-R3 done, 0.38.0, repos migrated, aiportal intentionally not, R4 and follow-ups open."},
+{"name":"Error Handling","verdict":"n/a","note":"Documentation only."},
+{"name":"Security Basics","verdict":"pass","note":"No secrets or machine paths; PR numbers and public facts only."},
+{"name":"Test Quality","verdict":"n/a","note":"No code changed."},
+{"name":"Performance Basics","verdict":"n/a","note":"No code changed."},
+{"name":"Naming & Structure","verdict":"pass","note":"Appended as section 15 after 14; earlier sections untouched."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"Facts checked against git log, the cache sync check and the resolver run of this session."}]}
