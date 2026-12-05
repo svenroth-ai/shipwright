@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
             new_text, report = confirm_doc(text, _record_files(root))
             if report["unresolved"]:      # code, not prose, is the guard: F11 would red on these, so Step 8 does not finish green
                 _emit(report)             # the file stays untouched: a confirmed element would freeze it and `draft` could not re-ask the dialog
-                print("intent_write: unresolved confirmation problems (ask dialog 1 again or fix the element): " + "; ".join(report["unresolved"]), file=sys.stderr)
+                print(f"intent_write: {len(report['unresolved'])} unresolved confirmation problem(s), read the report on stdout and follow step 8 of the project skill", file=sys.stderr)
                 return 1
             if new_text != text:
                 if _read(target) != text:      # a draft landed while this ran: single-session contract, so refuse instead of overwriting it

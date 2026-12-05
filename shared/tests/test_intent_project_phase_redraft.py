@@ -86,8 +86,9 @@ def test_a_hand_written_confirmed_without_a_record_makes_confirm_exit_1(tmp_path
     path.write_text(path.read_text(encoding="utf-8").replace("[assumption]", "[confirmed]", 1), encoding="utf-8")
     capsys.readouterr()
     assert write_cli.main(["confirm", "--project-root", str(root)]) == 1
-    err = capsys.readouterr().err
-    assert "unresolved" in err and "no recorded confirmation" in err
+    captured = capsys.readouterr()
+    assert "unresolved" in captured.err      # stderr names the count only; the lines are on stdout
+    assert "no recorded confirmation" in captured.out
 
 
 def test_the_refusal_for_an_unreadable_file_that_mentions_confirmed_never_says_delete():
@@ -152,10 +153,8 @@ def test_an_old_id_is_never_handed_to_a_new_element_a_rename_plus_insert_leaves_
 
 def test_a_capability_line_without_a_name_does_not_crash_a_redraft(tmp_path):
     old = "---\nintent_version: 1\nproduct: X\n---\n\n## Capabilities\n\n- CAP-01: Keep recipes. [assumption]\n"
-    try:
-        draft_text(SPEC, old)
-    except ValueError:
-        pass      # a clean refusal is fine; a KeyError is not
+    out = draft_text(SPEC, old)      # must return text; a KeyError on the missing name would crash the redraft
+    assert isinstance(out, str) and out.strip()
 
 
 def test_an_unticked_record_with_another_action_drops_nothing_and_a_stale_one_is_reported(tmp_path, monkeypatch):

@@ -71,7 +71,8 @@ from autonomous_rules import standalone_findings  # noqa: E402
 from design_gate_extras import (  # noqa: E402
     chip_nav_class_violations,
     chrome_nav_targets_consistent,
-    flows_present_for_multi_screen_app, flow_scenario_warnings,
+    flow_scenario_warnings,
+    flows_present_for_multi_screen_app,
     iteration_touched_flagged_screens,
     parse_feedback_round,
     screen_declares_nav,

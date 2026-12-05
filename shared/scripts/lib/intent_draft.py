@@ -28,7 +28,8 @@ def _kept_ids(items: list, key: str, old: dict | None) -> list[str | None]:     
     """The id each new item keeps: an old element of the same name (capabilities) or text keeps its id, so a re-draft never renumbers."""
     pool, by_text = {}, {}
     for el in (old or {}).get(key, []):
-        pool.setdefault(" ".join((el.get("name") or el["text"] if key == "capabilities" else el["text"]).split()), el["id"])
+        label = (el.get("name") or el["text"]) if key == "capabilities" else el["text"]
+        pool.setdefault(" ".join(label.split()), el["id"])
         by_text.setdefault(" ".join(el["text"].split()), el["id"])
     out: list[str | None] = []
     for item in items:      # pass 1: exact name (capabilities) or exact text; nothing steals an id from a later exact match
