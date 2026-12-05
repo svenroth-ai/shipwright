@@ -1,0 +1,108 @@
+{
+  "run_id": "iterate-2026-12-05-u4-project-design",
+  "date": "2026-12-05T12:38:09.891827Z",
+  "event_at": "2026-12-05T12:37:48.393640+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-intent-pyramid--U4",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-05-u4-project-design.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u4-project-design",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "draft writes intent.md through code with every status forced to assumption",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase.py::test_draft_assigns_ids_in_order_and_every_status_is_assumption_whatever_the_input_says PASSED"
+      },
+      {
+        "behavior": "confirm flips an element only on a hook record of its current text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase.py::test_confirm_flips_only_what_the_hook_recorded_and_only_for_the_current_text PASSED"
+      },
+      {
+        "behavior": "an unticked non-goal is dropped only on a verified select record of the current text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase_redraft.py::test_an_unticked_record_with_another_action_drops_nothing_and_a_stale_one_is_reported PASSED"
+      },
+      {
+        "behavior": "ready guard blocks requirements before an intent exists",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase.py::test_ready_is_the_guard_before_the_first_requirement_and_a_resumed_session_cannot_go_around_it PASSED"
+      },
+      {
+        "behavior": "a re-draft never renumbers or reissues an id",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase_redraft.py::test_an_id_named_by_a_spec_row_or_a_record_is_never_reissued_even_two_drafts_later PASSED"
+      },
+      {
+        "behavior": "a confirmed or unparseable intent.md is never overwritten",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase_redraft.py::test_a_draft_never_overwrites_an_unreadable_non_empty_file_in_any_spelling PASSED"
+      },
+      {
+        "behavior": "two briefs written the skill way are gate P green (real writer, real group P)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_group_p_project_briefs.py::test_a_project_written_the_skill_way_is_gate_p_green PASSED"
+      },
+      {
+        "behavior": "project check and group P agree on clean briefs and on seeded gaps",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_group_p_project_briefs.py::test_the_shared_short_form_and_group_p_agree_on_each_seeded_gap PASSED"
+      },
+      {
+        "behavior": "check_intent_first warns, is strict-exempt and answers LayoutError",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase_redraft.py::test_the_intent_first_warning_is_exempt_from_strict_so_an_upgrade_never_reds_it PASSED"
+      },
+      {
+        "behavior": "summary is one line per capability plus the page link",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_project_phase.py::test_summary_has_one_line_per_capability_writes_the_page_and_names_it_as_the_link PASSED"
+      },
+      {
+        "behavior": "skill prompts keep the step order, name existing commands and confirm last",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-project/tests/test_intent_first_prompts.py::test_step_4_points_at_the_page_runs_the_two_dialogs_and_lets_code_set_the_status PASSED"
+      },
+      {
+        "behavior": "design flow scenario tag: warning for none or unknown, never a stop",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-design/tests/test_check_design_gates.py::test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning PASSED"
+      },
+      {
+        "behavior": "the live two-dialog conversation with a person (AskUserQuestion round trip)",
+        "disposition": "untestable",
+        "reason_code": "requires-interactive-tty",
+        "reason": "needs a person answering interactive dialogs; the question builder, hook records and confirm step are tested separately"
+      }
+    ],
+    "counts": {
+      "testable": 12,
+      "tested": 12,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest plugins/shipwright-compliance/tests/test_group_p_project_briefs.py -q",
+    "exit_code": 0,
+    "tests_run": 7,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-u4-project-design/surface_verification.log",
+    "timestamp": "2026-12-05T12:09:20.150Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
