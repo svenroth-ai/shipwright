@@ -472,7 +472,7 @@ def generate(
         qr_items=qr, constraints=constraints, scenario_paths=intent_plan.paths,
     ):
         results["written"].append(str(p))
-    results["intent"] = finish_intent(project_root, intent_plan)
+    results["intent"] = finish_intent(project_root, intent_plan, quality_rows=len(qr))
     if results["intent"].get("path"):
         results["written"].append(str(project_root / results["intent"]["path"]))
 

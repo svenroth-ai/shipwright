@@ -109,7 +109,8 @@ def validate_intent_block(block: Any) -> None:
             raise ValueError(f"`{key}` must be a list")
         problems += [_problem(t, f"{key}[{i}]") for i, t in enumerate(items)]
     names: set[str] = set()
-    for key, required_routes in (("capabilities", False), ("scenarios", True)):
+    texts: set[str] = set()
+    for key, required_routes in (("capabilities", True), ("scenarios", True)):
         items = block.get(key, [])
         if not isinstance(items, list):
             raise ValueError(f"`{key}` must be a list")
@@ -119,6 +120,10 @@ def validate_intent_block(block: Any) -> None:
                 raise ValueError(f"{where} must be an object")
             problems.append(_problem(item.get("text"), f"{where}.text"))
             problems.append(_routes_problem(item.get("routes", []), where, required=required_routes))
+            if key == "scenarios" and isinstance(item.get("text"), str):
+                if normalize(item["text"]).casefold() in texts:
+                    problems.append(f"{where}.text repeats another scenario: {normalize(item['text'])[:60]!r}")
+                texts.add(normalize(item["text"]).casefold())
             if key == "capabilities":
                 name = item.get("name")
                 problems.append(_problem(name, f"{where}.name") or (f"{where}.name must not contain ':'" if ":" in str(name) else None))

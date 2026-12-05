@@ -70,6 +70,8 @@ dialogs, never adopt:
 - Every `features[].route` belongs to exactly one capability's `routes`. A feature left out has an
   empty `Capability` cell, which Step E counts (`results["intent"]["unassigned_frs"]`), the handoff
   banner reports and audit group P (P1) names.
+- Quality-requirement rows (derived from the CI provider and linter configuration) have no route, so no
+  capability can name them: they are counted as unassigned too.
 - `routes` name features of this same file (the `route` of `features[]`). They fill the
   `Capability` column of the FR table and the `## Scenario paths` table of `spec.md`; the
   texts themselves name no id and no FR.

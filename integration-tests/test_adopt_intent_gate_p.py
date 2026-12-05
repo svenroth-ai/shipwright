@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -96,13 +95,9 @@ def _group_p(root: Path) -> dict[str, dict]:
 
 
 def _statuses(root: Path) -> set[str]:
-    sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
-    try:
-        from lib.intent_parser import read_intent
-    finally:
-        sys.path.pop(0)
-    doc = read_intent(root)
-    return {el["status"] for k in ("intent", "non_goals", "capabilities", "scenarios") for el in doc[k]}
+    """Every element status in the file (plain reading, so no `lib` package is bound in this process)."""
+    lines = (root / INTENT).read_text(encoding="utf-8").splitlines()
+    return {line.rsplit("[", 1)[1].rstrip("]") for line in lines if line.startswith("- ")}
 
 
 @pytest.fixture
@@ -129,11 +124,12 @@ def test_a_mixed_confirmed_and_assumption_file_passes_gate_p(adopted) -> None:
     root, _payload = adopted
     path = root / INTENT
     text = path.read_text(encoding="utf-8")
-    path.write_bytes(text.replace("- CAP-01 Browse:", "- CAP-01 Browse:", 1).replace(
-        "online. [assumption]", "online. [confirmed]", 1).encode("utf-8"))
+    path.write_bytes(text.replace("online. [assumption]", "online. [confirmed]", 1).encode("utf-8"))
     assert _statuses(root) == {"assumption", "confirmed"}
     findings = _group_p(root)
+    assert {cid: f["status"] for cid, f in findings.items() if f["status"] != "pass"} == {}
     assert [cid for cid, f in findings.items() if str(f["detail"]).startswith("advisory") and cid != "P6"] == []
+    assert set(findings) == {"P0", "P1", "P2", "P3", "P4", "P5", "P6"}
     assert "5 element(s) not confirmed" in findings["P6"]["detail"]
 
 

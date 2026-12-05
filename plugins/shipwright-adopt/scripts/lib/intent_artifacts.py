@@ -56,6 +56,7 @@ class IntentPlan:
     warnings: list[str] = field(default_factory=list)
     assigned: int = 0
     unassigned: int = 0
+    text: str = ""                # the rendered intent.md, built at plan time so a round-trip failure aborts before anything is written
 
 
 def _route_key(route: str) -> str:
@@ -79,6 +80,8 @@ def plan_intent(project_root: Path, project_name: str, block: Any, features: lis
     plan = IntentPlan()
     if not block:
         plan.warnings.append("no `intent` block in enrichment.json: intent.md, the Capability column and the scenario paths were not written")
+        if (Path(project_root) / INTENT_REL).is_file():
+            plan.warnings.append("an intent.md exists: the regenerated spec.md has no Capability column or Scenario paths for it (audit group P will say so); re-run enrichment with an `intent` block")
         return plan
     existing = Path(project_root) / INTENT_REL
     if existing.is_file():
@@ -94,7 +97,10 @@ def plan_intent(project_root: Path, project_name: str, block: Any, features: lis
 
     cap_ids = {normalize(c["name"]).casefold(): c["id"] for c in plan.doc["capabilities"]}
     scn_ids = {normalize(s["text"]).casefold(): s["id"] for s in plan.doc["scenarios"]}
-    by_route = {_route_key(k): f for f in features for k in (f.get("route"), f.get("url")) if k}
+    by_route: dict[str, list[dict[str, Any]]] = {}      # one route can carry several features (GET and POST)
+    for f in features:
+        for k in {_route_key(r) for r in (f.get("route"), f.get("url")) if r}:
+            by_route.setdefault(k, []).append(f)
     for f in features:
         f["capability"] = ""
     for cap in block.get("capabilities", []):
@@ -103,22 +109,28 @@ def plan_intent(project_root: Path, project_name: str, block: Any, features: lis
             plan.warnings.append(f"capability {cap['name']!r} is not in the existing intent.md: its features stay unassigned")
             continue
         for route in cap.get("routes", []):
-            feat = by_route.get(_route_key(route))
-            if feat is None:
+            hits = by_route.get(_route_key(route), [])
+            if not hits:
                 plan.warnings.append(f"capability {cap['name']!r}: no feature has the route {route!r}")
-            elif feat["capability"]:
-                plan.warnings.append(f"route {route!r} is claimed by two capabilities ({feat['capability']} kept, {cap_id} ignored)")
-            else:
-                feat["capability"] = cap_id
+            for feat in hits:
+                if feat["capability"] and feat["capability"] != cap_id:
+                    plan.warnings.append(f"route {route!r} is claimed by two capabilities ({feat['capability']} kept, {cap_id} ignored)")
+                else:
+                    feat["capability"] = cap_id
     for scn in block.get("scenarios", []):
         scn_id = scn_ids.get(normalize(scn["text"]).casefold())
-        frs = [by_route[k]["fr_id"] for r in scn["routes"] if (k := _route_key(r)) in by_route]
+        frs = [f["fr_id"] for r in scn["routes"] for f in by_route.get(_route_key(r), [])]
         if scn_id is None:
             plan.warnings.append(f"scenario {normalize(scn['text'])[:50]!r} is not in the existing intent.md: no path written")
         elif frs:
             plan.paths.append((scn_id, list(dict.fromkeys(frs))))
         else:
             plan.warnings.append(f"scenario {scn_id} names no route that has a feature: it has no path")
+    reached = {c["id"] for c in plan.doc["capabilities"] for f in features if f["capability"] == c["id"] and any(f["fr_id"] in frs for _s, frs in plan.paths)}
+    for c in plan.doc["capabilities"]:
+        if c["id"] not in reached and any(f["capability"] == c["id"] for f in features):
+            plan.warnings.append(f"capability {c['name']!r} is on no scenario path (audit group P, P3): add a scenario through its routes")
+    plan.text = shared_intent_parser().format_intent(plan.doc) if plan.status == "planned" else ""
     plan.assigned = sum(1 for f in features if f["capability"])
     plan.unassigned = len(features) - plan.assigned
     if plan.unassigned:
@@ -144,17 +156,30 @@ def _counts(doc: dict) -> dict[str, int]:
     return {"elements": len(elements), "confirmed": confirmed, "assumption": len(elements) - confirmed}
 
 
-def finish_intent(project_root: Path, plan: IntentPlan) -> dict[str, Any]:
-    """Write what the plan decided (after the spec) and return the report for the handoff banner."""
+def finish_intent(project_root: Path, plan: IntentPlan, *, quality_rows: int = 0) -> dict[str, Any]:
+    """Write what the plan decided (after the spec) and return the report for the handoff banner.
+
+    ``quality_rows``: quality-requirement rows folded into the FR table by ``write_spec``; they have no route, so
+    no capability can name them and they count as unassigned (audit group P, P1).
+    """
     report: dict[str, Any] = {"status": plan.status, "warnings": plan.warnings}
     if plan.doc is None:
+        (Path(project_root) / QUESTIONS_REL).unlink(missing_ok=True)    # a questions file of an earlier adopt would no longer match
         return report
+    if quality_rows and plan.doc is not None:
+        plan.unassigned += quality_rows
+        plan.warnings.append(f"{quality_rows} quality-requirement row(s) name no capability (audit group P, P1): they have no route to list")
     root = Path(project_root)
     if plan.status == "planned":
         target = root / INTENT_REL
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(shared_intent_parser().format_intent(plan.doc).encode("utf-8"))
-        report["path"] = INTENT_REL
+        try:
+            with open(target, "xb") as handle:      # exclusive: a file that appeared since the plan is never overwritten
+                handle.write(plan.text.encode("utf-8"))
+            report["path"] = INTENT_REL
+        except FileExistsError:
+            report["status"] = plan.status = "preserved_existing"
+            plan.warnings.append("intent.md appeared while adopt ran: left untouched, the spec links follow the draft ids and may not match it")
     counts = _counts(plan.doc)
     questions = questions_for(plan.doc)
     out = root / QUESTIONS_REL
