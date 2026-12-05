@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The target file exists with a docstring and the covers_none pytestmark; the catalog gains exactly its path, sorted; no test moves (diff: the catalog, the new file and the triage outbox)."},
+{"name":"Error Handling","verdict":"n/a","note":"No runtime code."},
+{"name":"Security Basics","verdict":"n/a","note":"Test scaffolding only."},
+{"name":"Test Quality","verdict":"pass","note":"The catalog tests (43 with the new file) pass; the module collects no tests by design, the second merge fills it."},
+{"name":"Performance Basics","verdict":"n/a","note":"No hot path."},
+{"name":"Naming & Structure","verdict":"pass","note":"Name states the content of the second half (merge strategies and pr view with the merge commit)."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"ruff 0.15.15 clean; F0 on the committed tree."}
+]}

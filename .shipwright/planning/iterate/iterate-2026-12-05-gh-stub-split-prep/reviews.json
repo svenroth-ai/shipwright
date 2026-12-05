@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-gh-stub-split-prep",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:57.761983+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:56.522380+00:00",
+      "disposition": "tiny change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_gh_stub_merge_strategies.py",
+          "line": 1,
+          "finding": "pytest run on this file alone exits 5 (no tests collected); a file-scoped runner in this iterate's evidence would read red",
+          "suggestion": "Cite whole-root runs (F0) as evidence, not this file",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_gh_stub_merge_strategies.py",
+          "line": 3,
+          "finding": "Docstring describes the two-merge process and goes stale once the tests arrive",
+          "suggestion": "In the follow-up merge, cut it to the 'split out of test_gh_stub.py' sentence",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:55.929804+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Architecture rules check not done: the conventions.md rules block was not read. No reverse catalog-completeness check exists (test_tag_binding_infra_class.py:140 is a subset check). Line endings: CRLF working copy of the JSON is a core.autocrlf checkout artifact; the stored copy was not checked (read-only tools, no git)."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:56.218219+00:00",
+      "disposition": "tiny change: one empty test module and one catalog line; no migration, async design, cross-plugin import or irreversible operation",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:57.420088+00:00",
+      "disposition": "tiny change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:55.664333+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:56.806189+00:00",
+      "disposition": "tiny change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:53:57.093875+00:00",
+      "disposition": "tiny change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

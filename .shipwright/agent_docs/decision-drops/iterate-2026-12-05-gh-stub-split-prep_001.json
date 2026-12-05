@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-gh-stub-split-prep",
+  "date": "2026-12-05",
+  "section": "Iterate - change: gh stub test split, merge one",
+  "title": "The target file of the test_gh_stub split is created and cataloged first",
+  "context": "shared/tests/test_gh_stub.py is 363 lines. Its tests are covers_none infrastructure tests, and the test-tag gate grants that class only to files listed in shared/config/infra_test_paths.json at the merge-base.",
+  "decision": "Merge one creates shared/tests/test_gh_stub_merge_strategies.py (docstring and the covers_none marker, no tests) and lists it in the catalog; merge two moves the squash, rebase and merge-commit tests into it.",
+  "consequences": "The file is cataloged at the base of the second merge, so the moved tests are accepted as infrastructure tests without a per-test exemption; the empty module collects nothing meanwhile.",
+  "rationale": "The gate reads the catalog at the merge-base by design, so listing and using a file in one merge cannot pass.",
+  "rejected": "Moving the tests and listing the file in one merge: the gate refuses new tests in a file that was not cataloged at the base.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
