@@ -1,32 +1,16 @@
 {
   "stage": "doubt",
   "gating": "advisory-must-address",
-  "reviewed_commit": "6fa737fa1",
+  "reviewed_commit": "51c207e34",
   "doubts": [
     {
       "severity": "low",
       "lens": "boundary & contract",
-      "file": "shared/tests/test_fullrun_dry.py",
-      "line": 136,
-      "claim_under_doubt": "the refusal test proves that a non-_SETS_UP build runs no uv command",
-      "finding": "The check sees only replay steps and drive_to_changelog; S17a and S17b run the real orchestrator in set-up and are not seen. The claim holds today by call path, not by assertion. No false pass on the refusal itself."
-    },
-    {
-      "severity": "low",
-      "lens": "hidden coupling",
-      "file": "shared/testkit/fullrun_evidence.py",
-      "line": 96,
-      "claim_under_doubt": "diff.md reports every bare gh call neutrally",
-      "finding": "Wording is neutral everywhere; bare pr create and pr merge appear only in the order timeline (pre-existing, covered by the order findings)."
-    },
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "file": "shared/testkit/fullrun_dry.py",
-      "line": 43,
-      "claim_under_doubt": "every new guard is under test",
-      "finding": "Both guards are live under mutation; the not-isinstance(flow, dict) half is untested (defensive branch capture never reaches)."
+      "claim_under_doubt": "the test-completeness evidence for AC102 names the tests that actually prove it",
+      "file": ".shipwright/config/shipwright_test_results.json",
+      "line": 49,
+      "finding": "Two evidence entries cite test functions that do not exist at 51c207e34 (test_dry_refuses_a_run_captured_after_the_first_step, test_dry_refuses_what_it_cannot_replay); case counts differ between entries (4 vs 26). No gate checks node ids against real tests, so nothing is credited to the wrong criterion; the record names pre-rename tests."
     }
   ],
-  "summary": "No high or medium doubts at 6fa737fa1; the round-2 medium (bare-gh wording contradicting the doc) is resolved."
+  "summary": "No stale AC101 tag, no collision and no misbinding; config paths unaffected by the merge. One low doubt: the F5 evidence names tests that were renamed in later fix rounds."
 }

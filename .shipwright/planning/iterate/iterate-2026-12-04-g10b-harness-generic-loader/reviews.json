@@ -34,70 +34,43 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": ".shipwright/events/drops/iterate-2026-12-04-g10b-harness-generic-loader--5639e762--21419ba3.jsonl",
-          "line": 1,
-          "finding": "The work_completed event still named FR-01.11.AC98 after the renumber (AC98 is main's UTF-8 recorder criterion). Resolved in 5f9c768d0 (event now names the harness AC); later renumbered to AC102 in the merge commit.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T22:09:05.813684+00:00",
+      "completed_at": "2026-12-05T22:11:14.702379+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6fa737fa1897f3b05b803b7ff468ae67198acd84"
+      "reviewed_commit": "51c207e34dddd46b0eb30b36a2efa14720c5af6b",
+      "reviewer_notes": "Code since 6fa737fa1 is byte-for-byte what was approved apart from the AC id: 9 tags in test_fullrun_dry.py and 8 in test_fullrun_loader.py changed from FR-01.11/AC101 to AC102. No shared/testkit code changed; no stale AC98/AC101 harness tag remains; nothing in the merge breaks the harness."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 1,
       "findings": [
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "shared/tests/test_fullrun_dry.py",
-          "line": 136,
-          "finding": "the refusal test proves that a non-_SETS_UP build runs no uv command",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": "shared/testkit/fullrun_evidence.py",
-          "line": 96,
-          "finding": "diff.md reports every bare gh call neutrally",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/testkit/fullrun_dry.py",
-          "line": 43,
-          "finding": "every new guard is under test",
+          "file": ".shipwright/config/shipwright_test_results.json",
+          "line": 49,
+          "finding": "the test-completeness evidence for AC102 names the tests that actually prove it",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T22:09:05.992563+00:00",
+      "completed_at": "2026-12-05T22:11:14.945534+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6fa737fa1897f3b05b803b7ff468ae67198acd84"
+      "reviewed_commit": "51c207e34dddd46b0eb30b36a2efa14720c5af6b"
     },
     "external_code": {
       "review_type": "external_code",
@@ -167,14 +140,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T22:09:05.668194+00:00",
+      "completed_at": "2026-12-05T22:11:14.323902+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6fa737fa1897f3b05b803b7ff468ae67198acd84"
+      "reviewed_commit": "51c207e34dddd46b0eb30b36a2efa14720c5af6b"
     },
     "plan_internal": {
       "review_type": "plan_internal",
