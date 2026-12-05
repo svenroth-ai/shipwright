@@ -46,7 +46,9 @@ def test_release_prepare_answers_the_same_on_a_migrated_project(make_project):
     # the move itself is one more commit since the last tag; everything else must read the same
     assert actual.exit_code == expected.exit_code
     moved, unmoved = dict(actual.output), dict(expected.output)
-    assert moved.pop("commits_since_tag") == unmoved.pop("commits_since_tag") + 1
+    moved_commits = moved.pop("commits_since_tag")
+    unmoved_commits = unmoved.pop("commits_since_tag")
+    assert moved_commits == unmoved_commits + 1
     assert moved == unmoved, f"migrated: {moved} / unmoved: {unmoved}"
     # the dry-run aggregate reads the pending notes (it reads no config): same answer on both
     dry_old = driver.step_aggregate(old, "1.3.0", dry_run=True)
