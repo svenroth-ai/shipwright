@@ -38,6 +38,7 @@ from scripts.lib._rtm_reconciliation_render import _compute_reconciliation_safe,
 from scripts.lib._rtm_status import latest_tested_event, open_triage_by_fr, render_triage_links
 
 if TYPE_CHECKING:
+    from scripts.lib._rtm_layer_columns import LayerIndex
     from scripts.lib.data_collector import ComplianceData
 
 MAX_TITLE = 80
@@ -110,7 +111,7 @@ def _layer_gap(layer_idx, fr_id: str) -> str:
     return " and ".join(parts)
 
 
-def build_rows(data: ComplianceData, layer_idx=None) -> list[FrRow]:
+def build_rows(data: ComplianceData, layer_idx: LayerIndex | None = None) -> list[FrRow]:
     """One :class:`FrRow` per requirement, in the requirements' own order (``layer_idx``: reuse an already built layer index)."""
     fr_events: dict[str, list] = {}
     for we in data.work_events:
@@ -118,7 +119,8 @@ def build_rows(data: ComplianceData, layer_idx=None) -> list[FrRow]:
             fr_events.setdefault(fr_id, []).append(we)
     triage = open_triage_by_fr(data.project_root)
     rec = _compute_reconciliation_safe(data.work_events)
-    layer_idx = layer_idx or load_layer_index(data.project_root)
+    if layer_idx is None:
+        layer_idx = load_layer_index(data.project_root)
     scenarios = _scenarios(data.project_root, data.requirements)
 
     rows = []

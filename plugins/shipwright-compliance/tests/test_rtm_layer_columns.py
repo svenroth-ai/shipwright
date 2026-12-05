@@ -173,6 +173,7 @@ def test_local_key_derivation_matches_the_shared_model(tmp_path):
     for fr in ("FR-01.01", "FR-42.99", "FR-07.02"):
         assert _key_for_id(fr) == requirement_model.key_for_id(fr)
 
+
 @pytest.mark.covers("FR-01.10/AC19")
 def test_layer_states_read_the_manifest_as_the_rtm_status_does(tmp_path):
     _write_manifest(tmp_path, {"01::FR-01.01": _node(
