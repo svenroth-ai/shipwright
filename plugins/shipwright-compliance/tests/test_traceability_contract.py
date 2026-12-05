@@ -43,6 +43,8 @@ from traceability_contract_support import (
     require_baseline_ref,
 )
 
+pytestmark = pytest.mark.covers("FR-01.10/AC18")
+
 __all__ = ["repo"]  # re-exported pytest fixture
 
 
@@ -143,6 +145,23 @@ class TestTheGate:
         assert diff.removed == [], f"v3 fields dropped in v4: {diff.removed}"
         assert diff.retyped == [], f"v3 fields retyped in v4: {diff.retyped}"
         assert not diff.is_breaking
+
+
+    def test_4_1_stays_additive_over_the_frozen_4_0_shape(self, repo: Path):
+        """U6a1: fixture 4.1 adds ``capability`` and ``scenarios`` to a requirement node and
+        nothing else - a v4.0 consumer (the WebUI reads ``id``/``tests``/``generated_at``) keeps
+        working. ``schema_version`` stays the integer 4, so a consumer that checks the major
+        sees no change; the fixture's minor moves 4.0 -> 4.1 (what the bump gate measures)."""
+        v40 = json.loads(fixture_path("4.0").read_text(encoding="utf-8"))
+        diff = CE.diff_skeletons(v40["contract"], live_contract(repo))
+        assert diff.removed == [] and diff.retyped == [], (diff.removed, diff.retyped)
+        assert sorted(diff.added) == [
+            "skeleton.requirements.03::FR-03.01.capability",
+            "skeleton.requirements.03::FR-03.01.scenarios",
+            "skeleton.requirements.03::FR-03.01.scenarios[]",
+            "skeleton.requirements.03::FR-03.02.capability",
+        ]
+        assert _manifest_for(repo)["schema_version"] == SCHEMA_VERSION == 4
 
 
 class TestLoadBearingFields:

@@ -835,6 +835,12 @@ _Where the work detail lives_ at the end of this document.
   committed. Run `iterate-2026-11-02-profile-declared-test-roots`.
 
 - (E) [AC17] Given the list of allowed ways a rule can be kept is copied into the profile checker, when the tests run, then a test fails as soon as that copy differs from the constitution register, and the constitution register tests still pass.
+- (E) [AC18] Given the requirement traceability evidence is read, when it is produced,
+  then it opens with one plain sentence on how many requirements are tested and current,
+  lists the ones that need attention before the rest, groups every requirement under its
+  capability with one plain status each (never a covered mark next to a missing one) and
+  names each requirement by its title only, so the first page stays short enough to read
+  in one sitting.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

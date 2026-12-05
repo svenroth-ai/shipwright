@@ -1,0 +1,74 @@
+{
+  "run_id": "iterate-2026-12-05-u6a1-rtm-rework",
+  "date": "2026-12-05T12:26:05.326295Z",
+  "event_at": "2026-12-05T12:25:45.187784+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/campaign-intent-pyramid--U6a1",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-05-u6a1-rtm-rework/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u6a1-rtm-rework",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "RTM opens with one verdict sentence and lists the requirements needing attention before the table (capped at 5)",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_rtm_capability_view.py::test_the_verdict_is_the_first_line_after_the_provenance, ::test_the_attention_list_is_capped_and_says_how_many_more PASSED"
+      },
+      {
+        "behavior": "Rows are grouped by capability then requirement, title only (<=80), Unassigned last; no paragraph in any cell; summary under 60 lines on a 24 FR / 9 CAP fixture",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_rtm_capability_view.py (summary and paragraph tests) PASSED"
+      },
+      {
+        "behavior": "One honest status per requirement in a fixed precedence (open finding, never verified, needs re-verification, no test run, layer gap, tested); tagged-but-unrun is not a gap; a collided id reads ambiguous",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_rtm_capability_view.py, test_rtm_layer_columns.py, test_rtm_reconciled_column.py PASSED"
+      },
+      {
+        "behavior": "Timeline folds per requirement (newest 10, anchor once, Last verified event pinned) and Test Evidence links only events the RTM carries",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_compliance_artifact_usability.py::TestTimelineFoldedPerFr, test_rtm_capability_view.py pinned-event test PASSED"
+      },
+      {
+        "behavior": "A project with no work events keeps the legacy view the pre-commit gate and Cmp2 read",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_rtm_capability_view.py::test_a_project_with_no_events_keeps_the_legacy_view_the_gates_read PASSED"
+      },
+      {
+        "behavior": "test-traceability.json carries optional capability and scenarios (omitted when empty); fixture 4.1 is additive over frozen 4.0 and the contract gate accepts the bump; schema_version stays 4",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_test_links_capability.py, test_traceability_contract.py::test_4_1_stays_additive_over_the_frozen_4_0_shape PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "The real WebUI reader (readTraceabilityIndex) still reads the regenerated manifest",
+        "disposition": "tested",
+        "evidence": "shipwright-webui server traceability tests 25 passed against the 4.1 manifest (read-only probe) PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "The real producer chain still needs three passes (rtm reads the manifest through the layer remark)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_compliance_refresh_real_producer.py::test_the_real_producer_needs_three_passes_to_settle PASSED via f0.py"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

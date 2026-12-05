@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from scripts.lib.mermaid import testing_pyramid_diagram
 from scripts.lib._latest_suite import resolve_latest_full_suite  # AR-02
+from scripts.lib._rtm_timeline import shown_event_ids
 from scripts.lib.event_display import event_anchor, event_display_name
 from scripts.lib._provenance import provenance_lines
 
@@ -398,12 +399,11 @@ def _test_progression(data: ComplianceData) -> list[str]:
         "| # | Event | Source | Layer | New Tests | Suite Total | Result | Date |",
         "|---|-------|--------|-------|-----------|-------------|--------|------|",
     ])
-
+    rtm_anchored = shown_event_ids(data)  # the RTM folds history per FR, so link only what it still carries
     for i, we in enumerate(reversed(data.work_events), 1):
         name = we.section if we.source == "build" else event_display_name(we)
-        # Source links iterate events to their Verification Timeline row in the
-        # sibling artifact (AC-1); build / non-canonical ids stay plain text.
-        frag = event_anchor(we.id, "traceability-matrix.md") if we.source == "iterate" else None
+        # Source links to the event's Verification Timeline row in the RTM (AC-1); else plain text.
+        frag = event_anchor(we.id, "traceability-matrix.md") if we.id in rtm_anchored else None
         source = f"[{we.source}]({frag})" if frag else we.source
         layer = _classify_work_event_layer(we)
 

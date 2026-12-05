@@ -64,6 +64,11 @@ _UI_FLOW_PHRASES: tuple[str, ...] = ("sign in", "sign-in", "log in")
 # contract with nothing holding them together — the ADR-024 defect class. The
 # marker and the renderer that emits it now live in `fr_table_shape`, and this
 # side reads it from there.
+# A Capability cell that is exactly one CAP id; anything else (blank, several ids, a
+# word) is a group P finding and is simply left off the manifest node.
+_CAP_RE = re.compile(r"^CAP-\d{2,}$")
+
+
 def _marker_re():
     return load_shared_lib("fr_table_shape").INFERRED_MARKER_RE
 
@@ -216,6 +221,7 @@ def parse_requirements(
             id=fr_id, spec_path=spec_path, title=title,
             priority=row.priority, status=row.status,
             required_layers=layers, required_layers_source=source,
+            capability=row.capability_cell.strip() if _CAP_RE.match(row.capability_cell.strip()) else "",
         ))
 
     if invalid_ids is not None:

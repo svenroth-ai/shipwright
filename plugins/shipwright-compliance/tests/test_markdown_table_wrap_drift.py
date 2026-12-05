@@ -32,10 +32,13 @@ from scripts.lib.data_collector import (
     CommitEntry,
     ComplianceData,
     ExternalReviewState,
+    RequirementInfo,
     WorkEvent,
 )
 from scripts.lib.rtm_generator import generate as generate_rtm
 from scripts.lib.test_evidence import generate as generate_test_evidence
+
+pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 # Needle prefix chosen to be unique against heading text + neighbour rows.
 _NEEDLE_PREFIX = "ZZZ_drift_"
@@ -148,6 +151,8 @@ def _case_rtm_verification_timeline():
     """rtm_generator.py — _verification_timeline row, `description` field."""
     d = _minimal_data()
     d.work_events = [_work_event(description=_NEEDLE_WORK_DESC)]
+    d.work_events[0].affected_frs = ["FR-01.01"]  # the timeline is per requirement
+    d.requirements = [RequirementInfo(id="FR-01.01", text="Login", priority="Must", split="01-a")]
     return generate_rtm(d), _NEEDLE_WORK_DESC
 
 

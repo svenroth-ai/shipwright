@@ -14,6 +14,14 @@ here — collectors construct :class:`Requirement` instances from their own pars
 ``MODEL_VERSION`` tracks the manifest ``schema_version`` (both are ``4``): a change
 to this model's shape is a manifest schema bump.
 
+**U6a1 (intent pyramid) — capability and scenarios, additive, no version change.**
+``Requirement`` gains one defaulted field, ``capability`` (the CAP id of the FR
+table's ``Capability`` column); the manifest node carries it, plus the scenarios
+whose ``## Scenario paths`` row names the FR, as two OPTIONAL keys (omitted when
+empty, the D9 pattern). The contract gate counts this as a minor change: the
+published fixture moves ``4.0`` -> ``4.1``, while ``schema_version`` and
+``MODEL_VERSION`` stay the integer ``4`` (the consumer checks the major).
+
 **v4 — AC-scoped test binding, additive (campaign req3-04c-ac-identity-wave2 P3.2;
 D9: no content hash).** A ``@covers`` tag may now name an AC minted by
 ``lib.ac_identity`` alongside its FR (``FR-01.11/AC07``); ``lib.fr_tag_grammar``
@@ -132,6 +140,10 @@ class Requirement:
     status: RequirementStatus = "active"
     required_layers: tuple[Layer, ...] = ()
     required_layers_source: RequiredLayersSource = "defaulted_legacy"
+    #: The CAP id the FR table's ``Capability`` column names (intent pyramid, U6a1),
+    #: ``""`` for a spec without the column. A trailing, defaulted field, so every
+    #: existing construction site and equality comparison keeps working.
+    capability: str = ""
 
     @property
     def namespace(self) -> str:

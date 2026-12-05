@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://shipwright.dev/schemas/test-traceability.v4.schema.json",
   "title": "Test-Traceability Manifest v4",
-  "description": "Generated compliance artifact (.shipwright/compliance/test-traceability.json) joining requirements to their tagged tests per layer, with per-test execution evidence. Frozen contract for the requirement->test traceability campaign (Spec test-traceability-across-layers.md sec 11). The committed artifact is derived/RTM-visibility only; enforcing gates regenerate base+head themselves (R3). v4 (campaign req3-04c-ac-identity-wave2 P3.2, D9 -- no content hash): additive AC-scoped test binding. A testLink may carry an optional `ac_id` (the tool-minted `ACnn` identity from lib.ac_identity, when the source tag named one -- e.g. covers(\"FR-01.11/AC07\")), and a requirement node may carry an optional `acs` breakdown mirroring its own tests/coverage shape, scoped per AC. Both are OMITTED ENTIRELY when the requirement has no AC-scoped tag anywhere, so a repo with none of these tags yet emits a byte-identical v3-shaped body (only the schema_version const moves). v3's namespace-derivation note (01::FR-01.03 instead of 01-adopted::FR-01.03) carries forward unchanged.",
+  "description": "Generated compliance artifact (.shipwright/compliance/test-traceability.json) joining requirements to their tagged tests per layer, with per-test execution evidence. Frozen contract for the requirement->test traceability campaign (Spec test-traceability-across-layers.md sec 11). The committed artifact is derived/RTM-visibility only; enforcing gates regenerate base+head themselves (R3). v4 (campaign req3-04c-ac-identity-wave2 P3.2, D9 -- no content hash): additive AC-scoped test binding. A testLink may carry an optional `ac_id` (the tool-minted `ACnn` identity from lib.ac_identity, when the source tag named one -- e.g. covers(\"FR-01.11/AC07\")), and a requirement node may carry an optional `acs` breakdown mirroring its own tests/coverage shape, scoped per AC. Both are OMITTED ENTIRELY when the requirement has no AC-scoped tag anywhere, so a repo with none of these tags yet emits a byte-identical v3-shaped body (only the schema_version const moves). Contract fixture 4.1 (intent pyramid U6a1, additive, schema_version stays 4): a requirement node may carry `capability` and `scenarios`, both omitted when empty. v3's namespace-derivation note (01::FR-01.03 instead of 01-adopted::FR-01.03) carries forward unchanged.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -225,6 +225,17 @@
               "$ref": "#/$defs/coverageStatus"
             }
           }
+        },
+        "capability": {
+          "type": "string",
+          "pattern": "^CAP-\\d{2,}$",
+          "description": "The capability (CAP id) the FR table's Capability column assigns this requirement (contract fixture 4.1, intent pyramid U6a1). Optional + additive, OMITTED when the spec has no Capability column or the cell is not exactly one CAP id."
+        },
+        "scenarios": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^SCN-\\d{2,}$" },
+          "description": "Key scenarios whose '## Scenario paths' row names this requirement, sorted (contract fixture 4.1, intent pyramid U6a1). Optional + additive, OMITTED when no scenario passes the FR."
         },
         "acs": {
           "type": "object",

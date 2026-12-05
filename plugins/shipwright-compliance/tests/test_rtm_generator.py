@@ -1,16 +1,13 @@
 """Tests for rtm_generator.py."""
-
 from __future__ import annotations
-
-import json
-import subprocess
+import json, subprocess  # noqa: E401
 from pathlib import Path
-
+import pytest
 from scripts.lib.data_collector import (
     ComplianceData, RequirementInfo, WorkEvent, collect_all,
 )
 from scripts.lib.rtm_generator import generate, generate_file
-
+pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 def _git(args: list[str], cwd: Path) -> None:
     """Run a git command in ``cwd``, raising on failure."""
@@ -83,38 +80,34 @@ def _make_data(tmp_path, *, baseline=0, tests_passed=830, tests_total=831):
     return data
 
 
+def _row(result: str, fr: str = "FR-01.01") -> str:
+    rows = [l for l in result.splitlines() if l.startswith(f"| [{fr}]")]
+    assert rows, f"{fr} row missing"
+    return rows[0]
+
+
 class TestKnownFailures:
-    def test_baseline_failures_give_covered_baseline(self, tmp_path: Path):
-        """FRs with failures <= baseline get COVERED (baseline) not FAIL."""
-        data = _make_data(tmp_path, baseline=1, tests_passed=830, tests_total=831)
-        result = generate(data)
-        assert "COVERED (baseline)" in result
-        assert "| FAIL |" not in result
+    """A passed<total gap is SKIPPED tests on merged work (Iron Law), never a failure:
+    the status stays plain ``Tested`` whatever the baseline, and the count shows the gap."""
 
-    def test_gap_beyond_baseline_stays_covered(self, tmp_path: Path):
-        """A passed<total gap beyond the baseline is SKIPPED tests on merged
-        work (Iron Law), so the FR stays COVERED — never FAIL. Real open
-        regressions surface only via the triage-deep-link override."""
-        data = _make_data(tmp_path, baseline=1, tests_passed=828, tests_total=831)
-        result = generate(data)
-        assert "| FAIL |" not in result
-        assert "COVERED" in result
-        # gap (3) > baseline (1) → bare COVERED, not the baseline variant.
-        assert "COVERED (baseline)" not in result
+    def test_baseline_gap_is_plain_tested(self, tmp_path: Path):
+        row = _row(generate(_make_data(tmp_path, baseline=1, tests_passed=830, tests_total=831)))
+        assert "| Tested | 830/831 |" in row
+        assert "baseline" not in row.lower()
 
-    def test_no_known_failures_gap_stays_covered(self, tmp_path: Path):
-        """Without any known_failures file (baseline=0), the gap is skips."""
-        data = _make_data(tmp_path, baseline=0, tests_passed=830, tests_total=831)
-        result = generate(data)
-        assert "| FAIL |" not in result
-        assert "COVERED" in result
+    def test_gap_beyond_baseline_is_plain_tested(self, tmp_path: Path):
+        result = generate(_make_data(tmp_path, baseline=1, tests_passed=828, tests_total=831))
+        assert "| Tested | 828/831 |" in _row(result)
+        assert "FAIL" not in result
+
+    def test_no_known_failures_gap_is_plain_tested(self, tmp_path: Path):
+        result = generate(_make_data(tmp_path, baseline=0, tests_passed=830, tests_total=831))
+        assert "| Tested | 830/831 |" in _row(result)
 
     def test_all_passing_ignores_baseline(self, tmp_path: Path):
-        """When all tests pass, status is COVERED regardless of baseline."""
-        data = _make_data(tmp_path, baseline=1, tests_passed=831, tests_total=831)
-        result = generate(data)
-        assert "COVERED" in result
-        assert "baseline" not in result
+        result = generate(_make_data(tmp_path, baseline=1, tests_passed=831, tests_total=831))
+        assert "| Tested | 831/831 |" in _row(result)
+        assert "baseline" not in result.lower()
 
 
 class TestVerificationTimelineType:
@@ -127,8 +120,11 @@ class TestVerificationTimelineType:
             WorkEvent(
                 id="ev-x", timestamp="2026-06-16T10:00:00Z", source="iterate",
                 description="Re-aggregate triage inbox", intent=intent,
-                tests_passed=5, tests_total=5,
+                tests_passed=5, tests_total=5, affected_frs=["FR-01.01"],
             )
+        ]
+        data.requirements = [
+            RequirementInfo(id="FR-01.01", text="Triage", priority="Must", split="01-a"),
         ]
         return data
 
@@ -222,9 +218,8 @@ class TestRtmAdoptedProjectWorktree:
         # Bug A: all three 6-column FR rows surfaced.
         for fr in ("FR-01.01", "FR-01.02", "FR-01.03"):
             assert fr in rtm
-        # Event-sourced coverage summary present with real counts.
-        assert "| Requirements verified | 3/3 |" in rtm
-        assert "COVERED" in rtm
+        # Event-sourced verdict present with real counts.
+        assert "**All 3 requirements are tested and current.**" in rtm
 
 
 class TestGenerateFile:
@@ -282,24 +277,20 @@ class TestRtmTriageDeepLink:
         data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
         _seed_open_triage_item(tmp_path, fr_id="FR-01.01")
         result = generate(data)
-        # Status cell carries FAIL → [trg-XXX](...#trg-XXX)
-        assert "FAIL → [trg-" in result
+        # Status cell carries Open finding → [trg-XXX](...#trg-XXX)
+        assert "Open finding → [trg-" in result
         assert "../agent_docs/triage_inbox.md#trg-" in result
-        # The previous COVERED state is overridden by the open triage.
-        # (Look at the requirements table row specifically — coverage summary
-        # below may still mention COVERED counts for sibling rows.)
-        rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert rows, "FR-01.01 row missing"
-        assert "COVERED" not in rows[0]
+        # The tested state is overridden by the open finding: ONE status, not two.
+        assert "| Tested |" not in _row(result)
 
     def test_open_triage_overrides_baseline_status(self, tmp_path: Path):
-        """Even COVERED (baseline) flips to FAIL when triage card is open."""
+        """A baseline gap does not hide an open finding."""
         data = _make_data(tmp_path, baseline=1, tests_passed=830, tests_total=831)
         _seed_open_triage_item(tmp_path, fr_id="FR-01.01")
         result = generate(data)
         rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert "FAIL → [trg-" in rows[0]
-        assert "COVERED (baseline)" not in rows[0]
+        assert "Open finding → [trg-" in rows[0]
+        assert "| Tested |" not in rows[0]
 
     def test_promoted_triage_does_not_show(self, tmp_path: Path):
         """Promoted / dismissed items don't render deep-links (terminal status)."""
@@ -314,8 +305,8 @@ class TestRtmTriageDeepLink:
                     promoted_task_id="TASK-1")
         result = generate(data)
         rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert "FAIL → [trg-" not in rows[0]
-        assert "COVERED" in rows[0]
+        assert "Open finding → [trg-" not in rows[0]
+        assert "| Tested |" in rows[0]
 
     def test_item_without_fr_id_ignored(self, tmp_path: Path):
         """Triage items without frId don't appear on any FR row."""
@@ -327,7 +318,7 @@ class TestRtmTriageDeepLink:
             title="x", detail="y",  # no fr_id
         )
         result = generate(data)
-        assert "FAIL → [trg-" not in result
+        assert "Open finding → [trg-" not in result
 
     def test_multiple_items_per_fr_render_all(self, tmp_path: Path):
         data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
@@ -336,12 +327,12 @@ class TestRtmTriageDeepLink:
         id_b = _seed_open_triage_item(tmp_path, fr_id="FR-01.01")
         result = generate(data)
         rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert rows[0].count("FAIL → [trg-") == 2
+        assert rows[0].count("[trg-") == 2
         # AC-3: sorted ascending by item id.
         sorted_ids = sorted([id_a, id_b])
-        first_idx = rows[0].index(f"FAIL → [{sorted_ids[0]}]")
-        second_idx = rows[0].index(f"FAIL → [{sorted_ids[1]}]")
-        assert first_idx < second_idx, "FAIL deep-links must render in sorted order"
+        first_idx = rows[0].index(f"[{sorted_ids[0]}]")
+        second_idx = rows[0].index(f"[{sorted_ids[1]}]")
+        assert first_idx < second_idx, "finding deep-links must render in sorted order"
 
 
 class TestRtmCoverageSummaryRewrite:
@@ -362,58 +353,55 @@ class TestRtmCoverageSummaryRewrite:
         )]
         return data
 
-    def test_frs_without_tests_section(self, tmp_path: Path):
-        data = self._make_multi_fr_data(tmp_path)
-        result = generate(data)
-        assert "### FRs without tests" in result
-        # FR-01.02 + FR-02.01 are unverified → listed.
-        assert "FR-01.02" in result
-        assert "FR-02.01" in result
-        # FR-01.01 was verified → NOT in the no-tests section.
-        no_tests_block = result.split("### FRs without tests")[1].split("###")[0]
-        assert "FR-01.01" not in no_tests_block
+    def test_unverified_frs_are_listed_first_under_needs_attention(self, tmp_path: Path):
+        result = generate(self._make_multi_fr_data(tmp_path))
+        block = result.split("## Needs attention")[1].split("##")[0]
+        # FR-01.02 + FR-02.01 are unverified -> listed; FR-01.01 was verified -> not.
+        assert "FR-01.02" in block and "FR-02.01" in block
+        assert "FR-01.01" not in block
+        assert "**1 of 3 requirements are tested and current; 2 need attention: 2 never verified.**" in result
+        # Gaps come before the table of passes.
+        assert result.index("## Needs attention") < result.index("## Requirements by capability")
 
-    def test_frs_needing_reverification_section(self, tmp_path: Path):
-        """cc3 (AR-05): the age-based stale clause is replaced by a
-        reconciliation-driven section — a behavior change without a later test
-        run is listed; a re-verified behavior change is not."""
+    def test_needing_reverification_is_a_status_not_a_second_column(self, tmp_path: Path):
+        """cc3 (AR-05): reconciliation-driven, never age-driven - a behavior change without
+        a later test run reads ``Needs re-verification``; a re-verified one reads ``Tested``."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
         data.requirements = [
             RequirementInfo(id="FR-01.01", text="Unreconciled FR", priority="Must", split="01-auth"),
             RequirementInfo(id="FR-01.02", text="Reconciled FR", priority="Must", split="01-auth"),
         ]
-        # FR-01.01: behavior-modified, never tested → needs re-verification.
-        # FR-01.02: behavior-modified AND tested in the same event → reconciled.
         data.work_events = [
             WorkEvent(
                 id="evt-01010101", timestamp="2026-04-15T10:00:00Z", source="iterate",
-                description="modify login", tests_passed=0, tests_total=0,
+                description="modify login", tests_passed=5, tests_total=5,
                 affected_frs=["FR-01.01"], fr_impact={"FR-01.01": "modify"},
             ),
             WorkEvent(
-                id="evt-02020202", timestamp="2026-05-21T10:00:00Z", source="iterate",
+                id="evt-02020202", timestamp="2026-04-16T10:00:00Z", source="iterate",
+                description="modify again, no test run", tests_passed=0, tests_total=0,
+                affected_frs=["FR-01.01"], fr_impact={"FR-01.01": "modify"},
+            ),
+            WorkEvent(
+                id="evt-03030303", timestamp="2026-05-21T10:00:00Z", source="iterate",
                 description="modify profile", tests_passed=5, tests_total=5,
                 affected_frs=["FR-01.02"], fr_impact={"FR-01.02": "modify"},
             ),
         ]
         result = generate(data)
-        assert "### FRs needing re-verification" in result
-        block = result.split("### FRs needing re-verification")[1].split("###")[0]
-        assert "FR-01.01" in block
-        assert "FR-01.02" not in block
-        # The old age-based clause is gone for good.
+        assert "| Needs re-verification |" in _row(result, "FR-01.01")
+        assert "| Tested |" in _row(result, "FR-01.02")
         assert "stale verification" not in result
 
-    def test_frs_with_open_triage_section(self, tmp_path: Path):
+    def test_open_triage_is_listed_under_needs_attention(self, tmp_path: Path):
         data = self._make_multi_fr_data(tmp_path)
-        _seed_open_triage_item(tmp_path, fr_id="FR-01.02")
+        _seed_open_triage_item(tmp_path, fr_id="FR-01.01")
         result = generate(data)
-        assert "### FRs with open triage items" in result
-        block = result.split("### FRs with open triage items")[1].split("###")[0]
-        assert "FR-01.02" in block
+        block = result.split("## Needs attention")[1].split("##")[0]
+        assert "FR-01.01" in block
         assert "../agent_docs/triage_inbox.md#trg-" in block
 
-    def test_clean_state_omits_all_three_sections(self, tmp_path: Path):
+    def test_clean_state_omits_the_attention_section(self, tmp_path: Path):
         """Quiet output when nothing is wrong (audience principle)."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
         data.requirements = [
@@ -425,22 +413,16 @@ class TestRtmCoverageSummaryRewrite:
             affected_frs=["FR-01.01"],
         )]
         result = generate(data)
-        # Coverage Summary section still renders, but the three subsections
-        # are absent (no work for the operator).
-        assert "## Coverage Summary" in result
-        assert "### FRs without tests" not in result
-        assert "### FRs needing re-verification" not in result
-        assert "### FRs with open triage items" not in result
+        assert "## Needs attention" not in result
+        assert "**All 1 requirements are tested and current.**" in result
 
-    def test_age_alone_does_not_list_a_reverified_change(self, tmp_path: Path):
-        """cc3 (AR-05): age is never the signal. A very old behavior change
-        that WAS re-verified is NOT listed (the old > 14-day stale clause
-        would have flagged it)."""
+    def test_age_alone_does_not_flag_a_reverified_change(self, tmp_path: Path):
+        """cc3 (AR-05): age is never the signal. A very old behavior change that WAS
+        re-verified reads ``Tested`` (the old > 14-day stale clause would have flagged it)."""
         data = ComplianceData(project_root=tmp_path, timestamp="2026-05-21T00:00:00Z")
         data.requirements = [
             RequirementInfo(id="FR-01.01", text="Old but reconciled", priority="Must", split="01-auth"),
         ]
-        # A 2020 behavior change, tested in the same event → reconciled forever.
         data.work_events = [
             WorkEvent(
                 id="evt-20200101", timestamp="2020-01-01T10:00:00Z", source="iterate",
@@ -449,7 +431,8 @@ class TestRtmCoverageSummaryRewrite:
             ),
         ]
         result = generate(data)
-        assert "### FRs needing re-verification" not in result
+        assert "| Tested |" in _row(result)
+        assert "Needs re-verification" not in result.split("## Requirements by capability")[1].split("> **How")[0]
 
     def test_regeneration_is_deterministic(self, tmp_path: Path):
         """Two regenerations against the same event log produce byte-identical
@@ -482,13 +465,15 @@ class TestRtmCoverageSummaryRewrite:
             RequirementInfo(id="FR-01.01", text="Unreconciled", priority="Must", split="01-auth"),
             RequirementInfo(id="FR-01.02", text="Reconciled", priority="Must", split="01-auth"),
         ]
-        # FR-01.01 behavior-touched with the `+00:00` suffix, untested → needs
-        # re-verification. FR-01.02 behavior-touched + tested with `Z` →
-        # reconciled. Both suffixes must parse for the section to be correct.
         data.work_events = [
             WorkEvent(
                 id="evt-aaaa0000", timestamp="2026-04-15T10:00:00+00:00", source="iterate",
-                description="x", tests_passed=0, tests_total=0,
+                description="x", tests_passed=5, tests_total=5,
+                affected_frs=["FR-01.01"], fr_impact={"FR-01.01": "modify"},
+            ),
+            WorkEvent(
+                id="evt-aaaa0001", timestamp="2026-04-16T10:00:00+00:00", source="iterate",
+                description="docs", tests_passed=0, tests_total=0,
                 affected_frs=["FR-01.01"], fr_impact={"FR-01.01": "modify"},
             ),
             WorkEvent(
@@ -498,9 +483,8 @@ class TestRtmCoverageSummaryRewrite:
             ),
         ]
         result = generate(data)
-        block = result.split("### FRs needing re-verification")[1].split("###")[0]
-        assert "FR-01.01" in block
-        assert "FR-01.02" not in block
+        assert "| Needs re-verification |" in _row(result, "FR-01.01")
+        assert "| Tested |" in _row(result, "FR-01.02")
 
     def test_malformed_timestamp_warns_and_skips(self, tmp_path: Path):
         """OpenAI-L6 / Gemini-M4: corrupt timestamps emit a warning, row skipped."""
@@ -557,9 +541,9 @@ class TestRtmTriageIdValidation:
         result = generate(data)
         # Status cell does NOT contain a FAIL link with the bogus id.
         rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert "FAIL → [bogus-id]" not in rows[0]
-        # The original COVERED status survives unchanged.
-        assert "COVERED" in rows[0]
+        assert "[bogus-id]" not in rows[0]
+        # The original status survives unchanged.
+        assert "| Tested |" in rows[0]
 
 
 # ---------------------------------------------------------------------------
@@ -592,9 +576,7 @@ class TestRtmUntestedEventsNeutral:
         return data
 
     def _row(self, result: str) -> str:
-        rows = [l for l in result.splitlines() if l.startswith("| [FR-01.01]")]
-        assert rows, "FR-01.01 row missing"
-        return rows[0]
+        return _row(result)
 
     def test_green_then_untested_event_stays_covered(self, tmp_path: Path):
         """A green run followed by an untested (0/0) commit stays COVERED."""
@@ -603,9 +585,8 @@ class TestRtmUntestedEventsNeutral:
             (0, 0, "2026-05-21T10:00:00Z"),   # docs/refactor — no count recorded
         ])
         row = self._row(generate(data))
-        assert "COVERED" in row
-        assert "FAIL" not in row
-        # The untested 0/0 tail must not bleed into the Tests progression cell.
+        assert "| Tested | 830/830 |" in row
+        # The untested 0/0 tail must not bleed into the tests cell.
         assert "0/0" not in row
 
     def test_transient_failure_then_green_is_covered(self, tmp_path: Path):
@@ -616,8 +597,7 @@ class TestRtmUntestedEventsNeutral:
             (1123, 1123, "2026-05-18T10:00:00Z"),  # fixed next day
         ])
         row = self._row(generate(data))
-        assert "COVERED" in row
-        assert "FAIL" not in row
+        assert "| Tested | 1123/1123 |" in row
 
     def test_latest_tested_uses_timestamp_not_list_order(self, tmp_path: Path):
         """Latest tested event is picked by parsed timestamp, not list order.
@@ -630,8 +610,7 @@ class TestRtmUntestedEventsNeutral:
             (5, 6, "2026-05-10T10:00:00Z"),    # red, earlier ts, list-last
         ])
         row = self._row(generate(data))
-        assert "COVERED" in row
-        assert "FAIL" not in row
+        assert "| Tested | 10/10 |" in row
 
     def test_latest_gap_after_green_is_skip_aware_covered(self, tmp_path: Path):
         """A passed<total gap in the LATEST tested run is SKIPPED tests on
@@ -645,29 +624,26 @@ class TestRtmUntestedEventsNeutral:
             (5, 6, "2026-05-18T10:00:00Z"),   # latest run has 1 skipped
         ])
         row = self._row(generate(data))
-        assert "COVERED" in row
-        assert "FAIL" not in row
+        assert "| Tested | 5/6 |" in row
 
     def test_only_untested_events_is_no_tests(self, tmp_path: Path):
-        """An FR touched only by untested (0/0) events is NO TESTS, not FAIL."""
+        """An FR touched only by untested (0/0) events is "no test run", not failing."""
         data = self._data(tmp_path, [
             (0, 0, "2026-05-13T10:00:00Z"),
             (0, 0, "2026-05-18T10:00:00Z"),
         ])
         row = self._row(generate(data))
-        assert "NO TESTS" in row
-        assert "FAIL" not in row
+        assert "| Work recorded, no test run | — |" in row
 
-    def test_untested_latest_baseline_still_covered_baseline(self, tmp_path: Path):
-        """Baseline path keys off the latest TESTED event, ignoring 0/0 tails."""
+    def test_untested_latest_keys_off_the_latest_tested_event(self, tmp_path: Path):
+        """The tests cell keys off the latest TESTED event, ignoring 0/0 tails."""
         data = self._data(tmp_path, [
-            (830, 831, "2026-05-14T10:00:00Z"),  # 1 failure == baseline
+            (830, 831, "2026-05-14T10:00:00Z"),
             (0, 0, "2026-05-21T10:00:00Z"),      # untested tail
         ])
         data.baseline_failure_count = 1
         row = self._row(generate(data))
-        assert "COVERED (baseline)" in row
-        assert "| FAIL" not in row
+        assert "| Tested | 830/831 |" in row
 
     def test_malformed_timestamp_excluded_from_latest_selection(self, tmp_path: Path):
         """A tested event with an unparseable ts can't win 'latest' selection.
@@ -684,5 +660,4 @@ class TestRtmUntestedEventsNeutral:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             row = self._row(generate(data))
-        assert "COVERED" in row
-        assert "FAIL" not in row
+        assert "| Tested | 10/10 |" in row

@@ -27,7 +27,6 @@ if str(_HERE.parent) not in sys.path:
     sys.path.insert(0, str(_HERE.parent))
 
 from scripts.audit import _group_d_traceability as gdt  # noqa: E402
-from scripts.lib._rtm_layer_columns import layer_cells, load_layer_index  # noqa: E402
 from scripts.lib.collectors.test_links import build_manifest  # noqa: E402
 
 _TAGGED = ('import pytest\n\n@pytest.mark.covers("{fr}")\n'
@@ -126,15 +125,6 @@ def test_dlayer_active_removed_collision_ok_not_credited():
 
 
 # --- MUST-FIX 2b: the RTM agrees with D-layer (renders ? not ok) -------------------------
-
-
-def test_rtm_renders_collision_ok_as_ambiguous(tmp_path):
-    manifest = _collided_manifest(b_removed=True)
-    out = tmp_path / ".shipwright/compliance/test-traceability.json"
-    _write(out, json.dumps(manifest))
-    idx = load_layer_index(tmp_path)
-    unit, _integration, _e2e = layer_cells(idx, "FR-03.01")
-    assert unit == "?"                                       # not the fanned ok
 
 
 def test_the_collided_fixture_is_schema_valid_so_the_guard_is_reachable(tmp_path):
