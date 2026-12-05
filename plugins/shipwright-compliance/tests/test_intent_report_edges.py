@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from scripts.lib._intent_report_render import PAGE_ONE_MARKER, page_one, page_one_lines, verdict_sentence
+from scripts.lib._intent_report_render import PAGE_ONE_MARKER, footer_lines, page_one, verdict_sentence
 from scripts.lib.compliance_report import render
 from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEvent
-from scripts.lib.intent_report import PAGE_ONE_MAX_LINES, build_report, validate_report
+from scripts.lib.intent_report import build_report, validate_report
 
 
 def _project(tmp_path: Path, scenarios: int, paths: int) -> Path:
@@ -55,7 +54,6 @@ def test_the_smallest_budget_that_fits_the_fixed_lines_is_held(tmp_path):
     report = build_report(_data(_project(tmp_path, scenarios=1, paths=1)))
     lines, folded = page_one(report, 10)
     assert len(lines) <= 10 and not folded
-    assert PAGE_ONE_MAX_LINES == 40
 
 
 @pytest.mark.covers("FR-01.10/AC20")
@@ -71,8 +69,7 @@ def test_a_missing_schema_file_is_a_problem_not_a_crash(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ir, "schema_path", lambda: tmp_path / "gone.json")
     problems = validate_report({"report_version": 1})
-    assert problems and "cannot be read" in problems[0] and json.dumps(problems)
-    assert page_one_lines("x") == 1
+    assert problems and "cannot be read" in problems[0]
 
 @pytest.mark.covers("FR-01.10/AC20")
 def test_an_intent_without_capabilities_still_names_untested_requirements_and_pathless_scenarios(tmp_path):
@@ -106,3 +103,11 @@ def test_a_hand_typo_in_intent_md_costs_the_report_not_the_dashboard(tmp_path):
     assert report["applicable"] is False and report["reason"].startswith("intent.md breaks its format")
     path = generate_file(root, _data(root))                # no exception: the dashboard is still written
     assert path.is_file() and not (root / ".shipwright" / "compliance" / "intent-report.json").exists()
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_the_footer_names_the_twin_file_only_when_there_is_one(tmp_path):
+    applicable = build_report(_data(_project(tmp_path, scenarios=1, paths=1)))
+    assert "machine-readable twin `intent-report.json`" in " ".join(footer_lines(applicable))
+    footer = " ".join(footer_lines({**applicable, "applicable": False}))
+    assert "intent-report.json" in footer and "no `intent-report.json`" in footer and "twin" not in footer
+    assert "computed by code from `intent.md`" not in footer

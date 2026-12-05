@@ -165,7 +165,9 @@ def _read_intent(project_root: Path) -> tuple[dict | None, str]:
         doc = load_shared_lib("intent_parser").read_intent(project_root)
     except OSError:
         return None, "intent.md could not be read"           # no exception text: it can carry a machine path
-    except (ImportError, ValueError) as exc:
+    except ImportError:
+        return None, "the intent parser is not available"
+    except ValueError as exc:
         return None, f"intent.md does not parse: {_plain(str(exc))}"[:200]
     if doc is None:
         return None, "no .shipwright/planning/intent.md (no intent declared)"

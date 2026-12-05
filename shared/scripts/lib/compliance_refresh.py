@@ -72,10 +72,9 @@ DERIVES_FROM_TREE = "derives_from_tree"
 #: Derived, but **not from the tree**: ``refresh_ci_security`` reads the LATEST
 #: COMPLETED ``security.yml`` run, which may belong to a different commit than the
 #: one being refreshed. At release time that is fine in practice — a scan has just
-#: run on the release PR — but the dependency is STATED rather than assumed away,
-#: and a refresh never claims a fixpoint over this path. It is the parked Weg-A
-#: iterate's H4 finding, kept deliberately: assuming all seven behave alike is the
-#: mistake this constant exists to prevent.
+#: run on the release PR — but the dependency is STATED, and a refresh never claims a
+#: fixpoint over this path (the parked Weg-A iterate's H4 finding: assuming all seven
+#: behave alike is the mistake this constant exists to prevent).
 DERIVES_FROM_CI_HISTORY = "derives_from_ci_history"
 
 #: Embeds a ``run_id`` describing one specific run or session. The default branch
@@ -84,8 +83,7 @@ DERIVES_FROM_CI_HISTORY = "derives_from_ci_history"
 SESSION_SCOPED = "session_scoped"
 
 #: Not a derivation at all: a run WRITES it and nothing can recompute it
-#: (``trg-ad29a709``, shipped as PR #502 — resetting it destroyed the F5 ledger).
-#: Named explicitly so no acceptance criterion can appear to cover it by omission.
+#: (``trg-ad29a709``, PR #502 — resetting it destroyed the F5 ledger), named so no AC covers it by omission.
 RUN_WRITTEN = "run_written"
 
 #: Every :data:`~lib.derived_snapshots.DERIVED_SNAPSHOTS` path → its class.

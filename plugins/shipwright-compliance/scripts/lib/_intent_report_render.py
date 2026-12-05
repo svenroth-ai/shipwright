@@ -124,7 +124,11 @@ def page_one(report: dict, budget: int) -> tuple[list[str], list[str]]:
 
 
 def footer_lines(report: dict) -> list[str]:
-    """The build metadata, last in the file."""
+    """The build metadata, last in the file; without an intent it only says what still holds."""
+    if not report["applicable"]:
+        return ["---", "", "_No capability table and no `intent-report.json`: the grade line is computed from the control "
+                f"dimensions and the committed audit record, and a cross-check older than {CROSS_CHECK_STALE_DAYS} days is "
+                f"called stale. Page one is everything before the page-one marker, at most {PAGE_ONE_MAX_LINES} lines._", ""]
     return [
         "---",
         "",

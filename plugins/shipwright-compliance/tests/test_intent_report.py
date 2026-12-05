@@ -271,6 +271,11 @@ def test_an_unreadable_intent_gives_a_fixed_reason_without_the_exception_text(tm
     monkeypatch.setattr(ir.load_shared_lib("intent_parser"), "read_intent", boom)
     text, report = render(_data(root, 1, {1}))
     assert report["reason"] == "intent.md could not be read" and "someone" not in text
+
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_a_parse_error_is_reduced_to_the_intent_character_set():
+    import scripts.lib.intent_report as ir
     assert ir._plain("a | <b>*x*</b>\n`c`") == "a b x /b c"
 
 
