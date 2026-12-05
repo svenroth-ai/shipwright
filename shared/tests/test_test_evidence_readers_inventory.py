@@ -31,6 +31,7 @@ READERS = {
 }
 
 
+@pytest.mark.covers("FR-01.10")
 @pytest.mark.parametrize("rel,literal", sorted(READERS.items()))
 def test_reader_still_names_the_file(rel: str, literal: str):
     path = ROOT / rel
@@ -38,6 +39,7 @@ def test_reader_still_names_the_file(rel: str, literal: str):
     assert literal in path.read_text(encoding="utf-8")
 
 
+@pytest.mark.covers("FR-01.10")
 def test_the_file_is_still_a_derived_markdown_snapshot():
     from lib.derived_snapshots import DERIVED_MDS  # noqa: PLC0415 - shared/scripts/lib
 

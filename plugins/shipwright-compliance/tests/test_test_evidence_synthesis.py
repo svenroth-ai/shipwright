@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 
 from scripts.lib.data_collector import (
     ComplianceData,
@@ -118,6 +120,7 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         suite_section = result.split("## Full Suite Runs")[1].split("##")[0]
         assert "42/42" not in suite_section
 
+    @pytest.mark.covers("FR-01.10")
     def test_synthesis_caps_at_30_after_filter(self, tmp_path: Path):
         """Filter on tests_total > 0 FIRST, then cap last 30.
 
@@ -201,6 +204,7 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         assert cells[6] == em_dash
         assert cells[7] == "2026-05-21"
 
+    @pytest.mark.covers("FR-01.10")
     def test_round_trip_producer_to_file_to_consumer(self, tmp_path: Path):
         """Boundary-probe round-trip: synthesize markdown, parse table
         back, assert column count and ordering match source events.
