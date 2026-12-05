@@ -31,3 +31,11 @@ Whether the report must be committed on the default branch. Today it is gitignor
 - `group_e`'s snapshot-audit `--fix` still rewrites only `dashboard.md`; the next compliance run rewrites both (low, accepted).
 - A failed report write (a Windows lock) or a failed delete of a stale report is a stderr warning; `update_compliance` still reports success and carries no warning field (low, accepted: no gate reads the file). The contract reader does not detect a stale pair; consumers compare `generated` with the dashboard.
 - `build_report` recomputes the grade, the RTM rows and the audit freshness that the dashboard sections also compute (one extra pass of file reads per run).
+
+## External code review (openai, glm; both verdicts recorded)
+
+- openai (revise), medium: reading order puts the grade line above the capability table. Kept as a judgement call: the grade line is the one line under the heading, the capability table follows directly as page one's first table; AC20 states this order.
+- openai (revise), high: a scenario is reported as proven although part of its path does not resolve. Not a defect in this model: a scenario's path is the set of FRs that name it in their own table, so an FR that is removed cannot be on the path.
+- openai (revise), medium: the reader returns a version-only file when nothing can be checked (no jsonschema, unreadable schema). Kept: writer and reader skip the same way, jsonschema is a declared dependency, and a reader that raised would stop a consumer for a reason unrelated to the file.
+- glm (approve): five lows (FR ids unescaped in the attention line, the warning wording on the delete path, a narrow except, two test shapes). Accepted, no code change after the reviewed head.
+- A first run of this review diffed against the moved origin/main with two dots and reported two reverts of unrelated merged fixes; those files are not in this branch's diff (three-dot diff). It was rerun and only the second run is recorded.

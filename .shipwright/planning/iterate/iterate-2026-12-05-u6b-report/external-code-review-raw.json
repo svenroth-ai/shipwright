@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category** spec  \n  **Severity** medium  \n  **File** `.shipwright/planning/01-adopted/spec.md:849`  \n  **Finding** U6b specifies a capability-table-first reading order. The new AC20 instead requires the grade line first, and the renderer and tests enforce that reversal.  \n  **Suggestion** Put the capability table first after the provenance header when capabilities exist. Place the grade line immediately after it, and update AC20 and the ordering tests.\n\n- **Category** bug  \n  **Severity** high  \n  **File** `plugins/shipwright-compliance/scripts/lib/_intent_report_rows.py:24`  \n  **Finding** The report can mark a scenario proven when only part of its declared path resolves. If the path names a tested `FR-01.01` and a removed `FR-01.99`, only the live RTM row reaches `all()`. The scenario is reported as proven with no blockers, understating the capability\u2019s open gaps.  \n  **Suggestion** Evaluate the full declared path and include unresolved FR IDs as blockers. Add a test with one tested FR and one missing FR on the same path.\n\n- **Category** bug  \n  **Severity** medium  \n  **File** `shared/contracts/compliance.py:258`  \n  **Finding** The reader discards validation failures caused by a missing validator or unreadable schema. In either state, a file containing only `{\"report_version\": 1}` is returned as a usable report, and a caller reading a required field such as `capabilities` will fail.  \n  **Suggestion** Make the reader raise a clear validation-unavailable error in those states. Test that a version-only file is rejected when the schema cannot be loaded.\n\n**Overall assessment: ship-with-fixes.** The report needs to preserve unresolved path requirements as blockers, enforce its reader contract, and follow U6b\u2019s reading order. This was a static review of the supplied diff because the workspace shell was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/_intent_report_render.py` (`_ids`, `attention_line`)\n  Finding: FR ids and gap details rendered into page one (`_ids(frs)`, `_ids(scn)`) are not escaped through `_cell`, unlike capability labels. CAP/SCN ids are pattern-constrained by `intent.schema.json` (checked in `_read_intent`), but FR ids come from spec.md tables and RTM status tokens (`_status_token`) come from findings text \u2014 neither is schema-constrained the way intent.md is. A FR id containing `|` or HTML would corrupt the attention list (not the table, whose cells are escaped).\n  Suggestion: Route ids in `attention_line` through `_cell` too, or validate FR ids against a pattern before they reach the report.\n\n- Category: bug\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/compliance_report.py` (`generate_file`, the `except OSError` arm)\n  Finding: The warning text `\"intent-report.json was not written\"` is also emitted when the failure happened on the *removal* path (`write_report` \u2192 `path.unlink` for a non-applicable report), where the dashboard is current but a **stale report for a deleted intent is left on disk** \u2014 exactly the state `write_report` exists to prevent. The message misdescribes the failure mode.\n  Suggestion: Distinguish the two arms (or at least say \"was not updated/removed\"), or re-attempt/report the stale file explicitly.\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/intent_report.py` (`write_report`)\n  Finding: `load_shared_lib(\"atomic_write\")` and `json.dumps` sit inside the `try` in `generate_file`, but only `OSError` is caught \u2014 an `ImportError` or a non-serializable value in the report would crash the whole compliance run *after* the dashboard was replaced, violating the stated \"a lock on a recomputable file is no reason to fail the run\" policy for any non-OSError failure.\n  Suggestion: Broaden the catch (e.g. `(OSError, ImportError, TypeError, ValueError)`) or move the lib load outside the try.\n\n- Category: test\n  Severity: low\n  File: `plugins/shipwright-compliance/tests/test_intent_report_on_shipwright.py` (`test_the_grade_line_is_the_first_thing_under_the_heading`)\n  Finding: The assertion `report[\"grade\"][\"line\"].startswith(f\"Grade {report['grade']['letter']} (\")` will fail the moment this repository becomes \"Not gradeable\" (letter `?`), even though the renderer handles that case correctly. The test pins an incidental string shape rather than the behavior.\n  Suggestion: Compare against `report[\"grade\"][\"line\"]` directly (the preceding equality assert already does this); drop the `startswith` shape check or allow the `Not gradeable` head.\n\n- Category: test\n  Severity: low\n  File: `integration-tests/test_intent_report_contract.py` (`test_the_reader_validates_against_the_schema_file_that_ships_with_it`)\n  Finding: The regex `\"published shape|report_version\"` accepts a raise whose *message* happens to contain the words; a reader that raised `ValueError(\"published shape of something else\")` for the wrong reason would pass. Minor \u2014 the other tests pin the messages more precisely \u2014 but this one is match-text-only.\n  Suggestion: Also assert the raised message names the missing key, or rely on the per-key message check.\n\n## Assessment of the main questions\n\n1. **Spec compliance**: implemented thoroughly \u2014 page-one budget pinned at 1/3/9/25/100 caps and on this repo, grade-line contradiction computed by code (pinned at exactly the spec's \"121 days old and failed\" example), folded control/security/quality/review sections, footer metadata, `intent-report.json` with published schema and contract reader, both snapshot lists decided with a drift test, gitignore in repo + template. The \"no capabilities \u2192 report but no table\" and \"no intent \u2192 grade line, no table, no report\" branches are both implemented and tested.\n2. **Correctness**: I traced the page-one line-budget arithmetic (`_FIXED_LINES`, `_ATTENTION_FRAME`, the `avail < 0` fallback) and it holds at the boundaries the edge tests pin; no off-by-one found.\n3. **Security**: untrusted path leakage is handled (`_plain`, no exception text in reasons); the one gap is the unescaped FR/status tokens noted above.\n4. **Test quality**: unusually strong \u2014 behavior-pinning, order-spy, shape-failure-abort, stale-removal, lock-warning, and real-tree tests all assert observable outcomes, not just calls.\n5. **Regressions**: `generate`'s signature/return is preserved; `_status_badge`/legacy indicators moved but re-imported; `RESTORABLE`/`DERIVED` count updates are consistent across the three tests and the docs paragraph.\n\nOverall: ship-as-is or with the low-severity message/escaping refinements \u2014 nothing here blocks.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6b-report",
+    "at": "2026-12-05T18:52:51.618257+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -237,15 +237,65 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/_intent_report_render.py` (`_ids`, `attention_line`)",
+          "line": null,
+          "finding": "FR ids and gap details rendered into page one (`_ids(frs)`, `_ids(scn)`) are not escaped through `_cell`, unlike capability labels. CAP/SCN ids are pattern-constrained by `intent.schema.json` (checked in `_read_intent`), but FR ids come from spec.md tables and RTM status tokens (`_status_token`) come from findings text — neither is schema-constrained the way intent.md is. A FR id containing `|` or HTML would corrupt the attention list (not the table, whose cells are escaped).",
+          "suggestion": "Route ids in `attention_line` through `_cell` too, or validate FR ids against a pattern before they reach the report.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-compliance/scripts/lib/compliance_report.py` (`generate_file`, the `except OSError` arm)",
+          "line": null,
+          "finding": "The warning text `\"intent-report.json was not written\"` is also emitted when the failure happened on the removal path (`write_report` → `path.unlink` for a non-applicable report), where the dashboard is current but a stale report for a deleted intent is left on disk — exactly the state `write_report` exists to prevent. The message misdescribes the failure mode.",
+          "suggestion": "Distinguish the two arms (or at least say \"was not updated/removed\"), or re-attempt/report the stale file explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py` (`write_report`)",
+          "line": null,
+          "finding": "load_shared_lib(\"atomic_write\")` and `json.dumps` sit inside the `try` in `generate_file`, but only `OSError` is caught — an `ImportError` or a non-serializable value in the report would crash the whole compliance run after the dashboard was replaced, violating the stated \"a lock on a recomputable file is no reason to fail the run\" policy for any non-OSError failure.",
+          "suggestion": "Broaden the catch (e.g. `(OSError, ImportError, TypeError, ValueError)`) or move the lib load outside the try.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_intent_report_on_shipwright.py` (`test_the_grade_line_is_the_first_thing_under_the_heading`)",
+          "line": null,
+          "finding": "The assertion `report[\"grade\"][\"line\"].startswith(f\"Grade {report['grade']['letter']} (\")` will fail the moment this repository becomes \"Not gradeable\" (letter `?`), even though the renderer handles that case correctly. The test pins an incidental string shape rather than the behavior.",
+          "suggestion": "Compare against `report[\"grade\"][\"line\"]` directly (the preceding equality assert already does this); drop the `startswith` shape check or allow the `Not gradeable` head.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "integration-tests/test_intent_report_contract.py` (`test_the_reader_validates_against_the_schema_file_that_ships_with_it`)",
+          "line": null,
+          "finding": "The regex `\"published shape|report_version\"` accepts a raise whose message happens to contain the words; a reader that raised `ValueError(\"published shape of something else\")` for the wrong reason would pass. Minor — the other tests pin the messages more precisely — but this one is match-text-only.",
+          "suggestion": "Also assert the raised message names the missing key, or rely on the per-key message check.",
+          "source": "external-review"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "completed_at": "2026-12-05T18:53:51.133675+00:00",
+      "disposition": "openai: reading order (grade line then table) is a recorded judgement in the ADR; scenario path is defined by the FRs naming it so a removed FR cannot be on it; reader skip when nothing can be checked is a documented decision. glm: lows accepted, no code change.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/_intent_report_render.py` (`_ids`, `attention_line`)\n  Finding: FR ids and gap details rendered into page one (`_ids(frs)`, `_ids(scn)`) are not escaped through `_cell`, unlike capability labels. CAP/SCN ids are pattern-constrained by `intent.schema.json` (checked in `_read_intent`), but FR ids come from spec.md tables and RTM status tokens (`_status_token`) come from findings text — neither is schema-constrained the way intent.md is. A FR id containing `|` or HTML would corrupt the attention list (not the table, whose cells are escaped).\n  Suggestion: Route ids in `attention_line` through `_cell` too, or validate FR ids against a pattern before they reach the report.\n\n- Category: bug\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/compliance_report.py` (`generate_file`, the `except OSError` arm)\n  Finding: The warning text `\"intent-report.json was not written\"` is also emitted when the failure happened on the *removal* path (`write_report` → `path.unlink` for a non-applicable report), where the dashboard is current but a **stale report for a deleted intent is left on disk** — exactly the state `write_report` exists to prevent. The message misdescribes the failure mode.\n  Suggestion: Distinguish the two arms (or at least say \"was not updated/removed\"), or re-attempt/report the stale file explicitly.\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/shipwright-compliance/scripts/lib/intent_report.py` (`write_report`)\n  Finding: `load_shared_lib(\"atomic_write\")` and `json.dumps` sit inside the `try` in `generate_file`, but only `OSError` is caught — an `ImportError` or a non-serializable value in the report would crash the whole compliance run *after* the dashboard was replaced, violating the stated \"a lock on a recomputable file is no reason to fail the run\" policy for any non-OSError failure.\n  Suggestion: Broaden the catch (e.g […truncated]\n\n[openai] - **Category** spec  \n  **Severity** medium  \n  **File** `.shipwright/planning/01-adopted/spec.md:849`  \n  **Finding** U6b specifies a capability-table-first reading order. The new AC20 instead requires the grade line first, and the renderer and tests enforce that reversal.  \n  **Suggestion** Put the capability table first after the provenance header when capabilities exist. Place the grade line immediately after it, and update AC20 and the ordering tests.\n\n- **Category** bug  \n  **Severity** high  \n  **File** `plugins/shipwright-compliance/scripts/lib/_intent_report_rows.py:24`  \n  **Finding** The report can mark a scenario proven when only part of its declared path resolves. If the path names a tested `FR-01.01` and a removed `FR-01.99`, only the live RTM row reaches `all()`. The scenario is reported as proven with no blockers, understating the capability’s open gaps.  \n  **Suggestion** Evaluate the full declared path and include unresolved FR IDs as blockers. Add a test with one tested FR and one missing FR on the same path.\n\n- **Category** bug  \n  **Severity** medium  \n  **File** `shared/contracts/compliance.py:258`  \n  **Finding** The reader discards validation failures caused by a missing validator or unreadable schema. In either state, a file containing only `{\"report_version\": 1}` is returned as a usable report, and a caller reading a required field such as `capabilities` will fail.  \n  **Suggestion** Make the reader raise a clear validation-unavailable error in those states. Test that a version-only file is rejected when the schema cannot be loaded.\n\n**Overall assessment: ship-with-fixes.** The report needs to preserve unresolved path requirements as blockers, enforce its reader contract, and follow U6b’s reading order. This was a static review of the supplied diff because the workspace shell was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
     },
     "spec": {
       "review_type": "spec",
