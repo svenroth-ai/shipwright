@@ -7,7 +7,7 @@ product: Shipwright
 
 - INT-01: Shipwright is an AI software factory that you control: you set the intent and the technology stack and you check the result. Planning, building, testing, security, review and documentation run in the factory, to industry best practices, and it asks you only for the decisions that are yours. [assumption]
 - INT-02: What you decided is kept as a baseline: requirements, architecture and past decisions. On every change the work is checked back against that baseline: each change must record whether it adds, changes or removes a requirement, and a changed or removed requirement does not get through without your decision. Code enforces this, it does not depend on the AI remembering. [assumption]
-- INT-03: Every change, from a one-line fix to a whole new app, runs through the same loop of intent, build and check, with fixes and re-checks until the checks pass, and leaves evidence you can read afterwards without asking the AI. It is made for people who have to stand behind the software they ship. [assumption]
+- INT-03: Every change, from a one-line fix to a whole new app, runs through the same loop of intent, build and check, in a depth that fits its size: a one-line fix skips the heavy steps and a larger change gets the full process. Fixes and re-checks repeat until the checks pass, and it leaves evidence you can read afterwards without asking the AI. It is made for people who have to stand behind the software they ship. [assumption]
 
 ## Non-goals
 
