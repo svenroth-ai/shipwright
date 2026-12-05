@@ -160,7 +160,17 @@ class TestDrilldownReplacesProgression:
             encoding="utf-8")
         row = next(l for l in generate(_make_data(tmp_path)).splitlines() if l.startswith("| FR-01.01"))
         cells = [c.strip() for c in row.strip("|").split("|")]
-        assert cells[4:7] == ["ok", "missing", "n/a"]   # Unit | Integration | E2E
+        assert cells[4:7] == ["ok", "none tagged", "n/a"]   # Unit | Integration | E2E
+
+    def test_tagged_but_never_run_layers_never_read_as_a_gap(self, tmp_path: Path):
+        """Real manifests are generated without a run: every required layer reads MISSING there. A layer
+        with tagged tests is "tagged, not run" - the RTM status says Tested, so this column must not say missing."""
+        from scripts.lib._rtm_layer_columns import LayerIndex, layer_states
+
+        idx = LayerIndex({"01::FR-01.01": {"unit": "MISSING", "integration": "MISSING"}}, set(),
+                         tagged={"01::FR-01.01": {"unit"}}, failing={"01::FR-01.01": {"integration"}})
+        assert layer_states(idx, "FR-01.01") == {"unit": "tagged, not run", "integration": "failed", "e2e": "n/a"}
+        assert layer_states(idx, "FR-09.99") == {}
 
     def test_requirements_without_any_work_event_still_get_rows(self, tmp_path: Path):
         data = _make_data(tmp_path)

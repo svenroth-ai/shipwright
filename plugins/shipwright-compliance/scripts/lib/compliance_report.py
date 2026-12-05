@@ -271,7 +271,7 @@ def _quality_indicators_events(data: ComplianceData) -> list[str]:
     if iterate_events:
         iter_ok = iterate_tested == iterate_testable
         gap = iterate_testable - iterate_tested
-        iter_why = f"{gap} testable change(s) without tests — see test-evidence.md" if not iter_ok else ""
+        iter_why = f"{gap} testable change(s) without tests — see the event log (shipwright_events.jsonl) and the traceability matrix" if not iter_ok else ""
         lines.append(
             f"| Iterate tests passing | {iterate_tested}/{iterate_testable} testable changes tested | "
             f"{_status_badge(iter_ok)} | {iter_why} |"

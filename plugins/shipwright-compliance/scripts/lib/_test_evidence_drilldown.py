@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib._rtm_capability_view import build_rows, fr_title
-from scripts.lib._rtm_layer_columns import layer_cells, load_layer_index
+from scripts.lib._rtm_layer_columns import layer_states, load_layer_index
 from scripts.lib._rtm_links import fr_anchor_id
 from scripts.lib._rtm_timeline import shown_event_ids
 from scripts.lib.event_display import event_anchor
@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 
 RTM = "traceability-matrix.md"
 _LAYERS = ("unit", "integration", "e2e")
-_GLYPH = {"ok": "ok", "MISSING": "missing", "n/a": "n/a"}
 
 
 def _events_per_fr(data) -> dict[str, int]:
@@ -70,16 +69,18 @@ def drilldown_section(data: ComplianceData) -> list[str]:
         "## Per-Requirement Drill-down",
         "",
         "One row per requirement. *Tests passing* is `passed/total` of the latest run that executed "
-        "tests; the layer columns come from the traceability manifest (`ok` = a passing test, "
-        "`missing` = none tagged or none passing, `n/a` = layer not required, `—` = unknown). "
+        "tests; the layer columns come from the traceability manifest, read exactly as the RTM status reads it "
+        "(`ok` = a passing test is recorded, `tagged, not run` = tests exist but no result is recorded, "
+        "`none tagged` = a required layer without a tagged test, `failed` = a recorded failure, "
+        "`n/a` = layer not required, `—` = unknown). "
         f"*Events* links to the requirement's folded history in the [RTM]({RTM}).",
         "",
         "| Requirement | Status | Tests passing | Result | Unit | Integration | E2E | Events | Last verified |",
         "|-------------|--------|---------------|--------|------|-------------|-----|--------|---------------|",
     ]
     for r in rows:
-        cells = layer_cells(layer_idx, r.req.id)
-        layers = [_GLYPH.get(cells.get(layer, ""), "—") for layer in _LAYERS]
+        states = layer_states(layer_idx, r.req.id)
+        layers = [states.get(layer, "—") for layer in _LAYERS]
         n = counts.get(r.req.id, 0)
         events = f"[{n}]({RTM}#{fr_anchor_id(r.req.id)})" if n else "0"
         # Skip-aware: a gap to the total is skipped tests, never a failure (FR-01.10 AC12).

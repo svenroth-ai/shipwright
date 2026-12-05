@@ -121,11 +121,31 @@ def layer_problems(index: LayerIndex, fr_id: str) -> tuple[list[str], list[str]]
     return untagged, failed
 
 
-def layer_cells(index: LayerIndex, fr_id: str) -> dict[str, str]:
-    """``{layer: glyph}`` for an FR, ``{}`` when the manifest does not know it or the id is ambiguous."""
-    if fr_id in index.collisions:
+def layer_states(index: LayerIndex, fr_id: str) -> dict[str, str]:
+    """``{layer: plain word}`` per layer, consistent with the RTM status (``layer_problems``).
+
+    ``ok`` a passing test is recorded; ``failed`` a recorded run failed; ``tagged, not run`` tests are
+    tagged but no result is recorded (NOT a gap, exactly as the RTM reads it); ``none tagged`` a required
+    layer without a tagged test; ``n/a`` the layer is not required. ``{}`` when the manifest does not know
+    the FR or the id is ambiguous (callers render an em dash)."""
+    key = _key_for_id(fr_id)
+    cells = index.by_key.get(key)
+    if cells is None or fr_id in index.collisions:
         return {}
-    return dict(index.by_key.get(_key_for_id(fr_id), {}))
+    out = {}
+    for layer in _LAYERS:
+        glyph = cells.get(layer)
+        if glyph is None or glyph == "n/a":
+            out[layer] = "n/a"
+        elif glyph == "ok":
+            out[layer] = "ok"
+        elif layer in index.failing.get(key, ()):
+            out[layer] = "failed"
+        elif layer in index.tagged.get(key, ()):
+            out[layer] = "tagged, not run"
+        else:
+            out[layer] = "none tagged"
+    return out
 
 
-__all__ = ["LayerIndex", "layer_cells", "layer_problems", "load_layer_index"]
+__all__ = ["LayerIndex", "layer_states", "layer_problems", "load_layer_index"]
