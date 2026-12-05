@@ -1,0 +1,61 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-gh-stub-split-prep",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 2,
+      "total": 2
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/tests/test_tag_binding_infra_class.py shared/tests/test_infra_test_paths_catalog.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 45,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-05-gh-stub-split-prep/surface_verification.log",
+      "timestamp": "2026-12-05T15:02:10.884Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the catalog lists the new target file, every listed file exists and every covers_none test file is listed",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_tag_binding_infra_class.py and test_infra_test_paths_catalog.py PASSED (45 tests, Python 3.11)"
+        },
+        {
+          "behavior": "the new module with only a docstring and the covers_none marker collects no tests and breaks no gate",
+          "disposition": "tested",
+          "evidence": "F0 WSL green (18 units; one unrelated unit passed only on retry, tracked as trg-ecb7ba4e), diff coverage PASS"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    }
+  }
+}
