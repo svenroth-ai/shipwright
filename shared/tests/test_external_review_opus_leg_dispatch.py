@@ -93,10 +93,11 @@ def test_review_claude_cli_sends_content_via_stdin_not_argv(monkeypatch):
         "the pinned model from config must reach argv — dropping --model "
         "would silently fall back to the CLI's own default model"
     )
-    assert "--allowedTools" in argv and argv[argv.index("--allowedTools") + 1] == "", (
-        "an empty --allowedTools closes the tool-denial sandbox gap; "
-        "dropping this flag would let the reviewer invoke tools"
+    assert "--tools" in argv and argv[argv.index("--tools") + 1] == "", (
+        "an empty --tools removes every built-in tool; dropping it would let "
+        "the reviewer invoke tools"
     )
+    assert "--allowedTools" not in argv, "--allowedTools \"\" removes no built-in tools"
     assert "--bare" not in argv, "--bare skips OAuth/keychain: subscription login => 'Not logged in'"
     assert argv[argv.index("--setting-sources") + 1] == "", (
         "empty setting sources replace --bare's isolation: no hooks/CLAUDE.md/plugins"

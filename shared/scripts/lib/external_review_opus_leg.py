@@ -19,12 +19,14 @@ from pathlib import Path
 
 try:  # bare: this directory is on sys.path
     from external_review_degraded import classify_reply
+    from external_review_opus_errors import exit_detail as _exit_detail
     from external_review_modes import render_user_prompt_as_stdin_refs
     from external_review_routing import ReviewModelPolicyError, resolve_reviewer_model
 except ModuleNotFoundError as exc:  # package-qualified: shared/scripts is on sys.path
     if exc.name != "external_review_degraded":
         raise
     from lib.external_review_degraded import classify_reply  # type: ignore[no-redef]
+    from lib.external_review_opus_errors import exit_detail as _exit_detail  # type: ignore[no-redef]
     from lib.external_review_modes import (  # type: ignore[no-redef]
         render_user_prompt_as_stdin_refs,
     )
@@ -190,7 +192,8 @@ def review_claude_cli(content: str, context: str, system_prompt: str, user_promp
 
     ``--mcp-config`` (pointed at a checked-in empty-``mcpServers`` file) plus
     ``--strict-mcp-config`` (a boolean flag — ignore every other MCP source)
-    and ``--allowedTools ""`` close this leg's sandbox-parity gap with
+    and ``--tools ""`` (the empty built-in set; ``--allowedTools ""`` removes
+    nothing) close this leg's sandbox-parity gap with
     ``review_codex``'s ``--sandbox read-only --ignore-user-config
     --ignore-rules``: no MCP servers, no built-in tools, so a prompt-injected
     diff cannot make the reviewer *act*, only reply. ``--permission-mode
@@ -222,7 +225,7 @@ def review_claude_cli(content: str, context: str, system_prompt: str, user_promp
         claude_bin, "-p", full_prompt, "--model", model_name,
         "--output-format", "json", "--permission-mode", "dontAsk",
         "--max-turns", "1", "--mcp-config", str(_EMPTY_MCP_CONFIG_PATH),
-        "--strict-mcp-config", "--allowedTools", "",
+        "--strict-mcp-config", "--tools", "",
         "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
     ]
 
@@ -249,8 +252,7 @@ def _run_claude_attempts(
             return {"status": "error", "via": "claude_cli", "reason": f"failed to launch claude: {exc}"}
 
         if proc.returncode != 0:
-            stderr_line = next((ln for ln in reversed((proc.stderr or "").splitlines()) if ln.strip()), "")
-            return {"status": "error", "via": "claude_cli", "reason": f"claude CLI exited {proc.returncode}: {stderr_line[:500]}"}
+            return {"status": "error", "via": "claude_cli", "reason": f"claude CLI exited {proc.returncode}: {_exit_detail(proc)}"}
 
         try:
             payload = json.loads(proc.stdout)
