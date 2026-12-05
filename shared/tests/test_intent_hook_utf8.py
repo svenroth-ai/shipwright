@@ -59,6 +59,7 @@ def test_a_german_question_with_umlauts_and_the_middle_dot_is_verified_under_a_c
     assert res.returncode == 0, res.stderr
     (rec,) = _records(tmp_path)
     assert rec["verified"], rec["verify_note"]
+    assert rec["action"] == "accept" and rec["answer_label"] == "Annehmen"      # the German answer label is read, not 'unknown'
 
 
 def test_the_same_payload_read_with_the_wrong_code_page_is_not_verified(tmp_path):
@@ -72,9 +73,19 @@ def test_the_same_payload_read_with_the_wrong_code_page_is_not_verified(tmp_path
 
 def test_bytes_that_are_not_utf8_record_nothing_and_do_not_crash(tmp_path):
     payload = _german_project(tmp_path)
-    bad = json.dumps(payload, ensure_ascii=False).encode("cp1252", errors="replace").replace(b"\xfc", b"\xff")      # latin-1 style ü
-    assert b"\xff" in bad
+    bad = json.dumps(payload, ensure_ascii=False).encode("cp1252", errors="replace")      # umlauts as single latin-1 style bytes
+    with pytest.raises(UnicodeDecodeError):
+        bad.decode("utf-8")
     res = _run_hook(bad)
     assert res.returncode == 0 and res.stdout == b""
     assert b"not valid UTF-8" in res.stderr
     assert _records(tmp_path) == []
+
+
+def test_the_guard_denies_a_write_into_the_record_folder_under_a_cp1252_console(tmp_path):
+    _german_project(tmp_path)
+    guard = {"hook_event_name": "PreToolUse", "tool_name": "Write", "cwd": str(tmp_path), "session_id": "s1",
+             "tool_input": {"file_path": str(tmp_path / ".shipwright" / "intent-confirmations.d" / "x.jsonl"), "content": "Größe · äöü"}}
+    res = _run_hook(json.dumps(guard, ensure_ascii=False).encode("utf-8"))
+    assert res.returncode == 0
+    assert json.loads(res.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
