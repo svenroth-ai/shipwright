@@ -1,0 +1,9 @@
+{"items":[
+{"name":"scope","verdict":"pass","note":"only get_changed_files and its regression test changed"},
+{"name":"root-cause","verdict":"pass","note":"git diff prints top-level paths; --relative with cwd=repo_root makes them cwd-relative"},
+{"name":"tests","verdict":"pass","note":"new subfolder + non-ASCII regression test; scan suites 46 passed"},
+{"name":"lint","verdict":"pass","note":"ruff 0.15.15 clean"},
+{"name":"behavior-change","verdict":"pass","note":"changes outside --path are no longer scanned when --path is a subfolder; identical for repo root (CI)"},
+{"name":"security","verdict":"pass","note":"argv list, no shell"},
+{"name":"boundaries","verdict":"n/a","note":"no config/IO boundary touched"},
+{"name":"docs","verdict":"n/a","note":"no user-facing flag change"}]}

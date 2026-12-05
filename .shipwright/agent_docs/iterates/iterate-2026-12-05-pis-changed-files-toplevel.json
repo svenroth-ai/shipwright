@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-05-pis-changed-files-toplevel",
+  "date": "2026-12-05T20:54:24.696531Z",
+  "event_at": "2026-12-05T19:15:44.860370+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/pis-changed-files-toplevel",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-pis-changed-files-toplevel",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "--diff scan with --path on a repo subfolder returns the changed files of that subfolder (paths joined correctly, changes outside it left out)",
+        "disposition": "tested",
+        "evidence": "test_prompt_injection_scan_diff.py::TestGetChangedFilesSubfolder PASSED; scan suites 46 passed"
+      },
+      {
+        "behavior": "changed files with non-ASCII names are kept (core.quotePath=false)",
+        "disposition": "tested",
+        "evidence": "same test, gr\u00fcsse.py found"
+      },
+      {
+        "behavior": "repo-root scans (CI) behave as before",
+        "disposition": "tested",
+        "evidence": "F0 WSL green, diff coverage PASS"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --project plugins/shipwright-security pytest plugins/shipwright-security/tests/test_prompt_injection_scan_diff.py -q",
+    "exit_code": 0,
+    "tests_run": 5,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-pis-changed-files-toplevel/surface_verification.log",
+    "timestamp": "2026-12-05T20:53:35.723Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
