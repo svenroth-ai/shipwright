@@ -29,7 +29,7 @@ def _german_project(tmp_path):
     plan.mkdir(parents=True)
     (plan / "intent.md").write_text(SAMPLE, encoding="utf-8", newline="\n")
     doc = parse_intent(SAMPLE)
-    de = {e["id"]: {"name": f"{e['name']} für Küche" if e.get("name") else None, "text": f"Größe und Übersicht zu {e['id']} · äöüß."}
+    de = {e["id"]: {"name": f"{e['name']} für Küche" if e.get("name") else None, "text": f"Größe und Übersicht zu {e['id']}: äöüß."}
           for key in ("capabilities", "non_goals", "intent", "scenarios") for e in doc[key]}
     (plan / "intent.de.json").write_text(json.dumps(de, ensure_ascii=False), encoding="utf-8")
     _git(tmp_path, "add", ".shipwright/planning")
