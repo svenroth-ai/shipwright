@@ -1,12 +1,12 @@
 {
  "iterate_latest": {
   "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "unit": {
    "status": "passed",
-   "passed": 19034,
-   "skipped": 48,
-   "total": 19082
+   "passed": 19067,
+   "skipped": 45,
+   "total": 19112
   },
   "integration": {
    "status": "not_run"
@@ -57,11 +57,16 @@
      "behavior": "every changelog scenario is equal to its committed trace, or refused with a stated reason; dry marks a started replay and refuses used folders, faults, dispatched runs and unknown flow settings",
      "disposition": "tested",
      "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (26 cases); ::test_every_changelog_scenario_is_held_equal_or_named_with_its_reason PASSED; ::test_dry_refuses_what_it_cannot_replay PASSED; ::test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run PASSED"
+    },
+    {
+     "behavior": "every by-design scenario is refused with the reason of its class; a differing dry trace makes collect exit non-zero after the evidence is written",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class PASSED (25 cases); ::test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence PASSED"
     }
    ],
    "counts": {
-    "testable": 6,
-    "tested": 6,
+    "testable": 7,
+    "tested": 7,
     "untestable": 0,
     "untested_testable": 0
    },
@@ -74,9 +79,9 @@
    "surface": "cli",
    "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
    "exit_code": 0,
-   "tests_run": 53,
+   "tests_run": 77,
    "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
-   "timestamp": "2026-12-04T03:58:52.742Z",
+   "timestamp": "2026-12-05T09:55:24.737Z",
    "attempts": 1
   }
  },
