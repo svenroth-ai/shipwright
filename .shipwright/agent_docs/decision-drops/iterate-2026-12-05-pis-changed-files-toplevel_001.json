@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-pis-changed-files-toplevel",
+  "date": "2026-12-05",
+  "section": "Iterate — bug: prompt-injection diff scan paths",
+  "title": "Resolve --diff paths against the scan root",
+  "context": "git diff --name-only prints paths relative to the repo top level; get_changed_files joined them onto --path, so a subfolder --path dropped every file, and quoted non-ASCII names were dropped too.",
+  "decision": "Call git with --relative and core.quotePath=false from cwd=scan root, so the printed paths join onto it.",
+  "consequences": "With a subfolder --path only changes below it are scanned. Scans at the repo root (CI) are unchanged.",
+  "rationale": "One git flag fixes both problems without a second rev-parse call.",
+  "rejected": "Joining onto git rev-parse --show-toplevel: would scan files outside --path.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

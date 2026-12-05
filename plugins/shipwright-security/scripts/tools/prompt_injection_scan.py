@@ -506,11 +506,19 @@ def _scan_file_by_type(
 # ---------------------------------------------------------------------------
 
 def get_changed_files(base_ref: str, repo_root: Path) -> list[Path]:
-    """Return list of files changed relative to base_ref."""
+    """Return files changed relative to base_ref, limited to ``repo_root``.
+
+    ``--relative`` makes git print paths relative to the cwd (and drop changes
+    outside it), so joining them onto ``repo_root`` is right even when
+    ``repo_root`` is a subfolder of the repository. ``core.quotePath=false``
+    keeps non-ASCII names unquoted instead of C-escaped.
+    """
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
+            ["git", "-c", "core.quotePath=false", "diff", "--name-only",
+             "--relative", f"{base_ref}...HEAD"],
             cwd=repo_root,
+            encoding="utf-8",
             capture_output=True,
             text=True,
             timeout=30,
