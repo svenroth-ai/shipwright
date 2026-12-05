@@ -1,0 +1,1 @@
+- (2026-12-05) release - the golden CLI driver copies a fixed field set of the prepare JSON and the scratch repos have no requirements, so a new advisory prepare key moves no trace; test the routed path with the real tool in a plain test (iterate-2026-12-05-u6c-release-grade).

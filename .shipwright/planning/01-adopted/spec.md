@@ -866,6 +866,7 @@ _Where the work detail lives_ at the end of this document.
   shape that a reader reads through the compliance contract. A project without a declared
   intent keeps the grade line, shows no capability table and gets no such report; a project whose
   intent declares no capabilities gets the report but no capability table.
+- (E) [AC21] Given a release is being prepared, when the acceptance criteria of the project's requirements show signs of having drifted away from the requirement they sit under, then the preparation lists those requirements next to its other notices as information only, writes no file and changes neither the version nor the entries nor whether the release goes ahead; and when that check cannot run, the preparation says so and the release goes on.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
@@ -1639,6 +1640,7 @@ A nested run uses its parent's grant.
   about it leaves the machine unless consent was given twice: once for reaching
   out at all, and again for doing so on a repository that is not public — so a
   permission granted broadly never sweeps a private repository along with it.
+- (E) [AC09] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0119"></a>
 ### FR-01.19 — Recovery of a broken shared branch

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case** \u2014 **Severity: medium**\n  **Finding:** The tool exits 2 on \"missing root,\" but the spec says the sweep \"can never stop or change a release.\" The work breakdown only enumerates \"eight unusable-answer shapes = `unavailable` + release goes on\" \u2014 it's not explicit that a nonzero exit (including exit 2) from the subprocess is also mapped to `unavailable` and the release continues. If exit 2 is treated as a tool failure distinct from the shape failures, that's a path where prepare could behave differently than intended.\n  **Suggestion:** State explicitly that any nonzero exit, timeout, or malformed JSON maps to `unavailable` + notice, and add exit 2 to the release-level test matrix alongside the shape tests.\n\n- **Category: risk** \u2014 **Severity: medium**\n  **Finding:** Changing `drift_sweep()` from a pair to a triple `(status, detail, routed)` is a signature change in a shared plugin module (`group_i_drift`) used by the audit's I11 layers. The plan says existing I11 tests stay green, which implies only `drift_report()` is consumed \u2014 but verify no other caller (e.g., audit runner, WebUI compliance view) calls `drift_sweep` directly before assuming the pair-returning `drift_report` is the only public surface.\n  **Suggestion:** Grep for `drift_sweep(` callers across all plugins before the edit; if any exist outside the audit, they must be updated in the same change (currently absent from the Files table).\n\n- **Category: risk** \u2014 **Severity: low**\n  **Finding:** Renderer changes promise \"absent = byte-identical,\" which is the right compatibility bar, but `grade.py` wiring now always passes `intent_note=`. Any consumer that calls the renderers via `grade.py` output in JSON form is fine (note excluded from JSON per the plan), but the golden traces for the *grade* command may shift if any existing golden captures terminal/markdown output that now gains the sentence for repos *with* intent. Step 5 only mentions re-running the changelog golden root.\n  **Suggestion:** Confirm whether the grade command has its own golden traces/snapshot tests; if so, they need to be regenerated for the with-intent case too, not just the without-intent case.\n\n- **Category: edge-case** \u2014 **Severity: low**\n  **Finding:** The plan tests \"an out-of-repo symlink is not an intent\" for the existence check \u2014 good \u2014 but the reverse edge (broken symlink to a former intent, or `intent.md` present in a parent of the graded subdirectory) isn't covered. Depending on how `grade.py` locates the repo root, a parent-level `intent.md` could be silently picked up or missed.\n  **Suggestion:** Add one test pinning the root-resolution rule (grade resolves the repo root itself, not cwd ancestors).\n\n- **Category: approach** \u2014 **Severity: low**\n  **Finding:** The rejected alternative (calling the audit from prepare) is correctly rejected \u2014 the tree-dirtying argument is sound and the read-only tool avoids it. The `intent-report.json` deferral is also well-reasoned with a clear revisit trigger. No over-production: the new files are all load-bearing, no gratuitous abstraction.\n  **Suggestion:** None; this is the right shape.\n\n- **Category: dependency** \u2014 **Severity: low**\n  **Finding:** The notice \"8-id cut\" cap is tested, but the plan doesn't specify behavior when the sweep reports *no* routed requirements but the repo does declare intent (sweep succeeded, `routed` empty). This is distinct from \"no requirements = skipped\" and could produce an empty or confusing notice.\n  **Suggestion:** Define and test the empty-routed notice text (presumably a benign \"no drift routed\" or silence), and cap `detail` consistently with the 8-id cut.\n\nOverall this is a well-scoped, defensively-designed plan; the main things to tighten are explicit mapping of nonzero tool exits to `unavailable`, confirming no hidden `drift_sweep()` callers, and whether grade-side goldens exist and need regeneration.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The golden harness records a fixed set of `prepare` fields, and its scratch repositories exercise only the `skipped` path. The suite could stay green if `prepare` never invokes the sweep or fails to surface a routed requirement.  \n   **Suggestion.** Keep the existing repository-state assertions and add one real CLI fixture that produces a routed FR. Assert that `prepare` succeeds and exposes the FR in the notice and the `drift_sweep` result.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan relies on `uv run` from a scratch repository without specifying which Python environment it resolves or how the shared tool locates the installed compliance plugin. A source checkout can satisfy both assumptions while a packaged installation silently reports `unavailable` on every release. Environment setup could also undermine the read-only guarantee.  \n   **Suggestion.** Use the release CLI\u2019s existing interpreter and installed-tool resolution if available. Verify the packaged layout with a real invocation and assert that the sweep leaves the target repository unchanged, including untracked and ignored files.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** Passing `intent_note=` to the three CLI renderers leaves the WebUI acceptance path ambiguous. The plan says the WebUI renders the report model field by field and that JSON stays unchanged, so the note may never reach the WebUI.  \n   **Suggestion.** Verify the WebUI\u2019s actual render path. If it renders independently, derive the same note from the selected repository at presentation time and test that a repository without intent shows \u201cnot applicable\u201d while the report schema and score stay unchanged.\n\nReusing the audit\u2019s read-only drift logic is a sound approach for an advisory release check. Before implementation, pin down installed-tool resolution and WebUI behavior, and make the golden suite prove that a real routed finding reaches the release output.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6c-release-grade",
+    "at": "2026-12-05T19:34:37.000238+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -25,8 +25,11 @@ def _dim_line(dim: DimensionView) -> str:
     return f"  {tag} {label} {_fmt_score(dim.score)}  {detail}"
 
 
-def render_terminal(model: ReportModel) -> str:
-    """Return the plain-text Control Grade card for ``model``."""
+def render_terminal(model: ReportModel, *, intent_note: str | None = None) -> str:
+    """Return the plain-text Control Grade card for ``model``.
+
+    ``intent_note`` (U6c) is one line about product intent, passed beside the model, never inside it (no wire field);
+    without it the card is byte-identical to before."""
     lines: list[str] = []
     score = "N/A" if model.score is None else f"{model.score:.1f}/100"
     total = len(model.dimensions)
@@ -66,6 +69,9 @@ def render_terminal(model: ReportModel) -> str:
         lines.append(f"Network: enriched via {left}")
     elif model.network_note:
         lines.append(f"Network: {one_line(model.network_note, limit=120)}")
+
+    if intent_note:
+        lines.append(f"Intent: {one_line(intent_note, limit=240)}")
 
     lines.append("")
     lines.append(f"Note: {model.honest_ceiling_note}")

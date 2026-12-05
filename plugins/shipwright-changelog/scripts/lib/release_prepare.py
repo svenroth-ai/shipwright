@@ -15,8 +15,8 @@ from typing import Any
 
 from pathlib import Path
 
-from . import (release_cancel, release_concurrent, release_event, release_gates, release_paths, release_resume, release_runstate, release_trunk_fresh,
-               release_upgrade_notes, release_version)
+from . import (release_cancel, release_concurrent, release_drift_sweep, release_event, release_gates, release_paths, release_resume, release_runstate,
+               release_trunk_fresh, release_upgrade_notes, release_version)
 from .release_runner import Recorder, uv_script
 
 BANNER = """\
@@ -155,19 +155,20 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     on_trunk = facts["branch"] in release_event.trunks(state)  # Step 7 branches on this: no head push and no PR on a trunk
     state["upgrade_pending"] = notes.get("pending", [])  # `aggregate` files them once the questions are answered
     release_runstate.save(root, state)
+    drift = release_drift_sweep.run(rec, shared, root)  # U6c: read-only and advisory, after everything that can stop the release; its fault never does
     notices = [BANNER] + ([STANDALONE_NOTICE] if mode == "standalone" else []) + (
         [f"Notice: {last_tag} has no GitHub Release — see release-workflow.md"] if info.get("previous_tag_has_release") is False else []) + (
         [f"Notice: the tag(s) {', '.join(odd)} are no SemVer version, so {chosen} was not compared with them"] if odd else []) + (
         ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else []) + fresh_notices + (
         [f"Notice: {release_concurrent.OVERRIDE_FLAG}: release v{took_over['version']} of run {took_over['run_id']} ({took_over['running']}) was running; "
-         "this hand release took over, and the take-over is recorded in the run state"] if took_over else [])
+         "this hand release took over, and the take-over is recorded in the run state"] if took_over else []) + release_drift_sweep.notices(drift)
     return 0, {
         "status": "ok", "version": chosen, "suggested": info.get("suggested_version"), "version_reason": info.get("version_reason"),
         **facts, "trunk": base, "trunk_source": source, "on_trunk": on_trunk, "gates": gates,
         "out_of_sequence_warning": bool(context.get("requires_out_of_sequence_warning")),
         "active_phases": context.get("active_phases") or [], "skill_artifacts_to_read": context.get("skill_artifacts_to_read") or [],
         "release": {"date": state["release_date"], "run_id": state["run_id"], "reused": state["reused"], "state_file": str(release_runstate.state_path(root))},
-        "upgrade_notes": notes, "notices": notices, "commits": _json_list(parsed.stdout),
+        "upgrade_notes": notes, "drift_sweep": drift, "notices": notices, "commits": _json_list(parsed.stdout),
         "paths": {"plugin_root": str(plugin_root), "shared_root": str(shared),
                   "orchestrator": str(release_paths.orchestrator_path(plugin_root) or "")},
         "commands": rec.as_json()}

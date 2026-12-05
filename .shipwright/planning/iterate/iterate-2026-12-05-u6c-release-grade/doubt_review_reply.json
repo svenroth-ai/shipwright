@@ -1,0 +1,48 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin (changelog -> shared tool -> compliance audit code via sys.path), subprocess with timeout on the release path",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "the sweep is bounded at 180 s and can never delay a release without limit",
+      "disproof_attempt": "release_runner.py:41-46 uses subprocess.run(timeout=...). On a timeout, CPython kills only the direct child (`uv`). On Windows it then calls process.communicate(), which waits for EOF on the pipes. The grandchild python started by `uv run` inherited those pipe handles, so the wait lasts until the grandchild exits, not 180 s. On POSIX it only waits for uv, and the orphaned python keeps running. I did not check whether uv on Windows kills its child when uv itself is terminated (a job object would). So the doc's '180 s limit' (docs/hooks-and-pipeline.md, new paragraph) is not proven. This is not new: every uv_script call in prepare (release_prepare.py:87,101,115,121) has the same weakness. But the sweep is the first prepare step whose work, reading all specs and walking test files (fr_cluster_evidence.py:46), can realistically come near the limit.",
+      "file": "plugins/shipwright-changelog/scripts/lib/release_runner.py",
+      "what_would_resolve_it": "Check uv's Windows child-kill behaviour, or rebut it as an existing property of the runner and soften the doc to 'times out after 180 s (uv's child included where uv propagates the kill)'."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "AC11: the grade is the same with or without a declared intent; the test proves it",
+      "disproof_attempt": "routing.py:244-254: a repository with no `.shipwright/` directory is STATE_ABSENT ('no .shipwright/ directory'). Adding only `.shipwright/planning/intent.md` creates that directory and moves the repository to STATE_PARTIAL ('.shipwright/ present but no event log or RTM'). Both states route to heuristic, so grade and score stay the same and the AC wording ('the grade is the same') holds. But routing_state and routing_reason are ReportModel fields (report_model.py:137-138, 246-247), so the JSON and any renderer that prints the reason differ. test_intent_note.py:652 uses well_run_repo, which already has a `.shipwright/` directory, so it never exercises this transition.",
+      "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+      "what_would_resolve_it": "Add the AC11 test case for a repository without `.shipwright/` (assert grade, score and dimensions equal), or state that a routing-reason change is acceptable under 'grade is the same'."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the tool resolves the compliance plugin 'as release_paths resolves the run plugin' (ADR line 54-55, tool docstring)",
+      "disproof_attempt": "release_paths.orchestrator_path (release_paths.py:81) puts the version that matches the calling plugin first. intent_drift_sweep.compliance_plugin (tool lines 729-739) always takes the newest non-orphaned version, and checks the mirror `plugins/` first. Its marker only checks that group_i_drift.py exists, not that it defines `drift_sweep`. A stale mirror tree, or a version that does not match the single shared tree, gives ImportError, which becomes 'unavailable' plus a false 'could not run' notice while a working copy exists. It never blocks the release, so this is a wrong description plus possible notice noise, not a stop.",
+      "file": "shared/scripts/tools/intent_drift_sweep.py",
+      "what_would_resolve_it": "Either correct the ADR and docstring wording ('newest first', not 'as release_paths'), or pass the changelog plugin's version and prefer it."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "AC17 'writes no file'",
+      "disproof_attempt": "The tool itself writes nothing: I searched ac_catalog, ac_drift, ac_drift_fit, intent_parser, group_p, group_i_clusters and audit_adapters for any write call and found none. The golden scenario checks `git status --ignored` before and after. But the process is `uv run` with cwd = the project root (release_runner.py:41, Recorder cwd). In a project with a pyproject.toml, uv may sync `.venv` or `uv.lock` there, and a self-release of this repository writes `__pycache__` under plugins/ and shared/. Both are existing effects of the earlier uv_script calls in prepare; by the time the sweep runs, the environment is already in sync.",
+      "file": "plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py",
+      "what_would_resolve_it": "Rebuttal is enough: an existing effect, gitignored, and the earlier prepare calls already caused it."
+    }
+  ],
+  "non_findings_checked": [
+    "Stopping or altering a release: no. release_drift_sweep.run checks the shape of every field (lines 105-109) and turns any bad answer into 'unavailable'. It runs after release_runstate.save (release_prepare.py:141) and after every check that can stop the release, it cannot change the exit code, and `version`, `commits` and `gates` come from earlier values. The runner returns 127 or 124 instead of raising for a missing program or a timeout; any other OSError from subprocess.run would raise, but that applies to every existing prepare command too. A kill during the sweep leaves the same saved state as a completed prepare.",
+    "sys.path collision with the changelog plugin's `lib`: none possible. The sweep is a separate process started from shared/scripts/tools, and the changelog plugin's directory is never on its path. Inside the tool, `scripts.audit.*` resolves to the compliance plugin inserted at sys.path[0] (no `scripts` package exists in shared/scripts/tools). audit_adapters.py:36-54 puts shared/scripts first and evicts a foreign `tools` package, and load_shared_lib loads under sentinel names, never as `lib`. In the installed cache layout the tool's _ROOT and audit_adapters' _SHARED_SCRIPTS (plugin.parent.parent/shared) point at the same shared tree.",
+    "drift_report and drift_sweep callers: the only external caller is group_i.py:287 (`*drift_report(...)`), which still gets a 2-tuple through [:2]. No test mocks `_drift_report`. Every return path in `_drift_report` has 3 elements; lines 100-114 sit outside the inner try but are caught by drift_sweep's outer except.",
+    "Grade output for existing snapshots: unchanged. test_render_snapshots.py:34,39 and every other existing render call pass no intent_note, and each renderer adds its line only when `if intent_note:` is true. The JSON path (grade.py:128) does not use the note.",
+    "Existing changelog tests: no prepare test asserts the exact list of notices or commands. The L1 fakes now produce an 'unavailable' notice by default, which is harmless.",
+    "Decision 2 (no intent-report.json on the release path) is sound. Nothing on the release path reads it, the reader treats a missing file as 'compliance has not run yet', and writing or committing it inside prepare would break both the read-only promise and the clean-tree comparison. I also accept the rejected alternative (run_audit.py writes audit-report.* and an audit run)."
+  ],
+  "summary": "Lenses attacked: reversibility, concurrency and ordering, boundary and contract, hidden coupling and blast radius. No real defect found: the sweep cannot stop or alter a release, it writes nothing itself, there is no sys.path collision, there are no caller regressions and the snapshots are unchanged. 1 medium doubt is unverified: on Windows the 180 s bound may not hold when uv's grandchild survives the kill; this is an existing runner property, but the doc claim is new. 3 low doubts: the AC11 test misses the absent-to-partial routing change for a repository without `.shipwright/`; the ADR and docstring claim the plugin is resolved 'as release_paths' while the tool picks the newest version; and 'writes no file' rests on uv side effects that already existed. Each needs a written fix or rebuttal before commit."
+}

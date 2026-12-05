@@ -1,0 +1,78 @@
+{
+  "run_id": "iterate-2026-12-05-u6c-release-grade",
+  "date": "2026-12-05T20:27:12.107958Z",
+  "event_at": "2026-12-05T20:26:49.528787+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/campaign-intent-pyramid--U6c",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u6c-release-grade",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "prepare runs the drift sweep after everything that can stop a release and reports routed requirements as a notice and the drift_sweep key",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_drift_sweep.py::test_routed_requirements_become_a_notice_and_a_json_field_and_change_nothing_else PASSED"
+      },
+      {
+        "behavior": "no usable sweep answer (non-zero exit, timeout, bad or deeply nested JSON, wrong version or shape) is unavailable and the release goes on",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_drift_sweep.py::test_no_usable_answer_is_unavailable_and_the_release_goes_on PASSED (13 shapes)"
+      },
+      {
+        "behavior": "a real prepare on a scratch repo with a drifting requirement routes it, adds the drift-sweep command and leaves the working tree and ignored files unchanged",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_release_drift_sweep_scenario.py::test_prepare_routes_a_drifting_requirement_as_a_notice_and_leaves_the_tree_alone PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "the sweep tool is read-only, writes no bytecode, finds the compliance plugin in every layout and answers ASCII-only JSON",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_drift_sweep.py PASSED (a cold run leaves no __pycache__; mutation-checked)"
+      },
+      {
+        "behavior": "a fault inside I11 is unavailable, never a silent skip; drift_report keeps its pair return",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_intent_drift_sweep.py::test_a_fault_inside_the_check_is_unavailable_never_a_silent_skip PASSED; plugins/shipwright-compliance/tests/test_audit_group_i_drift.py PASSED"
+      },
+      {
+        "behavior": "the grade's terminal, markdown and html reports say intent is not applicable without intent.md, byte-identical output without a note, JSON unchanged",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_intent_note.py::test_the_cli_shows_not_applicable_in_every_text_format_and_leaves_json_alone PASSED"
+      },
+      {
+        "behavior": "declaring an intent changes no grade, score or dimension, also for a repository without a .shipwright directory",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_intent_note.py::test_declaring_an_intent_changes_no_dimension_and_no_score PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory plugins/shipwright-changelog pytest tests/golden/test_release_drift_sweep_scenario.py tests/test_release_drift_sweep.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 21,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6c\\.shipwright\\runs\\iterate-2026-12-05-u6c-release-grade\\surface_verification.log",
+    "timestamp": "2026-12-05T20:25:21.565Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

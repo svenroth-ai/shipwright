@@ -29,6 +29,7 @@ from gh_bridge import is_github_com_remote, run_gh  # noqa: E402
 from git_exec import remote_url  # noqa: E402
 from grade_inputs_projector import grade_context  # noqa: E402
 from html_report import render_html  # noqa: E402
+from intent_note import intent_note  # noqa: E402
 from network_policy import resolve_network_policy  # noqa: E402
 from render_markdown import render_markdown  # noqa: E402
 from render_terminal import render_terminal  # noqa: E402
@@ -113,6 +114,9 @@ def run(argv: list[str]) -> int:
                 gh=run_gh,
             )
             model = grade_context(context, policy=policy, gh=run_gh)
+            # U6c: what the grade says about product intent. Read inside the `with` (a clone is purged on exit); it goes to the
+            # text renderers beside the model, never into it, so the JSON wire shape gets no field.
+            intent = intent_note(target.local_path)
     except TargetError as exc:
         print(f"shipwright-grade: {exc}", file=sys.stderr)
         return 2
@@ -123,16 +127,16 @@ def run(argv: list[str]) -> int:
     if args.format == "json":
         print(json.dumps(dataclasses.asdict(model), indent=2, ensure_ascii=False))
     elif args.format == "markdown":
-        print(render_markdown(model))
+        print(render_markdown(model, intent_note=intent))
     elif args.format == "html":
         # The wall-clock lands ONLY in the footer; scored content stays
         # deterministic (see html_report.render_html). Write (not print) so a
         # redirected `> report.html` is exactly the document — the rendered
         # string already ends with a single trailing newline.
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        sys.stdout.write(render_html(model, generated_at=stamp))
+        sys.stdout.write(render_html(model, generated_at=stamp, intent_note=intent))
     else:
-        print(render_terminal(model))
+        print(render_terminal(model, intent_note=intent))
     return 0
 
 

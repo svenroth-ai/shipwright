@@ -1,0 +1,1 @@
+release.py prepare runs a read-only drift sweep (acceptance criteria that talk about something other than their requirement) and lists the requirements it routed as a notice; it never stops or changes a release (intent pyramid U6c)

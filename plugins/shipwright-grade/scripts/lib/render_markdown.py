@@ -29,8 +29,10 @@ def _dim_row(dim: DimensionView) -> str:
     return f"| {emoji} {label} | {weight} | {_fmt_score(dim.score)} | {detail} |"
 
 
-def render_markdown(model: ReportModel) -> str:
-    """Return the Markdown Control Grade card for ``model``."""
+def render_markdown(model: ReportModel, *, intent_note: str | None = None) -> str:
+    """Return the Markdown Control Grade card for ``model``.
+
+    ``intent_note`` (U6c): one line about product intent, passed beside the model (no wire field); without it the card is unchanged."""
     score = "N/A" if model.score is None else f"{model.score:.1f}/100"
     total = len(model.dimensions)
     out: list[str] = []
@@ -75,6 +77,10 @@ def render_markdown(model: ReportModel) -> str:
         out.append("")
     elif model.network_note:
         out.append(f"**Network:** {one_line(model.network_note, limit=140)}")
+        out.append("")
+
+    if intent_note:
+        out.append(f"**Intent:** {one_line(intent_note, limit=240)}")
         out.append("")
 
     out.append(f"> {model.honest_ceiling_note}")
