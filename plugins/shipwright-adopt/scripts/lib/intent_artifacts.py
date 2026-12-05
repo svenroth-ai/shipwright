@@ -121,6 +121,8 @@ def plan_intent(project_root: Path, project_name: str, block: Any, features: lis
             plan.warnings.append(f"scenario {scn_id} names no route that has a feature: it has no path")
     plan.assigned = sum(1 for f in features if f["capability"])
     plan.unassigned = len(features) - plan.assigned
+    if plan.unassigned:
+        plan.warnings.append(f"{plan.unassigned} requirement(s) name no capability (audit group P, P1): list their routes under a capability")
     return plan
 
 

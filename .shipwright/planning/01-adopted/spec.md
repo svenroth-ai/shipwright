@@ -1326,8 +1326,9 @@ A nested run uses its parent's grant.
 - (E) [AC09] Given a codebase is onboarded, when onboarding also works out what the
   product is for, what it deliberately is not, its capabilities and its key
   scenarios, then each is written to the project's intent file as an assumption
-  and never as confirmed, every requirement names its capability and every
-  scenario its requirements, an intent file that already exists is never
+  and never as confirmed, each requirement whose route a capability lists names
+  that capability and each scenario lists the requirements of its routes, the
+  requirements left without a capability are counted and reported, an intent file that already exists is never
   rewritten, and each element not yet confirmed comes with one plain question
   ("is it meant to be like this?") — what the code does is what exists, not what
   is wanted.

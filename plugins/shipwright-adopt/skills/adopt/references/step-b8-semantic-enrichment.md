@@ -67,6 +67,9 @@ dialogs, never adopt:
 - A capability is something a user would name as a reason to use the product; split one only
   when the user's goal differs, merge two a user would not tell apart. At least one scenario
   per capability. No upper limits, size is information.
+- Every `features[].route` belongs to exactly one capability's `routes`. A feature left out has an
+  empty `Capability` cell, which Step E counts (`results["intent"]["unassigned_frs"]`), the handoff
+  banner reports and audit group P (P1) names.
 - `routes` name features of this same file (the `route` of `features[]`). They fill the
   `Capability` column of the FR table and the `## Scenario paths` table of `spec.md`; the
   texts themselves name no id and no FR.

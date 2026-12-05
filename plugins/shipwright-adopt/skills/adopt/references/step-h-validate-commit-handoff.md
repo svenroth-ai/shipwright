@@ -214,6 +214,7 @@ Commit:        <sha>
 
 Intent:        <results["intent"]: N elements, all assumption (derived from code: what
                exists, not what is wanted) | none: no intent block | kept: existing intent.md untouched>
+               + "<results["intent"]["unassigned_frs"]> requirement(s) name no capability (gate P, P1)" when non-zero
 Next steps:
   •  Answer "is it meant to be like this?" for the derived intent
      (.shipwright/adopt/intent-questions.json) with the confirmation builder;

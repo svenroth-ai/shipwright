@@ -200,3 +200,9 @@ def test_loading_the_shared_parser_leaves_adopts_own_lib_in_place() -> None:
     shared_intent_parser()
     import lib.spec_table as after
     assert before is after and sys.modules["lib"].__file__ is not None and "adopt" in str(sys.modules["lib"].__file__)
+
+
+def test_features_without_a_capability_are_counted_and_warned_about(tmp_path: Path) -> None:
+    plan = plan_intent(tmp_path, "Flower Shop", BLOCK, _features())
+    assert plan.unassigned == 1 and any("name no capability" in w for w in plan.warnings)
+    assert finish_intent(tmp_path, plan)["unassigned_frs"] == 1
