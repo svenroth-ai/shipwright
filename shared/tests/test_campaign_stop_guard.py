@@ -1,4 +1,4 @@
-"""Decision tests for the campaign Stop guard (FR-01.11 AC98): continue, wait, stop honestly."""
+"""Decision tests for the campaign Stop guard (FR-01.11 AC100): continue, wait, stop honestly."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from lib import campaign_stop_guard as csg  # noqa: E402
 from lib import campaign_stop_state as st  # noqa: E402
 from lib import iterate_stop_guard as isg  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC98")
+pytestmark = pytest.mark.covers("FR-01.11/AC100")
 
 
 def test_open_ready_unit_blocks_and_names_next_step(tmp_path):

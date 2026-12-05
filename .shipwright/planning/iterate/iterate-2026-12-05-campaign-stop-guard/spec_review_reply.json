@@ -1,1 +1,1 @@
-{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Re-review after the AC3/AC4/AC8/AC98 text was aligned (kill switch is the one unlogged allow; runner exemption is ownership only). All AC1-AC11 implemented and tested; no out-of-scope work."}
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Re-review after the AC3/AC4/AC8/AC100 text was aligned (kill switch is the one unlogged allow; runner exemption is ownership only). All AC1-AC11 implemented and tested; no out-of-scope work."}

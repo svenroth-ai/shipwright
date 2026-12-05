@@ -1,4 +1,4 @@
-"""Stop guard for an autonomous campaign (FR-01.11 AC98).
+"""Stop guard for an autonomous campaign (FR-01.11 AC100).
 
 An autonomous campaign is not over because the model wrote a status line. The
 guard decides from durable state (see ``campaign_stop_state``): the session lock of a

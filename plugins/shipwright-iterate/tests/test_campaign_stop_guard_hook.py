@@ -1,4 +1,4 @@
-"""Stop-hook boundary test for the campaign guard (FR-01.11 AC98): a real subprocess
+"""Stop-hook boundary test for the campaign guard (FR-01.11 AC100): a real subprocess
 over a temporary campaign built with the REAL session lock, so the lock writer, the
 unit state and the guard compose. No model, no PR, no permission change."""
 
@@ -21,7 +21,7 @@ from lib import campaign_session_lock as lock  # noqa: E402
 
 SESSION = "sess-hook"
 RUN = "iterate-2026-12-05-campaign-hook"
-pytestmark = pytest.mark.covers("FR-01.11/AC98")
+pytestmark = pytest.mark.covers("FR-01.11/AC100")
 
 
 def _campaign(tmp_path: Path, units: list[dict], owner: str = SESSION, finalized: bool = False) -> Path:

@@ -13,7 +13,7 @@ Extend `iterate_stop_guard.py` to cover campaigns. Rejected: the standalone guar
 2. `campaign_stop_guard.py`: decision order: kill switch, finalized, blocker, waiting (per-task clock), stalled, bounds, block with next step.
 3. Hook script + `hooks.json` registration; `HARD_BLOCKER_CODES` + 2 codes; `record_hard_blocker.py --campaign`.
 4. Tests: unit (decisions), edges (legacy rows, pointer rewrites, scope), hook-boundary integration with the real lock writer.
-5. Docs: hooks-and-pipeline registry row, autonomous-contract section, FR-01.11 AC98.
+5. Docs: hooks-and-pipeline registry row, autonomous-contract section, FR-01.11 AC100.
 
 ## Risks
 Trapping a session (bounded: 3 futile, 40 per loop, fail-open); releasing too early (legacy `complete` is open until `finalized`); pointer rewritten per unit (blocker keyed to the campaign); a hung background task (8 h per-task ask).

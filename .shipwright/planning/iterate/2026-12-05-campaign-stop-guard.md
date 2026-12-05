@@ -28,7 +28,7 @@ Source: the operator spec `Spec/autonomous-campaign-continuation.md` (gitignored
 ## Spec Impact
 - **Classification:** modify
 - **ADD:** none
-- **MODIFY:** FR-01.11 — new AC98 (campaign Stop guard), beside AC43 (standalone guard)
+- **MODIFY:** FR-01.11 — new AC100 (campaign Stop guard), beside AC43 (standalone guard)
 - **REMOVE:** none
 
 ## Out of Scope

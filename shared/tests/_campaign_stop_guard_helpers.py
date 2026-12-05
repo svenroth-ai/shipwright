@@ -1,4 +1,4 @@
-"""Shared fixtures for the campaign Stop-guard tests (FR-01.11 AC98).
+"""Shared fixtures for the campaign Stop-guard tests (FR-01.11 AC100).
 
 Fixture-based: a temporary main root with a campaign worktree, a lock, a
 ``loop_state.json`` and a run pointer. No model, no PR, no permission change.
