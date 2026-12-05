@@ -43,6 +43,16 @@ def test_a_directory_named_like_the_file_is_not_a_declared_intent(tmp_path: Path
     assert intent_note(tmp_path) == NOT_APPLICABLE
 
 
+def test_a_self_referencing_intent_symlink_is_not_an_intent_and_never_crashes(tmp_path: Path):
+    link = tmp_path / INTENT_RELPATH
+    link.parent.mkdir(parents=True)
+    try:
+        link.symlink_to(link)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not available here")
+    assert intent_note(tmp_path) == NOT_APPLICABLE
+
+
 def test_a_symlink_out_of_the_repository_is_not_followed(tmp_path: Path):
     outside = tmp_path / "outside.md"
     outside.write_text("x", encoding="utf-8")

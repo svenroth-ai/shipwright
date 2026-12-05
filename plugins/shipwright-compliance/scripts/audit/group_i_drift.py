@@ -10,7 +10,7 @@ The code layers of the drift check (brief 2026-11-27-intent-pyramid, section 5),
 * **D2** (per criterion, nearest other FR / CAP / non-goal) only attaches to an FR that is already routed; the rest is a count.
   The CAP and non-goal parts need ``intent.md`` and the ``Capability`` column; without them they say "not applicable".
 
-Information, never a verdict: no AI call, no ``fail``. A sibling of ``group_i`` (size limit); returns ``(status, detail)``.
+Information, never a verdict: no AI call, no ``fail``. A sibling of ``group_i`` (size limit); ``drift_report`` returns ``(status, detail)`` for I11; ``drift_sweep`` adds the routed FR ids (the release sweep, U6c).
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ def _drift_report(project_root: Path, i10_evidence: dict[str, str]) -> tuple[str
             d2, d2_run = [], False
     except Exception as exc:  # noqa: BLE001 - advisory, never red: a fault here must not drop the other Group I findings
         return "skip", f"I11 broken (internal error): {type(exc).__name__}: {str(exc)[:120]}", []
-    routes ={r["fr"]: r for r in drift.routed(results)}
+    routes = {r["fr"]: r for r in drift.routed(results)}
     d2_by_fr: dict[str, list[str]] = {}
     for r in d2:
         d2_by_fr.setdefault(r["fr"], []).append(f"{r['ac'].rsplit('.', 1)[1]} ({'/'.join(r['kinds'])})")

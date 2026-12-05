@@ -31,7 +31,7 @@ def _declared(root: Path) -> bool:
     try:
         inside = path.resolve().is_relative_to(Path(root).resolve())
         return inside and path.is_file()
-    except OSError:
+    except (OSError, RuntimeError, ValueError):  # RuntimeError: a symlink loop on Python 3.10-3.12; the note must never stop a grade
         return False
 
 

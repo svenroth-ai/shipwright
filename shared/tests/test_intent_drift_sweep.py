@@ -101,6 +101,34 @@ def test_a_directory_named_intent_md_is_not_a_declared_intent(tmp_path):
     assert _load_tool()._declared(tmp_path) is False
 
 
+def test_a_self_referencing_intent_symlink_never_crashes_the_tool(tmp_path):
+    link = tmp_path / ".shipwright" / "planning" / "intent.md"
+    link.parent.mkdir(parents=True)
+    try:
+        link.symlink_to(link)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not available here")
+    assert _load_tool()._declared(tmp_path) is False
+
+
+@pytest.mark.parametrize("layout", ["plugins", "origin", "cache"])
+def test_the_compliance_plugin_is_found_in_every_layout_the_release_ships_in(tmp_path, layout):
+    tool = _load_tool()
+    where = {"plugins": "plugins/shipwright-compliance", "origin": "origin/shipwright-compliance",
+             "cache": "shipwright-compliance/0.2.2"}[layout]
+    plugin = tmp_path / where
+    (plugin / "scripts" / "audit").mkdir(parents=True)
+    (plugin / "scripts" / "audit" / "group_i_drift.py").write_text("", encoding="utf-8")
+    if layout == "cache":  # an older version and an orphaned newer one must lose
+        for name, orphan in (("0.1.9", False), ("0.3.0", True)):
+            other = tmp_path / "shipwright-compliance" / name
+            (other / "scripts" / "audit").mkdir(parents=True)
+            (other / "scripts" / "audit" / "group_i_drift.py").write_text("", encoding="utf-8")
+            if orphan:
+                (other / ".orphaned_at").write_text("", encoding="utf-8")
+    assert tool.compliance_plugin(tmp_path) == plugin
+
+
 def test_a_missing_project_root_is_a_usage_error(tmp_path):
     done = _run(TOOL, tmp_path / "nope")
     assert done.returncode == 2 and "no such project root" in done.stderr and not done.stdout.strip()

@@ -51,6 +51,7 @@ Internal plan review (opus-plan-reviewer, medium), fixed: a fault inside I11 (a 
 the tool prints ASCII-only JSON (a Windows pipe writes the locale code page, the release decodes UTF-8); the tool's `intent` field uses the grade's rule (file inside the
 project); the golden scenario above. Disclosed: the sweep adds one `uv run` per `prepare` pass (a re-run after an answered question runs it again); guide.md describes
 prepare's merge switch and its concurrency rule, not its output or notices, so it was not changed.
-External plan review: glm approve, openai revise (installed layout, UI path, a real routed fixture): the installed cache keeps `shared/` and `plugins/` as siblings
-(checked), so the tool finds the compliance plugin there; the WebUI limitation is recorded above; the routed fixture is the new scenario and a real-tool test.
+External plan review: glm approve, openai revise (installed layout, UI path, a real routed fixture): the tool resolves the compliance plugin as `release_paths` resolves the run plugin
+(`plugins/` for a checkout and the cache mirror, `origin/` for the Codex bundle, `shipwright-compliance/<version>` newest first without orphaned ones in the installed cache;
+tested per layout), after the code review found the first draft knew only the checkout layout; the WebUI limitation is recorded above; the routed fixture is the new scenario and a real-tool test.
 Architecture review: internal approve (two completeness points, both addressed: failure handling is tested, the UI gap is recorded); glm and openai approve.

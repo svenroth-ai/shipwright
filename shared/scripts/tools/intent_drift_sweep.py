@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def _declared(root: Path) -> bool:
     path = root / _INTENT_RELPATH
     try:
         return path.resolve().is_relative_to(root.resolve()) and path.is_file()
-    except OSError:
+    except (OSError, RuntimeError, ValueError):  # RuntimeError: a symlink loop on Python 3.10-3.12
         return False
 
 
@@ -55,10 +56,27 @@ def classify(status: str, detail: str) -> str:
     return "unavailable" if detail.startswith(_BROKEN) else "skipped"
 
 
+_COMPLIANCE = "shipwright-compliance"
+_MARKER = ("scripts", "audit", "group_i_drift.py")
+
+
+def compliance_plugin(base: Path) -> Path:
+    """The compliance plugin next to the shared tree ``base``/shared, in every layout the release ships in (as ``release_paths``
+    resolves the run plugin): checkout and the cache's mirror (``plugins/``), the Codex bundle (``origin/``), the installed cache
+    (``shipwright-compliance/<version>``, newest first). The first candidate that holds the audit's drift module wins; when none
+    does, the checkout path comes back and the import says what is missing."""
+    candidates = [base / "plugins" / _COMPLIANCE, base / "origin" / _COMPLIANCE]
+    installed = base / _COMPLIANCE
+    if installed.is_dir():
+        candidates += sorted((v for v in installed.iterdir() if v.is_dir() and not (v / ".orphaned_at").exists()),
+                             key=lambda v: tuple(int(n) for n in re.findall(r"\d+", v.name)), reverse=True)
+    return next((c for c in candidates if c.joinpath(*_MARKER).is_file()), candidates[0])
+
+
 def sweep(root: Path) -> dict:
     """The sweep over ``root``. Never raises: a fault is ``status: "unavailable"`` with its type, never a traceback."""
-    plugin = _ROOT / "plugins" / "shipwright-compliance"
     try:
+        plugin = compliance_plugin(_ROOT)
         if str(plugin) not in sys.path:
             sys.path.insert(0, str(plugin))
         from scripts.audit.group_i_clusters import splittable_full
