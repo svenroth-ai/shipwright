@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"U5 done-when covered: adopt fixture yields all-assumption intent.md, mixed file passes gate P, Capability column, questions."},
+{"name":"Error Handling","verdict":"pass","note":"Malformed intent block fails loud before any write; unreadable existing intent.md left untouched with a warning."},
+{"name":"Security Basics","verdict":"pass","note":"Texts restricted by the shared allowlist; no confirmed status written, confirmations dir never touched."},
+{"name":"Test Quality","verdict":"pass","note":"20 unit tests plus 3 CLI integration tests incl. byte-for-byte preservation and mixed-status gate P."},
+{"name":"Performance Basics","verdict":"pass","note":"Linear over features; no extra IO beyond four small files."},
+{"name":"Naming & Structure","verdict":"pass","note":"Two new modules under 300 LOC; generate_adoption_artifacts stays under its 716 baseline."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer adopt to consumers intent_parser, fr_table_reader, scenario_paths, group P: real round trip in integration-tests/test_adopt_intent_gate_p.py."}
+]}

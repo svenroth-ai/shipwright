@@ -18,6 +18,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+try:  # tool context: lib/ is on sys.path
+    from intent_enrichment import validate_intent_block
+except ImportError:  # test / package context
+    from lib.intent_enrichment import validate_intent_block  # type: ignore[no-redef]
+
 
 class EnrichmentValidationError(ValueError):
     """Raised when enrichment.json doesn't match the documented schema."""
@@ -47,6 +52,13 @@ def validate_enrichment(data: Any) -> None:
             raise EnrichmentValidationError(
                 f"{key!r} must be {expected.__name__}; got {type(val).__name__}"
             )
+
+    # intent (optional, U5): intent / non-goals / capabilities / scenarios, all written as assumptions
+    if "intent" in data:
+        try:
+            validate_intent_block(data["intent"])
+        except ValueError as e:
+            raise EnrichmentValidationError(f"'intent': {e}") from e
 
     # features[]: each must have a `route` (string)
     for i, feat in enumerate(data["features"]):
