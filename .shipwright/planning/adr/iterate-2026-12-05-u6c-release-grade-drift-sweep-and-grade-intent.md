@@ -1,6 +1,6 @@
 # Release drift sweep as information, and "not applicable" intent in the grade
 
-Iterate `iterate-2026-12-05-u6c-release-grade`, campaign `intent-pyramid`, unit U6c. Spec impact: MODIFY FR-01.09 (AC17) and FR-01.18 (AC11).
+Iterate `iterate-2026-12-05-u6c-release-grade`, campaign `intent-pyramid`, unit U6c. Spec impact: MODIFY FR-01.10 (AC21) and FR-01.18 (AC11).
 
 ## Decision 1: the sweep is a read-only command, advisory, run last in `prepare`
 
@@ -43,7 +43,15 @@ repository does not count), `not scored` with it. The JSON output is unchanged, 
   may sync a `.venv` or lock file, as every earlier `uv run` of `prepare` already did; by the time the sweep runs that state is in sync.
 - A repository with no `.shipwright/` directory moves from routing state absent to partial when it adds `intent.md`; both route to the heuristic engine, so grade, score and
   dimensions stay the same (tested); the routing reason text differs.
-- `skipped` (no readable requirements) is silent in `prepare`; "cannot run" in AC17 means the sweep itself failed (`unavailable`). Judgement call, left as written.
+- `skipped` (no readable requirements) is silent in `prepare`; "cannot run" in AC21 means the sweep itself failed (`unavailable`). Judgement call, left as written.
+
+## Where the criterion lives: FR-01.10 AC21, not FR-01.09
+
+The first draft put the criterion under FR-01.09 (the release). F0 refused it: FR-01.09 is the golden-promise requirement, every one of its ACs needs a promise entry
+(`promise_list.json`), an oracle function (`oracle.py`) and a re-hash, all frozen files (`golden.lock.json`) that only change through an `approved_deltas.json` entry carrying
+an operator's approval, which this run does not have. The criterion is about the audit's drift check reaching the person who prepares a release, so it sits with the
+audit evidence (FR-01.10, AC21) and leaves the frozen promise set untouched. The release golden traces and promises therefore stay as they are; the new golden scenario file
+is an additional, unfrozen test.
 
 ## Golden traces
 

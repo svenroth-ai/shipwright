@@ -1,4 +1,4 @@
-"""The drift sweep in a real ``release.py prepare`` on a scratch repository (intent pyramid U6c, FR-01.09/AC17).
+"""The drift sweep in a real ``release.py prepare`` on a scratch repository (intent pyramid U6c, FR-01.10/AC21).
 
 The frozen golden scenarios run in scratch repos that hold no requirements, so the sweep there only ever answers ``skipped`` and
 no trace moves. This is the one scenario where the sweep has something to route: the shipped drift fixture is committed as the
@@ -14,7 +14,7 @@ import pytest
 from . import scenario_support as ss
 from .driver_cli import CliDriver
 
-pytestmark = pytest.mark.covers("FR-01.09/AC17")
+pytestmark = pytest.mark.covers("FR-01.10/AC21")
 
 _CATALOG = Path(__file__).resolve().parents[4] / "shared" / "scripts" / "tests" / "fixtures" / "ac_drift" / "shipwright_catalog.md"
 

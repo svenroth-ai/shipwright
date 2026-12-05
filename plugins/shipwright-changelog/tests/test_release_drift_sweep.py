@@ -1,4 +1,4 @@
-"""``release.py prepare`` runs the read-only drift sweep and reports it as information (intent pyramid U6c, FR-01.09/AC17).
+"""``release.py prepare`` runs the read-only drift sweep and reports it as information (intent pyramid U6c, FR-01.10/AC21).
 
 L1 with the injected runner (no process): what prepare asks of the sweep, what it puts into the JSON and the notices, and that
 nothing the sweep says or fails to say ever stops a release or moves its version or entries.
@@ -14,7 +14,7 @@ from lib import release_drift_sweep, release_runstate
 
 from .test_release_cli import ok_runner, run_prepare
 
-pytestmark = pytest.mark.covers("FR-01.09/AC17")
+pytestmark = pytest.mark.covers("FR-01.10/AC21")
 
 ROUTED = {"sweep_version": 1, "status": "ok", "routed": ["FR-01.01", "FR-01.07"], "detail": "advisory - 2 FR(s) routed", "intent": "none"}
 

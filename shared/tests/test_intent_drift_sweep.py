@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.09/AC17")
+pytestmark = pytest.mark.covers("FR-01.10/AC21")
 
 TOOL = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "intent_drift_sweep.py"
 CATALOG = Path(__file__).resolve().parents[1] / "scripts" / "tests" / "fixtures" / "ac_drift" / "shipwright_catalog.md"

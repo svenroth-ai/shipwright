@@ -742,7 +742,6 @@ _Where the work detail lives_ at the end of this document.
   other work after the release was prepared and the chosen way of merging would
   fold that work into the release, then nothing is merged and the operator is told
   to start the release again.
-- (E) [AC17] Given a release is being prepared, when the acceptance criteria of the project's requirements show signs of having drifted away from the requirement they sit under, then the preparation lists those requirements next to its other notices as information only, writes no file and changes neither the version nor the entries nor whether the release goes ahead; and when that check cannot run, the preparation says so and the release goes on.
 
 <a id="fr-0110"></a>
 ### FR-01.10 — Audit-ready compliance evidence
@@ -861,6 +860,7 @@ _Where the work detail lives_ at the end of this document.
   shape that a reader reads through the compliance contract. A project without a declared
   intent keeps the grade line, shows no capability table and gets no such report; a project whose
   intent declares no capabilities gets the report but no capability table.
+- (E) [AC21] Given a release is being prepared, when the acceptance criteria of the project's requirements show signs of having drifted away from the requirement they sit under, then the preparation lists those requirements next to its other notices as information only, writes no file and changes neither the version nor the entries nor whether the release goes ahead; and when that check cannot run, the preparation says so and the release goes on.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
