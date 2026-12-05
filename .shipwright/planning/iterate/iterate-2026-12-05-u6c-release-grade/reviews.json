@@ -88,54 +88,27 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/scripts/lib/intent_note.py",
-          "line": 46,
-          "finding": "_declared catches only OSError. On Python 3.10-3.12, a non-strict Path.resolve() on POSIX stats its result and raises RuntimeError('Symlink loop ...') on ELOOP. A target repository with .shipwright/planning/intent.md as a self- or cyclic symlink therefore raises an uncaught RuntimeError at grade.py:119. That is inside the `with` but outside the TargetError/EngineUnavailableError handlers, so the grade of a cloned public repository (git clone creates symlinks on Linux/macOS) ends in a traceback instead of a report. This file only exists to add one informational line, so it must never be the thing that stops a grade. The same pattern sits in shared/scripts/tools/intent_drift_sweep.py:686-689. There the second _result call (line 719) is outside the try, so the tool would exit 1 with a traceback. The release would still classify that as 'unavailable' (no gate), but the notice would say only 'exit 1'.",
-          "suggestion": "Catch (OSError, RuntimeError, ValueError) in both _declared functions, or resolve with is_symlink()/os.path.realpath guarded the same way. Add a test with a symlink loop (skip when symlinks are unavailable) next to test_a_symlink_out_of_the_repository_is_not_followed.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/intent_drift_sweep.py",
-          "line": 709,
-          "finding": "The tool finds the compliance plugin at `_ROOT / 'plugins' / 'shipwright-compliance'`, with _ROOT = shared/.. . release_paths.py:3-7 names four layouts. In the Codex bundle, shared resolves to <bundle>/shared, but the sibling plugins live under <bundle>/origin/ (see orchestrator_path's second candidate and test_release_paths_and_boundary.py:40), so this path does not exist there. Every Codex `prepare` then prints 'Notice: the drift sweep could not run'. That is a permanent false notice, and the feature is dead in that layout. In the installed cache, the tool depends on the cache's mirror tree (cache/shipwright/plugins/...), which can be a different snapshot from cache/shipwright/shared. A mirror without drift_sweep turns into ImportError, which reads as unavailable. The ADR's 'checked' (line 54) covers the installed cache only. The precedent it cites, audit_compliance_lifecycle.py, is a maintainer tool, not a consumer release path.",
-          "suggestion": "Resolve the compliance plugin with the same candidate list as release_paths.orchestrator_path: the plugins/ sibling, origin/<plugin> for the bundle, and the versioned cache dir with the same version first. Do this in the tool, or pass the path from release.py as an argument, e.g. --compliance-root from a release_paths helper. Extend test_release_paths_and_boundary.py's layout fixtures to cover it. If you decide not to, record the Codex limitation in the ADR's Known limitations.",
-          "source": "code-reviewer"
-        },
-        {
           "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
-          "line": 100,
-          "finding": "Formatting regression introduced by the diff: `routes ={r[\"fr\"]: r ...}` (the space after '=' was dropped). The curated ruff set omits E225, so lint will not catch it. The rest of the change to this line is noise.",
-          "suggestion": "Restore `routes = {r[\"fr\"]: r for r in drift.routed(results)}`.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/audit/group_i_drift.py",
-          "line": 13,
-          "finding": "The module docstring still says the module 'returns ``(status, detail)``'. It now has two public entry points: drift_report returns a pair, drift_sweep returns (status, detail, routed).",
-          "suggestion": "Name both functions: 'drift_report returns (status, detail) for I11; drift_sweep adds the routed FR ids (U6c release sweep)'.",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_drift_sweep.py",
+          "line": 59,
+          "finding": "`routed` entries are only checked to be printable strings. They are not checked to be requirement ids, and the list has no length limit. Any string the tool prints, including newlines or a very long value, therefore goes verbatim into `drift_sweep.routed` in the JSON and into the notice text. `detail` is capped at 600 characters, but a routed id is not. The tool is our own and read-only, so nothing crashes and nothing is reachable by an attacker. This is a robustness gap and does not block.",
+          "suggestion": "Optional: accept only ids that match `^FR-\\d+(\\.\\d+)*$`, or cap each id's length, and treat anything else as `unavailable`, the same way the surrogate case is handled. Optional and non-blocking, not required for this unit.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T19:45:20.461288+00:00",
+      "completed_at": "2026-12-05T21:04:38.539294+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "reviewed_commit": "8625ef133dbe7d547729e7da71d2af95939b1bfe",
-      "reviewer_notes": "Checked and found sound: (1) Not a gate. release_drift_sweep.run converts every non-zero exit, timeout (124), missing uv (127), non-JSON, non-dict, unknown status, or non-str/non-list field to 'unavailable'. Recorder/subprocess_runner never raise for those cases. The sweep runs after release_runstate.save and after every early-return path, and prepare's return code is unconditionally 0 on that path. (2) drift_report keeps its pair return via [:2]. Its only caller, group_i.py:287, unpacks the pair into _finding. Every return branch of _drift_report and drift_sweep now yields a triple. (3) Windows encoding: json.dumps defaults to ensure_ascii=True, and the runner decodes utf-8 with errors=replace. Test test_the_output_is_ascii_so_no_code_page_can_mangle_it covers this. (4) Clone-purge lifetime in grade.py: intent_note(target.local_path) runs inside the `with` (line 119), and `intent` is a plain str used after purge. On any exception path, the function returns before `intent` […truncated]"
+      "reviewed_commit": "3b4b859b30cf40fe4db75e6465cc558f5d38c14b",
+      "reviewer_notes": "Verdict: PASS, with no high or medium findings. Crash paths checked against the source: (1) Real process: release_runner.py:41 decodes stdout with errors=\"replace\"; only JSON \\uD800 escapes can produce a lone surrogate after json.loads, and `_text` now rejects them in `detail` and in every `routed` entry. (2) `commands: rec.as_json()` puts raw stdout into the printed payload, already decoded with replacement or ASCII; it stays printable. (3) `sweep_version`: `type(version) is not int` rejects True, 1.0 and NaN. (4) `status` and `intent` are tested for membership in tuples of strings, so a list or dict gives False and never a TypeError; detail[:600] cannot create a surrogate. (5) `_object` catches ValueError and RecursionError. (6) A tool answer of `unavailable` passes the shape check. intent_drift_sweep.py: compliance_plugin() runs inside sweep()'s try block; `_declared` catches RuntimeError for symlink loops; sys.dont_write_bytecode is set before any import of the complia […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
