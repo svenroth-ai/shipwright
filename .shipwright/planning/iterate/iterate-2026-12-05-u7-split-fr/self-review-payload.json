@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"FR-01.01 keeps AC01-08 and AC39; AC09-12 and AC13-22, AC30-38 moved to FR-01.25 and FR-01.26; CAP-06 and scenario paths set as scoped."},
+{"name":"Error Handling","verdict":"pass","note":"Data-only change; the tool restores every file on a failed check, conservation reported ok."},
+{"name":"Security Basics","verdict":"pass","note":"No code, secrets or external input touched."},
+{"name":"Test Quality","verdict":"pass","note":"No new tests; 22 test files only changed tag ids, binding verified identical by the tool."},
+{"name":"Performance Basics","verdict":"pass","note":"Not applicable, catalog data only."},
+{"name":"Naming & Structure","verdict":"pass","note":"New FR names are plain outcome names; ids FR-01.25 and FR-01.26 are the tool's next free numbers."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer fr_split and consumers (AC registry, manifest, drift check) exercised: manifest binding re-checked, D1 reports 0 routed FRs."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff lists only pre-existing pytest.skip lines in files whose tag lines changed; no new test code."}]}
