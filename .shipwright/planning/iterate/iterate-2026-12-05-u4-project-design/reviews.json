@@ -88,82 +88,37 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "plugins/shipwright-design/tests/test_check_design_gates.py",
-          "line": 131,
-          "finding": "None of the tests for the three new acceptance criteria carry the new AC's tag. FR-01.04/AC15 is tested by test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning, which has no @pytest.mark.covers(\"FR-01.04/AC15\"), although every other gate test in the file carries its AC-level tag. FR-01.02/AC16 and AC17 are the same: test_intent_first_prompts.py says 'no AC is claimed', test_group_p_project_briefs.py covers FR-01.10 and test_intent_project_phase.py covers FR-01.16. The ACs are written into spec.md but no test claims them, so traceability shows them uncovered.",
-          "suggestion": "Add @pytest.mark.covers(\"FR-01.04/AC15\") to the flow-scenario test (and to test_without_an_intent_a_flow_needs_no_scenario). Tag the step-order, ready and draft tests with FR-01.02/AC16, and the summary/Step 4/Step 8 banner tests with FR-01.02/AC17.",
-          "source": "code-reviewer"
-        },
-        {
           "severity": "low",
           "category": "correctness",
-          "file": "shared/scripts/lib/intent_draft.py",
-          "line": 111,
-          "finding": "confirm_doc throws away the evaluate() problems that keep an element at assumption. One damaged or foreign record file blocks every confirmation. The report then lists all elements under left_assumption with no reason. Failing closed is correct here; leaving out the reason is the defect.",
-          "suggestion": "Collect the problems that blocked each element (or the global ones) and put them in the report, e.g. report['why'] = {eid: [...]} plus report['blocking'].",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/lib/intent_draft.py",
+          "file": "shared/scripts/tools/intent_write.py",
           "line": 88,
-          "finding": "Reducibility D (duplication): _unticked repeats the 'sort trusted records by ts, map id to its latest (record, entry)' loop of intent_confirmation_rule.evaluate. It also imports the private _trusted_records across modules. If the two copies drift, confirm and F11 disagree on which record is 'latest'.",
-          "suggestion": "Add a public latest_by_id(files) to intent_confirmation_rule, use it in both evaluate and _unticked, and stop importing _trusted_records.",
+          "finding": "The stderr hint still says 'ask dialog 1 again or fix the element' for every unresolved line. That contradicts the remedy the step-4 and step-8 prose now split by line type. For a record-file line (`<file> line N: chain broken`, `not written by the confirmation hook`, `must sit directly in the confirmation folder`) the prose says STOP and hand it to the operator. An agent that reads stderr rather than the prompt is pointed at a re-ask (which cannot clear a chain problem) or at 'fixing' something, which invites a hand edit. Code paths are correct; only the message is wrong.",
+          "suggestion": "Make the hint neutral and point to the rule, e.g. 'intent_write: unresolved confirmation problems (element-id lines: re-ask that group via intent_confirm_question.py; record-file lines: stop and hand to the operator): ...'. Or just print the lines and let the prompt decide.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "architecture",
-          "file": "shared/scripts/lib/design_gate_extras.py",
-          "line": 137,
-          "finding": "flow_scenario_warnings reads intent.md with its own regex instead of the one parser (lib.intent_parser). An intent.md that exists but declares no scenarios also makes every flow warn, although AC15 applies only when an intent with key scenarios exists. check-design-gates.py:142 also hard-codes '.shipwright/planning/intent.md'.",
-          "suggestion": "Call lib.intent_parser.read_intent in check-design-gates.py and pass the set of scenario ids (or None) into flow_scenario_warnings; return [] when the set is empty.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/tools/intent_render.py",
-          "line": 38,
-          "finding": "Reducibility D: 'mkdir runtime dir, write render_page(...) to PAGE_RELPATH, return the resolved path' now exists twice, here and in intent_change_report.py:80-83.",
-          "suggestion": "Add write_page(root, doc, ctx) -> Path to lib/intent_summary.py and call it from both tools.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/test_intent_project_phase.py",
-          "line": 204,
-          "finding": "test_the_shared_check_and_group_p_agree_on_the_same_briefs only asserts that another test file exists. It tests no behaviour. Separately, test_a_draft_without_a_purpose_is_refused_and_so_is_ready does not exercise 'ready', despite its name.",
-          "suggestion": "Delete the pointer test (put the note in the module docstring). Either rename the line-234 test or add the ready assertion it promises.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py",
-          "line": 142,
-          "finding": "A single ~250-character return line builds the gate dict, the flow map and the intent path inline, which is hard to read and to diff.",
-          "suggestion": "Split it into local variables, following the iteration_gate pattern at line 218-219.",
+          "category": "correctness",
+          "file": "plugins/shipwright-project/skills/project/references/step-4-confirmation.md",
+          "line": 59,
+          "finding": "The remedy split covers lines that start with an element id and record-file lines. `evaluate()` also produces `cannot verify: intent.md is unparseable (...)` (shared/scripts/lib/intent_confirmation_rule.py:76), which is neither. In practice `confirm_doc` probably raises on a parse error before it reaches `evaluate` (exit 1 with no report), so the line is likely unreachable through `confirm`. If it ever surfaces, the prose gives it no branch. Step 8 (line 106) has the same gap.",
+          "suggestion": "Optional: add 'any other line: stop and hand to the operator' as the catch-all in both prompts, so the split is total.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T11:09:02.060612+00:00",
+      "completed_at": "2026-12-05T14:02:22.978215+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "cca27f4e214b8aa770fe741237cc311cdb138069",
-      "reviewer_notes": "Binding rule checked: an agent cannot set an element to confirmed outside the recorded flow. build_doc forces 'assumption' whatever the input says. draft_text refuses to overwrite a file holding a confirmed element and fails closed on an unparseable file that still shows '[confirmed]'. confirm_doc flips an element only when the F11 rule (evaluate) reports no problem for that element on the candidate text. It also drops only unticked non-goals with a verified record of the current text, and writes no records. No violation found. The diff was reviewed by reading the changed files at HEAD; no git or Bash tool was available, so behavior_snapshot.py was not run. All reducibility findings are therefore advisory, not block-eligible."
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc",
+      "reviewer_notes": "Verified at head 8719ad890 in the worktree. (1) Duplicated writer removed: `_apply_mode` and `_write` are gone, and both call sites (intent_write.py:77 draft, :93 confirm) use `lib.atomic_write.durable_atomic_write`. A grep across the worktree finds no remaining caller of `_write` or `_apply_mode`, and nothing in intent_write.py still uses `os` or `tempfile`, so dropping those imports is clean. The new import follows the existing `_SCRIPTS_ROOT` sys.path pattern with `# noqa: E402`, like its sibling `lib.*` imports, so it should import cleanly. I read it, I did not execute it. (2) LF bytes: `durable_atomic_write` (shared/scripts/lib/atomic_write.py:128-172) encodes str as strict UTF-8 and writes it in binary mode with no newline translation, so the digest stays a hash of the content. It also does `parent.mkdir(parents=True)` (the old `_write` did that too, so the draft into a fresh project still works), carries the destination mode, fsyncs, retries the Windows replace, and […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
@@ -294,14 +249,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T11:09:01.881099+00:00",
+      "completed_at": "2026-12-05T14:02:22.760705+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "cca27f4e214b8aa770fe741237cc311cdb138069"
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc"
     },
     "plan_internal": {
       "review_type": "plan_internal",
