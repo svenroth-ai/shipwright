@@ -124,6 +124,9 @@
 # leaked in every adopted repo).
 /.shipwright/compliance/audit-report.md
 /.shipwright/compliance/audit-report.json
+# The intent report (intent pyramid U6b): the dashboard's machine-readable twin, rewritten by every compliance
+# regeneration beside dashboard.md; a derived snapshot (lib/derived_snapshots.INTENT_REPORT), never committed.
+/.shipwright/compliance/intent-report.json
 # Execution-evidence emit-side drops (traceability TT5): raw runner reports staged at
 # F0.5/F5 + the normalized index the collector rebuilds. Transient per-run inputs to the
 # cross-layer gate (which reads them in-memory), never durable committed artifacts.

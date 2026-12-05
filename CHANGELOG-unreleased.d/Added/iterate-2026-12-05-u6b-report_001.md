@@ -1,0 +1,1 @@
+feat(compliance): the dashboard opens with a 40-line page one (grade line that states its own contradiction, one row per capability) and publishes the same numbers as intent-report.json through the compliance contract
