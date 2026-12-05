@@ -8,9 +8,9 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T09:17:29.496528+00:00",
-      "disposition": "Self-review 7-point: argv --tools \"\" verified live; exit_detail emits allowlisted scalars only (no result/transcript); helper split into external_review_opus_errors.py to hold the 300-LOC cap; dispatch test switched; new regression tests green (33 passed); ruff clean.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-05T09:32:55.662665+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
       "parse_status": null,
       "raw_excerpt": null
     },

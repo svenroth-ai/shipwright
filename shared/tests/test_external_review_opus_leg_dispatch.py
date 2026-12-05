@@ -10,11 +10,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _LIB_DIR = Path(__file__).resolve().parents[1] / "scripts" / "lib"
 if str(_LIB_DIR) not in sys.path:
     sys.path.insert(0, str(_LIB_DIR))
 
 import external_review_opus_leg as legs  # noqa: E402
+
+pytestmark = pytest.mark.covers_none("tooling")  # a test of the external-review tooling: proves no product requirement (infrastructure class, shared/config/infra_test_paths.json)
 
 _CONFIG = {"models": {"claude_cli": "claude-opus-5-5"}, "claude_cli": {"max_retries": 1}}
 

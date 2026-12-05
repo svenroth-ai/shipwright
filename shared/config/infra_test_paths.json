@@ -5,6 +5,8 @@
   "shared/tests/test_external_review_codex_leg.py",
   "shared/tests/test_external_review_gpt_leg_provider.py",
   "shared/tests/test_external_review_openai_param.py",
+  "shared/tests/test_external_review_opus_leg_dispatch.py",
+  "shared/tests/test_external_review_opus_leg_errors.py",
   "shared/tests/test_gh_stub.py",
   "shared/tests/test_glm_review_routing.py",
   "shared/tests/test_golden_driver_freeze.py",
