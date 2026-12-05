@@ -139,8 +139,8 @@ def _discover_page_files(project_root: Path, file_filter: list[str] | None = Non
                      "components/**/*.tsx", "components/**/*.jsx"]:
         files.extend(src.glob(pattern))
 
-    # Exclude node_modules, .next, test files
-    return [f for f in files if ".next" not in f.parts and "node_modules" not in f.parts
+    # Exclude node_modules, .next (below the project only), test files
+    return [f for f in files if not {".next", "node_modules"} & set(f.relative_to(project_root).parts)
             and not f.name.endswith((".test.tsx", ".test.jsx", ".spec.tsx", ".spec.jsx"))]
 
 

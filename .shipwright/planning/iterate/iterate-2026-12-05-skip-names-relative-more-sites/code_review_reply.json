@@ -1,0 +1,30 @@
+{
+ "section": "skip-names-relative-more-sites",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/tools/tests/test_baseline_b_relative_skip.py",
+   "line": 40,
+   "finding": "The import_owners test has no node_modules/.venv folder inside the checkout, so a change that drops the skip filter entirely (lines 57 and 66 of _baseline_b_paths.py) still passes. The other two tests in this file cover both sides.",
+   "suggestion": "Add tree/shared/scripts/node_modules/vendored.py and assert 'vendored' not in the result."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-test/tests/test_skip_names_relative.py",
+   "line": 16,
+   "finding": "The '.next' case is checked only above the project; only node_modules is checked inside it, so line 143 of ui_consistency_check.py is half pinned for '.next'.",
+   "suggestion": "Optional: also place a src/components/.next/y.tsx file."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/tools/suite_gating_paths.py",
+   "line": 65,
+   "finding": "Same pattern still left: '__pycache__' is matched against the full path although the relative path is computed on line 64. Listed only, not part of this fix; real impact close to nil.",
+   "suggestion": "Match against Path(rel).parts in a later change, or leave as is."
+  }
+ ],
+ "notes": "Reviewed by reading and searching only; no tests were run. relative_to cannot raise at any changed call site: every path comes from glob/rglob on the same root. Monorepo scans see the same files as before. Other places matching against the full path: suite_gating_paths.py:65, test_slow_git_marker_coverage.py:135 (test code). Architecture rules check not done. External LLM review not run. The two test gaps were closed afterwards (nested skip folders in the import-owner, candidate-test and UI discovery tests; dropping the filters now fails three tests)."
+}

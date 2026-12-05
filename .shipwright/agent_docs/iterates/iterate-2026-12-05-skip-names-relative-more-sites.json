@@ -1,0 +1,52 @@
+{
+  "run_id": "iterate-2026-12-05-skip-names-relative-more-sites",
+  "date": "2026-12-05T19:15:44.492626Z",
+  "event_at": "2026-12-05T18:24:39.935348+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/skip-names-relative-more-sites",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-skip-names-relative-more-sites",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the route crawler, the UI page discovery, the Playwright directory search and the two baseline verifiers keep the files of a project or checkout that sits under a skip-named folder, and still skip nested skip folders",
+        "disposition": "tested",
+        "evidence": "test_baseline_b_relative_skip.py and its neighbours PASSED (23 tests); route crawler 24, plugin-test 20 and screenshot check tests PASSED in their own roots; 14 new cases fail on the old code, dropping the filters fails three"
+      },
+      {
+        "behavior": "the repo's own scans see the same files as before",
+        "disposition": "tested",
+        "evidence": "F0 WSL green (14 units, 4 skipped locally), diff coverage PASS"
+      }
+    ],
+    "counts": {
+      "testable": 2,
+      "tested": 2,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/scripts/tools/tests/test_baseline_b_relative_skip.py shared/scripts/tools/tests/test_baseline_b.py shared/scripts/tools/tests/test_baseline_b_more.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 23,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-skip-names-relative-more-sites/surface_verification.log",
+    "timestamp": "2026-12-05T19:15:42.372Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
