@@ -1,0 +1,1 @@
+Goal: The plan skill's design-check rule names autonomy as counting only while the run is not complete | Reason: Follow-up to #1207 (triage trg-10df61b8): step-9-completion.md line 175 still stated the old rule | Reference: iterate-2026-12-05-autonomy-only-while-run-active

@@ -27,3 +27,9 @@ def test_boundary_baseline_is_documented_where_the_agent_reads_it():
     assert "never ask to commit earlier phases' output to clear this gate" in step9
     assert "On `not_written`" in step9 and "handled as before" in step9
     assert '--project-root "$(pwd)"' in _flat("skills/plan/references/first-actions.md")
+
+
+def test_design_check_autonomy_counts_only_while_run_is_not_complete():
+    """After #1207 the readers ignore autonomy and brief_package once the run is complete."""
+    step9 = _flat("skills/plan/references/step-9-completion.md")
+    assert "only while the run is not complete" in step9
