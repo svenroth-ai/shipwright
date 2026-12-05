@@ -212,6 +212,7 @@ def test_scan_ignores_non_html(tmp_path):
     assert len(result["screens"]) == 1
 
 
+@pytest.mark.covers("FR-01.04/AC15")
 def test_a_flow_with_several_scenario_comments_counts_all_of_them_once_in_file_order(tmp_path):
     """Intent pyramid U4: ``<!-- Scenario: ... -->`` may be repeated and may list several ids; bad tokens are dropped, repeats merge."""
     from screen_registry import parse_flow_scenarios
