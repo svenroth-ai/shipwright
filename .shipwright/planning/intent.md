@@ -26,7 +26,7 @@ product: Shipwright
 - CAP-06 Extend: Teams plug in their own technology rules per stack profile without changing the framework. [assumption]
 - CAP-07 Install: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date. [assumption]
 - CAP-08 Take over: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other. [assumption]
-- CAP-09 Enforce: The rules around the AI are enforced by hooks and gates instead of requests, fully inside Claude Code, and in a reduced form in Codex, including a codextender mode. [assumption]
+- CAP-09 Enforce: The rules around the AI are enforced by hooks and gates instead of requests, inside Claude Code, including when Codex-backed models do the work through Codextender. [assumption]
 
 ## Key scenarios
 
@@ -40,7 +40,7 @@ product: Shipwright
 - SCN-08: You grade any repository from A to F without Shipwright writing anything into it. [assumption]
 - SCN-09: On a fresh machine you install Shipwright into Claude Code with one command, and its own setup check says the machine is ready. [assumption]
 - SCN-10: At any time you can run a cross-check that names which requirement is tested where, what changed when, and where evidence and code disagree. [assumption]
-- SCN-11: You install Shipwright as a bundle for Codex, where every skill and its hooks run, with a few guarantees missing that need Claude Code, such as the human confirmation of intent. [assumption]
+- SCN-11: You run Shipwright with Codex-backed models through Codextender inside Claude Code, and its skills and hooks work there as they do with Claude models. [assumption]
 - SCN-12: You report a bug, Shipwright reproduces it first, pins it with a failing test, fixes the cause and hands back a pull request, which is merged once all checks on the code host are green. [assumption]
 - SCN-13: You hand over a large goal as a campaign, Shipwright splits it into steps, works them one after another, and each step is merged only when its checks are green. [assumption]
 - SCN-14: You approve a written brief and let Shipwright run on its own, even overnight, and when you come back every finished step is merged or waiting at the stop you named, with the reason shown. [assumption]
