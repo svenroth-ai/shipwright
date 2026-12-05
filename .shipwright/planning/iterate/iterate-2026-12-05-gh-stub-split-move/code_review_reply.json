@@ -1,0 +1,14 @@
+{
+ "section": "gh-stub-split-move",
+ "review": [
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_gh_stub_merge_strategies.py",
+   "line": 20,
+   "finding": "Three blank lines between the release_scratch import (line 19) and the first fixture (line 23); E303 territory, not in the gated ruff select list",
+   "suggestion": "Drop one blank line so two separate the import and the first fixture, as in test_gh_stub.py"
+  }
+ ],
+ "notes": "Moved block (old test_gh_stub.py:296-363) is identical to test_gh_stub_merge_strategies.py:52-119. No leftover references; no unused imports or fixtures; each moved test keeps its own covers_none marker. Tag gate: new path is in infra_test_paths.json at the merge-base (#1205), so the move should pass (read from code, gate not run). The architecture-rules check was not run: test-only change."
+}

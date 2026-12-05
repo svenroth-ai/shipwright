@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-gh-stub-split-move",
+  "date": "2026-12-05",
+  "section": "Iterate - change: gh stub test split, merge two",
+  "title": "The merge-strategy and pr-view tests move into their own test file",
+  "context": "shared/tests/test_gh_stub.py was 363 lines. Merge one (#1205) created shared/tests/test_gh_stub_merge_strategies.py and listed it in shared/config/infra_test_paths.json.",
+  "decision": "Move the section of the squash, rebase and merge-commit tests and the three helpers they use (about 70 lines) into the new file, repeating the five fixtures and helpers it needs so it stands alone.",
+  "consequences": "test_gh_stub.py drops to 293 lines; the new module builds its own scratch template once per run (about 15 git processes). Each moved test keeps its own covers_none marker.",
+  "rationale": "The moved tests share only fixtures with the rest, so the split follows the existing U3 section boundary; the catalog entry already exists at the merge-base.",
+  "rejected": "Moving the shared fixtures into a conftest or the testkit: a separate change, not needed for a pure move.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

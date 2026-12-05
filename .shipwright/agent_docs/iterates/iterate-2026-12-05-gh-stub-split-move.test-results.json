@@ -1,0 +1,61 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-gh-stub-split-move",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 2,
+      "total": 2
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/tests/test_gh_stub.py shared/tests/test_gh_stub_merge_strategies.py shared/tests/test_tag_binding_infra_class.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 76,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-05-gh-stub-split-move/surface_verification.log",
+      "timestamp": "2026-12-05T16:29:49.963Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the five moved tests and three helpers run unchanged from the cataloged file and the remaining 25 tests still pass",
+          "disposition": "tested",
+          "evidence": "test_gh_stub.py, test_gh_stub_merge_strategies.py and test_tag_binding_infra_class.py PASSED (76 tests, Python 3.11)"
+        },
+        {
+          "behavior": "the test-tag gate accepts the moved tests as infrastructure tests",
+          "disposition": "tested",
+          "evidence": "F0 WSL green (18 units), diff coverage PASS"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    }
+  }
+}

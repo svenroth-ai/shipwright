@@ -1,0 +1,1 @@
+Goal: Move the squash, rebase and merge-commit tests of test_gh_stub.py into the cataloged test_gh_stub_merge_strategies.py (merge two of two) | Reason: Triage card trg-03b9b05f: the file is over the size the bloat gate watches; merge one (#1205) cataloged the target | Reference: iterate-2026-12-05-gh-stub-split-move
