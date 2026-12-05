@@ -23,7 +23,7 @@ import pytest
 sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import profile_architecture_rules as par  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.01/AC18", "FR-01.01/AC19", "FR-01.01/AC20")
+pytestmark = pytest.mark.covers("FR-01.26/AC18", "FR-01.26/AC19", "FR-01.26/AC20")
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "shared" / "templates"

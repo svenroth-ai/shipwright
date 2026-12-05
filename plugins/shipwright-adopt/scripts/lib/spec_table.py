@@ -176,12 +176,18 @@ def render_fr_table(features: list[dict[str, Any]], *, split_name: str) -> str:
     shape = _load_shared("fr_table_shape")
     escape_cell = _load_shared("markdown_table").escape_cell
 
-    lines = [shape.FR_TABLE_HEADER, shape.FR_TABLE_SEPARATOR]
-    for feature in effective_features(features):
+    rows = effective_features(features)
+    # The optional stored ``Capability`` column (intent pyramid, U5): written only when the intent
+    # planning stamped the features (an empty cell = no capability assigned, a gate-P finding).
+    with_capability = any("capability" in f for f in rows)
+    lines = ([shape.FR_TABLE_HEADER_WITH_CAPABILITY, shape.FR_TABLE_SEPARATOR_WITH_CAPABILITY] if with_capability
+             else [shape.FR_TABLE_HEADER, shape.FR_TABLE_SEPARATOR])
+    for feature in rows:
         fr_id = feature.get("fr_id", "FR-01.?")
         cells = (
             fr_id,
             shape.area_for(fr_id, split_name),
+            *((feature.get("capability", ""),) if with_capability else ()),
             feature.get("label", feature.get("route", "?")),
             "May" if feature.get("_placeholder") else "Must",
             feature.get("description", _PLACEHOLDER_DESCRIPTION),
@@ -192,4 +198,12 @@ def render_fr_table(features: list[dict[str, Any]], *, split_name: str) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["basis_for", "effective_features", "render_fr_table"]
+def render_scenario_paths(paths: list[tuple[str, list[str]]] | None) -> str:
+    """The AI-owned ``## Scenario paths`` section (SCN id | FRs it passes), or ``""`` without paths."""
+    if not paths:
+        return ""
+    rows = [f"| {scn} | {', '.join(frs)} |" for scn, frs in paths]
+    return "\n".join(["## Scenario paths", "", "| SCN | FRs it passes |", "|---|---|", *rows]) + "\n\n"
+
+
+__all__ = ["basis_for", "effective_features", "render_fr_table", "render_scenario_paths"]

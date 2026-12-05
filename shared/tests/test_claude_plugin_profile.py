@@ -14,7 +14,7 @@ import profile_resolver as pr  # noqa: E402
 from lib.ci_workflow import TEMPLATE_BY_PROFILE  # noqa: E402
 from lib.codeql_workflow import CODEQL_LANGUAGES_BY_PROFILE  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.01/AC30", "FR-01.01/AC31", "FR-01.01/AC32")
+pytestmark = pytest.mark.covers("FR-01.26/AC30", "FR-01.26/AC31", "FR-01.26/AC32")
 ROOT = Path(__file__).resolve().parents[2]
 NAME, GENERIC = "claude-plugin", "python-plugin-monorepo"
 

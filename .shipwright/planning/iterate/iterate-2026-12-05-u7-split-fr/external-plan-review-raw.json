@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case / Severity: high** \u2014 The plan says AC13-22 *and* AC30-38 move to the architecture-rules FR, but the brief reportedly groups \"AC13-38\" as architecture rules. What happens to AC23-29 is never stated. If AC23-29 stay in FR-01.01 (pipeline), fine \u2014 but say so explicitly; if they're supposed to move, the grouping file as described silently contradicts the brief. Also, is AC39 (kept in FR-01.01) a member of the 30-38 gap that was meant to move? This needs a resolved AC disposition table before running `--apply`.\n\n- **Category: approach / Severity: medium** \u2014 New FR identifiers/titles are not pinned. \"next free id: FR-01.22 is taken\" tells you the constraint, but the plan doesn't record which IDs the two new FRs will actually take, or who allocates them (the tool vs. hand edit). Two sibling iterates (FR-01.11 redo, FR-01.03) will also allocate FR IDs; without a fixed allocation order, `--apply` could collide or leave gaps. Name the exact IDs here or state they come from the tool's allocator with a verification step.\n\n- **Category: risk / Severity: medium** \u2014 Step 2's `--allow-shared-tests` for `test_deploy_target_none` (tags both AC01 and AC09) means one test now covers criteria in two different FRs. After the split, if that test fails, which FR is red? Confirm the drift/RTM tooling handles cross-FR test attribution correctly rather than silently dropping coverage for one side \u2014 the AC-Move-Map should record both re-pointings. If the tool only re-points to the profile FR, AC01 loses test coverage.\n\n- **Category: edge-case / Severity: low** \u2014 Step 3 hand-edits Scenario paths (SCN-05, SCN-02). Are there scenarios that currently transit FR-01.01's moved criteria but *weren't* named (SCN-01, SCN-03, SCN-04, SCN-06+)? The conservation check should catch drift, but state that the scenario sweep is exhaustive or driven by a report, not hand-picked from the brief \u2014 the brief predates SCN-01\u2013SCN-17 expansion.\n\n- **Category: dependency / Severity: low** \u2014 \"D1 no longer routes FR-01.01\" is the done-condition, but the plan doesn't confirm D1's router config/expectations were themselves updated or whether D1 auto-derives routing from the catalog. If D1 config references FR-01.01 explicitly anywhere (run-owned files caveat), this iterate touches it \u2014 worth one verification line, and note the \"never blind-check-out run-owned files\" constraint if a D1-owned file needs the update.\n\n- **Category: approach / Severity: low** \u2014 ADR is listed only in finalization; since the shared-test exception and the hand-edit deviations (Scenario paths, AC23-29 disposition) are design decisions, draft the ADR content alongside the tool run so the `--allow-shared-tests` rationale is recorded before `--apply`, not reconstructed after.\n\n**Overall assessment:** The approach is sound \u2014 an existing, conservation-checked tool doing a data-only split is the right shape \u2014 but the AC23-29/AC39 disposition gap is a real correctness risk that must be resolved before `--apply`, and the new FR ID allocation needs to be explicit given the sibling iterates.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case | **Severity** high  \n   **Finding** The proposed grouping leaves AC23\u201329 unaccounted for. The brief assigns AC13\u201338 to architecture rules, while the mini-plan lists AC13\u201322 and AC30\u201338. A conservation check could pass if the splitter leaves unassigned criteria under FR-01.01, defeating the intended split.  \n   **Suggestion** Reconcile AC23\u201329 against current `intent.md` and the brief. If they are active, give each an explicit destination. If they were retired or moved, record where that happened. Verify the dry-run move map and confirm that FR-01.01 retains exactly AC01\u201308 and AC39.\n\n2. **Category** risk | **Severity** medium  \n   **Finding** The capability and scenario edits happen after the splitter\u2019s conservation checks. Those checks alone cannot establish that the final catalog preserves confirmed elements or that the affected scenario paths resolve correctly.  \n   **Suggestion** Validate conservation and traceability on the final diff, including SCN-02 and SCN-05. Check every touched confirmed element against the baseline before applying the split. If a required path edit would change confirmed text or status, resolve that conflict before applying the edit.\n\n3. **Category** dependency | **Severity** medium  \n   **Finding** The finalization list omits the explicitly required recorded Opus review cascade and F11.  \n   **Suggestion** Add both to this iterate\u2019s finalization steps and record their results alongside the ADR and verification output.\n\n4. **Category** approach | **Severity** medium  \n   **Finding** The mini-plan covers the first split, while U7 also names the FR-01.11 delivery cut and follow-on splits from D1/I10. A clean D1 result for FR-01.01 could be mistaken for completion of all U7 work.  \n   **Suggestion** Label this as the FR-01.01 iterate and track the remaining splits separately, one iterate each. For FR-01.11, verify the next free ID on current main before redoing the AC21\u201325 cut.\n\nThe existing splitter and shared-test option are a proportionate approach. I found no change-specific security concern in the supplied plan, but workspace reads were blocked, so I could not verify the current catalog or splitter behavior.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u7-split-fr",
+    "at": "2026-12-05T10:45:26.641290+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

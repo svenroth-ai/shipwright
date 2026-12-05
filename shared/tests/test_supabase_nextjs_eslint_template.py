@@ -175,7 +175,7 @@ def _marked_blocks(text: str) -> dict:
     return {m.group("id"): json.loads(m.group("body")) for m in re.finditer(pattern, text, re.S | re.M)}
 
 
-@pytest.mark.covers("FR-01.01/AC21")
+@pytest.mark.covers("FR-01.26/AC21")
 def test_each_lint_fragment_of_the_profile_is_in_the_template_unchanged():
     blocks = _marked_blocks(_read(TEMPLATE))
     mechanical = _mechanical()
@@ -185,7 +185,7 @@ def test_each_lint_fragment_of_the_profile_is_in_the_template_unchanged():
         assert blocks[rule.id] == rule.lint["block"], f"{rule.id}: template block differs from the profile fragment"
 
 
-@pytest.mark.covers("FR-01.01/AC21")
+@pytest.mark.covers("FR-01.26/AC21")
 def test_no_two_fragments_set_the_same_rule():
     keys = [k for r in _mechanical() for k in r.lint["block"]["rules"]]
     assert len(keys) == len(set(keys)), "flat config: a later block setting the same rule replaces the earlier one"
@@ -197,7 +197,7 @@ def _extensions(glob: str) -> set:
     return set(braces.group(1).split(","))
 
 
-@pytest.mark.covers("FR-01.01/AC21")
+@pytest.mark.covers("FR-01.26/AC21")
 def test_template_puts_parser_first_and_fragments_last():
     text = _read(TEMPLATE)
     assert 'import tseslint from "typescript-eslint"' in text
@@ -212,7 +212,7 @@ def test_template_puts_parser_first_and_fragments_last():
             assert _extensions(pattern) <= covered, (rule.id, pattern)
 
 
-@pytest.mark.covers("FR-01.01/AC21")
+@pytest.mark.covers("FR-01.26/AC21")
 def test_scaffold_step_writes_the_template_without_a_shell_command():
     text = _read(STEP7)
     section = text[text.index("## ESLint config (supabase-nextjs profile only)"):text.index("## GitHub Repo Hygiene")]
@@ -226,7 +226,7 @@ def test_scaffold_step_writes_the_template_without_a_shell_command():
 EVIDENCE = ROOT / ".shipwright" / "planning" / "iterate" / "iterate-2026-11-16-u3b-eslint-template" / "eslint-seeded-run.txt"
 
 
-@pytest.mark.covers("FR-01.01/AC19", "FR-01.01/AC22")
+@pytest.mark.covers("FR-01.26/AC19", "FR-01.26/AC22")
 def test_committed_eslint_evidence_flags_every_seeded_case_and_nothing_else():
     """Node-free: the recorded real run names the ESLint version and exit status, lists each seeded case with
     the rule that flagged it and each compliant or exempt file with no finding. The run itself is the slow test."""
@@ -251,7 +251,7 @@ def test_committed_eslint_evidence_flags_every_seeded_case_and_nothing_else():
     assert all(rows[r][1] == "no finding" for r in fixture)
 
 
-@pytest.mark.covers("FR-01.01/AC21")
+@pytest.mark.covers("FR-01.26/AC21")
 def test_scaffold_step_pins_the_merge_rules():
     text = _read(STEP7)
     section = text[text.index("## ESLint config (supabase-nextjs profile only)"):text.index("## GitHub Repo Hygiene")]
