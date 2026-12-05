@@ -1,0 +1,9 @@
+{
+ "run_id": "iterate-2026-12-05-campaign-stop-guard",
+ "goal": "An autonomous campaign orchestrator is held at Stop by a state-based guard, on native Claude Code and on Codextender alike",
+ "reason": "Campaigns stopped mid-run with a status message; the standalone iterate guard deliberately stands down for campaigns and nothing else held them",
+ "ref": ".shipwright/planning/iterate/2026-12-05-campaign-stop-guard.md",
+ "ac": [
+  "FR-01.11.AC98"
+ ]
+}

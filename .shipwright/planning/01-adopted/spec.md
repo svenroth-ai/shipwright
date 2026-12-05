@@ -1255,6 +1255,9 @@ manager stops new local test attempts instead of opening a second CPU pool.
 A nested run uses its parent's grant.
 
 <a id="fr-0112"></a>
+- (E) [AC98] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
+  (iterate-2026-12-05-campaign-stop-guard)
+
 ### FR-01.12 — Local project preview
 
 - (E) [AC01] Given a project with work already built, when a preview is asked for, then

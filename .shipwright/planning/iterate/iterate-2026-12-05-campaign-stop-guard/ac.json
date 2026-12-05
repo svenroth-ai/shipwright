@@ -1,0 +1,14 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC98",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.",
+   "files": [
+    "shared/scripts/lib/campaign_stop_guard.py",
+    "plugins/shipwright-iterate/hooks/hooks.json"
+   ]
+  }
+ ]
+}
