@@ -445,14 +445,18 @@ SELF_REFERENCE_PATHS = {
 
 
 def _is_excluded(path: Path, root: Path) -> bool:
-    """Under a SKIP_DIRS segment, or a SELF_REFERENCE_PATHS file (shared by the full walk + --diff path)."""
-    if any(part in SKIP_DIRS for part in path.parts):
-        return True
+    """Under a SKIP_DIRS segment, or a SELF_REFERENCE_PATHS file (shared by the full walk + --diff path).
+
+    Only the segments BELOW ``root`` count: a project that itself sits under ``build``, ``dist`` or ``fixtures``
+    must not be skipped whole, or the scan reports a clean tree it never read.
+    """
     try:
-        rel = path.relative_to(root).as_posix()
+        rel_path = path.relative_to(root)
     except ValueError:
-        rel = path.as_posix()
-    return rel in SELF_REFERENCE_PATHS
+        rel_path = path
+    if any(part in SKIP_DIRS for part in rel_path.parts):
+        return True
+    return rel_path.as_posix() in SELF_REFERENCE_PATHS
 
 
 def iter_scannable_files(root: Path) -> list[Path]:
