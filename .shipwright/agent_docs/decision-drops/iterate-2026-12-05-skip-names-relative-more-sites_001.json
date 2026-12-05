@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-skip-names-relative-more-sites",
+  "date": "2026-12-05",
+  "section": "Iterate - bug: skip folder names below the project, more sites",
+  "title": "Five more functions match skip folder names below the project root",
+  "context": "route_crawler.extract_static_routes, ui_consistency_check._discover_page_files, screenshot_check._playwright_dirs and the baseline-b verifiers (_prod_files, candidate_tests, import_owners) matched skip names against the absolute path parts, so a project or checkout under build, out, node_modules, .next, .venv or fixtures lost all its files. #1204 and #1209 fixed the same class elsewhere.",
+  "decision": "All five match against path.relative_to(root).parts. Nested skip folders stay skipped. suite_gating_paths.py:65 (__pycache__ only) and a test file were left on purpose: negligible.",
+  "consequences": "A project under a skip-named folder keeps its routes, pages and probes. The repo's own scans see the same files as before. Two source files that sit at their bloat baseline kept their exact length.",
+  "rationale": "The skip names exist to leave out vendored and generated folders of the project, not the folders above it.",
+  "rejected": "Fixing suite_gating_paths and the test file in the same change: no realistic root sits under __pycache__.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

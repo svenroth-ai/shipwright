@@ -54,7 +54,7 @@ def _imported_stems(path: Path) -> set[str]:
 def import_owners(tree: Path, owners: dict[str, str]) -> dict[str, set[str]]:
     """Stem of every ``shared`` module -> FRs of the plugins reaching it (direct or through another shared module)."""
     shared = {p: p.stem for p in (tree / "shared").rglob("*.py") if not is_test_path(p.relative_to(tree).as_posix()) and p.stem != "__init__"
-              and "node_modules" not in p.parts and ".venv" not in p.parts}
+              and "node_modules" not in p.relative_to(tree).parts and ".venv" not in p.relative_to(tree).parts}
     importers: dict[str, set[str]] = {}  # stem -> stems of shared modules importing it
     direct: dict[str, set[str]] = {}     # stem -> plugin FRs importing it
     for path, stem in shared.items():
@@ -63,7 +63,7 @@ def import_owners(tree: Path, owners: dict[str, str]) -> dict[str, set[str]]:
     for plugin, fr in owners.items():
         for path in (tree / "plugins" / plugin).rglob("*.py"):
             rel = path.relative_to(tree).as_posix()
-            if is_test_path(rel) or ".venv" in path.parts:
+            if is_test_path(rel) or ".venv" in path.relative_to(tree).parts:
                 continue
             for imp in _imported_stems(path):
                 direct.setdefault(imp, set()).add(fr)

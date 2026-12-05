@@ -111,7 +111,7 @@ def _builder_file(root: Path, mockup: str) -> Path | None:
 def _playwright_dirs(root: Path) -> list[Path]:
     """Where playwright_setup may have installed Playwright: the root, or the service dir holding playwright.config.ts."""
     found = [p.parent for p in sorted(root.glob("*/playwright.config.ts")) + sorted(root.glob("*/*/playwright.config.ts"))
-             if "node_modules" not in p.parts]
+             if "node_modules" not in p.relative_to(root).parts]
     return [d for d in found if d != root]
 
 

@@ -139,9 +139,9 @@ def extract_static_routes(project_root: Path) -> list[str]:
         except OSError:
             continue
         for f in files:
-            # Skip node_modules and build output to avoid grabbing routes
-            # from bundled vendor code.
-            parts = f.parts
+            # Skip node_modules and build output below the project (grabbing routes from vendor code);
+            # a project that itself sits under build/ or out/ still has routes.
+            parts = f.relative_to(project_root).parts
             if any(p in {"node_modules", "dist", "build", ".next", "out"} for p in parts):
                 continue
             try:
