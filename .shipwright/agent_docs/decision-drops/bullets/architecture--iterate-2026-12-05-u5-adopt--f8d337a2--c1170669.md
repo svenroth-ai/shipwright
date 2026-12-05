@@ -1,0 +1,1 @@
+- **iterate-2026-12-05-u5-adopt** (2026-12-05): Data-flow — adopt Step E writes .shipwright/planning/intent.md (assumption only, never over an existing file), a Capability column and Scenario paths in spec.md, and .shipwright/adopt/intent-questions.json from the optional enrichment intent block (intent_artifacts.py). → decision_log (ADR via Run-ID: iterate-2026-12-05-u5-adopt)

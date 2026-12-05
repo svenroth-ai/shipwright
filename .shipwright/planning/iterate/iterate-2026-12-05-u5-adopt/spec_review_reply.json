@@ -1,0 +1,35 @@
+```json
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "PASS: the code at 1bc2fd48 does what U5 asks."}
+```
+
+**Verdict: PASS.** I read the whole diff (986 lines, 1bc2fd48) and checked it against the U5 spec and the brief (the adopt bullet at L67, the adopt row at L111 and the U5 row at L191). I did not run the tests.
+
+**Done-when, both parts**
+- **Fixture adopt gives an all-assumption `intent.md`.** `integration-tests/test_adopt_intent_gate_p.py:174` runs the real adopt and audit commands. It checks that every status is `assumption`, that `confirmed == 0`, that no `intent-confirmations.d` folder appears, and that gate P has no non-pass finding.
+- **A mixed file passes gate P.** `test_adopt_intent_gate_p.py:188` turns INT-01 into `confirmed` and checks that gate P still raises no advisory and reports "5 element(s) not confirmed".
+
+**Constraints**
+- **Adopt never writes `confirmed`.** `intent_artifacts.py:_fresh_doc` hard-codes `"status": "assumption"`.
+- **Adopt never writes `.shipwright/intent-confirmations.d/`.** Nothing in the diff touches it, and the integration test asserts it is absent.
+- **An existing `intent.md` is never rewritten.** `finish_intent` writes only when the status is `planned`. A file that exists but cannot be parsed returns before anything is written. Byte-for-byte tests: `test_intent_artifacts.py:877`, `:898`, `:916` and integration `:200`.
+- **A `confirmed` element is never touched.** It is not asked about again (`questions_for` skips it), and its id is reused but never re-minted.
+
+**The brief's adopt row (L111)**
+- **Schema and Step B.8 prompt:** the strict `validate_intent_block`, wired into `enrichment_schema.py`, and the B.8 reference.
+- **Capability column:** `spec_table.render_fr_table`, plus the `## Scenario paths` table.
+- **Counts:** `derived-catalogue.json` gets an `intent` block with `confirmed` and `assumption` counts.
+- **Caveat:** `CAVEAT` carries "derived from code ... what exists, not what is wanted".
+- **The "is it meant to be like this?" questions:** `intent-questions.json` uses the three answer choices from the brief's L67 ("yes, intended", "is so, should be different", "don't know, stays an assumption"). A test maps them to the shared labels accept, edit and reject.
+
+**Round-1 fix (AC09)** — the reworded AC09 (`01-adopted/spec.md`, the FR-01.13 block) now matches the code:
+- Requirements are mapped to capabilities by route.
+- Scenario paths are built from the routes.
+- Requirements with no capability are counted (`unassigned_frs`), warned about in `plan_intent`, and shown in the Step H banner line. The B.8 rule "every `features[].route` belongs to exactly one capability" is in place.
+- An existing file is never rewritten.
+- There is one question per element that is not yet confirmed.
+
+**Scope:** nothing out of scope. The doc updates in `guide.md`, `hooks-and-pipeline.md`, `SKILL.md` and the B.8 / Step H references are the same-diff updates the project rules require.
+
+Files:
+- C:/01_Development/shipwright/.worktrees/campaign-intent-pyramid/.shipwright/planning/iterate/campaigns/intent-pyramid/sub-iterates/U5-adopt.md
+- C:/Users/SvenRoth/AppData/Local/Temp/claude/ba2c9fcfeaaf0c50/c7be30c9-d0a8-4936-98b6-bb359d9e8446/scratchpad/u5.diff

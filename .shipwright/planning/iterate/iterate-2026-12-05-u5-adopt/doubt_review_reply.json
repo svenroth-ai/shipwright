@@ -1,0 +1,26 @@
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin boundary (adopt writes intent.md for the shared parser and gate P) + sys.modules `lib` swap (ADR-045)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "concurrency",
+      "claim_under_doubt": "an intent.md that appears during the run is handled safely",
+      "disproof_attempt": "finish_intent's FileExistsError branch keeps the file, which is correct. But by then write_spec has already written the Capability column and Scenario paths with the DRAFT ids (CAP-01, SCN-01...). intent-questions.json and the derived-catalogue `intent` counts are also built from plan.doc (the draft), not from the file on disk. So the spec can link to ids the real file lacks, and the report says `confirmed: 0` even when the real file holds confirmed elements. The harm stays small: intent_confirm_question.py builds its calls from intent.md, not from the questions file, so nothing gets confirmed against the wrong text. The trigger also needs a concurrent writer inside one adopt run.",
+      "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:418-429",
+      "what_would_resolve_it": "In the FileExistsError branch, re-parse the file on disk and build the questions and counts from it (or write no questions file and no counts), and add a warning that the spec links follow the draft ids. Or rebut it: the window is one process run and gate P names any dangling id."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the generated intent.md always satisfies intent.schema.json",
+      "disproof_attempt": "The `product` front-matter value is project_root.name (generate_adoption_artifacts.py:268/374), the directory name. No validation applies to it. The schema puts it under $defs/text, which forbids id tokens (e.g. a directory named `fix-INT-12` or `svc-FR-1.2`). The parser does not check product, so format_intent's round trip passes, and gate P's schema check would then fail on a file adopt wrote. In a worktree the product also becomes the worktree's directory name. Unlike every element, this value is never marked assumption and never asked about.",
+      "file": "plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:308",
+      "what_would_resolve_it": "Run the product through the same _problem/_ID_IN_TEXT check, falling back to a neutral name, or let the intent block carry an optional `product`. Or rebut it: the same name is already used as project_name throughout adopt, and an id token in a directory name is improbable."
+    }
+  ],
+  "summary": "2 low doubts, no high or medium. Attacks that did not hold up: (1) Writing `confirmed`: _fresh_doc hardcodes assumption, validate_intent_block rejects bracket and status tokens through element_text_problem, and format_intent re-parses and must equal the doc. No input path yields `confirmed`, and nothing writes intent-confirmations.d. (2) Changing an existing intent.md: the only write is open(..., 'xb'). An unparseable file leads to unreadable_existing with no column and no write, and the questions file is deleted. (3) Dangling ids on re-adopt: cap_ids and scn_ids come only from the parsed file, and an unmatched name or text produces a warning, never a minted id. QR rows are appended after the features, so the FR ids in the scenario paths do not shift. (4) `lib` left bound to the wrong package: shared lib/__init__.py and intent_markup.py import nothing from lib, intent_parser has only a top-level `from lib.intent_markup`, the finally block restores even on an exception, sys.path.remove takes off the entry inserted at index 0, and a test covers the swap path with the cache bypassed. (5) Windows/CRLF/BOM: parse_intent strips the BOM and normalises CRLF/CR; adopt writes LF bytes. (6) Validation bypass: generate always goes through validate_enrichment_file before plan_intent, and the fallback enrichment has no intent block. (7) The parents[4] path to shared/ follows the same precedent as spec_table._load_shared, so no new install-layout risk."
+}
+```

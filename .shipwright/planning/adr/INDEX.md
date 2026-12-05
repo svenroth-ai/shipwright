@@ -262,3 +262,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Stop rules, fix-wave checker, closure and final report of a generated conversion](iterate-2026-12-03-g9-stop-rules-final-report.md)
 - [Recompute-equality gate for the intent confirmation recorder](iterate-2026-12-03-u2b-2-recompute-gate-recompute-equality-gate.md)
 - [The changelog run harness (build, collect, report) moved into the shared testkit](iterate-2026-12-04-g10a-harness-modules.md)
+- [Adopt writes product intent as assumptions only](iterate-2026-12-05-u5-adopt-intent-as-assumptions.md)
