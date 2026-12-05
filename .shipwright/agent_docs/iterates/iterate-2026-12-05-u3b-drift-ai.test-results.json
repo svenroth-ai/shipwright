@@ -1,0 +1,111 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-u3b-drift-ai",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 30088,
+      "skipped": 95,
+      "total": 30183
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run shared/scripts/tools/ac_drift_review.py --project-root . --fr FR-01.02 --dry-run",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-05-u3b-drift-ai/surface_verification.json",
+      "timestamp": "2026-12-05T23:11:31Z"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "call 1 sees only the criteria of one requirement (no id, name, description, capability), list markers and run-id notes are stripped, a closing fence tag inside a criterion cannot end the data block",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift_review.py::test_call1_sees_only_the_criteria_and_cannot_be_closed_from_inside PASSED; ::test_call2_carries_requirement_capabilities_non_goals_and_the_summary PASSED"
+        },
+        {
+          "behavior": "code validates both answers: closed shapes, lengths, ids that exist, the rules between fields; a bad answer is never used",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift_review.py::test_call1_shape, ::test_call2_rules_between_the_fields, ::test_call2_consistent_must_be_empty_and_extra_or_missing_keys_fail, ::test_parse_json_tolerates_a_fence_and_refuses_garbage PASSED"
+        },
+        {
+          "behavior": "two separate calls, the second gets only the first answer; one retry, then not_checked with the reason and no card; a failing call is the fallback, not an exception",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift_review.py::test_two_calls_are_separate_and_the_second_gets_the_first_answer_only, ::test_an_invalid_answer_is_retried_once_then_the_requirement_is_not_checked, ::test_a_failing_call_is_the_fallback_not_an_exception PASSED"
+        },
+        {
+          "behavior": "a card exists only for a drift answer, carries fixed-data dedup key, flagged ids from code, information wording; unconfirmed intent elements are labelled",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift_review.py::test_card_only_for_drift_and_dedups_on_the_requirement, ::test_an_unconfirmed_intent_element_is_labelled_not_used_as_authority PASSED"
+        },
+        {
+          "behavior": "the model runner is a fresh sonnet process with no tools, no settings, empty cwd, data on stdin only; every transport failure becomes a model-call error",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_ac_drift_review.py::test_the_runner_is_a_fresh_toolless_sonnet_process, ::test_every_transport_failure_is_a_model_call_error, ::test_a_missing_binary_is_a_model_call_error, ::test_the_agent_file_is_the_one_source_of_the_instructions_and_names_sonnet PASSED"
+        },
+        {
+          "behavior": "the tool routes by D1 on the U3a fixtures, writes one triage card through the real store, a second run adds none, a foreign tree gets none, a model failure is exit 1 without a card, bad arguments exit 2",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_ac_drift_review_tool.py::test_by_default_only_the_requirement_the_code_routes_is_reviewed, ::test_emit_triage_writes_one_card_and_a_second_run_adds_none, ::test_a_named_requirement_is_reviewed_even_when_the_code_did_not_route_it, ::test_a_model_that_cannot_answer_is_exit_1_with_the_reason_and_no_card, ::test_a_card_is_not_written_into_a_foreign_tree, ::test_dry_run_prints_call_1_and_calls_no_model, ::test_bad_arguments_are_exit_2 PASSED"
+        },
+        {
+          "behavior": "the tool writes only triage and the evidence file and never touches intent.md; the project readers (specs, intent, Capability column) work in a real process",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_ac_drift_review_tool.py::test_the_tool_writes_only_triage_and_the_evidence_file_and_never_touches_the_intent, ::test_the_project_readers_work_for_real_in_a_process_of_their_own PASSED"
+        },
+        {
+          "behavior": "the new agent file is registered with model inherit like every shipped agent",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_agent_model_frontmatter_unchanged.py::test_reverse_drift_every_matched_agent_file_is_in_the_registry PASSED"
+        },
+        {
+          "behavior": "real Sonnet answers on the U3a fixtures (theme for FR-01.01, behaviour on clean requirements)",
+          "disposition": "untestable",
+          "reason_code": "requires-external-nondeterministic-service",
+          "reason": "real model calls are not deterministic and cost money per run; measured and kept as evidence in .shipwright/planning/iterate/iterate-2026-12-05-u3b-drift-ai/calibration.md and calibration/"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-05-u3b-drift-ai",
+    "commit": "1c51627889e5f5bb15a33786aea8e3788adddfc9",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
