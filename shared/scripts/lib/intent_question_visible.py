@@ -68,8 +68,10 @@ def visible_group(doc: dict, stand: str, group: str, multi: bool | None, lang: s
     elements = doc[GROUPS[group]]
     german = lang == "de"
     multi = group in MULTI_GROUPS if multi is None else multi
-    multi = multi and len(elements) > 1 and all(len(el["text"]) <= _DESCRIPTION_MAX for el in elements)
-    blocks = ["\n".join([german_line(el, de), format_element(el)]) if german else format_element(el) for el in elements]
+    # The full text of every candidate is in the question itself, so an option description is only a cut-off hint: a long candidate
+    # must not silently turn the pick-list into Accept / Reject (it did for NG-02 and NG-04 once they passed 200 characters).
+    multi = multi and len(elements) > 1
+    blocks =["\n".join([german_line(el, de), format_element(el)]) if german else format_element(el) for el in elements]
     asks = _de_asks(doc["product"]) if german else _asks(doc["product"])
     hint = _DE_HINT if german else _EN_HINT
     overhead = len(asks[group]) + len(stand) + len(hint) + 40

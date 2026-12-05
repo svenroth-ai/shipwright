@@ -150,6 +150,16 @@ def test_non_goals_are_a_pick_list_with_german_labels_and_unticked_ones_are_drop
     assert rec["verified"] and [e["selected"] for e in rec["elements"]] == [True, True, False]
 
 
+def test_a_long_non_goal_stays_in_the_pick_list_because_its_full_text_is_in_the_question():
+    long_text = "Not a plain code generator: code is generated automatically, but only inside the guardrails of the tool (plan, tests, checks and review), and you still own the intent and the check of what comes out, every time."
+    assert len(long_text) > 200
+    doc = make_doc(ngs=[long_text, "Not an IDE.", long_text.replace("plain code generator", "hosting platform")])
+    stand = "Stand v1 · " + ic.short_digest(doc)
+    for lang, de in (("de", _de(doc)), ("en", None)):
+        (q,) = group_questions(doc, stand, "non_goals", None, lang, de)
+        assert q["multiSelect"] and len(q["options"]) == 3 and long_text in q["question"]       # ticked, not Accept / Reject
+
+
 def test_the_change_flow_in_visible_text_verifies_and_shows_old_as_information():
     old = parse_intent(SAMPLE)
     new = json.loads(json.dumps(old))
@@ -172,8 +182,12 @@ def test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs()
     de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
     qs = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "de", de)]
     calls = split_calls(qs)
-    assert len(calls) <= 2 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs)
-    answers = {q["question"]: ("Annehmen" if not q["multiSelect"] else ", ".join(o["label"] for o in q["options"])) for q in qs}
+    # The panel cuts a question at 2000 characters (measured 2026-12-05), so the bilingual form of the 33-element Shipwright intent
+    # needs three dialogs; the default single-language (English) form still fits the two dialogs the Project phase promises.
+    assert len(calls) <= 3 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs)
+    qs_en = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "en", None)]
+    assert len(split_calls(qs_en)) <= 2 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs_en)
+    answers ={q["question"]: ("Annehmen" if not q["multiSelect"] else ", ".join(o["label"] for o in q["options"])) for q in qs}
     recs = records_for(qs, text, answers, de=de)
     assert all(r["verified"] for r in recs), [r["verify_note"] for r in recs]
     assert {e["id"] for r in recs for e in r["elements"]} == {e["id"] for key in GROUPS.values() for e in doc[key]}
@@ -256,12 +270,13 @@ def test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_ger
     de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
     stand = "Stand v1 · " + ic.short_digest(doc)
     en = group_questions(doc, stand, "capabilities", None, "en")
-    assert len(en) == 1 and len(doc["capabilities"]) == 7                                   # all seven in ONE English question
+    assert len(en) == 1 and len(doc["capabilities"]) >= 7                                   # all capabilities in ONE English question
     qs = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "de", de)]
     calls = split_calls(qs)
     holding = [c for c in calls if any(q["header"].startswith("Intent: CAP") for q in c["questions"])]
-    assert len(holding) == 1 and len(holding[0]["questions"]) <= MAX_QUESTIONS_PER_CALL      # all CAP parts in a single dialog
-    caps = {ln.split(" ", 2)[1] for q in holding[0]["questions"] for ln in q["question"].splitlines() if ln.startswith("- CAP-")}
+    # The panel cuts a question at 2000 characters (measured 2026-12-05), so the nine German parts may straddle two dialogs.
+    assert 1 <= len(holding) <= 2 and all(len(c["questions"]) <= MAX_QUESTIONS_PER_CALL for c in holding)
+    caps = {ln.split(" ", 2)[1] for c in holding for q in c["questions"] for ln in q["question"].splitlines() if ln.startswith("- CAP-")}
     assert caps == {e["id"] for e in doc["capabilities"]}
 
 

@@ -79,20 +79,21 @@ def test_guard_bare_form_follows_the_cwd(root):
     assert run(root, "rm -rf intent-confirmations.d") is False
 
 
-def test_f11_check_scope_and_verdict(monkeypatch):
+def test_f11_check_scope_and_verdict(monkeypatch, tmp_path):
     from tools.verifiers import intent_confirmation_check as chk
     text = intent(CAP1)
+    here = tmp_path          # an empty project: the real checkout may hold record files of the run that is being built
     monkeypatch.setattr(chk, "git_context", lambda *_: "work_tree")
     monkeypatch.setattr(chk, "_iterate_changed_paths", lambda *_: ["src/a.py"])
-    assert chk.check_intent_confirmation(Path("."), "r", "c").severity == "skipped"
+    assert chk.check_intent_confirmation(here, "r", "c").severity == "skipped"
     monkeypatch.setattr(chk, "_iterate_changed_paths", lambda *_: [ic.INTENT_REL])
     monkeypatch.setattr(chk, "_show", lambda *_: text)
     monkeypatch.setattr(chk, "_branch_base_commit", lambda *_: "")
     monkeypatch.setattr(chk, "_drop_files", lambda *_: {})
-    res = chk.check_intent_confirmation(Path("."), "r", "c")
+    res = chk.check_intent_confirmation(here, "r", "c")
     assert res.is_failure and res.severity == "error" and "no recorded confirmation" in res.detail
     monkeypatch.setattr(chk, "_show", lambda *_: text + "junk\n")
-    assert "cannot verify" in chk.check_intent_confirmation(Path("."), "r", "c").detail
+    assert "cannot verify" in chk.check_intent_confirmation(here, "r", "c").detail
 
 
 def test_f11_a_record_left_out_of_the_commit_reds_even_outside_the_scope(monkeypatch, root):
