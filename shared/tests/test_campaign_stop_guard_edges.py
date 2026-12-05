@@ -219,3 +219,12 @@ def test_switching_to_a_plain_run_does_not_report_a_lost_lock(tmp_path):
     ptr.write_text(json.dumps(data), "utf-8")
     assert _stop(main, tmp_path) is None
     assert "ownership-lost" not in _codes(main)
+
+
+def test_touch_command_never_embeds_a_path_the_shell_would_expand(tmp_path):
+    from lib import campaign_stop_hints as hints
+
+    safe = st.Campaign(slug="campaign-x", worktree=tmp_path / "campaign-x", run_id="r")
+    assert hints._touch_command(safe).startswith("`uv run ")
+    unsafe = st.Campaign(slug="campaign-x", worktree=tmp_path / 'a"$(x)', run_id="r")
+    assert "$(x)" not in hints._touch_command(unsafe)

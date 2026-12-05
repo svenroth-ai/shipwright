@@ -5,10 +5,9 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-
-from lib import campaign_stop_state as st
 from pathlib import Path
 
+from lib import campaign_stop_state as st
 from lib.iterate_stop_guard import HARD_BLOCKER_CODES, _blocker_tool, _safe
 from lib.loop_state import is_unit_ready
 
@@ -95,8 +94,10 @@ OPERATOR_STOPS = ("abandoned-by-operator", "action-denied", "admin-merge-require
 def _touch_command(campaign: st.Campaign) -> str:
     try:
         tool = Path(__file__).resolve().parents[1].joinpath("checks", "check_campaign_session_lock.py")
+        if any(ch in f"{tool}{campaign.worktree}" for ch in ('"', "$", "`", "\n")):  # never embed a path the shell expands
+            raise ValueError("unsafe path")
         return f'`uv run "{tool}" touch --campaign-worktree "{campaign.worktree}" --session-id "$SHIPWRIGHT_SESSION_ID"`'
-    except (OSError, IndexError, RuntimeError):
+    except (OSError, IndexError, RuntimeError, ValueError):
         return "`check_campaign_session_lock.py touch` (see campaign-worktree.md)"
 
 
