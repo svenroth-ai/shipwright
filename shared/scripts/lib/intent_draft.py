@@ -14,10 +14,10 @@ from __future__ import annotations
 import copy
 
 from lib.intent_confirmation import element_hash, elements_of, is_verified
-from lib.intent_confirmation_rule import _trusted_records, evaluate
+from lib.intent_confirmation_rule import evaluate, latest_by_id
 from lib.intent_parser import format_intent, parse_intent
 
-_KINDS = (("intent", "INT", "intent"), ("non_goals", "NG", "non_goals"), ("capabilities", "CAP", "capabilities"), ("scenarios", "SCN", "scenarios"))
+_KINDS = (("intent", "INT"), ("non_goals", "NG"), ("capabilities", "CAP"), ("scenarios", "SCN"))
 
 
 def _text(item) -> str:
@@ -48,7 +48,7 @@ def build_doc(spec: dict, old: dict | None = None, reserved: frozenset[str] = fr
     if not isinstance(spec, dict) or not isinstance(spec.get("product"), str) or not spec["product"].strip():
         raise ValueError("the draft needs a non-empty product name")
     doc: dict = {"intent_version": 1, "product": spec["product"].strip()}
-    for key, kind, _ in _KINDS:
+    for key, kind in _KINDS:
         items = spec.get(key) or []
         if not isinstance(items, list):
             raise ValueError(f"{key} must be a list")
@@ -81,12 +81,14 @@ def draft_text(spec: dict, existing_text: str | None, reserved: frozenset[str] =
         try:
             old = parse_intent(existing_text)
         except ValueError:      # fail closed: an unreadable file that still shows a confirmed status is never overwritten
+            if "confirmed" in existing_text.lower():      # fail closed: text of the person's may be in there, so it is restored or fixed, never deleted
+                raise ValueError("intent.md does not parse and mentions 'confirmed': restore it from git or fix it by hand, never delete it; the draft does not overwrite it")
             if existing_text.strip():       # fail closed: any unreadable, non-empty file is the person's to fix or delete
                 raise ValueError("intent.md exists but does not parse: fix or delete it first, the draft does not overwrite it")
             old = None
         if old and any(e["status"] == "confirmed" for e in elements_of(old)):
             raise ValueError("intent.md already holds confirmed elements: an agent does not rewrite them (use the change flow)")
-    return format_intent(build_doc(spec, old if existing_text is not None else None, reserved if old else frozenset()))
+    return format_intent(build_doc(spec, old, reserved))      # records and spec rows that already name an id keep it reserved even after a worktree reset
 
 
 def ready_report(intent_text: str | None) -> dict:
@@ -108,13 +110,7 @@ def _unticked(doc: dict, files: dict[str, str]) -> list[str]:
 
     A record about older text (the draft was reworded or renumbered since) drops nothing: the element stays and is asked again.
     """
-    trusted, _problems = _trusted_records(files)
-    trusted.sort(key=lambda t: (str(t[2].get("ts")), t[0], t[1]))
-    latest: dict[str, tuple[dict, dict]] = {}
-    for _name, _i, rec in trusted:
-        for entry in rec.get("elements") or []:
-            if isinstance(entry, dict) and isinstance(entry.get("id"), str):
-                latest[entry["id"]] = (rec, entry)
+    latest = latest_by_id(files)
     return [e["id"] for e in doc["non_goals"] if e["id"] in latest and latest[e["id"]][1].get("selected") is False
             and latest[e["id"]][0].get("action") == "select" and e["status"] != "confirmed"
             and is_verified(latest[e["id"]][0]) and latest[e["id"]][1].get("sha256") == element_hash(e)]

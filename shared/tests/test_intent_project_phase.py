@@ -21,7 +21,7 @@ from lib.intent_parser import parse_intent
 from tools.verifiers.intent_first_check import check_intent_first
 from shared.tests._intent_confirmation_fixtures import confirm, drops, verifier_only  # noqa: F401  (a fixture, used through usefixtures)
 
-pytestmark = [pytest.mark.covers("FR-01.16"), pytest.mark.covers("FR-01.02/AC16"), pytest.mark.covers("FR-01.02/AC17"), pytest.mark.usefixtures("verifier_only")]   # the intent.md format and its flows; no AC is claimed
+pytestmark = [pytest.mark.covers("FR-01.16"), pytest.mark.covers("FR-01.02/AC16"), pytest.mark.covers("FR-01.02/AC17"), pytest.mark.usefixtures("verifier_only")]   # the intent.md format and its flows (FR-01.16), and the project phase's writer and summary (AC16, AC17)
 
 write_cli = load_cli("intent_write")
 render_cli = load_cli("intent_render")
@@ -47,12 +47,12 @@ def project(tmp_path: Path, rows, paths, scope: str = "full_app", draft: bool = 
     (tmp_path / ".git").mkdir(parents=True)
     (tmp_path / ".shipwright" / "config").mkdir(parents=True)
     (tmp_path / ".shipwright" / "config" / "shipwright_project_config.json").write_text(json.dumps({"scope": scope}), encoding="utf-8")
+    if draft:      # Step 1b first, as the skill orders it: the intent exists before any requirement row names an id
+        (spec_file := tmp_path / "draft.json").write_text(json.dumps(SPEC), encoding="utf-8")
+        assert write_cli.main(["draft", "--project-root", str(tmp_path), "--from-json", str(spec_file)]) == 0
     plan = tmp_path / ".shipwright" / "planning"
     (plan / "01-box").mkdir(parents=True)
     (plan / "01-box" / "spec.md").write_text(_spec_md(rows, paths), encoding="utf-8", newline="\n")
-    if draft:
-        (spec_file := tmp_path / "draft.json").write_text(json.dumps(SPEC), encoding="utf-8")
-        assert write_cli.main(["draft", "--project-root", str(tmp_path), "--from-json", str(spec_file)]) == 0
     return tmp_path
 
 

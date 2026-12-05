@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
@@ -54,12 +55,20 @@ def _issued_ids(root: Path) -> frozenset[str]:
     return frozenset(found)
 
 
+def _emit(report: dict) -> None:
+    """The report as UTF-8 bytes: a Windows pipe encodes ``print`` in the console code page and fails on a name like a CJK capability."""
+    sys.stdout.buffer.write((json.dumps(report, ensure_ascii=False) + "\n").encode("utf-8"))
+    sys.stdout.buffer.flush()
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")      # unique name: two sessions never share a temp file
+    tmp = Path(name)
     try:
-        tmp.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
-        os.replace(tmp, path)                        # an interrupted write never leaves half a file (single-writer tool: one fixed tmp name)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(text.encode("utf-8"))       # LF bytes on every platform: the digest is a hash of the content
+        os.replace(tmp, path)                        # an interrupted write never leaves half a file
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -76,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.mode == "draft":
             if not args.from_json:
                 raise ValueError("draft needs --from-json FILE")
-            spec = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+            spec = json.loads(Path(args.from_json).read_text(encoding="utf-8-sig"))
             _write(target, draft_text(spec, _read(target), _issued_ids(root)))
             report = {"written": INTENT_RELPATH, "status": "all assumption"}
         elif args.mode == "ready":
@@ -87,11 +96,17 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"{INTENT_RELPATH} does not exist")
             new_text, report = confirm_doc(text, _record_files(root))
             if new_text != text:
+                if _read(target) != text:      # a draft landed while this ran: single-session contract, so refuse instead of overwriting it
+                    raise ValueError(f"{INTENT_RELPATH} changed while confirming: run confirm again")
                 _write(target, new_text)
+            if report["unresolved"]:      # code, not prose, is the guard: F11 would red on these, so Step 8 does not finish green
+                _emit(report)
+                print("intent_write: unresolved confirmation problems (ask dialog 1 again or fix the element): " + "; ".join(report["unresolved"]), file=sys.stderr)
+                return 1
     except (ValueError, OSError) as exc:
         print(f"intent_write: {exc}", file=sys.stderr)
         return 1
-    print(json.dumps(report, ensure_ascii=False))
+    _emit(report)
     return 0
 
 

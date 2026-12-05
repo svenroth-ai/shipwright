@@ -18,7 +18,7 @@ sys.path.insert(0, str(PLUGIN_ROOT))
 
 from scripts.audit import group_p  # noqa: E402
 
-pytestmark = [pytest.mark.covers("FR-01.10"), pytest.mark.covers("FR-01.02/AC16")]  # advisory audit group over the intent pyramid; no AC is claimed
+pytestmark = [pytest.mark.covers("FR-01.10"), pytest.mark.covers("FR-01.02/AC16")]  # advisory audit group over the intent pyramid; AC16 is the project-phase promise these briefs prove
 
 _SHARED = PLUGIN_ROOT.parent.parent / "shared" / "scripts" / "tools"
 _HEAD = "| ID | Area | Capability | Name | Priority | Description | Basis | Layers |\n|---|---|---|---|---|---|---|---|\n"
@@ -105,9 +105,9 @@ _FIRST = (
 def _project_check(root: Path) -> dict:
     """The shared project-phase check, run in its own process (its ``lib`` is the shared package, not this plugin's)."""
     done = subprocess.run([sys.executable, "-c", _FIRST, str(PLUGIN_ROOT.parent.parent / "shared" / "scripts"), str(root)],
-                          capture_output=True, text=True, check=False)
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)
+                          capture_output=True, check=False)
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
+    return json.loads(done.stdout.decode("utf-8"))
 
 
 def _full_app(root: Path) -> Path:

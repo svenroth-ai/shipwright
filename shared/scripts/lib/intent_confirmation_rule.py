@@ -47,6 +47,21 @@ def _trusted_records(files: dict[str, str]) -> tuple[list[tuple[str, int, dict]]
     return trusted, problems
 
 
+def _latest(trusted: list[tuple[str, int, dict]]) -> dict[str, tuple[dict, dict]]:
+    """The LATEST trusted record (by ts) per element id, with that id's entry: what F11 and ``confirm`` both read."""
+    latest: dict[str, tuple[dict, dict]] = {}
+    for _name, _i, rec in sorted(trusted, key=lambda t: (str(t[2].get("ts")), t[0], t[1])):
+        for entry in rec.get("elements") or []:
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+                latest[entry["id"]] = (rec, entry)
+    return latest
+
+
+def latest_by_id(files: dict[str, str]) -> dict[str, tuple[dict, dict]]:
+    """Public form of the rule's "latest record per id" over the trusted records of ``files`` (the same chain and writer checks)."""
+    return _latest(_trusted_records(files)[0])
+
+
 def evaluate(intent_text: str, files: dict[str, str]) -> list[str]:
     """Problems with the committed ``intent.md`` and its confirmation drop files; empty means clean.
 
@@ -60,12 +75,7 @@ def evaluate(intent_text: str, files: dict[str, str]) -> list[str]:
     except ValueError as exc:
         return [f"cannot verify: intent.md is unparseable ({exc})"]
     trusted, problems = _trusted_records(files)
-    trusted.sort(key=lambda t: (str(t[2].get("ts")), t[0], t[1]))
-    latest: dict[str, tuple[dict, dict]] = {}
-    for _name, _i, rec in trusted:
-        for entry in rec.get("elements") or []:
-            if isinstance(entry, dict) and isinstance(entry.get("id"), str):
-                latest[entry["id"]] = (rec, entry)
+    latest = _latest(trusted)
     digest = doc_digest(doc)
     present = {e["id"] for e in elements_of(doc)}
     for el in elements_of(doc):

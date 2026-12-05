@@ -6,8 +6,6 @@ page and the audit show. The page itself is rendered to ``.shipwright/runtime/in
 
 from __future__ import annotations
 
-from lib.intent_page import Context
-
 PAGE_RELPATH = ".shipwright/runtime/intent-page.md"
 _LINE_MAX = 110
 
@@ -17,8 +15,8 @@ def _short(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def render_summary(doc: dict, ctx: Context, link: str) -> str:
-    """``Intent of <product>`` + one line per CAP (name and sentence) + counts + the link; no FR or AC text, so it reads the same before and after Step 6."""
+def render_summary(doc: dict, link: str) -> str:
+    """``Intent of <product>`` + one line per capability (id, name, sentence) + counts + the link; no FR or AC text, so it reads the same before and after Step 6."""
     caps = doc["capabilities"]
     lines = [f"Intent of {doc['product']}: {len(caps)} capabilities, {len(doc['scenarios'])} key scenarios, {len(doc['non_goals'])} non-goals."]
     for cap in caps:

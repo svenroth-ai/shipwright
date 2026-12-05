@@ -38,7 +38,7 @@ def render(root: Path, detail: bool, summary: bool = False) -> str:
         page = root / PAGE_RELPATH
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_bytes(render_page(doc, stand, ctx).encode("utf-8"))
-        return render_summary(doc, ctx, str(page.resolve()))
+        return render_summary(doc, str(page.resolve()))
     return render_detail(doc, stand, ctx) if detail else render_page(doc, stand, ctx)
 
 

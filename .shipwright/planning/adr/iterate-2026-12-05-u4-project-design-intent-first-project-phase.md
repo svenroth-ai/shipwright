@@ -1,0 +1,69 @@
+# Intent first in the project phase, written and confirmed through code
+
+Run-ID: iterate-2026-12-05-u4-project-design (campaign intent-pyramid, unit U4). Spec: `.shipwright/planning/iterate/iterate-2026-12-05-u4-project-design.md`.
+
+## Context
+
+The project phase wrote requirements first. `intent.md` (purpose, non-goals, capabilities, key scenarios) was never produced there, so nothing sat above the requirements to check them against, and the person confirmed the split structure as raw manifest text.
+
+## Decision
+
+- **Step 1b** drafts `intent.md` before any requirement, in the order intent, non-goals, capabilities, scenarios, then requirements. The agent supplies texts; `intent_write.py draft` assigns ids and forces every status to `assumption`.
+- **Step 4** points the person at a rendered page (`intent_render.py --summary`), runs the two dialogs (dialog 1 built by `intent_confirm_question.py`, dialog 2 contrast questions), then approves the split structure by its path.
+- **Step 8** runs `intent_write.py confirm` last (a confirmed draft is frozen), then prints the capability summary and the page link. `confirm` flips an element only when the F11 `evaluate` rule accepts it against the hook's records, drops only an unticked non-goal whose latest verified `select` record is about the current text, and exits 1 when `evaluate` still reports problems.
+- **Step 6** needs the `intent_write.py ready` guard (missing, unparseable, or without purpose, capability or scenario is exit 1) and writes a `Capability` column and a `## Scenario paths` table.
+- `check_intent_first` is a WARNING, strict-exempt until U11. Design flows carry `<!-- Scenario: SCN-nn -->`; a missing or unknown scenario is a warning in the flows gate only.
+
+## Reviews and dispositions
+
+### External plan review (OpenAI revise, GLM approve) and internal plan arms
+
+| Finding | Disposition |
+|---|---|
+| Step 6 could run after a resumed session without an intent | accepted-and-fixed: `intent_write.py ready` guard in Step 6, test of the resume case |
+| A second flow-comment in one design flow was ignored | accepted-and-fixed: `findall`, test with two comments |
+| `draft` over a confirmed file | accepted-and-fixed: refused, tested through the CLI |
+| Page and summary stale after an edit between dialogs | accepted-and-fixed: re-render before each dialog, test |
+| Legacy 7-column project without an intent | accepted-and-fixed: one warning, no error, tested |
+| Project check and group P could drift | accepted-and-fixed: permanent parity tests in the compliance suite on the same briefs and on seeded gaps |
+| opus-plan-reviewer: unreadable `intent.md` with a confirmed line overwritten | accepted-and-fixed: refuse any unreadable non-empty file |
+| opus-plan-reviewer: non-goal dropped by id alone | accepted-and-fixed: drop only on a verified record of the current text |
+| opus-plan-reviewer: edit after confirm dead-ends | accepted-and-fixed: `confirm` moved to Step 8 |
+| opus-plan-reviewer low: recording hook needs `shipwright-iterate`; "0 requirements" before Step 6; extension FR check | accepted: documented in Step 4, count dropped from the summary, extension check deferred to U5/U11 |
+
+### Architecture reviews
+
+External (GLM approve, OpenAI approve) and internal (approve). One suggestion declined: GLM proposed folding `--summary` into `intent_write.py`. Kept separate: rendering reads, `intent_write.py` writes, and the read tool must never gain a write path.
+
+### Code cascade (all `opus`)
+
+- spec-reviewer: PASS, two rounds.
+- code-reviewer: no high finding. Medium (new tests did not carry the new AC tags): fixed. Lows: reason report on `confirm` (fixed later as `unresolved`), duplicated "latest record" loop (fixed: public `latest_by_id` in `intent_confirmation_rule`), duplicated page write (rebutted: two lines in two read tools, a shared helper would couple them), regex for scenario ids and hard-coded intent path in `check-design-gates.py` (rebutted: the design plugin loads `design_gate_extras` flat, where `lib` is the plugin's own package, so importing `lib.intent_parser` there would collide; the gate file is at its 300-line cap), pointer test and misnamed test (fixed).
+- external code review (GLM revise, OpenAI revise): Brief package path bypassed Step 1b (fixed), legacy Extension exempt from `ready` (fixed in Step 6 text), summary count mismatch between approval and end (fixed: no counts), purpose not required (fixed), unreadable `intent.md` aborting the flows gate (fixed), unknown scenario in path rows (fixed), `check-design-gates.py` `project_root` (verified defined).
+- doubt-reviewer, three rounds plus the coordinator's fresh round:
+  - Round 1: renumbering on re-draft (fixed: ids kept by name or text), check not strict-exempt (fixed), `_unticked` ignoring action and status (fixed: `action == select`, not already confirmed), `confirm` not reporting what F11 reds (fixed: `unresolved`), `[confirmed]` substring guard and non-atomic write (fixed), dead-end advice in Step 6/8 and git prerequisite (fixed in text).
+  - Round 2: an orphaned old id reused after drop or rename (fixed: old ids stay reserved), follow-on stale untick, unnamed capability crash, tests not pinning the `action` branch (fixed).
+  - Round 3: hole refilled two drafts later, name match order dependence, capability without text crash, shared temp name (fixed: ids named by confirmation records and spec rows stay reserved, two-pass name then text matching, text guard).
+  - Coordinator round on the merged head: `confirm` must exit 1 on `unresolved` (fixed: code, not prose, is the guard), refusal text must never say delete for a file mentioning confirmed (fixed), reserve ids even without an old `intent.md` (fixed: records and spec rows reserve ids after a worktree reset), unique temp file and no lost draft (fixed: `tempfile.mkstemp`, `confirm` refuses when the file changed while it ran; single-session is the contract, a residual window between the re-read and the replace is accepted).
+  - Coordinator code review: UTF-8 stdout (fixed: bytes to `sys.stdout.buffer`), `utf-8-sig` for `--from-json`, dead `ctx` parameter and wrong docstring, unused `_KINDS` field, redundant expression, wrong "no AC is claimed" comments (all fixed), `_project_check` decoding (fixed). `_unticked` stricter than F11 `evaluate` on an edit-with-untick: kept stricter on purpose and made `unresolved` equal to what F11 reds, with a test through the real hook (tick one, type Other).
+
+## Confidence calibration (Step 3.8)
+
+Boundaries: draft -> hook record -> confirm -> F11 `evaluate`; human-edited `intent.md`; JSON input and stdout encoding.
+
+| Probe | Result |
+|---|---|
+| Doubt rounds 1 to 3 on id stability, untick and overwrite paths | found bugs each round, all fixed |
+| Non-ASCII capability name through a real process with a cp1252 pipe and a BOM in the JSON input | found: stdout raised on non-ASCII; fixed (bytes) and tested |
+| Round trip: draft, real hook accepts every element, `confirm`, F11 `evaluate` | no finding |
+| BOM and CRLF `intent.md` through `ready` and `confirm` | no finding |
+
+Two consecutive probes without a finding: the asymptote is reached for this boundary. Not probed: a real person answering the live dialogs (`requires-interactive-tty`), concurrent sessions writing `intent.md` (single-session contract).
+
+## Consequences
+
+Every new project carries an intent before its first requirement. Gate P is green on two briefs written the skill way. Legacy projects only see warnings. Non-interactive runs leave every element `assumption`. The adopt producer still emits the 7-column header (U5).
+
+## Rejected
+
+Prompt-only writing (the agent could set `confirmed`); a blocking project check now (deferred to U11); changing the adopt template here (U5); folding `--summary` into `intent_write.py`.

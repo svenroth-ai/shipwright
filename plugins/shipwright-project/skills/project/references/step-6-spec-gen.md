@@ -12,7 +12,7 @@ See [spec-generation.md](spec-generation.md) for file formats.
 - `{planning_dir}/intent.md` - the capabilities and key scenarios every FR hangs under (Step 1b; **no FR is written before it exists**)
 
 **Guard first (blocking; not for an Extension of a project that has no `intent.md`, which keeps the seven-column FR table without `Capability` and has no scenario paths):** `uv run "{shared_root}/scripts/tools/intent_write.py" ready --project-root "$(pwd)"` must exit 0 (it also
-lists the capability ids the `Capability` column takes). Exit 1 means the intent is missing or empty: a resumed session goes back to Step 1b, it never writes a requirement around it.
+lists the capability ids the `Capability` column takes). Exit 1 means the intent is missing, unparseable, or lacks a purpose, a capability or a key scenario (the stderr line says which): a resumed session goes back to Step 1b, it never writes a requirement around it.
 
 For each split that needs writing:
 1. Write `spec.md` using the guidelines in spec-generation.md. Every FR row names exactly one capability of `intent.md` in the

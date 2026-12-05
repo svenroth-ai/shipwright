@@ -16,6 +16,7 @@ from _intent_question_helpers import load_cli  # noqa: E402
 from test_intent_project_phase import GOOD_PATHS, GOOD_ROWS, SPEC, project  # noqa: E402
 
 from lib import intent_confirmation as ic
+from lib import intent_confirmation_rule as write_rule
 from lib import intent_draft as write_draft
 from lib.intent_draft import draft_text
 from lib.intent_parser import parse_intent
@@ -42,13 +43,70 @@ def test_a_draft_never_overwrites_an_unreadable_non_empty_file_in_any_spelling(t
             draft_text(SPEC, broken)
 
 
-def test_an_other_only_answer_never_drops_a_non_goal_and_a_confirmed_one_is_never_dropped(tmp_path):
+def test_an_empty_record_set_and_a_confirmed_non_goal_never_drop_anything(tmp_path):
     root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
     doc = parse_intent((root / ic.INTENT_REL).read_text(encoding="utf-8"))
-    files = {"x.jsonl": ""}
-    assert write_draft._unticked(doc, files) == []
+    assert write_draft._unticked(doc, {"x.jsonl": ""}) == []
     doc["non_goals"][0]["status"] = "confirmed"
-    assert write_draft._unticked(doc, files) == []
+    assert write_draft._unticked(doc, {"x.jsonl": ""}) == []
+
+
+def test_a_tick_one_and_type_other_answer_keeps_the_unticked_non_goal_and_confirm_exits_1_like_f11_would_red(tmp_path, capsys):
+    """The real hook records action=edit with NG-02 unselected: confirm must not drop NG-02, and the same problem F11 reds is what confirm reports."""
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    text = (root / ic.INTENT_REL).read_text(encoding="utf-8")
+    confirm(root, text, ids=("NG-01", "NG-02"), multi=True, options=("NG-01 delivery", "NG-02 social"), answer="NG-01 delivery, but keep one more", header="Intent: NGs")
+    capsys.readouterr()
+    code = write_cli.main(["confirm", "--project-root", str(root)])
+    out = json.loads(capsys.readouterr().out)
+    final = (root / ic.INTENT_REL).read_text(encoding="utf-8")
+    files = drops(root)
+    assert "NG-02" in [e["id"] for e in parse_intent(final)["non_goals"]] and "NG-02" not in out["dropped"]
+    assert out["unresolved"] == write_rule.evaluate(final, files)      # code reports exactly what F11 reds
+    assert (code == 1) == bool(out["unresolved"])
+
+
+def test_a_hand_written_confirmed_without_a_record_makes_confirm_exit_1(tmp_path, capsys):
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    path = root / ic.INTENT_REL
+    path.write_text(path.read_text(encoding="utf-8").replace("[assumption]", "[confirmed]", 1), encoding="utf-8")
+    capsys.readouterr()
+    assert write_cli.main(["confirm", "--project-root", str(root)]) == 1
+    err = capsys.readouterr().err
+    assert "unresolved" in err and "no recorded confirmation" in err
+
+
+def test_the_refusal_for_an_unreadable_file_that_mentions_confirmed_never_says_delete():
+    for broken in ("- CAP-01 A: t. [Confirmed]\nnot an intent file", "CONFIRMED but not parseable"):
+        with pytest.raises(ValueError) as caught:
+            draft_text(SPEC, broken)
+        msg = str(caught.value)
+        assert "restore it from git" in msg and "never delete" in msg and "or delete" not in msg
+
+
+def test_a_deleted_intent_with_spec_rows_present_never_reissues_an_id_the_specs_name(tmp_path):
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)      # spec.md names CAP-01, CAP-02, SCN-01, SCN-02
+    (root / ic.INTENT_REL).unlink()
+    (root / "draft.json").write_text(json.dumps(SPEC), encoding="utf-8")
+    assert write_cli.main(["draft", "--project-root", str(root), "--from-json", str(root / "draft.json")]) == 0
+    doc = parse_intent((root / ic.INTENT_REL).read_text(encoding="utf-8"))
+    named = {"CAP-01", "CAP-02", "SCN-01", "SCN-02"}
+    assert not named & {e["id"] for k in ("capabilities", "scenarios") for e in doc[k]}
+
+
+def test_a_non_ascii_capability_name_reaches_stdout_as_utf8_bytes_through_a_real_process(tmp_path):
+    import subprocess
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS, draft=False)
+    spec = {**SPEC, "capabilities": [{"name": "\u9910\u5385 Caf\u00e9", "text": "Order food."}]}
+    (root / "draft.json").write_bytes(b"\xef\xbb\xbf" + json.dumps(spec, ensure_ascii=False).encode("utf-8"))      # a BOM too: utf-8-sig
+    tool = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "intent_write.py"
+    done = subprocess.run([sys.executable, str(tool), "ready", "--project-root", str(root)], capture_output=True, check=False)
+    assert done.returncode == 1      # no intent yet
+    done = subprocess.run([sys.executable, str(tool), "draft", "--project-root", str(root), "--from-json", str(root / "draft.json")], capture_output=True, check=False)
+    assert done.returncode == 0, done.stderr
+    done = subprocess.run([sys.executable, str(tool), "ready", "--project-root", str(root)], capture_output=True, check=False, env={**__import__("os").environ, "PYTHONIOENCODING": "cp1252"})
+    assert done.returncode == 0, done.stderr
+    assert "\u9910\u5385 Caf\u00e9" in json.loads(done.stdout.decode("utf-8"))["capabilities"][0]
 
 
 def test_the_confirm_report_names_what_f11_would_still_red(tmp_path, capsys):
@@ -122,3 +180,28 @@ def test_a_capability_without_text_is_a_clean_refusal_with_and_without_an_old_fi
     for existing in (None, draft_text(SPEC, None)):
         with pytest.raises(ValueError, match="no text"):
             draft_text(bad, existing)
+
+
+def test_probe_round_trip_draft_then_the_real_hook_then_confirm_leaves_a_file_f11_accepts(tmp_path, capsys):
+    """Confidence probe 1 (producer -> record -> consumer): every element accepted through the real hook ends confirmed and F11 reds nothing."""
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    text = (root / ic.INTENT_REL).read_text(encoding="utf-8")
+    confirm(root, text, ids=("INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"), multi=True, options=("INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"),
+            answer="INT-01, CAP-01, CAP-02, SCN-01, SCN-02", header="Intent: all")
+    capsys.readouterr()
+    code = write_cli.main(["confirm", "--project-root", str(root)])
+    out = json.loads(capsys.readouterr().out)
+    final = (root / ic.INTENT_REL).read_text(encoding="utf-8")
+    assert write_rule.evaluate(final, drops(root)) == out["unresolved"]
+    assert (code == 0) == (out["unresolved"] == []) and set(out["confirmed"]) <= {"INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"}
+
+
+def test_probe_a_bom_and_crlf_intent_file_is_read_by_ready_and_confirm(tmp_path, capsys):
+    """Confidence probe 2 (human-edited format): an editor that saved intent.md with a BOM and CRLF must not make the guard fail."""
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    path = root / ic.INTENT_REL
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    capsys.readouterr()
+    assert write_cli.main(["ready", "--project-root", str(root)]) == 0
+    write_cli.main(["confirm", "--project-root", str(root)])      # the exit code is about records, not the BOM
+    assert "front matter" not in capsys.readouterr().err
