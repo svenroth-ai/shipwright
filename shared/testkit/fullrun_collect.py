@@ -61,9 +61,10 @@ def collect(out: Path, run: dict, s, golden, transcript: Path | None) -> None:
     if ev["changelog"] is not None:
         shutil.copyfile(s.repo / "CHANGELOG.md", out / "collected" / "CHANGELOG.md")
     replay_path = Path(golden.__path__[0]) / run["replay_trace"]
-    replay = json.loads(replay_path.read_text(encoding="utf-8"))
+    replay_text = replay_path.read_bytes().decode("utf-8")
+    replay = json.loads(replay_text)
     write_diff(out, run, replay, trace, ev, cmds, questions, source, s)
-    committed = replay_path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+    committed = replay_text.replace("\r\n", "\n")
     differs = source == "dry" and committed != text
     if source == "dry":
         print("dry trace " + ("differs from the committed replay trace" if differs else "IDENTICAL to the committed replay trace"))

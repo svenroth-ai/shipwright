@@ -3,7 +3,9 @@
 Every changelog scenario is either held equal to its committed trace here (``EQUAL``) or named with its by-design reason
 (``BY_DESIGN``); a test checks that the two tables together cover every scenario the changelog's golden root defines.
 Network: the first build of the module runs the harness's one online ``uv`` resolve (``warm_uv``) for the exported tree; the
-later builds reuse that cache, and the refusal tests that never replay skip the warm-up altogether."""
+later builds reuse that cache. The refusal tests that build a scenario with no set-up steps skip the warm-up (the build of such a
+scenario runs no ``uv`` command, which the refusal test asserts through ``prior_steps`` and ``dispatch``); S6, S7a and S13 run set-up
+steps first and take the shared warm cache."""
 
 from __future__ import annotations
 
@@ -117,17 +119,22 @@ def test_every_changelog_scenario_is_held_equal_or_named_with_its_reason(isolate
     refused = {(sid, layout) for sid in BY_DESIGN for layout in table[sid][1].layouts}
     assert len(equal) == len(EQUAL) and not {sid for sid, _ in equal} & set(BY_DESIGN)
     assert equal | refused == known
+    assert all(len(table[sid][1].layouts) == 1 for sid in BY_DESIGN)  # the refusal test builds each one's only layout
 
 
+_SETS_UP = {"S6", "S7a", "S13"}  # the build runs earlier steps (prior_steps, or the dispatch set-up) before it stops
 _REFUSAL_TEXT = {_STEP: "dry replays a whole release flow", _HOOK: "injects a fault before"}
 
 
 @pytest.mark.covers("FR-01.11/AC98")
 @pytest.mark.parametrize("scenario", sorted(BY_DESIGN))
 def test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class(tmp_path, home, monkeypatch, isolated_imports, scenario):
-    out = _build(tmp_path, home, monkeypatch, scenario, warm=False)  # no uv resolve: nothing is replayed
+    out = _build(tmp_path, home, monkeypatch, scenario, warm=scenario in _SETS_UP)
     reason = BY_DESIGN[scenario]
-    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["kind"] == ("step" if reason == _STEP else "release_flow")
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    assert run["kind"] == ("step" if reason == _STEP else "release_flow")
+    if scenario not in _SETS_UP:  # nothing ran before the capture point, so the build needed no uv resolve
+        assert not run["prior_steps"] and not run["dispatch"]
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["dry", "--out", str(out)])
     assert _REFUSAL_TEXT.get(reason, "waits for a person's merge") in str(stopped.value)
@@ -188,3 +195,28 @@ def test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evi
     assert stopped.value.code == 1
     assert "dry trace differs from the committed replay trace" in capsys.readouterr().out
     assert (out / "collected" / "trace.json").is_file()
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+def test_dry_refuses_a_run_without_a_flow_or_autonomy_setting(tmp_path, home, monkeypatch, isolated_imports):
+    out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    run["flow"], run["autonomy"] = {"autonomy": None}, None
+    (out / "run.json").write_text(json.dumps(run), encoding="utf-8")
+    with pytest.raises(SystemExit) as stopped:
+        runscenario.main(["dry", "--out", str(out)])
+    assert "no flow or autonomy setting" in str(stopped.value) and not (out / "dry.started").exists()
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+def test_build_refuses_a_definition_whose_skill_path_is_not_a_file_in_the_tree(tmp_path, home, monkeypatch, isolated_imports):
+    plugin = "plugins/shipwright-changelog"
+    definition = {"version": 2, "plugin": "shipwright-changelog", "plugin_root": plugin, "skill_path": f"{plugin}/skills/changelog/NO-SUCH.md",
+                  "test_roots": [f"{plugin}/tests"], "scenarios": []}
+    file = tmp_path / "definition.json"
+    file.write_text(json.dumps(definition), encoding="utf-8")
+    monkeypatch.setattr(fullrun_tree, "WORK_ROOT", home)
+    monkeypatch.setattr(fullrun_tree, "warm_uv", lambda tree, tmp: None)
+    with pytest.raises(SystemExit) as stopped:
+        runscenario.main(["build", "S1", "--out", str(tmp_path / "run"), "--repo", str(_REPO), "--definition", str(file)])
+    assert "NO-SUCH.md is not a file in the exported tree" in str(stopped.value)

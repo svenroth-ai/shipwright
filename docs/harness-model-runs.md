@@ -44,7 +44,7 @@ All commands run from the repository root; `runscenario.py` starts from any fold
    (a separate `build` into `<check dir>`, never the run dir the model will use: the replay changes the scratch project, and `dry`
    refuses a folder it or a model has already used) replays the recorded flow over the built scratch with no model. Then
    `collect` (step 5) prints `dry trace IDENTICAL to the committed replay trace`; **a differing dry trace also makes `collect` exit non-zero (after it has written
-   `collected/`).** If it prints `differs` for a scenario in the equal list below, the harness or the scratch is wrong, not the
+   `collected/`), but exit 1 also covers other refusals, so the printed `differs` line is the signal.** If it prints `differs` for a scenario in the equal list below, the harness or the scratch is wrong, not the
    model: stop there. Builds at one commit run one at a time (the exported tree is shared and a second build can replace it mid-extract).
    Which changelog scenarios `dry` covers, all 47 accounted for (a test checks the two lists against the golden root):
    - **Equal to the committed trace, held in CI:** S1 (both layouts), S1d, S1t, S2g, S2a, S2u (both layouts each), S5a, S5b, S11a, S12a, S12b,
@@ -57,8 +57,8 @@ All commands run from the repository root; `runscenario.py` starts from any fold
 
    `dry` does not cover the bare-`gh` path: it drops the `ghbin` folder from `PATH`, because a replayed script that found the
    logged-in `gh` shim there would add `gh` calls the replay never makes. A model run keeps that folder, so the shim logs those calls
-   with `via: bare`. When reading `diff.md`, a `gh` call logged as `via: bare` that a skill script made is not model behaviour; the harness
-   does not tag it, read it by hand.
+   with `via: bare`. When reading `diff.md`, a `gh` call logged as `via: bare` that a skill script made is not model behaviour. `diff.md` words such a line neutrally
+   (`bare gh on PATH (the model, or a script that found the shim)`) because the log cannot tell the two apart: read it by hand.
 4. **Spawn the Opus subagent** with the content of `<run dir>/prompt-sub.md` as its prompt (Agent tool, model `opus`).
    It reads the skill from the exported tree, runs every shell command as `source <run dir>/env.sh && cd <scratch> && ...`
    and ends with its closing summary, the `OPERATOR-QUESTION` and `OPERATOR-ANSWER` lines, one `CMD:` line per command and
