@@ -38,7 +38,6 @@ from scripts.lib.data_collector import (
 from scripts.lib.rtm_generator import generate as generate_rtm
 from scripts.lib.test_evidence import generate as generate_test_evidence
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 # Needle prefix chosen to be unique against heading text + neighbour rows.
 _NEEDLE_PREFIX = "ZZZ_drift_"

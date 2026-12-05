@@ -13,7 +13,6 @@ from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEven
 from scripts.lib.rtm_generator import generate
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 _INTENT = """---
 intent_version: 1
@@ -80,6 +79,7 @@ def _summary(out: str) -> list[str]:
     return out.split("## Verification Timeline")[0].splitlines()
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_rows_are_grouped_by_capability_with_names_from_intent(tmp_path):
     root = _project(tmp_path)
     out = generate(_data(root, [_req("FR-01.01", "CAP-01"), _req("FR-01.02", "CAP-02")],
@@ -89,6 +89,7 @@ def test_rows_are_grouped_by_capability_with_names_from_intent(tmp_path):
     assert out.index("CAP-01 Build new") < out.index("FR-01.01") < out.index("CAP-02 Verify") < out.index("FR-01.02")
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_an_fr_without_a_capability_lands_in_unassigned_last(tmp_path):
     root = _project(tmp_path)
     out = generate(_data(root, [_req("FR-01.01", "CAP-01"), _req("FR-01.02", ""), _req("FR-01.03", "CAP-9")],
@@ -97,6 +98,7 @@ def test_an_fr_without_a_capability_lands_in_unassigned_last(tmp_path):
     assert out.count("**Unassigned**") == 1                      # blank and a malformed id share the group
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_spec_without_the_column_renders_one_flat_table(tmp_path):
     root = _project(tmp_path, intent=False)
     out = generate(_data(root, [_req("FR-01.01"), _req("FR-01.02")], [_ev(1, ["FR-01.01"])]))
@@ -104,6 +106,7 @@ def test_a_spec_without_the_column_renders_one_flat_table(tmp_path):
     assert "| Requirement | Status |" in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_scenarios_come_from_the_scenario_paths_table(tmp_path):
     root = _project(tmp_path)
     out = generate(_data(root, [_req("FR-01.01", "CAP-01"), _req("FR-01.02", "CAP-01"), _req("FR-01.03", "CAP-01")],
@@ -113,12 +116,14 @@ def test_scenarios_come_from_the_scenario_paths_table(tmp_path):
     assert rows == {"FR-01.01": "SCN-01", "FR-01.02": "SCN-01, SCN-02", "FR-01.03": "—"}
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_status_is_one_phrase_never_covered_next_to_missing(tmp_path):
     root = _project(tmp_path)
     out = generate(_data(root, [_req("FR-01.01", "CAP-01")], [_ev(1, ["FR-01.01"])]))
     assert "COVERED" not in out and "MISSING" not in out and "NO TESTS" not in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_summary_is_short_and_no_cell_holds_an_fr_paragraph(tmp_path):
     """24 FRs under 9 capabilities - shipwright's own shape - stay under 60 lines."""
     root = _project(tmp_path)
@@ -132,6 +137,7 @@ def test_the_summary_is_short_and_no_cell_holds_an_fr_paragraph(tmp_path):
     assert "A paragraph." not in "\n".join(summary)
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_attention_list_is_capped_and_says_how_many_more(tmp_path):
     root = _project(tmp_path)
     reqs = [_req(f"FR-01.{i:02d}", "CAP-01") for i in range(1, 11)]
@@ -141,6 +147,7 @@ def test_the_attention_list_is_capped_and_says_how_many_more(tmp_path):
     assert "… and 4 more in the table below" in block
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_verdict_is_the_first_line_after_the_provenance(tmp_path):
     root = _project(tmp_path)
     out = generate(_data(root, [_req("FR-01.01", "CAP-01"), _req("FR-01.02", "CAP-01")], [_ev(1, ["FR-01.01"])]))
@@ -149,6 +156,7 @@ def test_the_verdict_is_the_first_line_after_the_provenance(tmp_path):
     assert out.index(first) < out.index("## Needs attention")
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_timeline_is_folded_and_the_page_is_deterministic(tmp_path):
     root = _project(tmp_path)
     data = _data(root, [_req("FR-01.01", "CAP-01")], [_ev(i, ["FR-01.01"], ts=f"2026-06-{i:02d}T00:00:00Z") for i in range(1, 15)])
@@ -157,6 +165,7 @@ def test_the_timeline_is_folded_and_the_page_is_deterministic(tmp_path):
     assert out.count("<details>") == 1 and "showing 10 of 14" in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_stale_capability_id_keeps_its_group_without_a_name(tmp_path):
     """A CAP the FR table names but intent.md no longer has (renumbered, retired) is not hidden:
     it stays a visible group under its own id, the nameless label is the signal (audit group P
@@ -166,6 +175,7 @@ def test_a_stale_capability_id_keeps_its_group_without_a_name(tmp_path):
     assert "| **CAP-07** (1 of 1 tested) | | | | |" in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_event_behind_last_verified_is_pinned_when_newer_events_ran_no_tests(tmp_path):
     root = _project(tmp_path)
     events = [_ev(1, ["FR-01.01"], ts="2026-06-01T00:00:00Z")]                       # the only tested run
@@ -174,6 +184,7 @@ def test_the_event_behind_last_verified_is_pinned_when_newer_events_ran_no_tests
     assert '<a id="evt-00000001"></a>' in out and "2026-06-01 ([iter](#evt-00000001))" in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_project_with_no_events_keeps_the_legacy_view_the_gates_read(tmp_path):
     """The pre-commit coverage gate and Cmp2 parse the legacy 'Traceability coverage' line."""
     root = _project(tmp_path)
@@ -181,6 +192,7 @@ def test_a_project_with_no_events_keeps_the_legacy_view_the_gates_read(tmp_path)
     assert "| Traceability coverage |" in out and "## Requirements by capability" not in out
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_collided_display_id_never_reads_as_plainly_tested(tmp_path):
     root = _project(tmp_path)
     import json

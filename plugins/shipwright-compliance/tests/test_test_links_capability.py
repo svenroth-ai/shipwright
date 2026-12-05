@@ -14,7 +14,6 @@ import jsonschema
 from scripts.lib.collectors.test_links import build_manifest
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 _SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "scripts" / "lib" / "traceability_schema.json")
                      .read_text(encoding="utf-8"))
@@ -45,29 +44,34 @@ def _manifest(tmp_path: Path, spec: str) -> dict:
     return build_manifest(tmp_path)["requirements"]
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_capability_and_sorted_scenarios_are_carried(tmp_path):
     reqs = _manifest(tmp_path, _WITH)
     assert reqs["03::FR-03.01"]["capability"] == "CAP-01"
     assert reqs["03::FR-03.01"]["scenarios"] == ["SCN-01", "SCN-02"]
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_only_a_single_cap_id_is_carried(tmp_path):
     reqs = _manifest(tmp_path, _WITH)
     for fr in ("03::FR-03.02", "03::FR-03.03", "03::FR-03.04"):    # several ids, blank, malformed
         assert "capability" not in reqs[fr]
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_malformed_scenario_id_is_left_out(tmp_path):
     reqs = _manifest(tmp_path, _WITH)
     assert reqs["03::FR-03.02"]["scenarios"] == ["SCN-02"]          # "bad" never reaches the node
     assert "scenarios" not in reqs["03::FR-03.03"]
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_spec_without_either_emits_neither_key(tmp_path):
     node = _manifest(tmp_path, _WITHOUT)["03::FR-03.01"]
     assert "capability" not in node and "scenarios" not in node
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_schema_accepts_the_new_keys_and_refuses_a_bad_one(tmp_path):
     manifest = build_manifest(tmp_path)  # empty repo
     reqs = _manifest(tmp_path, _WITH)

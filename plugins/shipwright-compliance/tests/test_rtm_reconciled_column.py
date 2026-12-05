@@ -22,7 +22,6 @@ from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEven
 from scripts.lib.rtm_generator import generate
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 
 def _data(tmp_path: Path, events, requirements=None) -> ComplianceData:
@@ -57,6 +56,7 @@ def _ev(eid, ts, *, frs=("FR-01.01",), passed=0, total=0, fr_impact=None, desc="
 # Reconciled? column
 # ---------------------------------------------------------------------------
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestReconciliationStatus:
     def test_header_has_the_four_plain_columns(self, tmp_path: Path):
         result = generate(_data(tmp_path, [_ev("evt-00000001", "2026-06-01T00:00:00Z",
@@ -111,6 +111,7 @@ class TestReconciliationStatus:
         assert "FR-01.01" in block and "Needs re-verification" in block
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestStatusAgreesWithHelper:
     def test_per_fr_status_matches_compute_reconciliation(self, tmp_path: Path):
         events = [
@@ -132,6 +133,7 @@ class TestStatusAgreesWithHelper:
             assert flagged == (rec.status(req.id) == "needs_reverification")
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestReadability:
     def test_the_fr_is_a_title_not_the_description(self, tmp_path: Path):
         long_text = "The system SHALL render a very long description. " * 8

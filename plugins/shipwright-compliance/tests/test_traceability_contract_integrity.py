@@ -28,7 +28,6 @@ from scripts.lib.collectors._test_links_requirements import (
 )
 from traceability_contract_support import _manifest_for, _materialize, _SPEC, _TEST
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 
 class TestDuplicateIdsFailClosed:
@@ -48,6 +47,7 @@ class TestDuplicateIdsFailClosed:
         # Actionable or it is not a usable error: it must name BOTH contributing specs.
         assert "01-a" in message and "02-b" in message
 
+    @pytest.mark.covers("FR-01.10/AC14")
     def test_two_rows_in_ONE_spec_sharing_an_id_also_raise(self, tmp_path: Path):
         """v2 collapsed this silently too (same namespace ⇒ same key), so v3 is not
         inventing a failure here — it is making an already-silent loss visible."""

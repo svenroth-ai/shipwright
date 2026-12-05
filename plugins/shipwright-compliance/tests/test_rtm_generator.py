@@ -7,7 +7,6 @@ from scripts.lib.data_collector import (
     ComplianceData, RequirementInfo, WorkEvent, collect_all,
 )
 from scripts.lib.rtm_generator import generate, generate_file
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 def _git(args: list[str], cwd: Path) -> None:
     """Run a git command in ``cwd``, raising on failure."""
@@ -86,6 +85,7 @@ def _row(result: str, fr: str = "FR-01.01") -> str:
     return rows[0]
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestKnownFailures:
     """A passed<total gap is SKIPPED tests on merged work (Iron Law), never a failure:
     the status stays plain ``Tested`` whatever the baseline, and the count shows the gap."""
@@ -140,6 +140,7 @@ class TestVerificationTimelineType:
         assert "| iterate | feature |" in result
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestRtmAdoptedProjectWorktree:
     """F0.5 end-to-end: RTM generation from a git worktree of an adopted project.
 
@@ -270,6 +271,7 @@ def _seed_open_triage_item(project_root: Path, *, fr_id: str, item_id: str | Non
     )
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestRtmTriageDeepLink:
     """Iterate B.4 (ADR-058) — FAIL → trg-XXX deep-link rendering."""
 
@@ -335,6 +337,7 @@ class TestRtmTriageDeepLink:
         assert first_idx < second_idx, "finding deep-links must render in sorted order"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestRtmCoverageSummaryRewrite:
     """Iterate B.4 (ADR-058) — three operator-actionable subsections."""
 
@@ -345,7 +348,6 @@ class TestRtmCoverageSummaryRewrite:
             RequirementInfo(id="FR-01.02", text="Logout works", priority="Must", split="01-auth"),
             RequirementInfo(id="FR-02.01", text="Profile edit", priority="Should", split="02-profile"),
         ]
-        # FR-01.01 verified recently
         data.work_events = [WorkEvent(
             id="ev-recent", timestamp="2026-05-20T10:00:00Z", source="iterate",
             description="login", tests_passed=5, tests_total=5,
@@ -356,11 +358,9 @@ class TestRtmCoverageSummaryRewrite:
     def test_unverified_frs_are_listed_first_under_needs_attention(self, tmp_path: Path):
         result = generate(self._make_multi_fr_data(tmp_path))
         block = result.split("## Needs attention")[1].split("##")[0]
-        # FR-01.02 + FR-02.01 are unverified -> listed; FR-01.01 was verified -> not.
         assert "FR-01.02" in block and "FR-02.01" in block
         assert "FR-01.01" not in block
         assert "**1 of 3 requirements are tested and current; 2 need attention: 2 never verified.**" in result
-        # Gaps come before the table of passes.
         assert result.index("## Needs attention") < result.index("## Requirements by capability")
 
     def test_needing_reverification_is_a_status_not_a_second_column(self, tmp_path: Path):
@@ -513,6 +513,7 @@ class TestRtmCoverageSummaryRewrite:
         assert any("NOT-AN-ISO-DATE" in m for m in msgs)
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestRtmTriageIdValidation:
     """OpenAI-L9 — malformed triage IDs are skipped, not interpolated."""
 
@@ -558,6 +559,7 @@ class TestRtmTriageIdValidation:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestRtmUntestedEventsNeutral:
     def _data(self, tmp_path: Path, events):
         """events: list of (passed, total, ts) for a single FR-01.01."""

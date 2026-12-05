@@ -24,7 +24,6 @@ from scripts.lib.data_collector import ComplianceData, RequirementInfo, WorkEven
 from scripts.lib.rtm_generator import generate
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 
 def _write_manifest(tmp_path: Path, requirements: dict, **extra) -> None:
@@ -69,6 +68,7 @@ def _status(result: str, fr_id="FR-01.01") -> str:
     return [c.strip() for c in rows[0].split("|")][2]   # | Requirement | Status | ...
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_the_layer_glyph_columns_are_gone(tmp_path):
     _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "ok"},
                                                         {"unit": [_link("unit", "pass")]})})
@@ -77,12 +77,14 @@ def test_the_layer_glyph_columns_are_gone(tmp_path):
     assert "MISSING" not in result
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_all_required_layers_covered_is_plain_tested(tmp_path):
     _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "ok"},
                                                         {"unit": [_link("unit", "pass")]})})
     assert _status(generate(_data(tmp_path))) == "Tested"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_required_layer_with_no_tagged_test_is_named(tmp_path):
     """AC1 — unit-but-no-E2E reads as one honest status, never COVERED next to MISSING."""
     _write_manifest(tmp_path, {
@@ -92,6 +94,7 @@ def test_a_required_layer_with_no_tagged_test_is_named(tmp_path):
     assert _status(generate(_data(tmp_path))) == "Tested, but no end-to-end test tagged to it"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_tagged_tests_without_a_recorded_run_are_not_a_gap(tmp_path):
     """The committed manifest is generated without a test run: every layer reads MISSING
     though tests exist. That is 'not measured', not a traceability gap."""
@@ -101,6 +104,7 @@ def test_tagged_tests_without_a_recorded_run_are_not_a_gap(tmp_path):
     assert _status(generate(_data(tmp_path))) == "Tested"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_a_recorded_failure_is_named(tmp_path):
     _write_manifest(tmp_path, {
         "01::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "MISSING"},
@@ -109,6 +113,7 @@ def test_a_recorded_failure_is_named(tmp_path):
     assert _status(generate(_data(tmp_path))) == "Tested, but a failing unit test"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_both_remarks_are_joined_in_one_status(tmp_path):
     _write_manifest(tmp_path, {
         "01::FR-01.01": _node("FR-01.01", ["unit", "e2e"], {"unit": "MISSING", "e2e": "MISSING"},
@@ -118,10 +123,12 @@ def test_both_remarks_are_joined_in_one_status(tmp_path):
         "Tested, but no end-to-end test tagged to it and a failing unit test")
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_absent_manifest_claims_nothing(tmp_path):
     assert _status(generate(_data(tmp_path))) == "Tested"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_namespaced_key_resolves_this_rows_own_node(tmp_path):
     """The row matches its OWN namespace::FR entry — another FR does not bleed in."""
     _write_manifest(tmp_path, {
@@ -131,6 +138,7 @@ def test_namespaced_key_resolves_this_rows_own_node(tmp_path):
     assert _status(generate(_data(tmp_path, split="01-auth"))) == "Tested"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_row_resolves_after_its_split_directory_is_renamed(tmp_path):
     """S3's whole point, at the RTM seam: the lookup never sees the split directory."""
     _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["e2e"], {"e2e": "MISSING"})})
@@ -138,11 +146,13 @@ def test_row_resolves_after_its_split_directory_is_renamed(tmp_path):
     assert _status(result) == "Tested, but no end-to-end test tagged to it"
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_unknown_fr_gets_no_problems(tmp_path):
     _write_manifest(tmp_path, {"01::FR-01.01": _node("FR-01.01", ["unit"], {"unit": "MISSING"})})
     assert layer_problems(load_layer_index(tmp_path), "FR-05.05") == ([], [])
 
 
+@pytest.mark.covers("FR-01.10/AC18")
 def test_local_key_derivation_matches_the_shared_model(tmp_path):
     """Drift guard: ``_rtm_layer_columns`` keeps a local copy of the key derivation so it
     stays dependency-light. Pin it to the shared original so the two cannot diverge.

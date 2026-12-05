@@ -33,7 +33,6 @@ from scripts.lib.rtm_generator import generate as rtm_generate
 from scripts.lib.test_evidence import generate as te_generate
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.10/AC18")
 
 
 def _req(fr="FR-01.01", text="Login works", split="01-auth"):
@@ -157,6 +156,7 @@ class TestTimelineDescending:
 
 # --- U6a1 Verification Timeline folded per FR (newest 10) ------------------
 
+@pytest.mark.covers("FR-01.10/AC18")
 class TestTimelineFoldedPerFr:
     def test_one_details_block_per_requirement_with_events(self, tmp_path):
         out = rtm_generate(_data(tmp_path, [_ev("evt-00000001", "2026-06-01T00:00:00Z")]))
