@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Popen no longer gets text, encoding or errors; _run_tree decodes the bytes itself (utf-8, replace). Semgrep python36 rules: 2 findings on the old file, 0 on the new."},
+{"name":"Error Handling","verdict":"pass","note":"Timeout and kill path untouched; bytes from the post-kill communicate are discarded as before."},
+{"name":"Security Basics","verdict":"pass","note":"No new input reaches a shell; a security alert removed at the root, not suppressed."},
+{"name":"Test Quality","verdict":"pass","note":"New test runs a real child with valid and invalid bytes and asserts no text-mode kwarg reaches Popen (that half fails on the old code)."},
+{"name":"Performance Basics","verdict":"pass","note":"One decode of the collected output."},
+{"name":"Naming & Structure","verdict":"pass","note":"Same helper, same module; mirrors check_plugin_conversion.run_tree."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"44 conversion tests pass on Python 3.11; F0 run in progress at this point."}
+]}

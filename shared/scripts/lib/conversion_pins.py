@@ -63,8 +63,7 @@ def _run_tree(cmd: list[str], cwd: Path, timeout: int) -> subprocess.CompletedPr
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     env = {k: v for k, v in os.environ.items()   # the tests run in the throwaway: no pointer to the operator's live project or session
            if k == "SHIPWRIGHT_F0_LEASE_HELD" or not k.startswith(("SHIPWRIGHT_", "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT"))}   # the held host-pool slot stays known to nested runners
-    proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                            errors="replace", stdin=subprocess.DEVNULL, **kw)
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, **kw)
     try:
         out, err = proc.communicate(timeout=timeout)
     except BaseException:   # a timeout, Ctrl+C or any error: nothing may keep running in the worktree about to be removed
@@ -77,7 +76,8 @@ def _run_tree(cmd: list[str], cwd: Path, timeout: int) -> subprocess.CompletedPr
                 pass
         proc.communicate()
         raise
-    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+    # Bytes in, decoded here (utf-8, bad bytes replaced) like check_plugin_conversion.run_tree; no text-mode Popen arguments.
+    return subprocess.CompletedProcess(cmd, proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace"))
 
 
 #: How one pytest process is started inside the throwaway worktree: this monorepo's project environment. A repository

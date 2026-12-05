@@ -1,0 +1,22 @@
+{
+ "section": "popen-decode-by-hand",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/conversion_pins.py",
+   "line": 96,
+   "finding": "Hand decoding keeps \r\n where text mode translated it; only error-message cosmetics, splitlines is unaffected. Accepted, optional.",
+   "suggestion": "none"
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_conversion_tools_more.py",
+   "line": 217,
+   "finding": "The real-child half passes on the old code too; the kwargs assertion is the regression guard.",
+   "suggestion": "none"
+  }
+ ],
+ "notes": "Callers, fakes, timeout/kill path and multi-byte handling checked; no finding that matters."
+}

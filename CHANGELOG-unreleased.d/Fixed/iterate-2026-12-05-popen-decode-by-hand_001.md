@@ -1,0 +1,1 @@
+shipwright-conversion: the pin runner no longer passes text-mode arguments to Popen and decodes the pytest output itself, which clears two Semgrep Python-3.6-compatibility alerts without a suppression

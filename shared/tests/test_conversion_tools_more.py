@@ -204,8 +204,26 @@ def test_the_pytest_environment_drops_live_project_pointers_but_keeps_the_held_s
         pid, returncode = 1, 0
 
         def communicate(self, timeout=None):
-            return "", ""
+            return b"", b""
 
     monkeypatch.setattr(conversion_pins.subprocess, "Popen", lambda cmd, **kw: seen.setdefault("env", kw["env"]) and P())
     conversion_pins._run_tree(["x"], Path("."), 1)
     assert "SHIPWRIGHT_PROJECT_ROOT" not in seen["env"] and seen["env"]["SHIPWRIGHT_F0_LEASE_HELD"] == "1"
+
+
+def test_run_tree_decodes_the_bytes_itself_without_text_mode_arguments(monkeypatch):
+    """The decoding moved out of Popen (its encoding/errors arguments trip a Python-3.6 compatibility rule): same result."""
+    import sys
+    done = conversion_pins._run_tree([sys.executable, "-c", r"import sys; sys.stdout.buffer.write(b'caf\xc3\xa9'); sys.stderr.buffer.write(b'\xff')"], Path("."), 60)
+    assert done.returncode == 0 and done.stdout == "café" and done.stderr == "�"
+    seen = {}
+
+    class P:
+        pid, returncode = 1, 0
+
+        def communicate(self, timeout=None):
+            return b"", b""
+
+    monkeypatch.setattr(conversion_pins.subprocess, "Popen", lambda cmd, **kw: seen.update(kw) or P())
+    conversion_pins._run_tree(["x"], Path("."), 1)
+    assert not {"text", "encoding", "errors", "universal_newlines"} & set(seen)
