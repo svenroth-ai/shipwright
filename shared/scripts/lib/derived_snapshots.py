@@ -60,6 +60,7 @@ __all__ = [
     "DERIVED_SNAPSHOTS",
     "INTENT_REPORT",
     "RESTORABLE_SNAPSHOTS",
+    "SBOM_CDX",
     "SESSION_HANDOFF",
     "restore_derived_to_head",
 ]
@@ -81,7 +82,12 @@ SESSION_HANDOFF = ".shipwright/agent_docs/session_handoff.md"
 #: BOTH lists below, and ``test_derived_snapshots_run_written.py`` pins both answers.
 INTENT_REPORT = ".shipwright/compliance/intent-report.json"
 
-#: The thirteen paths (fourteen strings: the test-results ledger is recognised in either place).
+#: The SBOM's machine-readable inventory (CycloneDX, intent pyramid U6d), written by the compliance
+#: regeneration beside ``sbom.md``. Added by hand like :data:`INTENT_REPORT`, and decided the same way in
+#: both lists: derived, gitignored, never restored from ``HEAD`` mid-run, carried best-effort.
+SBOM_CDX = ".shipwright/compliance/sbom.cdx.json"
+
+#: The fourteen paths (fifteen strings: the test-results ledger is recognised in either place).
 #: Derived from the churn registry so a new derived MD is picked up here automatically instead of
 #: drifting into a second hand-maintained list.
 DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
@@ -90,6 +96,7 @@ DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
     *_sp.snapshot_paths(),   # kind=derived: shipwright_test_results.json (+ the new path from R1)
     THROUGHPUT_REPORT,
     INTENT_REPORT,
+    SBOM_CDX,
 }
 
 #: The subset :func:`restore_derived_to_head` may reset — everything a producer can
@@ -166,14 +173,14 @@ DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
 #: correctly "no, a refresh could only invent a run id". This set answers *"may the
 #: mid-run restore reset this to HEAD?"*. Two axes, deliberately not one.
 #:
-#: **The third exclusion is** :data:`INTENT_REPORT` (intent pyramid U6b, decided in the unit's spec):
+#: **The third exclusion is** :data:`INTENT_REPORT` (and :data:`SBOM_CDX` beside it, U6d, same reasoning) (intent pyramid U6b, decided in the unit's spec):
 #: it is written by the run's own compliance regeneration (F5b and F11), so a mid-run reset to ``HEAD``
 #: must not swap the report this run produced for an older one. The report is gitignored (the canon rule
 #: in the template and the framework block), so merge and restore leave it alone; the listing protects a
 #: repo whose ``.gitignore`` predates that line, where the file is untracked and is carried like the other
 #: run-written paths (``run_written_ledger``), best-effort (``BEST_EFFORT_CARRY``): unlike the ledger it
 #: CAN be recomputed, so a lost copy costs one regeneration.
-RESTORABLE_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - _sp.run_written_paths() - {SESSION_HANDOFF, INTENT_REPORT}
+RESTORABLE_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - _sp.run_written_paths() - {SESSION_HANDOFF, INTENT_REPORT, SBOM_CDX}
 
 
 def _git(project_root: Path, *args: str) -> subprocess.CompletedProcess[str]:

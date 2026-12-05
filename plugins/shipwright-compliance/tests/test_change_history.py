@@ -24,6 +24,7 @@ def _make_data(commits: list[CommitEntry]) -> ComplianceData:
     return data
 
 
+@pytest.mark.covers("FR-01.10/AC21")
 class TestGenerate:
     def test_produces_markdown(self):
         commits = [
@@ -34,23 +35,23 @@ class TestGenerate:
         assert "# Commit Change Log" in result
         assert "Total commits: 2" in result
 
-    def test_groups_by_type(self):
+    def test_does_not_group_by_type_any_more(self):
         commits = [
             CommitEntry("abc", "feat", "auth", "add login", "2026-03-20", "Claude"),
             CommitEntry("def", "feat", "api", "add endpoint", "2026-03-20", "Claude"),
             CommitEntry("ghi", "fix", "auth", "fix timeout", "2026-03-21", "Claude"),
         ]
         result = generate(_make_data(commits))
-        assert "### Features (feat) — 2 commits" in result
-        assert "### Fixes (fix) — 1 commits" in result
+        # U6d: the per-type listing moved to the dashboard block; the file is a pointer now.
+        assert "### Features (feat)" not in result and "Total commits: 3" in result
+        assert "dashboard.md" in result
 
-    def test_mermaid_pie(self):
+    def test_has_no_mermaid_chart(self):
         commits = [
             CommitEntry("abc", "feat", None, "something", "2026-03-20", "Claude"),
         ]
         result = generate(_make_data(commits))
-        assert "```mermaid" in result
-        assert "pie title" in result
+        assert "```mermaid" not in result      # U6d: no chart in the pointer file
 
     def test_ai_attribution(self):
         commits = [
@@ -65,14 +66,15 @@ class TestGenerate:
         result = generate(_make_data([]))
         assert "No commits found" in result
 
-    def test_commit_table(self):
+    def test_has_no_per_commit_rows(self):
         commits = [
             CommitEntry("abc123", "feat", "auth", "add magic link", "2026-03-20T10:00:00+00:00", "Claude"),
         ]
         result = generate(_make_data(commits))
-        assert "| 2026-03-20 | auth | add magic link | abc123 |" in result
+        assert "abc123" not in result and "add magic link" not in result   # U6d: no per-commit rows
 
 
+@pytest.mark.covers("FR-01.10/AC21")
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):
         data = ComplianceData(project_root=project_root)

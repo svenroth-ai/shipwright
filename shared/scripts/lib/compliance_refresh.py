@@ -38,7 +38,7 @@ from lib.churn_merge import (
     TEST_TRACEABILITY,
     THROUGHPUT_REPORT,
 )
-from lib.derived_snapshots import DERIVED_SNAPSHOTS, INTENT_REPORT
+from lib.derived_snapshots import DERIVED_SNAPSHOTS, INTENT_REPORT, SBOM_CDX
 
 __all__ = [
     "CLASSIFICATION",
@@ -97,6 +97,7 @@ CLASSIFICATION: dict[str, str] = {
     **dict.fromkeys(TEST_RESULTS_RELS, RUN_WRITTEN),  # either place (R1c-3)
     THROUGHPUT_REPORT: DERIVES_FROM_TREE,
     INTENT_REPORT: DERIVES_FROM_TREE,
+    SBOM_CDX: DERIVES_FROM_TREE,
 }
 
 #: **The set, pinned as a literal.** The compliance directory: five markdown
@@ -142,6 +143,7 @@ EXCLUDED: dict[str, str] = {
         "run_written — a run writes it and nothing can recompute it (trg-ad29a709, "
         "PR #502). Regenerating it would destroy the F5 ledger, not refresh a view"),
     THROUGHPUT_REPORT: "tree-derived, but by its OWN producer — same scope pin as triage_inbox.md",
+    SBOM_CDX: "tree-derived, written beside sbom.md by the same producer, but outside the operator's seven-file scope pin and gitignored: a release refresh neither commits nor claims a fixpoint over it (widening the set is a decision, not a fix)",
     INTENT_REPORT: "tree-derived, written beside dashboard.md by the same producer, but outside the operator's seven-file scope pin and gitignored: a release refresh neither commits nor claims a fixpoint over it (widening the set is a decision, not a fix)",
 }
 

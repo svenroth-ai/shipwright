@@ -52,6 +52,29 @@ def _read_npm_lockfile_licenses(manifest_dir: Path) -> dict[str, str]:
     return result
 
 
+def detect_npm_version(manifest_dir: Path, package_name: str) -> str | None:
+    """The installed version of a JS package (lockfile entry, then ``node_modules``), else ``None``.
+
+    ``package.json`` only holds a declared range (``^5.6.0``); two ranges that install the same
+    version are one package, so the SBOM reports the installed version whenever it can be read.
+    """
+    lock_path = manifest_dir / "package-lock.json"
+    candidates = [lock_path] if lock_path.exists() else []
+    for path in candidates:
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8")).get("packages", {}).get(f"node_modules/{package_name}")
+        except (json.JSONDecodeError, OSError, AttributeError):
+            entry = None
+        if isinstance(entry, dict) and isinstance(entry.get("version"), str) and entry["version"].strip():
+            return entry["version"]
+    try:
+        data = json.loads((manifest_dir / "node_modules" / package_name / "package.json").read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    version = data.get("version") if isinstance(data, dict) else None
+    return version if isinstance(version, str) and version.strip() else None
+
+
 def detect_npm_license(manifest_dir: Path, package_name: str) -> str:
     """Resolve a JS package license — lockfile-first, node_modules fallback.
 

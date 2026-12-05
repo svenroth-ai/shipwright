@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:50:51.791616+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case / spec mismatch",
+          "file": null,
+          "line": null,
+          "finding": "Reconcile with the brief owner or pin 20 in the spec text with a note; the test should assert the exact bound.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Before phase 1, actually run the webui e2e against the new `sbom.md` shape in a scratch branch (or grep the WebUI repo's specs for content assertions on these files) and record the result; don't rely on the inventory pin alone since it can only check the repos you can read.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "State a total precedence rule (e.g., runtime > dev, then first-seen or alphabetical workspace tiebreak) and add a test for mixed provenance across workspaces.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Use `license.name` when the value isn't a valid SPDX identifier; optionally add a schema-validation test against the CycloneDX 1.5 JSON schema once.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Pin the detection mechanism in `lib/_change_activity.py`'s docstring and test it against a fixture with the real R1 marker format.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Add a small test that a stale `sbom.cdx.json` from a previous run is refreshed or removed on the next compliance run.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T19:32:07.876518+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case / spec mismatch — Severity: high**\n  The spec (campaign brief section 9, carried into scope) says SBOM summary is \"10-line md summary\"; the mini-plan says \"at most 20 lines.\" Whichever wins, they must agree — pick one number and state it in the FR-01.10 acceptance criteria and the length test, otherwise \"done when\" is ambiguous.\n  *Suggestion:* Reconcile with the brief owner or pin 20 in the spec text with a note; the test should assert the exact bound.\n\n- **Category: risk — Severity: medium**\n  The premise rests on \"every reader of `change-history.md` and `sbom.md` uses only the path or a header, never the body.\" The WebUI e2e (A16/A16b) *seeds both files* — seeding usually implies asserting on rendered content, and the WebUI repo cannot be edited from here. If Ship's Log or the e2e snapshots any body text, changing `sbom.md`'s body breaks webui e2e, which is in \"done when.\"\n  *Suggestion:* Before phase 1, actually run the webui e2e against the new `sbom.md` shape in a scratch branch (or grep the WebUI repo's specs for content assertions on these files) and record the result; don't rely on the inventory pin alone since it can only check the repos you can read.\n\n- **Category: approach — Severity: medium**\n  \"Runtime wins over dev\" for dedup is underspecified. Typical failure modes: a package appears in runtime for one workspace and dev for another (which provenance wins?); a dev-only package that's also a transitive runtime dep; whether the \"merged count kept\" counts merges or components. Tests cover same-package-runtime+dev and two-workspaces-same-version but not the mixed-provenance case.\n  *Suggestion:* State a total precedence rule (e.g., runtime > dev, then first-seen or alphabetical workspace tiebreak) and add a test for mixed provenance across workspaces.\n\n- **Category: edge-case — Severity: low**\n  \"Deterministic serial number from the component list\" plus \"SPDX id when known else license name\": license-name […truncated]\n\n[openai] 1. **Risk · High — The reader migration is deferred.** Keeping `change-history.md` as a pointer preserves compatibility during rollout, but A16 and A16b seed the file, so their existing green runs cannot demonstrate that Ship’s Log tolerates its absence. **Suggestion:** Make the WebUI change a prerequisite. Add an end-to-end case with `change-history.md` absent and verify that Ship’s Log still loads and the dashboard shows change activity. Keep the pointer during rollout if needed.\n\n2. **Edge case · Medium — Deduplication can discard license evidence.** If duplicate records disagree or only a dev occurrence has a known license, selecting the runtime record wholesale can hide a conflict or generate a false action item. **Suggestion:** Merge license evidence separately from dependency scope. Preserve a known license when another occurrence has no license, and surface conflicting evidence as an action item. Test both cases across workspaces.\n\n3. **Risk · Medium — The two SBOM outputs can describe different inventories after a partial refresh.** The plan writes a tracked summary and an ignored JSON file without defining what happens when one write fails or when a clean checkout has only the summary. **Suggestion:** Generate both from the same deduplicated inventory, validate the JSON against the CycloneDX 1.5 schema before publishing either output, and make write failures visible to the compliance run. Test regeneration from a clean checkout and a failed refresh with an older JSON file already present.\n\n4. **Approach · Medium — The summary test allows twice the specified length.** The scope calls for a 10-line summary, while the mini-plan allows 20 lines. **Suggestion:** Enforce the 10-line limit and test it with enough unresolved licenses to overflow. Group the Markdown action items and retain package-level detail in the JSON.\n\n5. **Edge case · Medium — Checks that failed to run could be folded away with disabled checks.** The mini-plan folds checks that “ […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-compliance/scripts/lib/change_history.py",
+          "line": 27,
+          "finding": "A project with recorded work events but no commits yet now reads 'Total commits: unavailable / Commit history unavailable' instead of '0 / No commits found'. Errs on the safe side; the precise wording would need the collector to report the timeout explicitly. Optional follow-up.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "docs",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4574,
+          "finding": "The paragraph still says the file contains 'Total commits: N' and does not mention that the line then reads 'Total commits: unavailable'. Optional.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T20:17:33.293918+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d6501eaa7a2e3a05841e8ed9266a4b0b7bc1e352"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "reversibility / boundary & contract",
+          "file": "shared/scripts/lib/compliance_refresh.py:199-245; plugins/shipwright-compliance/scripts/lib/change_history.py:27-43",
+          "line": null,
+          "finding": "Claim under doubt: the release refresh cannot commit a git timeout as release evidence — The release floor (shared/scripts/lib/compliance_refresh.py, CONTENT_FLOOR_RATIO=0.5) was the only guard against a git timeout emptying change-history.md. After U6d the pointer body shrinks only about 10 percent when the history is unavailable, so the ratio floor no longer fires; a double timeout converges and commits an 'unavailable' document as release evidence. The wording is honest, but the numbers are lost silently.",
+          "suggestion": "Fail closed in the refresh (treat the 'Commit history unavailable' marker as a failed path), or rebut and correct the ADR sentence.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/lib/compliance_refresh.py:199-218",
+          "line": null,
+          "finding": "the floor documentation still describes what it guards",
+          "suggestion": "Update the comment or state the lost coverage in the ADR.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-compliance/scripts/lib/change_history.py:27,41-42",
+          "line": null,
+          "finding": "'unavailable' always means 'git history could not be read in this run'",
+          "suggestion": "Accept as a stated limit.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T20:18:22.498738+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d6501eaa7a2e3a05841e8ed9266a4b0b7bc1e352"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test / edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/collectors/sbom.py:~100-120 (`seen_npm` pre-dedup) with collectors/_dep_merge.py",
+          "line": null,
+          "finding": "The runtime-beats-dev merge is only proven for the pypi path (`test_a_package_declared_runtime_and_dev_is_listed_once` uses `_pyproject`). For npm, all new tests use `devDependencies` in every workspace, so nothing pins that a package declared as `dependencies` in one workspace and `devDependencies` in another survives the earlier `seen_npm`/`seen_py` dedup with both records intact and merges to `runtime`. If the per-section `seen_npm` key omits `dep_type` (the pre-existing code is not visible in the diff), the wrong use can be dropped before `merge_dependencies` runs, and the final scope can be `dev` — a direct violation of AC22's \"runtime when any use is one\" that all the new tests would still pass.",
+          "suggestion": "Add an npm analogue of the runtime+dev test (one `package.json` with `dependencies`, another with `devDependencies`, same installed version) asserting one row with `dep_type == \"runtime\"`. If it fails, include `dep_type` in the `seen_npm` key (as the python path does).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_change_activity.py:53-56 (`_event_capabilities`)",
+          "line": null,
+          "finding": "An event that names both a declared-capability requirement and an undeclared one is counted under the capability and under Unassigned (the set is `{CAP-01, None}`), so the Unassigned row inflates with partially-mapped events. The spec counts under Unassigned only \"one that names none\" (i.e. no declared capability at all). The behavior is defensible but is a slight deviation and makes the rows non-additive.",
+          "suggestion": "Either drop `None` from the set when a declared capability was also matched, or document the double-counting in the docstring; a test pinning the mixed case would fix the ambiguity either way.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/audit/_audit_report_render.py:73-79 (`result_sentence`)",
+          "line": null,
+          "finding": "When every finding has `status == \"skip\"` and no groups were skipped, the sentence reads \"All 0 checks that ran passed. N did not run.\" — technically true but a confusing result line for a report where nothing ran.",
+          "suggestion": "Special-case `ran == []` (e.g. \"No checks ran. N did not run.\").",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/_npm_license.py:57-63 (`detect_npm_version`)",
+          "line": null,
+          "finding": "The lockfile lookup only probes `packages[\"node_modules/<name>\"]`. For npm workspaces, a package hoisted per-workspace lives at `<workspace>/node_modules/<name>` in the lockfile; the lookup misses and falls back to `manifest_dir/node_modules`, which also misses for the same reason — so a workspace-local install silently degrades to the declared range and two workspaces at the same installed version can then produce two rows (ranges differ), undermining the merge identity.",
+          "suggestion": "Also try `packages` keys with the manifest's relative dir prefix (e.g. `client/node_modules/<name>`), or accept the degradation explicitly in a test naming the behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/collectors/_npm_license.py",
+          "line": 66,
+          "finding": "AC22 is incomplete for npm workspaces. The version lookup only checks the manifest directory. When a root lockfile or hoisted `node_modules` supplies the same installed version to two workspace manifests with different declared ranges, the collector falls back to those ranges and emits two rows. The new test gives each workspace its own `node_modules`, so it misses this layout.",
+          "suggestion": "Resolve from the workspace’s install location and the owning root lockfile, checking workspace-local entries before hoisted entries. Add a regression test with one root lockfile and two workspace manifests declaring different ranges for the same installed version.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_change_activity.py",
+          "line": 86,
+          "finding": "AC21 asks for the share of commits with any AI author or co-author. The implementation counts Claude alone and labels every remaining commit human-authored. A commit credited to Codex therefore lowers the reported AI share. The tests cover only Claude attribution.",
+          "suggestion": "Extend the shared attribution detector to recognize supported AI identities in authors and co-author trailers. Describe the remaining commits as having no recognized AI attribution.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_change_activity.py",
+          "line": 55,
+          "finding": "AC21 reserves the separate count for changes that name no requirements belonging to declared capabilities. A change that names both a Billing requirement and an unassigned requirement currently counts under Billing and Unassigned. That inflates the separate count.",
+          "suggestion": "Collect only declared capability IDs and use the Unassigned bucket when that set is empty. Add a test for a change that references both kinds of requirement.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-compliance/scripts/lib/sbom_generator.py",
+          "line": 87,
+          "finding": "If `sbom.cdx.json` already exists and its replacement fails, generation returns success after publishing fresh Markdown alongside a stale machine-readable inventory. An automated reader can consume outdated versions or licenses. The write-failure test starts without an existing JSON file and misses this case.",
+          "suggestion": "Surface a failed CycloneDX write as a generation failure and give consumers a way to detect mismatched generations. Add a test that seeds an older inventory before forcing the replacement to fail.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/audit/_audit_report_render.py",
+          "line": 97,
+          "finding": "The AC23 question table drops the skipped count whenever a group has a failure. A group with one pass, one failure, and three skips shows only “1 of 2 failed,” hiding most of the question’s coverage gap in the opening summary. A group containing only skipped checks also shows no count.",
+          "suggestion": "Include the skipped-check count in each applicable question row. Add cases for mixed failure and skip statuses and for an all-skipped group.  Overall assessment: ship-with-fixes. The report structure is sound, but the workspace inventory and activity totals can misstate compliance evidence, and a failed SBOM write can leave stale JSON alongside fresh Markdown.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T19:59:53.806254+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: test / edge-case\n- Severity: medium\n- File: plugins/shipwright-compliance/scripts/lib/collectors/sbom.py:~100-120 (`seen_npm` pre-dedup) with collectors/_dep_merge.py\n- Finding: The runtime-beats-dev merge is only proven for the pypi path (`test_a_package_declared_runtime_and_dev_is_listed_once` uses `_pyproject`). For npm, all new tests use `devDependencies` in every workspace, so nothing pins that a package declared as `dependencies` in one workspace and `devDependencies` in another survives the earlier `seen_npm`/`seen_py` dedup with both records intact and merges to `runtime`. If the per-section `seen_npm` key omits `dep_type` (the pre-existing code is not visible in the diff), the wrong use can be dropped *before* `merge_dependencies` runs, and the final scope can be `dev` — a direct violation of AC22's \"runtime when any use is one\" that all the new tests would still pass.\n- Suggestion: Add an npm analogue of the runtime+dev test (one `package.json` with `dependencies`, another with `devDependencies`, same installed version) asserting one row with `dep_type == \"runtime\"`. If it fails, include `dep_type` in the `seen_npm` key (as the python path does).\n\n- Category: spec\n- Severity: low\n- File: plugins/shipwright-compliance/scripts/lib/_change_activity.py:53-56 (`_event_capabilities`)\n- Finding: An event that names both a declared-capability requirement and an undeclared one is counted under the capability **and** under Unassigned (the set is `{CAP-01, None}`), so the Unassigned row inflates with partially-mapped events. The spec counts under Unassigned only \"one that names none\" (i.e. no declared capability at all). The behavior is defensible but is a slight deviation and makes the rows non-additive.\n- Suggestion: Either drop `None` from the set when a declared capability was also matched, or document the double-counting in the docstring; a test pinning the mixed case would fix the ambiguity either way.\n\n- Category: edge-cas […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/collectors/_npm_license.py:66`  \n  **Finding:** AC22 is incomplete for npm workspaces. The version lookup only checks the manifest directory. When a root lockfile or hoisted `node_modules` supplies the same installed version to two workspace manifests with different declared ranges, the collector falls back to those ranges and emits two rows. The new test gives each workspace its own `node_modules`, so it misses this layout.  \n  **Suggestion:** Resolve from the workspace’s install location and the owning root lockfile, checking workspace-local entries before hoisted entries. Add a regression test with one root lockfile and two workspace manifests declaring different ranges for the same installed version.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/_change_activity.py:86`  \n  **Finding:** AC21 asks for the share of commits with any AI author or co-author. The implementation counts Claude alone and labels every remaining commit human-authored. A commit credited to Codex therefore lowers the reported AI share. The tests cover only Claude attribution.  \n  **Suggestion:** Extend the shared attribution detector to recognize supported AI identities in authors and co-author trailers. Describe the remaining commits as having no recognized AI attribution.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/_change_activity.py:55`  \n  **Finding:** AC21 reserves the separate count for changes that name no requirements belonging to declared capabilities. A change that names both a Billing requirement and an unassigned requirement currently counts under Billing and Unassigned. That inflates the separate count.  \n  **Suggestion:** Collect only declared capability IDs and use the Unassigned bucket when that set is empty. Add a test for a change that referenc […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T20:18:31.496614+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d3da3f1b49f1817f65b8625cbc1739e81940f16c"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:32:08.039383+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T19:32:08.189375+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

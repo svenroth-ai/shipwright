@@ -1,0 +1,1 @@
+The audit report opens with one result sentence and the plain questions the audit asks, shows failures as found, why it matters and fix, keeps advisories visible, folds the passes and lists everything that did not run in one folded line without a suggested command.

@@ -52,7 +52,7 @@ import subprocess
 from pathlib import Path
 
 from lib.atomic_write import durable_atomic_write, durable_read_bytes
-from lib.derived_snapshots import DERIVED_SNAPSHOTS, INTENT_REPORT, RESTORABLE_SNAPSHOTS, SESSION_HANDOFF
+from lib.derived_snapshots import DERIVED_SNAPSHOTS, INTENT_REPORT, RESTORABLE_SNAPSHOTS, SBOM_CDX, SESSION_HANDOFF
 
 __all__ = [
     "BEST_EFFORT_CARRY",
@@ -96,7 +96,7 @@ RUN_WRITTEN_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - RESTORABLE_SNAPSHOTS
 #: So for a member of this set, ``integrate_main`` resets an uncarried copy to ``HEAD``
 #: (the pre-P2.15 behaviour, which is safe precisely because the loss is a warning) and
 #: reports a failed write-back as a step rather than a terminal status.
-BEST_EFFORT_CARRY: frozenset[str] = frozenset({SESSION_HANDOFF, INTENT_REPORT})
+BEST_EFFORT_CARRY: frozenset[str] = frozenset({SESSION_HANDOFF, INTENT_REPORT, SBOM_CDX})
 
 
 def _git(project_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
