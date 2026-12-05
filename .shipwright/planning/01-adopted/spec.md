@@ -50,6 +50,12 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | SCN-09 | FR-01.23 |
 | SCN-10 | FR-01.10 |
 | SCN-11 | FR-01.21 |
+| SCN-12 | FR-01.11 |
+| SCN-13 | FR-01.11 |
+| SCN-14 | FR-01.01 |
+| SCN-15 | FR-01.04 |
+| SCN-16 | FR-01.20, FR-01.22 |
+| SCN-17 | FR-01.24, FR-01.15 |
 
 ## Quality Requirements
 

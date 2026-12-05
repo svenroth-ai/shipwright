@@ -25,5 +25,11 @@
   "SCN-10": {"text": "Eine Prüferin fragt, welche Anforderung wo getestet ist und was sich wann geändert hat. Der Abgleich nennt die Stellen, an denen Nachweis und Code nicht übereinstimmen."},
   "SCN-11": {"text": "Ein Team installiert Shipwright als Paket für Codex, und seine Fähigkeiten und automatischen Auslöser (Hooks) laufen dort wie in Claude Code."},
   "CAP-08": {"name": "Übernehmen", "text": "Ein bestehendes Projekt wird unter Shipwright genommen: Es wird gelesen, sein Zweck, erste Anforderungen und, wenn möglich, ein Basis-Test werden gemeinsam mit Ihnen erarbeitet, was angenommen wurde, wird gezeigt, und danach wird es genauso geändert wie jedes andere."},
-  "CAP-09": {"name": "Absichern", "text": "Die Regeln rund um die KI werden von automatischen Auslösern (Hooks) und Sperren durchgesetzt statt nur erbeten, voll in Claude Code und in verkleinerter Form in Codex, einschließlich eines Codextender-Modus."}
+  "CAP-09": {"name": "Absichern", "text": "Die Regeln rund um die KI werden von automatischen Auslösern (Hooks) und Sperren durchgesetzt statt nur erbeten, voll in Claude Code und in verkleinerter Form in Codex, einschließlich eines Codextender-Modus."},
+  "SCN-12": {"text": "Sie melden einen Fehler, Shipwright stellt ihn zuerst nach, hält ihn mit einem fehlschlagenden Test fest, behebt die Ursache und liefert einen Änderungsvorschlag zurück, in dem der Test grün wird."},
+  "SCN-13": {"text": "Sie geben ein großes Ziel vor, Shipwright zerlegt es in Schritte und arbeitet sie nacheinander ab, und jeder Schritt wird erst zusammengeführt, wenn seine Prüfungen grün sind."},
+  "SCN-14": {"text": "Sie genehmigen eine schriftliche Aufgabenbeschreibung und lassen Shipwright allein laufen, auch über Nacht, und wenn Sie zurückkommen, ist jeder fertige Schritt zusammengeführt oder wartet an dem Halt, den Sie benannt haben, mit angezeigtem Grund."},
+  "SCN-15": {"text": "Sie bekommen klickbare Entwürfe, wahlweise in einem fertigen Oberflächen-Baukasten, und verfeinern sie im Gespräch, bevor Produktionscode entsteht."},
+  "SCN-16": {"text": "Sie sehen, was eine Sitzung gekostet hat und welche Phase es ausgegeben hat, und werden an dem Tag, den Sie gesetzt haben, an das erinnert, was noch offen ist."},
+  "SCN-17": {"text": "Sie aktualisieren ein installiertes Shipwright mit einem Befehl, und was andere Werkzeuge von Shipwright einlesen, behält sein Format, außer die Version sagt etwas anderes."}
 }
