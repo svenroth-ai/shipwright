@@ -99,6 +99,16 @@ def _count_props(file_body: str, component_name: str) -> int:
     return 0
 
 
+def _in_skipped_dir(path: Path, root: Path) -> bool:
+    """True when ``path`` sits inside a skipped directory BELOW ``root``.
+
+    Only the part of the path under ``root`` counts: a project that itself lives under a folder
+    named ``build`` or ``.cache`` must not lose every component. Every path comes from an rglob
+    of ``root`` (or of a folder inside it), so it always starts with ``root``.
+    """
+    return any(part in _SKIP_DIR_NAMES for part in path.relative_to(root).parts)
+
+
 def _count_usages(component_name: str, search_root: Path, declaring_file: Path) -> int:
     """Grep the source tree (excluding the declaring file) for references to the component."""
     if not search_root.is_dir():
@@ -110,7 +120,7 @@ def _count_usages(component_name: str, search_root: Path, declaring_file: Path) 
             continue
         if ts_file == declaring_file:
             continue
-        if any(part in _SKIP_DIR_NAMES for part in ts_file.parts):
+        if _in_skipped_dir(ts_file, search_root):
             continue
         if ts_file.suffix not in {".ts", ".tsx", ".js", ".jsx"}:
             continue
@@ -135,7 +145,7 @@ def build_component_inventory(frontend_root: Path) -> dict[str, Any]:
         for f in base.rglob("*"):
             if not f.is_file() or f.suffix not in _COMPONENT_EXTS:
                 continue
-            if any(part in _SKIP_DIR_NAMES for part in f.parts):
+            if _in_skipped_dir(f, frontend_root):
                 continue
             try:
                 body = f.read_text(encoding="utf-8", errors="ignore")

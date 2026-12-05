@@ -1,0 +1,49 @@
+## Stage 3 doubt review: U6b intent report (reviewed commit f616437bd4dfab918d455b0abbe54abece1a31b3)
+
+I tried to break the round-1 fixes and anything new in the diff. I found no medium or high failure. Two low doubts remain, both about stale state on disk that nobody is told about. The five areas you asked me to attack all held.
+
+### What held, and the evidence
+- **Does anything rely on `intent-report.json` existing?** No. Across the worktree, only the contract reader `read_intent_report`, the producer, the tests, the snapshot registries and the docs refer to it. No verifier (`shared/scripts/tools/verifiers/*`), F11 check, refresh-fixpoint step or hook reads it. So turning the write failure into a warning hides nothing that a gate depends on.
+- **`generate_file` raising `ValueError` (via `unpublishable`).** In `update_compliance.py` lines 227-237, each generator runs inside its own try/except. So a report that fails its shape check turns `success` false and leaves the old dashboard in place, but does not stop the other reports.
+  - I also looked for real data that would turn a valid `intent.md` into a shape failure and found none:
+    - the timestamp is always a string (`"(no events)"` when there are no events);
+    - the audit verdict is limited to `("pass","fail")` (`audit_disclosure.py:69`);
+    - capability values are a CAP id or `"Unassigned"`;
+    - the parser only sets `name` when it is present;
+    - `age_days` is clamped at 0.
+- **The print to stderr.** No `hooks/*.py` or `hooks.json` calls `update_compliance` or `compliance_report`. `_sys` is bound at module level (the one-line import in `compliance_report.py`). stdout JSON is untouched.
+- **`durable_read_text` on a missing file.** `_retry_past_sharing_violations` only retries `PermissionError`. `FileNotFoundError` passes straight through, and `read_intent_report` maps it to `None`.
+- **The skip for "nothing could be checked".** It only matches the two exact problem texts `UNCHECKABLE`, and only applies when the validator or the schema file is missing. `jsonschema>=4.18` is a declared dependency of the compliance plugin, the root and iterate. `group_p.py:113` already finds `intent.schema.json` the same way. Writer and reader skip the same way, so a publish that skipped its check is still read the same way.
+- **The dashboard now written with LF line endings.** The snapshot audit reads the file as text and compares line by line (`audit_staleness.py:249,319`), so CRLF and LF compare equal. The content floor is unaffected: the folds add lines, and dropping CR costs about 2-3%. Before this change the line endings already differed between platforms (Linux CI LF, Windows CRLF), so this removes a difference rather than adding one.
+- **Shared mutable registries.** `INTENT_REPORT` is in `DERIVED_SNAPSHOTS`, `BEST_EFFORT_CARRY` and `EXCLUDED`, not in `RESTORABLE_SNAPSHOTS`, and the tests pin all four. The seven-file refresh set (`REFRESH_SET`) is unchanged.
+
+### Doubts
+
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (file unlink/replace) + cross-plugin contract (shared/contracts/compliance.py)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "a reader never sees a report for an intent that is gone (write_report docstring)",
+      "disproof_attempt": "When intent.md is removed or stops parsing, write_report calls path.unlink(missing_ok=True) with no retry. On Windows a concurrent reader (WebUI, or another process via read_intent_report) holding the file open makes unlink raise PermissionError. generate_file's new `except OSError` turns that into a stderr warning. The old report, built from the intent that is now gone, stays on disk, still validates, and read_intent_report returns it as current (applicable: true) while dashboard.md says 'No capability table'. The documented check of the `generated` stamp would catch it, but the contract reader does not do that check, so a consumer using only the contract cannot tell.",
+      "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py",
+      "line": 940,
+      "what_would_resolve_it": "Either have read_intent_report (or a sibling) compare the report's `generated` against dashboard.md's Generated line and treat a mismatch as stale. Or narrow the docstring guarantee to 'unless the delete fails, which is warned', and state in the contract docstring that the reader does not detect a stale pair. Optionally retry the unlink the way replace_retrying does."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "a failed report write is visible to whoever drives the compliance run",
+      "disproof_attempt": "The warning only goes to stderr. update_compliance returns success:true and lists dashboard.md under updated_reports, and its JSON payload says nothing about the missing or stale intent-report.json. F5b/F11 and campaign runners read that JSON, not stderr, so the agent reports the run as clean. No gate depends on the file today (checked), so the cost is only lost visibility, but U9/U10 consumers are scheduled.",
+      "file": "plugins/shipwright-compliance/scripts/lib/compliance_report.py",
+      "line": 697,
+      "what_would_resolve_it": "Carry the warning into the update_compliance result (for example a `warnings` entry with report='intent_report'), keeping success true. Or accept explicitly as best-effort in the ADR's 'Not done' list."
+    }
+  ],
+  "summary": "2 low doubts, no medium or high. Lenses attacked: reversibility (unlink/replace of a gitignored, recomputable file: fine), concurrency (unlink with no retry under a Windows reader: low D1), boundary/contract (missing-file semantics, the skip when nothing can be checked, report_version, a schema-invalid report from real data: all held), hidden coupling (no verifier or gate reads the report; only stderr carries the failure: low D2; LF change harmless to the snapshot audit and content floor). Implementer must fix or rebut both before commit."
+}
+```

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shipwright.dev/schemas/intent_report.schema.json",
+  "title": "Shipwright intent report (.shipwright/compliance/intent-report.json)",
+  "description": "Machine-readable twin of the dashboard's page one (intent pyramid U6b). Written beside dashboard.md only when the project declares an intent (.shipwright/planning/intent.md); a project without one has no file. Additive contract: a reader ignores keys it does not know, and a new key never changes the meaning of an existing one; a change of meaning bumps report_version. Read it through shared/contracts/compliance.py (read_intent_report).",
+  "type": "object",
+  "required": ["report_version", "generated", "applicable", "grade", "cross_check", "capabilities", "scenarios", "unassigned", "summary", "page_one"],
+  "properties": {
+    "report_version": {"const": 1, "description": "Shape version; 1 is the first."},
+    "generated": {"type": "string", "description": "Event-pinned timestamp of the state the report describes (the dashboard's Generated line), never the clock."},
+    "run_id": {"type": ["string", "null"], "description": "Run id off the same event as generated."},
+    "applicable": {"type": "boolean", "description": "False when intent.md is missing or does not parse; then capabilities and scenarios are empty and reason says why."},
+    "reason": {"type": ["string", "null"]},
+    "product": {"type": ["string", "null"], "description": "The product name from the intent.md front matter."},
+    "grade": {
+      "type": "object",
+      "required": ["letter", "score", "gradeable", "band", "verdict", "contradicts", "issues", "line"],
+      "properties": {
+        "letter": {"type": "string", "description": "A to F, or ? when not gradeable."},
+        "score": {"type": ["integer", "null"], "description": "Floored 0-100 score, as the control block shows it."},
+        "gradeable": {"type": "boolean"},
+        "band": {"type": "string"},
+        "verdict": {"type": "string"},
+        "contradicts": {"type": "boolean", "description": "True when the letter is A or B while something under it (the cross-check or a dimension) is not fine."},
+        "issues": {"type": "array", "items": {"type": "string"}, "description": "What is not fine under the grade, as plain clauses."},
+        "line": {"type": "string", "description": "The grade line exactly as page one prints it, e.g. 'Grade A (92/100), but the cross-check is 121 days old and failed.'"}
+      }
+    },
+    "cross_check": {
+      "type": "object",
+      "required": ["state", "last_run", "age_days", "verdict"],
+      "properties": {
+        "state": {"enum": ["never_run", "unknown", "partial_only", "checked"]},
+        "last_run": {"type": ["string", "null"], "description": "UTC day of the last whole-project cross-check."},
+        "age_days": {"type": ["integer", "null"], "minimum": 0, "description": "Days between that day and the report's generated day; informational, never a penalty."},
+        "verdict": {"enum": ["pass", "fail", null]}
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "text", "declared_status", "frs_total", "frs_tested", "scenarios_total", "scenarios_proven", "open_gaps", "gaps"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^CAP-[0-9]{2,}$"},
+          "name": {"type": "string"},
+          "text": {"type": "string"},
+          "declared_status": {"enum": ["confirmed", "assumption"], "description": "The status written in intent.md; whether a confirmed one has its record is the confirmation rule's question, not this report's."},
+          "frs_total": {"type": "integer", "minimum": 0},
+          "frs_tested": {"type": "integer", "minimum": 0, "description": "Requirements whose RTM status is Tested."},
+          "scenarios_total": {"type": "integer", "minimum": 0, "description": "Key scenarios whose path passes a requirement of this capability."},
+          "scenarios_proven": {"type": "integer", "minimum": 0},
+          "open_gaps": {"type": "integer", "minimum": 0, "description": "Untested requirements + unproven scenarios + one when no scenario passes through the capability."},
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "id", "detail"],
+              "properties": {
+                "kind": {"enum": ["fr", "scenario", "no_scenario"]},
+                "id": {"type": "string"},
+                "detail": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "declared_status", "frs", "capabilities", "proven", "blocking"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^SCN-[0-9]{2,}$"},
+          "text": {"type": "string"},
+          "declared_status": {"enum": ["confirmed", "assumption"]},
+          "frs": {"type": "array", "items": {"type": "string"}, "description": "Live requirements on the scenario's path."},
+          "capabilities": {"type": "array", "items": {"type": "string"}, "description": "Capabilities of those requirements (derived, never stored in intent.md)."},
+          "proven": {"type": "boolean", "description": "The path names at least one live requirement and every one of them is Tested."},
+          "blocking": {"type": "array", "items": {"type": "string"}, "description": "Requirements on the path that are not Tested."}
+        }
+      }
+    },
+    "unassigned": {
+      "type": "object",
+      "required": ["frs_total", "frs_tested", "frs"],
+      "properties": {
+        "frs_total": {"type": "integer", "minimum": 0},
+        "frs_tested": {"type": "integer", "minimum": 0},
+        "frs": {"type": "array", "items": {"type": "string"}, "description": "Requirements without a (known) Capability."}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["capabilities", "capabilities_clear", "scenarios", "scenarios_proven", "frs", "frs_tested"],
+      "properties": {
+        "capabilities": {"type": "integer", "minimum": 0},
+        "capabilities_clear": {"type": "integer", "minimum": 0, "description": "Capabilities with no open gap."},
+        "scenarios": {"type": "integer", "minimum": 0},
+        "scenarios_proven": {"type": "integer", "minimum": 0},
+        "scenarios_without_path": {"type": "integer", "minimum": 0, "description": "Key scenarios no Scenario paths row gives a path (never proven, and on no capability's row). Added in report_version 1 as an optional key."},
+        "frs":{"type": "integer", "minimum": 0},
+        "frs_tested": {"type": "integer", "minimum": 0}
+      }
+    },
+    "page_one": {
+      "type": ["object", "null"],
+      "description": "How long page one of dashboard.md really is. Null only on a report that was built but never rendered.",
+      "required": ["max_lines", "lines"],
+      "properties": {
+        "max_lines": {"type": "integer", "minimum": 1},
+        "lines": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

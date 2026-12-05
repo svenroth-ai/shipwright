@@ -35,6 +35,7 @@ from ._test_links_requirements import (
     build_requirement_nodes,
     file_hit,
 )
+from ._test_links_scenarios import scenarios_by_requirement
 
 COLLECTOR_VERSION = "test_links/1.0.0"
 _DEFAULT_TS = "1970-01-01T00:00:00+00:00"
@@ -171,7 +172,8 @@ def build_manifest(
         tagged_ids.add(iv.test)
 
     # 4. Assemble the requirement nodes (coverage per layer, removed => n/a).
-    req_nodes = build_requirement_nodes(requirements, tests_by_key, acs_by_key)
+    req_nodes = build_requirement_nodes(
+        requirements, tests_by_key, acs_by_key, scenarios_by_requirement(entries))
 
     return {
         "schema_version": 4,

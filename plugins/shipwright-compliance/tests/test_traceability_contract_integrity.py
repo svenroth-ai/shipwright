@@ -29,6 +29,7 @@ from scripts.lib.collectors._test_links_requirements import (
 from traceability_contract_support import _manifest_for, _materialize, _SPEC, _TEST
 
 
+
 class TestDuplicateIdsFailClosed:
     """A v3 key is a pure function of the id, so two specs CAN claim one key. Resolving
     that by keeping either node would silently delete a requirement from the artifact
@@ -46,13 +47,14 @@ class TestDuplicateIdsFailClosed:
         # Actionable or it is not a usable error: it must name BOTH contributing specs.
         assert "01-a" in message and "02-b" in message
 
+    @pytest.mark.covers("FR-01.10/AC14")
     def test_two_rows_in_ONE_spec_sharing_an_id_also_raise(self, tmp_path: Path):
         """v2 collapsed this silently too (same namespace ⇒ same key), so v3 is not
         inventing a failure here — it is making an already-silent loss visible."""
         spec = tmp_path / ".shipwright" / "planning" / "01-a" / "spec.md"
         spec.parent.mkdir(parents=True, exist_ok=True)
-        spec.write_text(_SPEC.replace("| FR-03.02 | Reporting rollup | Should | int, db |",
-                                      "| FR-03.01 | Duplicated row | Should | unit |"),
+        spec.write_text(_SPEC.replace("| FR-03.02 | Reporting rollup | CAP-02 | Should | int, db |",
+                                      "| FR-03.01 | Duplicated row | CAP-02 | Should | unit |"),
                         encoding="utf-8")
         (tmp_path / "tests").mkdir(parents=True, exist_ok=True)
         (tmp_path / "tests" / "test_auth.py").write_text(_TEST, encoding="utf-8")

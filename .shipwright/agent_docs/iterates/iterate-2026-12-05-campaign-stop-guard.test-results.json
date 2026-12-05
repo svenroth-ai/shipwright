@@ -1,0 +1,78 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-campaign-stop-guard",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 79,
+      "skipped": 0,
+      "total": 79
+    },
+    "integration": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "open unit blocks the Stop and names the next step",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_campaign_stop_guard.py::test_open_ready_unit_blocks_and_names_next_step PASSED"
+        },
+        {
+          "behavior": "live background task is waited on without spending the budget",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_campaign_stop_guard.py::test_waiting_does_not_consume_budget PASSED"
+        },
+        {
+          "behavior": "finalized campaign and recorded blocker allow a logged stop",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_campaign_stop_guard.py::test_terminal_campaign_allows_stop_only_once_finalized PASSED"
+        },
+        {
+          "behavior": "guard failures fail open and are recorded; futile blocks are bounded",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_campaign_stop_guard.py::test_futile_blocks_are_bounded_and_reported PASSED"
+        },
+        {
+          "behavior": "real lock writer, real autonomous_loop.py writer and both Stop hooks compose",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_campaign_stop_guard_hook.py::test_real_loop_state_writer_is_what_the_guard_reads PASSED"
+        },
+        {
+          "behavior": "enforcement inside a live campaign session on both clients",
+          "disposition": "untestable",
+          "reason_code": "requires-external-nondeterministic-service",
+          "reason": "needs a real multi-hour campaign run on Claude Code and Codextender; Phase 0 probe proved the block mechanism on both"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  }
+}

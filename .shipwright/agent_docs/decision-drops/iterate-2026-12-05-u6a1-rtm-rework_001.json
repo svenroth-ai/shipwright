@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u6a1-rtm-rework",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: RTM rework by capability (U6a1)",
+  "title": "RTM becomes a one-page capability view; traceability manifest fixture 4.1",
+  "context": "The matrix printed 11 columns with whole requirement paragraphs, COVERED next to a MISSING layer mark, and every event of the project as a timeline. The intent pyramid needs requirements read by capability.",
+  "decision": "Rows group by capability then requirement (title only), with one status in plain words; history folds per requirement (newest 10). The manifest gains optional capability and scenarios keys; the contract fixture moves 4.0 to 4.1 while schema_version stays the integer 4.",
+  "consequences": "The RTM summary is about 55 lines today and grows one line per requirement and capability, so under 60 is a snapshot. Events naming no declared requirement no longer appear in the RTM; the event log keeps them. A project with no events keeps the legacy view the commit gate reads.",
+  "rationale": "A fixture minor bump is the smallest bump the contract gate accepts for additive keys and leaves the WebUI major check untouched. A layer that is tagged but not yet run is not a gap, so only a layer with no tagged test or a recorded failure changes the status.",
+  "rejected": "A schema major bump to 5 (breaks the WebUI reader for no gain); keeping the 11-column table with a capability column; deriving capability in every reader instead of the manifest.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ""
+}

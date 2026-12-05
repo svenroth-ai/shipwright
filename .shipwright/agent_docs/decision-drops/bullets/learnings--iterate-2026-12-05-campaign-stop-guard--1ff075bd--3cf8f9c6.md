@@ -1,0 +1,1 @@
+- (2026-12-05) campaign stop guard - a Stop-hook block is enforced on native Claude Code and on Codextender, but whether the model obeys its reason depends on the model; decide from state, bound every block, and log each allowed stop. [-> iterate-2026-12-05-campaign-stop-guard]

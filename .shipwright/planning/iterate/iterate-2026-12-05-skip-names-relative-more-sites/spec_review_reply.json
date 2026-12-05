@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "All five functions match the spec. Each one now checks skip folder names only against the part of the path below the project or tree root, and skip folders nested inside the project are still left out. relative_to cannot raise at any site. Nothing else in behaviour changed and there is no scope creep. Code-reviewer may run."
+}

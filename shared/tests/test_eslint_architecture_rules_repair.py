@@ -18,7 +18,7 @@ from _eslint_rules_fixtures import IDS, NEXT15, NEXT16, TEMPLATE, TOOL, _project
 from tools.verifiers.eslint_rules_check import check_eslint_architecture_rules  # noqa: E402
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 @pytest.mark.parametrize("config", [NEXT16, NEXT15], ids=["next16", "next15"])
 def test_apply_appends_the_blocks_last_keeps_the_rest_and_is_idempotent(tmp_path, config):
     _project(tmp_path, config)
@@ -37,7 +37,7 @@ def test_apply_appends_the_blocks_last_keeps_the_rest_and_is_idempotent(tmp_path
     assert _statuses(tmp_path) == dict.fromkeys(IDS, "ok")
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_applied_blocks_equal_the_template_fragments_and_the_profile(tmp_path):
     _project(tmp_path, NEXT16)
     ear.apply(tmp_path, _rules(tmp_path))
@@ -48,7 +48,7 @@ def test_applied_blocks_equal_the_template_fragments_and_the_profile(tmp_path):
         assert frag in new and frag in template, rule.id
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 @pytest.mark.parametrize("name,config", [
     ("eslint.config.cjs", 'const base = require("x");\nmodule.exports = [\n  ...base,\n  { ignores: ["dist/**"] }\n];\n'),
     ("eslint.config.mjs", 'export default [{ ignores: ["a"] }];\n'),
@@ -66,7 +66,7 @@ def test_apply_handles_the_supported_shapes(tmp_path, name, config):
     assert array_bounds(new)[0] is not None
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_apply_keeps_crlf_line_endings(tmp_path):
     _project(tmp_path, NEXT16.replace("\n", "\r\n"))
     assert ear.apply(tmp_path, _rules(tmp_path)).status == "applied"
@@ -74,7 +74,7 @@ def test_apply_keeps_crlf_line_endings(tmp_path):
     assert raw.count(b"\n") == raw.count(b"\r\n")
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 @pytest.mark.parametrize("config", [
     "export default someFactory();\n",
     "export default [\n  { ignores: [\"a\"] },\n].concat(more);\n",
@@ -92,7 +92,7 @@ def test_unsafe_shape_is_refused_and_the_file_is_left_alone(tmp_path, config):
     assert check_eslint_architecture_rules(tmp_path).is_failure  # still loud
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_existing_restricted_rule_options_are_not_overridden_silently(tmp_path):
     config = NEXT16.replace("  ...nextTs,\n", '  ...nextTs,\n  { rules: { "no-restricted-imports": ["error", "lodash"] } },\n')
     _project(tmp_path, config)
@@ -102,7 +102,7 @@ def test_existing_restricted_rule_options_are_not_overridden_silently(tmp_path):
     assert (tmp_path / "eslint.config.mjs").read_bytes() == before
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_stale_block_is_replaced_only_on_request_and_unpaired_never(tmp_path):
     text = TEMPLATE.read_text(encoding="utf-8").replace('"allowTypeImports": true', '"allowTypeImports": false')
     _project(tmp_path, text)
@@ -117,7 +117,7 @@ def test_stale_block_is_replaced_only_on_request_and_unpaired_never(tmp_path):
     assert (tmp_path / "eslint.config.mjs").read_text(encoding="utf-8") == broken
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_no_config_gets_the_template_and_a_legacy_only_project_is_reported(tmp_path):
     _project(tmp_path)
     assert ear.apply(tmp_path, _rules(tmp_path)).status == "applied"
@@ -130,7 +130,7 @@ def test_no_config_gets_the_template_and_a_legacy_only_project_is_reported(tmp_p
     assert done.status == "cannot" and not (legacy / "eslint.config.mjs").exists()
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_cli_reports_repairs_and_exits_with_the_documented_codes(tmp_path):
     _project(tmp_path, NEXT16)
 
@@ -148,7 +148,7 @@ def test_cli_reports_repairs_and_exits_with_the_documented_codes(tmp_path):
     assert run("--profile", "no-such-profile-xyz").returncode == 2
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_cli_reports_an_unreadable_config_with_its_own_exit_code(tmp_path):
     _project(tmp_path, NEXT16)
     (tmp_path / "eslint.config.mjs").write_bytes(b"export default [];" + bytes([10, 255, 254]) + b" not utf-8" + bytes([10]))
@@ -160,7 +160,7 @@ def test_cli_reports_an_unreadable_config_with_its_own_exit_code(tmp_path):
 
 # ---- the contract around it ---------------------------------------------------------------
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_package_json_is_never_edited_and_missing_dev_dependencies_are_noted(tmp_path):
     _project(tmp_path, NEXT16)
     (tmp_path / "package.json").write_text('{"devDependencies": {}}', encoding="utf-8")
@@ -169,13 +169,13 @@ def test_package_json_is_never_edited_and_missing_dev_dependencies_are_noted(tmp
     assert any("devDependencies" in n for n in ear.check(tmp_path, _rules(tmp_path)).notes)
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 @pytest.mark.parametrize("text", [NEXT16, NEXT15, "const t = `${'x'} // not a comment [`;\n/* a ] */ export default [ /[\\]]/ ];\n"])
 def test_the_lexer_keeps_offsets_because_the_splice_mixes_blanked_and_real_text(text):
     assert len(lex(text).code_only) == len(text)
 
 
-@pytest.mark.covers("FR-01.01/AC37")
+@pytest.mark.covers("FR-01.26/AC37")
 def test_replace_stale_keeps_crlf_and_a_workspace_root_gets_no_template(tmp_path):
     text = TEMPLATE.read_text(encoding="utf-8").replace('"allowTypeImports": true', '"allowTypeImports": false').replace("\n", "\r\n")
     _project(tmp_path, text)

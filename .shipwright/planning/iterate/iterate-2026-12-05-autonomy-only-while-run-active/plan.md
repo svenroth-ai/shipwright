@@ -1,0 +1,1 @@
+Goal: A project's autonomy value and brief package count as autonomous only while the pipeline run is active | Reason: Triage card trg-10df61b8 (D173), option B chosen by the operator | Reference: iterate-2026-12-05-autonomy-only-while-run-active

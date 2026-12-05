@@ -68,7 +68,7 @@
       }
     }
   },
-  "regenerated_for": "review_runner.run_review now writes a failed review leg's reason into review.md (#547); source-only change, no fixture behaviour moved",
+  "regenerated_for": "iterate-2026-12-05-u6a1-rtm-rework: Requirement gains the defaulted capability field (U6a1)",
   "schema_version": 1,
   "targets": {
     "disc._test_links_io.discover_specs": {
@@ -1979,7 +1979,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "/shipwright-run",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-adopted/spec.md",
@@ -1987,7 +1989,9 @@
               "text": "Orchestrate the full pipeline."
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "/shipwright-plan",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-adopted/spec.md",
@@ -2001,7 +2005,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/.hidden-split/spec.md",
@@ -2009,7 +2015,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/.hidden-split/spec.md",
@@ -2017,7 +2025,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -2025,7 +2035,9 @@
               "text": "Canonical two-digit id"
             },
             {
+              "capability": "",
               "id": "FR-99.99",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -2033,7 +2045,9 @@
               "text": "High canonical id"
             },
             {
+              "capability": "",
               "id": "FR-01.20",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -2052,7 +2066,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-auth/spec.md",
@@ -2060,7 +2076,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-auth/spec.md",
@@ -2068,7 +2086,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-02.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/02-dashboard/spec.md",
@@ -2076,7 +2096,9 @@
               "text": "Dashboard shows recent activity"
             },
             {
+              "capability": "",
               "id": "FR-02.02",
+              "name": "",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/02-dashboard/spec.md",
@@ -2084,7 +2106,9 @@
               "text": "Optional analytics panel"
             },
             {
+              "capability": "",
               "id": "FR-03.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/03-reporting/spec.md",
@@ -2092,7 +2116,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-03.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/03-reporting/spec.md",
@@ -2106,7 +2132,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2114,7 +2142,9 @@
               "text": "no close pipe"
             },
             {
+              "capability": "",
               "id": "FR-01.03",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2122,7 +2152,9 @@
               "text": "ok"
             },
             {
+              "capability": "",
               "id": "FR-01.05",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2130,7 +2162,9 @@
               "text": "indented row"
             },
             {
+              "capability": "",
               "id": "FR-01.06",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2138,7 +2172,9 @@
               "text": "lowercase priority"
             },
             {
+              "capability": "",
               "id": "FR-01.07",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2146,7 +2182,9 @@
               "text": "unrecognised priority"
             },
             {
+              "capability": "",
               "id": "FR-01.08",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2154,7 +2192,9 @@
               "text": "escaped | pipe in text"
             },
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -2168,7 +2208,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-greenfield-template/spec.md",
@@ -2176,7 +2218,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-greenfield-template/spec.md",
@@ -2184,7 +2228,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-02.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/02-greenfield-example/spec.md",
@@ -2192,7 +2238,9 @@
               "text": "Dashboard shows recent activity"
             },
             {
+              "capability": "",
               "id": "FR-02.02",
+              "name": "",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/02-greenfield-example/spec.md",
@@ -2200,7 +2248,9 @@
               "text": "Optional analytics panel"
             },
             {
+              "capability": "",
               "id": "FR-03.01",
+              "name": "/shipwright-run",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/03-adopt-disk/spec.md",
@@ -2208,7 +2258,9 @@
               "text": "Orchestrate the full pipeline."
             },
             {
+              "capability": "",
               "id": "FR-03.02",
+              "name": "/shipwright-plan",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/03-adopt-disk/spec.md",
@@ -2216,7 +2268,9 @@
               "text": "Deep planning with external review."
             },
             {
+              "capability": "",
               "id": "FR-04.01",
+              "name": "/shipwright-test",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -2224,7 +2278,9 @@
               "text": "Run the test suites."
             },
             {
+              "capability": "",
               "id": "FR-04.02",
+              "name": "/shipwright-deploy",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -2232,7 +2288,9 @@
               "text": "Deploy to a target."
             },
             {
+              "capability": "",
               "id": "FR-04.03",
+              "name": "/shipwright-preview",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -2240,7 +2298,9 @@
               "text": "Local preview."
             },
             {
+              "capability": "",
               "id": "FR-05.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/05-fixture-fr/spec.md",
@@ -2248,7 +2308,9 @@
               "text": "Coverage is reported per layer"
             },
             {
+              "capability": "",
               "id": "FR-06.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/06-reordered/spec.md",
@@ -2256,7 +2318,9 @@
               "text": "Reordered table still describes a requirement"
             },
             {
+              "capability": "",
               "id": "FR-07.01",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/07-header-blind/spec.md",
@@ -2264,7 +2328,9 @@
               "text": "ok"
             },
             {
+              "capability": "",
               "id": "FR-08.01",
+              "name": "Coverage report",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -2272,7 +2338,9 @@
               "text": "Shows coverage per layer"
             },
             {
+              "capability": "",
               "id": "FR-08.02",
+              "name": "Export",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -2280,7 +2348,9 @@
               "text": "Writes a CSV export"
             },
             {
+              "capability": "",
               "id": "FR-08.03",
+              "name": "Trend chart",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -2303,7 +2373,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-06.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-reordered-only/spec.md",
@@ -3214,6 +3286,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3225,6 +3298,7 @@
                   "title": "Orchestrate the full pipeline."
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3246,6 +3320,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3258,6 +3333,7 @@
                   "title": "User can log in"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3275,6 +3351,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3286,6 +3363,7 @@
                   "title": "Canonical two-digit id"
                 },
                 {
+                  "capability": "",
                   "id": "FR-99.99",
                   "priority": "Should",
                   "required_layers": [
@@ -3297,6 +3375,7 @@
                   "title": "High canonical id"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.09",
                   "priority": "Must",
                   "required_layers": [
@@ -3308,6 +3387,7 @@
                   "title": "Retired capability"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.20",
                   "priority": "Must",
                   "required_layers": [
@@ -3325,6 +3405,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-02.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3336,6 +3417,7 @@
                   "title": "Dashboard shows recent activity"
                 },
                 {
+                  "capability": "",
                   "id": "FR-02.02",
                   "priority": "May",
                   "required_layers": [
@@ -3353,6 +3435,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3365,6 +3448,7 @@
                   "title": "User can log in"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3394,6 +3478,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3406,6 +3491,7 @@
                   "title": "User can log in"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3423,6 +3509,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-02.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3434,6 +3521,7 @@
                   "title": "Dashboard shows recent activity"
                 },
                 {
+                  "capability": "",
                   "id": "FR-02.02",
                   "priority": "May",
                   "required_layers": [
@@ -3451,6 +3539,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-03.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3463,6 +3552,7 @@
                   "title": "User can log in"
                 },
                 {
+                  "capability": "",
                   "id": "FR-03.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3484,6 +3574,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Must",
                   "required_layers": [
@@ -3495,6 +3586,7 @@
                   "title": "no close pipe"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.03",
                   "priority": "Should",
                   "required_layers": [
@@ -3506,6 +3598,7 @@
                   "title": "ok"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.05",
                   "priority": "Must",
                   "required_layers": [
@@ -3517,6 +3610,7 @@
                   "title": "indented row"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.06",
                   "priority": "Must",
                   "required_layers": [
@@ -3528,6 +3622,7 @@
                   "title": "lowercase priority"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.07",
                   "priority": "Must",
                   "required_layers": [
@@ -3539,6 +3634,7 @@
                   "title": "unrecognised priority"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.08",
                   "priority": "Must",
                   "required_layers": [
@@ -3550,6 +3646,7 @@
                   "title": "escaped | pipe in text"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3571,6 +3668,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-01.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3583,6 +3681,7 @@
                   "title": "User can log in"
                 },
                 {
+                  "capability": "",
                   "id": "FR-01.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3600,6 +3699,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-02.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3611,6 +3711,7 @@
                   "title": "Dashboard shows recent activity"
                 },
                 {
+                  "capability": "",
                   "id": "FR-02.02",
                   "priority": "May",
                   "required_layers": [
@@ -3628,6 +3729,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-03.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3639,6 +3741,7 @@
                   "title": "Orchestrate the full pipeline."
                 },
                 {
+                  "capability": "",
                   "id": "FR-03.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3656,6 +3759,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-04.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3668,6 +3772,7 @@
                   "title": "Run the test suites."
                 },
                 {
+                  "capability": "",
                   "id": "FR-04.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3679,6 +3784,7 @@
                   "title": "Deploy to a target."
                 },
                 {
+                  "capability": "",
                   "id": "FR-04.03",
                   "priority": "May",
                   "required_layers": [],
@@ -3694,6 +3800,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-05.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3711,6 +3818,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-06.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3728,6 +3836,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-07.01",
                   "priority": "Should",
                   "required_layers": [
@@ -3745,6 +3854,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-08.01",
                   "priority": "Must",
                   "required_layers": [
@@ -3756,6 +3866,7 @@
                   "title": "Shows coverage per layer"
                 },
                 {
+                  "capability": "",
                   "id": "FR-08.02",
                   "priority": "Should",
                   "required_layers": [
@@ -3768,6 +3879,7 @@
                   "title": "Writes a CSV export"
                 },
                 {
+                  "capability": "",
                   "id": "FR-08.03",
                   "priority": "May",
                   "required_layers": [
@@ -3795,6 +3907,7 @@
               "type": "list[Requirement]",
               "value": [
                 {
+                  "capability": "",
                   "id": "FR-06.01",
                   "priority": "Must",
                   "required_layers": [
@@ -4822,7 +4935,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "/shipwright-run",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-adopted/spec.md",
@@ -4830,7 +4945,9 @@
               "text": "Orchestrate the full pipeline."
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "/shipwright-plan",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-adopted/spec.md",
@@ -4844,7 +4961,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/.hidden-split/spec.md",
@@ -4852,7 +4971,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/.hidden-split/spec.md",
@@ -4860,7 +4981,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -4868,7 +4991,9 @@
               "text": "Canonical two-digit id"
             },
             {
+              "capability": "",
               "id": "FR-99.99",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -4876,7 +5001,9 @@
               "text": "High canonical id"
             },
             {
+              "capability": "",
               "id": "FR-01.20",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-live/spec.md",
@@ -4895,7 +5022,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-auth/spec.md",
@@ -4903,7 +5032,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-auth/spec.md",
@@ -4911,7 +5042,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-02.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/02-dashboard/spec.md",
@@ -4919,7 +5052,9 @@
               "text": "Dashboard shows recent activity"
             },
             {
+              "capability": "",
               "id": "FR-02.02",
+              "name": "",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/02-dashboard/spec.md",
@@ -4927,7 +5062,9 @@
               "text": "Optional analytics panel"
             },
             {
+              "capability": "",
               "id": "FR-03.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/03-reporting/spec.md",
@@ -4935,7 +5072,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-03.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/03-reporting/spec.md",
@@ -4949,7 +5088,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4957,7 +5098,9 @@
               "text": "no close pipe"
             },
             {
+              "capability": "",
               "id": "FR-01.03",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4965,7 +5108,9 @@
               "text": "ok"
             },
             {
+              "capability": "",
               "id": "FR-01.05",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4973,7 +5118,9 @@
               "text": "indented row"
             },
             {
+              "capability": "",
               "id": "FR-01.06",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4981,7 +5128,9 @@
               "text": "lowercase priority"
             },
             {
+              "capability": "",
               "id": "FR-01.07",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4989,7 +5138,9 @@
               "text": "unrecognised priority"
             },
             {
+              "capability": "",
               "id": "FR-01.08",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -4997,7 +5148,9 @@
               "text": "escaped | pipe in text"
             },
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-broken/spec.md",
@@ -5011,7 +5164,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-01.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-greenfield-template/spec.md",
@@ -5019,7 +5174,9 @@
               "text": "User can log in"
             },
             {
+              "capability": "",
               "id": "FR-01.02",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/01-greenfield-template/spec.md",
@@ -5027,7 +5184,9 @@
               "text": "User can log out"
             },
             {
+              "capability": "",
               "id": "FR-02.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/02-greenfield-example/spec.md",
@@ -5035,7 +5194,9 @@
               "text": "Dashboard shows recent activity"
             },
             {
+              "capability": "",
               "id": "FR-02.02",
+              "name": "",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/02-greenfield-example/spec.md",
@@ -5043,7 +5204,9 @@
               "text": "Optional analytics panel"
             },
             {
+              "capability": "",
               "id": "FR-03.01",
+              "name": "/shipwright-run",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/03-adopt-disk/spec.md",
@@ -5051,7 +5214,9 @@
               "text": "Orchestrate the full pipeline."
             },
             {
+              "capability": "",
               "id": "FR-03.02",
+              "name": "/shipwright-plan",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/03-adopt-disk/spec.md",
@@ -5059,7 +5224,9 @@
               "text": "Deep planning with external review."
             },
             {
+              "capability": "",
               "id": "FR-04.01",
+              "name": "/shipwright-test",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -5067,7 +5234,9 @@
               "text": "Run the test suites."
             },
             {
+              "capability": "",
               "id": "FR-04.02",
+              "name": "/shipwright-deploy",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -5075,7 +5244,9 @@
               "text": "Deploy to a target."
             },
             {
+              "capability": "",
               "id": "FR-04.03",
+              "name": "/shipwright-preview",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/04-adopt-writer/spec.md",
@@ -5083,7 +5254,9 @@
               "text": "Local preview."
             },
             {
+              "capability": "",
               "id": "FR-05.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/05-fixture-fr/spec.md",
@@ -5091,7 +5264,9 @@
               "text": "Coverage is reported per layer"
             },
             {
+              "capability": "",
               "id": "FR-06.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/06-reordered/spec.md",
@@ -5099,7 +5274,9 @@
               "text": "Reordered table still describes a requirement"
             },
             {
+              "capability": "",
               "id": "FR-07.01",
+              "name": "",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/07-header-blind/spec.md",
@@ -5107,7 +5284,9 @@
               "text": "ok"
             },
             {
+              "capability": "",
               "id": "FR-08.01",
+              "name": "Coverage report",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -5115,7 +5294,9 @@
               "text": "Shows coverage per layer"
             },
             {
+              "capability": "",
               "id": "FR-08.02",
+              "name": "Export",
               "priority": "Should",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -5123,7 +5304,9 @@
               "text": "Writes a CSV export"
             },
             {
+              "capability": "",
               "id": "FR-08.03",
+              "name": "Trend chart",
               "priority": "May",
               "sections": [],
               "spec_path": ".shipwright/planning/08-converged/spec.md",
@@ -5146,7 +5329,9 @@
           "type": "list[RequirementInfo]",
           "value": [
             {
+              "capability": "",
               "id": "FR-06.01",
+              "name": "",
               "priority": "Must",
               "sections": [],
               "spec_path": ".shipwright/planning/01-reordered-only/spec.md",

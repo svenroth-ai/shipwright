@@ -210,3 +210,13 @@ def test_scan_ignores_non_html(tmp_path):
 
     result = scan_designs_dir(designs)
     assert len(result["screens"]) == 1
+
+
+@pytest.mark.covers("FR-01.04/AC15")
+def test_a_flow_with_several_scenario_comments_counts_all_of_them_once_in_file_order(tmp_path):
+    """Intent pyramid U4: ``<!-- Scenario: ... -->`` may be repeated and may list several ids; bad tokens are dropped, repeats merge."""
+    from screen_registry import parse_flow_scenarios
+    flow = tmp_path / "flow.html"
+    flow.write_text("<!-- Scenario: SCN-03, nope -->\n<p>x</p>\n<!-- scenario: SCN-01,SCN-03 -->\n", encoding="utf-8")
+    assert parse_flow_scenarios(flow) == ["SCN-03", "SCN-01"]
+    assert parse_flow_scenarios(tmp_path / "missing.html") == []

@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # shared/
 from scripts.tools.behavior_snapshot import (  # noqa: E402
     SuiteResult,
     build_snapshot,
+    measure_loc,
     collect_test_ids,
     compute_verdict,
     read_snapshot,
@@ -222,3 +223,18 @@ def test_collect_test_ids_returns_empty_for_non_pytest_runner(tmp_path):
     ids = collect_test_ids(proj, [sys.executable, "-c", "print('no tests here')"], [])
 
     assert ids == []
+
+
+@pytest.mark.covers("FR-01.11")
+@pytest.mark.parametrize("above", ["build", "tests", ".cache", "node_modules"])
+def test_measure_loc_counts_a_project_that_sits_under_an_excluded_name(tmp_path, above):
+    """The excluded names count below the project root only: a root under ``tests/`` or ``node_modules/`` counted zero."""
+    root = tmp_path / above / "proj"
+    (root / "pkg").mkdir(parents=True)
+    (root / "pkg" / "mod.py").write_text("a = 1\n"+"b = 2"+"\n", encoding="utf-8")
+    (root / "node_modules").mkdir()
+    (root / "node_modules" / "skip.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    (root / "tests" / "t.py").write_text("y = 1\n", encoding="utf-8")
+
+    assert measure_loc(root) == 2  # only pkg/mod.py: the nested node_modules/ and tests/ are still left out

@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Autonomy and brief_package count only while the run config status is not complete; the old behaviour stays for a missing status; iterate calls none of the readers."},
+{"name":"Error Handling","verdict":"pass","note":"Unreadable or non-object config still returns not autonomous; a non-string status is read as text and stays active (safe side)."},
+{"name":"Security Basics","verdict":"n/a","note":"No input from outside the project's own config."},
+{"name":"Test Quality","verdict":"pass","note":"Eight parametrized cases; the three complete cases fail on the old code. 24, 36, 22, 34 and 11 reachable tests pass."},
+{"name":"Performance Basics","verdict":"n/a","note":"One string comparison."},
+{"name":"Naming & Structure","verdict":"pass","note":"Docstring and the docs name the condition (guide, hooks-and-pipeline, autonomous_rules)."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The plan skill reference step-9-completion.md line 175 still states the old rule; plugin prose is bound to the conversion pins, so it is left for a separate delta."},
+{"name":"Verification","verdict":"pass","note":"ruff 0.15.15 clean; F0 on the committed tree."}
+]}

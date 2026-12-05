@@ -63,6 +63,8 @@ HARD_BLOCKER_CODES = (
     "external-outage",
     "credential-missing",
     "abandoned-by-operator",
+    "action-denied",  # a required action was denied: name the action and the missing authorization
+    "resource-limit",  # usage/rate limit, outage or unavailable host: the run is resumable
 )
 _STATE_SUBDIR = (".shipwright", "runtime", "iterate-stop-guard")
 def _safe(text: str, limit: int = 64) -> str:
@@ -104,7 +106,8 @@ def record_hard_blocker(main_root: Path, run_id: str, reason_code: str, detail: 
     if reason_code not in HARD_BLOCKER_CODES:
         raise ValueError(f"reason_code must be one of {HARD_BLOCKER_CODES}")
     state = read_state(main_root, run_id)
-    state["blocker"] = {"reason_code": reason_code, "detail": detail.strip()[:500]}
+    state["blocker"] = {"reason_code": reason_code, "detail": detail.strip()[:500],
+                        "recorded_at": datetime.now(timezone.utc).isoformat()}
     write_state(main_root, run_id, state)
     return state
 

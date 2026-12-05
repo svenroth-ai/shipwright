@@ -42,6 +42,7 @@ Python 3.11+ with uv as package manager. All scripts are invoked via uv run. Hoo
 ## Learnings
 
 > **One line per learning, no bold paragraphs** — always-loaded Layer-1 context. Format: `- (YYYY-MM-DD) <phase> — <one-line rule/gotcha>. → <run_id|ADR-NNN>`. **Budget ≤ 600 chars; if a learning won't fit one line it is a *decision* — write an ADR and leave a one-line pointer here.** Enforced repo-agnostically by the F11 verifier + `shared/scripts/tools/check_agent_doc_budget.py`; see `references/reflection.md`. Full rationale for compacted entries is in [`../planning/adr/_archive-agent-doc-updates.md`](../planning/adr/_archive-agent-doc-updates.md).
+- (2026-12-05) spec/fr_split — fr_split copies the source row, so a part lands in the source Capability column: set the part's CAP and the Scenario paths by hand afterwards; a test tagging two parts needs --allow-shared-tests. → iterate-2026-12-05-u7-split-fr
 - (2026-12-03) tests — `sys.path.insert(0, <shared/tests>)` makes `tools` resolve to `shared/tests/tools` for modules imported later in the same pytest process (ModuleNotFoundError `tools.verifiers`); import test helpers as `shared.tests._x` instead. → iterate-2026-12-03-u2b-2-recompute-gate
 - (2026-12-03) iterate/campaign — a plugin test root whose code imports a shared lib that needs a package (jsonschema) must declare it in that plugin's pyproject, or F0 reds the whole root at collection; the gitignored campaign dir never reaches a PR, so generated data a later unit reads lives under a tracked planning path. → iterate-2026-12-03-g6-generator-init
 - (2026-12-02) changelog — a run-state key another reader treats as a signal (`branch` and `pr_url` empty = no release PR yet, read by the release guard) must not be written early for a message's sake; add an own key (`prepare_branch`). → iterate-2026-12-02-u9-q3-refuse-concurrent-release
@@ -649,6 +650,7 @@ Python 3.11+ with uv as package manager. All scripts are invoked via uv run. Hoo
 - (2026-12-03) A checker that a unit runs on itself must read every authority input (answers, weight list, promise lock, definition) at the branch point or refuse the unit editing it; reviewers found four such inputs one round at a time.
 - (2026-12-04) A tool moved out of its own folder must not derive run paths from the checkout it started in: copy what a run executes (the gh shim) into the run directory and take repo names from arguments, or the run breaks when the worktree goes.
 - (2026-12-04) testkit — the scratch environment drops a PATH folder that holds a real gh, and uv can live in that folder (Linux/WSL): a harness that replays through env.sh must keep uv reachable without exposing gh, and a bare gh on PATH is the logged-in model shim, so a replay stand-in drops it. [→ iterate-2026-12-04-g10b-harness-generic-loader]
+- (2026-12-05) project phase — intent.md is written and confirmed by code (`intent_write.py draft|confirm|ready`); `confirm` runs last (Step 8) because a confirmed draft is frozen. [→ iterate-2026-12-05-u4-project-design]
 
 ## Contributing
 

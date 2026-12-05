@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-05-autonomy-only-while-run-active",
+  "date": "2026-12-05T17:02:04.951416Z",
+  "event_at": "2026-12-05T16:29:51.233917+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/autonomy-only-while-run-active",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-autonomy-only-while-run-active",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a config with status complete is not autonomous, whatever its autonomy value or brief package",
+        "disposition": "tested",
+        "evidence": "test_plan_design_check.py PASSED (24 tests incl. 8 status cases; the complete cases fail on the old code)"
+      },
+      {
+        "behavior": "a run that is in progress, needs validation, failed, or has no status keeps its autonomy",
+        "disposition": "tested",
+        "evidence": "same test, active status cases"
+      },
+      {
+        "behavior": "the readers in design, plan and the autonomous-record tools still pass",
+        "disposition": "tested",
+        "evidence": "test_autonomous_rules, test_record_autonomous_*, design and plan plugin tests PASSED; F0 WSL green, diff coverage PASS"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/scripts/tests/test_plan_design_check.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 24,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-autonomy-only-while-run-active/surface_verification.log",
+    "timestamp": "2026-12-05T17:01:45.811Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

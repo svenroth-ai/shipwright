@@ -78,9 +78,11 @@ class Finding:
 
 
 def is_autonomous_design_run(project_root: Path) -> bool:
-    """True when a brief package governs the run or its autonomy is not interactive.
+    """True while a pipeline run is active and a brief package governs it or its autonomy is not interactive.
 
-    ``autonomy: guided`` WITHOUT a ``brief_package`` is the interactive run: unchanged. Any
+    ``autonomy: guided`` WITHOUT a ``brief_package`` is the interactive run: unchanged. A run is active
+    until the config says ``status: complete``; the project-level autonomy value outlives the run, so a
+    hand session in a finished project must not read it as autonomous (triage trg-10df61b8, D173). Any
     unreadable config is "not autonomous" (the old behaviour), never a crash.
     """
     try:
@@ -88,6 +90,8 @@ def is_autonomous_design_run(project_root: Path) -> bool:
     except (OSError, ValueError):
         return False
     if not isinstance(cfg, dict):
+        return False
+    if str(cfg.get("status", "")).strip().lower() == "complete":
         return False
     if cfg.get("brief_package"):
         return True

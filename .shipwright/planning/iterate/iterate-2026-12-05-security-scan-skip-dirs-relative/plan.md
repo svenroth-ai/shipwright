@@ -1,0 +1,1 @@
+Goal: Match the skip folder names of the injection scan and the behavior snapshot below the scan root, not in the absolute path | Reason: Same bug class as #1204: a project under build, dist, fixtures, tests or node_modules was skipped whole | Reference: iterate-2026-12-05-security-scan-skip-dirs-relative

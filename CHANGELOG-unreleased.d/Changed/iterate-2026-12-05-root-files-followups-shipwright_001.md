@@ -1,0 +1,1 @@
+shipwright-changelog: a release is now tested on a project moved by the migration tool, and the skill names the run config at its new place; the resolver's link and text-file states are covered by tests

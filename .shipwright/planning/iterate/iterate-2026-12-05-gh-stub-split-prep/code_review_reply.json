@@ -1,0 +1,22 @@
+{
+ "section": "gh-stub-split-prep",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_gh_stub_merge_strategies.py",
+   "line": 1,
+   "finding": "pytest run on this file alone exits 5 (no tests collected); a file-scoped runner in this iterate's evidence would read red",
+   "suggestion": "Cite whole-root runs (F0) as evidence, not this file"
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_gh_stub_merge_strategies.py",
+   "line": 3,
+   "finding": "Docstring describes the two-merge process and goes stale once the tests arrive",
+   "suggestion": "In the follow-up merge, cut it to the 'split out of test_gh_stub.py' sentence"
+  }
+ ],
+ "notes": "Architecture rules check not done: the conventions.md rules block was not read. No reverse catalog-completeness check exists (test_tag_binding_infra_class.py:140 is a subset check). Line endings: CRLF working copy of the JSON is a core.autocrlf checkout artifact; the stored copy was not checked (read-only tools, no git)."
+}

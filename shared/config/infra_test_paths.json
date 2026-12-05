@@ -6,6 +6,7 @@
   "shared/tests/test_external_review_gpt_leg_provider.py",
   "shared/tests/test_external_review_openai_param.py",
   "shared/tests/test_gh_stub.py",
+  "shared/tests/test_gh_stub_merge_strategies.py",
   "shared/tests/test_glm_review_routing.py",
   "shared/tests/test_golden_driver_freeze.py",
   "shared/tests/test_golden_trace.py",

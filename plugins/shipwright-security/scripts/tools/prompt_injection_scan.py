@@ -445,14 +445,18 @@ SELF_REFERENCE_PATHS = {
 
 
 def _is_excluded(path: Path, root: Path) -> bool:
-    """Under a SKIP_DIRS segment, or a SELF_REFERENCE_PATHS file (shared by the full walk + --diff path)."""
-    if any(part in SKIP_DIRS for part in path.parts):
-        return True
+    """Under a SKIP_DIRS segment, or a SELF_REFERENCE_PATHS file (shared by the full walk + --diff path).
+
+    Only the segments BELOW ``root`` count: a project that itself sits under ``build``, ``dist`` or ``fixtures``
+    must not be skipped whole, or the scan reports a clean tree it never read.
+    """
     try:
-        rel = path.relative_to(root).as_posix()
+        rel_path = path.relative_to(root)
     except ValueError:
-        rel = path.as_posix()
-    return rel in SELF_REFERENCE_PATHS
+        rel_path = path
+    if any(part in SKIP_DIRS for part in rel_path.parts):
+        return True
+    return rel_path.as_posix() in SELF_REFERENCE_PATHS
 
 
 def iter_scannable_files(root: Path) -> list[Path]:
@@ -502,11 +506,19 @@ def _scan_file_by_type(
 # ---------------------------------------------------------------------------
 
 def get_changed_files(base_ref: str, repo_root: Path) -> list[Path]:
-    """Return list of files changed relative to base_ref."""
+    """Return files changed relative to base_ref, limited to ``repo_root``.
+
+    ``--relative`` makes git print paths relative to the cwd (and drop changes
+    outside it), so joining them onto ``repo_root`` is right even when
+    ``repo_root`` is a subfolder of the repository. ``core.quotePath=false``
+    keeps non-ASCII names unquoted instead of C-escaped.
+    """
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
+            ["git", "-c", "core.quotePath=false", "diff", "--name-only",
+             "--relative", f"{base_ref}...HEAD"],
             cwd=repo_root,
+            encoding="utf-8",
             capture_output=True,
             text=True,
             timeout=30,

@@ -1,6 +1,6 @@
 # The run harness finds its plugin through the conversion definition; `dry` and the operator procedure
 
-Campaign dfp-generator, unit G10b. Complexity medium. New acceptance criterion FR-01.11 AC98.
+Campaign dfp-generator, unit G10b. Complexity medium. New acceptance criterion FR-01.11 AC101.
 
 ## Decision
 

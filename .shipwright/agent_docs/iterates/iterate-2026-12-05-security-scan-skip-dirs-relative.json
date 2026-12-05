@@ -1,0 +1,52 @@
+{
+  "run_id": "iterate-2026-12-05-security-scan-skip-dirs-relative",
+  "date": "2026-12-05T18:24:39.621398Z",
+  "event_at": "2026-12-05T17:02:05.315509+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/security-scan-skip-dirs-relative",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-security-scan-skip-dirs-relative",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the injection scan reads a project that sits under build, dist, fixtures or node_modules and still skips nested skip folders",
+        "disposition": "tested",
+        "evidence": "test_prompt_injection_scan_skip_dirs.py PASSED (4 cases fail on the old code); the existing scan and --diff tests PASSED (49) in the plugin test root"
+      },
+      {
+        "behavior": "measure_loc counts a project under tests or node_modules and still leaves out nested tests and node_modules",
+        "disposition": "tested",
+        "evidence": "test_behavior_snapshot.py PASSED (20 tests with the new cases; tests and node_modules cases fail on the old code); F0 WSL green, diff coverage PASS"
+      }
+    ],
+    "counts": {
+      "testable": 2,
+      "tested": 2,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/scripts/tools/tests/test_behavior_snapshot.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 20,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-security-scan-skip-dirs-relative/surface_verification.log",
+    "timestamp": "2026-12-05T18:24:38.885Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

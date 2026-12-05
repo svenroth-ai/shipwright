@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u6a1-rtm-rework",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:05:24.455196+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Keeping `schema_version` at integer 4 while changing the manifest's node shape (new `capability`/`scenarios` keys) means older readers that validate strictly against schema 4 could reject or silently ignore the new keys. The \"reader checks the major\" assumption is only safe if all consumers are the WebUI reader; any external consumer of `test-traceability.json` parsing strictly will see a 4.0/4.1 ambiguity.",
+          "suggestion": "Confirm there are no other manifest consumers (CLI, other gates, archived tooling). If any exist, either bump to a clearly distinguishable scheme or document the additive-key policy in the schema test so 4.x additions are explicitly allowed going forward.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "rtm_generator.py` shrinking 764 → 355 lines by extracting three leaf modules is a large refactor bundled with a behavior change (column changes, status semantics, timeline folding). If the extracted `_rtm_status`/`_rtm_timeline` modules move triage/event lookup logic, regressions in the legacy fallback path may not be caught if tests only cover the new view.",
+          "suggestion": "Verify the legacy fallback path (no capability data in manifest) is exercised by a test after extraction, not just the new view. If the fallback is rarely used, consider whether keeping it in `rtm_generator` at all is warranted — a dead fallback is worse than none.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The \"one honest status\" rule folds layer coverage into status (\"required layer with NO tagged test is named\"), but the spec says nothing about FRs whose capability cell is empty or malformed in `intent.md`. If the collector reads the Capability cell directly and it's blank/mistyped (CAP-10 after renumber to CAP-09, stale CAP references from the renumber mentioned in Scope), the RTM row will group under nothing.",
+          "suggestion": "Define collector behavior for empty/unknown capability: either fail loudly at generation time (preferred — this is exactly the renumbering hazard the brief flags) or emit an explicit \"ungrouped\" bucket. Add a collector test for a stale CAP reference.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Newest 10\" timeline folding can hide the event that explains a failing status — if a status is FAIL/MISSING but the causal event fell outside the newest 10, the one-page view shows a bad status with no supporting evidence.",
+          "suggestion": "Consider keeping the status-relevant event pinned (e.g., always include the most recent event matching the current verdict) even if that exceeds a soft 10-event target, or note in the attention list that history was truncated.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Term changes (CAP-01..09, SCN-01..17) mean fixtures and tests referencing old scenario/capability IDs must be regenerated together with the fixture 4.0 → 4.1 addition. The plan mentions the \"additive test over 4.0\" but not a check that the new fixture reflects the renumbered terms.",
+          "suggestion": "Make the renumbered-term consistency an explicit test assertion (fixture capability IDs match `intent.md`), since the constraint forbids editing `confirmed` elements — a mismatch would otherwise only surface at review time.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"WebUI `readTraceabilityIndex` probed on the real regenerated manifest (read only)\" — a single read-only probe may not cover the dropped progression column or folded timeline markup (`<details>` blocks) if the reader surfaces those fields. If the reader parses per-column data, removing a column can break it in ways a happy-path probe misses.",
+          "suggestion": "Confirm `readTraceabilityIndex` doesn't reference the progression field or timeline structure; if it does, the probe should assert the new shape, not just \"still green.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Minor: adding a new AC (FR-01.10.AC18) is correctly sequenced inside this change since the gate must be green; no issue — just confirming no ordering dependency with the contract-gate bump. Nothing to change.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:05:24.731495+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: risk — Severity: medium**\n  **Finding:** Keeping `schema_version` at integer 4 while changing the manifest's node shape (new `capability`/`scenarios` keys) means older readers that validate strictly against schema 4 could reject or silently ignore the new keys. The \"reader checks the major\" assumption is only safe if *all* consumers are the WebUI reader; any external consumer of `test-traceability.json` parsing strictly will see a 4.0/4.1 ambiguity.\n  **Suggestion:** Confirm there are no other manifest consumers (CLI, other gates, archived tooling). If any exist, either bump to a clearly distinguishable scheme or document the additive-key policy in the schema test so 4.x additions are explicitly allowed going forward.\n\n- **Category: risk — Severity: medium**\n  **Finding:** `rtm_generator.py` shrinking 764 → 355 lines by extracting three leaf modules is a large refactor bundled with a behavior change (column changes, status semantics, timeline folding). If the extracted `_rtm_status`/`_rtm_timeline` modules move triage/event lookup logic, regressions in the legacy fallback path may not be caught if tests only cover the new view.\n  **Suggestion:** Verify the legacy fallback path (no capability data in manifest) is exercised by a test after extraction, not just the new view. If the fallback is rarely used, consider whether keeping it in `rtm_generator` at all is warranted — a dead fallback is worse than none.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The \"one honest status\" rule folds layer coverage into status (\"required layer with NO tagged test is named\"), but the spec says nothing about FRs whose capability cell is empty or malformed in `intent.md`. If the collector reads the Capability cell directly and it's blank/mistyped (CAP-10 after renumber to CAP-09, stale CAP references from the renumber mentioned in Scope), the RTM row will group under nothing.\n  **Suggestion:** Define collector behavior for […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding.** The proposed status rule covers missing layer tags but leaves the status for an unrun test, a failing test, or an FR with only partial passing evidence undefined. An FR could still look verified without passing evidence for every required layer.  \n   **Suggestion.** Define and test status precedence for failures, missing required tags, tagged-but-unrun tests, and passing evidence. Derive “last verified” from the latest event that actually established verification, and cover a pass followed by a failure.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding.** The 24-FR fixture may miss the output budget. If per-FR `<details>` blocks are emitted inside `shipwright RTM summary`, folding hides them visually but their markup and events still count toward the line limit.  \n   **Suggestion.** Run the actual summary command against a fixture with populated histories and assert fewer than 60 output lines. Keep the folded histories in the full RTM and check that retained evidence links resolve after older events are dropped.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding.** The plan proposes a probe of `readTraceabilityIndex`, while acceptance explicitly requires the existing WebUI reader test to stay green. The probe also leaves compatibility with manifests that omit the new keys unverified.  \n   **Suggestion.** Run the existing WebUI reader test and exercise both the 4.0 fixture and regenerated 4.1 output. In the collector test, verify that one FR can retain multiple scenario links and that an FR with no links omits `scenarios`.\n\n4. **Category** approach · **Severity** medium  \n   **Finding.** The plan adds three modules while leaving the disposition of the existing `_rtm_layer_columns.py` unspecified. That creates a practical risk of maintaining two paths for deciding which required layers have evidence.  \n   **Suggestion.** Inventory the existing layer helper’s callers […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_layer_columns.py",
+          "line": 143,
+          "finding": "layer_cells, LayerIndex.by_id and _merge are production-dead since the glyph columns are gone; two tests claim coverage of a function the RTM no longer calls.",
+          "suggestion": "fixed: removed layer_cells/by_id/_merge and the two tests; the collision guard is pinned through the rendered RTM",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_reconciliation_render.py",
+          "line": 25,
+          "finding": "Comments and docstrings still describe removed columns and moved functions.",
+          "suggestion": "not fixed: comment-only, listed for follow-up",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 158,
+          "finding": "Every Tested-but row was counted as a missing test layer in the verdict; the status can also mean a failing test or ambiguous evidence. Also grammar for one gap.",
+          "suggestion": "fixed: neutral label and singular verb",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 74,
+          "finding": "_scenarios has no soft fallback unlike its neighbours; only reads specs that hold requirements.",
+          "suggestion": "fixed: ImportError degrades to no scenarios; spec scope kept (RTM shows scenarios of listed FRs only)",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_timeline.py",
+          "line": 81,
+          "finding": "Table escaper used inside HTML summary.",
+          "suggestion": "fixed: html.escape",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 166,
+          "finding": "_fr_ref duplicates the spec anchor helper.",
+          "suggestion": "not fixed: two lines, accepted",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:15:18.139029+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0a748e6009c71ca285f07bd4b46d50efd43ec244"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-compliance/scripts/lib/rtm_generator.py:59",
+          "line": null,
+          "finding": "Claim under doubt: the RTM rework changes only presentation — rtm_generator.py:59 routes requirements-without-sections-or-events projects off the legacy view that printed 'Traceability coverage | 0%'; rtm_gate_support.py:47/153 and compliance_compliance.py:48 regex that line",
+          "suggestion": "declare the gate change plus a pinning test, or keep the legacy path",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "plugins/shipwright-compliance/tests/test_rtm_capability_view.py:119",
+          "line": null,
+          "finding": "Claim under doubt: shipwright RTM summary stays < 60 lines — grows one line per FR and per CAP; about 55 on real data, about 59 with CAP-01..09 and 26 FRs; fixture has 2 provenance lines not 3",
+          "suggestion": "record the target as a snapshot, not an invariant",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py:127",
+          "line": null,
+          "finding": "Claim under doubt: one honest status — latest run 0/5 still reads Tested (inherited rule: a gap to the total is skipped tests)",
+          "suggestion": "legend sentence",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_timeline.py:47",
+          "line": null,
+          "finding": "Claim under doubt: history stays reachable — events with no live FR vanish from the RTM timeline; anchors stay consistent",
+          "suggestion": "acknowledge in the ADR",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_layer_columns.py:120",
+          "line": null,
+          "finding": "Claim under doubt: a recorded failure is named — a layer with a passing and a failing tagged test reads ok",
+          "suggestion": "name failing tests regardless of the cell value",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "docs/hooks-and-pipeline.md:4650",
+          "line": null,
+          "finding": "Claim under doubt: docs in line — hooks-and-pipeline.md:4650 still describes removed pieces",
+          "suggestion": "superseded note",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:20:32.223562+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5cfd3d3b34c5643a819a007d29d8286afc2d739a"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_layer_columns.py` — `layer_problems` / `plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py` — `_layer_gap",
+          "line": null,
+          "finding": "The old RTM rendered `?` for a display id shared across namespaces (collision) precisely because a fanned un-namespaced tag's coverage cannot be credited — the removed test's docstring called this a deliberate read-side guard (\"MUST-FIX 2b\"). The new `layer_problems` looks up `index.by_key` (the row's own node) and reads its possibly-fanned `coverage`/`tagged`/`failing` maps directly, so for a hand-edited/stale manifest with a collision the RTM can now print `Tested` (or a named gap) based on coverage that belongs to the sibling namespace. The rewritten test only pins `layer_cells` (the D-layer detective path); the RTM status path has no collision guard or test anymore.",
+          "suggestion": "In `layer_problems`, return `([], [])` (or an explicit ambiguous marker consumed by `_layer_gap`) when `fr_id` is in `index.collisions`, and add a test pinning that the RTM status does not credit fanned coverage for a collided id.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "plugins/shipwright-compliance/scripts/lib/rtm_generator.py:1-37` (import block rewrite) vs. the retained legacy functions (`_requirements_coverage`, `_coverage_summary`)",
+          "line": null,
+          "finding": "The diff strips imports (`fr_anchor_id`, `utc_date`, `timeline_order`, `event_display_name`, `normalize_intent`, `layer_cells`, `resolve_repo_url`, `commit_cell`) and drops the re-exports of `_RECONCILED_MARK` / `_coverage_table_legend` / `_latest_event_for` / `_render_needs_reverification_section` from `_rtm_reconciliation_render`, while the legacy section-based fallback path in `rtm_generator` is explicitly kept (\"The legacy section-based fallback below … is unchanged\"). If any retained legacy function (or an out-of-diff consumer, e.g. the WebUI reader) references one of the removed names, the no-events path or the consumer breaks at import/AttributeError time. The diff contains no test exercising the legacy fallback, so this is unverified.",
+          "suggestion": "Run/keep a test that generates from `ComplianceData` with `work_events == []` (the legacy path), and grep the WebUI reader for the removed re-exported names before landing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_timeline.py` — `_newest",
+          "line": null,
+          "finding": "When the pinned latest-tested event falls outside the newest 10, the block carries 11 events, but the header renders `showing 11 of N` while the module docstring and the section intro both promise \"the 10 most recent\". The pin also breaks the newest-first ordering (the pinned, oldest event is appended last, mid- or end-of-block, with no marker that it's pinned).",
+          "suggestion": "Either bump the intro text to \"at most 10 recent events plus the one the Last verified cell points at\", or render the pinned row with a marker so the ordering anomaly reads as intentional.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py` — `_fr_ref` / `attention_section",
+          "line": null,
+          "finding": "_fr_ref` builds `../../{req.spec_path}#{...}` unconditionally; a `RequirementInfo` with an empty `spec_path` (hand-built, or a spec whose path wasn't resolved — several existing tests construct exactly that) produces `[](../../#fr-0101)`, a broken relative link. The old code had the same shape but the new attention section amplifies it (one such line per gap).",
+          "suggestion": "Fall back to a plain-text FR id when `req.spec_path` is empty.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-compliance/tests/test_test_links_capability.py` — `test_the_schema_accepts_the_new_keys_and_refuses_a_bad_one",
+          "line": null,
+          "finding": "The first `manifest = build_manifest(tmp_path)  # empty repo` runs before the spec file is written by `_manifest(...)`, and its result is immediately discarded by the reassignment two lines later — the line is dead and the comment (\"empty repo\") describes a state that no longer holds when it executes. The test still validates the schema acceptance/refusal, but the misleading setup invites a future \"cleanup\" that breaks it.",
+          "suggestion": "Delete the dead assignment and build the base manifest from the same `_manifest` result.  Overall: the U6a1 rework is substantially implemented and well-tested (grouping, one-status folding, layer-gap semantics, fixture 4.1 bump, <60-line summary all pinned), but the dropped collision-ambiguity guard on the RTM status path and the unverified legacy-fallback/consumer surface need attention before this lands.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "plugins/shipwright-compliance/tests/traceability_contract_support.py",
+          "line": 41,
+          "finding": "The diff switches the contract gate to fixture `4.1` but does not add the frozen `4.1` fixture. A clean checkout applying this diff has no new published baseline for the gate to compare against.",
+          "suggestion": "Commit the generated `4.1` fixture alongside `4.0` and verify the contract gate and WebUI reader test from a clean checkout.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-compliance/scripts/lib/rtm_generator.py",
+          "line": 61,
+          "finding": "A project with declared requirements and zero work events still takes the legacy rendering path. Its RTM therefore omits the new verdict, capability groups, and per-requirement attention status when every requirement is awaiting its first verification.",
+          "suggestion": "Render the new summary for projects with declared requirements even when the event list is empty. Add a fixture that verifies the verdict, table, and `Never verified` status in that state.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 56,
+          "finding": "When `Name` is absent, `fr_title()` uses the requirement description. A legacy requirement with a short description can print its entire paragraph in a cell, and the tests for paragraph exclusion always supply a name.",
+          "suggestion": "Use a title from the spec heading when available and fall back to the FR ID. Test a nameless requirement with a short description and assert that the description is absent from the table.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_timeline.py",
+          "line": 42,
+          "finding": "Ten newer untested events followed by an older tested event produce eleven rows. The pinning test requires that extra row, contradicting the newest-ten limit.",
+          "suggestion": "Keep exactly the ten newest events and render the older verification date without a timeline link, or link it to the event log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression ·",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_layer_columns.py",
+          "line": 133,
+          "finding": "layer_problems()` bypasses the collision guard used by `layer_cells()`. A stale manifest with two nodes sharing a display ID can now produce `Tested` where the previous RTM flagged ambiguous evidence. The replacement collision test checks only the helper the RTM no longer calls.",
+          "suggestion": "Surface ambiguous traceability as a single attention status and assert it through the rendered RTM using the existing collision fixture.  Overall assessment — ship-with-fixes. The diff needs the published baseline and the rendering corrections above. Workspace commands were blocked, so the contract gate, WebUI reader test, and summary length on the actual Shipwright data remain unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:07:51.649627+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: regression | Severity: medium\n  File: `plugins/shipwright-compliance/scripts/lib/_rtm_layer_columns.py` — `layer_problems` / `plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py` — `_layer_gap`\n  Finding: The old RTM rendered `?` for a display id shared across namespaces (collision) precisely because a fanned un-namespaced tag's coverage cannot be credited — the removed test's docstring called this a deliberate read-side guard (\"MUST-FIX 2b\"). The new `layer_problems` looks up `index.by_key` (the row's own node) and reads its possibly-fanned `coverage`/`tagged`/`failing` maps directly, so for a hand-edited/stale manifest with a collision the RTM can now print `Tested` (or a named gap) based on coverage that belongs to the sibling namespace. The rewritten test only pins `layer_cells` (the D-layer detective path); the RTM status path has no collision guard or test anymore.\n  Suggestion: In `layer_problems`, return `([], [])` (or an explicit ambiguous marker consumed by `_layer_gap`) when `fr_id` is in `index.collisions`, and add a test pinning that the RTM status does not credit fanned coverage for a collided id.\n\n- Category: regression | Severity: medium\n  File: `plugins/shipwright-compliance/scripts/lib/rtm_generator.py:1-37` (import block rewrite) vs. the retained legacy functions (`_requirements_coverage`, `_coverage_summary`)\n  Finding: The diff strips imports (`fr_anchor_id`, `utc_date`, `timeline_order`, `event_display_name`, `normalize_intent`, `layer_cells`, `resolve_repo_url`, `commit_cell`) and drops the re-exports of `_RECONCILED_MARK` / `_coverage_table_legend` / `_latest_event_for` / `_render_needs_reverification_section` from `_rtm_reconciliation_render`, while the legacy section-based fallback path in `rtm_generator` is explicitly kept (\"The legacy section-based fallback below … is unchanged\"). If any retained legacy function (or an out-of-diff consumer, e.g. the WebUI reader) references one of the remo […truncated]\n\n[openai] - **Category:** spec · **Severity:** high  \n  **File:line:** `plugins/shipwright-compliance/tests/traceability_contract_support.py:41`  \n  **Finding:** The diff switches the contract gate to fixture `4.1` but does not add the frozen `4.1` fixture. A clean checkout applying this diff has no new published baseline for the gate to compare against.  \n  **Suggestion:** Commit the generated `4.1` fixture alongside `4.0` and verify the contract gate and WebUI reader test from a clean checkout.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/rtm_generator.py:61`  \n  **Finding:** A project with declared requirements and zero work events still takes the legacy rendering path. Its RTM therefore omits the new verdict, capability groups, and per-requirement attention status when every requirement is awaiting its first verification.  \n  **Suggestion:** Render the new summary for projects with declared requirements even when the event list is empty. Add a fixture that verifies the verdict, table, and `Never verified` status in that state.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py:56`  \n  **Finding:** When `Name` is absent, `fr_title()` uses the requirement description. A legacy requirement with a short description can print its entire paragraph in a cell, and the tests for paragraph exclusion always supply a name.  \n  **Suggestion:** Use a title from the spec heading when available and fall back to the FR ID. Test a nameless requirement with a short description and assert that the description is absent from the table.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/_rtm_timeline.py:42`  \n  **Finding:** Ten newer untested events followed by an older tested event produce eleven rows. The pinning test requires that extra row, contradicting the newest-ten limit.  \n  ** […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:09:14.565689+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ca1b08aa4098496c50b5ede15cb804dacebf104e"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:05:49.258700+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:05:49.479111+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

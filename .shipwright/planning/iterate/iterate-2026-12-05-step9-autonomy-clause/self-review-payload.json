@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Clause 'only while the run is not complete' added at step-9-completion.md line 175, as requested; no other text changed."},
+{"name":"Error Handling","verdict":"n/a","note":"Prose only."},
+{"name":"Security Basics","verdict":"n/a","note":"No code, no input."},
+{"name":"Test Quality","verdict":"pass","note":"test_autonomous_plan_rules.py and test_skill_references_link.py (9 tests) pass; they pin other phrases of this file."},
+{"name":"Performance Basics","verdict":"n/a","note":"Prose only."},
+{"name":"Naming & Structure","verdict":"pass","note":"Wording matches the rule in autonomous_rules and guide.md."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Same old rule still stated in agents/section-writer.md:102/104, scripts/checks/generate-batch-tasks.py:83 and check-design-contradictions.py:7; out of the requested scope, reported as open."},
+{"name":"Verification","verdict":"pass","note":"check_skill_authoring --all: only pre-existing hard finding compliance/SKILL.md description length (untouched)."}
+]}

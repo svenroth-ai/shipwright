@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u6b-report",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: intent report",
+  "title": "Dashboard page one and a published intent-report.json",
+  "context": "The dashboard was a long list of tables: no capability view, and a grade of A could hide a stale or failed cross-check. A later WebUI iterate needs the same view as data.",
+  "decision": "Page one (at most 40 lines, line budget in code) opens with the computed grade-line contradiction and a capability table; other sections fold. The same numbers go to intent-report.json (published schema, additive) read via contracts/compliance.py.",
+  "consequences": "intent-report.json is derived, gitignored, in DERIVED_SNAPSHOTS and not RESTORABLE_SNAPSHOTS, excluded from the pinned seven-file refresh set. Open for U6c: must the report be committed on the default branch. The contract is a standing compatibility promise.",
+  "rationale": "The operator's brief names the JSON, the contract and the reader as scope; the WebUI (U9) and leadwright (U10) are planned units of this campaign. Both external architecture reviewers advised deferring them; rebuttal and option B recorded in the spec file.",
+  "rejected": "Option B: page one only, defer JSON, schema and reader until the WebUI consumes it (glm revise, openai reject). Widening the refresh set to commit the report (operator-pinned, ripples into U6c).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6b-report-intent-report.md"
+}

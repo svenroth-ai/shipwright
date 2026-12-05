@@ -131,13 +131,15 @@ def run_test_suite(project_root: str | os.PathLike, base: list[str], targets: li
 def measure_loc(project_root: str | os.PathLike) -> int:
     """Total non-test Python source LOC under ``project_root``."""
     total = 0
-    for p in Path(project_root).rglob("*.py"):
-        if any(part in _EXCLUDE_DIRS for part in p.parts):
+    root = Path(project_root)
+    for p in root.rglob("*.py"):
+        parts = p.relative_to(root).parts  # below the project only: a project under `build/` or `tests/` still counts
+        if any(part in _EXCLUDE_DIRS for part in parts):
             continue
         # `tests/` dir + conventional test filenames are test code, not source.
         # (Only the plural `tests` dir name — a source module literally named
         # `test` is real and must still count toward the source-LOC signal.)
-        if "tests" in p.parts:
+        if "tests" in parts:
             continue
         if p.name.startswith("test_") or p.name.endswith("_test.py") or p.name == "conftest.py":
             continue

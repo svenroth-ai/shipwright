@@ -1,0 +1,1 @@
+Goal: Opus CLI review leg launches with --tools "" and reports structured CLI errors on nonzero exit | Reason: A real review exited 1 with empty stderr (error_max_turns, stop_reason=tool_use) because --allowedTools "" removes no built-in tools and the JSON error on stdout was ignored | Reference: operator request, iterate-2026-12-05-opus-leg-tools-flag

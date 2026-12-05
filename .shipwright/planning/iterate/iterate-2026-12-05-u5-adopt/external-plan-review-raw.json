@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category:** approach \u2014 **Severity:** high\n**Finding:** The \"swap `lib` entries during import\" workaround for ADR-045 (package collision) is fragile: mutating `sys.path`/`sys.modules` at import time to load the shared `intent_parser` from a different `lib` package can silently bind the wrong module in either direction, and order of imports across scripts becomes load-bearing. This is exactly the class of bug the ADR exists to prevent.\n**Suggestion:** Load the shared parser by file path with `importlib.util.spec_from_file_location` instead of path swapping \u2014 no sys.modules mutation, no collision, and adopt's own `lib` never leaves `sys.path`. Keep the \"adopt's lib survives\" test, but make the loader deterministic rather than order-dependent.\n\n**Category:** edge-case \u2014 **Severity:** medium\n**Finding:** \"Existing intent.md is never rewritten; ids reused by name/text\" \u2014 but the brief says adopt is meant to be rerunnable. If adopt runs twice, or a fixture repo already has a partially `confirmed` intent.md, the derived FR table Capability column and `## Scenario paths` table can diverge from what the existing intent.md records (adopt derives fresh assumptions; the file holds user-confirmed content). The plan doesn't say what adopt does when the existing file already covers a capability with a *different* name or the spec gains a feature with no matching intent element.\n**Suggestion:** Define the merge rule explicitly: derived artifacts cite the existing element's id when text matches (fuzzy or exact \u2014 pick one and test it), and newly-derived unmatched elements must be surfaced (in the questions file at minimum) rather than silently appended only to the FR table.\n\n**Category:** risk \u2014 **Severity:** medium\n**Finding:** `plan_intent` runs \"before spec\" and `finish_intent` \"after spec,\" but the interaction with gate P on a mixed confirmed/assumption file is only validated in the acceptance test. There's no stated behavior for what happens if intent derivation produces an element that gate P's schema rejects (e.g., a scenario with no capability, a capability with no purpose link) \u2014 is that a validation error at adopt time or a late gate failure?\n**Suggestion:** Validate the built intent document with the same schema gate P uses before writing artifacts, so failures surface at adopt time with a usable message, not in `run_audit`.\n\n**Category:** edge-case \u2014 **Severity:** low\n**Finding:** Ids \"reused by name/text\": if a `confirmed` element's text is edited by the user (allowed \u2014 the constraint is adopt can't change it, not that it's immutable), text-based matching will miss it and adopt may mint a duplicate id. Post-hoc id stability isn't addressed.\n**Suggestion:** If ids are stable across reruns, prefer id-based match with name/text as fallback for legacy files; add one rerun test asserting no duplicate ids after a user edits a confirmed element's text.\n\n**Category:** dependency \u2014 **Severity:** low\n**Finding:** The spec updates (`spec_table.py` Capability column gated on features carrying `capability`) are backward-compatible only if every existing caller of `spec_table` is checked; the plan lists spec_document.py but not other consumers of feature tables (if any exist outside adopt).\n**Suggestion:** Confirm with a quick grep that `render_scenario_paths`/Capability column have no other call sites that will now receive unexpected kwargs or silently drop the column.\n\n**Category:** over-production \u2014 **Severity:** low\n**Finding:** Two new modules (validator+loader, artifact writer) plus a 7-line wiring shim is proportionate here given the constraints \u2014 no finding on length. Only note: if the enrichment `intent` block is a single nested object, folding its validation into the existing `enrichment_schema.py` validator may avoid a one-function module; keep as-is if the file-path loader needs a home.\n**Suggestion:** Optional consolidation; not blocking.\n\n**Category:** security \u2014 **Severity:** low\n**Finding:** Prompt-derived content written into run-owned files (`intent.md`, questions file) \u2014 no injection surface beyond what adopt already has (LLM output into markdown), but the questions file is user-facing prose; no sanitization concern flagged beyond existing handling. No action needed beyond ensuring the enrichment prompt response is validated against the schema before use (already planned via the validator).\n\n## Overall assessment\n\nThe plan is sound and respects the hard constraints (confirmed elements untouched, no invented prose without a block), but the sys.path/module-swapping loader is the one genuinely risky piece and should be replaced with a path-based import; the merge rule for pre-existing intent.md elements also needs to be explicit before implementation. Fix those two and this is ready.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding.** Leaving an existing `intent.md` untouched protects confirmed text and status, but `plan_intent` can still generate Capability and Scenario paths references from fresh enrichment. If an inferred name or text changes, or enrichment adds an element, those references can point to IDs absent from the persisted intent.  \n   **Suggestion.** When `intent.md` exists, resolve references against that file and emit only IDs it declares. Surface unmatched inferences in the questions output. Add a rerun test with changed enrichment and a mixed-status intent file that checks byte-for-byte preservation, reference integrity, and gate P.\n\n2. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** The fixture can meet the acceptance criterion even if normal adopt silently skips intent generation. A fixture that supplies a complete `intent` block exercises artifact generation, while the optional schema and no-block/no-file behavior let the live enrichment path omit the block and still succeed.  \n   **Suggestion.** Keep legacy enrichment files readable. Make the current step B8 flow explicitly handle missing intent with a retry or a visible incomplete-adoption result. Test that path as well as successful CLI generation.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan names an enrichment validator but leaves cross-reference validation unspecified. A well-shaped payload can still contain duplicate identifiers or scenario paths that refer to capabilities or FRs absent from the final documents. Writing the spec before intent also leaves a retry case if artifact generation fails between writes.  \n   **Suggestion.** Validate uniqueness and resolve all links against the final intent and FR IDs before writing either document. Prepare both outputs before publication and ensure a rerun can repair an interrupted write without changing existing confirmed intent.\n\nThe assumption-only approach is sound once adopt resolves references against persisted intent and handles omitted enrichment explicitly. Repository reads were blocked, so I could assess the supplied plan but could not verify the campaign brief or gate P implementation.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u5-adopt",
+    "at": "2026-12-05T10:50:00.386495+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

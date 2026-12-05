@@ -1,0 +1,1 @@
+Goal: Create the target file of the test_gh_stub.py split and list it in the infra test catalog (merge one of two) | Reason: Triage card trg-03b9b05f: the test-tag gate reads the catalog at the merge-base, so the tests can only move in the next merge | Reference: iterate-2026-12-05-gh-stub-split-prep

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _LIB_DIR = Path(__file__).resolve().parents[1] / "scripts" / "lib"
 if str(_LIB_DIR) not in sys.path:
     sys.path.insert(0, str(_LIB_DIR))
@@ -44,6 +46,7 @@ def test_review_claude_cli_rejects_a_model_identity_mismatch(monkeypatch):
     assert "must use" in result["reason"]
 
 
+@pytest.mark.covers("FR-01.11/AC30")
 def test_review_claude_cli_sends_content_via_stdin_not_argv(monkeypatch):
     """The diff/spec must never land in argv — only in the stdin payload —
     since a hostile shim that slipped past _resolve_claude_binary would
@@ -93,10 +96,11 @@ def test_review_claude_cli_sends_content_via_stdin_not_argv(monkeypatch):
         "the pinned model from config must reach argv — dropping --model "
         "would silently fall back to the CLI's own default model"
     )
-    assert "--allowedTools" in argv and argv[argv.index("--allowedTools") + 1] == "", (
-        "an empty --allowedTools closes the tool-denial sandbox gap; "
-        "dropping this flag would let the reviewer invoke tools"
+    assert "--tools" in argv and argv[argv.index("--tools") + 1] == "", (
+        "an empty --tools removes every built-in tool; dropping it would let "
+        "the reviewer invoke tools"
     )
+    assert "--allowedTools" not in argv, "--allowedTools \"\" removes no built-in tools"
     assert "--bare" not in argv, "--bare skips OAuth/keychain: subscription login => 'Not logged in'"
     assert argv[argv.index("--setting-sources") + 1] == "", (
         "empty setting sources replace --bare's isolation: no hooks/CLAUDE.md/plugins"

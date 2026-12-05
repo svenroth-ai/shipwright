@@ -1,0 +1,36 @@
+{
+ "section": "iterate-2026-12-05-root-files-followups-shipwright",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/tests/golden/test_release_on_migrated_project.py",
+   "finding": "prepare comparison cannot tell 'read the migrated config' from 'read nothing' (hand-invoked mode never reads the run config; defaults either way)."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/tests/test_layout_link_states.py",
+   "finding": "the core.symlinks=false case does not model a directory link checked out as a text file named .shipwright/config; expected outcome is a loud LayoutError incomplete_migration."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_layout_link_states.py",
+   "finding": "autouse flip fixture adds no coverage because every case has a root stub; add a link case without a root stub."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-changelog/tests/golden/test_release_on_migrated_project.py",
+   "finding": "comment overstates what the dry-run aggregate reads."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/tests/golden/driver_cli.py",
+   "finding": "_autonomous_run reads the root config path directly; harmless unless the test is reused with autonomy."
+  }
+ ],
+ "notes": "sha256 of the delta is recomputed by the golden lock test in F0; portability of junction and symlink skips judged fine; no leaked state."
+}

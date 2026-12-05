@@ -8,7 +8,7 @@ Unit spec: the G10b unit spec and the campaign brief section "G10a and G10b". Co
 3. `fullrun_dry.py` + `runscenario.py dry`: ported from the original `cmd_dry` (replay driver over the built scratch under the env.sh environment); refuses a run captured at a single step.
 4. Tests: one for generic loading (`test_fullrun_loader.py`), one for dry replay equality against the committed golden traces (`test_fullrun_dry.py`, four scenarios, real build + dry + collect).
 5. `docs/harness-model-runs.md`: operator procedure; a line in `docs/hooks-and-pipeline.md`.
-6. Spec AC98, ADR drop, changelog drop, finalization.
+6. Spec AC101, ADR drop, changelog drop, finalization.
 
 ## Alternative approach considered
 Schema extension with an explicit module list (rejected: the schema is G0's frozen contract and the convention already holds for the pilot). Full plugin-neutral rewrite of capture/prompts (rejected: a changed trace could not be told from a port error; later unit).

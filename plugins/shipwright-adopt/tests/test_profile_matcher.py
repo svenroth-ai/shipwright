@@ -51,7 +51,7 @@ def _python_repo(tmp_path: Path, python_cli: Path) -> Path:
     return root
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_plugin_repo_matches_claude_plugin(tmp_path: Path, python_cli: Path) -> None:
     root = _python_repo(tmp_path, python_cli)
     (root / ".claude-plugin").mkdir()
@@ -64,14 +64,14 @@ def test_plugin_repo_matches_claude_plugin(tmp_path: Path, python_cli: Path) -> 
     assert scores["claude-plugin"] == scores["python-plugin-monorepo"]  # scores never include the signal; it settles the tie
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_plugin_monorepo_layout_matches_claude_plugin(tmp_path: Path, python_cli: Path) -> None:
     root = _python_repo(tmp_path, python_cli)
     (root / "plugins" / "demo" / ".claude-plugin").mkdir(parents=True)
     assert match_profile(add_plugin_signal(detect_stack(root), root), _profiles_dir())["matched"] == "claude-plugin"
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_python_only_repo_without_the_folder_keeps_the_generic_profile(tmp_path: Path, python_cli: Path) -> None:
     root = _python_repo(tmp_path, python_cli)
     (root / "plugins" / "demo").mkdir(parents=True)  # a plugins/ folder alone is not the signal
@@ -83,7 +83,7 @@ def test_python_only_repo_without_the_folder_keeps_the_generic_profile(tmp_path:
     assert scores["python-plugin-monorepo"] > scores.get("claude-plugin", 0.0)
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_signal_needs_a_folder_at_the_two_supported_depths(tmp_path: Path, python_cli: Path) -> None:
     root = _python_repo(tmp_path, python_cli)
     (root / ".claude-plugin").write_text("not a folder", encoding="utf-8")  # a file of that name
@@ -93,7 +93,7 @@ def test_signal_needs_a_folder_at_the_two_supported_depths(tmp_path: Path, pytho
     assert "claude-plugin" not in sig["runtime"] and match_profile(sig, _profiles_dir())["matched"] == "python-plugin-monorepo"
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_signal_key_is_not_a_spec_constraint_and_python_version_survives(tmp_path: Path, python_cli: Path) -> None:
     from tools.generate_adoption_artifacts import _extract_constraints
 
@@ -104,7 +104,7 @@ def test_signal_key_is_not_a_spec_constraint_and_python_version_survives(tmp_pat
     assert constraints == ["Python version: >=3.11"]
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_analysis_snapshot_gives_each_repo_its_profile(tmp_path: Path, python_cli: Path, monkeypatch) -> None:
     """The whole analysis (what /shipwright-adopt runs), not only the matcher: plugin repo vs plain Python CLI."""
     from tools.analyze_codebase import analyze
@@ -119,7 +119,7 @@ def test_analysis_snapshot_gives_each_repo_its_profile(tmp_path: Path, python_cl
     assert analyze(plugin, [], None)["profile"]["matched"] == "claude-plugin"
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_adding_the_signal_twice_changes_nothing(tmp_path: Path, python_cli: Path) -> None:
     root = _python_repo(tmp_path, python_cli)
     (root / ".claude-plugin").mkdir()
@@ -127,7 +127,7 @@ def test_adding_the_signal_twice_changes_nothing(tmp_path: Path, python_cli: Pat
     assert add_plugin_signal(once, root)["signals"].count("has-claude-plugin-dir") == 1
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_non_python_repos_keep_their_match_with_a_plugin_folder(tmp_path: Path, nextjs_repo: Path) -> None:
     import shutil
 
@@ -153,7 +153,7 @@ PYPROJECT_WITH_VERSION = chr(10).join(["[project]", 'name = "x"', 'requires-pyth
 PYPROJECT_BARE = chr(10).join(["[project]", 'name = "x"', ""])
 
 
-@pytest.mark.covers("FR-01.01/AC31")
+@pytest.mark.covers("FR-01.26/AC31")
 def test_mixed_js_and_python_repo_keeps_its_match_and_a_pyproject_without_python_version_is_not_moved(
     tmp_path: Path, nextjs_repo: Path
 ) -> None:

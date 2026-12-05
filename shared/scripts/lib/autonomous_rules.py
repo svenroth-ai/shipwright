@@ -5,7 +5,8 @@ deterministic check, and those checks live here; ``tools/record_autonomous_decis
 writes the outcome into the decision log (and, for a difference the built app will show,
 into ``.shipwright/designs/known-differences.md``). Every rule applies only to an
 autonomous run (:func:`is_autonomous_run`: a brief package governs it, or autonomy is
-``autonomous``/``unattended``); an interactive run is unchanged and still asks.
+``autonomous``/``unattended``, and only while the run is not ``complete``); an interactive run is
+unchanged and still asks.
 
 * **Approved links** (:func:`standalone_split`) -- an external ``<a href>`` the approved
   package mockup already carries (Open thread, a posted-comment link) is approved

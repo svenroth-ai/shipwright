@@ -1,0 +1,29 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "round": 3,
+  "head_reviewed": "acd74af39",
+  "doubts": [
+    {"severity": "high", "lens": "hidden coupling & blast radius",
+     "claim_under_doubt": "an old id is never handed to a new element: a dropped one leaves a hole (intent_draft.py:56)",
+     "disproof_attempt": "`used` is built only from the IMMEDIATE predecessor document. The hole lasts for one draft and is then refilled. Draft 1 has SCN-01 and SCN-02. Draft 2 drops SCN-01, giving [SCN-03, SCN-02]. Draft 3 adds one new scenario: used = {SCN-03, SCN-02}, so `free` yields SCN-01. The dangling path row now silently points at an unrelated scenario. The same happens when the drop goes through confirm_doc (untick) and a later re-draft.",
+     "file": "shared/scripts/lib/intent_draft.py:56-57",
+     "what_would_resolve_it": "Seed `used` from every id the project has ever issued: the ids named in the confirmation records and in the requirement/path rows; or persist a high-water mark. Add a test that runs three drafts (drop, then add)."},
+    {"severity": "medium", "lens": "boundary & contract",
+     "claim_under_doubt": "a capability keeps its id by name first and falls back to text only for a rename",
+     "disproof_attempt": "Matching is greedy in input order, so a text-fallback hit on an earlier item steals the id from a later exact-name match; id assignment depends on list order.",
+     "file": "shared/scripts/lib/intent_draft.py:34-41",
+     "what_would_resolve_it": "Two passes: resolve every exact name match first, then the text fallback only for items still unmatched and old ids not yet claimed. Pin it with a test."},
+    {"severity": "low", "lens": "boundary & contract",
+     "claim_under_doubt": "bad draft input is refused cleanly with ValueError and exit 1",
+     "disproof_attempt": "For a capability dict without 'text' (or null), _text returns None and None.split() raises AttributeError inside _kept_ids before build_doc's own ValueError.",
+     "file": "shared/scripts/lib/intent_draft.py:38",
+     "what_would_resolve_it": "Guard with isinstance(t, str) and add a test with a capability missing its text, with and without an old doc."},
+    {"severity": "low", "lens": "concurrency & ordering",
+     "claim_under_doubt": "the stray intent.md.tmp is gone",
+     "disproof_attempt": "The tmp name is fixed, so two concurrent intent_write runs share it; 'atomic' overstates it for concurrent writers. The result is a clean refusal, not corruption.",
+     "file": "shared/scripts/tools/intent_write.py:44",
+     "what_would_resolve_it": "Use a unique tmp name, or accept it as a single-writer tool and say so in the comment."}
+  ],
+  "summary": "1 high, 1 medium, 2 low. Checked and holding: two new items matching the same old id; duplicate old texts; the unnamed-capability KeyError; old ids without the kind prefix; id exhaustion. Disproved: the 'hole' guarantee covers only one draft; name-first matching is order-dependent; a capability without text crashes with AttributeError; the fixed tmp name races between concurrent writers."
+}

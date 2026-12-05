@@ -1,0 +1,10 @@
+{"items":[
+{"name":"1. Spec Compliance","verdict":"pass","note":"FR-01.10 AC20 implemented as worded: page one of at most 40 lines by a line budget, grade line with computed contradiction, capability table, folds, footer, intent-report.json in the published shape, no report without intent."},
+{"name":"2. Error Handling","verdict":"pass","note":"Unreadable intent gives a fixed reason without exception text; parse errors are reduced to the intent character set; report that breaks its shape raises before either file is replaced; stale report removed when no intent."},
+{"name":"3. Security Basics","verdict":"pass","note":"Intent text goes through escape_cell and the parser refuses markup and pipes (pinned by a test); no machine path in the reason; report carries curated fields only."},
+{"name":"4. Test Quality","verdict":"pass","note":"Budget pinned for 1 to 100 capabilities and on this repository, cross-check states and thresholds with a pinned as_of, write order and atomicity, undeclared capability, drift test for both snapshot lists, contract round trip and shipped-schema enforcement."},
+{"name":"5. Performance Basics","verdict":"pass","note":"build_report repeats build_rows, grade and audit freshness once per compliance run (file reads, linear); accepted, noted in the ADR."},
+{"name":"6. Naming & Structure","verdict":"pass","note":"Model (intent_report), renderer (_intent_report_render), dashboard top and legacy split keep compliance_report.py below its grandfathered size; no markdown in the model."},
+{"name":"7. Affected Boundaries","verdict":"pass","note":"Producers and consumers: intent.md in (BOM, CRLF, umlaut probes), intent-report.json out and read back through shared/contracts/compliance.py; derived-snapshot lists, run_written_ledger carry, compliance_refresh EXCLUDED, gitignore canon and its template."},
+{"name":"8. Test Hygiene Probe","verdict":"pass","note":"New tests pass in their own roots; the serial compliance suite shows only environment failures (bash and uv not found) outside the touched files."}
+]}

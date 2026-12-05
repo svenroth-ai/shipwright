@@ -118,6 +118,8 @@ class RequirementInfo:
     split: str        # "02-course-platform"
     spec_path: str = ""  # Relative path to spec.md
     sections: list[str] = field(default_factory=list)
+    name: str = ""        # the FR's short title (the table's Name column), "" when it has none
+    capability: str = ""  # the cell of the table's Capability column ("CAP-01"), "" without one
 
 
 @dataclass

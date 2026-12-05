@@ -1,0 +1,30 @@
+{
+ "section": "U2b-4-hook-utf8",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_intent_hook_utf8.py",
+   "line": 70,
+   "finding": "The control test does not run the old code path. It decodes with cp1252 using errors=\"replace\" and calls handle_payload in-process. The old `json.load(sys.stdin)` decoded strictly, so it would raise on the five bytes cp1252 leaves undefined (0x81, 0x8D, 0x8F, 0x90, 0x9D) instead of replacing them. With the characters in this fixture (ä ö ü ß Ä Ö Ü ·) none of those bytes occur, so the control is faithful today. Only the manual check proves that the subprocess test goes red against the old code; no test records that.",
+   "suggestion": "Optional: use strict `.decode(\"cp1252\")` in the control, so a future fixture with an undefined byte breaks visibly instead of drifting. Better still, add one probe line to the iterate record naming the manual red run (old `json.load(sys.stdin)` under PYTHONIOENCODING=cp1252 gives a record with verified=false). Judgement: no extra test is needed."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+   "line": 256,
+   "finding": "The `stream` parameter has no type, and the return type is `object`. The docstring says the stream must be a BYTE stream. Passing a text stream (`sys.stdin` instead of `sys.stdin.buffer`) fails with an AttributeError on `.decode`, which main swallows silently. That is the same class of silent regression this change fixes.",
+   "suggestion": "Annotate `stream: typing.BinaryIO` so a type checker catches a text stream. This costs nothing and does not change behaviour."
+  },
+  {
+   "severity": "low",
+   "category": "architecture",
+   "file": "shared/tests/test_intent_hook_utf8.py",
+   "line": 20,
+   "finding": "The test imports the private helper `_git` from another test module (`shared.tests.test_intent_recompute`). Two copies of `_git` already exist (test_intent_change_git.py:39, test_intent_recompute.py:159), and this adds a third consumer that depends on a test module instead of the fixtures module.",
+   "suggestion": "Boy-scout and non-blocking: move `_git` (with its user.name/user.email -c flags) into `shared/tests/_intent_confirmation_fixtures.py` and import it from there. Catalog D: about 3 LOC saved, tests unchanged."
+  }
+ ],
+ "notes": "Verdict: PASS, no blocking findings. Correctness: read_payload reads sys.stdin.buffer and decodes strictly as UTF-8; UnicodeDecodeError prints an ASCII stderr note and re-raises, and main's broad except returns 0, so AC99 holds: nothing recorded, the turn goes on. stdout stays ASCII-safe because json.dumps keeps its default ensure_ascii=True. A missing stdin (None) raises AttributeError and fails open, which is fine. Test quality: the subprocess test uses PYTHONIOENCODING=cp1252 and removes PYTHONUTF8. PYTHONIOENCODING overrides the stdio encoding on Linux and Windows, and also under UTF-8 mode (the default from Python 3.15 on). The old `json.load(sys.stdin)` would therefore decode cp1252 on the Linux CI runners too, so the test is a real regression test on both platforms; the old code yields a record with verified=false and the `assert rec[\"verified\"]` line fails. The UTF-8 bytes of the fixture characters (C2 B7, C3 A4/B6/BC/9F/84/96/9C) are all defined in cp1252, so the old path garbles and does not crash. Test 3 proves the input is not valid UTF-8 before it runs and checks return code 0, empty stdout, the stderr note and no records. Test 4 covers the PreToolUse guard under cp1252. Portability: the commit uses `git -c user.name/-c user.email`, so CI needs no git identity. The hook and lib/intent_* read no environment variables, so inheriting os.environ does not leak session state into the subprocess. sys.executable in a test is the usual pattern and does not break the scripts-run-via-uv-run rule. Python 3.11 is fine. Bloat: hook 284 lines (under 300), new test 91 lines, net diff about 110 lines with one concern. No dead code, no scope creep. The docs/hooks-and-pipeline.md row was updated in the same diff as required. Architecture rules: the block in .shipwright/agent_docs/conventions.md is present once with paired markers, and its 13 rule ids match .shipwright/profiles/shipwright-monorepo.json. No violations. The diff does not edit the block or the profile. Not checkable from the diff: spec 'Done when' bullet 3 (audit of the other shipwright-iterate hooks for the same stdin pattern, with findings in the iterate record) and bullet 4 (ADR, F11). The caller should confirm that the audit findings are in the iterate record. External LLM review was not run from this subagent."
+}

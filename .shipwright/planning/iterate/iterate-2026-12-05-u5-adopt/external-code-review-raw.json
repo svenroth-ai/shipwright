@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: edge-case | Severity: medium\n- File: `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py` (plan_intent, `by_route = {_route_key(k): f ...}`)\n- Finding: `by_route` keys features by route string only. The snapshot's `features[]` carry `method` (the fixture itself shows GET `/api/catalogue` vs POST `/api/orders`), and two features routinely share a route (GET + POST on the same path, or `route` + `url` variants). The dict comprehension silently collapses them, so only the last feature per route gets the capability stamped and the earlier duplicate keeps an empty `Capability` cell \u2014 reported as \"unassigned\" with no warning, even though the enrichment names the route correctly.\n- Suggestion: Key by `(route, method)` when method is present, or at minimum emit a warning when two features collide on the same route key, mirroring the existing \"claimed by two capabilities\" warning.\n\n- Category: bug | Severity: low\n- File: `plugins/shipwright-adopt/scripts/lib/intent_enrichment.py` (`shared_intent_parser`)\n- Finding: The cached sentinel module keeps `lib.intent_parser` alive in `sys.modules` under `_SENTINEL`, but its sibling `lib.intent_markup` is *removed* from `sys.modules` and the shared `lib` package entries are restored to adopt's own `lib`. If the shared parser ever performs a deferred (function-body) `import lib.intent_markup` or `lib.<anything>`, that import now resolves against adopt's `lib` package and fails or \u2014 worse \u2014 silently binds the wrong module. The tests only exercise top-level imports and identity checks, so a lazy import added to the shared parser would break here at runtime with no test failing.\n- Suggestion: Either assert at load time that the parser's imports are all top-level (e.g. walk its code objects for deferred imports), or keep the shared `lib` entries alive under a sentinel prefix rather than removing them.\n\n- Category: spec | Severity: low\n- File: `plugins/shipwright-adopt/scripts/lib/intent_enrichment.py` (`validate_intent_block`)\n- Finding: The enrichment reference (`step-b8-semantic-enrichment.md`) states \"At least one scenario per capability\", but validation enforces neither that nor that capability `routes` are non-empty (`required=False`). A capability with no routes and no scenario passes validation, yields an empty `Capability` column contribution and no path, and is only caught downstream as a P-gate advisory \u2014 the \"fail loud before any artifact is written\" stance this module claims is not applied to the documented invariant.\n- Suggestion: Validate that each capability has at least one route and that each capability is covered by at least one scenario's routes, raising the same named-element errors.\n\n- Category: test | Severity: low\n- File: `integration-tests/test_adopt_intent_gate_p.py` (`_adopt`)\n- Finding: `json.loads(r.stdout[r.stdout.find(\"{\"):])` assumes the first `{` in stdout begins the JSON payload and that nothing but JSON follows. Any warning line printed after the payload (or a brace inside a preceding log line) breaks or corrupts the parse. The assert-on-failure path already prints stderr, so this is a robustness gap that would surface as a confusing `JSONDecodeError` rather than the adopt failure message.\n- Suggestion: Use `r.stdout[r.stdout.rfind(\"{\"):]` if the payload is last, or better, have the tool write a machine-readable report file the test reads, as `_group_p` already does for the audit.\n\n- Category: edge-case | Severity: low\n- File: `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py` (`finish_intent`, catalogue update)\n- Finding: The `intent` count block is merged into `derived-catalogue.json` only `if catalogue.is_file()`, and the whole file is re-serialized with `json.dumps(doc, indent=2)`. If `write_summary` ever emits different formatting/key order, this rewrite churns the file (conflicting with the repo's churn-allowlist discipline documented for neighboring artifacts), and if the catalogue is absent the intent counts are silently dropped from the report path that Step H reads. The latter can't happen in the current call order, but the failure is silent rather than loud.\n- Suggestion: Append the block only when missing (skip the rewrite when `doc.get(\"intent\")` already matches), and warn loudly when the catalogue is absent so counts aren't silently lost.\n\nPositive notes: the hard constraints hold \u2014 the \"never rewrite an existing `intent.md`\" path is byte-preserved and covered by both unit and integration tests; confirmed elements are excluded from questions; the fail-closed catalogue reader is untouched; and the mixed-file gate-P test genuinely flips a status through the real CLI chain rather than mocking it.\n\nOverall: works and is well-tested against the AC; the duplicate-route collapse is the one issue worth fixing before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** bug\n  **Severity:** high\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:156`\n  **Finding:** Adopt checks for `intent.md` during planning, then opens it for an unconditional overwrite after generating the spec. If a person or another run creates the file between those steps, Adopt replaces it with its all-assumption draft, potentially erasing confirmed text and status.\n  **Suggestion:** Create the file exclusively. If it already exists at publication time, preserve it and rebuild the spec links and question list against the file that won the race.\n\n- **Category:** regression\n  **Severity:** medium\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:80`\n  **Finding:** A re-adopt without the optional intent block returns before checking for an existing `intent.md`. The generator still rewrites `spec.md`, dropping its Capability column and Scenario paths while leaving the intent file in place. A previously linked project can lose its Gate P coverage on a fallback run.\n  **Suggestion:** Preserve the existing spec\u2019s capability assignments and scenario paths when enrichment supplies no replacement intent mapping.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:** `plugins/shipwright-adopt/scripts/lib/intent_artifacts.py:96`\n  **Finding:** The schema accepts two scenarios with the same normalized text and different routes. Adopt gives them distinct IDs in `intent.md`, but the text-to-ID lookup keeps only the last ID. Both paths then use that ID, leaving the first scenario without a path.\n  **Suggestion:** Reject duplicate normalized scenario text during validation, or use the assigned IDs directly for fresh documents and detect ambiguous matches on re-adopt.\n\n- **Category:** test\n  **Severity:** medium\n  **File:** `integration-tests/test_adopt_intent_gate_p.py:136`\n  **Finding:** The mixed-status test checks advisory text and the P6 count, but it never asserts that the Group P findings have `pass` status. A regression that emits a failed finding for a mixed file can pass this test if the audit CLI still exits zero.\n  **Suggestion:** Assert that every Group P finding passes, as the all-assumption test does, and verify that the expected checks ran.\n\n**Overall assessment:** Ship-with-fixes. The basic fixture exercises the intended flow, but Adopt can overwrite newly created intent and lose existing spec links on re-adoption. The supplied diff was the review basis because workspace reads were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u5-adopt",
+    "at": "2026-12-05T11:00:52.488572+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

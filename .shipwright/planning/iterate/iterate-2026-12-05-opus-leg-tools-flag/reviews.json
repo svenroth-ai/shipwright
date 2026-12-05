@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-opus-leg-tools-flag",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:32:55.662665+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:20:03.472442+00:00",
+      "disposition": "Small complexity: no mini-plan/plan review or internal plan/architecture arms required.",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_external_review_opus_leg_errors.py",
+          "line": 55,
+          "finding": "exit_detail edge cases untested",
+          "suggestion": "parametrized test",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T09:18:53.876782+00:00",
+      "disposition": "Edge-case test added (parametrized exit_detail). Duplicate argv test kept (cheap). Pre-existing exit-0 is_error path echoing result[:300] left out of scope.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:18:54.074701+00:00",
+      "disposition": "No migration/async/cross-plugin/irreversible touch; small pure-Python error-classification change.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "line — `shared/scripts/lib/external_review_opus_errors.py",
+          "line": 16,
+          "finding": "The allowlist checks field names, but the formatter copies arbitrary string values from those fields into the returned error reason. If a permitted field contains review text or a transcript excerpt, its first 80 characters are exposed. The regression only puts sensitive text in excluded fields, so it misses this case.",
+          "suggestion": "Accept only recognized diagnostic values for `subtype`, `stop_reason`, and `terminal_reason`, and require a boolean for `is_error`. Add a regression that places sensitive text in a permitted field and verifies that it is omitted.  Overall assessment — ship-with-fixes. The launcher and exit-1 regression cover the requested behavior. The error formatter needs value validation to meet the disclosure requirement.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T09:19:59.640096+00:00",
+      "disposition": "OpenAI medium finding (free text could pass through allowlisted fields) FIXED: values now enum-shaped tokens only (regex), is_error bool-only; regression added. GLM: no defects.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] I reviewed the diff against the spec and found no real defects.\n\n- The launcher change (`--allowedTools \"\"` → `--tools \"\"`) matches the spec, and the old test assertion is flipped rather than just deleted — good, it now pins that `--allowedTools` is *absent*.\n- `external_review_opus_errors.py` implements the allowlist correctly: JSON parse failures and non-dict payloads (list, string, empty dict, dict-valued fields) all fall through to the last stderr line; scalar allowlisted fields are truncated to 80 chars; raw `result`/`messages` never enter the reason string. `is_error` (a bool) is correctly included since bool passes the `isinstance(..., (str, bool, int))` check.\n- `_run_claude_attempts` correctly returns the error immediately on nonzero exit (no retry loop), and the tests confirm exactly one call.\n- The test asserting \"SECRET\" not in reason is a genuine negative check — it would fail if the implementation leaked `result` or `messages`.\n- Edge cases (float values like `stop_reason: 1.5` excluded, long-string truncation, empty stdout/stderr) are covered by the parametrized test; the empty-everything case returning `\"\"` yields a reason ending in a bare colon, which is cosmetic and pre-existing in shape.\n\nMinor non-defect notes (not blocking): the trailing `import pytest`/`from external_review_opus_errors import exit_detail` placed mid-file after function definitions is unusual but harmless; `proc.stdout` being bytes would throw `TypeError` in `json.loads`, but the surrounding code already assumes `text=True` semantics, so that's pre-existing, not introduced here.\n\nSHIPWRIGHT_VERDICT: approve\n\n[openai] - Category: security\n- Severity: medium\n- File:line — `shared/scripts/lib/external_review_opus_errors.py:16`\n- Finding: The allowlist checks field names, but the formatter copies arbitrary string values from those fields into the returned error reason. If a permitted field contains review text or a transcript excerpt, its first 80 characters are exposed. The regression only puts sensitive text in excluded fields, so it misses this case.\n- Suggestion: Accept only recognized diagnostic values for `subtype`, `stop_reason`, and `terminal_reason`, and require a boolean for `is_error`. Add a regression that places sensitive text in a permitted field and verifies that it is omitted.\n\nOverall assessment — **ship-with-fixes**. The launcher and exit-1 regression cover the requested behavior. The error formatter needs value validation to meet the disclosure requirement.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:18:14.269791+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:20:03.472442+00:00",
+      "disposition": "Small complexity: no mini-plan/plan review or internal plan/architecture arms required.",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T09:20:03.472442+00:00",
+      "disposition": "Small complexity: no mini-plan/plan review or internal plan/architecture arms required.",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
