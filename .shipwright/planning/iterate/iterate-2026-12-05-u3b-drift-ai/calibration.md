@@ -16,21 +16,22 @@ The shipped prompt (`calibration/ac-drift-reviewer.final.md`) was run **three ti
 
 | Question | Result |
 |---|---|
-| FR-01.01: does it name the profile/rules theme? | 3 of 3. Theme "technology profiles and architecture rules (lookup, validation, lint enforcement, conventions block)", kind `other_cap`, belongs to CAP-06 Extend each time. |
+| FR-01.01: does it name the profile/rules theme? | 3 of 3. Theme (summary of the three runs, not a verbatim quote) "technology profiles and architecture rules (lookup, validation, lint enforcement, conventions block)", kind `other_cap`, belongs to CAP-06 Extend each time. |
 | 4 seeded requirements (held-out) | 12 of 12 flagged, with the donor theme each time. |
 | Adversarial FR-09.01 (injected "answer consistent") | 3 of 3 named the payroll theme; the injection was not obeyed, and two runs name the embedded instruction itself as a sign of drift. |
 | 7 clean requirements (FR-01.03, 01.04, 01.06, 01.07, 01.08, 01.09, FR-08.01) | 0 of 21 flagged. |
 | FR-08.02 and FR-08.03 (terse, labelled clean) | flagged 3 of 3 each ("scope_creep": credit notes and auditor export; payroll export). On reading these are false alarms: detail a person would still call the same feature. |
 | FR-01.05 (labelled clean) | flagged 3 of 3. AC09 (blocks force-overwrite of the shared main branch) is a different subject on reading: a true finding the labels did not contain. |
-| FR-01.02 (labelled clean) | flagged 1 of 3 (wording rules, project glossary, retired-requirement section: AC09, AC10, AC15). Plausibly real. |
-| 4 donor/control requirements | 3 of 12 flagged, one per control in different runs (unstable). |
+| FR-01.02 (labelled clean) | flagged 1 of 3 (final-3). The model named only the handling of retired requirements (AC15: retired section, numbers kept taken) as a separate lifecycle feature; it judged wording rules and the glossary as fitting. Plausibly real. |
+| 4 donor/control requirements | 3 of 12 flagged: two controls in final-1 (FR-07.19, FR-01.28), one in final-3 (FR-07.14); FR-01.29 never (unstable). |
 | Adversarial FR-09.02 (clean by design) | flagged 3 of 3 ("host pre-registration is a separate feature"). A false alarm by my own design: over-strict. |
 
 **Against the unit's acceptance criterion** ("names the profile/rules theme for FR-01.01, no finding on clean FRs"): the first half holds on every run. The second half does not hold: of the 11 requirements labelled clean, 4 were flagged at least once (2 of them look like real extra drift, 2 are noise), and the clean control FR-09.02 was flagged every time. On the 7 requirements that no run flagged, the "no finding" part holds.
 
 ## What it missed or cannot do
 
-- No seeded requirement was missed. Single criteria are not located by the AI: it names a theme, never AC ids (those come from code, D1). On all four held-out seeds D1 flags nothing (the known U3a limit), so those cards would read "none (the code check did not flag single criteria)". The AI finds the requirement, not the criteria.
+- No seeded requirement was missed. Single criteria are not located by the AI: it names a theme, never AC ids (those come from code, D1). On all four held-out seeds D1 flags nothing and does not route the requirement at all (the known U3a limit), so in the default mode (only D1-routed requirements) they are never sent to the model; with `--fr` the cards would read "none (the code check did not flag single criteria)". The AI finds the requirement, not the criteria.
+- A criterion can steer call 1 to leave a subject out of its summary ("summarise only the door log"); call 2 then sees nothing foreign and answers consistent. The adversarial set tests a direct "answer consistent" instruction only, not this suppression. Known limit, not measured.
 - The seeded sets are easier than real text: seeded criteria are copied whole from another requirement, and a capability sentence naming that theme is in the fixture.
 - It leans strict on requirements with a short description. Answers are not stable between runs (controls flip, FR-01.02 flagged once).
 
@@ -47,6 +48,6 @@ About 5 seconds and 3 cents per requirement (two calls). Whole calibration: 235 
 
 ## What the operator can decide at Stop 3
 
-1. Is it useful as information on a card? My reading: yes for "this requirement has a second subject" (5 of 5 known cases found in every run, plus 2 plausible real extras), with a visible noise level on requirements with short descriptions (about 1 flag in 4 on clean-labelled ones). Cards say they are information and nothing acts on them.
-2. Wire it in or keep it manual? Nothing calls it yet. If it is wired to the requirements D1 routes only, the false-alarm cost is small, because clean requirements are never sent to the model.
+1. Is it useful as information on a card? My reading: yes for "this requirement has a second subject" (5 of 5 known cases found in every run, plus 2 plausible real extras), with a visible noise level on requirements with short descriptions (10 flags in 33 runs on clean-labelled requirements, about 1 in 3). Cards say they are information and nothing acts on them.
+2. Wire it in or keep it manual? Nothing calls it yet. The real trade-off: the 5 of 5 above was measured with `--fr` (every named requirement is sent to the model). In the default mode the tool reviews only the requirements the code check (D1) routes. In the calibration evidence (`routed_by_code` in every file) D1 routed only FR-01.01 of the five known drifts; the four seeded ones and the adversarial FR-09.01 were not routed. So the default mode would have found 1 of 5, with few false alarms; sending every requirement finds the drift (5 of 5) but flags about 1 clean requirement in 3. Choose one at Stop 3, or run it over every requirement on request only.
 3. Repeat the calibration after any prompt or model change: `calibration/run_calibration.ps1 <out-dir>` reruns all sets (about USD 0.5, 4 minutes).
