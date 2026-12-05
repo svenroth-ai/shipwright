@@ -187,7 +187,7 @@ def test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs()
     assert len(calls) <= 3 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs)
     qs_en = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "en", None)]
     assert len(split_calls(qs_en)) <= 2 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in qs_en)
-    answers ={q["question"]: ("Annehmen" if not q["multiSelect"] else ", ".join(o["label"] for o in q["options"])) for q in qs}
+    answers = {q["question"]: ("Annehmen" if not q["multiSelect"] else ", ".join(o["label"] for o in q["options"])) for q in qs}
     recs = records_for(qs, text, answers, de=de)
     assert all(r["verified"] for r in recs), [r["verify_note"] for r in recs]
     assert {e["id"] for r in recs for e in r["elements"]} == {e["id"] for key in GROUPS.values() for e in doc[key]}
