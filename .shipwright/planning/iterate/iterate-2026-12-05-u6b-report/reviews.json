@@ -141,15 +141,56 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_intent_report_render.py",
+          "line": 427,
+          "finding": "The footer and the AC20 wording say page one is 'everything before the page-one marker', but the marker is an HTML comment (`<!-- intent-report:page-one-end -->`). Anyone reading the rendered dashboard cannot see where page one ends. The rule is correct for code (page_one_lines) but not something a human reader can check.",
+          "suggestion": "Optional: point to something the reader can see (for example 'everything above the first folded section'), or leave it as is and accept that only code uses this definition.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py",
+          "line": 42,
+          "finding": "intent_report.py imports the private helper `_day` from `_audit_disclosure_render`, and `_intent_report_rows.py:9` imports the private constant `_UNASSIGNED` from `_rtm_capability_view`. Both reach into another module's private names inside the same plugin. This works, but a rename in either source module would break the report without warning.",
+          "suggestion": "Optional boy-scout fix: give both names a public alias in their source modules. Not blocking.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/tests/test_intent_report.py",
+          "line": 1135,
+          "finding": "Blank lines between top-level definitions are uneven. There is one blank line instead of two before several tests (test_intent_report.py around lines 1135, 1183 and 1193 of the diff; test_intent_report_edges.py around 1307, 1328 and 1340; integration-tests/test_intent_report_contract.py around 168) and before `__all__` in shared/contracts/compliance.py (diff line 1584). There are three blank lines after the imports in test_intent_report.py. The curated ruff gate does not check this, so it is cosmetic only.",
+          "suggestion": "Normalise to two blank lines while the files are open anyway. Not blocking.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/lib/compliance_refresh.py",
+          "line": 75,
+          "finding": "Two unrelated comment blocks (DERIVES_FROM_CI_HISTORY and RUN_WRITTEN) were shortened only to make room for the new lines. The file now sits at exactly 300 lines, the source limit. The meaning of the comments is kept, but the next addition will cross the limit.",
+          "suggestion": "Nothing to do now. Note for the next unit that touches this file: split it, do not compress more comments.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T18:29:24.751275+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7f51c0e1cc782e639134d7e5ec90fc4b24823e12",
+      "reviewer_notes": "VERDICT: PASS. No correctness, security or performance defects found; the 4 findings are all low and non-blocking. The architecture rules check (.shipwright/agent_docs/conventions.md) was not run in this pass, so I make no claim about architecture-rule violations. Line counts in the worktree, against the 300 limit: intent_report.py 277, _intent_report_render.py 159, _intent_report_rows.py 54, _dashboard_top.py 36, _dashboard_legacy.py 52, test_intent_report.py 286, test_intent_report_edges.py 113, test_intent_report_grade_line.py 82, test_intent_report_on_shipwright.py 68, integration-tests/test_intent_report_contract.py 134 (from the diff header), shared/contracts/compliance.py 281, derived_snapshots.py 276, run_written_ledger.py 268, compliance_refresh.py 300 (at the limit, not over). compliance_report.py is 332, down from its grandfathered baseline of 359 (.shipwright/config/shipwright_bloat_baseline.json line 280), so no ratchet. No new file crosses a limit and no base […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
@@ -181,14 +222,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T18:13:49.786211+00:00",
+      "completed_at": "2026-12-05T18:28:43.579518+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "4f43194c934b00149a2d27e4f4cabff779018527"
+      "reviewed_commit": "7f51c0e1cc782e639134d7e5ec90fc4b24823e12"
     },
     "plan_internal": {
       "review_type": "plan_internal",

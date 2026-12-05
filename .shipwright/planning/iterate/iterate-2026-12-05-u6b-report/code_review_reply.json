@@ -1,0 +1,38 @@
+{
+  "section": "U6b-report",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-compliance/scripts/lib/_intent_report_render.py",
+      "line": 427,
+      "finding": "The footer and the AC20 wording say page one is 'everything before the page-one marker', but the marker is an HTML comment (`<!-- intent-report:page-one-end -->`). Anyone reading the rendered dashboard cannot see where page one ends. The rule is correct for code (page_one_lines) but not something a human reader can check.",
+      "suggestion": "Optional: point to something the reader can see (for example 'everything above the first folded section'), or leave it as is and accept that only code uses this definition."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "plugins/shipwright-compliance/scripts/lib/intent_report.py",
+      "line": 42,
+      "finding": "intent_report.py imports the private helper `_day` from `_audit_disclosure_render`, and `_intent_report_rows.py:9` imports the private constant `_UNASSIGNED` from `_rtm_capability_view`. Both reach into another module's private names inside the same plugin. This works, but a rename in either source module would break the report without warning.",
+      "suggestion": "Optional boy-scout fix: give both names a public alias in their source modules. Not blocking."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-compliance/tests/test_intent_report.py",
+      "line": 1135,
+      "finding": "Blank lines between top-level definitions are uneven. There is one blank line instead of two before several tests (test_intent_report.py around lines 1135, 1183 and 1193 of the diff; test_intent_report_edges.py around 1307, 1328 and 1340; integration-tests/test_intent_report_contract.py around 168) and before `__all__` in shared/contracts/compliance.py (diff line 1584). There are three blank lines after the imports in test_intent_report.py. The curated ruff gate does not check this, so it is cosmetic only.",
+      "suggestion": "Normalise to two blank lines while the files are open anyway. Not blocking."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "shared/scripts/lib/compliance_refresh.py",
+      "line": 75,
+      "finding": "Two unrelated comment blocks (DERIVES_FROM_CI_HISTORY and RUN_WRITTEN) were shortened only to make room for the new lines. The file now sits at exactly 300 lines, the source limit. The meaning of the comments is kept, but the next addition will cross the limit.",
+      "suggestion": "Nothing to do now. Note for the next unit that touches this file: split it, do not compress more comments."
+    }
+  ],
+  "notes": "VERDICT: PASS. No correctness, security or performance defects found; the 4 findings are all low and non-blocking. The architecture rules check (.shipwright/agent_docs/conventions.md) was not run in this pass, so I make no claim about architecture-rule violations. Line counts in the worktree, against the 300 limit: intent_report.py 277, _intent_report_render.py 159, _intent_report_rows.py 54, _dashboard_top.py 36, _dashboard_legacy.py 52, test_intent_report.py 286, test_intent_report_edges.py 113, test_intent_report_grade_line.py 82, test_intent_report_on_shipwright.py 68, integration-tests/test_intent_report_contract.py 134 (from the diff header), shared/contracts/compliance.py 281, derived_snapshots.py 276, run_written_ledger.py 268, compliance_refresh.py 300 (at the limit, not over). compliance_report.py is 332, down from its grandfathered baseline of 359 (.shipwright/config/shipwright_bloat_baseline.json line 280), so no ratchet. No new file crosses a limit and no baseline entry changed. Points I checked and found sound: (1) page_one keeps the line budget in all three branches, including the short-budget branch with its 'N more in the folded table' row; avail<0 guarantees pending>=1; the full table is folded right after the marker. (2) The report is validated before either file is replaced; the dashboard is written first and the report second, both atomically, and both carry the same 'generated' stamp. (3) The schema's verdict enum (pass/fail/null) matches audit_disclosure._VERDICTS, so a recorded audit cannot fail the shape. The grade letters A/B/'?' match control_grade. Timestamp defaults to '' and the schema accepts it as a string. (4) Text from intent.md cannot inject markup: reasons go through _plain; capability labels go through escape_cell; markup or pipes in a declaration are refused by the parser (tested); an OSError reason carries no machine path (tested). (5) The handling of derived snapshots is consistent across all files: DERIVED_SNAPSHOTS (14 entries) minus RESTORABLE_SNAPSHOTS (10) = {ledger x2, handoff, intent report}; BEST_EFFORT_CARRY and the EXCLUDED/CLASSIFICATION entries in compliance_refresh match; both .gitignore copies carry the line. (6) The contract reader returns None when the file is missing, raises ValueError when the file is unreadable, has the wrong version or breaks the shape, and accepts extra keys; the 'jsonschema missing' leniency is the same on the writer and reader side. (7) AC20 parts each have a test: grade line first, capability table with gaps ranked first plus the fold pointer, the other sections folded, the footer, a JSON report beside the dashboard, no intent means no table and no JSON, and an intent without capabilities means a report but no table. Known and decided items (JSON report, schema and reader kept; report gitignored and outside the seven-file refresh set; scenario capability ids not filtered) were not raised again. Files: spec C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid\\.shipwright\\planning\\iterate\\campaigns\\intent-pyramid\\sub-iterates\\U6b-report.md; diff C:\\Users\\SvenRoth\\AppData\\Local\\Temp\\claude\\ba2c9fcfeaaf0c50\\c7be30c9-d0a8-4936-98b6-bb359d9e8446\\scratchpad\\u6b_code.diff; reviewed tree C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6b at commit 7f51c0e1cc782e639134d7e5ec90fc4b24823e12."
+}

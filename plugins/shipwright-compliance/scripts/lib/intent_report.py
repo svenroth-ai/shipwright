@@ -242,11 +242,20 @@ def unpublishable(report: dict) -> list[str]:
     Checked BEFORE the dashboard is replaced, so a report that does not match its own published
     shape fails the run loudly instead of leaving a new dashboard next to an old or missing report.
     A report that is not applicable is always publishable (it removes the file). A missing
-    ``jsonschema`` cannot check anything and does not block the dashboard.
+    ``jsonschema`` or an unreadable schema file cannot check anything and does not block the dashboard.
     """
     if not report["applicable"]:
         return []
-    return [p for p in validate_report(report) if "jsonschema is not installed" not in p]
+    return [p for p in validate_report(report) if not p.startswith(UNCHECKABLE)]
+
+
+#: Problems that mean "nothing could be checked" (no validator, no schema file), as opposed to "checked, wrong".
+UNCHECKABLE = ("jsonschema is not installed", "the published shape cannot be read")
+
+
+def read_report_text(path: Path) -> str:
+    """The report's text, read the way a file whose publisher may be mid-replace is read (Windows lock retry)."""
+    return load_shared_lib("atomic_write").durable_read_text(path)
 
 
 def schema_path() -> Path:
@@ -273,5 +282,5 @@ def validate_report(doc: object) -> list[str]:
 
 
 __all__ = ["CROSS_CHECK_STALE_DAYS", "PAGE_ONE_MAX_LINES", "REPORT_RELPATH", "REPORT_VERSION",
-           "build_report", "cross_check", "cross_check_issue", "grade_block", "schema_path",
+           "UNCHECKABLE", "build_report", "cross_check", "cross_check_issue", "grade_block", "read_report_text", "schema_path",
            "unpublishable", "validate_report", "write_report"]

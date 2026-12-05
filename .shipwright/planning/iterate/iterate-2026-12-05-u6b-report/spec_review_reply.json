@@ -1,1 +1,1 @@
-{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Every statement in FR-01.10 AC20 and in the new docs text holds for the code at the reviewed commit. Code-reviewer may run next."}
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "U6b at 7f51c0e1 matches the unit spec, and every clause of FR-01.10 AC20 (spec.md lines 848-862) describes what the code actually does. I found no overclaim in the AC, the guide, hooks-and-pipeline.md, the footer or the verdict sentence. Stage 2 (code-reviewer) can run."}

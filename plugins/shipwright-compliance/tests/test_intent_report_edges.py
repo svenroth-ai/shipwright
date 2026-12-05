@@ -111,3 +111,24 @@ def test_the_footer_names_the_twin_file_only_when_there_is_one(tmp_path):
     footer = " ".join(footer_lines({**applicable, "applicable": False}))
     assert "intent-report.json" in footer and "no `intent-report.json`" in footer and "twin" not in footer
     assert "computed by code from `intent.md`" not in footer
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_a_lock_on_the_report_file_is_a_warning_and_the_dashboard_stays_current(tmp_path, monkeypatch, capsys):
+    import scripts.lib.compliance_report as cr
+    root = _project(tmp_path, scenarios=1, paths=1)
+
+    def locked(*_args):
+        raise PermissionError("sharing violation")
+
+    monkeypatch.setattr(cr, "write_report", locked)
+    path = cr.generate_file(root, _data(root))
+    assert path.is_file() and "intent-report.json was not written (PermissionError)" in capsys.readouterr().err
+
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_an_unreadable_schema_file_does_not_stop_the_dashboard(tmp_path, monkeypatch):
+    import scripts.lib.compliance_report as cr
+    import scripts.lib.intent_report as ir
+    root = _project(tmp_path, scenarios=1, paths=1)
+    monkeypatch.setattr(ir, "schema_path", lambda: tmp_path / "gone.json")
+    assert cr.generate_file(root, _data(root)).is_file()

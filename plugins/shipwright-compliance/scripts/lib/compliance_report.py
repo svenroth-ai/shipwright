@@ -328,5 +328,8 @@ def generate_file(project_root: Path, data: ComplianceData | None = None) -> Pat
     if problems:
         raise ValueError(f"intent report does not match its published shape: {'; '.join(problems[:5])}")
     load_shared_lib("atomic_write").durable_atomic_write(output_path, text)
-    write_report(project_root, report)               # the report follows the dashboard; both carry the same ``generated``
+    try:
+        write_report(project_root, report)           # follows the dashboard; both carry the same ``generated``
+    except OSError as exc:                           # a lock on a recomputable, gitignored file is no reason to fail the run
+        print(f"warning: intent-report.json was not written ({type(exc).__name__}); the dashboard is current", file=_sys.stderr)
     return output_path

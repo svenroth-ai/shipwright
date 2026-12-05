@@ -198,6 +198,8 @@ from scripts.tools.update_compliance import (  # type: ignore[import-not-found] 
 from scripts.lib.intent_report import (  # type: ignore[import-not-found]  # noqa: E402, F401
     REPORT_RELPATH as INTENT_REPORT_RELPATH,
     REPORT_VERSION as INTENT_REPORT_VERSION,
+    UNCHECKABLE as _INTENT_REPORT_UNCHECKABLE,
+    read_report_text as _read_intent_report_text,
     schema_path as intent_report_schema_path,
     validate_report as validate_intent_report,
 )
@@ -240,7 +242,7 @@ def read_intent_report(project_root: "Path | str") -> "dict | None":
     """
     path = Path(project_root) / INTENT_REPORT_RELPATH
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(_read_intent_report_text(path))
     except FileNotFoundError:
         return None
     except (OSError, ValueError) as exc:
@@ -251,7 +253,7 @@ def read_intent_report(project_root: "Path | str") -> "dict | None":
             f"{doc.get('report_version') if isinstance(doc, dict) else None!r}, this reader reads {INTENT_REPORT_VERSION}"
         )
     # the writer skips this one problem too (``intent_report.unpublishable``): no validator, no verdict
-    problems = [p for p in validate_intent_report(doc) if "jsonschema is not installed" not in p]
+    problems = [p for p in validate_intent_report(doc) if not p.startswith(_INTENT_REPORT_UNCHECKABLE)]
     if problems:
         raise ValueError(f"{INTENT_REPORT_RELPATH} does not match the published shape: {'; '.join(problems[:5])}")
     return doc
