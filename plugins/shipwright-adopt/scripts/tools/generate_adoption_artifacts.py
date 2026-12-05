@@ -235,6 +235,7 @@ def generate(
     )
     from test_acceptance_miner import mine_acceptance_criteria  # type: ignore
     from known_issues_inventory import write_known_issues_inventory  # type: ignore
+    from intent_artifacts import finish_intent, plan_intent  # type: ignore
 
     snapshot = _read_json(snapshot_path)
     routes = []
@@ -370,6 +371,7 @@ def generate(
     # Assign FR IDs over the known union (rolls FR-01.99 -> FR-02.01 past 99).
     for i, feat in enumerate(merged_features, start=1):
         feat["fr_id"] = canonical_fr_id(i)
+    intent_plan = plan_intent(project_root, project_root.name, enrichment.get("intent"), merged_features)  # U5: all `assumption`
 
     # Fix 5: mine sibling test files for ACs when enrichment didn't supply
     # any. Enrichment > tests > "TBD" — never overwrite a non-empty
@@ -467,9 +469,12 @@ def generate(
     for p in write_spec(
         project_root, project_name=project_name, split_name=split_name,
         product_description=product_description, features=merged_features,
-        qr_items=qr, constraints=constraints,
+        qr_items=qr, constraints=constraints, scenario_paths=intent_plan.paths,
     ):
         results["written"].append(str(p))
+    results["intent"] = finish_intent(project_root, intent_plan)
+    if results["intent"].get("path"):
+        results["written"].append(str(project_root / results["intent"]["path"]))
 
     # Configs (run_config LAST — see config_writer.write_all)
     for p in write_all(
