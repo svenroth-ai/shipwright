@@ -190,6 +190,10 @@ For each confirmed flow:
 2. Add navigation between steps (tabs, stepper, or side-by-side)
 3. Show the complete journey
 4. Save to `.shipwright/designs/flows/{flow-name}.html`
+5. **Name the key scenario the flow realises** (intent pyramid): when `.shipwright/planning/intent.md` exists, put
+   `<!-- Scenario: SCN-02 -->` (one or more ids, comma separated) near the top of the flow file, the same way a screen carries
+   its `<!-- Requirements: ... -->` comment. The ids come from `intent.md`'s "Key scenarios"; never invent one. A flow that names no
+   scenario, or one `intent.md` does not have, is only a warning of `check-design-gates.py --gate flows`.
 
 Flows show screens in sequence with arrows or step indicators. See [user-flow-patterns.md](references/user-flow-patterns.md) for standard flow templates.
 

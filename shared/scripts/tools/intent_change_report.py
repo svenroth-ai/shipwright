@@ -26,10 +26,8 @@ from lib.intent_change_level import RefUnresolved, changed_paths, classify, old_
 from lib.intent_page import load_context, render_page  # noqa: E402
 from lib.intent_parser import read_intent  # noqa: E402
 from lib.intent_stand import stand_line  # noqa: E402
+from lib.intent_summary import PAGE_RELPATH  # noqa: E402     # generated, never committed: rendered again on every call
 from lib.intent_what_changed import build_block, load_fr_index  # noqa: E402
-
-
-PAGE_RELPATH = ".shipwright/runtime/intent-page.md"      # generated, never committed: rendered again on every call
 
 
 def _event(path: str | None) -> dict:

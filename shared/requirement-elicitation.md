@@ -27,6 +27,15 @@ coverage guarantee, and the question bank live here.
 
 ## 0. The order — do it in this sequence
 
+**Above the single requirement (a new product, `/shipwright-project`):** the
+person owns four things before any requirement is asked for, in this order:
+intent (what it is for and for whom), non-goals (what it must not be),
+capabilities (what a user would name as a reason to use it), and key scenarios
+(the user does A, the system does B, the result is C). They are written to
+`.shipwright/planning/intent.md` first; every requirement then names the one
+capability it serves. Intent, non-goals, capabilities, scenarios, requirements,
+criteria: never the other way round.
+
 The sections below are the method's *parts*; this is the **order to run them
 in**, and the order is load-bearing — run them in whatever sequence feels natural
 and the analysis eats the interview, because reading produces findings faster

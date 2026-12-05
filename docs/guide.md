@@ -804,6 +804,7 @@ The third autonomy level, `unattended` (only from an approved Brief package), be
 
 - Detects scope: new project (no `CLAUDE.md`) triggers full decomposition; existing project triggers a lighter extension flow
 - Conducts an adaptive interview (5-15 questions for new projects, 1-3 for extensions) to surface your mental model
+- **For a new product, asks about the intent first** -- what the product is for, what it must not be, what a user would name as a reason to use it (its *capabilities*) and the key scenarios -- and writes `.shipwright/planning/intent.md` BEFORE any requirement. You read it once on a page (the summary at the end of the phase links to it) and decide its text in two short dialogs; code, not the agent, records and applies your answers, and an element you did not accept stays an `assumption`. Every requirement then names the one capability it serves, and `/shipwright-design` tags each flow with the scenario it realises
 - Analyzes the interview to determine whether the project needs multiple splits or is a single unit
 - Writes `project-manifest.md` with the proposed structure and presents it for your approval
 - Creates split directories and generates `spec.md` for each split
