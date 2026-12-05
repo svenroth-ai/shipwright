@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "PASS: all three follow-ups are built as specified, and the diff touches nothing else. (1) SKILL.md line 45 names .shipwright/config/shipwright_run_config.json; approved_deltas.json keeps the old before hash, gets the new after hash and the 2026-12-05 operator instruction in the approver text. (2) tests/golden/test_release_on_migrated_project.py moves one of two identical projects with the real migrate_root_files.py, flips on SHIPWRIGHT_TEST_FLIPPED=1, and checks prepare and dry-run aggregate give the same output except commits_since_tag, which is exactly one higher; config at new place, stub at root. (3) shared/tests/test_layout_link_states.py checks the resolver returns the new path for a linked config folder, a core.symlinks=false text file and a dangling link; tests skip when the host cannot create links. Scope: only these four files change. Code-reviewer may proceed."
+}

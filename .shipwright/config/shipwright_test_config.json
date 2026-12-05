@@ -133,6 +133,7 @@
           "shared/scripts/tools/aggregate_changelog.py",
           "shared/scripts/tools/aggregate_decisions.py",
           "shared/scripts/tools/append_changelog_entry.py",
+          "shared/scripts/tools/migrate_root_files.py",
           "shared/scripts/tools/append_phase_history.py",
           "shared/scripts/tools/audit_compliance_lifecycle.py",
           "shared/scripts/tools/extract_changelog_section.py",
