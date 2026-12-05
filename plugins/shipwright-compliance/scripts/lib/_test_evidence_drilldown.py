@@ -8,11 +8,13 @@ end-to-end, from the traceability manifest), how many events touched it, and the
 the RTM's folded history for that requirement.
 
 The status words are the RTM's own (``build_rows``), so the two documents cannot disagree.
-Stdlib + sibling leaf modules; never imports ``test_evidence`` or ``rtm_generator``.
+Sibling leaf modules plus two shared helpers (path set up here); never imports ``test_evidence`` or ``rtm_generator``.
 """
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib._rtm_capability_view import build_rows, fr_title
@@ -20,6 +22,11 @@ from scripts.lib._rtm_layer_columns import layer_cells, load_layer_index
 from scripts.lib._rtm_links import fr_anchor_id
 from scripts.lib._rtm_timeline import shown_event_ids
 from scripts.lib.event_display import event_anchor
+
+# shared/scripts holds markdown_table and tests_block (outside the `lib/` namespace, ADR-045).
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
 
 if TYPE_CHECKING:
     from scripts.lib.data_collector import ComplianceData
@@ -82,8 +89,8 @@ def drilldown_section(data: ComplianceData) -> list[str]:
             if r.latest else "—"
         )
         lines.append(
-            f"| {escape_cell(f'{r.req.id} {fr_title(r.req)}')} | {r.status} | {r.tests} "
-            f"| {escape_cell(result)} | {layers[0]}| {layers[1]} | {layers[2]} | {events} "
+            f"| {escape_cell(f'{r.req.id} {fr_title(r.req)}')} | {escape_cell(r.status)} | {escape_cell(r.tests)} "
+            f"| {escape_cell(result)} | {layers[0]} | {layers[1]} | {layers[2]} | {events} "
             f"| {_last_verified(r.latest, shown)} |"
         )
     return [*lines, ""]

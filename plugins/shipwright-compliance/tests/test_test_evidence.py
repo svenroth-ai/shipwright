@@ -149,7 +149,24 @@ class TestDrilldownReplacesProgression:
 
         data = _make_data(tmp_path)
         status = build_rows(data)[0].status
-        assert f"| {status} |" in generate(data)
+        row = next(l for l in generate(data).splitlines() if l.startswith("| FR-01.01"))
+        assert f"| {status} |" in row
+
+    def test_layer_cells_come_from_the_traceability_manifest(self, tmp_path: Path):
+        manifest = tmp_path / ".shipwright" / "compliance" / "test-traceability.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"schema_version": 4, "requirements": {"01::FR-01.01": {
+            "id": "FR-01.01", "coverage": {"unit": "ok", "integration": "MISSING", "e2e": "n/a"}}}}),
+            encoding="utf-8")
+        row = next(l for l in generate(_make_data(tmp_path)).splitlines() if l.startswith("| FR-01.01"))
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        assert cells[4:7] == ["ok", "missing", "n/a"]   # Unit | Integration | E2E
+
+    def test_requirements_without_any_work_event_still_get_rows(self, tmp_path: Path):
+        data = _make_data(tmp_path)
+        data.work_events = []
+        row = next(l for l in generate(data).splitlines() if l.startswith("| FR-01.01"))
+        assert "Never verified" in row
 
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):

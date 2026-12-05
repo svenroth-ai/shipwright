@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib.mermaid import testing_pyramid_diagram
-from scripts.lib._latest_suite import full_suite_events, resolve_latest_full_suite  # AR-02
+from scripts.lib._latest_suite import _ts_key, full_suite_events, resolve_latest_full_suite  # AR-02
 from scripts.lib._test_evidence_drilldown import drilldown_section
 from scripts.lib.event_display import event_display_name
 from scripts.lib._provenance import provenance_lines
@@ -61,7 +61,8 @@ def generate(data: ComplianceData) -> str:
         lines.extend(_e2e_details(data))
         lines.extend(_code_review_evidence_events(data))
     else:
-        # Legacy fallback
+        # Legacy fallback (requirements with no recorded work still get their rows)
+        lines.extend(drilldown_section(data))
         lines.extend(_test_execution_summary(data))
         lines.extend([
             "## Test Pyramid",
@@ -463,7 +464,7 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     if not qualifying:
         return []
 
-    rows = qualifying[-_SYNTHESIS_CAP:]
+    rows = sorted(qualifying, key=lambda we: _ts_key(we.timestamp))[-_SYNTHESIS_CAP:]  # log order is not time order
 
     # Parenthesized concat (NOT adjacent literals inside the list) so CodeQL's
     # py/implicit-string-concatenation-in-list doesn't read it as a missing comma.

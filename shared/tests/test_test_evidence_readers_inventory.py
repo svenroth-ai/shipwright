@@ -25,6 +25,7 @@ READERS = {
     "plugins/shipwright-compliance/scripts/audit/audit_staleness.py": "test-evidence.md",
     "plugins/shipwright-compliance/scripts/lib/_control_block.py": "test-evidence.md",
     "plugins/shipwright-compliance/scripts/lib/compliance_report.py": "test-evidence.md",
+    "plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py": "test-evidence",
     "plugins/shipwright-adopt/scripts/lib/dry_run_reporter.py": "test-evidence.md",
     "shared/scripts/lib/churn_merge.py": "test-evidence",
     "plugins/shipwright-compliance/scripts/lib/test_evidence.py": "test-evidence.md",

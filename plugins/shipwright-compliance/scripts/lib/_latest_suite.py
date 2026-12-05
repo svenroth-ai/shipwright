@@ -66,13 +66,7 @@ def resolve_latest_full_suite(work_events) -> LatestSuite | None:
     definitive fix is an upstream full-suite marker (roadmap BP-3); for
     Shipwright's data the heuristic resolves the real suite correctly.
     """
-    tested = [we for we in work_events if we.tests_total > 0]
-    if not tested:
-        return None
-
-    max_total = max(we.tests_total for we in tested)
-    threshold = max_total * FULL_SUITE_FRACTION
-    full = [we for we in tested if we.tests_total >= threshold]
+    full = full_suite_events(work_events)
     if not full:  # pragma: no cover - max element always clears its own bar
         return None
 
