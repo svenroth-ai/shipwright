@@ -73,3 +73,11 @@ Every new project carries an intent before its first requirement. Gate P is gree
 ## Rejected
 
 Prompt-only writing (the agent could set `confirmed`); a blocking project check now (deferred to U11); changing the adopt template here (U5); folding `--summary` into `intent_write.py`.
+
+## Round 3 on 48f2d92 (delta review, opus code and doubt)
+
+- **Code review, medium (architecture):** `_write` and `_apply_mode` re-implemented mode carrying that `lib.atomic_write.durable_atomic_write` already does (same-directory temp, destination mode carried, fsync, Windows replace retry); guessing `0666 & ~umask` through `os.umask` is rejected there because it flips a process-wide value. Fixed: both helpers are removed, `intent_write` calls `durable_atomic_write`. This also closes the doubt review's Windows leftover (a read-only `intent.md` made the temp file read-only and the cleanup unlink raised).
+- **Code review, medium, and doubt review, medium (livelock):** the prompt sent every `unresolved` line, including a broken record chain, to "ask dialog 1 again", which cannot clear a chain problem (the hook appends to the same per-session file, so every later answer is distrusted too) and loops under a hard stop. Fixed in step 4 and step 8: lines that start with an element id mean re-run `intent_confirm_question.py` for the group holding that id, unchanged; record-file lines, an answer still unverified after one re-ask, and every line in a non-interactive run mean stop and hand it to the operator, never loop, never touch the record folder.
+- **Doubt review, low-medium:** "exactly those elements" invited a hand-built question, which the hook marks unverified. Fixed by the same wording (the builder's question, passed unchanged).
+- **Not changed, stated plainly:** no code gates the `phase_completed` record (`check_intent_first` stays a warning until U11), so "the phase does not complete" is prompt-enforced; the exit code is the code guard. U11 owns the hard gate.
+- **Code review, lows left:** the round-trip probe does not read statuses back from disk (the clean-path write is covered in `test_intent_project_phase.py`); the held-back recovery path after a second `confirm` is reasoned, not tested.

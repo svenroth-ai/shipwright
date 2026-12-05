@@ -56,7 +56,7 @@ uv run "{shared_root}/scripts/tools/intent_write.py" confirm --project-root "$(p
 ```
 
 It marks an element `confirmed` only when the hook recorded a verified accept of its CURRENT text, and drops a non-goal the person
-unticked. Never edit a status by hand. `left_assumption` in its report is a valid end state ("don't know, stays an assumption"). An `unresolved` line (exit 1) is not: ask dialog 1 again for exactly those elements (the file stays untouched, so `draft` still works); the phase does not complete while `confirm` exits 1.
+unticked. Never edit a status by hand. `left_assumption` in its report is a valid end state ("don't know, stays an assumption"). An `unresolved` line (exit 1) is not a valid end state: the file stays untouched, so `draft` still works, and the phase does not complete while `confirm` exits 1. For a line that starts with an element id, re-run `intent_confirm_question.py` for the group holding that id and pass it unchanged (never a hand-built question). For a record-file line (chain broken, not written by the hook), an answer that stays unverified after one re-ask, or any line in a non-interactive run: stop and hand it to the operator, never loop and never edit the record folder.
 
 **Not interactive:** under Codex (no AskUserQuestion hook) and in a driven single-session run whose `project.manifest-confirm` gate
 is `auto-default`, dialogs 1 and 2 are NOT asked and never answered for the person: every element stays `assumption`, and Step 8 says so.

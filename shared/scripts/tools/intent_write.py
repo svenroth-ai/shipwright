@@ -18,16 +18,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.intent_confirmation import CONFIRM_DIR_REL  # noqa: E402
 from lib.intent_draft import confirm_doc, draft_text, ready_report  # noqa: E402
 from lib.intent_parser import INTENT_RELPATH  # noqa: E402
@@ -62,30 +61,6 @@ def _emit(report: dict) -> None:
     sys.stdout.buffer.flush()
 
 
-def _apply_mode(tmp: Path, path: Path) -> None:
-    """mkstemp creates 0600 on POSIX: keep the old file's mode, else the umask default (no effect on Windows)."""
-    if path.exists():
-        mode = path.stat().st_mode & 0o7777
-    else:
-        mask = os.umask(0)
-        os.umask(mask)
-        mode = 0o666 & ~mask
-    os.chmod(tmp, mode)
-
-
-def _write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")      # unique name: two sessions never share a temp file
-    tmp = Path(name)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(text.encode("utf-8"))       # LF bytes on every platform: the digest is a hash of the content
-        _apply_mode(tmp, path)
-        os.replace(tmp, path)                        # an interrupted write never leaves half a file
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("mode", choices=["draft", "confirm", "ready"])
@@ -99,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             if not args.from_json:
                 raise ValueError("draft needs --from-json FILE")
             spec = json.loads(Path(args.from_json).read_text(encoding="utf-8-sig"))
-            _write(target, draft_text(spec, _read(target), _issued_ids(root)))
+            durable_atomic_write(target, draft_text(spec, _read(target), _issued_ids(root)))
             report = {"written": INTENT_RELPATH, "status": "all assumption"}
         elif args.mode == "ready":
             report = ready_report(_read(target))
@@ -115,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
             if new_text != text:
                 if _read(target) != text:      # a draft landed while this ran: single-session contract, so refuse instead of overwriting it
                     raise ValueError(f"{INTENT_RELPATH} changed while confirming: run confirm again")
-                _write(target, new_text)
+                durable_atomic_write(target, new_text)   # LF bytes, same-directory temp, old mode carried, fsync
     except (ValueError, OSError) as exc:
         print(f"intent_write: {exc}", file=sys.stderr)
         return 1
