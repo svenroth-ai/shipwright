@@ -4,9 +4,9 @@
   "date": "2026-12-05",
   "unit": {
    "status": "passed",
-   "passed": 19067,
-   "skipped": 45,
-   "total": 19112
+   "passed": 19294,
+   "skipped": 53,
+   "total": 19347
   },
   "integration": {
    "status": "not_run"
@@ -62,11 +62,16 @@
      "behavior": "every by-design scenario is refused with the reason of its class; a differing dry trace makes collect exit non-zero after the evidence is written",
      "disposition": "tested",
      "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class PASSED (25 cases); ::test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence PASSED"
+    },
+    {
+     "behavior": "bare gh calls in diff.md are worded neutrally; the skill_path-not-a-file refusal, the missing flow/autonomy guard and every by-design refusal (one layout each) are held by tests",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_fullrun_dry.py::test_build_refuses_a_definition_whose_skill_path_is_not_a_file_in_the_tree PASSED; ::test_dry_refuses_a_run_without_a_flow_or_autonomy_setting PASSED; shared/tests/test_fullrun_harness.py equality fixtures PASSED"
     }
    ],
    "counts": {
-    "testable": 7,
-    "tested": 7,
+    "testable": 8,
+    "tested": 8,
     "untestable": 0,
     "untested_testable": 0
    },
@@ -79,9 +84,9 @@
    "surface": "cli",
    "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
    "exit_code": 0,
-   "tests_run": 77,
+   "tests_run": 79,
    "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
-   "timestamp": "2026-12-05T09:55:24.737Z",
+   "timestamp": "2026-12-05T21:57:12.604Z",
    "attempts": 1
   }
  },
