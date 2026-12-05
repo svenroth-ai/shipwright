@@ -167,15 +167,55 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/intent_draft.py:56-57",
+          "line": null,
+          "finding": "Claim under doubt: an old id is never handed to a new element: a dropped one leaves a hole (intent_draft.py:56) — `used` is built only from the IMMEDIATE predecessor document. The hole lasts for one draft and is then refilled. Draft 1 has SCN-01 and SCN-02. Draft 2 drops SCN-01, giving [SCN-03, SCN-02]. Draft 3 adds one new scenario: used = {SCN-03, SCN-02}, so `free` yields SCN-01. The dangling path row now silently points at an unrelated scenario. The same happens when the drop goes through confirm_doc (untick) and a later re-draft.",
+          "suggestion": "Seed `used` from every id the project has ever issued: the ids named in the confirmation records and in the requirement/path rows; or persist a high-water mark. Add a test that runs three drafts (drop, then add).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/intent_draft.py:34-41",
+          "line": null,
+          "finding": "Claim under doubt: a capability keeps its id by name first and falls back to text only for a rename — Matching is greedy in input order, so a text-fallback hit on an earlier item steals the id from a later exact-name match; id assignment depends on list order.",
+          "suggestion": "Two passes: resolve every exact name match first, then the text fallback only for items still unmatched and old ids not yet claimed. Pin it with a test.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/intent_draft.py:38",
+          "line": null,
+          "finding": "Claim under doubt: bad draft input is refused cleanly with ValueError and exit 1 — For a capability dict without 'text' (or null), _text returns None and None.split() raises AttributeError inside _kept_ids before build_doc's own ValueError.",
+          "suggestion": "Guard with isinstance(t, str) and add a test with a capability missing its text, with and without an old doc.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/tools/intent_write.py:44",
+          "line": null,
+          "finding": "Claim under doubt: the stray intent.md.tmp is gone — The tmp name is fixed, so two concurrent intent_write runs share it; 'atomic' overstates it for concurrent writers. The result is a clean refusal, not corruption.",
+          "suggestion": "Use a unique tmp name, or accept it as a single-writer tool and say so in the comment.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T11:24:14.371112+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "acd74af39e111d08b47618d1375c926050c0fb6d"
     },
     "external_code": {
       "review_type": "external_code",
