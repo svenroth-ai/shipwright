@@ -14,7 +14,7 @@ import profile_resolver as pr  # noqa: E402
 from shared.tests.profile_test_fixtures import proj_dir, write_profile  # noqa: E402
 from shared.tests.profile_test_fixtures import profile_project, profile_user_dir  # noqa: E402,F401
 
-pytestmark = pytest.mark.covers("FR-01.01/AC13")
+pytestmark = pytest.mark.covers("FR-01.26/AC13")
 
 GOOD = {"id": "r1", "text": "A.", "why": "B.", "enforcement": "prompt-only (judgement)"}
 
@@ -30,7 +30,7 @@ def _validate_json(capsys, project, name):
     return code, json.loads(out), err
 
 
-@pytest.mark.covers("FR-01.01/AC14")
+@pytest.mark.covers("FR-01.26/AC14")
 def test_legacy_profile_warns_only_in_validate(project, capsys):
     write_profile(proj_dir(project), "legacy-one", architecture_rules=["Keep it simple", "Keep it small"])
     code, data, err = _validate_json(capsys, project, "legacy-one")
@@ -43,7 +43,7 @@ def test_legacy_profile_warns_only_in_validate(project, capsys):
     assert res.warnings == []
 
 
-@pytest.mark.covers("FR-01.01/AC15")
+@pytest.mark.covers("FR-01.26/AC15")
 def test_lint_plus_mechanism_rule_is_reported_but_profile_stays_valid(project, capsys):
     bad = {**GOOD, "id": "both", "enforcement": "validator", "mechanism": ["a.py"],
            "lint": {"tool": "eslint", "target": "e.mjs", "block": {"rules": {"no-restricted-imports": "error"}}}}

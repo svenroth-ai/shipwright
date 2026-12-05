@@ -1,0 +1,1 @@
+refactor(spec): FR-01.01 is split three ways: technology profile selection (FR-01.25) and architecture rules per technology profile (FR-01.26, capability Extend) now have requirements of their own, with their criteria moved unchanged

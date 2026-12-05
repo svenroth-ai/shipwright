@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Yes. The smallest fix is to have the existing hook decode stdin bytes as strict UTF-8, report invalid bytes on stderr, and skip recording that input.\n\nThe ongoing obligation is to keep the hook\u2019s decoder aligned with the sender\u2019s payload encoding. What it forecloses is using legacy-encoded payloads through this hook.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new mechanism is being added \u2014 this is a bug fix to existing machinery, and that is the right shape.\n\n2. **The smallest thing that would do** \u2014 exactly what's proposed: `sys.stdin.buffer.read()` decoded as UTF-8 with a clean refusal on invalid bytes. No wrapper, no shared decoding utility, no cross-hook refactor beyond checking for the same pattern.\n\n3. **What it costs to keep** \u2014 essentially nothing beyond the existing hook's obligation; the one caution is that the pattern-check across the other hooks produces a standing expectation (\"other hooks with non-ASCII comparisons must also decode UTF-8\") that lives only in an iterate record unless someone acts on the findings.\n\n4. **What it forecloses** \u2014 none identified.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The pattern-check step creates recorded findings against other hooks but explicitly fixes only this one; those findings will only be picked up if a human reads the record.\n- Suggestion: Either note them as follow-up tickets in the iterate record, or if any other hook is affected today, fix it in the same change \u2014 otherwise the finding list is a mechanism (a to-do list someone must keep alive) for a problem already proven live in one hook.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u2b-4-hook-utf8",
+    "at": "2026-12-05T11:04:49.907936+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

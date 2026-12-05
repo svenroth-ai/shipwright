@@ -34,7 +34,7 @@ CATALOG = REPO_ROOT / ".shipwright" / "planning" / "01-adopted" / "spec.md"
 #: 2026-09-20, iterate-2026-09-20-codex-plugin-bundle-root-contract). The bound
 #: moves only by APPENDING — a shorter tuple, or a changed id, is the loss this
 #: constant exists to catch.
-EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 25))
+EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 27))
 
 #: ONE sys.path root for the whole module, so every shared module here is
 #: reachable under exactly one identity (`lib.<name>`). Inserting both
@@ -75,6 +75,7 @@ def test_the_fr_table_reader_still_sees_every_requirement():
         "Must", "Must", "Must", "Should", "Must", "Must", "Must", "Should",
         "Must", "Must", "Must", "May", "Must", "Must", "Must", "Must",
         "Must", "Should", "Should", "Should", "Should", "Should", "Must", "Should",
+        "Must", "Must",
     ], (
         "priorities must survive the merge unchanged (FR-01.16/.17 = Must; "
         "FR-01.18 = Should — the pipeline is complete without the grader; "
@@ -83,7 +84,7 @@ def test_the_fr_table_reader_still_sees_every_requirement():
         "FR-01.20 = Should — the meter adds a diagnostic figure, the pipeline "
         "already ran without it; FR-01.21 = Should — the bundle build is "
         "infrastructure, not a change to the pipeline it packages; "
-        "FR-01.23 = Must — without an install nothing else can be used; FR-01.24 = Should — an install from a clone updates with git pull)"
+        "FR-01.23 = Must — without an install nothing else can be used; FR-01.24 = Should — an install from a clone updates with git pull; FR-01.25 and FR-01.26 keep FR-01.01's Must)"
     )
 
 
@@ -156,9 +157,9 @@ def test_the_fr_heading_coherence_report_is_no_longer_wrong_here():
     # R0 (2026-08-25) taught the parser that shape, so the count below is the
     # number of requirements, not a count of false reports.
     # 20 -> 21 on 2026-09-20 (iterate-2026-09-20-codex-plugin-bundle-root-
-    # contract): FR-01.21 appended in the same shape. 21 -> 22 on 2026-11-21: FR-01.22; 22 -> 23 on 2026-11-28: FR-01.23; 23 -> 24 on 2026-11-29: FR-01.24.
+    # contract): FR-01.21 appended in the same shape. 21 -> 22 on 2026-11-21: FR-01.22; 22 -> 23 on 2026-11-28: FR-01.23; 23 -> 24 on 2026-11-29: FR-01.24; 24 -> 26 on 2026-12-05: FR-01.25 and FR-01.26 (U7 split of FR-01.01).
     headings = parse_fr_headings(CATALOG.read_text(encoding="utf-8"))
-    assert len(headings) == 24
+    assert len(headings) == 26
     missing_acceptance = [h.id for h in headings if not h.has_acceptance()]
     assert missing_acceptance == [], (
         "every heading in the catalog should now read a criterion via the "
@@ -176,7 +177,7 @@ def test_the_fr_heading_coherence_report_is_no_longer_wrong_here():
     # this catalog's own coherence via `compute_fr_coherence` for the full
     # picture including the table-row exemption.
     missing_description = [h.id for h in headings if not h.has_description()]
-    assert len(missing_description) == 24, (
+    assert len(missing_description) == 26, (
         "the FR-coherence reading of THIS catalog changed again. If the "
         "catalog or the check was fixed, that is good — update this test, the "
         "note in docs/migrations/requirements-catalog-merge.md, and the "

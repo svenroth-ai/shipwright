@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u2b-4-hook-utf8",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:06:02.400987+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan fixes stdin decoding, but the same cp1252 hazard exists for any file reads/writes in the hook (e.g., `open()` without `encoding=\"utf-8\"`, writing the record, reading recorded payloads for recompute). If the hook writes the record with the console code page, the verification could pass at read time but corrupt the persisted record on Windows.",
+          "suggestion": "In the audit step (5), explicitly include all I/O in this hook — `open()` calls as well as stdin — or state that the hook does no file I/O so the gap is provably absent.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 says `read_payload` prints a stderr note and re-raises, while `main()` already has a fail-open `except Exception`. The re-raise-then-swallow flow is slightly convoluted; the spec asks for a \"clear refusal,\" and the note could be lost if `main()`'s handler also stays silent or the caller discards stderr.",
+          "suggestion": "Either log only in one place, or make the test (c) assert the stderr note actually reaches the parent process (capture stderr and match it), so \"clear refusal\" is verified rather than assumed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "PYTHONIOENCODING=cp1252` simulates a misconfigured console, but the hook now reads `sys.stdin.buffer` directly, so the env var doesn't even affect the code path under test — the test is really only checking that the fix doesn't regress under that env, which is fine, but control test (b) (\"same payload decoded as cp1252 is not verified\") needs the control run to use the old `json.load(sys.stdin)` path or a separate decode, otherwise it's testing nothing.",
+          "suggestion": "For control (b), decode the payload bytes as cp1252 and assert the recompute gate rejects that string content — i.e., test the gate, not a hook variant. Clarify what (b) actually invokes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "sys.stdin.buffer` is absent under unusual launch routes (e.g., pytest capture in-process, some embedded interpreters). `main()`'s fail-open catches an `AttributeError`, so behavior is safe, but the fallback path is untested.",
+          "suggestion": "Acceptable as-is given fail-open; optionally have `read_payload` fall back to `sys.stdin.read().encode(...)` — or just document that `buffer` is assumed present in hook launches.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "None beyond noting that strict UTF-8 + fail-open (exit 0, no record) is the correct posture here — a malformed payload must not block the user's turn. No auth or injection surface changes.  Overall: the diagnosis is well-grounded and the fix is the right minimal one; the findings above are refinements, mostly about making the tests prove what they claim and auditing the hook's other I/O.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:05:43.181009+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  Finding: The plan fixes *stdin* decoding, but the same cp1252 hazard exists for any file reads/writes in the hook (e.g., `open()` without `encoding=\"utf-8\"`, writing the record, reading recorded payloads for recompute). If the hook writes the record with the console code page, the verification could pass at read time but corrupt the persisted record on Windows.\n  Suggestion: In the audit step (5), explicitly include *all* I/O in this hook — `open()` calls as well as stdin — or state that the hook does no file I/O so the gap is provably absent.\n\n- **Category: approach — Severity: low**\n  Finding: Step 1 says `read_payload` prints a stderr note *and* re-raises, while `main()` already has a fail-open `except Exception`. The re-raise-then-swallow flow is slightly convoluted; the spec asks for a \"clear refusal,\" and the note could be lost if `main()`'s handler also stays silent or the caller discards stderr.\n  Suggestion: Either log only in one place, or make the test (c) assert the stderr note actually reaches the parent process (capture stderr and match it), so \"clear refusal\" is verified rather than assumed.\n\n- **Category: risk — Severity: low**\n  Finding: `PYTHONIOENCODING=cp1252` simulates a misconfigured console, but the hook now reads `sys.stdin.buffer` directly, so the env var doesn't even affect the code path under test — the test is really only checking that the fix doesn't regress under that env, which is fine, but control test (b) (\"same payload decoded as cp1252 is not verified\") needs the *control* run to use the old `json.load(sys.stdin)` path or a separate decode, otherwise it's testing nothing.\n  Suggestion: For control (b), decode the payload bytes as cp1252 and assert the recompute gate rejects that string content — i.e., test the gate, not a hook variant. Clarify what (b) actually invokes.\n\n- **Category: dependency — Severity: low**\n  Finding: `sys.stdin.buffer` is absent under u […truncated]\n\n[openai] 1. **Category** edge-case  \n   **Severity** medium  \n   **Finding** The negative control is underspecified. Passing CP1252 bytes to the fixed hook can exercise invalid-byte handling instead of proving that the old decoding path caused a valid confirmation to be marked unverified.  \n   **Suggestion** Use the same fixture for both paths. Feed its original UTF-8 bytes to the hook and assert that the expected answer action is recorded as verified. For the control, decode those bytes as CP1252, parse the resulting JSON, and pass it through the existing verification logic. Assert that verification fails.\n\n2. **Category** risk  \n   **Severity** low  \n   **Finding** The invalid-byte test omits the empty-stdout contract. It could pass even if the hook emits output that Claude Code tries to interpret as a hook response.  \n   **Suggestion** Assert exit code zero, empty stdout, the diagnostic on stderr, and no change to the confirmation records.\n\n3. **Category** dependency  \n   **Severity** medium  \n   **Finding** The plan omits the required ADR, recorded review cascade, and F11. It also does not name the iterate record as the destination for the sibling-hook audit.  \n   **Suggestion** Add those closeout steps explicitly. Trace how sibling hooks decode stdin before comparing non-ASCII text, including any shared readers, and record the findings in the iterate record.\n\nExplicit strict UTF-8 decoding at the stdin boundary is the right fix, and the specified failure behavior preserves turn continuity. This review is based on the supplied plan because local source inspection was blocked. Tighten the regression assertions and add the required closeout steps before proceeding.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_intent_hook_utf8.py",
+          "line": 70,
+          "finding": "The control test does not run the old code path. It decodes with cp1252 using errors=\"replace\" and calls handle_payload in-process. The old `json.load(sys.stdin)` decoded strictly, so it would raise on the five bytes cp1252 leaves undefined (0x81, 0x8D, 0x8F, 0x90, 0x9D) instead of replacing them. With the characters in this fixture (ä ö ü ß Ä Ö Ü ·) none of those bytes occur, so the control is faithful today. Only the manual check proves that the subprocess test goes red against the old code; no test records that.",
+          "suggestion": "Optional: use strict `.decode(\"cp1252\")` in the control, so a future fixture with an undefined byte breaks visibly instead of drifting. Better still, add one probe line to the iterate record naming the manual red run (old `json.load(sys.stdin)` under PYTHONIOENCODING=cp1252 gives a record with verified=false). Judgement: no extra test is needed.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py",
+          "line": 256,
+          "finding": "The `stream` parameter has no type, and the return type is `object`. The docstring says the stream must be a BYTE stream. Passing a text stream (`sys.stdin` instead of `sys.stdin.buffer`) fails with an AttributeError on `.decode`, which main swallows silently. That is the same class of silent regression this change fixes.",
+          "suggestion": "Annotate `stream: typing.BinaryIO` so a type checker catches a text stream. This costs nothing and does not change behaviour.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/tests/test_intent_hook_utf8.py",
+          "line": 20,
+          "finding": "The test imports the private helper `_git` from another test module (`shared.tests.test_intent_recompute`). Two copies of `_git` already exist (test_intent_change_git.py:39, test_intent_recompute.py:159), and this adds a third consumer that depends on a test module instead of the fixtures module.",
+          "suggestion": "Boy-scout and non-blocking: move `_git` (with its user.name/user.email -c flags) into `shared/tests/_intent_confirmation_fixtures.py` and import it from there. Catalog D: about 3 LOC saved, tests unchanged.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:13:47.711499+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2fa9118b459ec3ba9dd81dbff2157f47fe2c9511",
+      "reviewer_notes": "Verdict: PASS, no blocking findings. Correctness: read_payload reads sys.stdin.buffer and decodes strictly as UTF-8; UnicodeDecodeError prints an ASCII stderr note and re-raises, and main's broad except returns 0, so AC99 holds: nothing recorded, the turn goes on. stdout stays ASCII-safe because json.dumps keeps its default ensure_ascii=True. A missing stdin (None) raises AttributeError and fails open, which is fine. Test quality: the subprocess test uses PYTHONIOENCODING=cp1252 and removes PYTHONUTF8. PYTHONIOENCODING overrides the stdio encoding on Linux and Windows, and also under UTF-8 mode (the default from Python 3.15 on). The old `json.load(sys.stdin)` would therefore decode cp1252 on the Linux CI runners too, so the test is a real regression test on both platforms; the old code yields a record with verified=false and the `assert rec[\"verified\"]` line fails. The UTF-8 bytes of the fixture characters (C2 B7, C3 A4/B6/BC/9F/84/96/9C) are all defined in cp1252, so the  […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py (and the others listed)",
+          "line": null,
+          "finding": "Claim under doubt: the other shipwright-iterate hooks only garble non-ASCII text; checking them is a findings-only item — Python's cp1252 codec is strict and has no mapping for bytes 0x81, 0x8D, 0x8F, 0x90 and 0x9D, and sys.stdin uses errors='strict' on Windows. UTF-8 text produces those bytes for common characters: U+1F44D (F0 9F 91 8D), 'Á' (C3 81), 'Ý' (C3 9D), 'Ő' (C5 90). With such a character in the payload, json.load(sys.stdin) raises UnicodeDecodeError, and every one of these guards catches it and fails open. So on Windows, a Bash command or Write content containing one of those characters gets past a guard without a deny. The hooks still using json.load(sys.stdin) are bare_python_stdin_guard.py:221, runner_spawn_guard.py:122, iterate_worktree_gate.py:263, codex_pretooluse_gate.py:203, iterate_stop_guard.py:37 and codex_activation_mint.py:129. This is a real guard bypass on the 'fail-open' side, not just a cosmetic garble. Before U2b-4 the intent guard had the same bypass. The diff closes it for this one hook.",
+          "suggestion": "Record in the iterate record (spec 'Done when' item 3) that the sibling deny guards fail open on these bytes, rated as a guard bypass, not only as garbled text. Then open a triage/follow-up unit to move them to read_payload-style byte decoding. This diff does not need to change them.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_intent_hook_utf8.py:147",
+          "line": null,
+          "finding": "Claim under doubt: test_the_guard_denies_a_write_into_the_record_folder_under_a_cp1252_console proves the deny guard is safe under the new decoding — The probe content 'Größe · äöü' gives UTF-8 bytes (C3 B6, C3 9F, C2 B7, C3 A4, C3 BC) that all decode under cp1252 without error. The test therefore passes against the OLD code too, so it is a non-regression check only. It does not show the one real improvement this change makes to the guard: the old code failed open on undefined cp1252 bytes, and the new code denies.",
+          "suggestion": "Add a character whose UTF-8 bytes include 0x8D/0x81/0x9D (for example U+1F44D or 'Á') to the guard probe's content or file_path. The test is then red before the fix (no stdout, fail-open) and green after it.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering / boundary (fail-open direction)",
+          "file": "plugins/shipwright-iterate/scripts/hooks/intent_confirmation_hook.py:263-267",
+          "line": null,
+          "finding": "Claim under doubt: strict UTF-8 cannot weaken the deny guard — On the PreToolUse path, invalid UTF-8 now raises and the hook fails open (no deny). Before, cp1252 would have decoded most such bytes and the guard would still have matched the path. I tried to build a real payload that is invalid UTF-8 and could not. Claude Code serializes JS strings: JSON.stringify escapes lone surrogates as ASCII \\uXXXX, and Buffer encoding produces well-formed UTF-8. Path and command fields are therefore always valid UTF-8 in practice. In theory the change trades a garble-tolerant guard for a stricter one, but no real input reaches that case.",
+          "suggestion": "A one-line rebuttal in the record is enough: the source is always well-formed UTF-8, so the strict branch is the recorder's AC99 refusal and opens no route around the guard. An optional hardening would decode with errors='replace' only for the PreToolUse branch, but I do not recommend it, because it would muddy AC99.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T11:16:19.520755+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2fa9118b459ec3ba9dd81dbff2157f47fe2c9511"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "diff (whole change)",
+          "line": null,
+          "finding": "The \"Done when\" bullet requires that \"the same pattern is checked in the other hooks of shipwright-iterate that compare text with non-ASCII content; findings go into the iterate record.\" Nothing in the diff shows that audit was performed or that findings (even \"none found\") were recorded in the iterate record. Only the hook change, doc row, AC rows, and the new test are present; the ADR/recorded-review-cascade/F11 finalization is likewise not evidenced here.",
+          "suggestion": "Confirm the audit of sibling hooks (`bare_python_stdin_guard.py`, `runner_spawn_guard.py`, `iterate_stop_guard.py`, etc.) exists in the iterate record and that its findings (or a clean result) are written there; otherwise this Done-when item is unmet.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_intent_hook_utf8.py:62-66 (`test_the_same_payload_read_with_the_wrong_code_page_is_not_verified`)",
+          "line": null,
+          "finding": "The \"control\" test calls `hook.handle_payload(garbled)` in-process rather than running the old `json.load(sys.stdin)` path as a subprocess. It proves that a garbled payload cannot verify, but not that the pre-U2b-4 hook actually produced it — so it does not fully satisfy the spec's \"and that the same payload decoded wrongly would not be [verified]\" as a demonstration of the original failure mode. This is a weak spot, not a defect in the fix.",
+          "suggestion": "Acceptable as-is if the offline reproduction (recorded cp1252 dialog) is in the iterate record; otherwise note that the control is in-process by design.  Positive verification of the core criteria: - `read_payload(sys.stdin.buffer)` with strict `.decode(\"utf-8\")` and a named stderr refusal before the fail-open catch in `main` satisfies AC99 (nothing recorded, turn continues, reason printed) — the `UnicodeDecodeError` is re-raised, `main`'s `except Exception` returns 0, so no crash and no record. - The main test runs the real hook as a subprocess with `PYTHONIOENCODING=cp1252` and `PYTHONUTF8` removed, feeds genuine UTF-8 bytes with umlauts and `·`, and asserts `verified` plus the German label being mapped to `accept` — a wrong implementation (still using `json.load(sys.stdin)`) would fail this test under that env. The invalid-bytes test pre-asserts the bytes are non-UTF-8-decodable and checks both no stdout JSON and no records, so it validates behavior, not just a call. - No security issues: the change narrows decoding, doesn't alter guards, and the deny-path test confirms the PreToolUse guard still works under cp1252 with non-ASCII content. - No regression risk for other callers: `read_payload` is new and only used in `main`; the failure mode (return 0, no record) matches the hook's existing fail-open contract.  The code change itself is small, correct, and well-tested; the only open question is whether the sibling-hook audit and iterate-record documentation actually happened outside this diff.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:16:19.777324+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec\n  Severity: medium\n  File: diff (whole change)\n  Finding: The \"Done when\" bullet requires that \"the same pattern is checked in the other hooks of shipwright-iterate that compare text with non-ASCII content; findings go into the iterate record.\" Nothing in the diff shows that audit was performed or that findings (even \"none found\") were recorded in the iterate record. Only the hook change, doc row, AC rows, and the new test are present; the ADR/recorded-review-cascade/F11 finalization is likewise not evidenced here.\n  Suggestion: Confirm the audit of sibling hooks (`bare_python_stdin_guard.py`, `runner_spawn_guard.py`, `iterate_stop_guard.py`, etc.) exists in the iterate record and that its findings (or a clean result) are written there; otherwise this Done-when item is unmet.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_intent_hook_utf8.py:62-66 (`test_the_same_payload_read_with_the_wrong_code_page_is_not_verified`)\n  Finding: The \"control\" test calls `hook.handle_payload(garbled)` in-process rather than running the old `json.load(sys.stdin)` path as a subprocess. It proves that a garbled payload cannot verify, but not that the pre-U2b-4 hook actually produced it — so it does not fully satisfy the spec's \"and that the same payload decoded wrongly would not be [verified]\" as a demonstration of the original failure mode. This is a weak spot, not a defect in the fix.\n  Suggestion: Acceptable as-is if the offline reproduction (recorded cp1252 dialog) is in the iterate record; otherwise note that the control is in-process by design.\n\nPositive verification of the core criteria:\n- `read_payload(sys.stdin.buffer)` with strict `.decode(\"utf-8\")` and a named stderr refusal before the fail-open catch in `main` satisfies AC99 (nothing recorded, turn continues, reason printed) — the `UnicodeDecodeError` is re-raised, `main`'s `except Exception` returns 0, so no crash and no record.\n- The main test runs the real hook as a su […truncated]\n\n[openai] - **Category** spec\n- **Severity** medium\n- **File:line** `.shipwright/planning/01-adopted/spec.md:1251`\n- **Finding** The diff adds AC98 and AC99 but does not include the required iterate record for the audit of other hooks that compare non-ASCII text. It also provides no ADR, recorded review cascade, or F11 result, so the required finalization cannot be verified from the submission.\n- **Suggestion** Add the iterate record with the hooks checked and the findings, then include the ADR, review cascade, and F11 evidence before marking U2b-4 complete.\n\n**Ship-with-fixes.** The implementation and subprocess tests address both runtime acceptance criteria. The remaining gap is the required audit and finalization evidence.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:10:56.462997+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2fa9118b459ec3ba9dd81dbff2157f47fe2c9511"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:09:41.899003+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:06:06.316377+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -111,7 +111,8 @@ top-5 commit bodies, crawl screenshots). Write `.shipwright/adopt/enrichment.jso
 (strict schema). Code > Prose; don't invent; ASCII box-drawing for diagrams; no
 marketing copy. `generate_adoption_artifacts.py` validates strictly and fails
 loud on a malformed file; a missing one → deterministic minimal fallback with a
-`_fallback: true` marker.
+`_fallback: true` marker. An optional `intent` block (intent, non-goals, capabilities,
+scenarios) becomes `.shipwright/planning/intent.md`, ALL `assumption`.
 
 Full procedure → [references/step-b8-semantic-enrichment.md](references/step-b8-semantic-enrichment.md).
 
@@ -145,7 +146,8 @@ uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
 ```
 
 Writes, in order: `CLAUDE.md` · agent_docs · planning spec (with the
-**derived-and-unconfirmed provenance block**) · `.shipwright/adopt/derived-catalogue.json`
+**derived-and-unconfirmed provenance block**; with an `intent` block also its `Capability` column and `## Scenario paths`) · `.shipwright/adopt/derived-catalogue.json`
+· `.shipwright/planning/intent.md` (all `assumption`, never rewritten when present) · `.shipwright/adopt/intent-questions.json`
 · six configs (`.shipwright/config/shipwright_run_config.json` LAST) · events.jsonl · baseline E2E
 spec · visual docs (Tier 5) · prior-art harvest · sibling-test ACs · TODO/FIXME
 inventory · cross-links · security / CI / CodeQL scaffolds ·

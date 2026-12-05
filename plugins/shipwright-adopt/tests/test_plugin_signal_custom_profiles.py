@@ -9,7 +9,7 @@ import pytest
 
 from tools.analyze_codebase import analyze
 
-pytestmark = pytest.mark.covers("FR-01.01/AC31")
+pytestmark = pytest.mark.covers("FR-01.26/AC31")
 
 
 def _repo(root: Path, deps: tuple[str, ...], plugin: bool) -> Path:

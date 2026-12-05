@@ -1,0 +1,59 @@
+{
+  "run_id": "iterate-2026-12-05-u7-split-fr",
+  "date": "2026-12-05T11:08:09.242205Z",
+  "event_at": "2026-12-05T11:07:45.669225+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-intent-pyramid--U7",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u7-split-fr",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "each criterion exactly once with unchanged text after the cut",
+        "disposition": "tested",
+        "evidence": "fr_split.py conservation check ok; shared/tests/test_fr_split.py passed in F0 full run"
+      },
+      {
+        "behavior": "test binding identical under the new ids; no stale FR-01.01/AC09-38 tag",
+        "disposition": "tested",
+        "evidence": "fr_split.py bindings check plus manifest re-check; F0 full run green"
+      },
+      {
+        "behavior": "live catalog pins count 26 requirements in id order with basis, priority and layers",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_requirements_catalog_parsers.py PASSED (F0 full run green)"
+      },
+      {
+        "behavior": "D1 drift check no longer routes FR-01.01",
+        "disposition": "tested",
+        "evidence": "group_i_drift.drift_report on the live tree: 0 FR(s) routed",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 32,
+      "covered_acs": 32
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "justification": "requirement catalog data and test pins only; no startable surface",
+    "reason_code": "no-startable-surface"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

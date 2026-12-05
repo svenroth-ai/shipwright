@@ -18,7 +18,7 @@ from shared.tests._architecture_rules_fixtures import RULES, _run, _scaffold, ra
 from shared.tests.profile_test_fixtures import proj_dir, write_profile
 from shared.tests.profile_test_fixtures import profile_project, profile_user_dir  # noqa: F401
 
-pytestmark = [pytest.mark.covers("FR-01.01/AC16"), pytest.mark.covers("FR-01.01/AC17")]
+pytestmark = [pytest.mark.covers("FR-01.26/AC16"), pytest.mark.covers("FR-01.26/AC17")]
 
 
 @pytest.mark.parametrize("name", ['a"b', "a$(touch x)", "a`id`", "../x", "a/b", "a\\b", "Upper", "-lead", "a b", "a;b", "a"+chr(10)+"b"],
