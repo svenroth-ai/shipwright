@@ -141,39 +141,205 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/scenario_select.py",
+          "line": 115,
+          "finding": "A file with an ignored stem (e.g. lib/config.py) can be listed as blind and also count as reaching a scenario; the history summary then over-reports blind files.",
+          "suggestion": "exclude reaching files from blind",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/scripts/tools/scenario_select.py",
+          "line": 97,
+          "finding": "skipped rebuilds set(changed) per element; test_closure runs twice per binding.",
+          "suggestion": "hoist the set, reuse closures",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/scenario_select.py",
+          "line": 36,
+          "finding": "the F401 noqa is obsolete.",
+          "suggestion": "drop F401",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/scenario_index.py",
+          "line": 145,
+          "finding": "a class mark and the same mark on a method bind twice and pytest may collect the test twice.",
+          "suggestion": "skip a descendant of an already bound ancestor",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/select_scenarios.py",
+          "line": 144,
+          "finding": "--frs silently drops malformed ids.",
+          "suggestion": "exit 2 or echo accepted ids",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/scripts/tools/tests/test_scenario_bindings_real.py",
+          "line": 24,
+          "finding": "subprocess.run without timeout.",
+          "suggestion": "add timeout",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T23:32:05.888190+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a92a399b351e0f64c6928d358c88949d71559649"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/scenario_index.py:49-84",
+          "line": null,
+          "finding": "Claim under doubt: --check catches every disagreement incl. alias marks — mark lists held in a name, scenario.with_args and a bare alias are neither bound nor reported.",
+          "suggestion": "walk the tree for every scenario attribute or narrow the claim",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/tools/tests/test_scenario_bindings_real.py",
+          "line": null,
+          "finding": "Claim under doubt: the binding check is local to this unit — a scenario added or removed in intent.md turns test_marks_intent_and_config_agree_on_the_real_repository red on main, with no local signal on the intent commit.",
+          "suggestion": "intent change flow runs --check or documents the config entry",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/measure_scenario_selection.py",
+          "line": null,
+          "finding": "Claim under doubt: the history measurement is honest — rows lack unreached and ignored counts; the budget never binds (max 0.34 of 5 min); Dependabot and release PRs count as iterates.",
+          "suggestion": "print the counts and state the budget never binds",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_py.py:164-166",
+          "line": null,
+          "finding": "Claim under doubt: the F11 tag-gate change hides no real test edit — _is_scenario exempts any args, like _is_covers; non-literal args are caught by --check in this repo only.",
+          "suggestion": "exempt only literal str args",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/config/scenario_selection.json:7",
+          "line": null,
+          "finding": "Claim under doubt: bookkeeping paths are ignored, everything else is listed — .shipwright/ also holds config and profiles that code reads.",
+          "suggestion": "narrow the prefixes",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-05T23:33:48.342988+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a92a399b351e0f64c6928d358c88949d71559649"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "entire diff (docs/hooks-and-pipeline.md new section; shared/config/scenario_selection.json)",
+          "line": null,
+          "finding": "The spec's goal — \"Bind the existing end-to-end tests to the key scenarios with a `scenario(\"SCN-xx\")` marker\" — is not in the diff. No test file carries a `pytest.mark.scenario` mark, yet the docs claim SCN-03 through SCN-08 and SCN-10 are \"bound today\" and the config carries measured minutes for them. With zero actual bindings, `bind()` returns an empty `bound`, `--check` passes vacuously (every scenario has an `unbound` reason), `select` can never select anything, and `measure ... time`/`history` have nothing to measure. The stated round-trip probes (`test_scenario_bindings_real.py`, `test_scenario_select_cli.py`, `test_tag_binding_scenario_mark.py`) are referenced by the spec and docs but absent from the diff, so the Confidence Calibration claims cannot be reproduced from this change.",
+          "suggestion": "Include the test-file edits that add the marks for SCN-03…SCN-10 and the three guard test files, or split the work so the binding iterate lands before the tooling that consumes it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (new section, \"The marker\") / no pytest config in diff",
+          "line": null,
+          "finding": "The docs assert the marker \"is registered next to `covers` in every pytest config that registers `covers`\", but no pytest config (root `pyproject.toml`/`pytest.ini`, plugin configs) is modified in the diff. Without registration, pytest emits unknown-marker warnings (and fails outright under `--strict-markers`), so any marked test added later would break CI. The guard test that keeps the two lists equal is also missing.",
+          "suggestion": "Add the `scenario` marker to every registering pytest config in the same change as the marks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": "shared/scripts/tools/select_scenarios.py ~line 150 (`out = {\"schema\": 1, \"error\": ...}`)",
+          "line": null,
+          "finding": "The exit-3 JSON object declares `schema` 1 but omits keys the schema's consumers will read (`blind`, `unbound`, `minutes_total`, `limits`, `bookkeeping_files_ignored`). A later F0 consumer reading `out[\"blind\"]` or iterating `reached` entries for `minutes` will crash on this branch — the one branch that is explicitly designed to be machine-read (\"the selection is EMPTY and says why\").",
+          "suggestion": "Emit the full `select(...)` shape with empty lists (or call `select([], ...)` and attach the `error`/`why` key), so exit 3 is schema-compatible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/tools/scenario_select.py (`rows.sort(key=...)`) vs docs/hooks-and-pipeline.md (\"Ranking: FR overlap with `--frs` first, then the reach score\")",
+          "line": null,
+          "finding": "The code ranks by nearest hop first, FR overlap second; the new docs paragraph says FR overlap first. The module docstring matches the code, but the shipped docs contradict the actual total order, which matters because the ranking decides which scenario survives the cap of 2.",
+          "suggestion": "Fix the docs paragraph to state the code's order (hop, FR overlap, score, minutes, id).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/tools/scenario_index.py `marks_in` / `visit",
+          "line": null,
+          "finding": "Decorated functions nested inside a test function (a common pattern for parametrized subtests) are never visited, and a scenario mark on such a nested function is silently neither bound nor reported in `bad` — contradicting the \"reported, never skipped\" promise that only aliases and non-literals are the known blind spots. The docs don't list this as a known limit.",
+          "suggestion": "Either recurse into function bodies when collecting decorator marks, or document this as a known non-reading alongside `pytest.param(marks=...)`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/scripts/tools/measure_scenario_selection.py `replay",
+          "line": null,
+          "finding": "history` uses `merge_diff` against `{sha}^` (first parent) but `last_iterates` filters commits purely by a `(#n)` subject suffix on `--first-parent` history of `--base-ref`. If fewer than `count` squash merges exist within the `count  6` log window (e.g. a batch of non-PR direct merges, or a shallow clone), the run silently returns fewer rows and the summary's `iterates` count drops below 20 with no warning — the unit's Done-when (\"on each of the last 20 iterates\") would quietly fail to be evidenced. Also `git log -n count6` is a heuristic, not a guarantee.",
+          "suggestion": "Warn (or exit non-zero) when fewer than `--count` iterates were found, so a short history is visible rather than silently under-evidenced.",
+          "source": "external-review"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "completed_at": "2026-12-05T23:43:02.995188+00:00",
+      "disposition": "Reviewers saw only the non-test, non-mark part of the diff (the diff file excluded tests and the 15 marked test files, pyproject registrations), so the two high 'no bindings, no marker registration' findings are an artefact of that filter and false for the real diff. Medium findings (multi-id marks, history scan window, null unbound reason) disclosed; no code change after the final-head reviews.",
+      "recorded_by": "external_review.py",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: high\n  File: entire diff (docs/hooks-and-pipeline.md new section; shared/config/scenario_selection.json)\n  Finding: The spec's goal — \"Bind the existing end-to-end tests to the key scenarios with a `scenario(\"SCN-xx\")` marker\" — is not in the diff. No test file carries a `pytest.mark.scenario` mark, yet the docs claim SCN-03 through SCN-08 and SCN-10 are \"bound today\" and the config carries measured minutes for them. With zero actual bindings, `bind()` returns an empty `bound`, `--check` passes vacuously (every scenario has an `unbound` reason), `select` can never select anything, and `measure ... time`/`history` have nothing to measure. The stated round-trip probes (`test_scenario_bindings_real.py`, `test_scenario_select_cli.py`, `test_tag_binding_scenario_mark.py`) are referenced by the spec and docs but absent from the diff, so the Confidence Calibration claims cannot be reproduced from this change.\n  Suggestion: Include the test-file edits that add the marks for SCN-03…SCN-10 and the three guard test files, or split the work so the binding iterate lands before the tooling that consumes it.\n\n- Category: spec | Severity: high\n  File: docs/hooks-and-pipeline.md (new section, \"The marker\") / no pytest config in diff\n  Finding: The docs assert the marker \"is registered next to `covers` in every pytest config that registers `covers`\", but no pytest config (root `pyproject.toml`/`pytest.ini`, plugin configs) is modified in the diff. Without registration, pytest emits unknown-marker warnings (and fails outright under `--strict-markers`), so any marked test added later would break CI. The guard test that keeps the two lists equal is also missing.\n  Suggestion: Add the `scenario` marker to every registering pytest config in the same change as the marks.\n\n- Category: bug | Severity: medium\n  File: shared/scripts/tools/select_scenarios.py ~line 150 (`out = {\"schema\": 1, \"error\": ...}`)\n  Finding: The exit-3 JSON object  […truncated]\n\n[openai] - Category: spec · Severity: high  \n  `shared/config/scenario_selection.json:14`  \n  **Finding** — The diff supplies timings for seven scenarios but adds no `pytest.mark.scenario` bindings or pytest marker registrations. The selector reads bindings exclusively from source, so the config alone cannot make those scenarios selectable. The supplied diff also contains none of the specified tests or the 20-iterate measurement report.  \n  **Suggestion** — Include the bindings, marker registrations, and round-trip tests in the change. Run the binding check and timing command against the resulting tree, then include the 20-iterate report.\n\n- Category: spec · Severity: medium  \n  `shared/scripts/tools/scenario_index.py:53`  \n  **Finding** — AC104 can pass with a malformed mark. `from pytest import mark` followed by `@mark.scenario(\"SCN-03\")` produces the chain `[\"mark\", \"scenario\"]`. The alias check rejects it only if the first element differs from `\"pytest\"` *and* the final two elements match, which does catch this case. However, `@pytest.mark.scenario(\"SCN-03\", \"SCN-04\")` is accepted and creates two bindings despite the specified single-ID marker form.  \n  **Suggestion** — Require exactly one positional argument and validate it with `fullmatch`. Add a check test for a marker with two valid IDs.\n\n- Category: spec · Severity: medium  \n  `shared/scripts/tools/measure_scenario_selection.py:59`  \n  **Finding** — History searches only the latest `count * 6` first-parent commits and treats any subject ending in `(#n)` as a squash-merged iterate. Unrelated PRs can displace actual iterates, and a sparse history can silently return fewer than 20 rows even when older qualifying commits exist. This makes the done-when measurement unreliable.  \n  **Suggestion** — Use the repository’s iterate identifiers to qualify commits and scan back until the requested count is found or history is exhausted. Report a shortfall explicitly.\n\n- Category: spec · Severity: medium  \n  `shared/ […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
@@ -181,14 +347,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T23:21:04.863679+00:00",
+      "completed_at": "2026-12-05T23:31:42.724435+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "baae950a190e87cc95babb7d0dc43d727f9cfcac"
+      "reviewed_commit": "a92a399b351e0f64c6928d358c88949d71559649"
     },
     "plan_internal": {
       "review_type": "plan_internal",
