@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from lib.component_inventory import build_component_inventory
 
 
@@ -97,6 +99,27 @@ def test_inventory_skips_node_modules_and_build_dirs(tmp_path: Path) -> None:
     assert "Real" in names
     assert "Foo" not in names
     assert "Bar" not in names
+
+
+@pytest.mark.covers("FR-01.13")
+@pytest.mark.parametrize("outer", ["build", ".cache", "dist"])
+def test_inventory_works_for_a_project_that_lives_under_a_skipped_folder_name(tmp_path: Path, outer: str) -> None:
+    """A root nested under build/, .cache/ or dist/ (a CI checkout, ~/.cache/tmp) keeps its components and usage counts,
+    while folders with those names BELOW the root are still skipped by both scans (the component scan and the usage count)."""
+    root = tmp_path / outer / "myapp"
+    _make_tsx(root / "src" / "components" / "Real.tsx", "export function Real() { return null; }\n")
+    _make_tsx(root / "src" / "pages" / "home.tsx", "import { Real } from '../components/Real';\nconst x = <Real/>;\n")
+    before = build_component_inventory(root)
+    assert {c["name"] for c in before["components"]} == {"Real"}
+    real = next(c for c in before["components"] if c["name"] == "Real")
+    assert real["usage_count"] == 3
+    # skipped folders below the root, placed where the scans DO reach (inside src/components and next to it)
+    _make_tsx(root / "src" / "components" / "dist" / "Ghost.tsx", "export function Ghost() { return null; }\n")
+    _make_tsx(root / "src" / "components" / "node_modules" / "x" / "use.tsx", "export const U = () => <Real/>;\n")
+    _make_tsx(root / "src" / "pages" / "build" / "use.tsx", "const y = <Real/>;\n")
+    after = build_component_inventory(root)
+    assert {c["name"] for c in after["components"]} == {"Real"}
+    assert next(c for c in after["components"] if c["name"] == "Real")["usage_count"] == 3
 
 
 def test_inventory_handles_no_frontend_gracefully(tmp_path: Path) -> None:
