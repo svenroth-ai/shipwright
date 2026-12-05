@@ -13,7 +13,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import profile_architecture_rules as par  # noqa: E402
 import profile_resolver as pr  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.01/AC33")
+pytestmark = pytest.mark.covers("FR-01.26/AC33")
 ROOT = Path(__file__).resolve().parents[2]
 NAME, BUNDLED, GENERIC = "shipwright-monorepo", "claude-plugin", "python-plugin-monorepo"
 OWN = ("name", "description", "architecture_rules")

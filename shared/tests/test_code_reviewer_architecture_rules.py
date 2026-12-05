@@ -12,7 +12,7 @@ import pytest
 sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import profile_architecture_rules as par  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.01/AC34", "FR-01.01/AC35")
+pytestmark = pytest.mark.covers("FR-01.26/AC34", "FR-01.26/AC35")
 ROOT = Path(__file__).resolve().parents[2]
 AGENT = ROOT / "plugins" / "shipwright-build" / "agents" / "code-reviewer.md"
 DOC = ROOT / "docs" / "building-skills-plugins-agents.md"

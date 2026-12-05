@@ -10,7 +10,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 
 | ID | Area | Capability | Name | Priority | Description | Basis | Layers |
 |---|---|---|---|---|---|---|---|
-| FR-01.01 | Adopted | CAP-01 | End-to-end delivery pipeline | Must | Run the whole delivery pipeline end to end in one conversation — requirements, design, planning, build, test, release notes and hosting, in that order — so a change moves from a plain description to delivered work without the operator driving each phase by hand. Security scanning and audit evidence are deliberately not steps of it: the first runs on its own, the second happens alongside every phase. | code | unit (inferred) |
+| FR-01.01 | Adopted | CAP-01 | End-to-end delivery pipeline | Must | Run the whole delivery pipeline end to end in one conversation — requirements, design, planning, build, test, release notes and hosting, in that order — so a change moves from a plain description to delivered work without the operator driving each phase by hand. A phase that failed its own checks pauses the run for a person, an interrupted run resumes where it stopped, and a phase that waits for something outside the run is neither finished nor failed. Security scanning and audit evidence are deliberately not steps of it: the first runs on its own, the second happens alongside every phase. | code | unit (inferred) |
 | FR-01.02 | Adopted | CAP-01 | Project decomposition into scoped units | Must | Turn a project description into well-scoped, individually deliverable requirements, and write the starting guidance an assistant needs to work inside that project. | code | unit (inferred) |
 | FR-01.03 | Adopted | CAP-01 | Implementation planning with independent review | Must | Produce an implementation plan from research and an optional interview, structured so the build phase can consume it one section at a time, tests first. No plan reaches the build phase unreviewed: an independent reviewer always checks it first, two independent external language models review it by default on top of that, and if the outside reviewers cannot be reached the independent reviewer's check is what carries the gate rather than the plan's own author re-reading it (unless that reviewer itself could not be reached either, in which case the route taken is recorded as such). The same review step asks a second, separate question — whether the work should be built at all — of the same two external reviewers, over a short brief that withholds the plan's own reasons for rejecting the alternatives. | code | unit (inferred) |
 | FR-01.04 | Adopted | CAP-01 | Mockups from requirements | Should | Turn requirements into clickable mockups — standalone screens and the flows between them — that can be refined by conversation before any production code is written. | code | e2e (inferred) |
@@ -34,16 +34,18 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.22 | Adopted | CAP-05 | Operator reminders | Should | The operator can ask Shipwright to remember something for a given day, together with why it matters, what was already decided, what is still open and the command to run, and can list, look at, finish or postpone it later. Reminders are kept in one place per repository no matter which working copy they are added from, are never created by anything but an explicit request, and are never stored if their text looks like it carries a secret, because they are meant to be shown and mailed in plain text. | other: campaign brief | unit (inferred) |
 | FR-01.23 | Adopted | CAP-07 | Install with a built-in setup check | Must | Shipwright installs into Claude Code with one command: it checks the machine has what it needs, names everything that is missing, sets up a single `shipwright` command that starts Claude Code with every Shipwright plugin loaded from the cloned repository, and ends by checking its own setup. That setup check can be run on its own at any time and says plainly whether the machine is ready or what is still missing, without ever running anything it reads from the project's private settings file. An install from a clone is brought up to date with `git pull` (plus `uv sync`, as the guide says), and by running the installer again when plugins were added or removed. Claude Code only; installing for other assistants is a different function. | code | unit (inferred) |
 | FR-01.24 | Adopted | CAP-07 | Update the marketplace install | Should | Someone who installed Shipwright through the Claude Code marketplace brings every installed plugin level with the published release in one command, safely even when two runs overlap or one is stopped halfway, and without forcing the maintainers' own Python version on the user. It does not touch an install from a clone, which is updated with `git pull`. The command can be run from any Shipwright checkout, including the marketplace's own copy. A drift check, meant for maintainers, tells whether what is installed still matches the source. | code | unit (inferred) |
+| FR-01.25 | Adopted | CAP-01 | Technology profile selection | Must | A project's technology profile decides how the preview, the tests and the local server step behave, instead of one assumed default stack. The profile is looked up in the project first, then in the user's own settings, then in the product, whole and never blended; the brief can name the profile explicitly, and a name that is unknown or unusable stops the run with the reason rather than being swapped for another. A ready-made profile exists for conversation-driven apps that run on the operator's own machine with nothing to deploy. | code | unit (inferred) |
+| FR-01.26 | Adopted | CAP-06 | Architecture rules per technology profile | Must | A technology profile can declare its architecture rules as structured entries, so a team plugs in its own rules without changing the framework. The rules are checked when the profile is checked, written into the project's conventions file in one marked block, enforced where a checking mechanism really runs, and used by the code reviewer to report each violated rule by name. Bundled profiles, among them those for Supabase web apps and for plugin projects, carry their own rules, and a missing rule can be repaired without touching anything else in the project. | code | unit (inferred) |
 
 ## Scenario paths
 
 | SCN | FRs it passes |
 |---|---|
 | SCN-01 | FR-01.11 |
-| SCN-02 | FR-01.01, FR-01.02, FR-01.03, FR-01.04, FR-01.05, FR-01.06, FR-01.12, FR-01.16 |
+| SCN-02 | FR-01.01, FR-01.02, FR-01.03, FR-01.04, FR-01.05, FR-01.06, FR-01.12, FR-01.16, FR-01.25 |
 | SCN-03 | FR-01.09, FR-01.08 |
 | SCN-04 | FR-01.13 |
-| SCN-05 | FR-01.01 |
+| SCN-05 | FR-01.25, FR-01.26 |
 | SCN-06 | FR-01.07, FR-01.14 |
 | SCN-07 | FR-01.17, FR-01.19 |
 | SCN-08 | FR-01.18 |
@@ -120,6 +122,11 @@ _Where the work detail lives_ at the end of this document.
   records are too coarse to say which of two things happened first — says which
   part it could not settle instead of passing.
   (iterate-2026-07-27-c3-phase-history-join)
+- (E) [AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.
+
+<a id="fr-0125"></a>
+### FR-01.25 — Technology profile selection
+
 - (E) [AC09] Given a project has chosen its technology profile, when the preview, the tests or the
   local server step run, then each follows that profile instead of assuming one default
   stack; a profile with no web server is answered with a plain "no server for this
@@ -143,6 +150,10 @@ _Where the work detail lives_ at the end of this document.
   unusable is never swapped for another profile or silently dropped, and instead the run
   stops and shows the name asked for and the reason it cannot be used.
   (iterate-2026-10-25-b2b-wizard-brief-explicit-profile)
+
+<a id="fr-0126"></a>
+### FR-01.26 — Architecture rules per technology profile
+
 - (E) [AC13] Given a stack profile declares its architecture rules as structured entries, when the profile is checked, then every bundled profile is still reported valid, and an old-style list of plain sentences is accepted too.
 - (E) [AC14] Given a profile still uses the old plain-sentence list of architecture rules, when the profile is checked on request, then a warning is shown, and no other phase prints that warning.
 - (E) [AC15] Given one architecture rule names both a linter fragment and a list of checking files, when the profile is checked on request, then that rule is reported as an error, the remaining rules stay usable, and the profile itself stays valid.
@@ -162,7 +173,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC36] Given a Supabase web app project whose lint configuration no longer carries the profile's architecture lint rules, when the build phase is checked, then every missing rule is reported as a failure that names the rule and the repair, a changed rule is only a warning, and the check passes once the rules are back.
 - (E) [AC37] Given the same project, when the repair is applied, then the missing rules are appended to the existing lint configuration without touching anything else, a second run changes nothing, and a configuration the tool cannot edit safely is reported and left untouched.
 - (E) [AC38] Given a stack profile rule carries a linter fragment, when the rules block is rendered into a project's conventions file, then the line says the fragment comes with the scaffold template and is enforced only where the project's linter config carries it, and never claims the rule is checked by the linter.
-- (E) [AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.
 
 <a id="fr-0102"></a>
 ### FR-01.02 — Project decomposition into scoped units
@@ -1826,6 +1836,34 @@ A nested run uses its parent's grant.
 - (E) [AC04] Given the project pins a Python version for its own maintainers, when the plugins are copied for users, then that pin is left out and is not counted as drift, so a user's own Python choice is never forced to the maintainers' version.
 - (E) [AC05] Given a maintainer runs the drift check and the installed plugins, the shared scripts or the cross-plugin copies differ from the source — a changed, missing or leftover file, when the check finishes, then it names what drifted and which of the three it read, so a green result never claims something that was not looked at.
 - (E) [AC06] Given a maintainer runs the drift check, when it finds drift, then it warns and still succeeds by default and fails only when asked to be strict, and on a machine with no installed copy it does nothing and succeeds, so a build server is never failed by it.
+
+## AC-Move-Map
+
+| Old id | New id |
+|---|---|
+| `FR-01.01/AC09` | `FR-01.25/AC09` |
+| `FR-01.01/AC10` | `FR-01.25/AC10` |
+| `FR-01.01/AC11` | `FR-01.25/AC11` |
+| `FR-01.01/AC12` | `FR-01.25/AC12` |
+| `FR-01.01/AC13` | `FR-01.26/AC13` |
+| `FR-01.01/AC14` | `FR-01.26/AC14` |
+| `FR-01.01/AC15` | `FR-01.26/AC15` |
+| `FR-01.01/AC16` | `FR-01.26/AC16` |
+| `FR-01.01/AC17` | `FR-01.26/AC17` |
+| `FR-01.01/AC18` | `FR-01.26/AC18` |
+| `FR-01.01/AC19` | `FR-01.26/AC19` |
+| `FR-01.01/AC20` | `FR-01.26/AC20` |
+| `FR-01.01/AC21` | `FR-01.26/AC21` |
+| `FR-01.01/AC22` | `FR-01.26/AC22` |
+| `FR-01.01/AC30` | `FR-01.26/AC30` |
+| `FR-01.01/AC31` | `FR-01.26/AC31` |
+| `FR-01.01/AC32` | `FR-01.26/AC32` |
+| `FR-01.01/AC33` | `FR-01.26/AC33` |
+| `FR-01.01/AC34` | `FR-01.26/AC34` |
+| `FR-01.01/AC35` | `FR-01.26/AC35` |
+| `FR-01.01/AC36` | `FR-01.26/AC36` |
+| `FR-01.01/AC37` | `FR-01.26/AC37` |
+| `FR-01.01/AC38` | `FR-01.26/AC38` |
 
 ## Provenance
 
