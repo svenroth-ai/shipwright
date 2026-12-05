@@ -41,7 +41,8 @@ from typing import TYPE_CHECKING
 
 from ._audit_disclosure_render import _day
 from ._control_block import build_grade_inputs
-from ._rtm_capability_view import _UNASSIGNED, build_rows
+from . import _intent_report_rows as _rows
+from ._rtm_capability_view import build_rows
 from .audit_disclosure import ABSENT, VALID, load_audit_freshness
 from .collectors._lib_loader import load_shared_lib
 from .control_grade import compute_grade
@@ -142,6 +143,22 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 .,:;()'\"/!?%-]", " ", text)).strip()
 
 
+def _breaks_intent_schema(doc: dict) -> str:
+    """The first way ``doc`` breaks ``intent.schema.json`` (``""`` when it holds, or cannot be checked).
+
+    The parser leaves the status vocabulary and the id padding to the schema, so a typo such as
+    ``[asumption]`` or ``CAP-1`` parses; it must not reach the report, whose own shape would then
+    fail and take the whole dashboard down with it.
+    """
+    try:
+        import jsonschema
+        shape = json.loads((schema_path().parent / "intent.schema.json").read_text(encoding="utf-8"))
+    except (ImportError, OSError, ValueError):
+        return ""
+    errors = sorted(jsonschema.Draft202012Validator(shape).iter_errors(doc), key=lambda e: [str(p) for p in e.absolute_path])
+    return f"{'/'.join(str(p) for p in errors[0].absolute_path)}: {errors[0].message}" if errors else ""
+
+
 def _read_intent(project_root: Path) -> tuple[dict | None, str]:
     """``(parsed intent.md or None, reason it is not applicable)``."""
     try:
@@ -152,49 +169,10 @@ def _read_intent(project_root: Path) -> tuple[dict | None, str]:
         return None, f"intent.md does not parse: {_plain(str(exc))}"[:200]
     if doc is None:
         return None, "no .shipwright/planning/intent.md (no intent declared)"
+    broken = _breaks_intent_schema(doc)
+    if broken:                                      # parses, but a status word or an id breaks the format (a hand typo)
+        return None, f"intent.md breaks its format: {_plain(broken)}"[:200]
     return doc, ""
-
-
-def _scenarios(doc: dict, rows) -> list[dict]:
-    members: dict[str, list] = {}
-    for r in rows:
-        for scn in r.scenarios:
-            members.setdefault(scn, []).append(r)
-    out = []
-    for scn in doc["scenarios"]:
-        path = members.get(scn["id"], [])
-        out.append({
-            "id": scn["id"], "text": scn["text"], "declared_status": scn["status"],
-            "frs": [r.req.id for r in path],
-            "capabilities": sorted({r.capability for r in path if r.capability != _UNASSIGNED}),
-            "proven": bool(path) and all(r.ok for r in path),
-            "blocking": [r.req.id for r in path if not r.ok],
-        })
-    return out
-
-
-def _status_token(status: str) -> str:
-    """The RTM status without the markdown link an open finding carries (``Open finding -> [..](..)``)."""
-    return status.split(" →", 1)[0].strip()
-
-
-def _capabilities(doc: dict, rows, scenarios: list[dict]) -> list[dict]:
-    out = []
-    for cap in doc["capabilities"]:
-        frs = [r for r in rows if r.capability == cap["id"]]
-        through = [s for s in scenarios if cap["id"] in s["capabilities"]]
-        gaps = [{"kind": "fr", "id": r.req.id, "detail": _status_token(r.status)} for r in frs if not r.ok]
-        gaps += [{"kind": "scenario", "id": s["id"], "detail": "not every requirement on its path is tested"}
-                 for s in through if not s["proven"]]
-        if not through:
-            gaps.append({"kind": "no_scenario", "id": cap["id"], "detail": "no key scenario passes through it"})
-        out.append({
-            "id": cap["id"], "name": cap.get("name", ""), "text": cap["text"], "declared_status": cap["status"],
-            "frs_total": len(frs), "frs_tested": sum(r.ok for r in frs),
-            "scenarios_total": len(through), "scenarios_proven": sum(s["proven"] for s in through),
-            "open_gaps": len(gaps), "gaps": gaps,
-        })
-    return out
 
 
 def build_report(data: ComplianceData) -> dict:
@@ -222,8 +200,8 @@ def build_report(data: ComplianceData) -> dict:
     if doc is None:
         return report
     rows = build_rows(data)
-    scenarios = _scenarios(doc, rows)
-    caps = _capabilities(doc, rows, scenarios)
+    scenarios = _rows.scenarios(doc, rows)
+    caps = _rows.capabilities(doc, rows, scenarios)
     declared = {c["id"] for c in doc["capabilities"]}
     loose = [r for r in rows if r.capability not in declared]      # no capability, or one intent.md does not declare
     report.update(capabilities=caps, scenarios=scenarios, unassigned={

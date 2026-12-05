@@ -187,11 +187,12 @@ artifact has exactly one documented resolution strategy:
 >   this run's evidence, and it did so silently in two separate sessions.
 > - `.shipwright/compliance/intent-report.json` (intent pyramid U6b, decided in the unit's spec and
 >   pinned by `test_the_intent_report_is_decided_in_both_lists`) — the dashboard's machine-readable twin,
->   written by the run's own compliance regeneration (F5b, F11). A mid-run reset to `HEAD` would
->   swap the report this run produced for an older one, so it is carried across the merge like the
->   others — best-effort (`BEST_EFFORT_CARRY`), because unlike the ledger it can be recomputed and a
->   lost copy costs one regeneration. It is also **gitignored** (canon rule in the template and the
->   framework block), so it is never tracked, never a churn artifact and never in the churn table above;
+>   written by the run's own compliance regeneration (F5b, F11). A mid-run reset to `HEAD` must
+>   not swap the report this run produced for an older one. It is **gitignored** (canon rule in the template and the
+>   framework block), so it is never tracked, never a churn artifact, never in the churn table above, and
+>   merge and restore leave it alone; the listing protects a repo whose `.gitignore` predates that line,
+>   where the file is untracked and is carried like the other run-written paths, best-effort
+>   (`BEST_EFFORT_CARRY`), because unlike the ledger it can be recomputed and a lost copy costs one regeneration;
 >   committing it on the default branch would mean widening the seven-file refresh set, which is
 >   the operator's decision (`compliance_refresh.EXCLUDED` says so).
 > - `.shipwright/agent_docs/session_handoff.md` — its BODY is re-derivable, but its canon

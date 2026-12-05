@@ -73,3 +73,36 @@ def test_a_missing_schema_file_is_a_problem_not_a_crash(tmp_path, monkeypatch):
     problems = validate_report({"report_version": 1})
     assert problems and "cannot be read" in problems[0] and json.dumps(problems)
     assert page_one_lines("x") == 1
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_an_intent_without_capabilities_still_names_untested_requirements_and_pathless_scenarios(tmp_path):
+    root = _project(tmp_path, scenarios=2, paths=1)
+    intent = root / ".shipwright" / "planning" / "intent.md"
+    intent.write_text(intent.read_text(encoding="utf-8").replace("- CAP-01 Build: Build it. [assumption]\n", ""),
+                      encoding="utf-8")
+    data = _data(root)
+    data.work_events = []                                    # FR-01.01 is now outside any declared capability and untested
+    text, report = render(data)
+    assert report["applicable"] and report["summary"]["capabilities"] == 0
+    page = text.split(PAGE_ONE_MARKER)[0]
+    assert "intent.md declares no capabilities yet." in page
+    assert "1 requirement outside any declared capability is not tested." in page
+    assert "1 key scenario has no path through any requirement." in page
+
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_the_footer_says_page_one_ends_at_the_marker(tmp_path):
+    text, _ = render(_data(_project(tmp_path, scenarios=1, paths=1)))
+    assert "everything before the page-one marker, at most 40 lines" in text
+
+@pytest.mark.covers("FR-01.10/AC20")
+def test_a_hand_typo_in_intent_md_costs_the_report_not_the_dashboard(tmp_path):
+    from scripts.lib.compliance_report import generate_file
+    root = _project(tmp_path, scenarios=1, paths=1)
+    intent = root / ".shipwright" / "planning" / "intent.md"
+    intent.write_text(intent.read_text(encoding="utf-8").replace("- CAP-01 Build: Build it. [assumption]",
+                                                                 "- CAP-1 Build: Build it. [asumption]"), encoding="utf-8")
+    report = build_report(_data(root))
+    assert report["applicable"] is False and report["reason"].startswith("intent.md breaks its format")
+    path = generate_file(root, _data(root))                # no exception: the dashboard is still written
+    assert path.is_file() and not (root / ".shipwright" / "compliance" / "intent-report.json").exists()

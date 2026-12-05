@@ -239,12 +239,12 @@ def read_intent_report(project_root: "Path | str") -> "dict | None":
     never a half-read dict.
     """
     path = Path(project_root) / INTENT_REPORT_RELPATH
-    if not path.is_file():
-        return None
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
     except (OSError, ValueError) as exc:
-        raise ValueError(f"{INTENT_REPORT_RELPATH} is unreadable: {exc}") from exc
+        raise ValueError(f"{INTENT_REPORT_RELPATH} is unreadable ({type(exc).__name__})") from exc
     if not isinstance(doc, dict) or doc.get("report_version") != INTENT_REPORT_VERSION:
         raise ValueError(
             f"{INTENT_REPORT_RELPATH}: report_version is "

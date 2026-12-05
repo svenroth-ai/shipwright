@@ -168,9 +168,11 @@ DERIVED_SNAPSHOTS: frozenset[str] = DERIVED_MDS | {
 #:
 #: **The third exclusion is** :data:`INTENT_REPORT` (intent pyramid U6b, decided in the unit's spec):
 #: it is written by the run's own compliance regeneration (F5b and F11), so a mid-run reset to ``HEAD``
-#: would swap the report this run produced for an older one, and it is carried across the merge like
-#: the other run-written paths (``run_written_ledger``) instead. Unlike the ledger it CAN be recomputed,
-#: so the carry is best-effort (``run_written_ledger.BEST_EFFORT_CARRY``): a lost copy costs one regeneration.
+#: must not swap the report this run produced for an older one. The report is gitignored (the canon rule
+#: in the template and the framework block), so merge and restore leave it alone; the listing protects a
+#: repo whose ``.gitignore`` predates that line, where the file is untracked and is carried like the other
+#: run-written paths (``run_written_ledger``), best-effort (``BEST_EFFORT_CARRY``): unlike the ledger it
+#: CAN be recomputed, so a lost copy costs one regeneration.
 RESTORABLE_SNAPSHOTS: frozenset[str] = DERIVED_SNAPSHOTS - _sp.run_written_paths() - {SESSION_HANDOFF, INTENT_REPORT}
 
 

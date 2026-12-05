@@ -25,7 +25,6 @@ from scripts.lib.intent_report import (
     validate_report,
 )
 
-_AS_OF = "2026-12-05T10:00:00+00:00"
 
 
 # --- a fixture project: capabilities, scenarios, requirements, events -------
@@ -277,6 +276,6 @@ def test_an_unreadable_intent_gives_a_fixed_reason_without_the_exception_text(tm
 
 @pytest.mark.covers("FR-01.10/AC20")
 def test_a_gap_detail_carries_no_markdown_link(tmp_path):
-    import scripts.lib.intent_report as ir
-    assert ir._status_token("Open finding \u2192 [trg-1](x.md)") == "Open finding"
-    assert ir._status_token("Never verified") == "Never verified"
+    from scripts.lib import _intent_report_rows as rows
+    assert rows._status_token("Open finding \u2192 [trg-1](x.md)") == "Open finding"
+    assert rows._status_token("Never verified") == "Never verified"

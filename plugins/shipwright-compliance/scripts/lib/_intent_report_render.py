@@ -38,15 +38,15 @@ def verdict_sentence(report: dict) -> str:
     if not report["applicable"]:
         return f"**No capability table: {str(report['reason']).rstrip('.')}.**"
     s = report["summary"]
-    if not s["capabilities"]:
-        return "**intent.md declares no capabilities yet.**"
-    n, clear = s["capabilities"], s["capabilities_clear"]
     loose = report["unassigned"]["frs_total"] - report["unassigned"]["frs_tested"]
     tail = (f" {loose} requirement{'s' if loose != 1 else ''} outside any declared capability "
             f"{'are' if loose != 1 else 'is'} not tested.") if loose else ""
     no_path = s.get("scenarios_without_path", 0)
     if no_path:
         tail += f" {no_path} key scenario{'s' if no_path != 1 else ''} {'have' if no_path != 1 else 'has'} no path through any requirement."
+    if not s["capabilities"]:
+        return f"**intent.md declares no capabilities yet.{tail}**"
+    n, clear = s["capabilities"], s["capabilities_clear"]
     if clear == n:
         return f"**All {n} capabilities have every scenario proven and every requirement tested.{tail}**"
     left = n - clear
@@ -134,7 +134,7 @@ def footer_lines(report: dict) -> list[str]:
         "Covered = status Tested in the traceability matrix; a scenario is proven when every requirement on "
         "its path is Tested; an open gap is an untested requirement, an unproven scenario, or a capability "
         f"no scenario passes through. A cross-check older than {CROSS_CHECK_STALE_DAYS} days is called stale. "
-        f"Page one is the first {PAGE_ONE_MAX_LINES} lines._",
+        f"Page one is everything before the page-one marker, at most {PAGE_ONE_MAX_LINES} lines._",
         "",
     ]
 
