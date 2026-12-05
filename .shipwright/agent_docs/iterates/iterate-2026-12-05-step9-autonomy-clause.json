@@ -1,0 +1,47 @@
+{
+  "run_id": "iterate-2026-12-05-step9-autonomy-clause",
+  "date": "2026-12-05T20:59:24.904382Z",
+  "event_at": "2026-12-05T19:15:44.860370+00:00",
+  "type": "change",
+  "complexity": "trivial",
+  "prior_source": "keyword",
+  "branch": "iterate/step9-autonomy-clause",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-step9-autonomy-clause",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "step-9-completion.md line 175 states the autonomy rule only while the run is not complete",
+        "disposition": "tested",
+        "evidence": "test_autonomous_plan_rules.py + test_skill_references_link.py PASSED (9 tests, pin other phrases of the same file); F0 WSL green on 2509d1dc6"
+      }
+    ],
+    "counts": {
+      "testable": 1,
+      "tested": 1,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --offline --no-project --python 3.11 --with pytest --with pyyaml python -m pytest plugins/shipwright-plan/tests/test_autonomous_plan_rules.py plugins/shipwright-plan/tests/test_skill_references_link.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 9,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\step9-autonomy-clause\\.shipwright\\runs\\iterate-2026-12-05-step9-autonomy-clause\\surface_verification.log",
+    "timestamp": "2026-12-05T20:59:06.906Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
