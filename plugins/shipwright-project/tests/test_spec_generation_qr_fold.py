@@ -112,7 +112,7 @@ def test_worked_example_folds_quality_targets_into_the_fr_table() -> None:
 
 
 def test_worked_example_still_carries_the_canonical_fr_header() -> None:
-    """No new column: quality targets fold into the SAME table shape.
+    """No new column for quality targets: they fold into the SAME table shape (the one added column is the intent pyramid's `Capability`, U4).
 
     Duplicates part of `integration-tests/test_fr_table_shape_convergence.py`
     deliberately — that root does not run in the same pytest invocation as
@@ -120,6 +120,6 @@ def test_worked_example_still_carries_the_canonical_fr_header() -> None:
     plugin keeps its own copy of the invariant rather than depending on a
     sibling root to catch a regression here.
     """
-    from fr_table_shape import FR_TABLE_HEADER
+    from fr_table_shape import FR_TABLE_HEADER_WITH_CAPABILITY
 
-    assert FR_TABLE_HEADER in _worked_example()
+    assert FR_TABLE_HEADER_WITH_CAPABILITY in _worked_example()

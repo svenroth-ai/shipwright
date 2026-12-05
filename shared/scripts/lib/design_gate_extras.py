@@ -50,6 +50,7 @@ __all__ = [
     "GateResult",
     "chip_nav_class_violations",
     "chrome_nav_targets_consistent",
+    "flow_scenario_warnings",
     "flows_present_for_multi_screen_app",
     "iteration_touched_flagged_screens",
     "parse_feedback_round",
@@ -131,6 +132,23 @@ def flows_present_for_multi_screen_app(screen_count: int, flow_count: int) -> Ga
             f"{screen_count} screens but 0 flows — a journey with no flow between its screens",
         )
     return GateResult(True, f"{screen_count} screens, {flow_count} flow(s)")
+
+
+_INTENT_SCN_RE = re.compile(r"(?m)^- (SCN-\d{2,}):")
+
+
+def flow_scenario_warnings(flows: dict[str, list[str]], intent_path: Path | None) -> list[str]:
+    """Warnings (never a failure) tying each flow to a key scenario of ``intent.md`` (intent pyramid U4).
+
+    ``flows`` maps a flow file to the ``SCN-nn`` ids its ``<!-- Scenario: -->`` comment names. Without an ``intent.md`` (``intent_path``
+    missing or ``None``) there is no scenario to realise: no warning. A flow naming none, or an id ``intent.md`` does not have, is one warning each.
+    """
+    if intent_path is None or not intent_path.is_file():
+        return []
+    known = set(_INTENT_SCN_RE.findall(intent_path.read_text(encoding="utf-8", errors="ignore")))
+    out = [f"{name}: names no key scenario (add <!-- Scenario: SCN-nn -->)" for name, ids in flows.items() if not ids]
+    out += [f"{name}: names {s}, which intent.md does not have" for name, ids in flows.items() for s in ids if s not in known]
+    return out
 
 
 # --------------------------------------------------------------------------- #

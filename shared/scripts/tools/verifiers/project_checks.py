@@ -23,6 +23,7 @@ Severity strategy:
 
 - Phase-own ``project_config_status_complete`` → ERROR (blocks next phase)
 - Phase-own ``manifest_splits_match_dirs`` → WARNING (cosmetic drift)
+- Phase-own ``check_intent_first`` → WARNING (intent pyramid U4; blocking only after the gate P flip)
 - Phase-own ``agents_md_completion`` → ERROR for a Full Application project
   (skipped for extension scope, same as CLAUDE.md itself)
 - Phase-own ``check_grill_trace_completeness`` → ERROR for every hard
@@ -56,6 +57,7 @@ from .common import (
     read_run_config,
 )
 from .handoff_phase_canon import check_c3_session_handoff_fresh_after_phase
+from .intent_first_check import check_intent_first
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[2] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
 
@@ -210,6 +212,7 @@ def run_project_checks(
     results.append(check_manifest_splits_match_dirs(project_root))
     results.append(check_agents_md_completion(project_root))
     results.extend(check_grill_trace_completeness(project_root))
+    results.append(check_intent_first(project_root))  # U4: the intent comes before the FRs (WARNING until gate P blocks)
     # Project brief mode (B2): content checks the shape-only gate cannot make; no result for a project without brief_dir
     results.extend(check_brief_package(project_root))
     results.extend(check_brief_evidence_anchors(project_root))

@@ -17,7 +17,7 @@ instruction is not a gate — this is the command.
     one implementation, run both post-hoc (compliance) and in-session (here).
 
 ``--gate tokens`` (#2 — design tokens exist as one definition)
-``--gate flows`` (#3 — flows between journey screens are shown)
+``--gate flows`` (#3 — flows between journey screens are shown; a flow naming no key scenario is a warning)
 ``--gate chrome`` (#5 — shared chrome from one definition)
 ``--gate standalone`` (#6 — mockups open standalone in a browser)
 ``--gate uploads`` (#8 — supplied mockups preserved, only missing generated)
@@ -71,7 +71,7 @@ from autonomous_rules import standalone_findings  # noqa: E402
 from design_gate_extras import (  # noqa: E402
     chip_nav_class_violations,
     chrome_nav_targets_consistent,
-    flows_present_for_multi_screen_app,
+    flows_present_for_multi_screen_app, flow_scenario_warnings,
     iteration_touched_flagged_screens,
     parse_feedback_round,
     screen_declares_nav,
@@ -135,11 +135,11 @@ def tokens_gate(designs_dir: Path) -> dict:
     return _gate("tokens", result.ok, result.detail)
 
 
-def flows_gate(designs_dir: Path) -> dict:
-    """FR-01.04 #3."""
-    inventory = scan_designs_dir(designs_dir)
-    result = flows_present_for_multi_screen_app(len(inventory["screens"]), len(inventory["flows"]))
-    return _gate("flows", result.ok, result.detail)
+def flows_gate(designs_dir: Path, project_root: Path | None = None) -> dict:
+    """FR-01.04 #3, plus warnings (never a failure) for flows tied to no key scenario of intent.md (intent pyramid U4)."""
+    inv = scan_designs_dir(designs_dir)
+    res = flows_present_for_multi_screen_app(len(inv["screens"]), len(inv["flows"]))
+    return {**_gate("flows", res.ok, res.detail), "warnings": flow_scenario_warnings({f["file"]: f["scenarios"] for f in inv["flows"]}, project_root / ".shipwright/planning/intent.md" if project_root else None)}
 
 
 def chrome_gate(designs_dir: Path) -> dict:
@@ -274,7 +274,7 @@ def main() -> int:
     if args.gate in ("tokens", "all"):
         results.append(tokens_gate(designs_dir))
     if args.gate in ("flows", "all"):
-        results.append(flows_gate(designs_dir))
+        results.append(flows_gate(designs_dir, project_root))
     if args.gate in ("chrome", "all"):
         results.append(chrome_gate(designs_dir))
     if args.gate in ("standalone", "all"):

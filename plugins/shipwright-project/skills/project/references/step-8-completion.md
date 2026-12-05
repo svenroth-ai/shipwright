@@ -97,6 +97,20 @@
    also surfaces as a blocking `fr_trace_coverage` result; the same
    retroactive pass resolves it.
 
+8. **Intent before requirements (intent pyramid U4)** — `check_intent_first`
+   (`shared/scripts/tools/verifiers/intent_first_check.py`), registered in the same
+   `run_project_checks` dispatcher, WARNING severity until the gate P flip (U11): for a Full
+   Application project `.shipwright/planning/intent.md` exists and parses, every live FR names
+   one existing capability in its `Capability` column, every capability has an FR, and a
+   `## Scenario paths` row leads through every capability. Fix a warning by completing the
+   intent (Step 1b) or the table (Step 6), never by hand-editing statuses. The same rules, with
+   the size information, are audit group P (advisory, `/shipwright-compliance`).
+   Then print the capability summary and the page link for the final banner:
+
+   ```bash
+   uv run "{shared_root}/scripts/tools/intent_render.py" --project-root "$(pwd)" --summary
+   ```
+
 ## Phase complete — update pipeline state
 
 Iterate 12.1 brings the project plugin to full Minimum Phase Completion
@@ -170,6 +184,8 @@ Created {N} split(s):
   ...
 
 Project manifest: project-manifest.md
+{Intent: the output of `intent_render.py --summary`, verbatim (one line per capability + the page link);
+ say plainly when elements are still "assumption" because nothing was asked (Codex, driven run)}
 {CLAUDE.md: Generated (Full Application only)}
 {AGENTS.md: Generated (Full Application only)}
 {.shipwright/agent_docs/: Generated (Full Application only)}

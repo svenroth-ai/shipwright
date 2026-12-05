@@ -176,12 +176,18 @@ Regulatory / Integration), with no numbering.
 
 ## 2. Functional Requirements
 
-| ID | Area | Name | Priority | Description | Basis | Layers |
-|---|---|---|---|---|---|---|
-| FR-{NN}.01 | {Area} | {Short product function name} | Must | The system SHALL ... | interview | unit, e2e |
-| FR-{NN}.02 | {Area} | {Short product function name} | Must | The system SHALL ... | interview | unit, integration |
-| FR-{NN}.03 | {Area} | {Short product function name} | Should | The system SHOULD ... | interview | unit |
-| FR-{NN}.04 | {Area} | {Short product function name} | May | The system MAY ... | interview | unit |
+| ID | Area | Capability | Name | Priority | Description | Basis | Layers |
+|---|---|---|---|---|---|---|---|
+| FR-{NN}.01 | {Area} | CAP-{nn} | {Short product function name} | Must | The system SHALL ... | interview | unit, e2e |
+| FR-{NN}.02 | {Area} | CAP-{nn} | {Short product function name} | Must | The system SHALL ... | interview | unit, integration |
+| FR-{NN}.03 | {Area} | CAP-{nn} | {Short product function name} | Should | The system SHOULD ... | interview | unit |
+| FR-{NN}.04 | {Area} | CAP-{nn} | {Short product function name} | May | The system MAY ... | interview | unit |
+
+## Scenario paths
+
+| SCN | FRs it passes |
+|---|---|
+| SCN-{nn} | FR-{NN}.01, FR-{NN}.02 |
 
 **Every seeded row reads `interview`, and that is deliberate.** In a new project
 the person who knows is in the conversation, so `interview` is the basis you
@@ -190,12 +196,29 @@ should almost always be able to write. Earlier versions of this template seeded
 violating the phase's own rule against it — copy `interview` and change it only
 when you genuinely could not get the answer (see `Basis` below).
 
-This header is the **one converged shape**, emitted byte-identically by
-`/shipwright-project` and `/shipwright-adopt`. Do not add, drop, rename or
-reorder a column: the reader resolves columns by name, so a renamed column is
-not a cosmetic choice — it is a column that no longer exists.
+This header is the shape `/shipwright-project` emits for a project with an
+`intent.md` (every new Full Application project, written in Step 1b before any
+requirement). A project whose spec predates the intent keeps the seven-column
+shape without `Capability` (the readers take both), which is what an Extension
+of such a project writes. Do not add, drop, rename or reorder any other column:
+the reader resolves columns by name, so a renamed column is not a cosmetic
+choice — it is a column that no longer exists.
 
-**`Area`** is the split's display name (a label that only groups the table, not the product-level Capability, which a later unit (intent-pyramid U1a) stores in a `Capability` column; the template above has no such column yet), **rendered from the group digit
+**`Capability`** is the id of the one capability of `intent.md` the requirement
+serves (`CAP-01`), chosen by you from the confirmed or drafted capability
+sentences, never invented here: a requirement that fits no capability means the
+capability list is missing something, so go back to Step 1b rather than leave the
+cell empty. Exactly one id per row. It is AI-owned: moving an FR to another
+capability later is not a change to what the requirement says.
+
+**`## Scenario paths`** (one small table per spec, directly after the FR table) lists, per
+key scenario (`SCN-nn`), the FRs of THIS split it passes through, in the order the
+scenario runs. A scenario that crosses splits gets a row in each split. It is
+AI-owned and is the only place an FR id is tied to a scenario (`intent.md` holds
+no FR ids). Every capability needs at least one scenario whose path passes one of
+its FRs.
+
+**`Area`** is the split's display name (a label that only groups the table; the product-level grouping is the `Capability` column), **rendered from the group digit
 of its ID** — `FR-03.xx` belongs to split `03-…`, and the Area cell is that
 split's name. It is a display label, never a second grouping axis: if you find
 yourself choosing an Area that disagrees with the ID's group, the ID is
@@ -242,7 +265,7 @@ The cell takes one bare vocabulary value and nothing else, so
 the way `code (auth.ts)` does:
 
 ```markdown
-| FR-01.05 | Auth | Login rate limit | Should | The system SHOULD limit repeated
+| FR-01.05 | Auth | CAP-01 | Login rate limit | Should | The system SHOULD limit repeated
   failed sign-ins. | assumed | unit |
 ```
 
@@ -409,16 +432,16 @@ application. Users can sign up, log in, and access features based on their role.
 
 ## 2. Functional Requirements
 
-| ID | Area | Name | Priority | Description | Basis | Layers |
-|---|---|---|---|---|---|---|
-| FR-01.01 | Authentication | User registration | Must | The system SHALL allow users to register with email and password | interview | unit, integration, e2e |
-| FR-01.02 | Authentication | User login | Must | The system SHALL authenticate users via email/password and return a session token | interview | unit, integration, e2e |
-| FR-01.03 | Authentication | Password reset | Must | The system SHALL support password reset via email link | interview | unit, integration, e2e |
-| FR-01.04 | Authentication | Role-based access | Must | The system SHALL enforce role-based access control (admin, member) | interview | unit, e2e |
-| FR-01.05 | Authentication | Login rate limiting | Should | The system SHOULD rate-limit login attempts to 5 per minute per IP | assumed | unit |
-| FR-01.06 | Authentication | Remember me | May | The system MAY support "remember me" for extended sessions | interview | unit, e2e (inferred) |
-| FR-01.08 | Authentication | Login response time | Must | The system SHALL complete login requests within 500ms (p95) | interview | unit, integration |
-| FR-01.09 | Authentication | Password storage | Must | The system SHALL store passwords using bcrypt with cost factor >= 10 | interview | unit, integration |
+| ID | Area | Capability | Name | Priority | Description | Basis | Layers |
+|---|---|---|---|---|---|---|---|
+| FR-01.01 | Authentication | CAP-01 | User registration | Must | The system SHALL allow users to register with email and password | interview | unit, integration, e2e |
+| FR-01.02 | Authentication | CAP-01 | User login | Must | The system SHALL authenticate users via email/password and return a session token | interview | unit, integration, e2e |
+| FR-01.03 | Authentication | CAP-01 | Password reset | Must | The system SHALL support password reset via email link | interview | unit, integration, e2e |
+| FR-01.04 | Authentication | CAP-01 | Role-based access | Must | The system SHALL enforce role-based access control (admin, member) | interview | unit, e2e |
+| FR-01.05 | Authentication | CAP-01 | Login rate limiting | Should | The system SHOULD rate-limit login attempts to 5 per minute per IP | assumed | unit |
+| FR-01.06 | Authentication | CAP-01 | Remember me | May | The system MAY support "remember me" for extended sessions | interview | unit, e2e (inferred) |
+| FR-01.08 | Authentication | CAP-01 | Login response time | Must | The system SHALL complete login requests within 500ms (p95) | interview | unit, integration |
+| FR-01.09 | Authentication | CAP-01 | Password storage | Must | The system SHALL store passwords using bcrypt with cost factor >= 10 | interview | unit, integration |
 
 Both `Layers` forms appear above on purpose — copying either should be a choice,
 not an accident:

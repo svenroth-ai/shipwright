@@ -1,0 +1,78 @@
+"""Write ``intent.md`` for the project phase (intent pyramid U4): a draft from plain input, and the confirm step.
+
+    uv run shared/scripts/tools/intent_write.py draft   --from-json FILE [--project-root .]
+    uv run shared/scripts/tools/intent_write.py confirm [--project-root .]
+    uv run shared/scripts/tools/intent_write.py ready   [--project-root .]
+
+``draft`` reads a JSON file (``product``, ``intent`` / ``non_goals`` / ``scenarios`` as lists of texts, ``capabilities`` as a list
+of ``{"name", "text"}``), assigns the ids, marks every element ``assumption`` and writes ``.shipwright/planning/intent.md`` through
+the canonical writer. It refuses while the file already holds a ``confirmed`` element. ``confirm`` is run after the confirmation
+dialogs: it marks an element ``confirmed`` only when the hook's records in ``.shipwright/intent-confirmations.d/`` show a verified
+accept of its CURRENT text, and drops a non-goal the person unticked. It never writes a record. ``ready`` is the guard Step 6 runs
+before the first requirement: exit 1 unless ``intent.md`` parses and holds a capability and a key scenario (it prints their ids for the
+``Capability`` column). Prints a JSON report; exit 0 ok, 1 refused (message on stderr).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+_SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from lib.intent_confirmation import CONFIRM_DIR_REL  # noqa: E402
+from lib.intent_draft import confirm_doc, draft_text, ready_report  # noqa: E402
+from lib.intent_parser import INTENT_RELPATH  # noqa: E402
+
+
+def _read(path: Path) -> str | None:
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n") if path.is_file() else None
+
+
+def _record_files(root: Path) -> dict[str, str]:
+    folder = root / CONFIRM_DIR_REL
+    return {p.name: _read(p) or "" for p in sorted(folder.glob("*.jsonl"))} if folder.is_dir() else {}
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))        # LF bytes on every platform: the digest is a hash of the content
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("mode", choices=["draft", "confirm", "ready"])
+    ap.add_argument("--project-root", default=".")
+    ap.add_argument("--from-json", help="draft: the input file")
+    args = ap.parse_args(argv)
+    root = Path(args.project_root)
+    target = root / INTENT_RELPATH
+    try:
+        if args.mode == "draft":
+            if not args.from_json:
+                raise ValueError("draft needs --from-json FILE")
+            spec = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+            _write(target, draft_text(spec, _read(target)))
+            report = {"written": INTENT_RELPATH, "status": "all assumption"}
+        elif args.mode == "ready":
+            report = ready_report(_read(target))
+        else:
+            text = _read(target)
+            if text is None:
+                raise ValueError(f"{INTENT_RELPATH} does not exist")
+            new_text, report = confirm_doc(text, _record_files(root))
+            if new_text != text:
+                _write(target, new_text)
+    except (ValueError, OSError) as exc:
+        print(f"intent_write: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

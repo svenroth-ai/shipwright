@@ -102,6 +102,16 @@ for Chat-mode Full Applications. **One AskUserQuestion per question.**
 
 ---
 
+## Step 1b: Intent First (before any requirement)
+
+See [references/step-1b-intent.md](references/step-1b-intent.md).
+
+**Goal:** `{planning_dir}/intent.md` exists BEFORE the first FR. Order: intent -> non-goals -> capabilities -> scenarios -> FRs -> ACs.
+Code writes it (`intent_write.py draft`), every element starts `assumption`.
+**Blocking:** Steps 2, 3 and 6 do not start without it (not for an Extension of a project that has one).
+
+---
+
 ## Step 2: Split Analysis
 
 See [references/split-heuristics.md](references/split-heuristics.md) for
@@ -133,11 +143,10 @@ proposal.
 
 See [references/step-4-confirmation.md](references/step-4-confirmation.md).
 
-**Goal:** Get user approval on split structure.
-
-Present the manifest and use AskUserQuestion to get the user's feedback.
-If changes requested, update `project-manifest.md` directly and
-re-present. On approval, proceed to Step 5.
+**Goal:** The person reads the intent on a page (link, not pasted text), decides its text in two
+dialogs built by code (`intent_confirm_question.py`), the split structure is approved by path, not
+the manifest text, and only then code sets the statuses. Not interactive: elements stay `assumption`.
+On approval, proceed to Step 5.
 
 ---
 
@@ -250,6 +259,9 @@ canon, and the final summary banner.
    also runs `brief_evidence_anchors` and `brief_fr_names` for such a run:
    they read the brief's content, which the shape-only gate cannot.
 
+8. **Intent before requirements** — `check_intent_first` (same dispatcher, WARNING); the
+   final banner prints the capability summary and page link (`intent_render.py --summary`).
+
 **Phase complete — update pipeline state** by running the
 C1/C2/C3/C5 + phase_history block from
 [references/step-8-completion.md](references/step-8-completion.md). On a
@@ -270,7 +282,8 @@ the invalid-input-file and session-conflict prompts.
 - [first-actions.md](references/first-actions.md) — First Actions (A..G) verbatim
 - [step-0-context-recovery.md](references/step-0-context-recovery.md) — Phase Session Context Recovery
 - [step-1-interview.md](references/step-1-interview.md) — Interview step (links to interview-protocol.md)
-- [step-4-confirmation.md](references/step-4-confirmation.md) — User Confirmation
+- [step-1b-intent.md](references/step-1b-intent.md) — Intent first: elicitation order, `intent_write.py draft`
+- [step-4-confirmation.md](references/step-4-confirmation.md) — Intent page, the two confirmation dialogs, split approval
 - [step-5-create-dirs.md](references/step-5-create-dirs.md) — Create Directories
 - [step-6-spec-gen.md](references/step-6-spec-gen.md) — Spec Generation (links to spec-generation.md)
 - [step-6-fr-scope.md](references/step-6-fr-scope.md) — blocking scope gate: one FR = one function (capability test + form checks)

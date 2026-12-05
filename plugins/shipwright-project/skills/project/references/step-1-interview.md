@@ -42,6 +42,9 @@ follow [brief-mode.md](brief-mode.md) and continue at Step 4 with its output.
     names a path that is not on disk — say so rather than treating it as read.
   - Run: `git log --oneline -20` — recent project history
 
+**Order for a new product:** intent, non-goals, capabilities and key scenarios come first (Step 1b writes them to `intent.md`),
+only then requirements and criteria. Do not ask for FRs before the person has named what the product is for.
+
 ## Interview depth by scope and input mode
 
 | Scope | Input | Depth | Focus |

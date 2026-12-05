@@ -229,6 +229,8 @@ _Where the work detail lives_ at the end of this document.
   updated, then the retired requirement moves into a clearly marked retired
   section instead of being deleted; coverage reporting stops counting it as
   live, and its number stays permanently taken.
+- (E) [AC16] Given a person describes a new product to the project phase, when the interview runs, then the product's purpose, non-goals, capabilities and key scenarios are written down as the product intent before the first requirement exists, every requirement names the one capability it serves, and nothing in the intent counts as confirmed until the person accepted that exact text.
+- (E) [AC17] Given the product intent is written, when the person is asked to approve the project, then they are pointed to a readable page and a summary with one line per capability instead of the structure text, they decide the intent in two short dialogs, and the phase ends by showing the same summary and the page link.
 
 <a id="fr-0103"></a>
 ### FR-01.03 — Implementation planning with independent review
@@ -400,6 +402,7 @@ _Where the work detail lives_ at the end of this document.
   command that points to a screen that does not exist, or one that does not serve the
   stated requirement, is reported as an error instead of being accepted.
   (iterate-2026-10-26-b3b-chat-first-design)
+- (E) [AC15] Given a product intent with key scenarios exists, when user flows are designed, then each flow names the key scenario it realises, and a flow that names none, or one the intent does not have, is reported as a warning without stopping the design.
 
 <a id="fr-0105"></a>
 ### FR-01.05 — Test-driven build of planned sections

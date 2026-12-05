@@ -120,6 +120,36 @@ def test_multi_screen_with_a_flow_passes(project):
     assert run_gates(project, "flows")[0] == 0
 
 
+def _flow(project, name, body):
+    (project / ".shipwright" / "designs" / "flows" / f"{name}.html").write_text(body, encoding="utf-8")
+
+
+def _warnings(out):
+    return next(g for g in out["gates"] if g["gate"] == "flows")["warnings"]
+
+
+def test_a_flow_names_its_key_scenario_and_a_flow_without_one_is_only_a_warning(project):
+    """Intent pyramid U4: ``<!-- Scenario: SCN-02 -->`` ties a flow to intent.md; a flow with none warns, a gate never fails on it."""
+    (project / ".shipwright" / "planning" / "intent.md").write_text(
+        "---\nintent_version: 1\nproduct: Demo\n---\n\n## Key scenarios\n\n- SCN-01: A person logs in. [assumption]\n- SCN-02: A person signs up. [assumption]\n",
+        encoding="utf-8")
+    _flow(project, "login", "<!-- Scenario: SCN-01 -->\n<html></html>")
+    _flow(project, "signup", "<!-- scenario: SCN-02, SCN-09 -->\n<html></html>")
+    _flow(project, "legacy", "<html></html>")
+    code, out = run_gates(project, "flows")
+    assert code == 0 and out["failed"] == []
+    assert _warnings(out) == [
+        "flows/legacy.html: names no key scenario (add <!-- Scenario: SCN-nn -->)",
+        "flows/signup.html: names SCN-09, which intent.md does not have",
+    ]
+
+
+def test_without_an_intent_a_flow_needs_no_scenario(project):
+    _flow(project, "legacy", "<html></html>")
+    code, out = run_gates(project, "flows")
+    assert code == 0 and _warnings(out) == []
+
+
 # --- chrome (#5) --------------------------------------------------------------
 
 

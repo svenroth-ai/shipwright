@@ -9,9 +9,15 @@ See [spec-generation.md](spec-generation.md) for file formats.
 - `{initial_file}` - The original requirements
 - `{planning_dir}/shipwright_project_interview.md` - Interview transcript
 - `{planning_dir}/project-manifest.md` - Split structure and dependencies
+- `{planning_dir}/intent.md` - the capabilities and key scenarios every FR hangs under (Step 1b; **no FR is written before it exists**)
+
+**Guard first (blocking):** `uv run "{shared_root}/scripts/tools/intent_write.py" ready --project-root "$(pwd)"` must exit 0 (it also
+lists the capability ids the `Capability` column takes). Exit 1 means the intent is missing or empty: a resumed session goes back to Step 1b, it never writes a requirement around it.
 
 For each split that needs writing:
-1. Write `spec.md` using the guidelines in spec-generation.md
+1. Write `spec.md` using the guidelines in spec-generation.md. Every FR row names exactly one capability of `intent.md` in the
+   `Capability` column, and the spec gets a `## Scenario paths` table (SCN id | the FRs of this split it passes). A requirement that fits no
+   capability means the intent is missing something: go back to Step 1b, never leave the cell empty.
 
 2. **Scope gate (blocking):** before an FR counts as finished, it must pass the capability test and the form checks in
    [step-6-fr-scope.md](step-6-fr-scope.md). Do not leave Step 6 while any FR fails.
