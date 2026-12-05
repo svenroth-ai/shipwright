@@ -1210,6 +1210,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC97] Given the maintainer's run harness for the changelog skill (it builds a throw-away project for one release scenario with the instructions for a model run, collects the evidence and the trace of a run, and reports how the run differs from the recorded replay), when it is moved into the shared test kit of the repository, then each of its three parts produces, for the same fixed example input, the same instructions for the helper, the same helper environment, the same classification of the helper's commands, the same evidence and the same human-readable comparison as the harness it was moved from, no file of it is longer than 300 lines, and starting a model run from the harness itself stays refused, because the model step is a helper the agent spawns.
 - (E) [AC98] Given a confirmation question in German with umlauts and the middle dot is delivered to the recorder as UTF-8 text on a machine whose console uses another code page, when the answer is recorded, then the question is read as it was shown and the record is verified.
 - (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
+- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
+  (iterate-2026-12-05-campaign-stop-guard)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
@@ -1217,9 +1219,6 @@ manager stops new local test attempts instead of opening a second CPU pool.
 A nested run uses its parent's grant.
 
 <a id="fr-0112"></a>
-- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
-  (iterate-2026-12-05-campaign-stop-guard)
-
 ### FR-01.12 — Local project preview
 
 - (E) [AC01] Given a project with work already built, when a preview is asked for, then
