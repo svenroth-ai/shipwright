@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "No concrete defects found in the supplied diff. The split keeps the pipeline criteria under FR-01.01, moves profile selection to FR-01.25 under CAP-01, and gives architecture rules their own requirement under CAP-06. SCN-05 includes FR-01.25, and the shared test retains its pipeline coverage marker while updating its profile coverage marker. The test changes only update coverage metadata.\n\n**Overall assessment \u2014 ship-as-is.** Shell execution was blocked, so I reviewed the supplied diff and scope summary. I could not read the referenced planning files or independently verify the conservation check and D1 routing.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec\n  Severity: medium\n  File: `.shipwright/config/shipwright_ac_registry.json:23-24` (the added `\"FR-01.25\": 12, \"FR-01.26\": 38`)\n  Finding: The registry counts do not match the diff's own AC-Move-Map. The map assigns FR-01.25 exactly 4 ACs (AC09\u2013AC12) and FR-01.26 exactly 19 ACs (AC13\u2013AC22 plus AC30\u2013AC38), but the registry records 12 and 38. Unless the registry counts test-tag occurrences rather than distinct ACs (which the existing entries don't disambiguate), the conservation invariant \"ACs moved, none created or destroyed\" is not reflected correctly here, and a count-based conservation/drift check will either flag these FRs or silently pass with wrong numbers.\n  Suggestion: Recompute the counts from the move map (4 and 19) or document/verify that the registry's counting unit is covered test occurrences before merging.\n\n- Category: spec\n  Severity: low\n  File: `spec.md` (FR table rows for FR-01.25 / FR-01.26) + AC-Move-Map\n  Finding: AC30\u2013AC33 (bundled claude-plugin profile *selection* by name, plugin-repo profile *matching*/detection) are moved to FR-01.26 \"Architecture rules per technology profile\", although their tests (e.g. `test_claude_plugin_profile_select.py`, `test_profile_matcher.py`, `test_claude_plugin_profile.py`) exercise profile selection/matching, which is FR-01.25's stated subject. This may be deliberate (the brief may group them), but the move map itself gives no rationale and the registry count anomaly above makes the grouping look unverified.\n  Suggestion: Confirm against the U7 unit spec/brief whether AC30\u2013AC33 belong to the profile-selection FR; if they do, update the move map, registry, and test tags to FR-01.25.\n\n- Category: spec\n  Severity: low\n  File: `spec.md` (Scenario paths, SCN-05)\n  Finding: SCN-05 was changed from `FR-01.01` to `FR-01.25, FR-01.26`. The spec scope says \"SCN-05 passes the profile FR\" (singular \u2014 FR-01.25). Adding FR-01.26 may be correct if SCN-05 exercises architecture rules too, but it's an unrequested expansion of the stated criterion and should be verified against the brief row.\n  Suggestion: Check the U7 brief; if SCN-05 only exercises profile selection, drop FR-01.26 from that row.\n\n- Category: test\n  Severity: low\n  File: `plugins/shipwright-run/tests/test_deploy_target_none.py:49` and `shared/tests/test_dev_server_no_web_server.py:17-19`\n  Finding: These tests tag AC09 (FR-01.25) together with a non-profile FR/AC, and the spec explicitly notes this required `--allow-shared-tests`. This is acknowledged and permitted, so not a defect per se \u2014 but it means the FR-01.25 AC09 coverage will keep being routed through tests owned by other FRs; if the shared-test allowance is ever tightened, these tags silently lose their coverage claim. Also, `test_dev_server_no_web_server.py` now has the same tag applied twice via stacked decorators (the pre-existing second `@pytest.mark.covers(\"FR-01.12/AC01\")` is now redundant with the new combined line) \u2014 harmless but noisy.\n  Suggestion: Leave as-is for this run; consider splitting the shared tags in the follow-up split for FR-01.11/FR-01.03.\n\n- Category: edge-case / regression\n  Severity: medium\n  File: whole diff (many `pytest.mark.covers(\"FR-01.01/ACxx\")` \u2192 `FR-01.2x/ACxx` rewrites)\n  Finding: The diff only shows tests that were updated. Any file not in the diff that still carries a `FR-01.01/AC09`-style tag (or code/docs referencing `FR-01.01/AC13`\u2013`AC38`, e.g. coverage reports, docs, or the drift-check tooling D1 reads) now references a nonexistent ID. The stated done-criterion is \"D1 (ac_drift) no longer routes FR-01.01\" \u2014 that can only be confirmed by running D1, which is not evidenced in the diff.\n  Suggestion: Run the conservation/ac-drift checks and grep the repo for remaining `FR-01.01/AC(09|1[0-9]|2[0-2]|3[0-8])` references before declaring done.\n\nThe mechanics of the split itself are sound: AC texts are moved verbatim, the anchors place AC09\u2013AC12 under FR-01.25 and AC13\u2013AC38 under FR-01.26 (with AC39 correctly staying in FR-01.01), and the Capability column assignments (FR-01.25\u2192CAP-01, FR-01.26\u2192CAP-06) match the scope. The FR-01.01 description sentence addition is a description update for the retained pipeline FR, not a reworded criterion \u2014 acceptable.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u7-split-fr",
+    "at": "2026-12-05T10:49:48.392921+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}
