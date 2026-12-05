@@ -40,6 +40,8 @@ def _refuse_what_it_cannot_replay(run: dict, out: Path) -> None:
                          "so dry would differ from the trace by design")
     if run.get("dispatch"):
         raise SystemExit(f"{name} is a dispatched run that waits for a person's merge and resumes in a second pass: dry replays one pass")
+    if not isinstance(run.get("flow"), dict) or not (run["flow"].get("autonomy") or run.get("autonomy")):
+        raise SystemExit(f"{name}: run.json has no flow or autonomy setting to replay")
     unknown = sorted(set(run["flow"]) - {"autonomy", *PREPARE_KEYS, *FLOW_KEYS})
     if unknown:
         raise SystemExit(f"{name}: dry does not know the flow setting(s) {', '.join(unknown)}")
@@ -61,12 +63,12 @@ def cmd_dry(a) -> None:
     out = Path(a.out).resolve()
     run, s, golden, mods = load(out)
     _refuse_what_it_cannot_replay(run, out)
-    (out / STARTED).write_text("the dry replay started\n", encoding="utf-8")
     core = importlib.import_module("golden.scenario_core")
     dr = importlib.import_module("golden.driver_replay")
     bash = dr.find_bash()
-    if not bash:
+    if not bash:  # before the marker: nothing has touched the scratch yet
         raise SystemExit("dry needs bash (Git Bash on Windows): the env file is a shell file")
+    (out / STARTED).write_text("the dry replay started\n", encoding="utf-8")
     scratch_env = dict(s.env)  # bash starts from the scratch's own allowlisted environment, never the caller's (no secrets, no GIT_DIR)
     # the env every command runs under is what `source <out>/env.sh` gives bash (as the subagent's commands get it)
     dump = subprocess.run([bash, "-c", f"source {shell_quote((out / 'env.sh').as_posix())} && "

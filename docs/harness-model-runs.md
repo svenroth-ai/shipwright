@@ -33,8 +33,9 @@ Rules the build enforces: both folders are **outside** the repository and outsid
 
 All commands run from the repository root; `runscenario.py` starts from any folder.
 
-1. **List** what the plugin offers: `uv run shared/testkit/runscenario.py list`. The scenarios come from the plugin's
-   conversion definition (see below), and every id the definition names must exist (a golden scenario the definition does not name stays buildable).
+1. **List** what the plugin offers: `uv run shared/testkit/runscenario.py list`. The golden modules of the plugin list its
+   scenarios; the conversion definition (see below) names the plugin and may list ids, each of which must exist (a golden scenario the
+   definition does not list stays buildable).
 2. **Build:** `uv run shared/testkit/runscenario.py build <scenario-id> --out <run dir> [--layout legacy|drops]`.
    The build runs the scenario's own set-up up to the point where the model takes over and writes `prompt-sub.md`,
    `env.sh`, `run.json`, the gh shims under `ghbin/`, and prints the prompt. It does one online `uv` resolve first;
@@ -42,8 +43,8 @@ All commands run from the repository root; `runscenario.py` starts from any fold
 3. **Check the harness first (optional but cheap), in a build of its own:** `uv run shared/testkit/runscenario.py dry --out <check dir>`
    (a separate `build` into `<check dir>`, never the run dir the model will use: the replay changes the scratch project, and `dry`
    refuses a folder it or a model has already used) replays the recorded flow over the built scratch with no model. Then
-   `collect` (step 5) prints `dry trace IDENTICAL to the committed replay trace`; **only that printed line counts: `collect` exits 0 even
-   for a differing trace.** If it prints `differs` for a scenario in the equal list below, the harness or the scratch is wrong, not the
+   `collect` (step 5) prints `dry trace IDENTICAL to the committed replay trace`; **a differing dry trace also makes `collect` exit non-zero (after it has written
+   `collected/`).** If it prints `differs` for a scenario in the equal list below, the harness or the scratch is wrong, not the
    model: stop there. Builds at one commit run one at a time (the exported tree is shared and a second build can replace it mid-extract).
    Which changelog scenarios `dry` covers, all 47 accounted for (a test checks the two lists against the golden root):
    - **Equal to the committed trace, held in CI:** S1 (both layouts), S1d, S1t, S2g, S2a, S2u (both layouts each), S5a, S5b, S11a, S12a, S12b,
@@ -53,6 +54,11 @@ All commands run from the repository root; `runscenario.py` starts from any fold
    - **Refused, a fault hook** (it runs between two steps in the golden test and is not in `run.json`, so the replay would differ by design):
      S2h, S2m, S2s, S11b, S16e, S16f.
    - **Refused, a dispatched run that waits for a person's merge:** S13 (the replay is one pass, the scenario has two).
+
+   `dry` does not cover the bare-`gh` path: it drops the `ghbin` folder from `PATH`, because a replayed script that found the
+   logged-in `gh` shim there would add `gh` calls the replay never makes. A model run keeps that folder, so the shim logs those calls
+   with `via: bare`. When reading `diff.md`, a `gh` call logged as `via: bare` that a skill script made is not model behaviour; the harness
+   does not tag it, read it by hand.
 4. **Spawn the Opus subagent** with the content of `<run dir>/prompt-sub.md` as its prompt (Agent tool, model `opus`).
    It reads the skill from the exported tree, runs every shell command as `source <run dir>/env.sh && cd <scratch> && ...`
    and ends with its closing summary, the `OPERATOR-QUESTION` and `OPERATOR-ANSWER` lines, one `CMD:` line per command and

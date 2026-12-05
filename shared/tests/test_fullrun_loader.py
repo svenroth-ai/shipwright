@@ -100,6 +100,8 @@ def test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses(t
     ({"skill_path": "plugins/other/SKILL.md"}, "must lie under"),
     ({"scenarios": [{"id": "D1"}, {"id": "D1"}]}, "listed twice"),
     ({"scenarios": "D1"}, "scenarios must be a list"),
+    ({"plugin": "Bad Name"}, "plugin must be a plugin name"),
+    ({"plugin": "demo\n"}, "plugin must be a plugin name"),
     ({"test_roots": [f"{PLUGIN}/tests", 7]}, "test_roots a list of paths"),
 ])
 def test_a_malformed_definition_is_refused(change, message):

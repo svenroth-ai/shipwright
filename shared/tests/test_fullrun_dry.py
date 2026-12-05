@@ -111,25 +111,26 @@ def test_dry_reproduces_the_committed_replay_trace_step_by_step(tmp_path, home, 
 @pytest.mark.covers("FR-01.11/AC98")
 def test_every_changelog_scenario_is_held_equal_or_named_with_its_reason(isolated_imports):
     import fullrun_definition as fd
-    known = set(fd.all_scenarios(fd.import_golden(_REPO, fd.resolve(_REPO))[1]))
-    equal = {sid for sid, _ in EQUAL}
-    assert not equal & set(BY_DESIGN)
-    assert equal | set(BY_DESIGN) == known
+    table = fd.all_scenarios(fd.import_golden(_REPO, fd.resolve(_REPO))[1])
+    known = {(sid, layout) for sid, (_, sc) in table.items() for layout in sc.layouts}
+    equal = {(sid, layout or table[sid][1].layouts[0]) for sid, layout in EQUAL}
+    refused = {(sid, layout) for sid in BY_DESIGN for layout in table[sid][1].layouts}
+    assert len(equal) == len(EQUAL) and not {sid for sid, _ in equal} & set(BY_DESIGN)
+    assert equal | refused == known
 
 
-_WHOLE = "dry replays a whole release flow"
-_REFUSALS = [("S10", "step", _WHOLE), ("S3", "step", _WHOLE), ("S11b", "release_flow", "injects a fault before commit-and-tag"),
-             ("S13", "release_flow", "waits for a person's merge")]
+_REFUSAL_TEXT = {_STEP: "dry replays a whole release flow", _HOOK: "injects a fault before"}
 
 
 @pytest.mark.covers("FR-01.11/AC98")
-@pytest.mark.parametrize("scenario, kind, text", _REFUSALS)
-def test_dry_refuses_what_it_cannot_replay(tmp_path, home, monkeypatch, isolated_imports, scenario, kind, text):
-    out = _build(tmp_path, home, monkeypatch, scenario, warm=False)
-    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["kind"] == kind
+@pytest.mark.parametrize("scenario", sorted(BY_DESIGN))
+def test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class(tmp_path, home, monkeypatch, isolated_imports, scenario):
+    out = _build(tmp_path, home, monkeypatch, scenario, warm=False)  # no uv resolve: nothing is replayed
+    reason = BY_DESIGN[scenario]
+    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["kind"] == ("step" if reason == _STEP else "release_flow")
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["dry", "--out", str(out)])
-    assert text in str(stopped.value)
+    assert _REFUSAL_TEXT.get(reason, "waits for a person's merge") in str(stopped.value)
     assert not (out / "dry.started").exists()
 
 
@@ -172,3 +173,18 @@ def test_dry_refuses_a_flow_setting_it_does_not_know(tmp_path, home, monkeypatch
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["dry", "--out", str(out)])
     assert "does not know the flow setting(s) surprise" in str(stopped.value)
+
+
+@pytest.mark.covers("FR-01.11/AC98")
+def test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence(tmp_path, home, monkeypatch, capsys, isolated_imports):
+    import subprocess
+    out = _build(tmp_path, home, monkeypatch, "S1", "legacy")
+    runscenario.main(["dry", "--out", str(out)])
+    repo = json.loads((out / "run.json").read_text(encoding="utf-8"))["repo"]
+    subprocess.run(["git", "-C", repo, "tag", "dry-test-extra"], check=True, capture_output=True)  # the scratch no longer matches the replay
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as stopped:
+        runscenario.main(["collect", "--out", str(out)])
+    assert stopped.value.code == 1
+    assert "dry trace differs from the committed replay trace" in capsys.readouterr().out
+    assert (out / "collected" / "trace.json").is_file()

@@ -41,6 +41,8 @@ def cmd_build(a) -> None:
     out.mkdir(parents=True, exist_ok=True)
     tree, sha = tree_mod.export_tree(Path(a.repo))
     conv = definition.resolve(tree, a.plugin, a.definition)
+    if not (tree / conv.skill_path).is_file():
+        raise SystemExit(f"{conv.plugin}: the definition's skill_path {conv.skill_path} is not a file in the exported tree")
     golden, mods = definition.import_golden(tree, conv)
     table = definition.all_scenarios(mods)
     if a.scenario not in table:

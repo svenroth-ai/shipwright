@@ -81,8 +81,8 @@ def parse(definition, source: str) -> Conversion:
     ids = tuple(str(s["id"]) for s in listed)
     if len(set(ids)) != len(ids):
         raise SystemExit(f"definition {source}: a scenario id is listed twice")
-    if not isinstance(definition["plugin"], str) or not skill.startswith(root + "/"):
-        raise SystemExit(f"definition {source}: plugin must be a string and skill_path must lie under {root}")
+    if not isinstance(definition["plugin"], str) or not NAME.fullmatch(definition["plugin"]) or not skill.startswith(root + "/"):
+        raise SystemExit(f"definition {source}: plugin must be a plugin name (lower case, digits, hyphens) and skill_path must lie under {root}")
     return Conversion(definition["plugin"], root, skill, inside[0], ids, source)
 
 
