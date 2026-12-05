@@ -3601,7 +3601,7 @@ Phase-Quality integration: registered as phase `adopt` in `PLUGIN_TO_PHASE`, `C4
 > output while every unit gate stays green. It runs in `ci.yml` as `Contract
 > surface (gate)` (see "Merge gates in this repo's own CI"). See FR-01.15.
 >
-> **Intent in the grade (intent pyramid U6c, FR-01.18/AC11).** The grade never scores a product intent (no
+> **Intent in the grade (intent pyramid U6c, FR-01.18/AC09).** The grade never scores a product intent (no
 > dimension, no weight, no `ReportModel` field, so the JSON wire shape and `schema_version` are unchanged).
 > The terminal, Markdown and HTML renderers print one `Intent:` line beside the model
 > (`intent_note.py`; the `intent_note=` keyword of each renderer, absent = byte-identical output): `not

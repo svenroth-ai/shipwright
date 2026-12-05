@@ -1,6 +1,6 @@
 # Release drift sweep as information, and "not applicable" intent in the grade
 
-Iterate `iterate-2026-12-05-u6c-release-grade`, campaign `intent-pyramid`, unit U6c. Spec impact: MODIFY FR-01.10 (AC21) and FR-01.18 (AC11).
+Iterate `iterate-2026-12-05-u6c-release-grade`, campaign `intent-pyramid`, unit U6c. Spec impact: MODIFY FR-01.10 (AC21) and FR-01.18 (AC09).
 
 ## Decision 1: the sweep is a read-only command, advisory, run last in `prepare`
 

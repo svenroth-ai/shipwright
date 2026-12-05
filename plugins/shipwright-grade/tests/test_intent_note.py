@@ -18,7 +18,7 @@ from render_markdown import render_markdown
 from render_terminal import render_terminal
 from support import canonical_model
 
-pytestmark = pytest.mark.covers("FR-01.18/AC11")
+pytestmark = pytest.mark.covers("FR-01.18/AC09")
 
 
 def _declare_intent(repo: Path) -> None:

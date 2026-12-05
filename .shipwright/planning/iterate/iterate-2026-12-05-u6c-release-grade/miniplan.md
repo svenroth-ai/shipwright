@@ -3,7 +3,7 @@
 - **Run ID:** iterate-2026-12-05-u6c-release-grade
 - **Type:** feature (campaign `intent-pyramid`, unit U6c; spec: the unit's sub-iterate spec)
 - **Complexity:** medium (declared by the campaign brief; the classifier says small, the floor only rises)
-- **Spec impact:** MODIFY FR-01.10 (new AC21) and FR-01.18 (new AC11); no new FR (FOLD: both complete an existing function)
+- **Spec impact:** MODIFY FR-01.10 (new AC21) and FR-01.18 (new AC09); no new FR (FOLD: both complete an existing function)
 
 ## Goal
 
@@ -22,7 +22,7 @@
 | `plugins/shipwright-changelog/scripts/lib/release_prepare.py` | edit: one call after the run state is saved, `drift_sweep` key, notices |
 | `plugins/shipwright-grade/scripts/lib/intent_note.py` | new: the two sentences and the existence check |
 | `plugins/shipwright-grade/scripts/lib/render_{terminal,markdown}.py`, `html_report.py`, `scripts/tools/grade.py` | edit: optional `intent_note=` keyword; absent = byte-identical |
-| `.shipwright/planning/01-adopted/spec.md` | FR-01.10 AC21, FR-01.18 AC11 |
+| `.shipwright/planning/01-adopted/spec.md` | FR-01.10 AC21, FR-01.18 AC09 |
 | `docs/hooks-and-pipeline.md` | the sweep (changelog) and the grade line |
 | tests | `shared/tests/test_intent_drift_sweep.py`, `plugins/shipwright-changelog/tests/test_release_drift_sweep.py`, `plugins/shipwright-grade/tests/test_intent_note.py` |
 

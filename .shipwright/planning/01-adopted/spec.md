@@ -1632,6 +1632,7 @@ A nested run uses its parent's grant.
   about it leaves the machine unless consent was given twice: once for reaching
   out at all, and again for doing so on a repository that is not public — so a
   permission granted broadly never sweeps a private repository along with it.
+- (E) [AC09] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0119"></a>
 ### FR-01.19 — Recovery of a broken shared branch
@@ -1679,7 +1680,6 @@ A nested run uses its parent's grant.
   not that it is safe, and never in place of an examination by a person. Where
   it works without the project's own records it is an estimate made from the
   outside and says so, and it recommends nothing and changes nothing.
-- (E) [AC11] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0120"></a>
 ### FR-01.20 — Context-Cost Meter
