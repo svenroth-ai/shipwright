@@ -14,12 +14,12 @@ product: Shipwright
 - NG-01: Not a stack framework: it does not prescribe how your application is built, technology rules are a profile you choose or write yourself. [assumption]
 - NG-02: Not a plain code generator: code is generated automatically, but only inside the guardrails of Shipwright (plan, tests, checks and review), and you still own the intent and the check of what comes out. [assumption]
 - NG-03: Not a hosting platform: it releases your app to a hosting target you configure, it does not run your app for you. [assumption]
-- NG-04: Not an automated planning suite: its inbox and triage help you work off findings and open work, but it does not plan or steer your product roadmap for you. [assumption]
+- NG-04: Not a full project-planning suite: its inbox, triage and reminders help you keep the overview and not forget anything, but it does not plan or steer your product roadmap for you. [assumption]
 
 ## Capabilities
 
 - CAP-01 Build new: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose. [assumption]
-- CAP-02 Verify: Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired. [assumption]
+- CAP-02 Verify: Every change is reviewed by independent reviewers, tested, scanned and re-checked on the code host before it can merge, what other tools read from Shipwright cannot change format unannounced, and a broken shared branch is named and repaired. [assumption]
 - CAP-03 Ship: A finished version goes live with readable release notes and a safe way back. [assumption]
 - CAP-04 Prove: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F. [assumption]
 - CAP-05 Evolve: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open. [assumption]
