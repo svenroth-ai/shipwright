@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: dependency | Severity: high**\n  **Finding:** The change spec's Done-when and reader inventory explicitly include the webui (`shipslog-docs-reader.ts`, e2e A16/A16b), but the mini-plan declares \"the WebUI is out of scope\" and contains no work item touching it. If the reader renders or links to the \"Test Progression\" table being dropped (or anchors into the body), A16/A16b could go red with the file merged.\n  **Suggestion:** Either inventory the webui reader and confirm it only depends on path/header (add it to the shared inventory test), or explicitly document that its e2e seeds/renders are body-agnostic with evidence. Don't resolve a scope conflict by fiat in the mini-plan.\n\n- **Category: risk | Severity: medium**\n  **Finding:** Dropping the per-event \"Test Progression\" table is a content change to the file body, while Work item 3 asserts \"nothing reads the body; path and header are kept, so all stay green.\" That claim is load-bearing but not evidenced in the plan \u2014 `audit_staleness.py`, `pr_review_skip_safety.py`, and the docs reader are exactly the kind of tools that hash, grep, or diff bodies.\n  **Suggestion:** Make the inventory test verify body-independence concretely: mutate the body and assert every reader still passes, rather than relying on the round-trip generator test (which only pins self-consistency).\n\n- **Category: edge-case | Severity: medium**\n  **Finding:** The \">= half of the largest run\" heuristic for `_latest_suite.full_suite_events` is fragile: a single large run sets the bar; a deliberately partial-but-large run (e.g., a targeted e2e subset at 60% of full) is misclassified as \"full\"; and with only one event ever recorded, everything qualifies.\n  **Suggestion:** Prefer an explicit flag from the suite event itself (run-type/full-suite metadata) if it exists; if the heuristic is kept, add tests for the single-run baseline and the large-partial-run case, and document the cutoff in `hooks-and-pipeline.md` where \"only real full suites\" is promised.\n\n- **Category: edge-case | Severity: low**\n  **Finding:** Drill-down rows from RTM `build_rows` need handling for requirements with zero events (empty Last verified / event-count links) and for events whose tests are all skipped \u2014 \"skip-aware Result\" is mentioned but the skip-only outcome (pass-with-skips vs. effectively-untested) should be pinned in tests.\n  **Suggestion:** Add explicit test cases for the no-events and all-skipped requirement rows.\n\n- **Category: dependency | Severity: low**\n  **Finding:** The brief says capabilities now run CAP-01\u2013CAP-09 and scenarios SCN-01\u2013SCN-17; the drill-down is RTM-derived so it likely inherits correct IDs, but any hardcoded FR/event references in `test_evidence.py` or the docs (`hooks-and-pipeline.md` reader-inventory section) could still cite stale SCN/CAP numbering from the brief.\n  **Suggestion:** Grep the touched files for stale identifiers before merge.\n\n- **Category: approach | Severity: low**\n  **Finding:** \"Done when\" includes \"snapshot lists updated\" but no Work item covers it \u2014 likely an oversight given the generator round-trip test, but it should be a checklist item so it isn't dropped when tests pass first.\n  **Suggestion:** Add snapshot-list update to the Work list explicitly.\n\nNo security concerns: this is generator/docs logic over internal artifacts with no input parsing of untrusted data.\n\nOverall: the core design (keep path/header, RTM-driven drill-down, real-suites-only synthesis) is sound, but the plan's central safety claim \u2014 \"nothing reads the body\" \u2014 is unverified and contradicted by its own scope handling of the webui, and the full-suite heuristic needs either metadata or hardened tests.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 High \u2014 The WebUI prerequisite and snapshot updates are missing.** The specification calls for a WebUI iterate that makes `shipslog-docs-reader.ts` tolerate an absent `test-evidence.md`. Keeping the file in the seeded fixtures only exercises the present-file path. Complete the WebUI prerequisite first, cover absence in A16/A16b alongside the merged-file case, and name the snapshot lists that will be updated and verified.\n2. **Approach \u00b7 High \u2014 The run-size threshold cannot establish that a suite was run in full.** A targeted run can execute more than half the tests in the largest recorded run and still appear under \u201cFull Suite Runs.\u201d Use an explicit invocation or event marker that establishes full-suite scope. If historical events lack that evidence, omit the ambiguous runs from the table and test that a large partial run stays out.\n3. **Risk \u00b7 Medium \u2014 The proposed inventory test may miss reader-specific breakage.** The plan says readers ignore the body, but preserving the path and header alone does not demonstrate that migration, churn merge, staleness, and review-skip behavior still works with the new format. Map each inventoried reader to an existing test and exercise the merged artifact through those entry points. Add focused cases only where that coverage is missing.\n4. **Dependency \u00b7 Medium \u2014 The required review gates are absent from the plan.** Track the ADR, recorded Opus review cascade, and F11 as explicit completion gates alongside the acceptance checks.\n\nKeeping the artifact path and reusing RTM row construction are sound choices. This review is based on the supplied text because workspace reads were blocked, so the reader inventory and existing test coverage remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6a2-test-evidence-merge",
+    "at": "2026-12-05T15:25:39.625344+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

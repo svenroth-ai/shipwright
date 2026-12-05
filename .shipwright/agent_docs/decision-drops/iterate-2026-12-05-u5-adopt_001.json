@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u5-adopt",
+  "date": "2026-12-05",
+  "section": "Iterate — feature: adopt derives product intent as assumptions",
+  "title": "Adopt writes intent.md as assumptions only",
+  "context": "Onboarding produced requirements but no intent layer, so every adopted repo started the intent pyramid empty.",
+  "decision": "An optional intent block in enrichment.json becomes intent.md (all assumption), a Capability column, Scenario paths and one question per element; an existing intent.md is never rewritten.",
+  "consequences": "Adopted repos get an intent layer to confirm later; gate P can check them; nothing adopt writes is ever confirmed.",
+  "rationale": "What code does is what exists, not what is wanted, so only a person may confirm it.",
+  "rejected": "Write nothing and draft intent later; a separate adopt command; a plain import of the shared parser (lib collision).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u5-adopt-intent-as-assumptions.md"
+}

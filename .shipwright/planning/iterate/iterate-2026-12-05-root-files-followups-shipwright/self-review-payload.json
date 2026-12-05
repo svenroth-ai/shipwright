@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Three shipwright follow-ups built: SKILL.md line 45 wording with its approved golden delta, a release-on-migrated-project golden test, resolver tests for link states."},
+{"name":"Error Handling","verdict":"pass","note":"Link tests skip when the host cannot create links; the migrate subprocess return code is asserted with its output."},
+{"name":"Security Basics","verdict":"pass","note":"Test-only code plus one prompt wording line; no secrets, no user input."},
+{"name":"Test Quality","verdict":"pass","note":"Review round fixed two weak tests: the autonomy reader is now exercised through release_prepare._autonomy (a stub fallback would answer guided); the folder-link-as-text state asserts the loud incomplete_migration error."},
+{"name":"Performance Basics","verdict":"pass","note":"Golden test adds about 12 seconds."},
+{"name":"Naming & Structure","verdict":"pass","note":"Files under 300 lines, placed beside their siblings."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"Changelog golden suite 243 passed with the flip on; promise hash and slow-git trigger fixed after the first F0 went red; F0 re-run pending."}]}

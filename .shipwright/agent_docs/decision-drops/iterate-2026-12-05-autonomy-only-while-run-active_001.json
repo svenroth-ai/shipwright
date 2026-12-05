@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-autonomy-only-while-run-active",
+  "date": "2026-12-05",
+  "section": "Iterate - bug: autonomy counts only while the run is active",
+  "title": "A project's autonomy value counts only while the pipeline run is active",
+  "context": "The run config keeps its autonomy value and brief_package after the pipeline ends. The design and plan checks and the autonomous-record tools read them, so a hand session in a finished project acted as an autonomous run (triage trg-10df61b8, D173).",
+  "decision": "is_autonomous_design_run returns False once the run config says status complete; the value is not reset at run end. A missing status, in_progress, needs_validation and failed stay active.",
+  "consequences": "A hand re-run of design or plan on a finished project is interactive again, including for a brief-package project. A new pipeline run sets in_progress and is autonomous again. Iterate calls none of these readers, so autonomous campaigns are unaffected. The plan skill reference step-9-completion.md line 175 still states the old rule; it is plugin prose bound to the conversion pins and is left for a separate delta.",
+  "rationale": "Option B was chosen by the operator over a reset at run end: a reset would not fire when a run crashes and never ends.",
+  "rejected": "Option A, resetting the value when a run ends: breaks when a run never reaches its end.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

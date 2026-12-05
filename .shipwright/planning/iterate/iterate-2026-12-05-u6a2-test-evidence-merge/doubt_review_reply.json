@@ -1,0 +1,59 @@
+## Doubt review: U6a2 test evidence (reviewed commit 37c50a2f5)
+
+Claims 1 and 2 survive. Claim 3 falls: on real data the new layer columns contradict the status next to them. That is a high doubt the implementer has to fix or rebut before commit. There are also two medium doubts and two low ones.
+
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-module coupling (compliance generator reshaping a file read by verifiers, the dashboard and the sibling WebUI repo)",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "(3) the drill-down's layer glyph mapping behaves correctly on real data",
+      "disproof_attempt": "The committed test-traceability.json (schema v4) has 0 tests with executed pass or fail; every one is 'not_run'. So every coverage value present is 'MISSING'; layer_cells passes that raw value through and the drill-down turns it into 'missing' on practically every row, next to a Status from build_rows that does not treat 'tagged but not run' as a gap. Rows read 'Tested' beside 'missing'. Second defect: coverage only lists REQUIRED layers, so a layer that is not required renders as an em dash, and 'n/a' never appears on real data. The unit test uses a hand-made manifest, so it cannot catch either problem.",
+      "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+      "line": 163,
+      "what_would_resolve_it": "Derive the cell from layer_problems plus index.tagged: required + tagged + not run -> 'tagged, not run'; required + untagged -> 'none tagged'; recorded fail -> 'failed'; not required -> 'n/a'. Add a test built from a not_run-only manifest."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "(2) removing the per-event table loses no evidence a gate or dashboard needs",
+      "disproof_attempt": "compliance_report.py:274 still writes '{gap} testable change(s) without tests - see test-evidence.md' into the dashboard WARN row. Only the removed Test Progression table identified which changes those were. The WARN pointer now leads to a document that cannot answer it.",
+      "file": "plugins/shipwright-compliance/scripts/lib/compliance_report.py",
+      "line": 274,
+      "what_would_resolve_it": "Point the WARN row to where the gap is visible (event log, traceability matrix), or list the untested changes."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "every test pinned to the removed table was updated",
+      "disproof_attempt": "test_markdown_table_wrap_drift.py:158-162 still holds case 'test_evidence.test_progression.description'. It now passes only by accident, because the needle event carries review_type='self-review' and reaches the Code Review Evidence table.",
+      "file": "plugins/shipwright-compliance/tests/test_markdown_table_wrap_drift.py",
+      "line": 158,
+      "what_would_resolve_it": "Rename the case to the cell it actually exercises."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "the reader inventory (doc table and pin test) is accurate",
+      "disproof_attempt": "pr_review_skip_safety.py:107 names only 'test-evidence-index.json'. The doc carries two contradictory rows and the pin uses a literal that matches the index filename.",
+      "file": "docs/hooks-and-pipeline.md",
+      "line": 4527,
+      "what_would_resolve_it": "Delete the first row and drop the READERS entry."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "the drill-down cannot drift from the RTM",
+      "disproof_attempt": "_last_verified in the drill-down re-implements _rtm_capability_view.last_verified with a cross-file anchor instead of the same-file one.",
+      "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+      "line": 174,
+      "what_would_resolve_it": "Give last_verified an anchor-builder parameter and reuse it, or accept the copy."
+    }
+  ],
+  "summary": "1 high (contract), 2 medium, 2 low. Claim 1 holds. Claim 2 holds for gates, not for the dashboard pointer. The full-suite filter holds."
+}
+```

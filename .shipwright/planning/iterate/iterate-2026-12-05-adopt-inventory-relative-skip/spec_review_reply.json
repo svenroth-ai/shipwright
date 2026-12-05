@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "Second pass PASS (first pass on ffe75217a was REJECT: the regression test could not fail if skipping below the root broke). AC1 both places use relative parts: met. AC2 folders below the root still skipped and provable by the parametrized test (Ghost, node_modules, build fixtures, exact usage_count 3): met. AC3 new test fails on old code: met. AC4 no other behaviour changed: met. The folder_introspector._count_loc change is the same bug, one line, tested: accepted as in scope. Optional note from the reviewer: _count_loc now measures below the classified folder; negligible edge."
+}

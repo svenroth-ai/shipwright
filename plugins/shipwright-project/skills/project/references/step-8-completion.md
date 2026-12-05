@@ -97,6 +97,26 @@
    also surfaces as a blocking `fr_trace_coverage` result; the same
    retroactive pass resolves it.
 
+8. **Intent before requirements (intent pyramid U4)** — `check_intent_first`
+   (`shared/scripts/tools/verifiers/intent_first_check.py`), registered in the same
+   `run_project_checks` dispatcher, WARNING severity until the gate P flip (U11): for a Full
+   Application project `.shipwright/planning/intent.md` exists and parses, every live FR names
+   one existing capability in its `Capability` column, every capability has an FR, and a
+   `## Scenario paths` row leads through every capability. Fix a warning by completing the
+   table (Step 6); an intent change after `confirm` goes through `/shipwright-iterate`'s change flow (the draft is frozen then), never by hand-editing statuses. `confirm` exits 1 and prints `unresolved` when F11 would still red the file: an `unticked ... still in intent.md` line means asking dialog 1 for the non-goals again before committing; a `confirmed` without a verified record is never fixed by hand. ANY `unresolved` line (exit 1) leaves `intent.md` untouched, so `draft` still works, and the phase does NOT complete (no `phase_completed` record) while `confirm` exits 1. Split the remedy by line type. A line that starts with an element id (`NG-02: unticked ... still in intent.md`, `no recorded confirmation`, `hash mismatch`): re-run `intent_confirm_question.py` for the group that holds that id and pass its question UNCHANGED to the person (never a hand-built question: the hook marks any other shape unverified), then run `confirm` again. STOP and hand it to the operator (naming the record file or element id) when: the same line is still printed after ONE re-ask (whatever kind of answer the person gave); the line is about a record FILE (chain broken, not written by the hook, wrong folder); `intent_confirm_question.py` itself exits 1; the line is any other shape; or the run is non-interactive (no dialogs are asked there). Never loop and do not touch `.shipwright/intent-confirmations.d/`. The same rules, with
+   the size information, are audit group P (advisory, `/shipwright-compliance`).
+   Before printing, let code set the statuses (ask dialog 1 again first if Step 6 changed any text):
+
+   ```bash
+   uv run "{shared_root}/scripts/tools/intent_write.py" confirm --project-root "$(pwd)"
+   ```
+
+   Then print the capability summary and the page link for the final banner:
+
+   ```bash
+   uv run "{shared_root}/scripts/tools/intent_render.py" --project-root "$(pwd)" --summary
+   ```
+
 ## Phase complete — update pipeline state
 
 Iterate 12.1 brings the project plugin to full Minimum Phase Completion
@@ -170,6 +190,8 @@ Created {N} split(s):
   ...
 
 Project manifest: project-manifest.md
+{Intent: the output of `intent_render.py --summary`, verbatim (one line per capability + the page link);
+ say plainly when elements are still "assumption" because nothing was asked (Codex, driven run)}
 {CLAUDE.md: Generated (Full Application only)}
 {AGENTS.md: Generated (Full Application only)}
 {.shipwright/agent_docs/: Generated (Full Application only)}

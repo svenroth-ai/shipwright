@@ -1,0 +1,46 @@
+{
+  "section": "U6a2-test-evidence-merge",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "docs/hooks-and-pipeline.md",
+      "line": 4531,
+      "finding": "The reader inventory table has two rows for `pr_review_skip_safety.py`, and they contradict each other. Row 4531 says the file names test-evidence.md in a comment. Row 4532 says it names `test-evidence-index.json`, 'not this file'. The source agrees with the second row: `plugins/shipwright-security/scripts/lib/pr_review_skip_safety.py:107` mentions only `test-evidence-index.json`. This table is the single source of truth (SSOT) the later drop step will rely on, so the stale row is a real error.",
+      "suggestion": "Delete row 4531 and keep the correct row 4532. Also check whether this module belongs in the reader inventory at all (see the next finding)."
+    },
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shared/tests/test_test_evidence_readers_inventory.py",
+      "line": 875,
+      "finding": "The inventory pins `pr_review_skip_safety.py` as a reader with the literal 'test-evidence'. That literal matches only `test-evidence-index.json`, which is a different file. So the pin passes for a module that does not read test-evidence.md, and it would not fail if that module started naming the real file or stopped doing so. `churn_merge.py` has the same looseness: it builds the name as \"test-evidence\" plus a suffix (shared/scripts/lib/churn_merge.py:33), so that loose literal is unavoidable there. For the security module, though, the entry is simply wrong. This also contradicts the module docstring's claim that 'each entry must still name the file'.",
+      "suggestion": "Remove `pr_review_skip_safety.py` from READERS, since it is not a reader of this file. Keep `churn_merge` with a short comment that it builds the name from a stem. Optionally add `adr_seeding.py`, which the doc table lists but the pin omits, so the doc and the pin match."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+      "line": 457,
+      "finding": "The docstring of `_full_suite_runs_from_work_events` still says the rows are capped 'at the last _SYNTHESIS_CAP in file order'. Line 467 now sorts by `_ts_key(timestamp)` before capping, so it keeps the newest by time, not by file order. No test covers this behaviour change: every fixture is already in time order. The comment 'File-order preserved: ev-A first' in test_test_evidence_synthesis.py (around line 240) now describes time order too.",
+      "suggestion": "Change the docstring to 'cap at the newest _SYNTHESIS_CAP by timestamp'. Add one test with events written out of time order, asserting that the newest-by-time run is kept and rows appear in time order. Reword the synthesis test comment to match."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "plugins/shipwright-compliance/scripts/lib/test_evidence.py",
+      "line": 263,
+      "finding": "`test_evidence.py` imports the private helper `_ts_key` from `_latest_suite`. A leading underscore marks a module-internal helper, so this cross-module use bypasses the module's public surface (`full_suite_events` and `resolve_latest_full_suite`).",
+      "suggestion": "Either let `full_suite_events` return its events in time order (one owner for both 'what is a full suite' and its order), or export the key under a public name such as `timestamp_key`."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-compliance/scripts/lib/_test_evidence_drilldown.py",
+      "line": 174,
+      "finding": "Reducibility D (duplication, boy-scout, non-blocking). `_last_verified` repeats `_rtm_capability_view.last_verified` (lines 191-196) except for the link target: cross-file `event_anchor(id, RTM)` here versus in-file `_evt_anchor_ref` there. About 6 lines could be saved by passing the anchor function as a parameter. The output and the tests (the `[iter](traceability-matrix.md#evt-...)` assertion) would stay unchanged. G5 arguably applies (two documents, two link forms), so this is advisory only.",
+      "suggestion": "Optional: let `last_verified(latest, shown, anchor=_evt_anchor_ref)` take the anchor function and call it with `lambda i: event_anchor(i, RTM)` from the drill-down."
+    }
+  ],
+  "notes": "Architecture rules block read from conventions.md (profile shipwright-monorepo, a single well-formed block). The diff breaks no declared rule. The profile-id comparison and the mechanism-path existence check were not run in this review. Spec coverage: the per-requirement drill-down (status, latest result, layer state) and the real-full-suite filter match FR-01.10 AC19. The reader inventory and hooks-and-pipeline.md were updated. The snapshot lists are unchanged on purpose because the file stays. The spec's 'webui e2e green' criterion cannot be checked from this diff. The known half-of-largest heuristic was accepted and is not re-raised. No external LLM review was run."
+}

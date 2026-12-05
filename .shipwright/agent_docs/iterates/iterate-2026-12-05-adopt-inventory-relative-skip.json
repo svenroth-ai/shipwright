@@ -1,0 +1,62 @@
+{
+  "run_id": "iterate-2026-12-05-adopt-inventory-relative-skip",
+  "date": "2026-12-05T14:08:59.915359Z",
+  "event_at": "2026-12-05T13:38:19.235980+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/adopt-inventory-relative-skip",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-adopt-inventory-relative-skip",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a project under build/, .cache/ or dist/ keeps its components and exact usage count in the component inventory",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_component_inventory.py::test_inventory_works_for_a_project_that_lives_under_a_skipped_folder_name[build|.cache|dist] PASSED (fails on the old code)"
+      },
+      {
+        "behavior": "skipped folders BELOW the project (dist, node_modules, build) are still ignored by the component scan and the usage count",
+        "disposition": "tested",
+        "evidence": "same test: Ghost absent, usage_count stays 3; a skip that never skips fails 3 tests (mutation)"
+      },
+      {
+        "behavior": "a project under build/ keeps its lines of code per layer, a build/ folder below it is still ignored",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_folder_introspector.py::test_loc_is_counted_for_a_project_that_lives_under_a_skipped_folder_name PASSED (fails on the old code)"
+      },
+      {
+        "behavior": "nothing else in adopt changed",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests (832, Python 3.11) PASSED; F0 WSL green, diff coverage 100 percent"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest plugins/shipwright-adopt/tests/test_component_inventory.py plugins/shipwright-adopt/tests/test_folder_introspector.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 15,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-adopt-inventory-relative-skip/surface_verification.log",
+    "timestamp": "2026-12-05T14:08:59.036Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

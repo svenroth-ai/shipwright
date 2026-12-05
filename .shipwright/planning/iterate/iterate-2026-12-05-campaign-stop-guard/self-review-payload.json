@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"AC1-AC11 implemented and tested; spec-reviewer PASS on the final text; AC text aligned with the unlogged kill switch and ownership-only runner scoping."},
+{"name":"Error Handling","verdict":"pass","note":"Every internal error fails open and is logged (fail-open, repeats named); unreadable state allows and is logged; decision-log failures are reported on stderr; a stop never traps (3 futile / 40 total bounds)."},
+{"name":"Security Basics","verdict":"pass","note":"Unit ids sanitized and capped in the model-facing reason; session id sanitized by read_run_pointer; campaign blocker recording refused for a foreign session; kill switch is not named to the model. Residual: a model that edits state files can end its own stop (accepted, documented)."},
+{"name":"Test Quality","verdict":"pass","note":"72 behavioural tests in 4 shared files plus 7 hook-boundary tests with the real lock writer and the real autonomous_loop.py writer; each test asserts the decision and the logged reason; one test per review finding."},
+{"name":"Performance Basics","verdict":"pass","note":"Hook is one process per Stop; transcript scanned incrementally (offset stored); kill switch and sessionless exits do no I/O; decision log capped at 200 rows."},
+{"name":"Naming & Structure","verdict":"pass","note":"Pure helpers in campaign_stop_hints.py, state in campaign_stop_state.py, decision in campaign_stop_guard.py; all files under 300 lines; reuses iterate_stop_guard primitives."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Lock file, loop_state.json, run pointer, Stop payload and blocker store are read through the real writers in the integration tests (cross_component)."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene.py --diff: no findings."}
+]}

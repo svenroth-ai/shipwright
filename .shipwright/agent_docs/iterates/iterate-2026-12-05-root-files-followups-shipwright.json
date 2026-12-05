@@ -1,0 +1,77 @@
+{
+  "run_id": "iterate-2026-12-05-root-files-followups-shipwright",
+  "date": "2026-12-05T09:35:26.976790Z",
+  "event_at": "2026-12-05T07:42:58.762466+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/root-files-followups-shipwright",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-root-files-followups-shipwright",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "release prepare and the dry-run aggregate answer the same on a project moved with the real migration tool (flip on); the move adds exactly one commit",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_release_on_migrated_project.py::test_release_prepare_answers_the_same_on_a_migrated_project PASSED"
+      },
+      {
+        "behavior": "a dispatched release reads its autonomy from the moved run config (a stub fallback would answer guided)",
+        "disposition": "tested",
+        "evidence": "test_release_on_migrated_project.py::test_a_dispatched_release_reads_the_autonomy_from_the_moved_run_config PASSED"
+      },
+      {
+        "behavior": "the resolver names the new place when the config folder is a junction or symlink",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_layout_link_states.py::test_a_linked_config_folder_resolves_to_the_new_place PASSED"
+      },
+      {
+        "behavior": "a file link that arrived as text resolves to the new place",
+        "disposition": "tested",
+        "evidence": "test_layout_link_states.py::test_a_file_link_that_arrived_as_text_resolves_to_the_new_place PASSED"
+      },
+      {
+        "behavior": "a folder link that arrived as text is a loud incomplete_migration",
+        "disposition": "tested",
+        "evidence": "test_layout_link_states.py::test_a_folder_link_that_arrived_as_text_is_a_loud_incomplete_migration PASSED"
+      },
+      {
+        "behavior": "a dangling link is a copy, with and without a root stub",
+        "disposition": "tested",
+        "evidence": "test_layout_link_states.py dangling-link tests (skip on hosts without symlinks; run on Linux CI) PASSED"
+      },
+      {
+        "behavior": "SKILL.md line 45 wording under the golden freeze",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py + golden_lock.py --check ok; F0 WSL green"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/tests/test_layout_link_states.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 5,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-05-root-files-followups-shipwright/surface_verification.log",
+    "timestamp": "2026-12-05T09:35:26.071Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

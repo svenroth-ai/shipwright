@@ -60,6 +60,21 @@ def parse_screen_linked_frs(html_path: Path) -> list[str]:
     return ids
 
 
+# A flow realises a key scenario of ``intent.md`` and names it the same way: ``<!-- Scenario: SCN-02 -->`` (intent pyramid U4).
+_SCENARIO_COMMENT_RE = re.compile(r"<!--\s*Scenario:\s*(?P<ids>[^>]*?)\s*-->", re.IGNORECASE)
+_SCN_ID_RE = re.compile(r"^SCN-\d{2,}$")
+
+
+def parse_flow_scenarios(html_path: Path) -> list[str]:
+    """The ``SCN-nn`` ids of a flow's ``<!-- Scenario: ... -->`` comment; ``[]`` for a flow that names none (or an unreadable file)."""
+    try:
+        found = _SCENARIO_COMMENT_RE.findall(html_path.read_text(encoding="utf-8", errors="ignore"))      # every comment counts, in file order
+    except OSError:
+        return []
+    ids = [t.strip() for comment in found for t in comment.split(",")]
+    return list(dict.fromkeys(t for t in ids if _SCN_ID_RE.match(t)))
+
+
 _REQ_COMMENT_RE = re.compile(rb"[ \t]*<!--\s*Requirements:[^<]*?-->[ \t]*(?:\r?\n)?", re.IGNORECASE)  # a comment holds no "<": a literal inside a script cannot cut markup
 _HTML_OPEN_RE = re.compile(rb"<html(?=[\s>])[^>]*>", re.IGNORECASE)  # not <html-preview>
 _DOCTYPE_RE = re.compile(rb"<!doctype[^>]*>", re.IGNORECASE)
@@ -142,6 +157,7 @@ def scan_designs_dir(designs_dir: Path) -> dict:
                     "name": f.stem,
                     "file": f"flows/{f.name}",
                     "status": "complete",
+                    "scenarios": parse_flow_scenarios(f),
                 })
 
     uploads_dir = designs_dir / "uploads"

@@ -16,7 +16,6 @@ from scripts.lib.data_collector import (
     collect_all,
 )
 from scripts.lib.test_evidence import (
-    _classify_work_event_layer,
     emit_test_failure_triage,
     generate,
     generate_file,
@@ -62,32 +61,6 @@ class TestGenerate:
         assert "| Total sections tested | 0 |" in result
 
 
-class TestProgressionOrder:
-    def test_newest_event_first(self, empty_project_root: Path):
-        """Row 1 in Test Progression table is the newest event."""
-        data = ComplianceData(project_root=empty_project_root, timestamp="2026-04-06T00:00:00Z")
-        data.work_events = [
-            WorkEvent(
-                id="ev-old", timestamp="2026-04-01T10:00:00Z", source="build",
-                section="01-auth", tests_passed=10, tests_total=10,
-            ),
-            WorkEvent(
-                id="ev-new", timestamp="2026-04-05T10:00:00Z", source="iterate",
-                description="Add login flow", tests_passed=15, tests_total=15,
-            ),
-        ]
-        result = generate(data)
-        lines = result.splitlines()
-        # Find data rows in Test Progression table (skip header/separator)
-        table_rows = [
-            l for l in lines
-            if l.startswith("| ") and ("build" in l or "iterate" in l)
-        ]
-        assert len(table_rows) >= 2
-        assert "iterate" in table_rows[0], "Newest event (iterate) should be first row"
-        assert "build" in table_rows[1], "Older event (build) should be second row"
-
-
 def _make_data(tmp_path, *, baseline=0, tests_passed=830, tests_total=831):
     """Helper to build ComplianceData with one work event for baseline tests."""
     data = ComplianceData(project_root=tmp_path, timestamp="2026-04-06T00:00:00Z")
@@ -107,7 +80,7 @@ def _make_data(tmp_path, *, baseline=0, tests_passed=830, tests_total=831):
 class TestSkipAwareResult:
     """A work_completed event records merged work (green-at-merge by the Iron
     Law); its passed<total gap is SKIPPED tests, never failures. So the Test
-    Progression Result is never FAIL — it is PASS, with the gap surfaced."""
+    Drill-down Result is never FAIL — it is PASS, with the gap surfaced."""
 
     def test_baseline_failures_give_pass_baseline(self, tmp_path: Path):
         """A small gap within a known-failures baseline gets PASS (baseline)."""
@@ -141,48 +114,68 @@ class TestSkipAwareResult:
         assert "skipped" not in result
 
 
+@pytest.mark.covers("FR-01.10")
+class TestDrilldownReplacesProgression:
+    """U6a2: the per-event Test Progression table is gone; a per-requirement drill-down replaces it."""
+
+    def test_no_progression_table_and_one_drilldown_row_per_requirement(self, tmp_path: Path):
+        data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
+        data.requirements.append(
+            RequirementInfo(id="FR-01.02", text="Logout works", priority="Must", split="01-auth"))
+        result = generate(data)
+        assert "## Test Progression" not in result
+        assert "## Per-Requirement Drill-down" in result
+        rows = [l for l in result.splitlines() if l.startswith("| FR-01.0")]
+        assert len(rows) == 2
+        first = next(r for r in rows if r.startswith("| FR-01.01"))
+        assert "831/831" in first
+        assert "traceability-matrix.md#rtm-fr-0101" in first   # the link into the RTM's folded history
+        second = next(r for r in rows if r.startswith("| FR-01.02"))
+        assert "Never verified" in second and "| 0 |" in second
+
+    def test_all_skipped_requirement_is_never_a_failure(self, tmp_path: Path):
+        data = _make_data(tmp_path, baseline=0, tests_passed=0, tests_total=10)
+        data.work_events[0].tests_skipped = 10
+        result = generate(data)
+        row = next(l for l in result.splitlines() if l.startswith("| FR-01.01"))
+        assert "FAIL" not in row and "10 skipped" in row
+
+    def test_drilldown_omitted_without_requirements(self, tmp_path: Path):
+        data = _make_data(tmp_path)
+        data.requirements = []
+        assert "## Per-Requirement Drill-down" not in generate(data)
+
+    def test_drilldown_status_is_the_rtms_own(self, tmp_path: Path):
+        from scripts.lib._rtm_capability_view import build_rows
+
+        data = _make_data(tmp_path)
+        status = build_rows(data)[0].status
+        row = next(l for l in generate(data).splitlines() if l.startswith("| FR-01.01"))
+        assert f"| {status} |" in row
+
+    def test_layer_cells_come_from_the_traceability_manifest(self, tmp_path: Path):
+        manifest = tmp_path / ".shipwright" / "compliance" / "test-traceability.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"schema_version": 4, "requirements": {"01::FR-01.01": {
+            "id": "FR-01.01", "coverage": {"unit": "ok", "integration": "MISSING", "e2e": "n/a"}}}}),
+            encoding="utf-8")
+        row = next(l for l in generate(_make_data(tmp_path)).splitlines() if l.startswith("| FR-01.01"))
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        assert cells[4:7] == ["ok", "none tagged", "n/a"]   # Unit | Integration | E2E
+
+    def test_without_work_events_the_legacy_body_has_no_drilldown(self, tmp_path: Path):
+        """The RTM's legacy view reads sections there; a drill-down would say Never verified beside passing sections."""
+        data = _make_data(tmp_path)
+        data.work_events = []
+        assert "## Per-Requirement Drill-down" not in generate(data)
+
+
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):
         data = collect_all(project_root)
         path = generate_file(project_root, data)
         assert path.exists()
         assert path.name == "test-evidence.md"
-
-
-class TestLayerColumn:
-    """Iterate B.3 (ADR-057) — Test Progression Layer column classifier."""
-
-    def _we(self, **kwargs) -> WorkEvent:
-        defaults = dict(
-            id="ev-x", timestamp="2026-04-06T10:00:00Z", source="iterate",
-            description="test",
-        )
-        defaults.update(kwargs)
-        return WorkEvent(**defaults)
-
-    def test_unit_only(self):
-        we = self._we(tests_passed=10, tests_total=10, e2e_run=False)
-        assert _classify_work_event_layer(we) == "unit"
-
-    def test_e2e_only(self):
-        we = self._we(tests_passed=0, tests_total=0, e2e_run=True)
-        assert _classify_work_event_layer(we) == "e2e"
-
-    def test_mixed(self):
-        we = self._we(tests_passed=10, tests_total=10, e2e_run=True)
-        assert _classify_work_event_layer(we) == "mixed"
-
-    def test_neither(self):
-        we = self._we(tests_passed=0, tests_total=0, e2e_run=False)
-        assert _classify_work_event_layer(we) == "—"
-
-    def test_table_header_contains_layer_column(self, tmp_path: Path):
-        data = ComplianceData(project_root=tmp_path, timestamp="2026-04-06T00:00:00Z")
-        data.work_events = [self._we(tests_passed=5, tests_total=5)]
-        result = generate(data)
-        assert "Layer" in result
-        # Header row carries the new column between Source and New Tests.
-        assert "| # | Event | Source | Layer | New Tests | Suite Total | Result | Date |" in result
 
 
 class TestFullSuiteLayerColumns:

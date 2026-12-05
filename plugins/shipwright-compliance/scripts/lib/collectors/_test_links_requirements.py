@@ -212,7 +212,8 @@ def file_hit(tests_by_key: dict, acs_by_key: dict, req_key: str, layer: str,
 
 
 def build_requirement_nodes(requirements: dict, tests_by_key: dict,
-                             acs_by_key: dict | None = None) -> dict:
+                             acs_by_key: dict | None = None,
+                             scenarios_by_fr: dict | None = None) -> dict:
     """Shape each requirement into its manifest node (coverage per layer).
 
     Moved here from ``test_links.build_manifest`` when the ``invalid_ids``
@@ -227,6 +228,7 @@ def build_requirement_nodes(requirements: dict, tests_by_key: dict,
     would manufacture a permanent false deficit.
     """
     acs_by_key = acs_by_key or {}
+    scenarios_by_fr = scenarios_by_fr or {}
     req_nodes: dict = {}
     for key, req in requirements.items():
         tests_node: dict = {}
@@ -271,5 +273,11 @@ def build_requirement_nodes(requirements: dict, tests_by_key: dict,
             # OMITTED ENTIRELY when empty (no AC-scoped tag anywhere for this
             # requirement) — same churn rule as fold_map/invalid_ids.
             **({"acs": acs_node} if acs_node else {}),
+            # U6a1 (additive, minor fixture 4.1): the CAP the FR table names and the
+            # scenarios whose path passes this FR. Omitted when empty (same churn rule);
+            # a removed requirement carries neither (it is not part of any live path).
+            **({"capability": req.capability} if req.capability and req.is_active else {}),
+            **({"scenarios": scenarios_by_fr[req.id]}
+               if req.is_active and scenarios_by_fr.get(req.id) else {}),
         }
     return req_nodes

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-adopt-inventory-relative-skip",
+  "date": "2026-12-05",
+  "section": "Iterate - bug: adopt skip folders by relative path",
+  "title": "Adopt matches skipped folder names below the project, not the whole path",
+  "context": "component_inventory and folder_introspector matched build, dist and similar names against the absolute path, so a project living under a folder with such a name (a CI checkout, ~/.cache/tmp) lost every component and reported 0 lines of code.",
+  "decision": "Both helpers match the names against the path relative to the scanned root (one helper in component_inventory, relative_to in folder_introspector); the unreachable fallback was dropped.",
+  "consequences": "A project keeps its inventory wherever it lives; vendored and build folders below it are still skipped, and tests now place them where the scans reach.",
+  "rationale": "Only what lies inside the project says whether a folder is vendored output; the folders the project sits in say nothing.",
+  "rejected": "Keeping the absolute-path match and changing the test host paths: the bug would stay for every user who checks out under such a folder.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

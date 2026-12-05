@@ -7,15 +7,10 @@ never imports ``rtm_generator``, so no cycle.
 These render the navigable affordances the Requirements Traceability Matrix
 gained for usability:
 
-* :func:`fr_anchor_id` — the in-document anchor id stamped on each Requirements
-  Coverage row so the Verification Timeline FRs can link back to it.
+* :func:`fr_anchor_id` — the in-document anchor id stamped on each requirement row.
 * :func:`timeline_order` — newest-first (descending) Verification Timeline order.
 * :func:`resolve_repo_url` / :func:`commit_cell` — link a commit SHA to its
   GitHub diff when the project's ``origin`` remote is resolvable.
-* :func:`last_tested_cell` — link the ``(iter)`` token in Requirements Coverage
-  to the event's full row in the Verification Timeline.
-* :func:`link_frs` — link each declared FR in the Verification Timeline to its
-  coverage-row anchor.
 """
 
 from __future__ import annotations
@@ -23,8 +18,6 @@ from __future__ import annotations
 import re
 import subprocess
 from datetime import datetime, timezone
-
-from scripts.lib.event_display import event_anchor
 
 # Events whose timestamp won't parse sort below every real date (descending).
 _MIN_TS = datetime.min.replace(tzinfo=timezone.utc)
@@ -109,38 +102,9 @@ def commit_cell(commit: str, repo_url: str) -> str:
     return short
 
 
-def last_tested_cell(latest) -> str:
-    """``<date> (iter|build)`` with the ``iter`` token linked to the event's
-    Verification Timeline anchor (same document); build / non-canonical id stays
-    plain text."""
-    last_ts = latest.timestamp[:10]
-    if latest.source == "iterate":
-        frag = event_anchor(latest.id)
-        tag = f"[iter]({frag})" if frag else "iter"
-    else:
-        tag = "build"
-    return f"{last_ts} ({tag})"
-
-
-def link_frs(affected_frs, known_fr_ids) -> str:
-    """Verification Timeline FRs cell: declared FRs link to their coverage-row
-    anchor, FRs absent from the requirements set stay plain text. Mirrors the
-    prior ``+N`` overflow after the first three."""
-    parts = [
-        f"[{fr}](#{fr_anchor_id(fr)})" if fr in known_fr_ids else fr
-        for fr in affected_frs[:3]
-    ]
-    cell = ", ".join(parts)
-    if len(affected_frs) > 3:
-        cell += f" +{len(affected_frs) - 3}"
-    return cell
-
-
 __all__ = [
     "commit_cell",
     "fr_anchor_id",
-    "last_tested_cell",
-    "link_frs",
     "resolve_repo_url",
     "timeline_order",
     "utc_date",

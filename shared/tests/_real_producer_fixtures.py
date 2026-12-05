@@ -8,7 +8,8 @@ and ``_sweep_helpers`` are the same shape.
 ``seed_repo`` from the shared module is still the base: it commits the seven
 documents with plausible content. What is added here is the ``.shipwright`` tree
 the real producers need to derive anything *from* them. With no FRs and no tagged
-tests the RTM's layer cells come out empty either way, the
+tests the RTM's status carries no layer remark either way (FR-01.01 requires an e2e
+layer nothing is tagged to, which pass 2's RTM names once the manifest exists), the
 rtm←test-traceability ordering coupling cannot show, and the run settles in two
 passes instead of three — proving less than it appears to (measured).
 """
@@ -60,7 +61,7 @@ _SPEC_MD = """# Specification - probe / 01-core
 
 | ID | Area | Name | Priority | Description | Basis | Layers |
 |---|---|---|---|---|---|---|
-| FR-01.01 | Core | Widget list | Must | The operator can list widgets. | code | unit |
+| FR-01.01 | Core | Widget list | Must | The operator can list widgets. | code | unit, e2e (inferred) |
 | FR-01.02 | Core | Widget detail | Must | The operator can open one widget. | code | integration |
 """
 

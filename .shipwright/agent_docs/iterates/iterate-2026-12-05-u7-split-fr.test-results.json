@@ -1,0 +1,80 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-u7-split-fr",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 18337,
+      "skipped": 68,
+      "total": 18405
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 688,
+      "skipped": 1,
+      "total": 689
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "each criterion exactly once with unchanged text after the cut",
+          "disposition": "tested",
+          "evidence": "fr_split.py conservation check ok (catalog, bindings, names, shared tests) on --apply; shared/tests/test_fr_split.py passed in F0 full run"
+        },
+        {
+          "behavior": "test binding identical under the new ids; no stale FR-01.01/AC09-38 tag",
+          "disposition": "tested",
+          "evidence": "fr_split.py bindings check plus manifest re-check against a fresh regeneration; F0 full run green"
+        },
+        {
+          "behavior": "live catalog pins count 26 requirements in id order with basis, priority and layers",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_requirements_catalog_parsers.py, test_requirements_catalog_contract.py, test_fr_table_shape_convergence.py, test_fr_table_live_catalog_records.py PASSED (integration-tests green in F0 full run)"
+        },
+        {
+          "behavior": "D1 drift check no longer routes FR-01.01",
+          "disposition": "tested",
+          "evidence": "group_i_drift.drift_report on the live tree: 0 FR(s) routed (run after the cut)",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 32,
+        "covered_acs": 32
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

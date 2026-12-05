@@ -10,10 +10,10 @@ from shared.tests._architecture_rules_fixtures import RULES, TEMPLATE, _run, _sc
 from shared.tests.profile_test_fixtures import proj_dir, write_profile  # noqa: E402
 from shared.tests.profile_test_fixtures import profile_project, profile_user_dir  # noqa: E402,F401
 
-pytestmark = [pytest.mark.covers("FR-01.01/AC16"), pytest.mark.covers("FR-01.01/AC17")]
+pytestmark = [pytest.mark.covers("FR-01.26/AC16"), pytest.mark.covers("FR-01.26/AC17")]
 
 
-@pytest.mark.covers("FR-01.01/AC38")
+@pytest.mark.covers("FR-01.26/AC38")
 def test_scaffolded_conventions_carry_the_block(project, capsys):
     write_profile(proj_dir(project), "demo-stack", architecture_rules=RULES)
     path = _scaffold(project)

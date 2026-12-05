@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"AC16/AC17 (intent first, page + two dialogs + summary/link) and AC15 (flow scenario tag) are implemented in prompts, tools and tests; two briefs through real group P are green."},
+{"name":"Error Handling","verdict":"pass","note":"draft refuses bad input, a confirmed file and an unreadable file that still shows [confirmed]; ready/confirm exit 1 with a reason; unticked drops only on a verified record of the current text."},
+{"name":"Security Basics","verdict":"pass","note":"Agent never sets confirmed: draft forces assumption, confirm applies the F11 rule per element on hook records; never writes records; no shell interpolation of free text (JSON file via Write)."},
+{"name":"Test Quality","verdict":"pass","note":"27 shared, 7 compliance, 7 project, 3 design tests incl. the real hook, seeded gaps with parity against group P, resume guard, stale untick, legacy header."},
+{"name":"Performance Basics","verdict":"pass","note":"Small single-file reads only; no unbounded loops."},
+{"name":"Naming & Structure","verdict":"pass","note":"Logic in lib/intent_draft and lib/intent_summary, thin CLIs; SKILL.md 298 lines; check-design-gates.py kept at 300."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Probed draft -> hook records -> confirm -> F11 evaluate; draft -> group P; template header equals the canonical eight-column header."}
+]}

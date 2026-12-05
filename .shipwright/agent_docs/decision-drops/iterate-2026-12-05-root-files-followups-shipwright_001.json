@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-root-files-followups-shipwright",
+  "date": "2026-12-05",
+  "section": "Iterate — change: root-files follow-ups (shipwright)",
+  "title": "Root-files follow-ups: changelog wording, migrated-project release test, link-state tests",
+  "context": "The root-files campaign left three shipwright follow-ups open: SKILL.md line 45 named the old root file, no golden test released a migrated project, and link states of the new folder were unpinned.",
+  "decision": "Changed the SKILL.md wording with its approved golden delta, added a golden test that releases a project moved by the real migration tool, and added resolver tests for link states; the slow-git trigger list names the migration tool.",
+  "consequences": "A regression in how a release reads a moved project now fails a test. The resolver behaviour for links is pinned; no resolver code changed.",
+  "rationale": "Pins the flipped layout where the release reads it, not only in the resolver tests.",
+  "rejected": "Re-running every golden scenario on a migrated scratch: 243 scenarios already pass with the flip on and one moved-project test covers the layout dimension.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

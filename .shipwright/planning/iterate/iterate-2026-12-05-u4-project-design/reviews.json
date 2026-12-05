@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u4-project-design",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:02:16.699196+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The template header change (8 columns, new `Capability` column) is called out as a risk but the mitigation is thin. The FR table is read by `fr_table_reader`, gate P, and `check_intent_first` — any downstream consumer that still expects the old column count will break at runtime, not just in the \"converged-shape tests.\"",
+          "suggestion": "Enumerate every reader of the FR table explicitly (grep for the reader, not just the listed boundaries) and confirm each handles the new column before merging; consider a version marker in the header so old tools fail loudly rather than silently misparse.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Duplicating P1–P3 in the shared `check_intent_first` while group P remains the full set in the compliance plugin creates two sources of truth for the same rules. They can drift, and a project that passes the shared check can still trip group P.",
+          "suggestion": "Acceptable for this unit only if the compliance test explicitly asserts the shared short-form is consistent with group P's P1–P3 results on the same briefs — the plan says it runs both over the same briefs, so make that a permanent test, not a one-time probe. If the shared check is hand-coplicated logic instead of a subset invocation, that's the thing to fix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "confirm` semantics depend on hook-written records (`.shipwright/intent-confirmations.d/.jsonl`). Unhandled: what happens when the person edits `intent.md` between the two dialogs (statuses now stale relative to records), and what happens on a re-run of the project phase where `intent.md` already exists with confirmed elements.",
+          "suggestion": "The probes cover \"edited element\" and \"unticked non-goal\" individually, but add an explicit test for re-run idempotency (draft on an existing confirmed intent must not clobber confirmed text — the plan mentions \"keeps confirmed text\" for behavior #1; verify this is the same path as a phase re-entry, not just an in-session edit).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The scenario tag spec says a flow names \"the one\" key scenario, but a flow may plausibly realise more than one. If `scan_designs_dir` takes the first `<!-- Scenario: -->` comment or errors on multiples, that behavior is unspecified.",
+          "suggestion": "Decide and test: multiple tags = either all counted or first-wins with a note; also ensure the scanner ignores the tag inside fenced code blocks (design flows will contain HTML examples).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The summary link points at `.shipwright/runtime/intent-page.md` — a runtime-rendered artifact. If the page is only produced by running `intent_render.py --summary` manually, the \"page link\" shown at phase end can be a dead link unless the skill guarantees rendering first.",
+          "suggestion": "Either render the page as part of the phase's final step before showing the link (prompt change), or make the verification command part of the mandated step-8 flow and test that the link target exists at that point (behavior #3 covers byte-identity, not existence-at-link-time).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Minor: `intent_write.py` with two subcommands plus a separate `intent_render.py` and `intent_summary.py` is on the edge of sprawl, but given the confirmation hook boundary (confirm must go through code that matches recorded confirmations), the split looks justified — not a finding to change, just confirm `lib/intent_summary.py` isn't a single-use wrapper around trivial formatting; if it is, fold it into `intent_draft.py`'s module.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:01:57.103516+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: risk — Severity: medium**\n**Finding:** The template header change (8 columns, new `Capability` column) is called out as a risk but the mitigation is thin. The FR table is read by `fr_table_reader`, gate P, and `check_intent_first` — any downstream consumer that still expects the old column count will break at runtime, not just in the \"converged-shape tests.\"\n**Suggestion:** Enumerate every reader of the FR table explicitly (grep for the reader, not just the listed boundaries) and confirm each handles the new column before merging; consider a version marker in the header so old tools fail loudly rather than silently misparse.\n\n**Category: approach — Severity: medium**\n**Finding:** Duplicating P1–P3 in the shared `check_intent_first` while group P remains the full set in the compliance plugin creates two sources of truth for the same rules. They can drift, and a project that passes the shared check can still trip group P.\n**Suggestion:** Acceptable for this unit only if the compliance test explicitly asserts the shared short-form is consistent with group P's P1–P3 results on the same briefs — the plan says it runs both over the same briefs, so make that a permanent test, not a one-time probe. If the shared check is hand-coplicated logic instead of a subset invocation, that's the thing to fix.\n\n**Category: edge-case — Severity: medium**\n**Finding:** `confirm` semantics depend on hook-written records (`.shipwright/intent-confirmations.d/*.jsonl`). Unhandled: what happens when the person edits `intent.md` *between* the two dialogs (statuses now stale relative to records), and what happens on a re-run of the project phase where `intent.md` already exists with confirmed elements.\n**Suggestion:** The probes cover \"edited element\" and \"unticked non-goal\" individually, but add an explicit test for re-run idempotency (draft on an existing confirmed intent must not clobber confirmed text — the plan mentions \"keeps confirmed text\" for […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding** The plan puts intent first in the prompt and adds a warning, but leaves the requirement creation boundary unspecified. A resumed session could reach the requirement writer before a valid `intent.md` exists, and a generated FR row could name zero, multiple, or unknown capabilities. The two green briefs exercise the expected sequence only.  \n   **Suggestion** At the project-phase requirement creation step, require a successfully written, parseable intent and validate each new requirement’s single capability reference against it. Keep the project audit advisory. Add a regression test for resuming before the intent write completes.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** The confirmation probe covers edited text staying unconfirmed, but the page and final banner have no specified refresh point. The second dialog can change text or drop a non-goal after the first render, leaving the linked page stale. A byte-identical summary and page can still describe an earlier draft.  \n   **Suggestion** Render the page from the current `intent.md` before each dialog that refers to it, and render again after confirmation for the final banner. Test an edit between dialogs and verify that the final link and summary reflect the persisted intent and that the edited text requires fresh acceptance.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** Reimplementing P1–P3 as a shorter project check creates two definitions of the same rules. Agreement on two green briefs and one seeded gap leaves room for the implementations to diverge as capability references and scenario paths evolve.  \n   **Suggestion** Put the predicates that both callers need in one shared module. Let the project check report those findings as warnings while group P retains its additional checks and reporting. This preserves the plugin boundary and gives each shared rule one implementation.\n\n4. **Category** ri […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/intent_write.py",
+          "line": 88,
+          "finding": "The stderr hint still says 'ask dialog 1 again or fix the element' for every unresolved line. That contradicts the remedy the step-4 and step-8 prose now split by line type. For a record-file line (`<file> line N: chain broken`, `not written by the confirmation hook`, `must sit directly in the confirmation folder`) the prose says STOP and hand it to the operator. An agent that reads stderr rather than the prompt is pointed at a re-ask (which cannot clear a chain problem) or at 'fixing' something, which invites a hand edit. Code paths are correct; only the message is wrong.",
+          "suggestion": "Make the hint neutral and point to the rule, e.g. 'intent_write: unresolved confirmation problems (element-id lines: re-ask that group via intent_confirm_question.py; record-file lines: stop and hand to the operator): ...'. Or just print the lines and let the prompt decide.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-project/skills/project/references/step-4-confirmation.md",
+          "line": 59,
+          "finding": "The remedy split covers lines that start with an element id and record-file lines. `evaluate()` also produces `cannot verify: intent.md is unparseable (...)` (shared/scripts/lib/intent_confirmation_rule.py:76), which is neither. In practice `confirm_doc` probably raises on a parse error before it reaches `evaluate` (exit 1 with no report), so the line is likely unreachable through `confirm`. If it ever surfaces, the prose gives it no branch. Step 8 (line 106) has the same gap.",
+          "suggestion": "Optional: add 'any other line: stop and hand to the operator' as the catch-all in both prompts, so the split is total.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T14:02:22.978215+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc",
+      "reviewer_notes": "Verified at head 8719ad890 in the worktree. (1) Duplicated writer removed: `_apply_mode` and `_write` are gone, and both call sites (intent_write.py:77 draft, :93 confirm) use `lib.atomic_write.durable_atomic_write`. A grep across the worktree finds no remaining caller of `_write` or `_apply_mode`, and nothing in intent_write.py still uses `os` or `tempfile`, so dropping those imports is clean. The new import follows the existing `_SCRIPTS_ROOT` sys.path pattern with `# noqa: E402`, like its sibling `lib.*` imports, so it should import cleanly. I read it, I did not execute it. (2) LF bytes: `durable_atomic_write` (shared/scripts/lib/atomic_write.py:128-172) encodes str as strict UTF-8 and writes it in binary mode with no newline translation, so the digest stays a hash of the content. It also does `parent.mkdir(parents=True)` (the old `_write` did that too, so the draft into a fresh project still works), carries the destination mode, fsyncs, retries the Windows replace, and […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary/contract",
+          "file": "plugins/shipwright-project/skills/project/references/step-4-confirmation.md",
+          "line": 59,
+          "finding": "Claim under doubt: Step 4 and Step 8 give the same, complete stop condition for the confirm re-ask loop — Step 4 stopped only on 'an answer that stays unverified after one re-ask'; Step 8 (:106) stops on 'a latest answer that is still not a verified accept after one re-ask'. An already-confirmed element whose re-ask comes back as a verified reject or edit stays unresolved forever (intent_confirmation_rule.py:98-100; confirm_doc skips confirmed elements, intent_draft.py:127; draft refuses the file), so Step 4's bound never fires.",
+          "suggestion": "Use Step 8's wording in Step 4.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "ordering",
+          "file": "plugins/shipwright-project/skills/project/references/step-8-completion.md",
+          "line": 106,
+          "finding": "Claim under doubt: Step 8's bound 'still not a verified accept after one re-ask' always ends the loop — ACCEPTING = ('accept', 'select') (intent_confirmation.py:46), so a verified multi-select untick counts as an accept action. A confirmed non-goal unticked again stays red (intent_confirmation_rule.py:101), _unticked skips it (intent_draft.py:115), so the bound does not clearly fire while the prompt says re-ask. Only on the resumed-after-confirm path.",
+          "suggestion": "Phrase the bound by outcome, 'the same line is still printed after one re-ask: stop', not by answer type.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary/contract",
+          "file": "shared/scripts/tools/intent_confirm_question.py",
+          "line": 149,
+          "finding": "Claim under doubt: The element-id remedy (re-run intent_confirm_question.py, pass unchanged) always has a next step — intent_confirm_question.py can exit 1 on re-run (oversize element :152-155, visible_problem :149, plan mismatch). Neither prompt says what to do then; both forbid a hand-built question but did not say stop.",
+          "suggestion": "Add 'if it exits 1, stop and hand to the operator' to the element-id branch in both step-4-confirmation.md and step-8-completion.md.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T14:07:54.978051+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-project/skills/project/references/spec-generation.md (~line 180) vs. the adopt plugin's template",
+          "line": null,
+          "finding": "The project FR-table template gained the `Capability` column, but the diff does not touch `/shipwright-adopt`'s template or `fr_table_shape.FR_TABLE_HEADER`. The old text explicitly said the header was \"the one converged shape, emitted byte-identically by `/shipwright-project` and `/shipwright-adopt`\", and a root integration test (`integration-tests/test_fr_table_shape_convergence.py`, referenced in the diff's own docstring of `test_spec_generation_qr_fold.py`) pins that convergence. If adopt still emits the seven-column header, that convergence test now fails, and adopt-written projects diverge from what `fr_table_reader` / gate P see.",
+          "suggestion": "Verify `test_fr_table_shape_convergence.py` still passes; either update adopt's template to the eight-column header or make the convergence test accept both documented shapes explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py:278 (`results.append(flows_gate(designs_dir, project_root))`)",
+          "line": null,
+          "finding": "project_root` is referenced in `main()` but the diff does not show its definition. If `main()` only computed `designs_dir` (e.g., from `--designs-dir`), this is a NameError on every `--gate flows` run.",
+          "suggestion": "Confirm `project_root` is an existing local/arg in `main()`; if not, derive it (e.g., `designs_dir.parent.parent` or a `--project-root` arg) before shipping.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-design/scripts/checks/check-design-gates.py:143-147 (`flows_gate`)",
+          "line": null,
+          "finding": "Only the flows gate gains a `\"warnings\"` key; every other gate dict from `_gate` lacks it. Any consumer that iterates gates uniformly and reads `g.get(\"warnings\")` is fine, but a consumer doing `g[\"warnings\"]` on all gates will KeyError; the JSON-shape change is also observable by existing consumers of the flows gate output.",
+          "suggestion": "Either add `\"warnings\": []` in `_gate` for all gates, or confirm no existing consumer assumes a fixed key set on gate results.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/intent_first_check.py:66-70 (`reached`)",
+          "line": null,
+          "finding": "Scenario-path rows whose SCN id is not in `intent.md` (a typo, e.g. `SCN-09`) are silently skipped when computing `reached`, so a capability whose only path row names a bogus scenario would be flagged \"without a scenario path\" — good — but a path row naming a valid capability via an unknown SCN is dropped without any warning naming the unknown SCN itself, unlike the design-flow gate which does warn on unknown ids. The two checks report differently on the same mistake.",
+          "suggestion": "Add the unknown-SCN ids found in `## Scenario paths` to the problem list (still WARNING), matching `flow_scenario_warnings`' behaviour.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-project/tests/test_intent_first_prompts.py:75 (`step8.index(\"## Print Summary\")`)",
+          "line": null,
+          "finding": "The test slices from a `\"## Print Summary\"` heading in `step-8-completion.md`, but neither the heading nor its section is shown or added in the diff's edit to that file. If the heading text differs (case, wording), the test errors with ValueError rather than failing informatively — and it is the only pin that the final banner carries the summary.",
+          "suggestion": "Use a tolerant lookup (e.g., a regex for a `Print Summary` heading) or add the heading in this diff so the anchor is visible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/intent_draft.py:82-90 (`_unticked`) / `confirm_doc",
+          "line": null,
+          "finding": "confirm_doc` blocks confirming an element when `evaluate` returns any problem whose id is not in the current doc. After an untick drops a non-goal, its records still reference the removed id; if `evaluate` ever reports such orphan records, no element can be confirmed after a drop. The current tests pass, so `evaluate` evidently tolerates orphans — but this coupling is implicit and one F11-rule change away from \"confirm silently confirms nothing\".",
+          "suggestion": "Add a regression test that, after a drop, a different element still confirms (the existing drop test happens to confirm NG-01, so this is partially covered — make the coverage explicit with a CAP confirm after an NG drop).  No security issues: the tools are local-file CLIs with no untrusted-input sinks; record files are read as data, not executed.  Overall the implementation is thorough, the round-trip tests use the real hook and real group P (not mocks), and error paths are covered. The main thing to settle before shipping is the project/adopt header-convergence regression and confirming `project_root` exists in `check-design-gates.main()`.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T11:05:08.398321+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: regression\n  - Severity: medium\n  - File: plugins/shipwright-project/skills/project/references/spec-generation.md (~line 180) vs. the adopt plugin's template\n  - Finding: The project FR-table template gained the `Capability` column, but the diff does not touch `/shipwright-adopt`'s template or `fr_table_shape.FR_TABLE_HEADER`. The old text explicitly said the header was \"the one converged shape, emitted byte-identically by `/shipwright-project` and `/shipwright-adopt`\", and a root integration test (`integration-tests/test_fr_table_shape_convergence.py`, referenced in the diff's own docstring of `test_spec_generation_qr_fold.py`) pins that convergence. If adopt still emits the seven-column header, that convergence test now fails, and adopt-written projects diverge from what `fr_table_reader` / gate P see.\n  - Suggestion: Verify `test_fr_table_shape_convergence.py` still passes; either update adopt's template to the eight-column header or make the convergence test accept both documented shapes explicitly.\n\n- Category: bug\n  - Severity: low\n  - File: plugins/shipwright-design/scripts/checks/check-design-gates.py:278 (`results.append(flows_gate(designs_dir, project_root))`)\n  - Finding: `project_root` is referenced in `main()` but the diff does not show its definition. If `main()` only computed `designs_dir` (e.g., from `--designs-dir`), this is a NameError on every `--gate flows` run.\n  - Suggestion: Confirm `project_root` is an existing local/arg in `main()`; if not, derive it (e.g., `designs_dir.parent.parent` or a `--project-root` arg) before shipping.\n\n- Category: bug\n  - Severity: low\n  - File: plugins/shipwright-design/scripts/checks/check-design-gates.py:143-147 (`flows_gate`)\n  - Finding: Only the flows gate gains a `\"warnings\"` key; every other gate dict from `_gate` lacks it. Any consumer that iterates gates uniformly and reads `g.get(\"warnings\")` is fine, but a consumer doing `g[\"warnings\"]` on all gates will KeyError; t […truncated]\n\n[openai] - **Category** spec · **Severity** high · `plugins/shipwright-project/skills/project/references/step-1-interview.md:42`  \n  **Finding** The Brief package path still jumps directly to Step 4. That bypasses Step 1b, where the brief is supposed to become `intent.md`. Step 4 then asks the person to read and confirm a file that does not exist, and Step 6’s guard rejects the run. The two brief tests miss this because their fixture calls the writer directly before creating specs.  \n  **Suggestion** Route Brief package runs through Step 1b before Step 4. Add a routing assertion that fails if the brief instructions bypass the writer.\n\n- **Category** regression · **Severity** high · `plugins/shipwright-project/skills/project/references/step-6-spec-gen.md:14`  \n  **Finding** Step 6 unconditionally requires `intent_write.py ready` to succeed. Step 1b explicitly skips Extensions of legacy projects without `intent.md`, so those Extensions enter a loop between a guard that requires the file and a step that skips creating it. The new row instructions also require a capability ID that these projects have no source for.  \n  **Suggestion** Exempt legacy Extensions from the readiness guard and use the seven-column FR table for them. Keep capability mapping for Extensions whose projects already declare intent.\n\n- **Category** spec · **Severity** medium · `shared/scripts/lib/intent_summary.py:29`  \n  **Finding** AC17 requires the phase to end with the same capability summary shown during approval. The approval summary omits requirement counts because Step 6 has yet to run, while the final summary inserts those counts into each capability line. On long lines, the inserted count also pushes some capability text past the truncation limit. The byte-identity test renders the same project state twice and never exercises this transition.  \n  **Suggestion** Keep the capability lines stable across both renders and put requirement counts on the page. Test the summary before and after  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T14:02:22.760705+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8719ad8907623daf9ca0012e0d7435bc1d4c03cc"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:01:57.329826+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T11:01:57.556752+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

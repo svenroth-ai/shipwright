@@ -1,0 +1,1 @@
+Goal: Pytest output of the conversion pin runner is decoded by hand so Popen takes no text-mode arguments | Reason: Triage card trg-c0488d2a: two Semgrep python36-compatibility alerts on conversion_pins.py:66 (false positives, fixed at the root) | Reference: iterate-2026-12-05-popen-decode-by-hand

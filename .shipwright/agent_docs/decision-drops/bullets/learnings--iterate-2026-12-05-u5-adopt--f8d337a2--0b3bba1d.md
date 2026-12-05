@@ -1,0 +1,1 @@
+- (2026-12-05) adopt — a shared module that imports lib.* is loaded with adopt's own lib set aside and restored (intent_enrichment.shared_intent_parser); a plain import binds the wrong lib. [→ iterate-2026-12-05-u5-adopt]

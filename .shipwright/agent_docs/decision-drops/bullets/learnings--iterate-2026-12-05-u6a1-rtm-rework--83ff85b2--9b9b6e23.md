@@ -1,0 +1,1 @@
+- (2026-12-05) compliance - the RTM legacy view (no events) is read by the pre-commit coverage gate and Cmp2 through its 'Traceability coverage' line: never route that state to a new view. A tagged-but-unrun test layer reads MISSING in a freshly generated manifest, so a status must name only layers with no tagged test or a recorded failure. [-> iterate-2026-12-05-u6a1-rtm-rework]

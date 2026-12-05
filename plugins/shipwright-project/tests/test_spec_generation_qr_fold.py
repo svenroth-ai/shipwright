@@ -24,6 +24,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REFERENCE_PATH = (
     REPO_ROOT / "plugins" / "shipwright-project" / "skills" / "project"
@@ -111,8 +113,9 @@ def test_worked_example_folds_quality_targets_into_the_fr_table() -> None:
     assert set(rows) == {f"FR-01.{n:02d}" for n in (1, 2, 3, 4, 5, 6, 8, 9)}
 
 
+@pytest.mark.covers("FR-01.02/AC16")
 def test_worked_example_still_carries_the_canonical_fr_header() -> None:
-    """No new column: quality targets fold into the SAME table shape.
+    """No new column for quality targets: they fold into the SAME table shape (the one added column is the intent pyramid's `Capability`, U4).
 
     Duplicates part of `integration-tests/test_fr_table_shape_convergence.py`
     deliberately — that root does not run in the same pytest invocation as
@@ -120,6 +123,6 @@ def test_worked_example_still_carries_the_canonical_fr_header() -> None:
     plugin keeps its own copy of the invariant rather than depending on a
     sibling root to catch a regression here.
     """
-    from fr_table_shape import FR_TABLE_HEADER
+    from fr_table_shape import FR_TABLE_HEADER_WITH_CAPABILITY
 
-    assert FR_TABLE_HEADER in _worked_example()
+    assert FR_TABLE_HEADER_WITH_CAPABILITY in _worked_example()

@@ -498,16 +498,7 @@
   written atomically by the PostToolUse hook with TTL-filtered
   entries. Read by the Stop gate. Per-session by `SHIPWRIGHT_SESSION_ID`
   to prevent cross-session leakage.
-- **RTM** — Requirement Traceability Matrix. Maps every FR-ID to its
-  spec line, its work/verification events, and its **per-layer test
-  coverage** (`Unit | Integration | E2E`, sourced from the
-  test-traceability manifest — `ok` = an executed-passing tagged test,
-  `MISSING`, `n/a`, or `?` when the display id is shared across
-  namespaces so the frozen un-namespaced `@FR` tag is fanned and its
-  coverage cannot be credited — the namespaced row key resolves the
-  right node but the node's value is already fanned; the disambiguation
-  remedy is deferred to TT5), plus the reconciliation status and any
-  open triage. Producer:
+- **RTM** — Requirement Traceability Matrix. Groups every FR under its capability and gives it ONE plain status (`Tested`, `Needs re-verification`, `Never verified`, `Open finding`, ... - the test-traceability manifest's per-layer coverage is folded into that status, a required layer with no tagged test is named), the tests passing, the date last verified and the key scenarios it belongs to; the history is folded per FR (newest 10). Derived from the work events, the reconciliation status, any open triage. Producer:
   `plugins/shipwright-compliance/scripts/lib/rtm_generator.py`.
 - **SBOM** — Software Bill of Materials. Producer:
   `plugins/shipwright-compliance/scripts/lib/sbom_generator.py`.

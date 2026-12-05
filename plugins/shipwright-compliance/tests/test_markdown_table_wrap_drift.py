@@ -32,10 +32,12 @@ from scripts.lib.data_collector import (
     CommitEntry,
     ComplianceData,
     ExternalReviewState,
+    RequirementInfo,
     WorkEvent,
 )
 from scripts.lib.rtm_generator import generate as generate_rtm
 from scripts.lib.test_evidence import generate as generate_test_evidence
+
 
 # Needle prefix chosen to be unique against heading text + neighbour rows.
 _NEEDLE_PREFIX = "ZZZ_drift_"
@@ -148,11 +150,13 @@ def _case_rtm_verification_timeline():
     """rtm_generator.py — _verification_timeline row, `description` field."""
     d = _minimal_data()
     d.work_events = [_work_event(description=_NEEDLE_WORK_DESC)]
+    d.work_events[0].affected_frs = ["FR-01.01"]  # the timeline is per requirement
+    d.requirements = [RequirementInfo(id="FR-01.01", text="Login", priority="Must", split="01-a")]
     return generate_rtm(d), _NEEDLE_WORK_DESC
 
 
 def _case_test_evidence_progression():
-    """test_evidence.py — _test_progression row, `description` field."""
+    """test_evidence.py — Code Review Evidence row (the fixture event carries a review_type), `description` field."""
     d = _minimal_data()
     d.work_events = [_work_event(description=_NEEDLE_WORK_DESC)]
     return generate_test_evidence(d), _NEEDLE_WORK_DESC
@@ -193,7 +197,7 @@ def _case_compliance_report_reason():
 _CASES = {
     "change_history.description": _case_change_history,
     "rtm.verification_timeline.description": _case_rtm_verification_timeline,
-    "test_evidence.test_progression.description": _case_test_evidence_progression,
+    "test_evidence.code_review.description": _case_test_evidence_progression,
     "compliance_report.external_review.provider": _case_compliance_report_provider,
     "compliance_report.external_review.reason": _case_compliance_report_reason,
 }

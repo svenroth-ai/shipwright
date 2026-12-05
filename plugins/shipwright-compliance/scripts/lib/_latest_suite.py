@@ -42,6 +42,18 @@ class LatestSuite:
     changes_since: int  # work events recorded after it (no full re-run)
 
 
+def full_suite_events(work_events) -> list:
+    """The work events that are real full suites (same predicate as the latest-suite pick), oldest first by timestamp.
+
+    Subset (``--related``) runs and docs-only events (0 tests) are not full suites and are
+    left out; an empty list when no event ran any test."""
+    tested = [we for we in work_events if we.tests_total > 0]
+    if not tested:
+        return []
+    threshold = max(we.tests_total for we in tested) * FULL_SUITE_FRACTION
+    return sorted((we for we in tested if we.tests_total >= threshold), key=lambda we: _ts_key(we.timestamp))
+
+
 def resolve_latest_full_suite(work_events) -> LatestSuite | None:
     """Return the most recent full-suite run, or None when none qualifies.
 
@@ -54,13 +66,7 @@ def resolve_latest_full_suite(work_events) -> LatestSuite | None:
     definitive fix is an upstream full-suite marker (roadmap BP-3); for
     Shipwright's data the heuristic resolves the real suite correctly.
     """
-    tested = [we for we in work_events if we.tests_total > 0]
-    if not tested:
-        return None
-
-    max_total = max(we.tests_total for we in tested)
-    threshold = max_total * FULL_SUITE_FRACTION
-    full = [we for we in tested if we.tests_total >= threshold]
+    full = full_suite_events(work_events)
     if not full:  # pragma: no cover - max element always clears its own bar
         return None
 

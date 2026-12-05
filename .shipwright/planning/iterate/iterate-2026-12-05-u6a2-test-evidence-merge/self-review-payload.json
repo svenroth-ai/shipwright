@@ -1,0 +1,10 @@
+{"items":[
+{"name":"1. Spec Compliance","verdict":"pass","note":"FR-01.10 AC19 implemented: per-requirement drill-down, real full suites only; file kept; reader inventory pinned."},
+{"name":"2. Error Handling","verdict":"pass","note":"Drill-down degrades to em dashes without manifest/events; ambiguous ids render no layer state."},
+{"name":"3. Security Basics","verdict":"pass","note":"No new input surface; every cell goes through escape_cell."},
+{"name":"4. Test Quality","verdict":"pass","note":"Row-specific assertions, manifest-fed layer test, header-only reader test with mutated body, subset/partial/single-run cases."},
+{"name":"5. Performance Basics","verdict":"pass","note":"One extra build_rows per compliance run, linear in requirements."},
+{"name":"6. Naming & Structure","verdict":"pass","note":"New leaf module _test_evidence_drilldown; test_evidence.py shrank; new tests in separate files because of bloat baselines."},
+{"name":"7. Affected Boundaries","verdict":"pass","note":"Producer test-evidence.md, consumers inventoried; round trip: generate_file -> stamp_phase_source -> parse_phase_source, plus body-mutation probe."},
+{"name":"8. Test Hygiene Probe","verdict":"pass","note":"Full compliance suite run: only environment failures (bash/jsonschema on Windows) outside the touched files."}
+]}

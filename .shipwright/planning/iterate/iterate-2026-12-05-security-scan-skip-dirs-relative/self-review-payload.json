@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Both functions match the skip names below the scan root; nested skip folders and the self-reference exclusion stay."},
+{"name":"Error Handling","verdict":"pass","note":"relative_to cannot raise for rglob paths; _is_excluded keeps its fallback for a path outside the root."},
+{"name":"Security Basics","verdict":"pass","note":"The scan now reads files it wrongly skipped before; the CI scan set is unchanged (root has no skip name above it)."},
+{"name":"Test Quality","verdict":"pass","note":"Four and two cases fail on the old code; nested skip folders are pinned. 49 and 20 tests pass."},
+{"name":"Performance Basics","verdict":"n/a","note":"Same walk."},
+{"name":"Naming & Structure","verdict":"pass","note":"The new test is in its own file because the old test file sits at its bloat baseline."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Seven further sites with the same pattern are listed in a triage card, not touched here."},
+{"name":"Verification","verdict":"pass","note":"ruff 0.15.15 clean; F0 on the committed tree."}
+]}

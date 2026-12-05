@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "PASS. Both functions now match the folder names against the path below the scan root only, and I found no other behaviour change."
+}

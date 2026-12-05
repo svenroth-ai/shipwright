@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Both skip checks in component_inventory and the same bug in folder_introspector match against the path below the project; projects under build, .cache or dist keep components, usage counts and LOC."},
+{"name":"Error Handling","verdict":"pass","note":"rglob always yields paths under the root, so relative_to cannot fail; the unreachable fallback was removed."},
+{"name":"Security Basics","verdict":"pass","note":"Read-only path matching, no input reaches a shell or query."},
+{"name":"Test Quality","verdict":"pass","note":"Mutation checked: a skip that never skips fails 3 tests, the old code fails 4; skipped folders sit where the scans reach, usage counts are exact."},
+{"name":"Performance Basics","verdict":"pass","note":"One relative_to per file."},
+{"name":"Naming & Structure","verdict":"pass","note":"One helper beside its callers."},
+{"name":"Affected Boundaries","verdict":"n/a","note":"No serialized format changed."},
+{"name":"Verification","verdict":"pass","note":"832 adopt tests pass on Python 3.11; ruff clean; F0 rerun on the final commit."}
+]}

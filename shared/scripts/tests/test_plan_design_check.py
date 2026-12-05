@@ -28,6 +28,21 @@ def test_mode_detection(tmp_path, cfg, expected):
     assert pdc.is_autonomous_design_run(tmp_path) is expected
 
 
+@pytest.mark.parametrize("cfg,expected", [
+    ({"autonomy": "autonomous", "status": "complete"}, False),  # the run ended: the stale value is ignored
+    ({"autonomy": "unattended", "status": " Complete "}, False),
+    ({"autonomy": "autonomous", "brief_package": {"a": 1}, "status": "complete"}, False),
+    ({"autonomy": "autonomous", "status": "in_progress"}, True),  # the run is active
+    ({"autonomy": "autonomous", "status": "needs_validation"}, True),
+    ({"autonomy": "autonomous", "status": "failed"}, True),
+    ({"autonomy": "autonomous"}, True),  # an older config without a status keeps its behaviour
+    ({"autonomy": "guided", "brief_package": {"a": 1}, "status": "in_progress"}, True),
+])
+def test_autonomy_counts_only_while_the_run_is_active(tmp_path, cfg, expected):
+    (tmp_path / "shipwright_run_config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    assert pdc.is_autonomous_design_run(tmp_path) is expected
+
+
 def test_missing_or_corrupt_config_is_interactive(tmp_path):
     assert pdc.is_autonomous_design_run(tmp_path) is False
     (tmp_path / "shipwright_run_config.json").write_text("{", encoding="utf-8")

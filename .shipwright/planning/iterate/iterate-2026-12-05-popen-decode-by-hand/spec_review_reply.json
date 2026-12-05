@@ -1,0 +1,6 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "spec_citations": [],
+ "summary": "PASS: all 4 acceptance criteria met (no text-mode Popen arguments, str results decoded utf-8/replace, real-bytes plus no-kwargs test, env/timeout/kill unchanged); no scope creep. Reviewer limitation: read-only tools, checked the post-change files directly; the diff is two files by git status."
+}

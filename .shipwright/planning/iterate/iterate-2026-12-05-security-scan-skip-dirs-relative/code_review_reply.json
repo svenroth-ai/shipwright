@@ -1,0 +1,30 @@
+{
+ "section": "security-scan-skip-dirs-relative",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-security/scripts/tools/prompt_injection_scan.py",
+   "line": 529,
+   "finding": "Pre-existing, not introduced by this diff: git diff --name-only paths are relative to the repo top level but are joined onto --path; with --path pointing to a subfolder of the repo, changed files are wrong and silently dropped by is_file(). git-quoted non-ASCII paths are also dropped. CI passes the repo root, so it is not affected.",
+   "suggestion": "Out of scope here; later pass --relative (with cwd=repo_root) or join onto `git rev-parse --show-toplevel`, and set -c core.quotePath=false."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/tools/tests/test_behavior_snapshot.py",
+   "line": 233,
+   "finding": "Odd string concatenation for a two-line fixture.",
+   "suggestion": "Write a single literal."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-security/scripts/tools/prompt_injection_scan.py",
+   "line": 466,
+   "finding": "Three blank lines between iter_scannable_files and scan_file (possibly pre-existing).",
+   "suggestion": "Reduce to two."
+  }
+ ],
+ "notes": "No diff file was provided: reviewed the current state of the changed functions, their tests and all callers. relative_to cannot raise for any caller. The CI scan covers exactly the same files as before. The same absolute-parts pattern remains unfixed in route_crawler.py:144-145, _baseline_b_probes.py:33/111, _baseline_b_paths.py:57/66, ui_consistency_check.py:143, screenshot_check.py:114, suite_gating_paths.py:65 and test_slow_git_marker_coverage.py:135 (listed, not fixed; filed as a triage card). The architecture-rules block was not checked in this pass. No external LLM review was run."
+}

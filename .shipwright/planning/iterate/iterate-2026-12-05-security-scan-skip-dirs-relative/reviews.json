@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-security-scan-skip-dirs-relative",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:30.800667+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:30.025676+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-security/scripts/tools/prompt_injection_scan.py",
+          "line": 529,
+          "finding": "Pre-existing, not introduced by this diff: git diff --name-only paths are relative to the repo top level but are joined onto --path; with --path pointing to a subfolder of the repo, changed files are wrong and silently dropped by is_file(). git-quoted non-ASCII paths are also dropped. CI passes the repo root, so it is not affected.",
+          "suggestion": "Out of scope here; later pass --relative (with cwd=repo_root) or join onto `git rev-parse --show-toplevel`, and set -c core.quotePath=false.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/tests/test_behavior_snapshot.py",
+          "line": 233,
+          "finding": "Odd string concatenation for a two-line fixture.",
+          "suggestion": "Write a single literal.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-security/scripts/tools/prompt_injection_scan.py",
+          "line": 466,
+          "finding": "Three blank lines between iter_scannable_files and scan_file (possibly pre-existing).",
+          "suggestion": "Reduce to two.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:29.639794+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "No diff file was provided: reviewed the current state of the changed functions, their tests and all callers. relative_to cannot raise for any caller. The CI scan covers exactly the same files as before. The same absolute-parts pattern remains unfixed in route_crawler.py:144-145, _baseline_b_probes.py:33/111, _baseline_b_paths.py:57/66, ui_consistency_check.py:143, screenshot_check.py:114, suite_gating_paths.py:65 and test_slow_git_marker_coverage.py:135 (listed, not fixed; filed as a triage card). The architecture-rules block was not checked in this pass. No external LLM review was run."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:29.828614+00:00",
+      "disposition": "small change: two path checks now match below the root; no migration, async design, cross-plugin import or irreversible operation",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:30.605222+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:29.466819+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:30.211093+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T18:08:30.417617+00:00",
+      "disposition": "small change; plan, architecture and external code review run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-popen-decode-by-hand",
+  "date": "2026-12-05",
+  "section": "Iterate - bug: Popen text-mode arguments",
+  "title": "Pin runner decodes the pytest output by hand",
+  "context": "Semgrep python36-compatibility-Popen1 and -Popen2 flagged the errors and encoding arguments of Popen in conversion_pins._run_tree (alerts 1548 and 1549). They are false positives for a Python 3.11 repo.",
+  "decision": "_run_tree starts Popen without text-mode arguments and decodes the collected bytes itself (utf-8, bad bytes replaced), the pattern check_plugin_conversion.run_tree already uses.",
+  "consequences": "Both alerts disappear without a suppression. Output is str as before; text mode's CRLF to LF translation no longer happens, which only changes the look of an error message.",
+  "rationale": "Fixing the code removes the alert for good, and a suppression would hide the next real finding of that rule.",
+  "rejected": "Suppressing the two rules or the file in the scanner: it hides future real findings; a Python 3.6 target does not exist here.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

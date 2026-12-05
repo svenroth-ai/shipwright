@@ -1,0 +1,62 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC100",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.",
+      "files": [
+        "shared/scripts/lib/campaign_stop_guard.py",
+        "plugins/shipwright-iterate/hooks/hooks.json"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC100",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-05-campaign-stop-guard",
+  "bind_id": "iterate-2026-12-05-campaign-stop-guard",
+  "exemption_check": "tested against the current diff (33 file(s), 25 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/hooks/hooks.json",
+      "plugins/shipwright-iterate/scripts/hooks/campaign_stop_guard.py",
+      "plugins/shipwright-iterate/skills/iterate/references/autonomous-contract.md",
+      "shared/scripts/lib/campaign_stop_guard.py",
+      "shared/scripts/lib/campaign_stop_hints.py",
+      "shared/scripts/lib/campaign_stop_state.py",
+      "shared/scripts/lib/iterate_stop_guard.py",
+      "shared/scripts/tools/record_hard_blocker.py"
+    ],
+    "ignored": 25
+  }
+}

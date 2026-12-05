@@ -1,0 +1,1 @@
+Goal: Adopt skips build, dist and .cache folders by their path below the project, so a project that lives under such a folder keeps its components and lines of code | Reason: Triage card trg-04819e50: the component inventory matched skip names against the absolute path | Reference: iterate-2026-12-05-adopt-inventory-relative-skip

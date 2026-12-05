@@ -1,0 +1,77 @@
+{
+  "run_id": "iterate-2026-12-05-campaign-stop-guard",
+  "date": "2026-12-05T11:29:45.553143Z",
+  "event_at": "2026-12-05T09:35:27.377395+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-stop-guard",
+  "spec": ".shipwright/planning/iterate/2026-12-05-campaign-stop-guard.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-campaign-stop-guard",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "open unit blocks the Stop and names the next step",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_stop_guard.py::test_open_ready_unit_blocks_and_names_next_step PASSED"
+      },
+      {
+        "behavior": "live background task is waited on without spending the budget",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_stop_guard.py::test_waiting_does_not_consume_budget PASSED"
+      },
+      {
+        "behavior": "finalized campaign and recorded blocker allow a logged stop",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_stop_guard.py::test_terminal_campaign_allows_stop_only_once_finalized PASSED"
+      },
+      {
+        "behavior": "guard failures fail open and are recorded; futile blocks are bounded",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_stop_guard.py::test_futile_blocks_are_bounded_and_reported PASSED"
+      },
+      {
+        "behavior": "real lock writer, real autonomous_loop.py writer and both Stop hooks compose",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_campaign_stop_guard_hook.py::test_real_loop_state_writer_is_what_the_guard_reads PASSED"
+      },
+      {
+        "behavior": "enforcement inside a live campaign session on both clients",
+        "disposition": "untestable",
+        "reason_code": "requires-external-nondeterministic-service",
+        "reason": "needs a real multi-hour campaign run on Claude Code and Codextender; Phase 0 probe proved the block mechanism on both"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --project plugins/shipwright-iterate pytest plugins/shipwright-iterate/tests/test_campaign_stop_guard_hook.py -q",
+    "exit_code": 0,
+    "tests_run": 7,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-stop-guard\\.shipwright\\runs\\iterate-2026-12-05-campaign-stop-guard\\surface_verification.log",
+    "timestamp": "2026-12-05T11:28:07.726Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_io_boundary"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+ "section": "adopt-inventory-relative-skip",
+ "review": [],
+ "notes": "Second pass: all four first-pass findings (M1 test gap, M2 same bug in _count_loc, L1 unreachable fallback, L2 loop) confirmed fixed; no findings that need a change. Optional lows: folder_introspector test docstring says build/ or dist/ but tests build only; an older test proves nothing (pre-existing); three blank lines. Same bug class outside adopt noted for triage: shared/scripts/tools/behavior_snapshot.py:135, plugins/shipwright-security/scripts/tools/prompt_injection_scan.py:449 (and two unlikely ones in shipwright-test)."
+}

@@ -40,7 +40,7 @@ def skip_suffix(tests: dict) -> str:
 
 
 def progression_result(passed: int, total: int, skipped: object, baseline: int) -> str:
-    """Render the test-evidence Test Progression Result cell.
+    """Render the test-evidence drill-down Result cell.
 
     No explicit skip count (every legacy event, or a malformed non-int) → the
     green-at-merge gap is treated wholly as skips (charitable rendering, preserved
