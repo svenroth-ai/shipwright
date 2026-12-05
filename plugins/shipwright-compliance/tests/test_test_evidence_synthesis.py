@@ -32,6 +32,7 @@ from scripts.lib.test_evidence import (
 )
 
 
+@pytest.mark.covers("FR-01.10")
 class TestFullSuiteRunsSynthesisFromWorkEvents:
     """End-to-end synthesis branch (the helper is reached via `generate()`)."""
 
@@ -115,12 +116,10 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         assert "## Full Suite Runs" in result
         assert "100/100" in result  # from test_run
         assert "20/20" in result    # from test_run
-        # Synthesis row would have shown 42/42 in the Full Suite Runs
-        # section — but we do not synthesize when test_runs is non-empty.
+        # No synthesis when test_runs is non-empty.
         suite_section = result.split("## Full Suite Runs")[1].split("##")[0]
         assert "42/42" not in suite_section
 
-    @pytest.mark.covers("FR-01.10")
     def test_synthesis_caps_at_30_after_filter(self, tmp_path: Path):
         """Filter on tests_total > 0 FIRST, then cap last 30.
 
@@ -131,7 +130,6 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
             project_root=tmp_path, timestamp="2026-05-21T00:00:00Z"
         )
         events: list[WorkEvent] = []
-        # 35 qualifying.
         for i in range(35):
             events.append(WorkEvent(
                 id=f"ev-q-{i}",
@@ -139,7 +137,6 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
                 source="iterate", description=f"qualifying {i}",
                 tests_passed=100 + i, tests_total=120 + i,
             ))
-        # 10 non-qualifying (tests_total=0) interleaved.
         for i in range(10):
             events.append(WorkEvent(
                 id=f"ev-nq-{i}", timestamp="2026-04-15T00:00:00Z",
@@ -204,7 +201,6 @@ class TestFullSuiteRunsSynthesisFromWorkEvents:
         assert cells[6] == em_dash
         assert cells[7] == "2026-05-21"
 
-    @pytest.mark.covers("FR-01.10")
     def test_round_trip_producer_to_file_to_consumer(self, tmp_path: Path):
         """Boundary-probe round-trip: synthesize markdown, parse table
         back, assert column count and ordering match source events.
