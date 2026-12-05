@@ -1323,6 +1323,14 @@ A nested run uses its parent's grant.
   date — so whoever relies on it learns that it ages at the moment they are
   handed it, instead of from an audit months later. The same statement is left
   behind in the project's own guidance, because a handover is read once.
+- (E) [AC09] Given a codebase is onboarded, when onboarding also works out what the
+  product is for, what it deliberately is not, its capabilities and its key
+  scenarios, then each is written to the project's intent file as an assumption
+  and never as confirmed, every requirement names its capability and every
+  scenario its requirements, an intent file that already exists is never
+  rewritten, and each element not yet confirmed comes with one plain question
+  ("is it meant to be like this?") — what the code does is what exists, not what
+  is wanted.
 
 <a id="fr-0114"></a>
 ### FR-01.14 — Triage Inbox
