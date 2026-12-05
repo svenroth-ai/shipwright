@@ -46,6 +46,12 @@ External (GLM approve, OpenAI approve) and internal (approve). One suggestion de
   - Round 3: hole refilled two drafts later, name match order dependence, capability without text crash, shared temp name (fixed: ids named by confirmation records and spec rows stay reserved, two-pass name then text matching, text guard).
   - Coordinator round on the merged head: `confirm` must exit 1 on `unresolved` (fixed: code, not prose, is the guard), refusal text must never say delete for a file mentioning confirmed (fixed), reserve ids even without an old `intent.md` (fixed: records and spec rows reserve ids after a worktree reset), unique temp file and no lost draft (fixed: `tempfile.mkstemp`, `confirm` refuses when the file changed while it ran; single-session is the contract, a residual window between the re-read and the replace is accepted).
   - Coordinator code review: UTF-8 stdout (fixed: bytes to `sys.stdout.buffer`), `utf-8-sig` for `--from-json`, dead `ctx` parameter and wrong docstring, unused `_KINDS` field, redundant expression, wrong "no AC is claimed" comments (all fixed), `_project_check` decoding (fixed). `_unticked` stricter than F11 `evaluate` on an edit-with-untick: kept stricter on purpose and made `unresolved` equal to what F11 reds, with a test through the real hook (tick one, type Other).
+  - Round 2 on d5e5f5744 (spec PASS, doubt PASS with two advisories, code review one medium):
+    - `confirm` wrote the confirmed statuses before exiting 1 on `unresolved`, and a confirmed element freezes `draft`, so a person re-answering dialog 1 was pushed into the iterate change flow (fixed: on `unresolved` it prints the report and exits 1 WITHOUT writing; test: tick one, type Other, file byte-identical, `draft` succeeds). `confirm` is a pure function of the records and can be re-run.
+    - Lows fixed: the tick-one-type-Other test asserts exit 1 and the `NG-02: unticked ...` line; the round-trip probe asserts its claim and its docstring names the multi-select shape; the `intent_write.py` docstring documents the third outcome; the temp file takes the old file's mode (else umask default) before `os.replace`. The loop shape of `_fresh_by_id` in `intent_confirmation_rule.py` stays as is (boy-scout item, no behavior at stake).
+    - Doubt advisory (prose): any `unresolved` line from `confirm` means asking dialog 1 again for exactly those elements; a fresh verified accept clears "no recorded confirmation" and a hash mismatch; the phase does not complete (no `phase_completed` record) while `confirm` exits 1 (Step 8 and Step 4 text now say so).
+    - Doubt advisory (rebutted): `draft` has no re-read-and-compare before `_write` (`intent_write.py:89`). The tool is single-session by contract, the confirmation records survive a lost draft, and a re-run of `confirm` restores the flips when the text is unchanged; a compare there would only narrow a window the contract excludes.
+    - Exit-code note: exit 1 means both "refused" (message on stderr, no JSON on stdout) and "unresolved" (JSON report on stdout plus the lines on stderr); a caller tells them apart by whether a JSON report is on stdout.
 
 ## Confidence calibration (Step 3.8)
 
@@ -55,7 +61,7 @@ Boundaries: draft -> hook record -> confirm -> F11 `evaluate`; human-edited `int
 |---|---|
 | Doubt rounds 1 to 3 on id stability, untick and overwrite paths | found bugs each round, all fixed |
 | Non-ASCII capability name through a real process with a cp1252 pipe and a BOM in the JSON input | found: stdout raised on non-ASCII; fixed (bytes) and tested |
-| Round trip: draft, real hook accepts every element, `confirm`, F11 `evaluate` | no finding |
+| Round trip: draft, real hook accepts one multi-select over the non-NG ids (a shape the real builder does not produce), `confirm`, F11 `evaluate` | no finding; asserts `unresolved == []`, exit 0 and exactly those five confirmed |
 | BOM and CRLF `intent.md` through `ready` and `confirm` | no finding |
 
 Two consecutive probes without a finding: the asymptote is reached for this boundary. Not probed: a real person answering the live dialogs (`requires-interactive-tty`), concurrent sessions writing `intent.md` (single-session contract).

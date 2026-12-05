@@ -63,7 +63,21 @@ def test_a_tick_one_and_type_other_answer_keeps_the_unticked_non_goal_and_confir
     files = drops(root)
     assert "NG-02" in [e["id"] for e in parse_intent(final)["non_goals"]] and "NG-02" not in out["dropped"]
     assert out["unresolved"] == write_rule.evaluate(final, files)      # code reports exactly what F11 reds
-    assert (code == 1) == bool(out["unresolved"])
+    assert code == 1 and "NG-02: unticked in the dialog but still in intent.md" in out["unresolved"]
+
+
+def test_confirm_with_unresolved_problems_leaves_the_file_byte_identical_so_draft_still_works(tmp_path, capsys):
+    """Tick one non-goal and type Other: confirm exits 1 WITHOUT writing, so no element froze the file and a re-draft succeeds."""
+    root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
+    path = root / ic.INTENT_REL
+    text = path.read_text(encoding="utf-8")
+    confirm(root, text, ids=("INT-01", "NG-01", "NG-02"), multi=True, options=("INT-01", "NG-01 delivery", "NG-02 social"), answer="INT-01, NG-01 delivery, but keep one more", header="Intent: mixed")
+    before = path.read_bytes()
+    capsys.readouterr()
+    assert write_cli.main(["confirm", "--project-root", str(root)]) == 1
+    assert path.read_bytes() == before
+    (root / "draft.json").write_text(json.dumps(SPEC), encoding="utf-8")
+    assert write_cli.main(["draft", "--project-root", str(root), "--from-json", str(root / "draft.json")]) == 0
 
 
 def test_a_hand_written_confirmed_without_a_record_makes_confirm_exit_1(tmp_path, capsys):
@@ -183,7 +197,8 @@ def test_a_capability_without_text_is_a_clean_refusal_with_and_without_an_old_fi
 
 
 def test_probe_round_trip_draft_then_the_real_hook_then_confirm_leaves_a_file_f11_accepts(tmp_path, capsys):
-    """Confidence probe 1 (producer -> record -> consumer): every element accepted through the real hook ends confirmed and F11 reds nothing."""
+    """Confidence probe 1 (producer -> record -> consumer): the real hook records one multi-select accept over the non-NG ids (a shape the real
+    builder does not produce: it asks one question per group) and confirm turns exactly those into confirmed, with F11 reddening nothing."""
     root = project(tmp_path, GOOD_ROWS, GOOD_PATHS)
     text = (root / ic.INTENT_REL).read_text(encoding="utf-8")
     confirm(root, text, ids=("INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"), multi=True, options=("INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"),
@@ -193,7 +208,8 @@ def test_probe_round_trip_draft_then_the_real_hook_then_confirm_leaves_a_file_f1
     out = json.loads(capsys.readouterr().out)
     final = (root / ic.INTENT_REL).read_text(encoding="utf-8")
     assert write_rule.evaluate(final, drops(root)) == out["unresolved"]
-    assert (code == 0) == (out["unresolved"] == []) and set(out["confirmed"]) <= {"INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"}
+    assert out["unresolved"] == [] and code == 0
+    assert set(out["confirmed"]) == {"INT-01", "CAP-01", "CAP-02", "SCN-01", "SCN-02"}
 
 
 def test_probe_a_bom_and_crlf_intent_file_is_read_by_ready_and_confirm(tmp_path, capsys):

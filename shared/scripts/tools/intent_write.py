@@ -10,7 +10,8 @@ the canonical writer. It refuses while the file already holds a ``confirmed`` el
 dialogs: it marks an element ``confirmed`` only when the hook's records in ``.shipwright/intent-confirmations.d/`` show a verified
 accept of its CURRENT text, and drops a non-goal the person unticked. It never writes a record. ``ready`` is the guard Step 6 runs
 before the first requirement: exit 1 unless ``intent.md`` parses and holds a capability and a key scenario (it prints their ids for the
-``Capability`` column). Prints a JSON report; exit 0 ok, 1 refused (message on stderr).
+``Capability`` column). Prints a JSON report; exit 0 ok, 1 refused (message on stderr, no report). A third outcome: ``confirm`` exits 1 with the report on stdout
+and the ``unresolved`` lines on stderr, and leaves the file untouched (so ``draft`` still works); run it again after fixing them.
 """
 
 from __future__ import annotations
@@ -61,6 +62,17 @@ def _emit(report: dict) -> None:
     sys.stdout.buffer.flush()
 
 
+def _apply_mode(tmp: Path, path: Path) -> None:
+    """mkstemp creates 0600 on POSIX: keep the old file's mode, else the umask default (no effect on Windows)."""
+    if path.exists():
+        mode = path.stat().st_mode & 0o7777
+    else:
+        mask = os.umask(0)
+        os.umask(mask)
+        mode = 0o666 & ~mask
+    os.chmod(tmp, mode)
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")      # unique name: two sessions never share a temp file
@@ -68,6 +80,7 @@ def _write(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(text.encode("utf-8"))       # LF bytes on every platform: the digest is a hash of the content
+        _apply_mode(tmp, path)
         os.replace(tmp, path)                        # an interrupted write never leaves half a file
     finally:
         tmp.unlink(missing_ok=True)
@@ -95,14 +108,14 @@ def main(argv: list[str] | None = None) -> int:
             if text is None:
                 raise ValueError(f"{INTENT_RELPATH} does not exist")
             new_text, report = confirm_doc(text, _record_files(root))
+            if report["unresolved"]:      # code, not prose, is the guard: F11 would red on these, so Step 8 does not finish green
+                _emit(report)             # the file stays untouched: a confirmed element would freeze it and `draft` could not re-ask the dialog
+                print("intent_write: unresolved confirmation problems (ask dialog 1 again or fix the element): " + "; ".join(report["unresolved"]), file=sys.stderr)
+                return 1
             if new_text != text:
                 if _read(target) != text:      # a draft landed while this ran: single-session contract, so refuse instead of overwriting it
                     raise ValueError(f"{INTENT_RELPATH} changed while confirming: run confirm again")
                 _write(target, new_text)
-            if report["unresolved"]:      # code, not prose, is the guard: F11 would red on these, so Step 8 does not finish green
-                _emit(report)
-                print("intent_write: unresolved confirmation problems (ask dialog 1 again or fix the element): " + "; ".join(report["unresolved"]), file=sys.stderr)
-                return 1
     except (ValueError, OSError) as exc:
         print(f"intent_write: {exc}", file=sys.stderr)
         return 1
