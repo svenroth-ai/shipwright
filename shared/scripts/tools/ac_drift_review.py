@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ac_drift_review: cannot read the inputs: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
         return 2
     routes = _routes(catalog)
-    wanted = args.fr or sorted(routes)
+    wanted = list(dict.fromkeys(args.fr)) or sorted(routes)
     unknown = [fr for fr in wanted if fr not in catalog["titles"]]
     if unknown:
         print("ac_drift_review: unknown requirement(s): " + ", ".join(unknown), file=sys.stderr)
@@ -107,7 +107,11 @@ def main(argv: list[str] | None = None) -> int:
         for fr in wanted:
             print(review.call1_input({i: t for i, t in catalog["acs"].items() if i.rsplit(".AC", 1)[0] == fr}))
         return 0
-    instructions = model.system_prompt(plugin.joinpath(*_AGENT))
+    try:
+        instructions = model.system_prompt(plugin.joinpath(*_AGENT))
+    except review.ModelCallError as exc:
+        print(f"ac_drift_review: cannot read the agent instructions: {str(exc)[:150]}", file=sys.stderr)
+        return 2
     out, exit_code = [], 0
     for fr in wanted:
         trace: list = []

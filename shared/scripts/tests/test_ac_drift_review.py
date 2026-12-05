@@ -85,6 +85,14 @@ def test_call2_rules_between_the_fields(change, ok):
     assert (rv.validate_call2({**DRIFT, **change}, CAPS, GOALS, "CAP-01")[0] is not None) is ok
 
 
+@pytest.mark.parametrize("change", [{"cap": ["CAP-06"]}, {"kind": "non_goal_violated", "cap": None, "non_goal": {}},
+                                    {"kind": ["other_cap"]}, {"verdict": ["drift"]}, {"verdict": {}}])
+def test_a_wrongly_typed_field_is_rejected_not_raised(change):
+    """A list or object where an id is expected must give 'not valid', never a TypeError that aborts the run."""
+    assert rv.validate_call2({**DRIFT, **change}, CAPS, GOALS, "CAP-01") == (None, rv.validate_call2({**DRIFT, **change}, CAPS, GOALS, "CAP-01")[1])
+    assert rv.validate_call2({**DRIFT, **change}, CAPS, GOALS, "CAP-01")[0] is None
+
+
 def test_call2_consistent_must_be_empty_and_extra_or_missing_keys_fail():
     assert rv.validate_call2(FINE, CAPS, GOALS, "CAP-01")[0]["verdict"] == "consistent"
     assert rv.validate_call2({**FINE, "theme": "something"}, CAPS, GOALS, "CAP-01")[0] is None

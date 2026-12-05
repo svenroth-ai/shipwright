@@ -61,7 +61,7 @@ def make_runner(instructions: str, model: str = MODEL, timeout: float = TIMEOUT_
         argv = [binary, "-p", instructions + _STDIN_NOTE, "--model", model, "--output-format", "json", "--permission-mode", "dontAsk",
                 "--max-turns", "1", "--mcp-config", str(_EMPTY_MCP_CONFIG_PATH), "--strict-mcp-config", "--tools", "",
                 "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"]
-        with tempfile.TemporaryDirectory(prefix="shipwright-drift-review-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="shipwright-drift-review-", ignore_cleanup_errors=True) as cwd:
             try:
                 proc = subprocess.run(argv, input=user_text, capture_output=True, encoding="utf-8", errors="replace",
                                       timeout=timeout, env=_isolated_env(), cwd=cwd)

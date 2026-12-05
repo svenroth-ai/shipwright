@@ -95,7 +95,7 @@ def validate_call2(obj: dict | None, caps: dict[str, str], non_goals: dict[str, 
         return None, "call 2 must answer exactly the keys " + ", ".join(sorted(keys))
     verdict, kind, cap, goal = obj["verdict"], obj["kind"], obj["cap"], obj["non_goal"]
     theme, reason = obj["theme"], obj["reason"]
-    if verdict not in VERDICTS or not isinstance(theme, str) or not isinstance(reason, str):
+    if not isinstance(verdict, str) or verdict not in VERDICTS or not isinstance(theme, str) or not isinstance(reason, str):
         return None, "verdict must be consistent or drift; theme and reason must be strings"
     theme, reason = " ".join(theme.split()), " ".join(reason.split())
     if len(theme) > THEME_MAX or len(reason) > REASON_MAX:
@@ -104,11 +104,11 @@ def validate_call2(obj: dict | None, caps: dict[str, str], non_goals: dict[str, 
         if kind is not None or cap is not None or goal is not None or theme:
             return None, "a consistent answer has kind, cap, non_goal null and an empty theme"
         return {"verdict": verdict, "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": reason}, ""
-    if kind not in KINDS or not theme or not reason:
+    if not isinstance(kind, str) or kind not in KINDS or not theme or not reason:
         return None, "a drift answer needs a kind from " + ", ".join(KINDS) + ", a theme and a reason"
-    if cap is not None and (cap not in caps or cap == own_cap):
+    if cap is not None and (not isinstance(cap, str) or cap not in caps or cap == own_cap):
         return None, "cap must be a capability id from the input other than the requirement's own, or null"
-    if goal is not None and goal not in non_goals:
+    if goal is not None and (not isinstance(goal, str) or goal not in non_goals):
         return None, "non_goal must be a non-goal id from the input, or null"
     if (kind == "other_cap") != (cap is not None) or (kind == "non_goal_violated") != (goal is not None):
         return None, "cap is set exactly for kind other_cap, non_goal exactly for kind non_goal_violated"
