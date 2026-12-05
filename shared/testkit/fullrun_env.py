@@ -23,8 +23,22 @@ def _msys(path: str) -> str:
     return "/" + p[0].lower() + p[2:] if len(p) > 1 and p[1] == ":" else p
 
 
-def _q(value: str) -> str:
+def shell_quote(value: str) -> str:
     return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def keep_uv(out: Path, path: str) -> str:
+    """``path`` plus, when it no longer reaches ``uv``, a folder holding a one-line ``uv`` wrapper at its end (POSIX only).
+    The scratch environment drops a PATH folder that holds a real ``gh``, and on some machines ``uv`` lives in that folder;
+    the wrapper brings back ``uv`` and nothing else, so no real ``gh`` is exposed. Added after the gh shims, never before."""
+    real = shutil.which("uv")
+    if os.name != "posix" or not real or shutil.which("uv", path=path):
+        return path
+    wrapper = out / "uvbin"
+    wrapper.mkdir(exist_ok=True)
+    (wrapper / "uv").write_bytes(f"#!/bin/sh\nexec {shell_quote(real)} \"$@\"\n".encode())
+    (wrapper / "uv").chmod(0o755)
+    return os.pathsep.join([path, str(wrapper)])
 
 
 def model_env(run: dict) -> dict:
@@ -39,10 +53,10 @@ def model_env(run: dict) -> dict:
     return env
 
 
-def write_env_sh(out: Path, run_env: dict, tree: Path, scenario: str) -> Path:
+def write_env_sh(out: Path, run_env: dict, tree: Path, scenario: str, plugin_root: str) -> Path:
     """The environment `launch` would set (model_env), as a Git-Bash-sourceable file with forward-slash paths."""
     env = model_env({"env": run_env})
-    plugin = (tree / "plugins" / "shipwright-changelog").as_posix()
+    plugin = (tree / plugin_root).as_posix()
     env.update(SHIPWRIGHT_PLUGIN_ROOT=plugin, CLAUDE_PLUGIN_ROOT=plugin, SHIPWRIGHT_SESSION_ID=f"fullrun-{scenario}")
     unset = ("unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy SHIPWRIGHT_ROOT SHIPWRIGHT_GH_STUB_UNSEAMED "
              "SHIPWRIGHT_RUN_ID ANTHROPIC_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY GITHUB_TOKEN")
@@ -55,7 +69,7 @@ def write_env_sh(out: Path, run_env: dict, tree: Path, scenario: str) -> Path:
             value = ":".join(_msys(p) for p in value.split(os.pathsep) if p)
         elif len(value) > 2 and value[1] == ":" and "\\" in value:
             value = value.replace("\\", "/")
-        lines.append(f"export {name}={_q(value)}")
+        lines.append(f"export {name}={shell_quote(value)}")
     path = out / "env.sh"
     path.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
     return path

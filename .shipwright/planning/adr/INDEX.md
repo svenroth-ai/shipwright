@@ -262,6 +262,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Stop rules, fix-wave checker, closure and final report of a generated conversion](iterate-2026-12-03-g9-stop-rules-final-report.md)
 - [Recompute-equality gate for the intent confirmation recorder](iterate-2026-12-03-u2b-2-recompute-gate-recompute-equality-gate.md)
 - [The changelog run harness (build, collect, report) moved into the shared testkit](iterate-2026-12-04-g10a-harness-modules.md)
+- [The run harness finds its plugin through the conversion definition; `dry` and the operator procedure](iterate-2026-12-04-g10b-harness-generic-loader.md)
 - [A state-based Stop guard for autonomous campaigns](iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md)
 - [Stop 2 confirmation dialogs: measured display limit and the hook kept as built (U2b-3)](iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md)
 - [The confirmation hook reads its payload as UTF-8 (U2b-4)](iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md)

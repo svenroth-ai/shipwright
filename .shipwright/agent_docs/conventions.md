@@ -649,6 +649,7 @@ Python 3.11+ with uv as package manager. All scripts are invoked via uv run. Hoo
 - (2026-12-03) iterate/G5 — a tool that measures failures by breaking input must start its subprocesses with a scrubbed environment, a pinned maxfail override and collection errors allowed, and must print what it subtracts (baseline) by name; a count hides a red test. [→ iterate-2026-12-03-g5-restore-tooling]
 - (2026-12-03) A checker that a unit runs on itself must read every authority input (answers, weight list, promise lock, definition) at the branch point or refuse the unit editing it; reviewers found four such inputs one round at a time.
 - (2026-12-04) A tool moved out of its own folder must not derive run paths from the checkout it started in: copy what a run executes (the gh shim) into the run directory and take repo names from arguments, or the run breaks when the worktree goes.
+- (2026-12-04) testkit — the scratch environment drops a PATH folder that holds a real gh, and uv can live in that folder (Linux/WSL): a harness that replays through env.sh must keep uv reachable without exposing gh, and a bare gh on PATH is the logged-in model shim, so a replay stand-in drops it. [→ iterate-2026-12-04-g10b-harness-generic-loader]
 - (2026-12-05) project phase — intent.md is written and confirmed by code (`intent_write.py draft|confirm|ready`); `confirm` runs last (Step 8) because a confirmed draft is frozen. [→ iterate-2026-12-05-u4-project-design]
 
 ## Contributing

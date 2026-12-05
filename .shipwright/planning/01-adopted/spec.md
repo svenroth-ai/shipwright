@@ -1246,6 +1246,7 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-05-campaign-stop-guard)
 - (E) [AC101] Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and when several non-goals are confirmed together, a non-goal longer than 200 characters is still offered in the pick-list instead of turning the whole question into accept or reject.
   (iterate-2026-12-05-u2b-3-stop2-dialogs)
+- (E) [AC102] Given the run harness for the changelog skill and a plugin's conversion definition, when the harness lists scenarios and builds a run, then the plugin, its skill and its scenario modules come from that definition instead of names fixed in the harness, a definition that is malformed, points outside the repository or names a scenario that does not exist is refused, and the dry command replays a built run without any model and produces the same trace as the committed replay of every scenario that runs the plain release flow with the default answers, while a run captured after the first step of the flow is refused.
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

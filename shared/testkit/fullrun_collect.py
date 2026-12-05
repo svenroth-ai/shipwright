@@ -27,6 +27,8 @@ def collect(out: Path, run: dict, s, golden, transcript: Path | None) -> None:
     (out / "collected").mkdir(exist_ok=True)
     transcript = transcript or (out / "transcript.jsonl" if (out / "transcript.jsonl").is_file() else None)
     cmds, questions = [], []
+    if any((out / n).exists() for n in ("dry_steps.json", "dry.started")) and (transcript or (out / "final.txt").is_file()):
+        raise SystemExit(f"{out} holds a dry replay and model evidence: the scratch is mixed, build a new run")
     if transcript:
         source = "model"
         tr = parse_transcript(transcript)
@@ -59,15 +61,18 @@ def collect(out: Path, run: dict, s, golden, transcript: Path | None) -> None:
     if ev["changelog"] is not None:
         shutil.copyfile(s.repo / "CHANGELOG.md", out / "collected" / "CHANGELOG.md")
     replay_path = Path(golden.__path__[0]) / run["replay_trace"]
-    replay = json.loads(replay_path.read_text(encoding="utf-8"))
+    replay_text = replay_path.read_bytes().decode("utf-8")
+    replay = json.loads(replay_text)
     write_diff(out, run, replay, trace, ev, cmds, questions, source, s)
+    committed = replay_text.replace("\r\n", "\n")
+    differs = source == "dry" and committed != text
     if source == "dry":
-        committed = replay_path.read_bytes().decode("utf-8").replace("\r\n", "\n")
-        verdict = "IDENTICAL to the committed replay trace" if committed == text else "differs from the committed replay trace"
-        print(f"dry trace {verdict}")
-        if committed != text:
-            print("\n".join(list(difflib.unified_diff(committed.splitlines(), text.splitlines(), "committed", "dry", n=1, lineterm=""))[:60]))
+        print("dry trace " + ("differs from the committed replay trace" if differs else "IDENTICAL to the committed replay trace"))
+    if differs:
+        print("\n".join(list(difflib.unified_diff(committed.splitlines(), text.splitlines(), "committed", "dry", n=1, lineterm=""))[:60]))
     print(f"collected -> {out / 'collected'}")
+    if differs:  # after the evidence is written: a dry replay that differs is a harness problem, not a model finding
+        raise SystemExit(1)
 
 
 def cmd_collect(a) -> None:

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "# Review: G10b \u2014 Generic scenario loader, dry mode, operator procedure\n\n## Findings\n\n1. **Category: approach \u2014 Severity: medium**\n   The loader imports `scenarios_*.py` files by path from an *exported* tree. G10b removes hard-coding of the repo, but importing arbitrary Python from a definition-controlled location is a code-execution surface: a malicious/corrupt definition file (or a tampered exported tree) yields arbitrary import-time execution in the harness process. Suggestion: resolve the definition's paths against a fixed, allow-listed roots directory (reject definitions pointing outside it), and document that definition files are trusted input only from the operator. The existing hard-coded version had the same trust level by accident \u2014 moving to definition-driven changes that calculus, so at minimum state the trust assumption in `fullrun_definition.py` and validate that `plugin_root`/`tests_root` are relative and normalize to a path inside the workspace.\n\n2. **Category: edge-case \u2014 Severity: medium**\n   The mini-plan doesn't state how the loader verifies the *exported tree matches the definition* used at capture time. `dry` replay equality is meaningless if the dry run builds from a different revision than the trace was captured on. Step 2 says `run.json` records the definition \u2014 good \u2014 but does dry compare the recorded definition against the current one before replaying? Suggestion: dry should fail loudly (refuse) if the definition hash or exported-tree commit differs from what `run.json` recorded, rather than producing a misleading diff failure.\n\n3. **Category: edge-case \u2014 Severity: medium**\n   \"Refuses a run captured at a single step\" is mentioned for dry, but the interaction with the built-in changelog pilot definition is unspecified. The pilot \"has no file of its own\" \u2014 a built-in definition is fine, but it duplicates the frozen-schema data in code. When the definition format changes (e.g. later plugin-neutral rewrite), the built-in is a second thing to update. Suggestion: keep the built-in as a data literal in `fullrun_definition.py` with a test asserting it round-trips through the same validation as file-based definitions, so it can't silently drift from the file format.\n\n4. **Category: dependency \u2014 Severity: medium**\n   Step 2 bundles the G10a \"low items\" (`export_tree` git environment filter) into G10b. That couples two units: if the filter behavior differs from `repo_roots`, captured trees change and dry equality in step 4 may fail for reasons unrelated to the loader. Suggestion: land the `export_tree` filter change first (or confirm in the dry-equality test that the filter is already equivalent on the pilot repo), so a dry failure cleanly indicates a loader port error \u2014 this matters because the plan explicitly rejects the full rewrite on exactly this traceability ground.\n\n5. **Category: risk \u2014 Severity: low**\n   ~80 s test runtime in CI with a real build + dry + collect for four scenarios. If CI has a timeout or runs on shared runners, offline `uv` cache availability per runner is the risk, not local run time. Suggestion: confirm the warm-up/cache strategy works on the CI image (or vendor the uv cache artifact), and mark the test so it can be skipped with an explicit env var if the cache is unavailable \u2014 skip loudly, not silently.\n\n6. **Category: edge-case \u2014 Severity: low**\n   Duplicate scenario-id rejection is specified, but collision across *multiple* `scenarios_*.py` files matched by glob (e.g. `scenarios_a.py` and `scenarios_a_v2.py`) vs. duplicates within one file should both be rejected explicitly. Also unspecified: what happens when the glob matches zero files. Suggestion: treat zero matches and any cross-file id collision as hard errors with the definition path in the message.\n\n7. **Category: risk \u2014 Severity: low**\n   Porting `cmd_dry` from a 514-line file outside the repo: the original may contain changelog-specific behaviors (env.sh assumptions, step-filtering) not covered by \"replay driver.\" The AC (\"reproduces the changelog replay traces in CI\") covers this only for the four pilot scenarios. Suggestion: do a line-by-line diff of `cmd_dry` logic during the port and note any dropped lines in the changelog drop \u2014 the four-scenario test won't catch a ported bug that only manifests with a different step count.\n\n8. **Category: edge-case \u2014 Severity: low**\n   `run.json` gains a definition record \u2014 `collect` and `report` (G10a code) must tolerate old `run.json` files (baseline-runs, 25 MB of existing data) that lack this field. Suggestion: make the field optional-on-read for collect/report and only required for dry.\n\n## Overall assessment\n\nThe approach is sound and appropriately minimal: porting rather than rewriting, definition-driven paths under the frozen schema, and a clear traceability rationale for the rejected alternatives. The main revisions needed are making the exported-tree/definition match explicit before dry replays, and decoupling the G10a `export_tree` filter change so dry failures stay diagnosable.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 High.** The replay test depends on `uv` resolving offline after an online warm-up, but the plan leaves that warm-up implicit. A fresh CI runner could fail before replay starts, leaving the acceptance criterion unverified.  \n   **Suggestion.** Wire the replay test into the required CI job, provision the project\u2019s Python and `uv` versions, and make the dependency warm-up an explicit step. Verify build, dry, and collect from a cold runner.\n\n2. **Edge-case \u00b7 Medium.** A relative-path check alone allows values such as `../other-plugin` to escape the intended directory. The plan also leaves unclear whether the recorded definition contains portable paths or paths tied to the build machine.  \n   **Suggestion.** Validate resolved paths against the exported tree and require the test root to resolve inside the plugin root. Store the validated relative paths in `run.json` and resolve them against the run\u2019s exported tree in `dry` and `collect`.\n\n3. **Security \u00b7 Medium.** Importing every matching `scenarios_*.py` executes top-level Python before scenario ID validation. If CI selects the export from a proposed change, that import runs code from the change with the CI process\u2019s permissions.  \n   **Suggestion.** Confirm which revision supplies the export and which credentials the replay job receives. Use a trusted export for privileged jobs and run contributor-controlled exports in an unprivileged job without secrets.\n\n4. **Risk \u00b7 Medium.** The plan adds loader and replay tests, but neither explicitly checks the existing `collect` path for a run built before `run.json` included a definition. An interrupted operator run could become uncollectable after upgrading the harness.  \n   **Suggestion.** Check an existing supported run manifest. If it lacks the definition, use the built-in changelog definition for that legacy format and cover collection with the old manifest shape.\n\nThe definition-driven loader and narrow replay port are proportionate to G10b. This review is based on the supplied specification and mini-plan because workspace access was blocked, so the normative brief and original harness could not be checked directly.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+    "at": "2026-12-04T02:15:15.500666+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

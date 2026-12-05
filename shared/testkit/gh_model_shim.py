@@ -2,8 +2,9 @@
 
 Two entry routes, both land on the SAME stub (state.json + argv.jsonl unchanged, so the golden trace is comparable):
 * ``--via=seam``: the SHIPWRIGHT_TEST_GH_ARGV_PREFIX route the release scripts use;
-* ``--via=bare``: a bare ``gh`` typed by the model (the sh / .cmd shims in <out>/ghbin). Unlike the testkit shim this
-  one is NOT "logged out": a model types ``gh pr create`` literally, and the full run must see what that does.
+* ``--via=bare``: a bare ``gh`` found on PATH (the sh / .cmd shims in <out>/ghbin): typed by the model, or called by a script that
+  found the shim, the log cannot tell which. Unlike the testkit shim this one is NOT "logged out": a model types
+  ``gh pr create`` literally, and the full run must see what that does.
 Each call is also appended to ``<stub>/timed_gh.jsonl`` with wall-clock start/end, so push order can be interleaved
 with the bare remote's reflog. Standard library only.
 """
