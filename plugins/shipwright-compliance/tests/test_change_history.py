@@ -24,7 +24,7 @@ def _make_data(commits: list[CommitEntry]) -> ComplianceData:
     return data
 
 
-@pytest.mark.covers("FR-01.10/AC21")
+@pytest.mark.covers("FR-01.10/AC22")
 class TestGenerate:
     def test_produces_markdown(self):
         commits = [
@@ -74,7 +74,7 @@ class TestGenerate:
         assert "abc123" not in result and "add magic link" not in result   # U6d: no per-commit rows
 
 
-@pytest.mark.covers("FR-01.10/AC21")
+@pytest.mark.covers("FR-01.10/AC22")
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):
         data = ComplianceData(project_root=project_root)

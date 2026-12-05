@@ -36,7 +36,7 @@ def _finding(**kw) -> Finding:
     return Finding(**defaults)
 
 
-pytestmark = pytest.mark.covers("FR-01.10/AC23")
+pytestmark = pytest.mark.covers("FR-01.10/AC24")
 
 
 def _head(md: str, n: int) -> str:

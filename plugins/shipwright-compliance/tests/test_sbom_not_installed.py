@@ -116,7 +116,7 @@ class TestCollectorSilence:
         assert groups[0]["undeclared"][0]["name"] == "fake"
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestDocSemantics:
     """AC-5 / AC-6 / AC-7 / AC-8."""
 

@@ -15,7 +15,7 @@ from scripts.lib import change_history, sbom_generator
 from scripts.lib.collectors._types import CommitEntry, DependencyInfo
 from scripts.lib.data_collector import ComplianceData
 
-pytestmark = pytest.mark.covers("FR-01.10/AC21")
+pytestmark = pytest.mark.covers("FR-01.10/AC22")
 
 
 def _data(tmp_path: Path) -> ComplianceData:

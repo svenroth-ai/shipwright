@@ -46,7 +46,7 @@ def _seed_py_distinfo_unlicensed(manifest_dir: Path, names) -> None:
             f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0.0\n", encoding="utf-8")
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestGenerate:
     def test_produces_markdown(self, project_root: Path):
         data = collect_all(project_root)
@@ -94,7 +94,7 @@ class TestGenerate:
         result = generate(data)
         assert "No dependency manifests found" in result
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):
         data = collect_all(project_root)

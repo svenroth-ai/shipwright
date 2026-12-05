@@ -1,0 +1,6 @@
+Goal: Confirm the 33 elements of the Shipwright intent in operator dialogs and make the question builder fit the measured 2000-character panel.
+Reason: The operator confirmed the intent in German dialogs; the dialogs exposed a silent pick-list fallback for long non-goals and a panel that cuts questions at 2000 characters.
+Reference: campaign intent-pyramid unit U2b-3
+Affected ACs: FR-01.11.AC101
+AC item: {"ac": "FR-01.11.AC101", "confirmed": false, "decided_by": "code", "files": ["shared/scripts/lib/intent_question_visible.py", "shared/scripts/lib/intent_visible_check.py"], "kind": "add", "new_text": "Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and when several non-goals are confirmed together, a non-goal longer than 200 characters is still offered in the pick-list instead of turning the whole question into accept or reject.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.AC101", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

@@ -1,4 +1,4 @@
-"""U6d: the change history is a dashboard block, and the file keeps only a pointer (FR-01.10/AC21)."""
+"""U6d: the change history is a dashboard block, and the file keeps only a pointer (FR-01.10/AC22)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from scripts.lib.collectors._types import CommitEntry, RequirementInfo, WorkEven
 from scripts.lib.compliance_report import render
 from scripts.lib.data_collector import ComplianceData
 
-pytestmark = pytest.mark.covers("FR-01.10/AC21")
+pytestmark = pytest.mark.covers("FR-01.10/AC22")
 
 REPORT = {"capabilities": [{"id": "CAP-01", "name": "Billing"}, {"id": "CAP-02", "name": "Reports"},
                            {"id": "CAP-03", "name": "Quiet"}]}

@@ -107,7 +107,7 @@ def test_the_intent_report_is_decided_in_both_lists() -> None:
     assert INTENT_REPORT in BEST_EFFORT_CARRY and TEST_RESULTS not in BEST_EFFORT_CARRY
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 def test_the_sbom_inventory_is_decided_in_both_lists() -> None:
     """Intent pyramid U6d: ``sbom.cdx.json`` is decided exactly like the intent report, by hand, in both lists."""
     assert SBOM_CDX == ".shipwright/compliance/sbom.cdx.json"

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-step9-autonomy-clause",
+  "date": "2026-12-05",
+  "section": "Iterate - change: step-9 autonomy clause",
+  "title": "Plan skill reference states autonomy counts only while the run is not complete",
+  "context": "After #1207 the design and plan readers ignore autonomy and brief_package once the run config says status complete. step-9-completion.md line 175 still stated the old rule.",
+  "decision": "Added the clause 'only while the run is not complete' to the design-check sentence in step-9-completion.md. No code changed.",
+  "consequences": "The plan skill text matches the readers, guide.md and hooks-and-pipeline.md. The same old wording remains in section-writer.md, generate-batch-tasks.py and check-design-contradictions.py (separate follow-up).",
+  "rationale": "Smallest edit that brings the one named line in line with D173.",
+  "rejected": "Fixing the other three places in this run: not requested, and one is script output text.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

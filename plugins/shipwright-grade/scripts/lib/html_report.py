@@ -199,8 +199,10 @@ def _prov_row(key: str, value: object) -> _Raw:
               class_="prov-row")
 
 
-def _provenance(m: ReportModel) -> _Raw:
+def _provenance(m: ReportModel, intent_note: str | None = None) -> _Raw:
     rows = []
+    if intent_note:
+        rows.append(_prov_row("Intent:", intent_note))
     if m.static_test_inventory:
         rows.append(_prov_row("Test inventory:", m.static_test_inventory))
     if m.network_enabled and m.network_enrichments:
@@ -266,11 +268,14 @@ def _document(title: str, body: _Raw) -> str:
     )
 
 
-def render_html(model: ReportModel, *, generated_at: str | None = None) -> str:
+def render_html(model: ReportModel, *, generated_at: str | None = None,
+                intent_note: str | None = None) -> str:
     """Return the self-contained HTML Control Grade report for ``model``.
 
     ``generated_at`` is the only non-deterministic input and appears solely in
     the footer; pass ``None`` (default) or a fixed value for byte-stable output.
+    ``intent_note`` (U6c) is one line about product intent, passed beside the
+    model (no wire field); without it the report is unchanged.
     """
     body = el(
         "main",
@@ -280,7 +285,7 @@ def render_html(model: ReportModel, *, generated_at: str | None = None) -> str:
         _reasons(model),
         _disclaimer(model),
         _cta(),
-        _provenance(model),
+        _provenance(model, intent_note),
         _footer(generated_at),
         class_="page",
     )

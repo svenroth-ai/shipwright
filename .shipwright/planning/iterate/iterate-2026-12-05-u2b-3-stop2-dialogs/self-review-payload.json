@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Limit 2200 to 1980 with the measurement in the code comment and ADR; long non-goals stay a pick-list; AC101 added to FR-01.11 and the new test tagged; no gate change, no builder subset feature."},
+{"name":"Error Handling","verdict":"pass","note":"No new error paths; the builder still splits a group over the limit instead of cutting it."},
+{"name":"Security Basics","verdict":"pass","note":"No new input surface. The record files and intent.md were not edited by hand; the confirmation hook wrote the records and the gate recomputes them."},
+{"name":"Test Quality","verdict":"pass","note":"New test asserts on the built question (multiSelect, three options, full text in the question) in German and English; the real-intent test asserts the length limit and dialog counts; the F11 guard test no longer depends on the checkout's record folder."},
+{"name":"Performance Basics","verdict":"pass","note":"A constant and a removed condition; nothing on a hot path."},
+{"name":"Naming & Structure","verdict":"pass","note":"Edits stay in the existing modules; the test file stays at 300 lines."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Builder to recorder boundary: both import the one VISIBLE_MAX_CHARS; the real-intent test rebuilds every question, records it through the recompute and gets only verified records."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"The new test is tagged to its criterion; no skipped or empty-assert tests added."}]}

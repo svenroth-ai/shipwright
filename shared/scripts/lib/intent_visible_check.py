@@ -12,7 +12,10 @@ import re
 
 from lib.intent_markup import hiding_markup
 
-VISIBLE_MAX_CHARS = 2200      # the conservative, unmeasured limit of a whole question text: the builder splits at it, the recorder trusts nothing above it
+# Measured 2026-12-05 in the Claude Code terminal (operator screenshot): the question panel shows the first 2000 characters of the
+# question text and then "..."; a 2043-character question lost its last line. 1980 keeps a margin for the ellipsis. The builder splits at
+# it and the recorder trusts nothing above it (one definition, imported by both).
+VISIBLE_MAX_CHARS = 1980
 _LONE_CR = re.compile("\r(?!\n)")
 
 

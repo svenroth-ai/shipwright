@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u2b-3-stop2-dialogs",
+  "date": "2026-12-05",
+  "section": "Iterate - change: Stop 2 confirmation dialogs and the measured display limit",
+  "title": "Stop 2 dialogs: measured 1980-character limit, hook and gate kept as built",
+  "context": "The operator confirmed all 33 intent elements in German dialogs; they showed that the terminal question panel displays only the first 2000 characters and that a long non-goal silently turned the pick-list into Accept / Reject.",
+  "decision": "VISIBLE_MAX_CHARS is 1980 (measured 5 December 2026 from the operator's screenshot of a 2043-character question) and the pick-list no longer depends on description length. The hook and gate stay as built: no subset-pick builder, no chat-based confirmation. A limit that builder and recorder share must reach the plugin cache before the dialogs that depend on it.",
+  "consequences": "The bilingual intent needs three dialogs (English two). The 24 unverified rows of the orchestrator session are superseded by 11 verified rows. SCN-01 to SCN-09 were confirmed again on an English question of 1819 characters (verified record in da279359-7513-403e-a254-c14843d77d04.campaign-intent-pyramid--U2b-3.jsonl) because the first SCN-01 to SCN-04 question had been cut by the panel.",
+  "rationale": "The AskUserQuestion payload is what gives the hook proof of what was shown, and a subset question would fail the group-wise recompute, which is a gate change outside this unit. The full text is in the question, so the description length is only a hint.",
+  "rejected": "Chat-based confirmation, editing or deleting the unverified rows (tampering), a pick-specific-elements builder (needs a gate change), and loosening the gate.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md"
+}

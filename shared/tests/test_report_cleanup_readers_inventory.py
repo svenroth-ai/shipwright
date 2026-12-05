@@ -48,7 +48,7 @@ SBOM_READERS = {
 }
 
 
-@pytest.mark.covers("FR-01.10/AC21")
+@pytest.mark.covers("FR-01.10/AC22")
 @pytest.mark.parametrize("rel,literal", sorted(CHANGE_HISTORY_READERS.items()))
 def test_change_history_reader_still_names_the_file(rel: str, literal: str):
     path = ROOT / rel
@@ -56,7 +56,7 @@ def test_change_history_reader_still_names_the_file(rel: str, literal: str):
     assert literal in path.read_text(encoding="utf-8")
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 @pytest.mark.parametrize("rel,literal", sorted(SBOM_READERS.items()))
 def test_sbom_reader_still_names_the_file(rel: str, literal: str):
     path = ROOT / rel
@@ -64,7 +64,7 @@ def test_sbom_reader_still_names_the_file(rel: str, literal: str):
     assert literal in path.read_text(encoding="utf-8")
 
 
-@pytest.mark.covers("FR-01.10/AC21")
+@pytest.mark.covers("FR-01.10/AC22")
 def test_both_files_are_still_derived_markdown_snapshots_and_the_cyclonedx_file_is_beside_them():
     from lib.derived_snapshots import DERIVED_MDS, DERIVED_SNAPSHOTS, SBOM_CDX  # noqa: PLC0415 - shared/scripts/lib
 
@@ -74,7 +74,7 @@ def test_both_files_are_still_derived_markdown_snapshots_and_the_cyclonedx_file_
     assert SBOM_CDX.rsplit("/", 1)[0] == ".shipwright/compliance"
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 def test_the_cyclonedx_file_is_ignored_by_both_gitignore_copies():
     for rel in (".gitignore", "shared/templates/shipwright-gitignore.template"):
         lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()

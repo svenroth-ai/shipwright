@@ -19,7 +19,7 @@ The brief says change-history is dropped as a document and the SBOM is replaced 
 - **The spec's "make readers tolerate the absence first"** is not done: the files are still written, so no reader sees an absence. That belongs to the later deletion step.
 - **Capability rule is the intent report's.** An FR with an empty or undeclared capability is Unassigned; there is no second derivation.
 - **npm and pypi names are canonicalised differently** (PEP 503 for pypi, only case-folded for npm), because `lodash.merge` and `lodash-merge` are two packages on npm.
-- **Stated limits.** No copy of the CycloneDX schema ships in this repository, so the tests pin the required structure and not the schema. Two different resolved licenses for one package keep the alphabetically first (no conflict is surfaced). The AI share counts a commit when its author or a co-author trailer names Claude (AC21 says so since the spec review). It counts all commits in the collected history, not only those up to the pinned timestamp. Package counts and the Control Grade's dependency-hygiene line can drop once on upgrade because duplicates are gone.
+- **Stated limits.** No copy of the CycloneDX schema ships in this repository, so the tests pin the required structure and not the schema. Two different resolved licenses for one package keep the alphabetically first (no conflict is surfaced). The AI share counts a commit when its author or a co-author trailer names Claude (AC22 says so since the spec review). It counts all commits in the collected history, not only those up to the pinned timestamp. Package counts and the Control Grade's dependency-hygiene line can drop once on upgrade because duplicates are gone.
 
 ## Architecture review
 

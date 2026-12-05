@@ -96,7 +96,7 @@ class TestLoadLockVersions:
 # --------------------------------------------------------------------------- #
 # version-from-lock + dedup by installed version
 # --------------------------------------------------------------------------- #
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestDedupByInstalledVersion:
     def test_openai_collapses_to_one_installed_version(self, tmp_path: Path):
         """The headline AR-04 bug: openai>=2.30.0 (root) + openai>=1.0.0 (plan)
@@ -201,7 +201,7 @@ class TestCollectAllFlags:
 # --------------------------------------------------------------------------- #
 # honest generator output (ASCII-only)
 # --------------------------------------------------------------------------- #
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestHonestRender:
     def test_summary_has_licenses_resolved_row(self):
         deps = [
@@ -267,7 +267,7 @@ class TestHonestRender:
         assert "g 1.0: copyleft license GPL-3.0" in out
 
 
-@pytest.mark.covers("FR-01.10/AC22")
+@pytest.mark.covers("FR-01.10/AC23")
 class TestSbomRenderUnits:
     def test_is_copyleft(self):
         assert is_copyleft("GPL-3.0")

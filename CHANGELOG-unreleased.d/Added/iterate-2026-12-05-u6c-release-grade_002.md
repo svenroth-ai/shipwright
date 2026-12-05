@@ -1,0 +1,1 @@
+The grade's terminal, Markdown and HTML reports carry one Intent line: 'not applicable' for a repository without .shipwright/planning/intent.md, 'not scored' with one; the JSON report is unchanged (intent pyramid U6c)

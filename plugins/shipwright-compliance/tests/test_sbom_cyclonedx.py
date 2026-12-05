@@ -1,6 +1,6 @@
 """U6d: one row per package and version, a CycloneDX file, and a short summary.
 
-Covers FR-01.10/AC22: a package used twice at the same version (runtime and dev,
+Covers FR-01.10/AC23: a package used twice at the same version (runtime and dev,
 or in several workspaces) appears once; the inventory is written as a
 machine-readable CycloneDX file beside a markdown summary of at most 10 lines
 below its header, with every unresolved license as an action item.
@@ -21,7 +21,7 @@ from scripts.lib.sbom_cyclonedx import build_bom, render_bom
 from scripts.lib.sbom_generator import generate, generate_file
 from scripts.lib.sbom_render import BODY_MAX_LINES, summary_body
 
-pytestmark = pytest.mark.covers("FR-01.10/AC22")
+pytestmark = pytest.mark.covers("FR-01.10/AC23")
 
 
 def _dep(name, version="1.0.0", dep_type="runtime", license_="MIT", eco="pypi", declared=False):
