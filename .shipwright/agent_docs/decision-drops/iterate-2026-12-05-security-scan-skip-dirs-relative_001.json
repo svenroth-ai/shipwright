@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-security-scan-skip-dirs-relative",
+  "date": "2026-12-05",
+  "section": "Iterate - bug: skip folder names below the scan root",
+  "title": "The injection scan and the behavior snapshot match skip folder names below the scan root",
+  "context": "_is_excluded in prompt_injection_scan.py and measure_loc in behavior_snapshot.py matched skip names against the absolute path parts, so a project under build, dist, fixtures, tests or node_modules was skipped whole: the scan reported a clean tree it never read, and the snapshot counted zero lines. #1204 fixed the same class in adopt.",
+  "decision": "Both functions match against path.relative_to(root).parts. Nested skip folders and the self-reference exclusion stay; _is_excluded keeps its fallback for a path outside the root.",
+  "consequences": "A scan root inside a skip-named folder is now scanned. The CI scan (root = checkout) covers the same files as before. Seven further sites with the same pattern are listed in a triage card.",
+  "rationale": "The skip names exist to leave out vendored and generated folders of the project, not the folders above it.",
+  "rejected": "Fixing all eight sites in one change: each needs its own regression test and the card keeps the iterates small.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
