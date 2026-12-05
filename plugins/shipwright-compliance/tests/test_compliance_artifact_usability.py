@@ -31,6 +31,8 @@ from scripts.lib.data_collector import (
 )
 from scripts.lib.rtm_generator import generate as rtm_generate
 from scripts.lib.test_evidence import generate as te_generate
+import pytest
+
 
 
 def _req(fr="FR-01.01", text="Login works", split="01-auth"):
@@ -152,20 +154,42 @@ class TestTimelineDescending:
         assert body.index("valid") < body.index("broken")
 
 
-# --- AC-5 Verification Timeline FR links ---------------------------------
+# --- U6a1 Verification Timeline folded per FR (newest 10) ------------------
 
-class TestTimelineFrLinks:
-    def test_declared_fr_links_to_anchor(self, tmp_path):
+@pytest.mark.covers("FR-01.10/AC18")
+class TestTimelineFoldedPerFr:
+    def test_one_details_block_per_requirement_with_events(self, tmp_path):
         out = rtm_generate(_data(tmp_path, [_ev("evt-00000001", "2026-06-01T00:00:00Z")]))
-        assert "[FR-01.01](#rtm-fr-0101)" in _timeline(out)
+        body = _timeline(out)
+        assert body.count("<details>") == body.count("</details>") == 1
+        assert "<summary>FR-01.01 Login works — 1 event</summary>" in body
 
-    def test_unknown_fr_stays_plain(self, tmp_path):
+    def test_only_the_newest_ten_events_of_an_fr_are_shown(self, tmp_path):
+        events = [_ev(f"evt-{i:08x}", f"2026-06-{i:02d}T00:00:00Z", desc=f"work-{i:02d}") for i in range(1, 13)]
+        body = _timeline(rtm_generate(_data(tmp_path, events)))
+        assert "work-12" in body and "work-03" in body
+        assert "work-02" not in body and "work-01" not in body
+        assert "showing 10 of 12" in body
+
+    def test_an_event_touching_two_frs_is_anchored_once(self, tmp_path):
+        reqs = [_req("FR-01.01"), _req("FR-01.02", "Logout works")]
+        out = rtm_generate(_data(tmp_path, [
+            _ev("evt-0000000a", "2026-06-01T00:00:00Z", frs=("FR-01.01", "FR-01.02")),
+        ], reqs))
+        assert out.count('<a id="evt-0000000a"></a>') == 1
+
+    def test_an_event_for_an_undeclared_fr_has_no_block(self, tmp_path):
         out = rtm_generate(_data(tmp_path, [
             _ev("evt-00000001", "2026-06-01T00:00:00Z", frs=("FR-09.99",)),
         ]))
-        body = _timeline(out)
-        assert "FR-09.99" in body
-        assert "[FR-09.99](#rtm-" not in body
+        assert "FR-09.99" not in out
+        assert "## Verification Timeline" not in out
+
+    def test_test_evidence_links_only_to_events_the_rtm_still_carries(self, tmp_path):
+        events = [_ev(f"evt-{i:08x}", f"2026-06-{i:02d}T00:00:00Z") for i in range(1, 13)]
+        out = te_generate(_data(tmp_path, events))
+        assert "traceability-matrix.md#evt-0000000c" in out      # newest 10 kept
+        assert "traceability-matrix.md#evt-00000001" not in out  # folded away: plain text
 
 
 # --- AC-6 commit link ----------------------------------------------------

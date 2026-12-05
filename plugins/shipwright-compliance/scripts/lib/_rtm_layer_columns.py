@@ -1,4 +1,4 @@
-"""Per-FR ``Unit | Integration | E2E`` coverage columns for the RTM (traceability TT2).
+"""Per-FR layer-coverage lookup behind the RTM status (traceability TT2; the glyph columns are gone, U6a1).
 
 ``rtm_generator.py`` is a grandfathered file at its anti-ratchet cap, so the manifest-
 driven layer-coverage logic lives here (Spec §5 / AC1). Reads the committed
@@ -34,21 +34,20 @@ _SCHEMA_VERSION = 4
 _LAYERS = ("unit", "integration", "e2e")
 # Canonical id shape, used to slice the key namespace out of the id (v3).
 _CANONICAL_FR_RE = re.compile(r"^FR-\d{2}\.\d{2}$")
-_ABSENT = "—"
-_AMBIGUOUS = "?"
-# Conservative merge precedence when a display id spans namespaces (worst wins).
 _WORST = ("MISSING", "n/a", "ok")
 
 
 class LayerIndex:
     """Namespaced + display-id lookup of per-layer coverage glyphs, plus collision ids."""
 
-    __slots__ = ("by_key", "by_id", "collisions")
+    __slots__ = ("by_key", "collisions", "tagged", "failing")
 
-    def __init__(self, by_key: dict, by_id: dict, collisions: set) -> None:
+    def __init__(self, by_key: dict, collisions: set,
+                 tagged: dict | None = None, failing: dict | None = None) -> None:
         self.by_key = by_key            # "split::FR-id" -> {layer: glyph}
-        self.by_id = by_id              # "FR-id" -> {layer: glyph} (conservative merge)
         self.collisions = collisions    # display ids shared by >=2 nodes (active or removed)
+        self.tagged = tagged or {}      # node key -> layers that have at least one tagged test link
+        self.failing = failing or {}    # node key -> layers with a link whose recorded run FAILED
 
 
 def _key_for_id(fr_id: str) -> str:
@@ -65,39 +64,29 @@ def _key_for_id(fr_id: str) -> str:
     return f"{fr_id[3:5]}::{fr_id}"
 
 
-def _merge(into: dict, coverage: dict) -> None:
-    """Fold ``coverage`` into ``into`` keeping the worst (most conservative) glyph."""
-    for layer in _LAYERS:
-        cov = coverage.get(layer)
-        if cov not in _WORST:
-            continue
-        cur = into.get(layer)
-        if cur is None or _WORST.index(cov) < _WORST.index(cur):
-            into[layer] = cov
-
-
 def load_layer_index(project_root: Path) -> LayerIndex:
     """Build the layer index from the committed v4 manifest (empty on absence)."""
     by_key: dict[str, dict[str, str]] = {}
-    by_id: dict[str, dict[str, str]] = {}
     seen: dict[str, int] = {}
+    tagged: dict[str, set] = {}
+    failing: dict[str, set] = {}
     path = Path(project_root) / _MANIFEST_REL
     if not path.exists():
-        return LayerIndex(by_key, by_id, set())
+        return LayerIndex(by_key, set())
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return LayerIndex(by_key, by_id, set())
+        return LayerIndex(by_key, set())
     # Exactly-v4, mirroring the previous exactly-v3 strictness: a stale v3 manifest
     # renders "—" (absent) until the next regen rather than being read with v3 key
     # semantics against v4 lookups. v4's own key form is unchanged from v3 (only the
     # `acs` addition this module never reads), so this guard is version-hygiene, not
     # a real semantic mismatch risk today — kept exact anyway per the v2->v3 precedent.
     if not isinstance(data, dict) or data.get("schema_version") != _SCHEMA_VERSION:
-        return LayerIndex(by_key, by_id, set())
+        return LayerIndex(by_key, set())
     reqs = data.get("requirements")
     if not isinstance(reqs, dict):
-        return LayerIndex(by_key, by_id, set())
+        return LayerIndex(by_key, set())
     for key, node in reqs.items():
         if not isinstance(node, dict):
             continue
@@ -106,35 +95,30 @@ def load_layer_index(project_root: Path) -> LayerIndex:
             seen[disp] = seen.get(disp, 0) + 1  # count active AND removed (ambiguity)
         coverage = node.get("coverage") or {}
         by_key[key] = {l: coverage[l] for l in _LAYERS if coverage.get(l) in _WORST}
-        if isinstance(disp, str):
-            _merge(by_id.setdefault(disp, {}), coverage)
+        links = node.get("tests") if isinstance(node.get("tests"), dict) else {}
+        tagged[key] = {l for l in _LAYERS if links.get(l)}
+        failing[key] = {l for l in _LAYERS for t in links.get(l) or []
+                        if isinstance(t, dict) and t.get("executed") == "fail"}
     collisions = {i for i, n in seen.items() if n > 1}
-    return LayerIndex(by_key, by_id, collisions)
+    return LayerIndex(by_key, collisions, tagged, failing)
 
 
+def layer_problems(index: LayerIndex, fr_id: str) -> tuple[list[str], list[str]]:
+    """``(layers with no tagged test, layers whose recorded run failed)`` for a REQUIRED layer.
 
-def layer_cells(index: LayerIndex, fr_id: str) -> tuple[str, str, str]:
-    """Return ``(unit, integration, e2e)`` glyphs for one RTM row.
-
-    Exact ``namespace::FR-id`` match first; else a conservative same-id merge; else ``—``.
-    A required-but-uncovered layer reads ``MISSING``. A ``ok`` on a fan-out **collision**
-    display id is rendered ``?`` (ambiguous, not credited) — the RTM must agree with
-    ``D-layer``, which fail-closes the same value.
-
-    There is no ``split`` argument (manifest v3): the key is built from the FR id alone,
-    so a row can no longer miss its node because the split directory was renamed. Passing
-    the split in was the last place a DIRECTORY name reached a manifest lookup."""
-    cells = index.by_key.get(_key_for_id(fr_id))
+    A layer reads ``MISSING`` both when no test is tagged to the FR at it and when tagged
+    tests exist but no executed-passing result was recorded (the committed manifest is
+    generated without a test run). Only the first is a gap in the traceability itself, so
+    the RTM status names it; a recorded failure is named separately. Empty for an FR the
+    manifest does not know (nothing is claimed about it).
+    """
+    key = _key_for_id(fr_id)
+    cells = index.by_key.get(key)
     if cells is None:
-        cells = index.by_id.get(fr_id)
-    if not cells:
-        return _ABSENT, _ABSENT, _ABSENT
-    ambiguous = fr_id in index.collisions
-    out = []
-    for layer in _LAYERS:
-        glyph = cells.get(layer, _ABSENT)
-        out.append(_AMBIGUOUS if (ambiguous and glyph == "ok") else glyph)
-    return out[0], out[1], out[2]
+        return [], []
+    untagged = [l for l in _LAYERS if cells.get(l) == "MISSING" and l not in index.tagged.get(key, ())]
+    failed = [l for l in _LAYERS if cells.get(l) == "MISSING" and l in index.failing.get(key, ())]
+    return untagged, failed
 
 
-__all__ = ["LayerIndex", "load_layer_index", "layer_cells"]
+__all__ = ["LayerIndex", "layer_problems", "load_layer_index"]

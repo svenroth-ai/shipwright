@@ -286,7 +286,7 @@
     {
       "path": "plugins/shipwright-compliance/scripts/lib/rtm_generator.py",
       "limit": 300,
-      "current": 764,
+      "current": 355,
       "state": "grandfathered",
       "adr": null
     },
@@ -384,7 +384,7 @@
     {
       "path": "plugins/shipwright-compliance/tests/test_rtm_generator.py",
       "limit": 300,
-      "current": 688,
+      "current": 666,
       "state": "exception",
       "adr": "ADR-092"
     },

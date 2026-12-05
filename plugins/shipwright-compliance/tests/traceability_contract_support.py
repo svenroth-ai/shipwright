@@ -37,7 +37,7 @@ _CONTRACTS = _HERE / "contracts"
 CONTRACTS_DIR = "plugins/shipwright-compliance/tests/contracts"
 STEM = "test-traceability"
 SCHEMA_VERSION = 4
-FIXTURE_VERSION = "4.0"
+FIXTURE_VERSION = "4.1"
 CONSUMER = "The Command Center WebUI (github.com/svenroth-ai/shipwright-webui)"
 ARTIFACT = "The test-traceability manifest (.shipwright/compliance/test-traceability.json)"
 
@@ -56,6 +56,9 @@ LOAD_BEARING = {
     "requirements.03::FR-03.01.acs",
     "requirements.03::FR-03.01.acs.AC07.tests.unit[].id",
     "requirements.03::FR-03.01.tests.unit[].ac_id",
+    # fixture 4.1 (intent pyramid, U6a1): the CAP and the scenarios a requirement belongs to.
+    "requirements.03::FR-03.01.capability",
+    "requirements.03::FR-03.01.scenarios[]",
 }
 
 
@@ -86,10 +89,16 @@ CB = _load("contract_baseline")
 # `resolved_from` — a field the WebUI reads — appears at all).
 _SPEC = """# App
 
-| ID | Requirement | Priority | Layers |
-| --- | --- | --- | --- |
-| FR-03.01 | User can sign in | Must | unit |
-| FR-03.02 | Reporting rollup | Should | int, db |
+| ID | Requirement | Capability | Priority | Layers |
+| --- | --- | --- | --- | --- |
+| FR-03.01 | User can sign in | CAP-01 | Must | unit |
+| FR-03.02 | Reporting rollup | CAP-02 | Should | int, db |
+
+## Scenario paths
+
+| SCN | FRs it passes |
+|---|---|
+| SCN-01 | FR-03.01 |
 
 ## FR-Fold-Map
 

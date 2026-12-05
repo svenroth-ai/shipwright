@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Keeping `schema_version` at integer 4 while changing the manifest's node shape (new `capability`/`scenarios` keys) means older readers that validate strictly against schema 4 could reject or silently ignore the new keys. The \"reader checks the major\" assumption is only safe if *all* consumers are the WebUI reader; any external consumer of `test-traceability.json` parsing strictly will see a 4.0/4.1 ambiguity.\n  **Suggestion:** Confirm there are no other manifest consumers (CLI, other gates, archived tooling). If any exist, either bump to a clearly distinguishable scheme or document the additive-key policy in the schema test so 4.x additions are explicitly allowed going forward.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** `rtm_generator.py` shrinking 764 \u2192 355 lines by extracting three leaf modules is a large refactor bundled with a behavior change (column changes, status semantics, timeline folding). If the extracted `_rtm_status`/`_rtm_timeline` modules move triage/event lookup logic, regressions in the legacy fallback path may not be caught if tests only cover the new view.\n  **Suggestion:** Verify the legacy fallback path (no capability data in manifest) is exercised by a test after extraction, not just the new view. If the fallback is rarely used, consider whether keeping it in `rtm_generator` at all is warranted \u2014 a dead fallback is worse than none.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The \"one honest status\" rule folds layer coverage into status (\"required layer with NO tagged test is named\"), but the spec says nothing about FRs whose capability cell is empty or malformed in `intent.md`. If the collector reads the Capability cell directly and it's blank/mistyped (CAP-10 after renumber to CAP-09, stale CAP references from the renumber mentioned in Scope), the RTM row will group under nothing.\n  **Suggestion:** Define collector behavior for empty/unknown capability: either fail loudly at generation time (preferred \u2014 this is exactly the renumbering hazard the brief flags) or emit an explicit \"ungrouped\" bucket. Add a collector test for a stale CAP reference.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** \"Newest 10\" timeline folding can hide the event that explains a failing status \u2014 if a status is FAIL/MISSING but the causal event fell outside the newest 10, the one-page view shows a bad status with no supporting evidence.\n  **Suggestion:** Consider keeping the status-relevant event pinned (e.g., always include the most recent event matching the current verdict) even if that exceeds a soft 10-event target, or note in the attention list that history was truncated.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Term changes (CAP-01..09, SCN-01..17) mean fixtures and tests referencing old scenario/capability IDs must be regenerated together with the fixture 4.0 \u2192 4.1 addition. The plan mentions the \"additive test over 4.0\" but not a check that the *new* fixture reflects the renumbered terms.\n  **Suggestion:** Make the renumbered-term consistency an explicit test assertion (fixture capability IDs match `intent.md`), since the constraint forbids editing `confirmed` elements \u2014 a mismatch would otherwise only surface at review time.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** \"WebUI `readTraceabilityIndex` probed on the real regenerated manifest (read only)\" \u2014 a single read-only probe may not cover the dropped progression column or folded timeline markup (`<details>` blocks) if the reader surfaces those fields. If the reader parses per-column data, removing a column can break it in ways a happy-path probe misses.\n  **Suggestion:** Confirm `readTraceabilityIndex` doesn't reference the progression field or timeline structure; if it does, the probe should assert the new shape, not just \"still green.\"\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Minor: adding a new AC (FR-01.10.AC18) is correctly sequenced inside this change since the gate must be green; no issue \u2014 just confirming no ordering dependency with the contract-gate bump. Nothing to change.\n\n## Overall Assessment\n\nThe approach is sound and well-decomposed; the plan's main blind spots are renumbering-related data hazards (stale/empty capability cells) and under-specified failure modes in the honest-status + truncated-timeline combination. Address the collector validation and fallback-path test coverage before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding.** The proposed status rule covers missing layer tags but leaves the status for an unrun test, a failing test, or an FR with only partial passing evidence undefined. An FR could still look verified without passing evidence for every required layer.  \n   **Suggestion.** Define and test status precedence for failures, missing required tags, tagged-but-unrun tests, and passing evidence. Derive \u201clast verified\u201d from the latest event that actually established verification, and cover a pass followed by a failure.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The 24-FR fixture may miss the output budget. If per-FR `<details>` blocks are emitted inside `shipwright RTM summary`, folding hides them visually but their markup and events still count toward the line limit.  \n   **Suggestion.** Run the actual summary command against a fixture with populated histories and assert fewer than 60 output lines. Keep the folded histories in the full RTM and check that retained evidence links resolve after older events are dropped.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan proposes a probe of `readTraceabilityIndex`, while acceptance explicitly requires the existing WebUI reader test to stay green. The probe also leaves compatibility with manifests that omit the new keys unverified.  \n   **Suggestion.** Run the existing WebUI reader test and exercise both the 4.0 fixture and regenerated 4.1 output. In the collector test, verify that one FR can retain multiple scenario links and that an FR with no links omits `scenarios`.\n\n4. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** The plan adds three modules while leaving the disposition of the existing `_rtm_layer_columns.py` unspecified. That creates a practical risk of maintaining two paths for deciding which required layers have evidence.  \n   **Suggestion.** Inventory the existing layer helper\u2019s callers and reuse its coverage calculation for the new status. Keep the capability table and status rendering together if they have one caller, and extract timeline rendering only if it materially simplifies the generator.\n\n5. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The mini-plan omits the required ADR, recorded Opus review cascade, and F11. It also adds an acceptance criterion without identifying where it can be recorded within the confirmed-element constraint.  \n   **Suggestion.** Add those workflow steps to the plan and identify a location for AC18 that preserves the text and status of every confirmed element.\n\nGrouping by capability and extending the manifest additively are sound. The plan needs explicit verification semantics and checks at the actual summary and WebUI entry points before implementation. This review is based on the supplied plan because local file access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6a1-rtm-rework",
+    "at": "2026-12-05T11:04:16.646746+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

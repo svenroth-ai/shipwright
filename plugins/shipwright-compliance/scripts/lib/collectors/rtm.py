@@ -184,6 +184,8 @@ def collect_requirements(project_root: Path) -> list[RequirementInfo]:
                 priority=row.priority,
                 split=split_name,
                 spec_path=rel_spec,
+                name=row.name,
+                capability=row.capability_cell.strip(),
             )
             for row in read_active_fr_rows(content)
         )

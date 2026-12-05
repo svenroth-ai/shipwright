@@ -1,0 +1,1 @@
+feat(compliance): the requirements traceability matrix is a one-page view grouped by capability with one plain status per requirement and a folded history; test-traceability.json carries each requirement's capability and scenarios (contract fixture 4.1)
