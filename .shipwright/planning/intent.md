@@ -23,16 +23,17 @@ product: Shipwright
 - CAP-03 Ship: A finished version goes live with readable release notes and a safe way back. [assumption]
 - CAP-04 Prove: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F. [assumption]
 - CAP-05 Evolve: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open. [assumption]
-- CAP-06 Extend: Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant (Codex, recommended route codextender). [assumption]
+- CAP-06 Extend: Teams plug in their own technology rules per stack profile without changing the framework. [assumption]
 - CAP-07 Install: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date. [assumption]
-- CAP-08 Take over: An existing repository is taken under Shipwright: it is read, a first set of requirements and, where possible, a baseline test are derived, what was assumed is shown, and from then on it is changed like any other. [assumption]
+- CAP-08 Take over: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other. [assumption]
+- CAP-09 Enforce: The rules around the AI are enforced by hooks and gates instead of requests, fully inside Claude Code, and in a reduced form in Codex, including a codextender mode. [assumption]
 
 ## Key scenarios
 
-- SCN-01: You ask for a change in one sentence, Shipwright sizes it and builds it test first, checks it against what you decided and hands back a pull request with its impact record and evidence. [assumption]
-- SCN-02: You describe a small product, and Shipwright takes it through requirements, design, planning, build, test and release notes until a running app comes out. [assumption]
+- SCN-01: You ask for a change in one sentence, Shipwright sizes it and builds it test first, checks it against what you decided and hands back a pull request with its impact record and evidence. Once all checks on the code host are green, the change is merged. [assumption]
+- SCN-02: You describe a new product, and Shipwright takes it through requirements, design, planning, build, test and release notes until a running app comes out. [assumption]
 - SCN-03: You cut a release on a protected main branch, it goes live, is health-checked, and there is a way back if it is not healthy. [assumption]
-- SCN-04: You point Shipwright at an existing repository, it reads what is there, derives the requirements and tells you what it assumed, and from then on the repository is changed the same way as any other. [assumption]
+- SCN-04: You point Shipwright at an existing repository, it reads what is there, works out the intent and the requirements together with you and tells you what it assumed, and from then on the repository is changed the same way as any other. [assumption]
 - SCN-05: You pick a technology profile for your project, and the rules of that profile are shown to the AI while it builds and are enforced when a change breaks them. [assumption]
 - SCN-06: A finding from a local check or from the code host scans lands once in the inbox, is taken into work, fixed, and the checks turn green. [assumption]
 - SCN-07: Two changes are worked on in parallel, each is re-checked on the code host and merged cleanly, and when the shared branch breaks after a merge the culprit change is named. [assumption]
