@@ -848,10 +848,12 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC20] Given the compliance dashboard is read, when it is produced, then its first page
   (at most 40 lines, by a line budget the producer keeps) opens with the grade line, which
   states what is not fine under the grade (a cross-check that is stale, failed, partial or has
-  never run, a control dimension with a gap), and with one table row per capability of the
-  project's declared intent: how many of the key scenarios passing through it are proven (every
-  requirement on the scenario's path is tested), how many of its requirements are covered and how
-  many gaps are open; the control dimensions, the security, quality-indicator (bloat included) and
+  never run, a control dimension with a gap), and with a table of the capabilities of the
+  project's declared intent, one row each as long as they fit the line budget: how many of the key
+  scenarios passing through it are proven (every requirement on the scenario's path is tested),
+  how many of its requirements are covered and how many gaps are open. When they do not all fit,
+  the capabilities with the most open gaps come first and a pointer leads to the full table, which
+  is folded just below page one; the control dimensions, the security, quality-indicator (bloat included) and
   external-review sections follow folded and the notes on how the report is computed form the
   footer (the provenance lines stay under the title); and a
   machine-readable report of the same numbers is written beside the dashboard in a published
