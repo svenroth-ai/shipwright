@@ -175,7 +175,7 @@ def test_the_change_flow_in_visible_text_verifies_and_shows_old_as_information()
     assert rec["action"] == "reject"
 
 
-def test_the_real_shipwright_intent_builds_and_verifies_in_at_most_two_dialogs():
+def test_the_real_shipwright_intent_builds_and_verifies_in_two_english_or_three_german_dialogs():
     text = (REPO / ic.INTENT_REL).read_text(encoding="utf-8")
     doc = parse_intent(text)
     stand = "Stand v1 · " + ic.short_digest(doc)
@@ -264,13 +264,13 @@ def test_the_question_tool_refuses_a_question_the_recorder_would_never_verify(tm
     assert "refused" in capsys.readouterr().err
 
 
-def test_the_real_capabilities_fit_one_question_in_english_and_one_dialog_in_german():
+def test_the_real_capabilities_fit_one_question_in_english_and_at_most_two_dialogs_in_german():
     """Unit spec U2b Done-when (amended 2026-12-02): one question in the English shape, one DIALOG of at most 4 questions in German."""
     doc = parse_intent((REPO / ic.INTENT_REL).read_text(encoding="utf-8"))
     de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
     stand = "Stand v1 · " + ic.short_digest(doc)
     en = group_questions(doc, stand, "capabilities", None, "en")
-    assert len(en) == 1 and len(doc["capabilities"]) >= 7                                   # all capabilities in ONE English question
+    assert len(en) == 1 and len(doc["capabilities"]) >= 7 and len(en[0]["question"]) <= VISIBLE_MAX_CHARS    # all capabilities in ONE English question
     qs = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "de", de)]
     calls = split_calls(qs)
     holding = [c for c in calls if any(q["header"].startswith("Intent: CAP") for q in c["questions"])]
