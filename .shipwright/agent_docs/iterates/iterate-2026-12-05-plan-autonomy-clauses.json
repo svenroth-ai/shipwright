@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-05-plan-autonomy-clauses",
+  "date": "2026-12-05T21:43:22.272758Z",
+  "event_at": "2026-12-05T20:59:25.395832+00:00",
+  "type": "change",
+  "complexity": "trivial",
+  "prior_source": "keyword",
+  "branch": "iterate/plan-autonomy-clauses",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-plan-autonomy-clauses",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "section-writer.md lines 102 and 104 state autonomy/brief package count only while the run is not complete",
+        "disposition": "tested",
+        "evidence": "test_autonomous_plan_rules.py::test_section_writer_autonomy_counts_only_while_run_is_not_complete PASSED"
+      },
+      {
+        "behavior": "generate-batch-tasks.py design-reference text states the same clause",
+        "disposition": "tested",
+        "evidence": "test_autonomous_plan_rules.py::test_generate_batch_tasks_autonomy_counts_only_while_run_is_not_complete PASSED"
+      },
+      {
+        "behavior": "check-design-contradictions.py docstring states the same clause",
+        "disposition": "tested",
+        "evidence": "test_autonomous_plan_rules.py::test_check_design_contradictions_autonomy_counts_only_while_run_is_not_complete PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --offline --no-project --python 3.11 --with pytest --with pyyaml python -m pytest plugins/shipwright-plan/tests/test_autonomous_plan_rules.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 4,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\plan-autonomy-clauses\\.shipwright\\runs\\iterate-2026-12-05-plan-autonomy-clauses\\surface_verification.log",
+    "timestamp": "2026-12-05T21:42:52.335Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

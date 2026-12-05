@@ -1,0 +1,1 @@
+Goal: The plan agent, two plan scripts' texts state that autonomy and brief_package count only while the run is not complete | Reason: Follow-up to #1207 and #1215 (section-writer.md lines 102/104, generate-batch-tasks.py line 83, check-design-contradictions.py line 7 still stated the old rule) | Reference: iterate-2026-12-05-step9-autonomy-clause
