@@ -1,0 +1,71 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-popen-decode-by-hand",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 4,
+      "total": 4
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --no-project --python 3.11 --with pytest --with pytest-mock --with pyyaml --with jsonschema python -m pytest shared/tests/test_conversion_tools_more.py shared/tests/test_conversion_tools.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 44,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-05-popen-decode-by-hand/surface_verification.log",
+      "timestamp": "2026-12-05T13:37:47.568Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "_run_tree returns str stdout and stderr decoded as utf-8 with bad bytes replaced, from a real child process",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_tools_more.py::test_run_tree_decodes_the_bytes_itself_without_text_mode_arguments PASSED"
+        },
+        {
+          "behavior": "no text, encoding, errors or universal_newlines argument reaches Popen (the two Semgrep python36 alerts)",
+          "disposition": "tested",
+          "evidence": "same test, kwargs assertion PASSED; semgrep r/python.lang.compatibility.python36: 2 findings before, 0 after"
+        },
+        {
+          "behavior": "the run env filter and the held pool slot are unchanged",
+          "disposition": "tested",
+          "evidence": "test_conversion_tools_more.py env test PASSED (fake communicate now returns bytes)"
+        },
+        {
+          "behavior": "the pin runner end to end still works",
+          "disposition": "tested",
+          "evidence": "shared/tests (44 conversion tests, Python 3.11) PASSED; F0 WSL green"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    }
+  }
+}
