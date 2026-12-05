@@ -124,56 +124,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-07-27-c3-phase-history-join)
 - (E) [AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.
 
-<a id="fr-0125"></a>
-### FR-01.25 — Technology profile selection
-
-- (E) [AC09] Given a project has chosen its technology profile, when the preview, the tests or the
-  local server step run, then each follows that profile instead of assuming one default
-  stack; a profile with no web server is answered with a plain "no server for this
-  project" result rather than a crash; and a project that has no hosting target ends the
-  pipeline after the release notes, with the hosting checks skipped.
-  (iterate-2026-10-10-profile-aware-phases)
-- (E) [AC10] Given a technology profile of the same name exists in the project, in the user's own
-  settings and in the product, when a profile is looked up, then the project's own is
-  used first, then the user's, then the product's, the first one found being used whole
-  and never blended with another; a profile that is malformed is reported as such rather
-  than quietly skipped; and the profiles on offer can be listed, and each one checked for problems, on request.
-  (iterate-2026-10-24-s1-resolver-core)
-- (E) [AC11] Given a project is a conversation-driven app that runs on the operator's own machine
-  with nothing to deploy, when the operator chooses the ready-made profile for such
-  apps, then planning, building, previewing and testing all follow it, including the
-  address where its local page can be opened, and no hosting target is asked for.
-  (iterate-2026-10-25-b4-chat-first-profile-sc)
-- (E) [AC12] Given the project brief names a technology profile, when the pipeline starts, then that
-  named profile is checked and used in preference to one guessed from the brief's
-  content, and it carries through the rest of the run; a name that is unknown or
-  unusable is never swapped for another profile or silently dropped, and instead the run
-  stops and shows the name asked for and the reason it cannot be used.
-  (iterate-2026-10-25-b2b-wizard-brief-explicit-profile)
-
-<a id="fr-0126"></a>
-### FR-01.26 — Architecture rules per technology profile
-
-- (E) [AC13] Given a stack profile declares its architecture rules as structured entries, when the profile is checked, then every bundled profile is still reported valid, and an old-style list of plain sentences is accepted too.
-- (E) [AC14] Given a profile still uses the old plain-sentence list of architecture rules, when the profile is checked on request, then a warning is shown, and no other phase prints that warning.
-- (E) [AC15] Given one architecture rule names both a linter fragment and a list of checking files, when the profile is checked on request, then that rule is reported as an error, the remaining rules stay usable, and the profile itself stays valid.
-- (E) [AC16] Given a project's stack profile declares architecture rules, when the project is scaffolded or adopted, then its conventions file carries them in one marked block, and rules that are only instructions say so; a profile with no rules gets an explicit line saying none are declared.
-- (E) [AC17] Given the rules block is already in the conventions file, when the tool runs again on an unchanged profile, then nothing changes, and text outside the block is never touched.
-- (E) [AC18] Given the Supabase web app stack profile, when its architecture rules are checked, then each of the six rules states what it requires and why, says how it is kept, and the profile is still reported valid.
-- (E) [AC19] Given a new Supabase web app project built from the shipped examples, when the lint rule for direct database client use and for direct fetch calls in components is applied to those examples, then no example is flagged, and a seeded violation of each rule is flagged.
-- (E) [AC20] Given a new Supabase web app project, when the shipped route and component examples are read, then none of them uses the database client or fetch directly in a way the architecture rules forbid, and the architecture rules are written down once instead of repeated in several example files.
-- (E) [AC21] Given a new Supabase web app project is scaffolded, when the project's lint configuration is written, then it carries the profile's two lint rules unchanged, after the parser setup and as the last entries, so nothing placed before them can weaken them.
-- (E) [AC22] Given the shipped lint configuration for a Supabase web app, when the real linter runs over the shipped examples plus one seeded violation per rule, then every seeded violation is reported by its rule, no example or exempt file is reported, and the configuration loads without error.
-- (E) [AC30] Given a Claude Code plugin repository whose code is Python, when a stack profile is chosen for a new project by name, then a bundled profile for plugin projects exists, is reported valid, and carries the same Python version, test command and lint command as the generic Python profile together with the plugin projects' architecture rules.
-- (E) [AC31] Given an existing repository is analysed for adoption, when it is a Python repository (a Python project manifest at the root and no JavaScript dependencies) with a .claude-plugin folder at the root or under plugins/*/, then the plugin-project profile is matched wherever the generic Python profile would have matched with the same score (a project or user profile still wins by source, and a repository that matched nothing stays generic); a repository of another language keeps its match; and a Python repository without that folder keeps the match it had.
-- (E) [AC32] Given a bundled profile's architecture rule names a checking mechanism, when the profiles are checked, then every named file exists in the shipped plugins or shared folders and is registered where it runs, and a checker that nothing runs is stated as instruction only.
-- (E) [AC33] Given the Shipwright repository uses its own project stack profile, when the profile named in each of its run, project and build configurations is resolved, then every one resolves to that project profile, which equals the bundled plugin profile on everything except its name, description and architecture rules, contains every bundled rule, adds only rules whose checking mechanisms exist and are run by something, and the repository's conventions file carries the current rendered rules block.
-- (E) [AC34] Given a project's conventions file carries a rules block, when the code reviewer checks a change, then it reports each violated rule by the rule's name, raises a finding for a judgement-only rule only with the rule and the offending line, skips with a plain note when the block says no rules are declared, and reports a stale or duplicated block as a finding instead of trusting it.
-- (E) [AC35] Given a developer wants to add an architecture rule, when they read the building guide, then it explains the rule fields, the closed list of enforcement classes with the rule that a checking mechanism counts only if something runs it, where profiles live, how to re-render and the known limits, and its example rules pass the real rule loader.
-- (E) [AC36] Given a Supabase web app project whose lint configuration no longer carries the profile's architecture lint rules, when the build phase is checked, then every missing rule is reported as a failure that names the rule and the repair, a changed rule is only a warning, and the check passes once the rules are back.
-- (E) [AC37] Given the same project, when the repair is applied, then the missing rules are appended to the existing lint configuration without touching anything else, a second run changes nothing, and a configuration the tool cannot edit safely is reported and left untouched.
-- (E) [AC38] Given a stack profile rule carries a linter fragment, when the rules block is rendered into a project's conventions file, then the line says the fragment comes with the scaffold template and is enforced only where the project's linter config carries it, and never claims the rule is checked by the linter.
-
 <a id="fr-0102"></a>
 ### FR-01.02 — Project decomposition into scoped units
 
@@ -1836,6 +1786,58 @@ A nested run uses its parent's grant.
 - (E) [AC04] Given the project pins a Python version for its own maintainers, when the plugins are copied for users, then that pin is left out and is not counted as drift, so a user's own Python choice is never forced to the maintainers' version.
 - (E) [AC05] Given a maintainer runs the drift check and the installed plugins, the shared scripts or the cross-plugin copies differ from the source — a changed, missing or leftover file, when the check finishes, then it names what drifted and which of the three it read, so a green result never claims something that was not looked at.
 - (E) [AC06] Given a maintainer runs the drift check, when it finds drift, then it warns and still succeeds by default and fails only when asked to be strict, and on a machine with no installed copy it does nothing and succeeds, so a build server is never failed by it.
+
+
+<a id="fr-0125"></a>
+### FR-01.25 — Technology profile selection
+
+- (E) [AC09] Given a project has chosen its technology profile, when the preview, the tests or the
+  local server step run, then each follows that profile instead of assuming one default
+  stack; a profile with no web server is answered with a plain "no server for this
+  project" result rather than a crash; and a project that has no hosting target ends the
+  pipeline after the release notes, with the hosting checks skipped.
+  (iterate-2026-10-10-profile-aware-phases)
+- (E) [AC10] Given a technology profile of the same name exists in the project, in the user's own
+  settings and in the product, when a profile is looked up, then the project's own is
+  used first, then the user's, then the product's, the first one found being used whole
+  and never blended with another; a profile that is malformed is reported as such rather
+  than quietly skipped; and the profiles on offer can be listed, and each one checked for problems, on request.
+  (iterate-2026-10-24-s1-resolver-core)
+- (E) [AC11] Given a project is a conversation-driven app that runs on the operator's own machine
+  with nothing to deploy, when the operator chooses the ready-made profile for such
+  apps, then planning, building, previewing and testing all follow it, including the
+  address where its local page can be opened, and no hosting target is asked for.
+  (iterate-2026-10-25-b4-chat-first-profile-sc)
+- (E) [AC12] Given the project brief names a technology profile, when the pipeline starts, then that
+  named profile is checked and used in preference to one guessed from the brief's
+  content, and it carries through the rest of the run; a name that is unknown or
+  unusable is never swapped for another profile or silently dropped, and instead the run
+  stops and shows the name asked for and the reason it cannot be used.
+  (iterate-2026-10-25-b2b-wizard-brief-explicit-profile)
+
+<a id="fr-0126"></a>
+### FR-01.26 — Architecture rules per technology profile
+
+- (E) [AC13] Given a stack profile declares its architecture rules as structured entries, when the profile is checked, then every bundled profile is still reported valid, and an old-style list of plain sentences is accepted too.
+- (E) [AC14] Given a profile still uses the old plain-sentence list of architecture rules, when the profile is checked on request, then a warning is shown, and no other phase prints that warning.
+- (E) [AC15] Given one architecture rule names both a linter fragment and a list of checking files, when the profile is checked on request, then that rule is reported as an error, the remaining rules stay usable, and the profile itself stays valid.
+- (E) [AC16] Given a project's stack profile declares architecture rules, when the project is scaffolded or adopted, then its conventions file carries them in one marked block, and rules that are only instructions say so; a profile with no rules gets an explicit line saying none are declared.
+- (E) [AC17] Given the rules block is already in the conventions file, when the tool runs again on an unchanged profile, then nothing changes, and text outside the block is never touched.
+- (E) [AC18] Given the Supabase web app stack profile, when its architecture rules are checked, then each of the six rules states what it requires and why, says how it is kept, and the profile is still reported valid.
+- (E) [AC19] Given a new Supabase web app project built from the shipped examples, when the lint rule for direct database client use and for direct fetch calls in components is applied to those examples, then no example is flagged, and a seeded violation of each rule is flagged.
+- (E) [AC20] Given a new Supabase web app project, when the shipped route and component examples are read, then none of them uses the database client or fetch directly in a way the architecture rules forbid, and the architecture rules are written down once instead of repeated in several example files.
+- (E) [AC21] Given a new Supabase web app project is scaffolded, when the project's lint configuration is written, then it carries the profile's two lint rules unchanged, after the parser setup and as the last entries, so nothing placed before them can weaken them.
+- (E) [AC22] Given the shipped lint configuration for a Supabase web app, when the real linter runs over the shipped examples plus one seeded violation per rule, then every seeded violation is reported by its rule, no example or exempt file is reported, and the configuration loads without error.
+- (E) [AC30] Given a Claude Code plugin repository whose code is Python, when a stack profile is chosen for a new project by name, then a bundled profile for plugin projects exists, is reported valid, and carries the same Python version, test command and lint command as the generic Python profile together with the plugin projects' architecture rules.
+- (E) [AC31] Given an existing repository is analysed for adoption, when it is a Python repository (a Python project manifest at the root and no JavaScript dependencies) with a .claude-plugin folder at the root or under plugins/*/, then the plugin-project profile is matched wherever the generic Python profile would have matched with the same score (a project or user profile still wins by source, and a repository that matched nothing stays generic); a repository of another language keeps its match; and a Python repository without that folder keeps the match it had.
+- (E) [AC32] Given a bundled profile's architecture rule names a checking mechanism, when the profiles are checked, then every named file exists in the shipped plugins or shared folders and is registered where it runs, and a checker that nothing runs is stated as instruction only.
+- (E) [AC33] Given the Shipwright repository uses its own project stack profile, when the profile named in each of its run, project and build configurations is resolved, then every one resolves to that project profile, which equals the bundled plugin profile on everything except its name, description and architecture rules, contains every bundled rule, adds only rules whose checking mechanisms exist and are run by something, and the repository's conventions file carries the current rendered rules block.
+- (E) [AC34] Given a project's conventions file carries a rules block, when the code reviewer checks a change, then it reports each violated rule by the rule's name, raises a finding for a judgement-only rule only with the rule and the offending line, skips with a plain note when the block says no rules are declared, and reports a stale or duplicated block as a finding instead of trusting it.
+- (E) [AC35] Given a developer wants to add an architecture rule, when they read the building guide, then it explains the rule fields, the closed list of enforcement classes with the rule that a checking mechanism counts only if something runs it, where profiles live, how to re-render and the known limits, and its example rules pass the real rule loader.
+- (E) [AC36] Given a Supabase web app project whose lint configuration no longer carries the profile's architecture lint rules, when the build phase is checked, then every missing rule is reported as a failure that names the rule and the repair, a changed rule is only a warning, and the check passes once the rules are back.
+- (E) [AC37] Given the same project, when the repair is applied, then the missing rules are appended to the existing lint configuration without touching anything else, a second run changes nothing, and a configuration the tool cannot edit safely is reported and left untouched.
+- (E) [AC38] Given a stack profile rule carries a linter fragment, when the rules block is rendered into a project's conventions file, then the line says the fragment comes with the scaffold template and is enforced only where the project's linter config carries it, and never claims the rule is checked by the linter.
+
 
 ## AC-Move-Map
 
