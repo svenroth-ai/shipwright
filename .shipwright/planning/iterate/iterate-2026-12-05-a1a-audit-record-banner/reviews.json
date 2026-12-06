@@ -89,161 +89,57 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 9,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/release_audit_flow.py",
-          "line": 135,
-          "finding": "When `git add` fails, stage_record only prints 'the release goes ahead without it'. promote() has already changed the committed slot, which is not in evidence_pathspec, so commit-and-tag refuses the release commit (D25 unrelated changes); the message is false. The seven documents were already rendered from the promoted record.",
-          "suggestion": "Treat a failed add as a stage failure (status stage_failed) or unpromote; add a test that stubs git to fail the add.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/release_audit_flow.py",
-          "line": 67,
-          "finding": "When run()'s outer except catches an exception from _run it only sets the status token: no local record, no triage card, no report['release_audit']. AC1 says an audit that did not run leaves a card and verified false.",
-          "suggestion": "In the except branch try to record once more with ran=False, inside its own try; extend the test to assert one card exists.",
-          "source": "code-reviewer"
-        },
-        {
           "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/refresh_compliance_docs.py",
-          "line": 265,
-          "finding": "If deliver_stage returns a non-ok status, stage_record is skipped but unpromote is never called.",
-          "suggestion": "After delivery call unpromote(root, slot_before) when delivered['status'] != 'ok' on the --stage path.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/release_audit_record.py",
-          "line": 108,
-          "finding": "`block.get('verified') is not False` fails open: a present non-boolean value is shown as verified.",
-          "suggestion": "Missing key is True, a bool is its value, any other value is not verified.",
+          "category": "readability",
+          "file": "docs/guide.md",
+          "line": 1277,
+          "finding": "The new AC4 sentence about a lost record runs straight into the proof list, so the list reads as if it explained why the record is lost.",
+          "suggestion": "End the clause with a full stop and start the proof list as its own sentence.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/tools/release_audit_flow.py",
-          "line": 79,
-          "finding": "When the audit ran but its summary is unreadable, build() returns incomplete / verified=false, but report['status'] stays plain 'verified' and no 'did not complete' line is printed.",
-          "suggestion": "Set report['status']='verified_release_audit_incomplete' whenever the outcome is not verified.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/refresh_compliance_docs.py",
-          "line": 186,
-          "finding": "--expect-open-ids is split on ',' without stripping, so 'A1, B2' records a mismatch.",
-          "suggestion": "Strip each id.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/release_audit_record.py",
-          "line": 129,
-          "finding": "The atomic-write temp file release-audit.json.part lives in .shipwright/compliance/, which the gitignore canon re-includes; a hard kill leaves an untracked file that D25 then names and that blocks commit-and-tag.",
-          "suggestion": "Write the temp file in the runtime folder.",
+          "line": 176,
+          "finding": "The skip line prints the literal placeholder 'origin/<default>' instead of the ref actually checked.",
+          "suggestion": "Resolve the default branch once and interpolate it; placeholder only when resolution raised.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py",
-          "line": 201,
-          "finding": "The dashboard footnote contradicts itself ('never runs on its own, but a release records its own audit'); the `release` parameter of _release_first is a str while elsewhere it is the (status, record) tuple.",
-          "suggestion": "Reword the footnote; rename the parameter to release_line.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py",
-          "line": 44,
-          "finding": "The comment 'one module object per process' is wrong: the release tools import the same file as lib.release_audit_record.",
-          "suggestion": "Correct the comment (compare by value only).",
+          "file": "shared/scripts/tools/release_audit_flow.py",
+          "line": 229,
+          "finding": "record_lib.promote(root, local_root, loaded): local_root is ignored when loaded is supplied; the docstring is misleading at this call site.",
+          "suggestion": "Call promote(root, loaded=loaded) or add a docstring clause.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T22:14:04.821041+00:00",
+      "completed_at": "2026-12-06T10:10:16.703697+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "9be962c0d3809c193a50b4b903cc3c95457d023b",
-      "reviewer_notes": "Security: no findings. Every value that reaches the rendered documents or argv is validated (release and base_commit by regex, counts non-negative ints, hostile-newline test present). File sizes are under the 300 cap, no baseline entry needed. Not covered by tests at the time of review: the stage_record add-failure branch and the card/record on the run() exception path."
+      "reviewer_notes": "No high or medium findings. Signature compatibility, None default, ABSENT/INVALID, same-dict copy, swap test, re-cut test, line caps (all at or under 300), one test root per file, docs consistency and architecture rules checked clean. Three lows, non-blocking; recorded as follow-ups."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "hidden coupling & blast radius",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: the committed record reaches a fresh clone with the next release commit — The local record lives under the project root of the checkout that ran commit-and-tag; a release cut in another worktree or clone never finds it, and worktrees are deleted after merge. The AC4 test writes, promotes and commits in one directory.",
-          "suggestion": "Anchor the local record at the main worktree root (repo_root.py) or document the limit. Resolved: the local record is written to and read from the main checkout; test with a linked worktree added.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: bookkeeping never stops a release and the gitignore canon does not trip on the new file — release-audit.json is a new untracked file; a consumer .gitignore with a *.json rule makes git add exit 1, stage_failed stops the release and every later run repeats it.",
-          "suggestion": "git add -f for this one known path, or carry on without the record. Resolved: git add -f, test with a *.json ignore rule.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: a mismatching audit is never overlooked — For outcome mismatch or an incomplete summary only the findings line reaches stderr; release.py echoes only lines starting with the release audit prefix.",
-          "suggestion": "A stderr line for every non-verified outcome. Resolved.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "concurrency & ordering",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: promote replaces the committed slot whenever the local record is newer — A committed record with a future ran_at freezes the slot for good.",
-          "suggestion": "Treat a committed stamp from the future as stale. Resolved, with a test.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: nothing downstream reads an incomplete audit as passed — commit-and-tag writes checks_passed with evidence_audit whenever verify-evidence exits 0, now including an incomplete or mismatching audit; no reader interprets it semantically today.",
-          "suggestion": "Rebut in writing. Resolved: hooks-and-pipeline.md states that evidence_audit means the stamp verified; the verdict lives in the release audit record.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T22:18:01.348859+00:00",
+      "completed_at": "2026-12-06T10:11:38.949085+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "dcd79c3006ed02f5a5bb88efaddce9889ec61a30"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -301,16 +197,25 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T06:36:21.819221+00:00",
-      "disposition": "Stage-1 REJECTED at 3f-bis on 4f8888f31: (1) brief A1a:65-66, --refresh-pr does not carry the post-commit record (refresh_compliance_docs.py:247,260,267-270); (2) 'date secondary' not implemented, release clause carries no ran_at (release_audit_record.py:160-171, _audit_disclosure_render.py:119,194-196). Delivery paused; PR #1223 left open; repair is a new commit and a fresh cascade.",
+      "completed_at": "2026-12-06T10:09:40.140728+00:00",
+      "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "stage-1-rejected"
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.10.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py:243-299",
+          "reason": "format_note and render_consistency_audit lead with the release record (release, base commit, open findings, ', unverified'), with on-demand runs as a second clause; without a release record they fall back to the old wording. A failed or incomplete audit exits 0 and leaves a card, and the record reaches a fresh clone through stage_record and deliver_pr(extra=...). The change does not promise less than the old text.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
