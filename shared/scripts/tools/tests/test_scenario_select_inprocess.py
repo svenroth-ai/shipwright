@@ -67,6 +67,11 @@ def test_text_output_names_a_dropped_scenario(repo, monkeypatch, capsys):
 
 @pytest.mark.covers("FR-01.11/AC105")
 def test_history_main_prints_the_table_and_the_json(repo, monkeypatch, capsys):
+    # The production helper passes no identity; a CI runner has no global git identity either.
+    for key in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(key, "t")
+    for key in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(key, "t@t.invalid")
     _write(repo, "plugins/shipwright-x/scripts/rel.py", "VALUE = 2\n")
     meas._git(repo, "add", "-A")
     meas._git(repo, "commit", "-q", "-m", "feat: touch release (#1)")
