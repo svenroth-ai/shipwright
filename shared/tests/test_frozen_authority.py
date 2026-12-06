@@ -128,6 +128,9 @@ def test_unapproved_edits_needs_an_entry_naming_the_new_content():
     assert fa.unapproved_edits(got, {TRACE: [{"scenario": TRACE, "after": "a" * 64}]}) == []
     assert fa.unapproved_edits(got, {TRACE: [{"scenario": "other", "after": "a" * 64}]}) != []
     assert "deleted" in fa.unapproved_edits({TRACE: None}, {})[0]
+    junk = fa.unapproved_edits(got, {TRACE: ["junk", None, 3, {"scenario": TRACE, "after": "a" * 64}]})   # a non-object entry is skipped, never a crash
+    assert junk == []
+    assert fa.unapproved_edits(got, {TRACE: ["junk"]}) != []
 
 
 def test_new_deltas_compares_whole_entries_so_a_rewritten_old_entry_counts_as_new():

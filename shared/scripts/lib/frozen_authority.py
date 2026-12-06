@@ -189,6 +189,6 @@ def unapproved_edits(new_hashes: Mapping[str, str | None], entries: Mapping[str,
     for path, now in sorted(new_hashes.items()):
         if now is None:
             out.append(f"{path}: a frozen file is deleted")
-        elif not any(_norm(e.get("scenario")) == path and e.get("after") == now for e in entries.get(path, ())):
+        elif not any(isinstance(e, Mapping) and _norm(e.get("scenario")) == path and e.get("after") == now for e in entries.get(path, ())):
             out.append(f"{path}: a frozen file changed and no approved delta names this content (after = {now[:12]}...): the freeze test is not the only check")
     return out
