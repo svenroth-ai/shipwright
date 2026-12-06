@@ -66,7 +66,7 @@ def prepare(definition: dict, view, panel_path: Path, *, tree_commit: str | None
         if rec.get("sealed_at"):
             raise ValueError(f"{panel_path} is sealed ({rec['sealed_at']}); the panel ran already")
         if rec.get("tree_commit") != tree_commit:
-            raise ValueError("the record was made on another commit than this tree; delete it to start the panel again (no call is lost: the ledger stays)")
+            raise ValueError("the record was made on another commit than this tree; delete it to start the panel again (the ledger stays: a voice already asked about a test is not asked again, so those tests end as later)")
         return rec, False
     ev = evaluate(definition, view, orphans=orphans, pinned=pinned)
     texts = spec_ac_texts(view, definition["scope_frs"])

@@ -97,7 +97,6 @@ A problem with a voice, the budget, the authorization or the network is never a 
         "acceptance_criteria": "\n".join([
             f"- [ ] `{out}/panel.json` exists, is sealed, and `{tool} check {defn}` exits 0 on the unit's branch",
             "- [ ] No file under the plugin root and no test file changed (git diff against the base names none)",
-            f"- [ ] `{out}/panel_authorization.json` is not part of the diff",
             "- [ ] Every candidate has exactly one answer per voice or a named cause, and no voice was asked twice",
             "- [ ] The AC record lists every criterion it touches as `unchanged` (programme section 2.1)",
             f"- [ ] `{out}/panel_authorization.json` is not part of the diff (only the operator grants outside calls, on the main branch)",
