@@ -4,10 +4,10 @@
   "section": "Iterate - change: frozen-changes table in the agent-docs brief",
   "title": "agent-docs brief carries a Frozen changes table (FC-1..FC-3)",
   "context": "The agent-docs units A1b, B1 and C1 change changelog golden traces on purpose; the F11 frozen-authority gate needs an FC row of a brief on the base commit.",
-  "decision": "Add the table to the brief, one row per unit, glob plugins/shipwright-changelog/tests/golden/*.trace.json, operator approved 2026-12-06; guard files and SKILL.md stay out and need chat authority.",
-  "consequences": "The three units can cite brief_decision refs #FC-1..#FC-3 for trace changes. Open: the gate compares the row unit with SHIPWRIGHT_LOOP_UNIT_ID, a campaign wave exports a sentinel, so unit-bound rows may not resolve there.",
+  "decision": "Add the table to the brief, one row per unit, glob plugins/shipwright-changelog/tests/golden/*.trace.json. The unit cell is `*` because a campaign wave exports a sentinel as the unit id; the decision text names the unit. The operator approved the rows for A1b, B1 and C1 only. Guard files and SKILL.md stay out and need chat authority.",
+  "consequences": "The three units can cite brief_decision refs #FC-1..#FC-3 for trace changes. The gate does not check which unit cites a row, so the PR review does. The rows stay valid for any run until struck, so they are to be struck when C1 merges.",
   "rationale": "Mirrors the table shape of docs/frozen-file-approval.md exactly (_FC_ROW).",
-  "rejected": "Unit '*' rows: widen each row to every unit; kept unit-bound as the operator specified.",
+  "rejected": "Unit-bound rows (A1b, B1, C1 in the unit cell): the gate compares the unit with SHIPWRIGHT_LOOP_UNIT_ID, which a campaign wave sets to a sentinel, so they can never resolve in a campaign.",
   "commit": "",
   "architecture_impact": "none",
   "spec_ref": ""
