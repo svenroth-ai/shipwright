@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category** spec\n  **Severity** medium\n  **File:line** `plugins/shipwright-compliance/agents/ac-drift-reviewer.md:5`\n  **Finding** The agent declares `model: inherit` instead of `model: sonnet`. The CLI explicitly selects Sonnet, but invoking the agent directly can select the parent model.\n  **Suggestion** Set the agent front matter to `model: sonnet`.\n\n- **Category** spec\n  **Severity** medium\n  **File:line** `shared/scripts/lib/ac_drift_review.py:38`\n  **Finding** Call 1 accepts summaries up to 2,500 characters and 12 sentences, while the agent contract caps them at 1,200 characters and six sentences. The validator also accepts a single sentence longer than 50 words. These responses proceed to comparison instead of triggering the retry.\n  **Suggestion** Enforce the agent\u2019s length and sentence rules in the validator. If calibration supports looser limits, update the contract and validator together.\n\n- **Category** bug\n  **Severity** medium\n  **File:line** `shared/scripts/tools/ac_drift_review.py:127`\n  **Finding** An unwritable `--evidence` destination, such as a file under a nonexistent parent directory, aborts the CLI with a traceback before it prints any review results. Triage cards may already have been written by then.\n  **Suggestion** Catch `OSError`, report the evidence failure on stderr, and still print the review results. Return a documented exit code for the failed write.\n\n- **Category** test\n  **Severity** medium\n  **File:line** `shared/scripts/tools/ac_drift_review.py:119`\n  **Finding** The supplied diff contains none of the planned library, runner, or CLI tests. It provides no automated evidence that call 1 excludes requirement metadata, malformed answers retry and produce no card, subprocess isolation flags reach Claude, or triage deduplication works.\n  **Suggestion** Include the planned tests and assert the actual model inputs, subprocess arguments, exit codes, and triage store contents.\n\n- **Category** spec\n  **Severity** medium\n  **File:line** `shared/scripts/tools/ac_drift_review.py:126`\n  **Finding** The diff adds evidence export, but omits the required calibration page, real-call evidence, and both documentation updates. The calibration claim in the validator comment cannot be checked against the supplied change.\n  **Suggestion** Include `calibration.md`, the U3a run evidence in the iterate folder, and the updates to `docs/hooks-and-pipeline.md` and `docs/guide.md`.\n\n**Overall assessment** Ship-with-fixes. The two-call design follows the specification, but the validation contract, evidence-write handling, and required verification artifacts need attention before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec\n  - Severity: high\n  - File: diff (whole change)\n  - Finding: The mini-plan explicitly requires \"Tests: 37 in-process on the lib and runner (stub model, stubbed subprocess), 8 on the tool\", plus docs sections in `docs/hooks-and-pipeline.md`, a sentence in `docs/guide.md`, and calibration evidence. None of these are in the diff. The test strategy described (isolation of call 1 asserted on input text, argv has `--model sonnet`/`--tools \"\"`, card written once / second run duplicate / foreign tree no card) is therefore unverifiable.\n  - Suggestion: Add the test files and doc sections to this change set, or state explicitly that they land in a follow-up commit.\n\n- Category: bug\n  - Severity: medium\n  - File: shared/scripts/lib/ac_drift_review.py:47 (`validate_call1`, `SUMMARY_MIN = 40`)\n  - Finding: A perfectly valid two-sentence summary (\"Login works. Sessions expire.\" = 30 chars) is rejected because of the 40-character minimum, burning the retry and pushing the requirement to `not_checked`. The prompt asks for 2\u20133 short sentences, so sub-40-char answers are within the prompt's contract.\n  - Suggestion: Drop `SUMMARY_MIN` to a token minimum (or ~10 chars) or remove the lower bound and rely on the sentence-count check.\n\n- Category: edge-case\n  - Severity: medium\n  - File: shared/scripts/lib/ac_drift_review.py:64 (`_ask`)\n  - Finding: `review_fr` claims \"Never raises\", but `_ask` only catches `ModelCallError`. Any other exception from `run_model` (a stub raising `AssertionError`, an unexpected `OSError` in `_meta`, `json` encode error) propagates and kills the whole run loop in the tool \u2014 one bad requirement aborts the rest, contradicting the \"continue with a warning\" fallback.\n  - Suggestion: Catch a broader exception class (or all `Exception`) in `_ask`, log it as an error, and let the retry/fallback path handle it.\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/scripts/tools/ac_drift_review.py:117 (`exit_code = exit_code or int(...)`)\n  - Finding: With `--fr` on a requirement that D1 did not route, `flagged` is empty and the card text says \"none (the code check did not flag single criteria)\" \u2014 but the card is still emitted if the model says drift, presenting a drift card with no flagged criteria, which may be confusing in triage. This is arguably intended (spot-check mode), but `--emit-triage` combined with `--fr` is not guarded anywhere.\n  - Suggestion: If unintended, require `routed_by_code` or non-empty flagged before emitting; otherwise document it in the tool docstring (it currently says \"a requirement D1 did not route is reviewed too, with no flagged criteria\", so this looks deliberate \u2014 fine, but confirm).\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/scripts/lib/ac_drift_review.py:47 (`parse_json`)\n  - Finding: `text.find(\"{\")` / `text.rfind(\"}\")` spans the whole reply: if the model emits two JSON objects (e.g. reasoning then answer), the slice from the first `{` to the last `}` is invalid JSON and the whole answer is discarded rather than parsing either object.\n  - Suggestion: Use a `json.JSONDecoder().raw_decode` scan from the first `{` so the first complete object wins.\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/lib/ac_drift_review_inputs.py:55 (`project_intent` \u2192 `group_p._read_specs` / `group_p._assign`)\n  - Finding: Depends on private functions of another module (`group_p._read_specs`, `group_p._assign`). If `group_p` is refactored (these are underscore-private and thus fair game for renaming), this module breaks at runtime with an `AttributeError` that is not caught (the surrounding try only covers `read_intent`), crashing the tool with exit code != the documented 0/1/2.\n  - Suggestion: Wrap the `group_p` calls in the same try/except, or expose a public helper in `group_p`.\n\n- Category: test\n  - Severity: low\n  - File: shared/scripts/lib/ac_drift_review.py:76 (`call1_input`)\n  - Finding: The id suffix `[ACnn]` is derived via `ac_id.rsplit(\".\", 1)[-1]`, but `review_fr` filters by `rsplit(\".AC\", 1)[0]`. If an AC id ever uses a different separator (e.g. `FR-01.01-AC03`), the filter in `review_fr` (line ~152) yields nothing and the requirement is silently `not_checked` with \"no criteria\". No test would catch an id-shape mismatch since both constants are hardcoded consistently.\n  - Suggestion: Derive the FR from a single shared helper used in both places (tool's dry-run loop repeats the same `rsplit(\".AC\", 1)[0]` a third time).\n\nNo security issues beyond what the design already mitigates: criterion text is fenced/sanitized via `_flat` + `_FENCE`, the subprocess runs with scrubbed env, no tools, empty cwd, and `fr` is validated against `catalog[\"titles\"]` before use.\n\nOverall assessment: the core two-call flow, validation, fallback and card shape match the spec well, but the change ships without the tests and docs the plan requires, and there are a couple of robustness gaps (unhandled exception in `_ask`, min-length rejection, private-API reuse) \u2014 ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u3b-drift-ai",
+    "at": "2026-12-05T23:29:56.042348+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

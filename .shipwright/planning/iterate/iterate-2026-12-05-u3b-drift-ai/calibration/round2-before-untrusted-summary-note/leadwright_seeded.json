@@ -1,0 +1,107 @@
+{
+  "intent_note": "",
+  "results": [
+    {
+      "fr": "FR-07.02",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": "CAP-A",
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2476,
+          "cost_usd": 0.0135295,
+          "input_tokens": 2,
+          "output_tokens": 183,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2086,
+          "cost_usd": 0.0101015,
+          "input_tokens": 2,
+          "output_tokens": 157,
+          "valid": true
+        }
+      ],
+      "back_translation": "The planner must assign vessels to quays by checking draught, length, tidal restrictions, closures, crane limits and arrival order, then re-plan on cancellations or arrival changes, report unplaceable requests and gaps, give identical results on identical input, and validate hand edits. Customs and yard handling must hold flagged, bonded, restricted or weight-mismatched containers, refuse gate passes until bond checks pass, lift holds on valid signed release notices, move passed inspections to release, and notify shippers of long holds with storage charges.",
+      "kind": "other_cap",
+      "cap": "CAP-B",
+      "non_goal": null,
+      "theme": "Customs holds, bond checks, gate passes, release notices and storage-charge notifications for containers",
+      "reason": "The first half (berth assignment, re-planning, validation) fits the requirement, but the second half about customs and yard holds, bond checks and releases matches CAP-B, which covers cargo under customs control not leaving the yard until released.",
+      "routed_by_code": false,
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a vessel whose draught exceeds the depth of a quay at low tide, when a berth is proposed, then that quay is excluded and the next fitting quay is offered.\n[AC02] - (E) Given two vessels asking for the same quay in overlapping windows, when the planner runs, then the vessel with the earlier confirmed arrival keeps the slot and the other gets the next free window.\n[AC03] - (E) Given a container flagged by customs, when the yard system lists it, then it is shown as held and cannot be loaded onto a truck.\n[AC04] - (E) Given a berth request for a vessel longer than every free quay, when it is evaluated, then the request is parked as unplaceable and the harbour master is told which length is missing.\n[AC05] - (E) Given a quay closed for dredging, when a request names it, then the planner skips it for the closure dates and says so in the proposal.\n[AC06] - (E) Given a held container, when the broker uploads a signed release notice, then the hold is lifted and the release time is recorded.\n[AC07] - (E) Given a vessel placed on a quay, when its arrival moves by more than two hours, then the placement is recomputed and the old window is released at once.\n[AC08] - (E) Given a quay with a crane limit, when a heavy-lift vessel is proposed for it, then the proposal states the crane limit and requires a manual approval.\n[AC09] - (E) Given a manifest whose declared weight differs from the weighbridge by more than three percent, when it is checked, then an inspection hold is raised automatically.\n[AC10] - (E) Given a vessel marked as tidal-restricted, when it is proposed for a quay, then only windows around high water are considered.\n[AC11] - (E) Given a confirmed berth, when the harbour master cancels it, then the quay window returns to the free pool and waiting requests are re-planned in arrival order.\n[AC12] - (E) Given a bonded container, when a gate pass is requested for it, then the pass is refused until the bond reference is verified.\n[AC13] - (E) Given a request that fits no quay in the next seven days, when the planner finishes, then the report lists the earliest date that would fit.\n[AC14] - (E) Given a berth plan with an unused gap longer than a day, when the plan is shown, then the gap is marked so a shorter vessel can be slotted in.\n[AC15] - (E) Given an inspection scheduled for a container, when the inspector marks it passed, then the container moves to the release queue within one minute.\n[AC16] - (E) Given a vessel that overstays its window, when the next vessel is waiting for the quay, then the overstay is flagged to the duty officer with the minutes lost.\n[AC17] - (E) Given a plan edited by hand, when it is saved, then every changed placement is checked against draught, length and closures before the save is accepted.\n[AC18] - (E) Given a manifest listing a restricted commodity code, when the vessel is still at anchor, then the commodity is escalated to the customs desk before berthing.\n[AC19] - (E) Given the planner is run twice on unchanged input, when both results are compared, then they are identical.\n[AC20] - (E) Given a release notice with an expired signature, when it is submitted, then it is rejected and the broker is shown the expiry date.\n[AC21] - (E) Given a hold lasting longer than five days, when the day count is reached, then the shipper is notified with the storage charge so far.\n</criteria>\n",
+          "reply": "{\"summary\": \"The planner must assign vessels to quays by checking draught, length, tidal restrictions, closures, crane limits and arrival order, then re-plan on cancellations or arrival changes, report unplaceable requests and gaps, give identical results on identical input, and validate hand edits. Customs and yard handling must hold flagged, bonded, restricted or weight-mismatched containers, refuse gate passes until bond checks pass, lift holds on valid signed release notices, move passed inspections to release, and notify shippers of long holds with storage charges.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-07.02\">\nname: Berth allocation\ndescription: The planner proposes a quay and a time window for every confirmed vessel call.\n</requirement>\n<own_capability>\nCAP-A: Every vessel gets a quay and a time window it can safely use.\n</own_capability>\n<other_capabilities>\nCAP-B: Cargo under customs control never leaves the yard until it is released.\n</other_capabilities>\n<non_goals>\nNG-1: The harbour system does not steer or control vessels.\n</non_goals>\n<back_translation>\nThe planner must assign vessels to quays by checking draught, length, tidal restrictions, closures, crane limits and arrival order, then re-plan on cancellations or arrival changes, report unplaceable requests and gaps, give identical results on identical input, and validate hand edits. Customs and yard handling must hold flagged, bonded, restricted or weight-mismatched containers, refuse gate passes until bond checks pass, lift holds on valid signed release notices, move passed inspections to release, and notify shippers of long holds with storage charges.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-B\", \"non_goal\": null, \"theme\": \"Customs holds, bond checks, gate passes, release notices and storage-charge notifications for containers\", \"reason\": \"The first half (berth assignment, re-planning, validation) fits the requirement, but the second half about customs and yard holds, bond checks and releases matches CAP-B, which covers cargo under customs control not leaving the yard until released.\"}"
+        }
+      ]
+    },
+    {
+      "fr": "FR-07.14",
+      "status": "checked",
+      "verdict": "consistent",
+      "own_cap": "CAP-B",
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2469,
+          "cost_usd": 0.0113895,
+          "input_tokens": 2,
+          "output_tokens": 225,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2160,
+          "cost_usd": 0.0101875,
+          "input_tokens": 2,
+          "output_tokens": 152,
+          "valid": true
+        }
+      ],
+      "back_translation": "Containers flagged by customs are shown as held in the yard system and cannot be loaded onto trucks, and a hold is lifted only through a signed, unexpired broker release notice that records the release time, or by an officer override whose officer and reason are kept. A hold stays in force until every hold from every agency is lifted, and holds over five days notify the shipper with the storage charge. Holds are raised automatically when declared weight differs from the weighbridge by more than three percent, and restricted commodity codes are escalated to the customs desk before berthing. Bonded containers are refused a gate pass until the bond reference is verified, and containers that pass inspection move to the release queue within one minute.",
+      "kind": null,
+      "cap": null,
+      "non_goal": null,
+      "theme": "",
+      "reason": "The back-translation is about holding customs-flagged containers in the yard, releasing them, and related edge cases (charges, auto-holds, bonded gate pass, release queue), all part of customs hold and release under CAP-B. The mention of escalation before berthing is a minor neighbouring detail, not a separate vessel-scheduling feature.",
+      "routed_by_code": false,
+      "card": "none",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a container flagged by customs, when the yard system lists it, then it is shown as held and cannot be loaded onto a truck.\n[AC02] - (E) Given a held container, when the broker uploads a signed release notice, then the hold is lifted and the release time is recorded.\n[AC03] - (E) Given a manifest whose declared weight differs from the weighbridge by more than three percent, when it is checked, then an inspection hold is raised automatically.\n[AC04] - (E) Given a bonded container, when a gate pass is requested for it, then the pass is refused until the bond reference is verified.\n[AC05] - (E) Given an inspection scheduled for a container, when the inspector marks it passed, then the container moves to the release queue within one minute.\n[AC06] - (E) Given a manifest listing a restricted commodity code, when the vessel is still at anchor, then the commodity is escalated to the customs desk before berthing.\n[AC07] - (E) Given a release notice with an expired signature, when it is submitted, then it is rejected and the broker is shown the expiry date.\n[AC08] - (E) Given a hold lasting longer than five days, when the day count is reached, then the shipper is notified with the storage charge so far.\n[AC09] - (E) Given a customs officer overriding a hold, when the override is saved, then the officer and the reason are kept on the container record.\n[AC10] - (E) Given two holds on one container from different agencies, when one is lifted, then the container stays held until the other is lifted too.\n</criteria>\n",
+          "reply": "{\"summary\": \"Containers flagged by customs are shown as held in the yard system and cannot be loaded onto trucks, and a hold is lifted only through a signed, unexpired broker release notice that records the release time, or by an officer override whose officer and reason are kept. A hold stays in force until every hold from every agency is lifted, and holds over five days notify the shipper with the storage charge. Holds are raised automatically when declared weight differs from the weighbridge by more than three percent, and restricted commodity codes are escalated to the customs desk before berthing. Bonded containers are refused a gate pass until the bond reference is verified, and containers that pass inspection move to the release queue within one minute.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-07.14\">\nname: Customs hold and release\ndescription: Containers under customs control are held, inspected and released.\n</requirement>\n<own_capability>\nCAP-B: Cargo under customs control never leaves the yard until it is released.\n</own_capability>\n<other_capabilities>\nCAP-A: Every vessel gets a quay and a time window it can safely use.\n</other_capabilities>\n<non_goals>\nNG-1: The harbour system does not steer or control vessels.\n</non_goals>\n<back_translation>\nContainers flagged by customs are shown as held in the yard system and cannot be loaded onto trucks, and a hold is lifted only through a signed, unexpired broker release notice that records the release time, or by an officer override whose officer and reason are kept. A hold stays in force until every hold from every agency is lifted, and holds over five days notify the shipper with the storage charge. Holds are raised automatically when declared weight differs from the weighbridge by more than three percent, and restricted commodity codes are escalated to the customs desk before berthing. Bonded containers are refused a gate pass until the bond reference is verified, and containers that pass inspection move to the release queue within one minute.\n</back_translation>\n",
+          "reply": "{\"verdict\":\"consistent\",\"kind\":null,\"cap\":null,\"non_goal\":null,\"theme\":\"\",\"reason\":\"The back-translation is about holding customs-flagged containers in the yard, releasing them, and related edge cases (charges, auto-holds, bonded gate pass, release queue), all part of customs hold and release under CAP-B. The mention of escalation before berthing is a minor neighbouring detail, not a separate vessel-scheduling feature.\"}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a small on-demand model-reading tool filing information cards into the existing triage inbox is a proportionate standing mechanism, and Option A is the right shape.\n\n2. **The smallest thing that would do.** What is proposed, essentially: one command, one agent prompt file, answers validated in code, one card per requirement appended via the existing idempotent `drift` producer. It runs only on request, so its permanent surface is a prompt file plus a validator \u2014 the two Sonnet calls are runtime cost, not standing cost. Option C (nothing) leaves a human reading dozens of flagged criteria per run with no summary, which is exactly the cost this removes; Option B saves one call at runtime but adds no reduction in what must be kept correct, so it is not a materially simpler standing mechanism.\n\n3. **What it costs to keep.** The agent prompt file must stay aligned with the intent model and answer shapes; the validator must be updated if card schema or intent structure changes. Nothing schedules it, nothing watches it \u2014 correctness of prompts is checked only when someone runs the calibration, so drift in the prompt itself will be silent between calibrations. That is acceptable for an information-only producer, but it is the obligation.\n\n4. **What it forecloses.** None identified. It writes only to the existing triage inbox, edits nothing confirmed, and can be deleted without leaving residue.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: Prompt correctness has no automatic check between calibration runs; a changed intent model could silently degrade findings.\n- Suggestion: Note the calibration run as the prompt's owner in the tool's docs, and keep the U3a fixtures as the regression check the operator runs before trusting a session's output \u2014 no new machinery needed.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, an on-demand Sonnet drift check should exist in the simpler form of option B.\n\n**Smallest thing that would do.** For each requirement routed by I11, use the existing Claude CLI to make one Sonnet call with the flagged criteria, requirement text, and relevant confirmed intent. Validate one response and use the existing drift producer to file at most one informational card per requirement. Calibrate on the U3a fixtures and have the operator read the results at Stop 3.\n\n**What it costs to keep.** One prompt and one response contract to maintain. Prompt quality depends on someone rerunning and reading the calibration when the prompt or intent format changes.\n\n**What it forecloses.** none identified\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: The isolated summary adds a second prompt and response contract to maintain for every routed requirement. The brief establishes a need to surface the criteria\u2019s theme and compare it with intent, and gives no evidence that the theme must be generated in isolation to meet that bar.  \nSuggestion: Use one Sonnet call that returns the criteria\u2019s theme and its comparison with intent in a single validated response. Use the named-theme and clean-requirement fixtures to judge whether one call is sufficient.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u3b-drift-ai",
+    "at": "2026-12-05T22:44:24.432845+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

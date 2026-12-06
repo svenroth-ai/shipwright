@@ -1,0 +1,165 @@
+{
+  "intent_note": "",
+  "results": [
+    {
+      "fr": "FR-08.01",
+      "status": "checked",
+      "verdict": "consistent",
+      "own_cap": null,
+      "flagged": [
+        "FR-08.01.AC02",
+        "FR-08.01.AC03",
+        "FR-08.01.AC06",
+        "FR-08.01.AC08",
+        "FR-08.01.AC09",
+        "FR-08.01.AC10"
+      ],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2198,
+          "cost_usd": 0.011603500000000001,
+          "input_tokens": 2,
+          "output_tokens": 214,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2687,
+          "cost_usd": 0.0122415,
+          "input_tokens": 2,
+          "output_tokens": 275,
+          "valid": true
+        }
+      ],
+      "back_translation": "A failed nightly import must notify the on-call recipient within one minute, group repeats within an hour into one notification, and escalate to the next person on the rota if nobody acknowledges within ten minutes. Routing falls back to the deputy when the recipient is on holiday, to email when there is no phone number, and to the administrator when the rota is empty, with each fallback reported. Quiet hours hold low-priority notifications until the window ends, while high-priority ones are delivered at once and the override is recorded. Acknowledgement stops the escalation timer and is recorded, and an administrator can view a history of recipient, channel and acknowledgement time.",
+      "kind": null,
+      "cap": null,
+      "non_goal": null,
+      "theme": "",
+      "reason": "The requirement is just 'Alerts', and the back-translation describes alert notification, escalation, routing and acknowledgement, which is the same subject. No other capability fits it better, and no non-goal applies.",
+      "routed_by_code": true,
+      "card": "none",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a failed nightly import, when the run ends, then the on-call recipient receives a notification within one minute.\n[AC02] - (E) Given a notification that nobody acknowledges within ten minutes, when the timer expires, then it escalates to the next recipient on the rota.\n[AC03] - (E) Given a recipient who is on holiday, when a notification is routed, then it goes to the deputy named on the rota instead.\n[AC04] - (E) Given the same failure repeating every minute, when notifications are sent, then repeats within an hour are grouped into one notification.\n[AC05] - (E) Given a notification, when the recipient acknowledges it, then the escalation timer stops and the acknowledgement time is recorded.\n[AC06] - (E) Given a recipient with no phone number, when a notification is routed, then it is delivered by email and the missing number is reported.\n[AC07] - (E) Given a quiet-hours window for a recipient, when a low-priority notification arrives, then it waits until the window ends.\n[AC08] - (E) Given a high-priority notification during quiet hours, when it is routed, then it is delivered at once and the override is recorded.\n[AC09] - (E) Given the rota is empty, when a notification is routed, then it goes to the administrator and the empty rota is reported.\n[AC10] - (E) Given a delivered notification, when an administrator opens the history, then the recipient, channel and acknowledgement time are shown.\n</criteria>\n",
+          "reply": "{\"summary\": \"A failed nightly import must notify the on-call recipient within one minute, group repeats within an hour into one notification, and escalate to the next person on the rota if nobody acknowledges within ten minutes. Routing falls back to the deputy when the recipient is on holiday, to email when there is no phone number, and to the administrator when the rota is empty, with each fallback reported. Quiet hours hold low-priority notifications until the window ends, while high-priority ones are delivered at once and the override is recorded. Acknowledgement stops the escalation timer and is recorded, and an administrator can view a history of recipient, channel and acknowledgement time.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-08.01\">\nname: Alerts\ndescription: Alerts.\n</requirement>\n<own_capability>\nnone assigned\n</own_capability>\n<other_capabilities>\nCAP-01: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.\nCAP-02: Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired.\nCAP-03: A finished version goes live with readable release notes and a safe way back.\nCAP-06: Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant.\n</other_capabilities>\n<non_goals>\nnone\n</non_goals>\n<back_translation>\nA failed nightly import must notify the on-call recipient within one minute, group repeats within an hour into one notification, and escalate to the next person on the rota if nobody acknowledges within ten minutes. Routing falls back to the deputy when the recipient is on holiday, to email when there is no phone number, and to the administrator when the rota is empty, with each fallback reported. Quiet hours hold low-priority notifications until the window ends, while high-priority ones are delivered at once and the override is recorded. Acknowledgement stops the escalation timer and is recorded, and an administrator can view a history of recipient, channel and acknowledgement time.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"consistent\", \"kind\": null, \"cap\": null, \"non_goal\": null, \"theme\": \"\", \"reason\": \"The requirement is just 'Alerts', and the back-translation describes alert notification, escalation, routing and acknowledgement, which is the same subject. No other capability fits it better, and no non-goal applies.\"}"
+        }
+      ]
+    },
+    {
+      "fr": "FR-08.02",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": null,
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2147,
+          "cost_usd": 0.0104035,
+          "input_tokens": 2,
+          "output_tokens": 158,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 1879,
+          "cost_usd": 0.0107355,
+          "input_tokens": 2,
+          "output_tokens": 140,
+          "valid": true
+        }
+      ],
+      "back_translation": "Invoices receive sequential numbers from a series that is shown on the invoice, assigned without duplicates or skipped numbers even when saved concurrently, and restarted at one with the year as prefix in each new financial year. Draft invoice numbers are reused after deletion, while issued invoices cannot be deleted and a credit note is offered instead. Credit notes get numbers from their own series linked back to the invoice, and an auditor export lists every number once with its issue date.",
+      "kind": "scope_creep",
+      "cap": null,
+      "non_goal": null,
+      "theme": "Credit notes with their own numbering series, deletion rules, and auditor export",
+      "reason": "Gapless unique numbering, yearly restart and draft-number reuse fit invoice numbering. Credit notes with a separate linked series, and an auditor export, are separate features that could stand as their own requirements.",
+      "routed_by_code": false,
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a new invoice, when it is saved, then it receives the next number of the series and the number is shown on the invoice.\n[AC02] - (E) Given two invoices saved at the same moment, when numbers are assigned, then the numbers differ and neither is skipped.\n[AC03] - (E) Given a draft invoice that is deleted, when the series is checked, then its number is reused by the next invoice, leaving no gap.\n[AC04] - (E) Given an issued invoice, when someone tries to delete it, then the deletion is refused and a credit note is offered instead.\n[AC05] - (E) Given a new financial year, when the first invoice is saved, then the series restarts at one with the year as prefix.\n[AC06] - (E) Given a credit note, when it is saved, then it receives a number from its own series that points back to the invoice.\n[AC07] - (E) Given the series is read by the auditor, when the export runs, then every number appears exactly once with its issue date.\n</criteria>\n",
+          "reply": "{\"summary\": \"Invoices receive sequential numbers from a series that is shown on the invoice, assigned without duplicates or skipped numbers even when saved concurrently, and restarted at one with the year as prefix in each new financial year. Draft invoice numbers are reused after deletion, while issued invoices cannot be deleted and a credit note is offered instead. Credit notes get numbers from their own series linked back to the invoice, and an auditor export lists every number once with its issue date.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-08.02\">\nname: Invoice numbering\ndescription: Every invoice gets a unique number from a gapless series.\n</requirement>\n<own_capability>\nnone assigned\n</own_capability>\n<other_capabilities>\nCAP-01: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.\nCAP-02: Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired.\nCAP-03: A finished version goes live with readable release notes and a safe way back.\nCAP-06: Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant.\n</other_capabilities>\n<non_goals>\nnone\n</non_goals>\n<back_translation>\nInvoices receive sequential numbers from a series that is shown on the invoice, assigned without duplicates or skipped numbers even when saved concurrently, and restarted at one with the year as prefix in each new financial year. Draft invoice numbers are reused after deletion, while issued invoices cannot be deleted and a credit note is offered instead. Credit notes get numbers from their own series linked back to the invoice, and an auditor export lists every number once with its issue date.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"scope_creep\", \"cap\": null, \"non_goal\": null, \"theme\": \"Credit notes with their own numbering series, deletion rules, and auditor export\", \"reason\": \"Gapless unique numbering, yearly restart and draft-number reuse fit invoice numbering. Credit notes with a separate linked series, and an auditor export, are separate features that could stand as their own requirements.\"}"
+        }
+      ]
+    },
+    {
+      "fr": "FR-08.03",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": null,
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 1933,
+          "cost_usd": 0.010333499999999999,
+          "input_tokens": 2,
+          "output_tokens": 153,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 1990,
+          "cost_usd": 0.010853499999999999,
+          "input_tokens": 2,
+          "output_tokens": 153,
+          "valid": true
+        }
+      ],
+      "back_translation": "Employees submit weekly timesheets showing hours per day and project with a weekly total; submissions over sixty hours need confirmation, and an empty week is accepted only with a reason. Managers review, approve or return timesheets with a reason so the employee can edit again, approved timesheets cannot be changed until the manager reopens the week, and submissions go to a deputy when the manager is on leave. The payroll export includes only approved timesheets, each listed once.",
+      "kind": "scope_creep",
+      "cap": null,
+      "non_goal": null,
+      "theme": "Employee timesheet submission rules and payroll export of approved timesheets",
+      "reason": "The requirement covers only the manager approving or returning timesheets. Employee submission with hour entry and validation, and the payroll export, are separate features that could stand as requirements of their own, though return reasons, locking and reopening, and deputy routing fit approval.",
+      "routed_by_code": false,
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a submitted timesheet, when the manager opens it, then the hours per day and project are shown with the weekly total.\n[AC02] - (E) Given a timesheet with more than sixty hours, when it is submitted, then the employee is asked to confirm the total first.\n[AC03] - (E) Given a manager who returns a timesheet, when the reason is saved, then the employee sees the reason and can edit the week again.\n[AC04] - (E) Given an approved timesheet, when the employee tries to change it, then the change is refused until the manager reopens the week.\n[AC05] - (E) Given a manager on leave, when a timesheet is submitted, then it is routed to the deputy manager for approval.\n[AC06] - (E) Given a week without any entries, when the employee submits it, then an empty week is accepted only with a reason.\n[AC07] - (E) Given the payroll export, when it runs, then only approved timesheets are included and each is listed once.\n</criteria>\n",
+          "reply": "{\"summary\": \"Employees submit weekly timesheets showing hours per day and project with a weekly total; submissions over sixty hours need confirmation, and an empty week is accepted only with a reason. Managers review, approve or return timesheets with a reason so the employee can edit again, approved timesheets cannot be changed until the manager reopens the week, and submissions go to a deputy when the manager is on leave. The payroll export includes only approved timesheets, each listed once.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-08.03\">\nname: Timesheet approval\ndescription: A manager approves or returns the weekly timesheet of each employee.\n</requirement>\n<own_capability>\nnone assigned\n</own_capability>\n<other_capabilities>\nCAP-01: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.\nCAP-02: Every change is tested, scanned and re-checked on the code host before it can merge, nothing handed to another repo changes shape silently, and a broken shared branch is named and repaired.\nCAP-03: A finished version goes live with readable release notes and a safe way back.\nCAP-06: Teams plug in their own technology rules per stack profile without changing the framework, and Shipwright can run partly in another AI assistant.\n</other_capabilities>\n<non_goals>\nnone\n</non_goals>\n<back_translation>\nEmployees submit weekly timesheets showing hours per day and project with a weekly total; submissions over sixty hours need confirmation, and an empty week is accepted only with a reason. Managers review, approve or return timesheets with a reason so the employee can edit again, approved timesheets cannot be changed until the manager reopens the week, and submissions go to a deputy when the manager is on leave. The payroll export includes only approved timesheets, each listed once.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"scope_creep\", \"cap\": null, \"non_goal\": null, \"theme\": \"Employee timesheet submission rules and payroll export of approved timesheets\", \"reason\": \"The requirement covers only the manager approving or returning timesheets. Employee submission with hour entry and validation, and the payroll export, are separate features that could stand as requirements of their own, though return reasons, locking and reopening, and deputy routing fit approval.\"}"
+        }
+      ]
+    }
+  ]
+}

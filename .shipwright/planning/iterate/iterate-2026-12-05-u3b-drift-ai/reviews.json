@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u3b-drift-ai",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": null,
+          "category": "Spec Compliance",
+          "file": null,
+          "line": null,
+          "finding": "Second half of the unit AC (no finding on clean FRs) is not met in calibration; disclosed, for Stop 3.",
+          "suggestion": null,
+          "source": "self-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-05T23:29:55.836796+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T22:46:35.157048+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach** — **Severity: medium** — Isolation of Call 1 (\"sees only the criteria\") is asserted via input text, but the criteria text itself often leaks the requirement identity (e.g., \"FR-01.01 shall…\" phrasing or criteria quoting the requirement name). The isolation guarantee is weaker than the brief implies, and the test only proves the harness withheld fields, not that back-translation is genuinely blind. **Suggestion:** acknowledge this in the calibration; consider whether criteria text should be lightly normalized, or accept and document that isolation is structural, not semantic.\n\n- **Category: edge-case** — **Severity: medium** — No handling stated for a requirement with multiple drifted criteria or with *no* acceptance criteria at all. D1 may route on one criterion while others are fine; does the card aggregate per-FR (dedup key suggests yes) or per-criterion? And an FR with zero ACs is presumably never routed, but should be stated. **Suggestion:** specify one card per FR with all flagged criterion ids listed, and explicitly document that AC-less FRs are out of scope.\n\n- **Category: risk** — **Severity: medium** — \"Never change the status or text of a confirmed element in intent.md\" vs. building the compare call's non-goals/capabilities input from intent: if the model output or card generation ever feeds back into intent editing flows, the constraint could be violated. Also, `ac-drift-reviewer.md` says \"never extend the Codex bundle\" — confirm the agent definition and CLI live only in the shipwright-compliance plugin and no Codex-side manifest references them. **Suggestion:** add an assertion/test that no confirmed intent element is mutated by the tool path.\n\n- **Category: edge-case** — **Severity: low** — One retry then `not_checked` with exit 1 vs. the fallback stating \"exit 1, no card, continue with a warning\": the CLI section says exit codes 0/1/2 but the mapping of 1 (finding) vs. 2 (failure) vs. the cosmet […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding.** Production routing can skip clean FRs before either Sonnet call. A calibration that uses only D1 routing could report zero false positives without exercising the reviewer on a clean requirement.  \n   **Suggestion.** Use `--fr` to run both calls on FR-01.01 and the clean controls. Record the outcomes separately from the D1 routing check. Count `not_checked` as an incomplete calibration result and record the operator’s Stop 3 read before marking the change done.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding.** The plan adds a CLI and an I11 documentation note but leaves the producer’s invocation unspecified. Exit 1 for a cosmetic model failure could also stop an existing run if its caller treats every nonzero exit as fatal.  \n   **Suggestion.** Name the production entry point that invokes the reviewer and define how it handles all three exit codes. Verify that a model failure warns and lets the run continue, and that a routed drift finding reaches the project’s triage store.\n\n3. **Category** security · **Severity** medium  \n   **Finding.** Fencing and shape validation leave a path for criterion text to steer the first model’s summary and, through that summary, the second model’s verdict. The source criterion IDs remain trustworthy, but the theme and verdict can still be misleading.  \n   **Suggestion.** Treat criterion text and the generated summary as untrusted data in their respective prompts. Add an adversarial calibration case that tries to dictate the verdict or supply an unrelated capability. Keep triage metadata and identifiers code-owned, and verify that the second call receives a fresh session with only the intended inputs.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding.** `drift:<FR>:ac-theme` defines repeat-run deduplication, but the plan leaves changed evidence unspecified. If the store suppresses every later write under that key, a stale card c […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
+          "line": 85,
+          "finding": "The stemmer still splits common word families: 'ies'/'ied' are cut to nothing (capability vs capabilities), a word ending in 'ss' loses its last 's' (process vs processes), '-ation' and '-ate' disagree (validation vs validate). same_theme then returns False for two readings naming the same subject.",
+          "suggestion": "Map ies/ied to y, do not cut a single s after s, cut ion(s) or map ation to at; add parametrized cases and replay the calibration.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ac_drift_review.py",
+          "line": 449,
+          "finding": "The deadline is checked only before each requirement starts. One requirement can run 4 calls x 2 attempts x 300 s; a hanging CLI takes 600 s before the circuit breaker can fire, equal to the 600 s outer timeout, so the report and evidence are never written.",
+          "suggestion": "Pass the remaining budget into the runner as its timeout, or open the breaker on the first transport timeout without retrying; add a test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ac_drift_review.py",
+          "line": 417,
+          "finding": "With --changed-since every input-read error returns 0, including a bad --intent-json file or --intent-key, which are bad arguments (exit 2).",
+          "suggestion": "Return 0 only when the project catalog read fails.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/ac_drift_review.py",
+          "line": 397,
+          "finding": "The default 480 s deadline also applies to manual --fr and calibration runs.",
+          "suggestion": "Default the deadline only with --changed-since, or document it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/ac_drift_review_inputs.py",
+          "line": 57,
+          "finding": "_untracked_as_added treats a nonzero exit of git ls-files as no untracked files, silently.",
+          "suggestion": "Raise ValueError on a nonzero returncode.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
+          "line": 98,
+          "finding": "The theme_stems docstring says words of 3+ letters, the regex is {2,}.",
+          "suggestion": "Fix the docstring.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-06T00:54:03.849631+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "82946cf7675d1284e33d829ce3e4a5a998ddd557",
+      "reviewer_notes": "Fixes from the earlier rounds verified. Summary limits agree and are held by a test. A card that cannot be written exits 1. Diff headers are skipped, content lines starting with -- or ++ still count. A bad base ref gives exit 2. Nothing touched means no model call. The circuit breaker condition matches the _ask log shape."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
+          "line": null,
+          "finding": "Claim under doubt: The 18 percent strict false-alarm figure and AC-F 'below 20 percent'; same_theme is a sound matcher — The stemmer cut 'es' before 's' and never normalised a trailing 'e', so gate/gates, rule/rules, profile/profiles disagreed. Recomputed FR-01.11 in fresh_sample.json: with gate/gates stemmed alike the two themes share 6 of 12 stems (0.50) and agree, which writes a 4th card: strict 4 of 17 = 23.5 percent, so AC-F as worded fails. The 20 percent bar was written after the 18 percent was measured.",
+          "suggestion": "Fix the stemmer, add gate/gates, rule/rules, profile/profiles tests, replay offline on the evidence, restate AC-F with the numbers that come out and drop the pass threshold.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/ac_drift_review.py card_fields, tools/ac_drift_review.py _emit",
+          "line": null,
+          "finding": "Claim under doubt: Running on every change keeps catching drift in touched requirements — dedup_key is drift:<FR>:ac-theme with no recency window; a dismissed or promoted card suppresses every later card for that requirement, so each requirement gets one drift card in its lifetime.",
+          "suggestion": "Key the dedup on what was found, or state the one-card-per-requirement limit as an accepted trade-off.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/ac_drift_review.py main, lib/ac_drift_review_inputs.py project_intent",
+          "line": null,
+          "finding": "Claim under doubt: The measured false-alarm rate carries over to every project — Without a usable intent.md the compare call sees no capabilities and no non-goals, the setting the calibration names as the source of stable false alarms; every measurement used an intent with capabilities.",
+          "suggestion": "Under --changed-since, exit 0 not applicable when the intent note is non-empty, or measure that case.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "references/F1.md, tools/ac_drift_review.py, lib/ac_drift_review_model.py",
+          "line": null,
+          "finding": "Claim under doubt: F1b never blocks an iterate and its cost is bounded — Money is bounded, wall time is not: 300 s timeout x 2 attempts x up to 4 calls x 12 requirements, no circuit breaker, no overall deadline; 12 clean requirements take 2 to 4 minutes, beyond the default shell timeout; F1.md gives no timeout. Worst-case money with retries is about USD 1.4.",
+          "suggestion": "Overall deadline and a circuit breaker after a transport failure, a timeout instruction in F1.md, cost restated with retries.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_touched.py, calibration.md",
+          "line": null,
+          "finding": "Claim under doubt: Touched by the diff reaches the known cases (5 of 5, 9 of 9) — Both figures measure the path that cannot fail; an intent.md change triggers nothing; the 12 cap can drop a high-numbered requirement; no real-call end-to-end run went through --changed-since; calibration.md says untracked files do not appear in git diff, which is stale.",
+          "suggestion": "State the limits, correct the stale line, run one real --changed-since.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
+          "line": null,
+          "finding": "Claim under doubt: same_theme cannot agree two different themes in a harmful way — Tokens shorter than 3 characters vanish (CI, UI, E2E); one shared word reaches 0.5 for two-word themes; kind is not compared.",
+          "suggestion": "Keep short tokens and require 2 shared stems when the shorter theme has 3 or more, or document it.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-06T00:49:15.666930+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "b269e76b32035768e2c9f356d119ce54ccf83c7c"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "diff (whole change)",
+          "line": null,
+          "finding": "The mini-plan explicitly requires \"Tests: 37 in-process on the lib and runner (stub model, stubbed subprocess), 8 on the tool\", plus docs sections in `docs/hooks-and-pipeline.md`, a sentence in `docs/guide.md`, and calibration evidence. None of these are in the diff. The test strategy described (isolation of call 1 asserted on input text, argv has `--model sonnet`/`--tools \"\"`, card written once / second run duplicate / foreign tree no card) is therefore unverifiable.",
+          "suggestion": "Add the test files and doc sections to this change set, or state explicitly that they land in a follow-up commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_drift_review.py:47 (`validate_call1`, `SUMMARY_MIN = 40`)",
+          "line": null,
+          "finding": "A perfectly valid two-sentence summary (\"Login works. Sessions expire.\" = 30 chars) is rejected because of the 40-character minimum, burning the retry and pushing the requirement to `not_checked`. The prompt asks for 2–3 short sentences, so sub-40-char answers are within the prompt's contract.",
+          "suggestion": "Drop `SUMMARY_MIN` to a token minimum (or ~10 chars) or remove the lower bound and rely on the sentence-count check.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_drift_review.py:64 (`_ask`)",
+          "line": null,
+          "finding": "review_fr` claims \"Never raises\", but `_ask` only catches `ModelCallError`. Any other exception from `run_model` (a stub raising `AssertionError`, an unexpected `OSError` in `_meta`, `json` encode error) propagates and kills the whole run loop in the tool — one bad requirement aborts the rest, contradicting the \"continue with a warning\" fallback.",
+          "suggestion": "Catch a broader exception class (or all `Exception`) in `_ask`, log it as an error, and let the retry/fallback path handle it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/ac_drift_review.py:117 (`exit_code = exit_code or int(...)`)",
+          "line": null,
+          "finding": "With `--fr` on a requirement that D1 did not route, `flagged` is empty and the card text says \"none (the code check did not flag single criteria)\" — but the card is still emitted if the model says drift, presenting a drift card with no flagged criteria, which may be confusing in triage. This is arguably intended (spot-check mode), but `--emit-triage` combined with `--fr` is not guarded anywhere.",
+          "suggestion": "If unintended, require `routed_by_code` or non-empty flagged before emitting; otherwise document it in the tool docstring (it currently says \"a requirement D1 did not route is reviewed too, with no flagged criteria\", so this looks deliberate — fine, but confirm).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_drift_review.py:47 (`parse_json`)",
+          "line": null,
+          "finding": "text.find(\"{\")` / `text.rfind(\"}\")` spans the whole reply: if the model emits two JSON objects (e.g. reasoning then answer), the slice from the first `{` to the last `}` is invalid JSON and the whole answer is discarded rather than parsing either object.",
+          "suggestion": "Use a `json.JSONDecoder().raw_decode` scan from the first `{` so the first complete object wins.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_drift_review_inputs.py:55 (`project_intent` → `group_p._read_specs` / `group_p._assign`)",
+          "line": null,
+          "finding": "Depends on private functions of another module (`group_p._read_specs`, `group_p._assign`). If `group_p` is refactored (these are underscore-private and thus fair game for renaming), this module breaks at runtime with an `AttributeError` that is not caught (the surrounding try only covers `read_intent`), crashing the tool with exit code != the documented 0/1/2.",
+          "suggestion": "Wrap the `group_p` calls in the same try/except, or expose a public helper in `group_p`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/lib/ac_drift_review.py:76 (`call1_input`)",
+          "line": null,
+          "finding": "The id suffix `[ACnn]` is derived via `ac_id.rsplit(\".\", 1)[-1]`, but `review_fr` filters by `rsplit(\".AC\", 1)[0]`. If an AC id ever uses a different separator (e.g. `FR-01.01-AC03`), the filter in `review_fr` (line ~152) yields nothing and the requirement is silently `not_checked` with \"no criteria\". No test would catch an id-shape mismatch since both constants are hardcoded consistently.",
+          "suggestion": "Derive the FR from a single shared helper used in both places (tool's dry-run loop repeats the same `rsplit(\".AC\", 1)[0]` a third time).  No security issues beyond what the design already mitigates: criterion text is fenced/sanitized via `_flat` + `_FENCE`, the subprocess runs with scrubbed env, no tools, empty cwd, and `fr` is validated against `catalog[\"titles\"]` before use.  Overall assessment: the core two-call flow, validation, fallback and card shape match the spec well, but the change ships without the tests and docs the plan requires, and there are a couple of robustness gaps (unhandled exception in `_ask`, min-length rejection, private-API reuse) — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T23:30:40.634508+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec\n  - Severity: high\n  - File: diff (whole change)\n  - Finding: The mini-plan explicitly requires \"Tests: 37 in-process on the lib and runner (stub model, stubbed subprocess), 8 on the tool\", plus docs sections in `docs/hooks-and-pipeline.md`, a sentence in `docs/guide.md`, and calibration evidence. None of these are in the diff. The test strategy described (isolation of call 1 asserted on input text, argv has `--model sonnet`/`--tools \"\"`, card written once / second run duplicate / foreign tree no card) is therefore unverifiable.\n  - Suggestion: Add the test files and doc sections to this change set, or state explicitly that they land in a follow-up commit.\n\n- Category: bug\n  - Severity: medium\n  - File: shared/scripts/lib/ac_drift_review.py:47 (`validate_call1`, `SUMMARY_MIN = 40`)\n  - Finding: A perfectly valid two-sentence summary (\"Login works. Sessions expire.\" = 30 chars) is rejected because of the 40-character minimum, burning the retry and pushing the requirement to `not_checked`. The prompt asks for 2–3 short sentences, so sub-40-char answers are within the prompt's contract.\n  - Suggestion: Drop `SUMMARY_MIN` to a token minimum (or ~10 chars) or remove the lower bound and rely on the sentence-count check.\n\n- Category: edge-case\n  - Severity: medium\n  - File: shared/scripts/lib/ac_drift_review.py:64 (`_ask`)\n  - Finding: `review_fr` claims \"Never raises\", but `_ask` only catches `ModelCallError`. Any other exception from `run_model` (a stub raising `AssertionError`, an unexpected `OSError` in `_meta`, `json` encode error) propagates and kills the whole run loop in the tool — one bad requirement aborts the rest, contradicting the \"continue with a warning\" fallback.\n  - Suggestion: Catch a broader exception class (or all `Exception`) in `_ask`, log it as an error, and let the retry/fallback path handle it.\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/scripts/tools/ac_drift_review.py:117 (`exit_code = exit […truncated]\n\n[openai] - **Category** spec\n  **Severity** medium\n  **File:line** `plugins/shipwright-compliance/agents/ac-drift-reviewer.md:5`\n  **Finding** The agent declares `model: inherit` instead of `model: sonnet`. The CLI explicitly selects Sonnet, but invoking the agent directly can select the parent model.\n  **Suggestion** Set the agent front matter to `model: sonnet`.\n\n- **Category** spec\n  **Severity** medium\n  **File:line** `shared/scripts/lib/ac_drift_review.py:38`\n  **Finding** Call 1 accepts summaries up to 2,500 characters and 12 sentences, while the agent contract caps them at 1,200 characters and six sentences. The validator also accepts a single sentence longer than 50 words. These responses proceed to comparison instead of triggering the retry.\n  **Suggestion** Enforce the agent’s length and sentence rules in the validator. If calibration supports looser limits, update the contract and validator together.\n\n- **Category** bug\n  **Severity** medium\n  **File:line** `shared/scripts/tools/ac_drift_review.py:127`\n  **Finding** An unwritable `--evidence` destination, such as a file under a nonexistent parent directory, aborts the CLI with a traceback before it prints any review results. Triage cards may already have been written by then.\n  **Suggestion** Catch `OSError`, report the evidence failure on stderr, and still print the review results. Return a documented exit code for the failed write.\n\n- **Category** test\n  **Severity** medium\n  **File:line** `shared/scripts/tools/ac_drift_review.py:119`\n  **Finding** The supplied diff contains none of the planned library, runner, or CLI tests. It provides no automated evidence that call 1 excludes requirement metadata, malformed answers retry and produce no card, subprocess isolation flags reach Claude, or triage deduplication works.\n  **Suggestion** Include the planned tests and assert the actual model inputs, subprocess arguments, exit codes, and triage store contents.\n\n- **Category** spec\n  **Severity** medium\n  ** […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T00:53:23.906940+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "82946cf7675d1284e33d829ce3e4a5a998ddd557"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:46:35.308179+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:46:35.451055+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

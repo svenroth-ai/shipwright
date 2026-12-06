@@ -266,6 +266,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [A state-based Stop guard for autonomous campaigns](iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md)
 - [Stop 2 confirmation dialogs: measured display limit and the hook kept as built (U2b-3)](iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md)
 - [The confirmation hook reads its payload as UTF-8 (U2b-4)](iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md)
+- [Drift reviewer: two agreeing readings of two isolated calls, run on every change (intent pyramid U3b)](iterate-2026-12-05-u3b-drift-ai-drift-reviewer-two-isolated-calls.md)
 - [Intent first in the project phase, written and confirmed through code](iterate-2026-12-05-u4-project-design-intent-first-project-phase.md)
 - [Adopt writes product intent as assumptions only](iterate-2026-12-05-u5-adopt-intent-as-assumptions.md)
 - [ADR (iterate-2026-12-05-u6a2-test-evidence-merge): test-evidence.md stays, as per-requirement drill-down plus real full-suite runs](iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md)
