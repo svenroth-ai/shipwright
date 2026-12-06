@@ -21,12 +21,19 @@ def _count(value: object) -> int:
 
 
 def summarize(result: dict) -> dict:
-    """``{"failing", "mirrored", "triage"}`` from the lifecycle result (``findings`` and ``mirror``)."""
-    findings = (result.get("findings") or {}).get("findings") or []
-    failing = sum(1 for f in findings if isinstance(f, dict) and f.get("status") == "fail")
+    """``{"failing", "mirrored", "triage", "ids", "checks", "complete"}`` from the lifecycle result.
+
+    ``ids`` (the failing check ids, sorted) and ``checks`` (status counts) feed the release audit record
+    (``release_audit_record``); ``complete`` is the audit's own coverage verdict.
+    """
+    findings = [f for f in (result.get("findings") or {}).get("findings") or [] if isinstance(f, dict)]
+    failing = sum(1 for f in findings if f.get("status") == "fail")
     mirror = result.get("mirror") or {}
     mirrored = _count(mirror.get("appended")) + _count(mirror.get("amended"))   # a rolling bundle is amended, not appended
-    return {"failing": failing, "mirrored": mirrored, "triage": TRIAGE}
+    ids = sorted({str(f.get("check_id")) for f in findings if f.get("status") == "fail" and f.get("check_id")})
+    checks = {"total": len(findings), **{s: sum(1 for f in findings if f.get("status") == s) for s in ("pass", "fail", "skip")}}
+    complete = bool((result.get("coverage") or {}).get("complete"))
+    return {"failing": failing, "mirrored": mirrored, "triage": TRIAGE, "ids": ids, "checks": checks, "complete": complete}
 
 
 def write(path: str | Path, result: dict) -> bool:
@@ -47,8 +54,12 @@ def read(path: str | Path) -> dict | None:
     if not isinstance(data, dict) or not isinstance(data.get("failing"), int) or isinstance(data.get("failing"), bool):
         return None
     mirrored = data.get("mirrored")
-    return {"failing": data["failing"], "mirrored": _count(mirrored),
-            "triage": TRIAGE}
+    ids = data.get("ids")
+    checks = data.get("checks")
+    return {"failing": data["failing"], "mirrored": _count(mirrored), "triage": TRIAGE,
+            "ids": sorted({i for i in ids if isinstance(i, str)}) if isinstance(ids, list) else None,   # None: an older audit that did not say
+            "checks": {k: _count(v) for k, v in checks.items() if k in ("total", "pass", "fail", "skip")} if isinstance(checks, dict) else {},
+            "complete": data.get("complete") is True}
 
 
 def line(summary: dict | None) -> str:

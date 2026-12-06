@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach / edge-case \u2014 Severity: high**\n  **Timing tension: \"documents name the audit of their own release\" vs. the audit running *post-commit*.** The local record for release N is written after N's commit; the committed slot is only promoted \"before regeneration\" \u2014 i.e., it lands in release N+1's tree. So the documents shipped with release N cannot contain release N's own audit record; consumers of release N's docs will see the release N\u22121 audit (or \"unreadable\"/absent on the very first release after this change). Either (a) the banner intentionally names the most recent *available* release audit and the spec/AC5 wording should say so, or (b) promote+stage must happen before the tag (audit still post-commit but pre-tag, so the record rides the release commit). The plan doesn't state which; this is the central design ambiguity and AC4/AC5 as written are ambiguous about it.\n  **Suggestion:** Pick one explicitly. If (b), confirm the release producer can amend/stage into the commit being tagged; if (a), reword FR-01.10 AC07 and AC5 to \"the audit of the latest recorded release\" and add a test asserting what a consumer of release N sees.\n\n- **Category: risk \u2014 Severity: medium**\n  **`--verify-commit` exit-0-on-unverified reverses a gating semantic.** Any hook, CI job, or wrapper that currently treats nonzero exit as \"stop the release\" will now silently pass. The plan mentions updating \"two tests that pinned the old blocking exit,\" but doesn't enumerate non-test callers of `--verify-commit`.\n  **Suggestion:** Grep for all callers of `--verify-commit` and document in `hooks-and-pipeline.md` that the only blocking condition is `unstamped_in_commit`, plus how operators are expected to notice an unverified release (the card alone? a dashboard signal?).\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Promote \"when newer\" is underspecified and stale-record-prone.** (1) If a release is aborted after the local record is written, a leftover runtime record from an aborted release could be promoted during the *next* release if its `ran_at` is newer. (2) Comparing \"newer\" requires parsing `ran_at` from a possibly damaged committed slot \u2014 tolerant parse returns what? A damaged slot must not silently block or clobber promotion, and a damaged *local* record must not be promoted.\n  **Suggestion:** Promote only when the local record's `release` matches the release being produced (not just timestamp), and define promote behavior for damaged committed slot (replace it \u2014 it's unreadable anyway) and damaged local record (refuse, log, still never block).\n\n- **Category: dependency \u2014 Severity: low**\n  **`--expect-open-ids` is A1b's interface landing in A1a's change.** Fine if it's inert without A1b, but the plan should state what it does when A1b's pre-commit set isn't in place (no-op? error?) so A1a ships independently and A1b doesn't need to rework the flag.\n  **Suggestion:** One sentence in the spec + a test for the flag's A1a behavior (likely no-op or empty-set-pass).\n\n- **Category: edge-case \u2014 Severity: low**\n  **Shared `--summary-out` path between on-demand audits and the release flow.** If `refresh_compliance_docs.py` (or a concurrently running on-demand audit) writes/reads the same summary file mid-flow, the release record could be built from a partially written or foreign summary. The design says the release slot is never touched by on-demand runs \u2014 good \u2014 but the *input* summary isn't isolated.\n  **Suggestion:** Have `release_audit_flow.run` write to a release-scoped temp summary path, or take the summary via a passed-in result object rather than a shared file.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Banner text construction from record fields.** `release` and `base_commit` come from JSON; the renderer should not assume well-formed short hashes. Malformed values (long string, control chars) will end up verbatim in compliance documents.\n  **Suggestion:** In `line`/the renderer, truncate/normalize `base_commit` to 7 hex chars and cap `release` length; damaged values fall into the existing \"unreadable\" path.\n\n## Overall assessment\n\nThe two-file record design, the outcome taxonomy, and never-blocking-the-tag are sound, and the plan is appropriately proportioned. The blocking issue is the unresolved ordering tension between \"audit of their own release\" and a post-commit audit record \u2014 the promote timing must be pinned down before implementation, along with promote's release-identity check; the rest are refinements.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding.** The audit runs after the release commit, so its result can only enter Git in a later commit. A checkout of the tagged release will therefore show an earlier audit or no release audit. AC4 allows this delay, but the proposed FR-01.10 wording promises that the documents name the audit of their own release.  \n   **Suggestion.** Keep the post-commit design and make the contract explicit. The banner reports the most recent committed release audit and identifies the release and commit it covered. Test both the tagged checkout and a fresh clone at the subsequent producer commit.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding.** Changing `--verify-commit` to exit zero is insufficient if summary decoding, record writing, or card creation can raise before the command returns. A failed record write can also prevent the triage card from being attempted.  \n   **Suggestion.** Keep stamp verification fatal. After it succeeds, handle audit execution and summary errors as unverified outcomes, then attempt record and card writes independently. Report persistence errors visibly while allowing the tag to proceed. Exercise these paths through the release command.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan lists `incomplete` and `mismatch` outcomes without defining what ties a summary to the current audit invocation. If a retry reuses an output path, a stale successful summary could be accepted after the current audit fails to produce one.  \n   **Suggestion.** Use a fresh summary path per invocation. Require the fields needed to establish complete coverage, and compare summary provenance with the requested commit and scope before setting `verified: true`. Keep legacy banner parsing tolerant while applying strict validation to verification inputs.\n\n4. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan mentions both staging and `evidence_pathspec`, but it does not show that the release producer\u2019s actual commit includes the slot and the regenerated documents together. A staged record can still be omitted by a path-limited commit.  \n   **Suggestion.** Add a release-path test that promotes the local record, runs the normal producer commit, and verifies that a fresh clone can render the committed unverified state. Keep the deliberately excluded producer paths outside that test.\n\nThe separate release slot and non-blocking audit are sound for A1a. Before implementation, reconcile the banner\u2019s promise with post-commit timing and define how audit errors, provenance, and promotion behave on the real release path.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
+    "at": "2026-12-05T21:56:30.498237+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

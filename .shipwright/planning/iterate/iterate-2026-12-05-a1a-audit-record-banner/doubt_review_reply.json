@@ -1,0 +1,27 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {"severity": "medium", "lens": "hidden coupling & blast radius",
+     "claim_under_doubt": "the committed record reaches a fresh clone with the next release commit",
+     "disproof_attempt": "The local record lives under the project root of the checkout that ran commit-and-tag; a release cut in another worktree or clone never finds it, and worktrees are deleted after merge. The AC4 test writes, promotes and commits in one directory.",
+     "what_would_resolve_it": "Anchor the local record at the main worktree root (repo_root.py) or document the limit. Resolved: the local record is written to and read from the main checkout; test with a linked worktree added."},
+    {"severity": "medium", "lens": "boundary & contract",
+     "claim_under_doubt": "bookkeeping never stops a release and the gitignore canon does not trip on the new file",
+     "disproof_attempt": "release-audit.json is a new untracked file; a consumer .gitignore with a *.json rule makes git add exit 1, stage_failed stops the release and every later run repeats it.",
+     "what_would_resolve_it": "git add -f for this one known path, or carry on without the record. Resolved: git add -f, test with a *.json ignore rule."},
+    {"severity": "low", "lens": "boundary & contract",
+     "claim_under_doubt": "a mismatching audit is never overlooked",
+     "disproof_attempt": "For outcome mismatch or an incomplete summary only the findings line reaches stderr; release.py echoes only lines starting with the release audit prefix.",
+     "what_would_resolve_it": "A stderr line for every non-verified outcome. Resolved."},
+    {"severity": "low", "lens": "concurrency & ordering",
+     "claim_under_doubt": "promote replaces the committed slot whenever the local record is newer",
+     "disproof_attempt": "A committed record with a future ran_at freezes the slot for good.",
+     "what_would_resolve_it": "Treat a committed stamp from the future as stale. Resolved, with a test."},
+    {"severity": "low", "lens": "hidden coupling",
+     "claim_under_doubt": "nothing downstream reads an incomplete audit as passed",
+     "disproof_attempt": "commit-and-tag writes checks_passed with evidence_audit whenever verify-evidence exits 0, now including an incomplete or mismatching audit; no reader interprets it semantically today.",
+     "what_would_resolve_it": "Rebut in writing. Resolved: hooks-and-pipeline.md states that evidence_audit means the stamp verified; the verdict lives in the release audit record."}
+  ],
+  "summary": "2 medium, 3 low. Claims that held: after a verified stamp every path exits 0; no free text reaches the documents; only promote() writes the slot and run_audit writes the config only; the slot is named in evidence_pathspec and covered by the unrelated-changes check."
+}
