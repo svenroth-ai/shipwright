@@ -4,15 +4,15 @@
     "date": "2026-12-06",
     "unit": {
       "status": "passed",
-      "passed": 18597,
-      "skipped": 42,
-      "total": 18639
+      "passed": 18903,
+      "skipped": 43,
+      "total": 18946
     },
     "integration": {
       "status": "passed",
-      "passed": 697,
+      "passed": 705,
       "skipped": 1,
-      "total": 698
+      "total": 706
     },
     "pgtap": {
       "status": "not_run"
