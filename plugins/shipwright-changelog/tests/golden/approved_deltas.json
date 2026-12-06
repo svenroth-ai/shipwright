@@ -63,7 +63,8 @@
     "source": "campaign agent-docs unit A1a",
     "authority": {
       "kind": "chat",
-      "reason": "Sven, in chat on 2026-12-06: \"Ich gebe dir die änderung an der liste explizit frei. du kannst weitermachen\" (unit A1a, campaign agent-docs: test_seeded_regressions.py neutralises the event commit because a failed audit no longer stops the tag; test change only, no trace, scenario or promise moves)"
+      "reason": "Sven, in chat on 2026-12-06: \"Ich gebe dir die änderung an der liste explizit frei. du kannst weitermachen\" (unit A1a, campaign agent-docs: test_seeded_regressions.py neutralises the event commit because a failed audit no longer stops the tag; test change only, no trace, scenario or promise moves)",
+      "ref": "chat 2026-12-06, campaign agent-docs unit A1a, run iterate-2026-12-05-a1a-audit-record-banner"
     }
   }
 ]
