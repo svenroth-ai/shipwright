@@ -53,8 +53,10 @@ def _untracked_as_added(root: Path, limit_bytes: int = 200_000) -> str:
                                 capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired as exc:
         raise ValueError("git ls-files timed out") from exc
+    if listed.returncode != 0:
+        raise ValueError("git ls-files failed")
     out = []
-    for rel in (listed.stdout.split("\0") if listed.returncode == 0 else []):
+    for rel in listed.stdout.split("\0"):
         path = root / rel
         try:
             if rel and path.is_file() and path.stat().st_size <= limit_bytes:

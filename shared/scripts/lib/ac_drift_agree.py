@@ -28,20 +28,20 @@ __all__ = ["THEME_OVERLAP_MIN", "review_fr_agreed", "same_theme", "theme_stems"]
 THEME_OVERLAP_MIN = 0.5  # share of the shorter theme's content stems that the other theme also has; set before the fresh-sample measurement, not tuned on it
 _STOP = frozenset("the and for with from that this into over their about also plus its are was not use used using related behaviour behavior feature features "
                   "of on in to an at is it by as or be so no requirement requirements criteria criterion separate other another when then each both after before while which they them has have".split())
-_SUFFIXES = ("ations", "ation", "ings", "ing", "ions", "ion", "ies", "ied", "ed", "es", "s")
+_SUFFIXES = (("ations", "at"), ("ation", "at"), ("ings", ""), ("ing", ""), ("ions", ""), ("ion", ""), ("ies", "y"), ("ied", "y"), ("ed", ""), ("es", ""), ("s", ""))
 
 
 def _stem(word: str) -> str:
-    """Cut one plain suffix, then a trailing ``e``, so singular, plural and ``-ing`` agree: gate, gates and gating are all ``gat``; rule and rules ``rul``."""
-    for suffix in _SUFFIXES:
-        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
-            word = word[:-len(suffix)]
+    """One plain suffix cut and a trailing ``e`` dropped, so word families agree: gate, gates, gating (``gat``); validate, validation (``validat``); capability, capabilities; process, processes."""
+    for suffix, replacement in _SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3 and not (suffix == "s" and word.endswith("ss")):
+            word = word[:-len(suffix)] + replacement
             break
     return word[:-1] if word.endswith("e") and len(word) > 3 else word
 
 
 def theme_stems(theme: str) -> frozenset[str]:
-    """The content stems of a theme text: lower case, words of 3+ letters, no filler word, a plain suffix cut off (``holds`` and ``hold`` agree)."""
+    """The content stems of a theme text: lower case, words of 2+ letters, no filler word, a plain suffix cut off (``holds`` and ``hold`` agree)."""
     return frozenset(_stem(w) for w in re.findall(r"[a-z0-9]{2,}", theme.lower()) if w not in _STOP)
 
 

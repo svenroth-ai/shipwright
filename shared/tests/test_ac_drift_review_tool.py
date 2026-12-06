@@ -221,3 +221,23 @@ def test_after_a_change_a_project_without_usable_intent_is_not_applicable(tmp_pa
     monkeypatch.setattr(rm, "make_runner", lambda *a, **k: pytest.fail("no model call without intent"))
     assert tool.main(["--project-root", str(project), "--changed-since", "HEAD"]) == 0
     assert "not applicable after a change" in capsys.readouterr().err
+
+def test_a_call_never_gets_more_time_than_the_deadline_has_left(tmp_path, monkeypatch):
+    project = _git_project(tmp_path)
+    (project / ".shipwright" / "runs").mkdir(parents=True, exist_ok=True)
+    (project / ".shipwright" / "runs" / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.01"]}), encoding="utf-8")
+    seen = []
+    fine = {"verdict": "consistent", "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": "On topic."}
+    queue = [{"summary": SUMMARY}, fine]
+
+    def make(_instructions, *a, timeout=None, **k):
+        seen.append(timeout)
+        return lambda user: {"text": json.dumps(queue.pop(0)), "meta": {}}
+    monkeypatch.setattr(rm, "make_runner", make)
+    assert tool.main(_touch_args(project, "--event-json", str(project / ".shipwright" / "runs" / "event.json"), "--deadline-seconds", "20")) == 0
+    assert seen and all(1.0 <= t <= 20.0 for t in seen)
+
+
+def test_a_bad_intent_fixture_is_exit_2_even_after_a_change(tmp_path, capsys):
+    project = _git_project(tmp_path)
+    assert tool.main(["--project-root", str(project), "--changed-since", "HEAD", "--intent-json", str(tmp_path / "missing.json"), "--intent-key", "x"]) == 2

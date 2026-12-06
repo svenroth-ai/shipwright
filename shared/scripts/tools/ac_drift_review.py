@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--changed-since", metavar="BASE_REF")
     ap.add_argument("--event-json")
     ap.add_argument("--max-frs", type=int, default=0)
-    ap.add_argument("--deadline-seconds", type=float, default=480.0)
+    ap.add_argument("--deadline-seconds", type=float, default=None)   # default 480 with --changed-since (the iterate call), none for a manual or calibration run
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project_root).resolve()
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
         intent, note = (inputs.fixture_intent(Path(args.intent_json), args.intent_key), "") if args.intent_json else inputs.project_intent(root)
     except (ValueError, OSError, KeyError) as exc:
         print(f"ac_drift_review: cannot read the inputs: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
-        return 0 if args.changed_since and not args.catalog_file else 2   # after a change, a project without readable criteria has nothing to review: not applicable, never a failure
+        return 0 if args.changed_since and not args.catalog_file and not args.intent_json else 2   # after a change, a project without readable criteria has nothing to review: not applicable, never a failure
     if args.changed_since and note and not args.intent_json:   # unmeasured setting: without capabilities and non-goals the comparison is the one that over-flags short descriptions
         print(f"ac_drift_review: not applicable after a change: {note}", file=sys.stderr)
         return 0
@@ -153,16 +153,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ac_drift_review: cannot read the agent instructions: {str(exc)[:150]}", file=sys.stderr)
         return 2
     out, exit_code, stopped = [], 0, ""
-    deadline = time.monotonic() + args.deadline_seconds
+    budget = args.deadline_seconds if args.deadline_seconds is not None else (480.0 if args.changed_since else float("inf"))
+    deadline = time.monotonic() + budget
+    call_timeout = lambda: max(1.0, min(model.TIMEOUT_SECONDS, deadline - time.monotonic()))   # noqa: E731 - a call never outlives the deadline by more than a second
     for fr in wanted:
         if not stopped and time.monotonic() > deadline:
-            stopped = f"the deadline of {args.deadline_seconds:.0f} s passed"
+            stopped = f"the deadline of {budget:.0f} s passed"
         if stopped:   # no model call any more: the rest is named, never silently dropped
             out.append({"fr": fr, "status": "not_checked", "verdict": None, "reason": f"stopped: {stopped}", "card": "none", "touched_by": why.get(fr, {}).get("sources", [])})
             exit_code = 1
             continue
         trace: list = []
-        res = agree.review_fr_agreed(fr, catalog, intent, _recording(model.make_runner(instructions), trace), routes.get(fr, []))
+        res = agree.review_fr_agreed(fr, catalog, intent, _recording(lambda user: model.make_runner(instructions, timeout=call_timeout())(user), trace), routes.get(fr, []))
         card = review.card_fields(res, catalog["titles"].get(fr, ""), catalog["fr_text"].get(fr, ""), intent["caps"])
         res["routed_by_code"] = fr in routes
         res["touched_by"] = why.get(fr, {}).get("sources", [])

@@ -1,6 +1,6 @@
 {
-  "spec_citations": [],
-  "summary": "All of AC-A to AC-F and operator decisions 1 to 3 met at head c3671fd2c (reviewer evidence per AC: ac_drift_agree.py, ac_drift_touched.py, tools/ac_drift_review.py, F1.md F1b, docs, calibration.md second round). Low finding: _touched() treats any ValueError from the base catalog as no base spec, so an unparsable base spec makes every requirement look new; optional narrowing. Info: wording and trailing newline only.",
+  "summary": "AC-A to AC-G and the operator decisions met at head 82946cf76. Reviewer recomputed from the JSON: fresh sample 17 of 17 checked, 4 agreed cards (FR-01.11 only after the matcher fix, recorded as themes_differ), strict 4 of 17 = 23.5 percent; 18 known runs agreed (15 of 15 known plus 3 of 3 adversarial). Caveat: none a false alarm on reading rests on the implementer reading, unlabelled. Observations: a bad base ref in a project where the review is not applicable exits 0; cosmetic blank line before a heading in docs/hooks-and-pipeline.md.",
   "stage": "spec-compliance",
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "spec_citations": []
 }

@@ -60,6 +60,9 @@ def _read(*answers):
     ("", "Anything at all", False),
     ("Parallel test gates and merge rules", "Test gate runs, merge rule for the host", True),                  # gates/gate, rules/rule
     ("Named stack profiles", "Naming a stack profile", True),
+    ("Capabilities and dependencies", "Capability, dependency", True),                                         # ies/y
+    ("Processes and access", "Process, accesses", True),                                                      # a word ending in ss keeps it
+    ("Validation of migrations", "Validate, migrate", True),                                                   # ation/ate
     ("CI gate checks", "CI pipeline stages", False),                                                           # short tokens count; one shared word of three is not enough
     ("E2E tests of login", "unit tests of billing", False),
 ])

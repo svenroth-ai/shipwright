@@ -4606,7 +4606,7 @@ The AI half (D4) of the drift check. **It runs in the iterate flow at F1 (Drift 
 | Writes | with `--emit-triage` one card per requirement with an agreed finding: `source=drift`, `severity=low`, `kind=maintenance`, `dedup_key=drift:<FR>:ac-theme`, no recency window (an operator decision on it is durable), outbox on idle main like the other drift producers, never into a tree that is not a Shipwright project. `--evidence` writes the inputs, answers and per-call cost as JSON |
 | Intent status | an element not `confirmed` reaches call 2 labelled `(not confirmed by the operator)` and the agent is told it is only a hint |
 | Relation to I11 | the D3 merge (one finding per FR, D1 plus I10 evidence) stays in I11; this card stands alone on purpose and is not merged with it |
-| Cost | two calls (about USD 0.03) per clean requirement, four (about USD 0.06) per flagged one, at most 12 requirements per change (about USD 0.75, about 1.4 with every call retried); an overall deadline (`--deadline-seconds`, 480) and a circuit breaker after the first transport failure stop further calls and name the requirements left (exit 1); never run by a hook |
+| Cost | two calls (about USD 0.03) per clean requirement, four (about USD 0.06) per flagged one, at most 12 requirements per change (about USD 0.75, about 1.4 with every call retried); an overall deadline (`--deadline-seconds`; 480 with `--changed-since`, none for manual runs; every call gets at most the time left) and a circuit breaker after the first transport failure stop further calls and name the requirements left (exit 1); never run by a hook |
 
 The Codex bundle is not extended for it (the bundle is being removed).
 
