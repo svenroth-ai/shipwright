@@ -96,10 +96,10 @@ def _run(root: Path, sha: str, report: dict, lifecycle: Path, spawn, release_hin
 def _record(root: Path, sha: str, report: dict, audit: dict, findings: dict | None, release_hint: str | None,
             expected_ids: list[str] | None, clock) -> dict:
     release = release_of(root, sha, release_hint)
+    label = release or f"commit {sha[:7]}"
     record, outcome = record_lib.build(release=release or "0", base_commit=sha, ran=bool(audit["ran"]), summary=findings,
                                        expected_ids=expected_ids, ran_at=clock().isoformat(timespec="seconds"))
-    if not release:
-        record["release"] = f"commit {sha[:7]}"   # no release name to record under: the card still says it
+    record["release"] = label   # the name the card and the banner use; build() takes only a valid one
     card = None if outcome == record_lib.OUTCOME_VERIFIED else _card(root, record, outcome, sha)
     if release:
         try:
@@ -108,14 +108,18 @@ def _record(root: Path, sha: str, report: dict, audit: dict, findings: dict | No
             sys.stderr.write(f"[compliance] release audit record not written: {type(exc).__name__}\n")
     if outcome != record_lib.OUTCOME_VERIFIED:
         report["status"] = "verified_release_audit_incomplete"   # a note about the audit, never a failed stamp
-        sys.stderr.write(f"[compliance] release audit for {record['release']} recorded as unverified ({outcome}); a triage card names it." + chr(10))
+        sys.stderr.write(f"[compliance] release audit for {record['release']} recorded as unverified ({outcome}); a triage card names it.\n")
     report["release_audit"] = {"outcome": outcome, "verified": record["verified"], "record": record, "card": card}
     return report
 
 
 def _local_root(root: Path) -> Path:
     """Where the local record lives: the main checkout, so a release cut in another worktree still finds it."""
-    return resolve_main_repo_root(root) or root
+    top = resolve_main_repo_root(root)
+    if top is None:
+        return root
+    inside = (git(root, "rev-parse", "--show-prefix").stdout or "").strip().strip("/")   # the project's folder within its repository
+    return top / inside if inside else top
 
 
 def promote(root: Path) -> tuple[bool, bytes | None]:
@@ -147,6 +151,7 @@ def unpromote(root: Path, before: bytes | None) -> None:
             path.write_bytes(before)
     except OSError:
         pass
+    git(root, "reset", "-q", "HEAD", "--", record_lib.REL)   # a refused or failed run leaves nothing staged either
 
 
 def stage_record(root: Path, result: dict) -> None:

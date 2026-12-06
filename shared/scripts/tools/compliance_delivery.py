@@ -26,6 +26,7 @@ from pathlib import Path
 _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
+from lib.release_audit_record import REL as _AUDIT_RECORD  # noqa: E402
 from lib.compliance_refresh import (  # noqa: E402
     REFRESH_SET,
     branch_name,
@@ -64,6 +65,16 @@ def _remote_tip(root: Path, branch: str) -> str | None:
     return out.split()[0] if out else ""
 
 
+def _unstage_extra(root: Path, extra: dict[str, bytes]) -> None:
+    """A failed delivery leaves nothing of ``extra`` in the index: ``restore_to_head`` only knows the seven."""
+    for rel in sorted(extra):
+        if git(root, "cat-file", "-e", f"HEAD:{rel}").returncode == 0:
+            git(root, "checkout", "HEAD", "--", rel)
+        else:
+            git(root, "rm", "--cached", "-q", "--ignore-unmatch", "--", rel)
+            (root / rel).unlink(missing_ok=True)
+
+
 def _gh_pr_create(root: Path, base: str, head: str, title: str, body: str) -> tuple[int, str]:
     """Open the pull request under the operator's own ``gh`` login.
 
@@ -92,6 +103,9 @@ def deliver_pr(root: Path, result: dict, payload: dict[str, bytes], extra: dict[
     failure path. A refusal after the commit leaves the work on the local refresh
     branch and says so, rather than discarding it.
     """
+    extra = extra or {}
+    if not set(extra) <= {_AUDIT_RECORD}:   # a closed pathspec: nothing but the release audit record rides along
+        raise ValueError(f"deliver_pr carries only {_AUDIT_RECORD} beside the seven, got {sorted(extra)}")
     base_sha = result["base"]
     branch = branch_name(base_sha)
     default = result["default_branch"]
@@ -121,19 +135,23 @@ def deliver_pr(root: Path, result: dict, payload: dict[str, bytes], extra: dict[
             result["detail"] = "could not restore the worktree to the base commit"
             result["restored"], result["unresolved"] = restore_to_head(root)
             return result
-        extra = extra or {}   # files beside the seven that the refresh commit carries (the release audit record)
         write_back(root, {**payload, **extra})
         staged = staged_difference(root, sorted(REFRESH_SET))
         for rel in sorted(extra) if staged is not None else ():
             if git(root, "add", "-f", "--", rel).returncode != 0:
                 staged = None
                 break
-            if (git(root, "diff", "--cached", "--name-only", "--", rel).stdout or "").strip():
+            listed = git(root, "diff", "--cached", "--name-only", "--", rel)
+            if listed.returncode != 0:   # an unanswered question is not "nothing changed"
+                staged = None
+                break
+            if (listed.stdout or "").strip():
                 staged.append(rel)
         if staged is None:
             result["status"] = "stage_failed"
             result["detail"] = "git could not stage the evidence paths"
             result["restored"], result["unresolved"] = restore_to_head(root)
+            _unstage_extra(root, extra)
             return result
         result["staged"] = staged
         if not staged:
@@ -151,6 +169,7 @@ def deliver_pr(root: Path, result: dict, payload: dict[str, bytes], extra: dict[
             # where the next run refuses preflight over changes they never made
             # (Stage-3 doubt S1). Three of six failure paths did exactly that.
             result["restored"], result["unresolved"] = restore_to_head(root)
+            _unstage_extra(root, extra)
             return result
         # Recomputing is cheap; shipping a knowingly-stale refresh is pointless.
         tip = _remote_tip(root, default)

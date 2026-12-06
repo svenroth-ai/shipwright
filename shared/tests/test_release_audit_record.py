@@ -32,9 +32,14 @@ def _result(ids: list[str], complete: bool = True) -> dict:
     return {"coverage": {"complete": complete}, "findings": {"findings": findings}, "mirror": {"appended": 0}}
 
 
-def _run(tmp_path, monkeypatch, capsys, *, ran: bool, result: dict | None, expect: str | None = None) -> tuple[int, dict]:
+def _stamp_ok(monkeypatch) -> None:
+    """The stamp check passes and nothing refuses the project: only the audit step is under test."""
     monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
     monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "verified", "commit": sha, "unstamped": []})
+
+
+def _run(tmp_path, monkeypatch, capsys, *, ran: bool, result: dict | None, expect: str | None = None) -> tuple[int, dict]:
+    _stamp_ok(monkeypatch)
 
     def spawn(argv, **kw):
         if result is not None:
@@ -96,48 +101,9 @@ def _local(tmp_path, **over) -> dict:
     return record
 
 
-@pytest.mark.covers("FR-01.11")
-def test_the_next_release_producer_carries_the_local_record_into_the_committed_slot(tmp_path):
-    _local(tmp_path)
-    assert not (tmp_path / rec.REL).exists()
-    assert flow.promote(tmp_path)[0] is True
-    status, committed = rec.load(tmp_path)
-    assert status == rec.VALID and committed["verified"] is False   # another clone reads this file, not the gitignored one
-    assert rec.line(committed).endswith(", unverified")
-    assert flow.promote(tmp_path)[0] is False                          # idempotent: the same record is not carried twice
-
-
-@pytest.mark.covers("FR-01.11")
-def test_an_older_local_record_never_replaces_a_newer_committed_one(tmp_path):
-    _local(tmp_path, ran_at="2026-12-06T10:00:00+00:00", release="v1.2.4")
-    flow.promote(tmp_path)
-    _local(tmp_path, ran_at="2026-12-05T10:00:00+00:00", release="v1.2.3")
-    assert flow.promote(tmp_path)[0] is False and rec.load(tmp_path)[1]["release"] == "v1.2.4"
-
-
 def _git(root: Path, *args: str) -> str:
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True)
     return done.stdout
-
-
-@pytest.mark.covers("FR-01.11")
-def test_a_fresh_clone_after_the_next_producer_commit_shows_the_unverified_state(tmp_path):
-    origin, clone = tmp_path / "origin", tmp_path / "clone"
-    origin.mkdir()
-    for cmd in (["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
-        _git(origin, *cmd)
-    (origin / "README.md").write_text("x\n", encoding="utf-8")
-    _git(origin, "add", "README.md")
-    _git(origin, "commit", "-qm", "init")
-    _local(origin)
-    result = {"status": "ok", "evidence_pathspec": []}
-    flow.promote(origin)
-    flow.stage_record(origin, result)
-    assert result["evidence_pathspec"] == [rec.REL]
-    _git(origin, "commit", "-qm", "chore(release): v1.2.3", "--", *result["evidence_pathspec"])
-    _git(tmp_path, "clone", "-q", str(origin), str(clone))
-    status, record = rec.load(clone)
-    assert status == rec.VALID and record["verified"] is False and record["release"] == "v1.2.3"
 
 
 @pytest.mark.covers("FR-01.11")
@@ -163,16 +129,6 @@ def test_a_damaged_or_hostile_record_is_invalid_never_rendered_as_text(tmp_path)
     status, record = rec.load(tmp_path)   # only the two required keys: an older record still renders
     assert status == rec.VALID and record["open_findings"] is None and record["verified"] is True
     assert rec.line(record) == "Audit for release v1.0.0, ran 2026-12-05: open findings not reported"
-
-
-@pytest.mark.covers("FR-01.11")
-def test_promote_replaces_a_damaged_committed_slot_and_never_promotes_a_damaged_local_record(tmp_path):
-    (tmp_path / rec.REL).parent.mkdir(parents=True)
-    (tmp_path / rec.REL).write_text("{broken", encoding="utf-8")
-    _local(tmp_path)
-    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[0] == rec.VALID
-    (tmp_path / rec.RUNTIME_REL).write_text("{broken", encoding="utf-8")
-    assert flow.promote(tmp_path)[0] is False
 
 
 @pytest.mark.covers("FR-01.11")
@@ -213,8 +169,7 @@ def test_a_refused_stage_puts_the_committed_slot_back(tmp_path):
 
 @pytest.mark.covers("FR-01.11")
 def test_an_audit_of_an_unnamed_release_still_leaves_a_card(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
-    monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "verified", "commit": sha, "unstamped": []})
+    _stamp_ok(monkeypatch)
     monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": False, "detail": "stub"})
     assert docs.main(["--project-root", str(tmp_path), "--verify-commit", SHA, "--release-audit"]) == 0
     capsys.readouterr()
@@ -223,8 +178,7 @@ def test_an_audit_of_an_unnamed_release_still_leaves_a_card(tmp_path, monkeypatc
 
 @pytest.mark.covers("FR-01.11")
 def test_a_spawn_that_raises_after_a_verified_stamp_never_stops_the_release(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
-    monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "verified", "commit": sha, "unstamped": []})
+    _stamp_ok(monkeypatch)
 
     def boom(argv, **kw):
         raise RuntimeError("spawn")
@@ -246,27 +200,17 @@ def test_a_bom_or_crlf_hand_edit_is_read_a_non_ascii_release_is_not(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11")
-def test_a_crash_inside_the_audit_step_still_leaves_a_record_and_a_card(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
-    monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "verified", "commit": sha, "unstamped": []})
-    monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": True})   # no "detail": the step raises
+def test_a_raise_inside_the_audit_step_after_the_spawn_still_leaves_a_record_and_a_card(tmp_path, monkeypatch, capsys):
+    _stamp_ok(monkeypatch)
+    monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": True, "detail": "stub"})
+
+    def boom(path):
+        raise RuntimeError("summary")
+    monkeypatch.setattr(flow, "read_summary", boom)   # _run raises after the audit ran, before it can record
     assert docs.main(["--project-root", str(tmp_path), "--verify-commit", SHA, "--release-audit", "--release", "v1.2.3"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "verified_release_audit_incomplete" and len(_cards(tmp_path)) == 1
     assert rec.load(tmp_path, rec.RUNTIME_REL)[1]["verified"] is False
-
-
-@pytest.mark.covers("FR-01.11")
-def test_a_slot_that_cannot_be_staged_fails_the_stage_instead_of_naming_it(tmp_path, monkeypatch):
-    (tmp_path / rec.REL).parent.mkdir(parents=True)
-    (tmp_path / rec.REL).write_text("{}", encoding="utf-8")
-
-    class Failed:
-        returncode = 1
-    monkeypatch.setattr(flow, "git", lambda *a, **k: Failed())
-    result = {"status": "ok", "evidence_pathspec": []}
-    flow.stage_record(tmp_path, result)
-    assert result["status"] == "stage_failed" and result["evidence_pathspec"] == []
 
 
 @pytest.mark.covers("FR-01.11")
@@ -281,41 +225,6 @@ def test_a_non_boolean_verified_is_not_verified_and_expected_ids_are_trimmed(tmp
 def test_a_complete_audit_without_a_readable_summary_is_not_reported_as_plain_verified(tmp_path, monkeypatch, capsys):
     code, payload = _run(tmp_path, monkeypatch, capsys, ran=True, result=None)
     assert code == 0 and payload["status"] == "verified_release_audit_incomplete" and payload["release_audit"]["outcome"] == "incomplete"
-
-
-@pytest.mark.covers("FR-01.11")
-def test_a_release_cut_in_another_worktree_still_finds_the_local_record(tmp_path):
-    main, wt = tmp_path / "main", tmp_path / "wt"
-    main.mkdir()
-    for cmd in (["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
-        _git(main, *cmd)
-    (main / "f").write_text("x", encoding="utf-8")
-    _git(main, "add", "f")
-    _git(main, "commit", "-qm", "init")
-    _git(main, "worktree", "add", "-q", str(wt), "-b", "rel")
-    _local(main)                                     # the audit of the last release ran in the main checkout
-    changed, _ = flow.promote(wt)
-    assert changed and rec.load(wt)[0] == rec.VALID  # the next release, cut in a worktree, carries it
-
-
-@pytest.mark.covers("FR-01.11")
-def test_a_future_stamped_committed_slot_never_freezes_the_record(tmp_path):
-    _local(tmp_path, ran_at="2026-12-05T10:00:00+00:00", release="v1.2.4")
-    rec.write(tmp_path, {**rec.parse({"release": "v9.9.9", "ran_at": "2099-01-01T00:00:00+00:00"})})
-    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.4"
-
-
-@pytest.mark.covers("FR-01.11")
-def test_a_slot_a_consumer_gitignore_hides_is_still_staged(tmp_path):
-    for cmd in (["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
-        _git(tmp_path, *cmd)
-    (tmp_path / ".gitignore").write_text("*.json\n", encoding="utf-8")
-    _local(tmp_path)
-    flow.promote(tmp_path)
-    result = {"status": "ok", "evidence_pathspec": []}
-    flow.stage_record(tmp_path, result)
-    assert result["status"] == "ok" and result["evidence_pathspec"] == [rec.REL]
-    assert rec.REL in _git(tmp_path, "diff", "--cached", "--name-only")
 
 
 @pytest.mark.covers("FR-01.11")

@@ -67,3 +67,52 @@ def test_without_a_record_the_refresh_pr_carries_nothing_extra(cloned, monkeypat
                                  payload, flow.record_bytes(cloned))
     assert result["staged"] == [DASHBOARD]
 
+
+
+def _setup_pr(cloned, monkeypatch):
+    record, _ = rec.build(release="v1.2.3", base_commit="a" * 40, ran=False, summary=None, expected_ids=None,
+                          ran_at="2026-12-05T10:00:00+00:00")
+    rec.write(cloned, record, rec.RUNTIME_REL)
+    flow.promote(cloned)
+    payload = dict(produce_mod.capture(cloned))
+    payload[DASHBOARD] = b"# dashboard\n\n" + b"row\n" * 60
+    meta = {"status": "ok", "base": head_sha(cloned), "default_branch": "main", "ci_security": {"note": "fresh"}}
+    monkeypatch.setattr(delivery, "_gh_pr_create", lambda *a, **k: (0, "https://example.invalid/pr/1"))
+    return meta, payload
+
+
+def _failing(monkeypatch, match) -> None:
+    real = delivery.git
+
+    def fake(root, *args, **kw):
+        if match(args):
+            return subprocess.CompletedProcess(args, 1, "", "forced")
+        return real(root, *args, **kw)
+    monkeypatch.setattr(delivery, "git", fake)
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_failed_commit_leaves_nothing_staged_on_the_operators_branch(cloned, monkeypatch):
+    meta, payload = _setup_pr(cloned, monkeypatch)
+    _failing(monkeypatch, lambda a: a[0] == "commit")
+    result = delivery.deliver_pr(cloned, meta, payload, flow.record_bytes(cloned))
+    assert result["status"] == "commit_failed"
+    assert git(cloned, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "main"
+    assert git(cloned, "diff", "--cached", "--name-only").stdout.strip() == ""
+
+
+@pytest.mark.covers("FR-01.11")
+def test_an_unanswered_staging_question_is_a_stage_failure_never_a_noop(cloned, monkeypatch):
+    meta, payload = _setup_pr(cloned, monkeypatch)
+    _failing(monkeypatch, lambda a: a[0] == "diff" and a[-1] == rec.REL)
+    result = delivery.deliver_pr(cloned, meta, payload, flow.record_bytes(cloned))
+    assert result["status"] == "stage_failed"
+    assert git(cloned, "diff", "--cached", "--name-only").stdout.strip() == ""
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_extra_pathspec_is_closed_to_the_release_audit_record(cloned, monkeypatch):
+    meta, payload = _setup_pr(cloned, monkeypatch)
+    with pytest.raises(ValueError):
+        delivery.deliver_pr(cloned, meta, payload, {"stray.txt": b"x"})
+    assert git(cloned, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "main"

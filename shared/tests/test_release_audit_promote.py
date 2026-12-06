@@ -1,0 +1,153 @@
+"""Promote, slot and staging behaviour of the release audit record (agent-docs A1a), split from ``test_release_audit_record.py``.
+
+Real git throughout: the committed slot, a fresh clone, a linked worktree and a consumer ``.gitignore``.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.append(str(Path(__file__).resolve().parent))
+from _scripts_namespace_guard import restore_scripts_namespace  # noqa: E402,F401  (autouse: a hook leaks `scripts`)
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "shared" / "scripts"))
+from lib import release_audit_record as rec  # noqa: E402
+from lib import release_audit_summary as summary_lib  # noqa: E402
+from tools import release_audit_flow as flow  # noqa: E402
+
+SHA = "a" * 40
+NOW = "2026-12-05T10:00:00+00:00"
+
+
+def _result(ids: list[str]) -> dict:
+    findings = [{"status": "fail", "check_id": i} for i in ids] + [{"status": "pass", "check_id": "Z9"}]
+    return {"coverage": {"complete": True}, "findings": {"findings": findings}, "mirror": {"appended": 0}}
+
+
+def _local(tmp_path, **over) -> dict:
+    record, _ = rec.build(release="v1.2.3", base_commit=SHA, ran=True, summary=summary_lib.summarize(_result(["A1"])),
+                          expected_ids=["Q7"], ran_at=NOW)
+    record.update(over)
+    rec.write(tmp_path, record, rec.RUNTIME_REL)
+    return record
+
+
+def _repo(path: Path) -> Path:
+    """A git repository with an identity, one commit and the given directory as its working tree."""
+    path.mkdir(parents=True, exist_ok=True)
+    for cmd in (["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
+        _git(path, *cmd)
+    return path
+
+
+def _git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True)
+    return done.stdout
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_next_release_producer_carries_the_local_record_into_the_committed_slot(tmp_path):
+    _local(tmp_path)
+    assert not (tmp_path / rec.REL).exists()
+    assert flow.promote(tmp_path)[0] is True
+    status, committed = rec.load(tmp_path)
+    assert status == rec.VALID and committed["verified"] is False   # another clone reads this file, not the gitignored one
+    assert rec.line(committed).endswith(", unverified")
+    assert flow.promote(tmp_path)[0] is False                          # idempotent: the same record is not carried twice
+
+
+@pytest.mark.covers("FR-01.11")
+def test_an_older_local_record_never_replaces_a_newer_committed_one(tmp_path):
+    _local(tmp_path, ran_at="2026-12-06T10:00:00+00:00", release="v1.2.4")
+    flow.promote(tmp_path)
+    _local(tmp_path, ran_at="2026-12-05T10:00:00+00:00", release="v1.2.3")
+    assert flow.promote(tmp_path)[0] is False and rec.load(tmp_path)[1]["release"] == "v1.2.4"
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_fresh_clone_after_the_next_producer_commit_shows_the_unverified_state(tmp_path):
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    _repo(origin)
+    (origin / "README.md").write_text("x\n", encoding="utf-8")
+    _git(origin, "add", "README.md")
+    _git(origin, "commit", "-qm", "init")
+    _local(origin)
+    result = {"status": "ok", "evidence_pathspec": []}
+    flow.promote(origin)
+    flow.stage_record(origin, result)
+    assert result["evidence_pathspec"] == [rec.REL]
+    _git(origin, "commit", "-qm", "chore(release): v1.2.3", "--", *result["evidence_pathspec"])
+    _git(tmp_path, "clone", "-q", str(origin), str(clone))
+    status, record = rec.load(clone)
+    assert status == rec.VALID and record["verified"] is False and record["release"] == "v1.2.3"
+
+
+@pytest.mark.covers("FR-01.11")
+def test_promote_replaces_a_damaged_committed_slot_and_never_promotes_a_damaged_local_record(tmp_path):
+    (tmp_path / rec.REL).parent.mkdir(parents=True)
+    (tmp_path / rec.REL).write_text("{broken", encoding="utf-8")
+    _local(tmp_path)
+    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[0] == rec.VALID
+    (tmp_path / rec.RUNTIME_REL).write_text("{broken", encoding="utf-8")
+    assert flow.promote(tmp_path)[0] is False
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_slot_that_cannot_be_staged_fails_the_stage_instead_of_naming_it(tmp_path, monkeypatch):
+    (tmp_path / rec.REL).parent.mkdir(parents=True)
+    (tmp_path / rec.REL).write_text("{}", encoding="utf-8")
+
+    class Failed:
+        returncode = 1
+    monkeypatch.setattr(flow, "git", lambda *a, **k: Failed())
+    result = {"status": "ok", "evidence_pathspec": []}
+    flow.stage_record(tmp_path, result)
+    assert result["status"] == "stage_failed" and result["evidence_pathspec"] == []
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_release_cut_in_another_worktree_still_finds_the_local_record(tmp_path):
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    main.mkdir()
+    _repo(main)
+    (main / "f").write_text("x", encoding="utf-8")
+    _git(main, "add", "f")
+    _git(main, "commit", "-qm", "init")
+    _git(main, "worktree", "add", "-q", str(wt), "-b", "rel")
+    _local(main)                                     # the audit of the last release ran in the main checkout
+    changed, _ = flow.promote(wt)
+    assert changed and rec.load(wt)[0] == rec.VALID  # the next release, cut in a worktree, carries it
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_future_stamped_committed_slot_never_freezes_the_record(tmp_path):
+    _local(tmp_path, ran_at="2026-12-05T10:00:00+00:00", release="v1.2.4")
+    rec.write(tmp_path, {**rec.parse({"release": "v9.9.9", "ran_at": "2099-01-01T00:00:00+00:00"})})
+    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.4"
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_slot_a_consumer_gitignore_hides_is_still_staged(tmp_path):
+    _repo(tmp_path)
+    (tmp_path / ".gitignore").write_text("*.json\n", encoding="utf-8")
+    _local(tmp_path)
+    flow.promote(tmp_path)
+    result = {"status": "ok", "evidence_pathspec": []}
+    flow.stage_record(tmp_path, result)
+    assert result["status"] == "ok" and result["evidence_pathspec"] == [rec.REL]
+    assert rec.REL in _git(tmp_path, "diff", "--cached", "--name-only")
+
+
+@pytest.mark.covers("FR-01.11")
+def test_a_project_in_a_subfolder_keeps_its_local_record_inside_the_project(tmp_path):
+    _repo(tmp_path / "repo")
+    project = tmp_path / "repo" / "apps" / "web"
+    project.mkdir(parents=True)
+    assert flow._local_root(project).samefile(project)
+    assert flow._local_root(tmp_path / "repo").samefile(tmp_path / "repo")
