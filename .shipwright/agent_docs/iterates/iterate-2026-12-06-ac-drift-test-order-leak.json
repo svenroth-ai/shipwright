@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-06-ac-drift-test-order-leak",
+  "date": "2026-12-06T20:02:46.224993Z",
+  "event_at": "2026-12-06T11:24:49.438215+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/fix-ac-drift-test-order-leak",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-06-ac-drift-test-order-leak",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "main() restores sys.path after an in-process run",
+        "disposition": "tested",
+        "evidence": "test_ac_drift_review_tool.py::test_main_leaves_sys_path_and_the_plugins_packages_as_it_found_them PASSED (red without the fix)"
+      },
+      {
+        "behavior": "the two test files run in the failing order pass in one pytest process",
+        "disposition": "tested",
+        "evidence": "test_ac_drift_review_tool_import_leak.py::test_the_tool_main_leaves_sys_path_and_scripts_modules_as_it_found_them PASSED (red without the fix)"
+      },
+      {
+        "behavior": "CLI exit codes and output unchanged",
+        "disposition": "tested",
+        "evidence": "test_ac_drift_review_tool.py 22 tests PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "none",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-06T20:00:00Z",
+    "justification": "Test-isolation fix in a CLI helper; no UI, API route or message contract"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
