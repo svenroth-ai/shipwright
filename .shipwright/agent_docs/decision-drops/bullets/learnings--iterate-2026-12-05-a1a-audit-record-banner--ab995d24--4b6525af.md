@@ -1,0 +1,1 @@
+- (2026-12-05) iterate — a frozen golden test that assumed a blocking release audit fails once the audit stops blocking; the chain then runs on to the event commit, so check HEAD-based oracles first. [→ iterate-2026-12-05-a1a-audit-record-banner]

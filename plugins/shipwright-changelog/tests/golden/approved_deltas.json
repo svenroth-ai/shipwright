@@ -52,5 +52,19 @@
     "approver": "operator decision 2026-12-04, given in chat by Sven ('ist natuerlich freigegeben') to: correct the six mentions of the changelog config in manifest-sync.md from the project root to .shipwright/config/ because the root files moved in release 0.38.0; text only, no trace, scenario or promise moves",
     "date": "2026-12-04",
     "source": "R3-4 root-files flip (campaign root-files-into-config), release v0.38.0"
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/test_seeded_regressions.py",
+    "field": "sha256",
+    "before": "d90b06d8ff5694451796998563c4e7ee8c6b566824a3cba7dee83c6a10991c5f",
+    "after": "948cd6a62dd6cb977bc2d8b072b9f5e83c97f4bbd1cbf18ed8da029ad8fb7955",
+    "approver": "operator decision 2026-12-06, given in chat by Sven ('Ich gebe dir die aenderung an der liste explizit frei') to: change test_seeded_regressions.py so the S15 regression test neutralises the event commit, because a failed or incomplete release audit no longer stops the tag (agent-docs A1a); test change only, no trace, scenario or promise change",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1a",
+    "authority": {
+      "kind": "chat",
+      "reason": "Sven, in chat on 2026-12-06: \"Ich gebe dir die änderung an der liste explizit frei. du kannst weitermachen\" (unit A1a, campaign agent-docs: test_seeded_regressions.py neutralises the event commit because a failed audit no longer stops the tag; test change only, no trace, scenario or promise moves)",
+      "ref": "chat 2026-12-06, campaign agent-docs unit A1a, run iterate-2026-12-05-a1a-audit-record-banner"
+    }
   }
 ]

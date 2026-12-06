@@ -11,7 +11,7 @@ import pytest
 
 from shared.tests.conversion_binding_helpers import COVER_AC1, COVER_AC2, DEFINITION, INTENT, INTENT_PATH, PLANNING, SPEC, analyse, build, pytest_file
 
-pytestmark = pytest.mark.covers("FR-01.11/AC108")
+pytestmark = pytest.mark.covers("FR-01.11/AC109")
 BOTH = {"test_a.py": pytest_file(COVER_AC1 + "def test_one():\n    pass\n"), "test_b.py": pytest_file(COVER_AC2 + "def test_two():\n    pass\n")}
 
 

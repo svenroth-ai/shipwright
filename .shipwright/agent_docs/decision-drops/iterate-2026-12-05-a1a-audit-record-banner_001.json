@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
+  "date": "2026-12-05",
+  "section": "Iterate — change: release audit record and banner (agent-docs A1a)",
+  "title": "The release audit gets its own record file; a release is never stopped by an audit",
+  "context": "Compliance documents showed a stale on-demand audit date forever, and a failed or unfinished release audit stopped the tag.",
+  "decision": "A release-only record in its own committed file (compliance directory, outside the seven-file set), written post-commit to a gitignored local copy and carried by the next release producer; the banner names the audit of the latest recorded release. A failed, incomplete or mismatching audit tags anyway, files a card and records verified false.",
+  "consequences": "The documents of release N carry release N-1's audit until A1b moves the audit before the commit. The release producer and the documents-only --pr refresh carry the record. Iterate finalize does not, on purpose: an iterate commits no compliance evidence (derived-snapshot gate), so the brief's premise for it is wrong and needs a person's correction.",
+  "rationale": "Architecture review (glm approve, openai revise low, internal revise): option A, own file. Plan reviews led to fail-closed verification, a guarded run and slot restore on a refused stage.",
+  "rejected": "Pending result inside release_state.json (rewritten whole after the tag, trusted by the release guard); a key in the compliance config (shared with on-demand runs); printing only (a fresh clone reads never run).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ".shipwright/planning/iterate/2026-12-05-a1a-audit-record-banner.md"
+}

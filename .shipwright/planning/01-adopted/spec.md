@@ -790,12 +790,19 @@ _Where the work detail lives_ at the end of this document.
   requirement and gives no reason for naming none, when the cross-check audit
   runs, then it is reported together with a suggested command to fix it, without
   failing the audit.
-- (E) [AC07] Given the cross-check runs only when someone asks for it — it is on demand
-  by design, with no schedule behind it — when any evidence document is read,
-  then that document states when the cross-check last happened, or states that it
-  never has, so a reader can judge how much the evidence is worth instead of
-  assuming it was checked. A cross-check restricted to part of the project says
-  so, and the answer survives a fresh copy of the project.
+- (E) [AC07] Given the cross-check can be run on demand and every release also checks
+  itself, when any evidence document is read, then that document names the check
+  recorded for the latest release that has one (which release, which commit the check
+  ran on, and how many findings were open; a release records its check after it is made,
+  so the documents shipped with a release carry the previous release's check until the
+  next release) and says so when that check could not be confirmed, while a check
+  someone ran on demand is shown beside it and never replaces it; a release goes out
+  whatever the check found, and a check that failed or did not finish is recorded and
+  raised as a card instead of stopping it. Where no release check exists yet, the
+  document states when the cross-check last happened, or states that it never has, so a
+  reader can judge how much the evidence is worth instead of assuming it was checked. A
+  cross-check restricted to part of the project says so, and the answer survives a fresh
+  copy of the project.
 - (E) [AC08] Given the evidence is read as a record of the project, when it is relied
   on, then it covers only what the project actually recorded — a change that
   recorded nothing about the requirement it touched does not appear, so the
@@ -1264,7 +1271,9 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-u8b-iterate-harness)
 - (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
   (iterate-2026-12-06-u8b-iterate-harness)
-- (E) [AC108] Given a plugin conversion campaign and the plugin's tests read without running any of them, when the first unit's results are produced, then every test is sorted into exactly one class (its code no longer exists, bound to a requirement or key scenario, guarding a gate or hook, unsure because it starts the plugin's code indirectly, exercising code that a bound test also reaches, or none of these), the gate document is refused while a requirement in scope has no capability of the product intent or a criterion has no test that is not skipped for good, and a campaign started before this check existed is read unchanged.
+- (E) [AC108] Given an approved change to a frozen file of a converted plugin is added to its list of approved changes, when the change is finalized, then the entry names who decided it and where, a decision that was not made before the work started or that the run wrote about itself is refused, and a change to the guard itself is accepted only with the operator's own explicit words.
+  (iterate-2026-12-06-frozen-file-authority)
+- (E) [AC109] Given a plugin conversion campaign and the plugin's tests read without running any of them, when the first unit's results are produced, then every test is sorted into exactly one class (its code no longer exists, bound to a requirement or key scenario, guarding a gate or hook, unsure because it starts the plugin's code indirectly, exercising code that a bound test also reaches, or none of these), the gate document is refused while a requirement in scope has no capability of the product intent or a criterion has no test that is not skipped for good, and a campaign started before this check existed is read unchanged.
   (iterate-2026-12-06-g11-binding-analysis)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing

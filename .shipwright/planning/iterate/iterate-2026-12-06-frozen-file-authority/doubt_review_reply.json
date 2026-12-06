@@ -1,0 +1,10 @@
+{"stage":"doubt","verdict":"pass","rounds":3,"gating":"advisory-must-address","doubts":[],"addressed":[
+"R1 high: frozen file edited with no entry while the freeze test is neutralised -> F11 recomputes sha256 of every changed frozen file (unapproved_edits)",
+"R1 medium: finding_id unresolvable before the unit -> removed from KINDS",
+"R1 medium/low: chat wording, brief rows trusted as the merge review (documented, CODEOWNERS is the operator's call), consumer false red, quotePath",
+"R2 high: lock deletion with an untouched deltas file passed -> changed paths scanned for lock names",
+"R2 medium: rename hid the old frozen path -> frozen base paths compared with the head tree",
+"R2 medium: any moved lock excused every edit -> accepted only by an entry or the head lock's own hash",
+"R3 medium: planned deletion had no approval path -> accepted when the head lock no longer names the path (that lock change needs its own guard entry)"],
+"accepted_limits":["chat/approver/AC record are text the run wrote; CODEOWNERS and PR review stay the backstop","hash is computed from text-decoded git output: identical for UTF-8 files, differs for non-UTF-8 bytes (none frozen)","one deltas file per frozen path: needs a set once a second plugin freezes the same shared file"],
+"notes":"Round 3 raised one defect (deletion dead end), fixed after the report and covered by test_a_frozen_file_removed_on_purpose_needs_the_lock_to_stop_naming_it. No re-run of the reviewer after that last fix."}

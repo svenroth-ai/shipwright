@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC6 implemented; spec reviewer PASS, code and doubt findings fixed"},
+ {"name": "Error Handling", "verdict": "pass", "note": "every step after a verified stamp is guarded; a failed stage stops the release and restores the slot"},
+ {"name": "Security Basics", "verdict": "pass", "note": "release, base commit and counts regex-validated before reaching documents; card text is neutral"},
+ {"name": "Test Quality", "verdict": "pass", "note": "25 shared tests and 7 banner tests, real git clone and real CLI run; the new tests fail without the change"},
+ {"name": "Performance Basics", "verdict": "pass", "note": "one small json file per release"},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "two new modules under 170 lines; the refresh tool shrank by moving the audit step out"},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "record written by the flow, read by the renderer and promote; round trip run through a real clone; BOM, CRLF, non-ASCII probed"}
+]}

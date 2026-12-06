@@ -103,7 +103,7 @@ def test_ts_exists_only_if_t0_planned_a_seam_and_no_blocks_means_no_extraction_u
     assert deps["Ts"] == ["T0"] and deps["T1"] == ["Ts"] and deps["Tw"] == ["Tp"] and not {"T2", "T3"} & set(deps)
 
 
-@pytest.mark.covers("FR-01.11/AC108")
+@pytest.mark.covers("FR-01.11/AC109")
 def test_a_loop_from_before_the_binding_check_still_extends_and_a_new_one_needs_its_binding_data(tmp_path):
     root, definition = _setup(tmp_path / "old", legacy=True)
     write_answers(root, rep, definition)

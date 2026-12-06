@@ -65,7 +65,7 @@ def test_init_writes_t0_only_and_the_units_list_matches_the_golden(started):
     assert state["gate_hold"]["campaign"] == SLUG
 
 
-@pytest.mark.covers("FR-01.11/AC108")
+@pytest.mark.covers("FR-01.11/AC109")
 def test_init_stamps_the_campaign_with_the_binding_version_and_t0_asks_for_binding_json(started):
     cdir, _ = _paths(started)
     assert json.loads((cdir / cc.cunits.BINDING_MARKER).read_text(encoding="utf-8")) == {"binding_version": cc.cunits.BINDING_VERSION}

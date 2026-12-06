@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-frozen-file-authority",
+  "date": "2026-12-06",
+  "section": "Iterate - change: frozen-file approval authority",
+  "title": "Approvals of frozen-file changes carry a code-checked authority",
+  "context": "approved_deltas.json only needed a non-empty approver text, so every campaign touching the converted changelog plugin needed a hand-written approval the run could also write itself.",
+  "decision": "Every new entry carries authority {kind, ref}; the F11 claim check check_frozen_authority resolves it against the base commit (campaign brief FC table), or the run's AC record; four classes by path: prose, behaviour, guard, intent (left to the U2c guard); it also recomputes the sha256 of every changed frozen file, so a switched-off freeze test hides nothing.",
+  "consequences": "Campaigns get approval from the brief table once; a changed guard file (also a re-pin) needs a chat entry with the operator's words; the check is not part of the frozen file set, moving it into the freeze test is a later class-4 change.",
+  "rationale": "Operator decisions 2026-12-06: start now, class 2 automatic from brief or signed answer, harness code counts as class 2; the AC record cannot serve unattended units (AC mode auto, unconfirmed).",
+  "rejected": "A lock-file-only rule inside golden_trace.freeze_problems (a class-4 edit of a frozen file); trusting the approver text; accepting any file on the base commit as a brief.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

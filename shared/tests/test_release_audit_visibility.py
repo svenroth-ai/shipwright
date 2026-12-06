@@ -38,7 +38,9 @@ def _result(failing: int, appended: int = 0) -> dict:
 
 @pytest.mark.covers("FR-01.10")
 def test_the_summary_counts_failing_findings_and_new_triage_items():
-    assert summary_lib.summarize(_result(3, appended=2)) == {"failing": 3, "mirrored": 2, "triage": ".shipwright/triage.jsonl"}
+    got = summary_lib.summarize(_result(3, appended=2))
+    assert {k: got[k] for k in ("failing", "mirrored", "triage")} == {"failing": 3, "mirrored": 2, "triage": ".shipwright/triage.jsonl"}
+    assert got["complete"] is True and got["checks"] == {"total": 5, "pass": 1, "fail": 3, "skip": 0}
     assert summary_lib.summarize(_result(0))["failing"] == 0
     assert summary_lib.summarize({})["failing"] == 0   # no findings block at all
 
@@ -127,7 +129,7 @@ def test_an_audit_that_did_not_complete_gets_no_all_clear(tmp_path, monkeypatch,
     monkeypatch.setattr(docs, "spawn_compliance_audit", spawn)
     code = docs.main(["--project-root", str(tmp_path), "--verify-commit", SHA, "--release-audit"])
     captured = capsys.readouterr()
-    assert code == 1
+    assert code == 0   # an incomplete audit never stops the tag (operator decision 2, agent-docs A1a)
     assert json.loads(captured.out)["status"] == "verified_release_audit_incomplete"
     assert "findings_summary" not in json.loads(captured.out)["release_compliance_audit"]
     assert "no failing findings" not in captured.err and "NOT blocked" not in captured.err

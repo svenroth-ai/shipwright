@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a durable record of the release audit is a real gap (documents currently assert a stale FAIL forever, and the release path records nothing), and Option A's separate committed file is the right shape; it should exist roughly as proposed.\n\n2. **The smallest thing that would do.** One committed JSON file in the compliance directory, written by the release path, read first by the banner \u2014 which is essentially Option A. Option B (a config key) is smaller but fails AC2: the config is written by the on-demand audit, so a shared key cannot keep \"on-demand runs never touch the release slot\" without extra conditionals in two writers \u2014 the separate file is the simpler mechanism once that invariant is real. Option C is smaller still but fails AC4: a fresh clone reads \"never run\", which is exactly the lie this change exists to remove.\n\n3. **What it costs to keep.** A second audit-record format to keep parse-tolerant (old records, damaged records) and one more file whose write path the release producer must stage; the promote step (local \u2192 committed) is a small standing dance because the audit runs post-commit \u2014 the record is always one release behind by construction, which is a behavior every future reader of the banner must understand.\n\n4. **What it forecloses.** Committing the record for its *own* release: because the audit runs after the release commit and promote defers to the next commit, the banner for release X can only ever carry release X's record once X+1 ships. That's an acceptable, documented consequence, not a defect \u2014 but worth stating explicitly so nobody later \"fixes\" it by moving the audit pre-commit through the back door.\n\nFindings:\n\n- Category: existence\n- Severity: low\n- Finding: The two-file scheme (gitignored runtime record plus committed slot, with `promote`) is the costliest part of the proposal; the post-commit audit timing makes it necessary, but it should be the only such pair in the project.\n- Suggestion: Keep the runtime record as the sole source for `promote` and nothing else \u2014 never let the banner or summary read it, so there is exactly one consumer of the local copy and the promote logic stays single-purpose.\n\n- Category: ownership\n- Severity: low\n- Finding: If the release producer stops running the audit (or a release ships through a path that skips `stage_record`), the slot silently goes stale and no mechanism notices.\n- Suggestion: The banner already names the release it belongs to, which makes staleness visible on read \u2014 that's sufficient; do not add a checker. Note it in `docs/hooks-and-pipeline.md` as the intended detection.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. Choose A for the tracked record so fresh clones can show the outcome of the last recorded release audit.\n\n**Smallest thing that would do.** Keep one release-owned slot outside the seven-file evidence set. Put the pending result in the existing gitignored release state and have the next producer commit publish it. Label the banner with the release actually audited.\n\n**What it costs to keep.** The release path owns recording and publishing the result. With a post-commit audit, the tracked disclosure depends on a later producer commit.\n\n**What it forecloses.** The release commit cannot carry the result of its own post-commit audit.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: low  \nFinding: A separate local JSON file adds a second place to manage pending release state.  \nSuggestion: Store the pending audit result in the existing local release state and publish it to the dedicated tracked slot.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
+    "at": "2026-12-05T21:56:30.498237+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -20,7 +20,7 @@ from lib import conversion_binding  # noqa: E402
 from lib.conversion_definition import load_definition  # noqa: E402
 from lib.conversion_repo_view import open_view  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC108")
+pytestmark = pytest.mark.covers("FR-01.11/AC109")
 FIXTURES = ROOT / "shared" / "tests" / "fixtures" / "conversion_binding"
 DEFINITION = FIXTURES / "grade_definition.json"
 EXPECTED = json.loads((FIXTURES / "expected_counts.json").read_text(encoding="utf-8"))

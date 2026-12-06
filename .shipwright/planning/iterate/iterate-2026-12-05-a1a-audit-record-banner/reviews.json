@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:14:15.645070+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "approach / edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Pick one explicitly. If (b), confirm the release producer can amend/stage into the commit being tagged; if (a), reword FR-01.10 AC07 and AC5 to \"the audit of the latest recorded release\" and add a test asserting what a consumer of release N sees.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Grep for all callers of `--verify-commit` and document in `hooks-and-pipeline.md` that the only blocking condition is `unstamped_in_commit`, plus how operators are expected to notice an unverified release (the card alone? a dashboard signal?).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Promote only when the local record's `release` matches the release being produced (not just timestamp), and define promote behavior for damaged committed slot (replace it — it's unreadable anyway) and damaged local record (refuse, log, still never block).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "One sentence in the spec + a test for the flag's A1a behavior (likely no-op or empty-set-pass).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Have `release_audit_flow.run` write to a release-scoped temp summary path, or take the summary via a passed-in result object rather than a shared file.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "In `line`/the renderer, truncate/normalize `base_commit` to 7 hex chars and cap `release` length; damaged values fall into the existing \"unreadable\" path.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T21:58:36.024297+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach / edge-case — Severity: high**\n  **Timing tension: \"documents name the audit of their own release\" vs. the audit running *post-commit*.** The local record for release N is written after N's commit; the committed slot is only promoted \"before regeneration\" — i.e., it lands in release N+1's tree. So the documents shipped with release N cannot contain release N's own audit record; consumers of release N's docs will see the release N−1 audit (or \"unreadable\"/absent on the very first release after this change). Either (a) the banner intentionally names the most recent *available* release audit and the spec/AC5 wording should say so, or (b) promote+stage must happen before the tag (audit still post-commit but pre-tag, so the record rides the release commit). The plan doesn't state which; this is the central design ambiguity and AC4/AC5 as written are ambiguous about it.\n  **Suggestion:** Pick one explicitly. If (b), confirm the release producer can amend/stage into the commit being tagged; if (a), reword FR-01.10 AC07 and AC5 to \"the audit of the latest recorded release\" and add a test asserting what a consumer of release N sees.\n\n- **Category: risk — Severity: medium**\n  **`--verify-commit` exit-0-on-unverified reverses a gating semantic.** Any hook, CI job, or wrapper that currently treats nonzero exit as \"stop the release\" will now silently pass. The plan mentions updating \"two tests that pinned the old blocking exit,\" but doesn't enumerate non-test callers of `--verify-commit`.\n  **Suggestion:** Grep for all callers of `--verify-commit` and document in `hooks-and-pipeline.md` that the only blocking condition is `unstamped_in_commit`, plus how operators are expected to notice an unverified release (the card alone? a dashboard signal?).\n\n- **Category: edge-case — Severity: medium**\n  **Promote \"when newer\" is underspecified and stale-record-prone.** (1) If a release is aborted after the local record is written, a leftover […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding.** The audit runs after the release commit, so its result can only enter Git in a later commit. A checkout of the tagged release will therefore show an earlier audit or no release audit. AC4 allows this delay, but the proposed FR-01.10 wording promises that the documents name the audit of their own release.  \n   **Suggestion.** Keep the post-commit design and make the contract explicit. The banner reports the most recent committed release audit and identifies the release and commit it covered. Test both the tagged checkout and a fresh clone at the subsequent producer commit.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Changing `--verify-commit` to exit zero is insufficient if summary decoding, record writing, or card creation can raise before the command returns. A failed record write can also prevent the triage card from being attempted.  \n   **Suggestion.** Keep stamp verification fatal. After it succeeds, handle audit execution and summary errors as unverified outcomes, then attempt record and card writes independently. Report persistence errors visibly while allowing the tag to proceed. Exercise these paths through the release command.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** The plan lists `incomplete` and `mismatch` outcomes without defining what ties a summary to the current audit invocation. If a retry reuses an output path, a stale successful summary could be accepted after the current audit fails to produce one.  \n   **Suggestion.** Use a fresh summary path per invocation. Require the fields needed to establish complete coverage, and compare summary provenance with the requested commit and scope before setting `verified: true`. Keep legacy banner parsing tolerant while applying strict validation to verification inputs.\n\n4. **Category** dependency · **Severity** medium  \n   **Finding.** The plan mentions both staging and `evidence_pathspec`, bu […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/guide.md",
+          "line": 1277,
+          "finding": "The new AC4 sentence about a lost record runs straight into the proof list, so the list reads as if it explained why the record is lost.",
+          "suggestion": "End the clause with a full stop and start the proof list as its own sentence.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/release_audit_flow.py",
+          "line": 176,
+          "finding": "The skip line prints the literal placeholder 'origin/<default>' instead of the ref actually checked.",
+          "suggestion": "Resolve the default branch once and interpolate it; placeholder only when resolution raised.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/release_audit_flow.py",
+          "line": 229,
+          "finding": "record_lib.promote(root, local_root, loaded): local_root is ignored when loaded is supplied; the docstring is misleading at this call site.",
+          "suggestion": "Call promote(root, loaded=loaded) or add a docstring clause.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-06T10:10:16.703697+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "No high or medium findings. Signature compatibility, None default, ABSENT/INVALID, same-dict copy, swap test, re-cut test, line caps (all at or under 300), one test root per file, docs consistency and architecture rules checked clean. Three lows, non-blocking; recorded as follow-ups."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T10:11:38.949085+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/release_audit_flow.py` (`_record`, early return)",
+          "line": null,
+          "finding": "When `release_of` resolves no release name (no `chore(release)` subject and no usable `--release` hint), `_record` returns silently: no runtime record, no triage card, and `report[\"release_audit\"]` is never set, even for a failed/incomplete audit. The caller printed JSON then lacks the key a downstream consumer (or operator) may expect, and the \"never blocks but always records\" promise is quietly broken for that path.",
+          "suggestion": "When the release name is unresolvable, still write the record with a placeholder release (or at minimum set `report[\"release_audit\"]` with an `outcome` of `audit_failed`/`incomplete` and emit a stderr note), so a non-verified audit is never silently dropped.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/refresh_compliance_docs.py` (promote call site, before `produce`)",
+          "line": null,
+          "finding": "promote_release_audit(root)` writes the committed slot into the working tree before regeneration. If `produce`/`deliver_stage` subsequently raises, the HEAD-reset exception path restores tracked files but leaves a newly created `.shipwright/compliance/release-audit.json` as an untracked leftover — a state that can trip a later run's clean-tree expectations or carry a record of an aborted release into an unrelated next commit's staging (the next `--stage` run will stage it regardless of which release produced it).",
+          "suggestion": "On the abort path, remove/restore the slot file when it did not exist before promote (record its prior existence), or accept and document that the leftover is truthful per the plan review and add a test for the aborted-produce case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/release_audit_summary.py` (`read`, `ids` handling)",
+          "line": null,
+          "finding": "summarize` dedupes failing check ids via a set, but `read` (the tolerant reader of a file that may have been written by anything) does not: `sorted(i for i in ids if isinstance(i, str))` keeps duplicates. `build` then compares `sorted(set(expected_ids)) != summary[\"ids\"]` — a summary file with duplicate ids can never match a correct expected set, producing a spurious `mismatch` (exit 0, but a false card and `verified: false`).",
+          "suggestion": "ids = sorted({i for i in ids if isinstance(i, str)})` in `read` to match `summarize`'s normalization.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_release_audit_banner.py` (`test_the_real_cli_on_demand_run_leaves_the_release_slot_alone`)",
+          "line": null,
+          "finding": "assert run_audit.main(...) in (0, 1)` accepts both success and failure, so the test passes even if the on-demand run crashes (which would trivially leave the slot untouched). It validates the invariant (slot unchanged) but not that a successful on-demand run leaves it alone.",
+          "suggestion": "Capture the return code and assert it specifically (0), or assert the run actually wrote `last_audit` to the config so the \"run happened\" precondition is verified.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-05T22:09:35.242623+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/release_audit_flow.py` (`_record`, early return)\n  Finding: When `release_of` resolves no release name (no `chore(release)` subject and no usable `--release` hint), `_record` returns silently: no runtime record, no triage card, and `report[\"release_audit\"]` is never set, even for a failed/incomplete audit. The caller printed JSON then lacks the key a downstream consumer (or operator) may expect, and the \"never blocks but always records\" promise is quietly broken for that path.\n  Suggestion: When the release name is unresolvable, still write the record with a placeholder release (or at minimum set `report[\"release_audit\"]` with an `outcome` of `audit_failed`/`incomplete` and emit a stderr note), so a non-verified audit is never silently dropped.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/refresh_compliance_docs.py` (promote call site, before `produce`)\n  Finding: `promote_release_audit(root)` writes the committed slot into the working tree before regeneration. If `produce`/`deliver_stage` subsequently raises, the HEAD-reset exception path restores tracked files but leaves a *newly created* `.shipwright/compliance/release-audit.json` as an untracked leftover — a state that can trip a later run's clean-tree expectations or carry a record of an aborted release into an unrelated next commit's staging (the next `--stage` run will stage it regardless of which release produced it).\n  Suggestion: On the abort path, remove/restore the slot file when it did not exist before promote (record its prior existence), or accept and document that the leftover is truthful per the plan review and add a test for the aborted-produce case.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/lib/release_audit_summary.py` (`read`, `ids` handling)\n  Finding: `summarize` dedupes failing check ids via a set, but `read` (the tolerant reader of a file that may have been wri […truncated]\n\n[openai] 1. **Category** spec · **Severity** high  \n   `shared/scripts/lib/release_audit_record.py:61`  \n   **Finding** A zero-exit audit whose summary is missing or unreadable falls through to `verified: true` with an `unknown` verdict and leaves no triage card. The summary write is best effort, so this can happen in production. The same logic ignores an explicit `complete: false` and treats missing check IDs as verification even when `--expect-open-ids` was supplied.  \n   **Suggestion** Require a readable summary with confirmed coverage before marking an audit verified. When expected IDs are supplied, require a reported ID set and mark an unavailable comparison unverified. Add tests for these cases.\n\n2. **Category** bug · **Severity** high  \n   `shared/scripts/tools/release_audit_flow.py:62`  \n   **Finding** Temporary-directory creation, audit invocation, and summary reading happen before the exception handler. If the temporary directory cannot be created, the exception escapes `--verify-commit` and can stop the tag after the stamp has already verified.  \n   **Suggestion** Handle audit setup, invocation, and summary collection failures inside `run`. Convert them into an unverified outcome, attempt to write the record and card, and preserve exit code 0.\n\n3. **Category** bug · **Severity** medium  \n   `shared/scripts/tools/release_audit_flow.py:111`  \n   **Finding** `stage_record` ignores the result of `git add` and advertises the slot in `evidence_pathspec` even if staging fails. An index-lock failure can leave a new slot untracked while the release reports successful staging, causing the later path-limited commit to fail. The fresh-clone test exercises only successful staging.  \n   **Suggestion** Check the Git exit status and add the slot to `evidence_pathspec` only after successful staging. Route a staging failure through the producer’s cleanup path and test it through `--stage`.\n\n4. **Category** edge-case · **Severity** medium  \n   `shared/scripts/lib/releas […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "model_tier": "opus"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T10:09:40.140728+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.10.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py:243-299",
+          "reason": "format_note and render_consistency_audit lead with the release record (release, base commit, open findings, ', unverified'), with on-demand runs as a second clause; without a release record they fall back to the old wording. A failed or incomplete audit exits 0 and leaves a card, and the record reaches a fresh clone through stage_record and deliver_pr(extra=...). The change does not promise less than the old text.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T22:09:35.086194+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-05T21:58:36.206971+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
