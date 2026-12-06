@@ -1,6 +1,6 @@
 """The gate hold: a durable flag that keeps a campaign loop open while the operator answers a gate.
 
-Campaign dfp-generator, unit G6. A generated conversion campaign starts with one unit (T0); the units after it
+Campaign dfp-generator, unit G6. A generated conversion campaign starts with T0 and the panel unit Tq (G12); the units after them
 exist only once the operator has answered gate 1. The normal runner drains and finalizes a loop as soon as every
 unit is terminal, and a finalized loop can never be extended, so ``init`` sets this flag and ``next-batch`` (at its
 all-terminal branch) answers with ``GATE_HOLD_EXIT`` instead of the "all done" exit.
@@ -33,12 +33,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_lock import LockTimeout, file_lock  # noqa: E402
 from held_merge_reconciliation import RECONCILABLE_REASON_CODES  # noqa: E402
 
-__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "clear_in_state", "finalize_gate", "hold_report", "read_hold",
+__all__ = ["panel_ended_unmerged", "GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "clear_in_state", "finalize_gate", "hold_report", "read_hold",
            "retry_on_permission_error", "set_hold"]
 
 #: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4, 5 and 6 are taken.
 GATE_HOLD_EXIT = 7
 KEY = "gate_hold"
+#: The panel unit of a generated conversion campaign (G12); ``conversion_campaign_units.PANEL_UNIT`` is the same id (a test pins them).
+PANEL_UNIT = "Tq"
 #: A hold older than this is flagged ``stale`` in every report. Nothing ever releases it on age.
 STALE_AFTER_SECONDS = 24 * 3600
 
@@ -99,6 +101,19 @@ def _is_merged(unit: dict) -> bool:
     return unit.get("status") == "held" and unit.get("reason_code") in RECONCILABLE_REASON_CODES
 
 
+def panel_ended_unmerged(state: dict) -> bool:
+    """True when the loop's panel unit ``Tq`` ended without a merge (failed, escalated, held): whatever ``panel.json`` lies around is then not the panel's result."""
+    row = next((u for u in (state.get("units") or []) if str(u.get("id")).lower() == PANEL_UNIT.lower()), None)
+    return row is not None and not _is_merged(row) and row.get("status") in ("failed", "escalated", "held")
+
+
+def _panel_not_run(units: list) -> bool:
+    """True when the panel unit ``Tq`` ended without merging (failed, escalated, held) and every other unit is merged: the gate waits all the same (G12)."""
+    panel = [u for u in units if str(u.get("id")).lower() == PANEL_UNIT.lower()]
+    rest = [u for u in units if u not in panel]
+    return bool(panel and rest and not _is_merged(panel[0]) and panel[0].get("status") in ("failed", "escalated", "held") and all(_is_merged(u) for u in rest))
+
+
 def hold_report(state: dict, now: datetime | None = None) -> dict | None:
     """What ``next-batch`` prints when the hold applies, else ``None``.
 
@@ -109,13 +124,15 @@ def hold_report(state: dict, now: datetime | None = None) -> dict | None:
     """
     hold = read_hold(state)
     units = state.get("units") or []
-    if hold is None or not units or any(not _is_merged(u) for u in units):
+    panel_not_run = _panel_not_run(units)
+    if hold is None or not units or (any(not _is_merged(u) for u in units) and not panel_not_run):
         return None
     age = _age_seconds(hold, now or _now())
     unconfirmed = [u.get("id") for u in units if u.get("status") != "merged"]
     return {
         "gate_hold": True, "gate": hold.get("gate", "gate-1"), "campaign": hold.get("campaign"),
-        "merge_unconfirmed": unconfirmed,   # held with a timeout code: report "merge unconfirmed", reconcile first
+        "merge_unconfirmed": [i for i in unconfirmed if str(i).lower() != PANEL_UNIT.lower() or not panel_not_run],   # held with a timeout code: report "merge unconfirmed", reconcile first
+        "panel_not_run": panel_not_run,   # the panel unit failed or was escalated after the rest merged: gate 1 renders "panel not run"
         "set_at": hold["set_at"], "age_seconds": age, "age": _humanize(age),
         "stale": age is not None and age >= STALE_AFTER_SECONDS,
         "reason": "Gate hold: every unit is merged and the operator's gate is open. Stop; do not drain or finalize.",

@@ -20,6 +20,7 @@ from lib.conversion_binding_paths import call_name
 __all__ = ["Unit", "body_marks", "class_marks", "fold", "mark_context", "marks_of"]
 
 _UNREAD = ("?", [], [])   # a marker expression that may be a mark but cannot be read
+_UNITTEST_SKIPS = {"skip": "skip", "skipIf": "skipif", "skipUnless": "skipunless"}
 _IMPORTED = ("?i", [], [])   # a decorator imported from another module: only unreadable when the test is marked
 
 
@@ -88,8 +89,26 @@ def mark_context(tree: ast.Module) -> dict:
                 roots.add(target)   # ``m = pytest.mark``
             elif any(isinstance(s, ast.Attribute) and s.attr == "mark" for s in ast.walk(value)):
                 names.add(target)   # ``skip_me = pytest.mark.skip`` assigned twice, ``ALL = [pytest.mark.slow]``
-    return {"roots": roots, "names": names, "bound": bound, "imported": imported - set(bound),
+    umods, unames = {"unittest"}, {}   # ``import unittest as ut`` / ``from unittest import skip as s``: the unittest skip decorators are skips as well
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            umods |= {a.asname for a in n.names if a.name == "unittest" and a.asname}
+        elif isinstance(n, ast.ImportFrom) and n.module == "unittest" and not n.level:
+            unames.update({a.asname or a.name: a.name for a in n.names if a.name in _UNITTEST_SKIPS})
+    return {"roots": roots, "names": names, "bound": bound, "imported": imported - set(bound), "unittest_mods": umods, "unittest_names": unames,
             "classes": {c.name: c for c in ast.walk(tree) if isinstance(c, ast.ClassDef)}}
+
+
+def _unittest_skip(target: ast.AST, call, ctx: dict):
+    """``unittest.skip`` / ``skipIf`` / ``skipUnless`` (module or imported name), read like the pytest skip marks of the same meaning."""
+    name = None
+    if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id in ctx.get("unittest_mods", ()):
+        name = target.attr
+    elif isinstance(target, ast.Name):
+        name = ctx.get("unittest_names", {}).get(target.id)
+    if name not in _UNITTEST_SKIPS:
+        return None
+    return _UNITTEST_SKIPS[name], (call.args if call else []), (call.keywords if call else [])
 
 
 def _mark_of(expr: ast.AST, ctx: dict):
@@ -98,6 +117,8 @@ def _mark_of(expr: ast.AST, ctx: dict):
         return known
     call = expr if isinstance(expr, ast.Call) else None
     target = call.func if call else expr
+    if (ut := _unittest_skip(target, call, ctx)) is not None:
+        return ut
     root = target
     while isinstance(root, ast.Attribute):
         root = root.value
@@ -159,6 +180,10 @@ def skip_state(mark) -> str | None:
     name, args, kws = mark
     if name == "skip":
         return "static"
+    if name == "skipunless":   # skipped unless the condition holds: a constant false condition is a static skip
+        cond = args[0] if args else None
+        known, value = _truth(cond) if cond is not None else (False, None)
+        return ("static" if not value else None) if known else "conditional"
     if name == "skipif":
         cond = args[0] if args else next((k.value for k in kws if k.arg == "condition"), None)
         if cond is None or (isinstance(cond, ast.Constant) and isinstance(cond.value, str)):

@@ -1,0 +1,8 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"every Done-when item of the brief has a named test: eligibility (15+1), panel flow (23), record and dossier (10), CLI with authorization and ledger (18), gate-1 section and check code (8), Tq wiring (10), unittest skips (7)"},
+{"name":"Error Handling","verdict":"pass","note":"an unsound record is unusable (exit 2), an unreadable reply is later, a failed Tq holds the loop with panel not run, a crash after a reservation is never re-sent"},
+{"name":"Security Basics","verdict":"pass","note":"outside calls only under an authorization read from origin/main (fetched first, commit recorded in the ledger), secret and personal-data screen on source and AC text fails closed, dossier text is fenced data, replies are schema-checked and scrubbed before commit"},
+{"name":"Test Quality","verdict":"pass","note":"fakes only, no provider call; negative paths (no, expired, wrong repo, branch-edited authorization) each assert zero calls"},
+{"name":"Performance Basics","verdict":"pass","note":"the evaluator shares the binding index; time bound makes every candidate ineligible"},
+{"name":"Naming & Structure","verdict":"pass","note":"all new modules under 300 lines, helpers in a test module, no bloat baseline entry"},
+{"name":"Affected Boundaries","verdict":"pass","note":"producer panel.json and consumers (gate 1, extend, hold) round-tripped through real files; the stamp written by init is read by extend and gate 1; both rules docs and the programme brief amended"}]}

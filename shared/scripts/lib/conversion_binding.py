@@ -95,10 +95,10 @@ def _dyn_hit(d: dict, idx: Index, stems: set[str]) -> bool:
     return True
 
 
-def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock=time.monotonic) -> dict:
-    """The binding data of ``definition``'s plugin (see the module text)."""
+def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock=time.monotonic, index: Index | None = None) -> dict:
+    """The binding data of ``definition``'s plugin (see the module text). ``index`` (an ``Index`` of the same view) lets a caller reuse the reach it computes (``conversion_eligibility``)."""
     started = clock()
-    idx = Index(view, definition["plugin_root"], definition["test_roots"])
+    idx = index or Index(view, definition["plugin_root"], definition["test_roots"])
     test_files = [f for f in sorted(idx.files) if idx.in_tests(f) and f.endswith(".py") and posixpath.basename(f) != "conftest.py"
                   and (posixpath.basename(f).startswith("test_") or f.endswith("_test.py"))]
     scans = {f: idx.scan(f) for f in test_files}

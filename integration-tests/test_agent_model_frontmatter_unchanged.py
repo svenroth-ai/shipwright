@@ -59,6 +59,7 @@ EXPECTED_MODEL: dict[str, str] = {
     "plugins/shipwright-build/agents/doubt-reviewer.md": "inherit",
     "plugins/shipwright-build/agents/section-builder.md": "inherit",
     "plugins/shipwright-iterate/agents/sub-iterate-runner.md": "inherit",
+    "plugins/shipwright-iterate/agents/panel-voice.md": "inherit",
     "plugins/shipwright-test/agents/test-runner.md": "inherit",
     "plugins/shipwright-security/agents/security-fixer.md": "inherit",
     "plugins/shipwright-plan/agents/section-writer.md": "inherit",

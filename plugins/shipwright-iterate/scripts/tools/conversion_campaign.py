@@ -8,12 +8,12 @@
 
 ``check`` runs programme section 2 (Q1 artifacts, cache sync, cluster report per FR, overlap with open branches and
 worktrees) and prints the problems; exit 0 = no blocking problem, 1 = blocking problems, 2 = unusable input (no or
-invalid definition). ``--skip`` (one of q1, cache-sync, cluster, overlap) is the operator's explicit choice not to run a
+invalid definition). (``init`` writes T0 and the panel unit Tq, which depends on T0; ``extend`` waits for both.) ``--skip`` (one of q1, cache-sync, cluster, overlap) is the operator's explicit choice not to run a
 check; it is echoed in the report, and so is each ``--ignore-ref`` (one branch or worktree the operator knows is not an overlap).
 
 ``init`` must run in the campaign worktree (``.worktrees/campaign-<slug>``, the directory campaign mode uses as its project root:
 the campaign directory is gitignored, so a campaign written elsewhere is invisible to it); it refuses any other root unless
-``--allow-root`` is given. It runs the same check first and writes nothing when it blocks. Otherwise it writes **T0 only**, through
+``--allow-root`` is given. It runs the same check first and writes nothing when it blocks. Otherwise it writes **T0 and the panel unit Tq** (G12; Tq depends on T0), through
 ``campaign_init.py`` (``status.json``, ``campaign.md``, the unit spec; it refuses a ``large`` unit), writes ``UNITS.json``
 beside them, then ``autonomous_loop.py init``, then sets the gate hold (``lib.gate_hold``): the loop stays open after T0
 merges, ``next-batch`` answers exit 7, and ``extend`` (G8) continues after gate 1. It refuses a campaign directory or a
@@ -170,6 +170,7 @@ def cmd_init(args) -> int:
     try:
         (campaign_dir / "UNITS.json").write_text(json.dumps(units, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (campaign_dir / cunits.BINDING_MARKER).write_text(json.dumps({"binding_version": cunits.BINDING_VERSION}) + "\n", encoding="utf-8")   # gate 1 then requires binding.json
+        (campaign_dir / cunits.PANEL_MARKER).write_text(json.dumps({"panel_version": cunits.PANEL_VERSION}) + "\n", encoding="utf-8")   # the loop carries Tq: gate 1 shows the panel
         rc, out = _run_loop_init(repo_root, state, Path(written["status_path"]))
     except (OSError, subprocess.SubprocessError) as exc:
         rc, out = 1, f"{type(exc).__name__}: {exc}"
