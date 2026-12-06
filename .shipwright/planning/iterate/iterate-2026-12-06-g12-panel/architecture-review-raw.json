@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No \u2014 not in this shape; the three-voice panel, sealed record, ledger and authorization file are a standing mechanism whose permanent cost is wildly out of proportion to \"a few tests are no longer placed by any rule,\" and Option C (list them, let the operator decide) gets the same safety with almost nothing to keep alive.\n\n2. **The smallest thing that would do** \u2014 Option C, optionally with the code-side eligibility evaluator shared with the removal unit: emit the list of unplaced tests into the gate document the operator already approves, with a one-line reason each. The operator deletes them by hand in the same document they already review. No panel, no sealed record, no hash into t0_fingerprint, no panel_authorization.json, no attempts ledger.\n\n3. **What it costs to keep** \u2014 As proposed: a per-campaign unit every future campaign must carry; an evaluator whose correctness must be maintained across rule changes; a sealed record whose hash is load-bearing in the gate fingerprint (so every future change to the sealing or hashing must be reasoned about); a committed credential file with an append-only ledger that someone must notice when it stops working. Option C costs: one extra section in a document that already exists.\n\n4. **What it forecloses** \u2014 Hashing the panel record into t0_fingerprint couples campaign identity to this mechanism forever; removing or reshaping the panel later means breaking the fingerprint story. Three model voices consulted per unplaced test also makes every future campaign slower and costlier to run, which discourages campaigns.\n\n**Findings**\n\n- Category: proportionality\n- Severity: high\n- Finding: The mechanism buys removal of a handful of tests \u2014 cheap, recoverable, low-stakes \u2014 at the cost of five permanent artifacts (panel flow, evaluator, sealed hashed record, committed authorization file, append-only ledger) that every future campaign and rule change must reason about.\n- Suggestion: Take Option C: list unplaced tests with reasons in the operator-approved gate document; the operator deletes by hand. This also satisfies the \"never model-opinion-alone\" constraint by construction.\n\n- Category: existence\n- Severity: high\n- Finding: Unanimity-or-later means the panel's default output is \"keep the test\" \u2014 so the expensive mechanism will mostly produce the same result as doing nothing, and the \"no unanimity = later, never remove\" rule guarantees residue the panel can never clear, compounding the dead weight it was built to remove.\n- Suggestion: If automated adjudication is wanted at all, drop it until evidence shows the unplaced-test list is large enough to be worth it; until then the operator handles it in the gate document.\n\n- Category: ownership\n- Severity: medium\n- Finding: The external-call authorization file and attempts ledger only matter if outside reviewers are actually used; if the panel is effectively three internal prompts, the committed permission file and ledger are a standing mechanism with no live function \u2014 a credential-shaped obligation nobody will notice breaking.\n- Suggestion: If external calls are not a real requirement of this campaign, delete panel_authorization.json and the ledger entirely; if they are, that need should be stated and sized on its own, not bundled into G12.\n\n- Category: forecloses\n- Severity: medium\n- Finding: Sealing the panel record and hashing it into t0_fingerprint makes the panel part of campaign identity; any future simplification of the panel becomes a fingerprint-breaking change, which is exactly the kind of friction that keeps bad mechanisms alive past their usefulness.\n- Suggestion: Do not bind the record to the gate fingerprint; if a record is kept at all, keep it a plain append-only file outside the identity chain.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. Reject the standing panel and take option C: list unplaced tests and retain them by default.\n2. Use the existing classification to list unplaced tests in the weight inventory. The operator can use the existing gate document to approve specific removals when there is evidence to justify them.\n3. The panel commits every new campaign to maintaining reviewer integrations, committed authorization, an attempts ledger, and a sealed record coupled to gate verification. Someone must notice when the external reviewers stop participating, because the campaign still proceeds.\n4. The sealed record makes future changes to review policy harder by making panel output part of gate verification.\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The panel adds permanent machinery to every conversion to resolve discretionary cleanup that can be deferred. The brief establishes that some tests are unplaced, but gives no evidence that carrying them until a specific removal is justified is costly enough to warrant that machinery.  \nSuggestion: Surface unplaced tests in the existing inventory and use the existing gate approval for evidence-backed removals.\n\nSHIPWRIGHT_VERDICT: reject",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-06-g12-panel",
+    "at": "2026-12-06T12:57:58.235518+00:00"
+  },
+  "verdicts": {
+    "glm": "reject",
+    "openai": "reject"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=reject, openai=reject"
+  }
+}

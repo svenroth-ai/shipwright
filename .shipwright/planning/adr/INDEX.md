@@ -276,4 +276,5 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Split FR-01.01 into pipeline, technology profile selection and architecture rules (U7, run iterate-2026-12-05-u7-split-fr)](iterate-2026-12-05-u7-split-fr-split-fr-01-01.md)
 - [Scenario marker and per-change scenario selection](iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md)
 - [Binding analysis, test classes and the requirement-to-test chain (dfp-binding G11)](iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md)
+- [Panel unit Tq and the shared eligibility check (dfp-binding G12)](iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md)
 - [Release suite gate (intent pyramid U8c)](iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md)
