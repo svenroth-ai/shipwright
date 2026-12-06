@@ -163,7 +163,7 @@ def _git_for_windows(tmp_path: Path, *git_dirs: str, tools: tuple[str, ...] = in
 
 
 @pytest.mark.covers("FR-01.23/AC10")
-def test_git_is_taken_from_the_install_of_bash_in_the_order_cmd_mingw64_bin_on_any_host(tmp_path, monkeypatch):
+def test_git_is_taken_from_the_install_of_bash_in_the_order_cmd_mingw64_bin_on_any_host(tmp_path):
     root = _git_for_windows(tmp_path, "bin", "mingw64/bin", "cmd")
     bash = str(root / "usr" / "bin" / "bash.exe")
     assert ins.find_git(bash, windows=True) == (root / "cmd" / "git.exe").as_posix()
@@ -193,3 +193,5 @@ def test_a_missing_git_or_tool_is_named_with_the_place_searched_on_any_host(tmp_
     with pytest.raises(ins.PrerequisiteMissing, match=r"git is required.*Git for Windows' folders next to"):
         ins.find_git(bash, windows=True)
     assert "awk" not in ins._system_tool_paths(bash, ins.SYSTEM_TOOLS, windows=True)
+    with pytest.raises(ins.PrerequisiteMissing, match=r"needs awk, .*not found in .*Git[/\\]usr/bin"):
+        ins.build(tmp_path / "m", bash=bash, windows=True)

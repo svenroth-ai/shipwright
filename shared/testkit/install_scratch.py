@@ -79,7 +79,8 @@ class PrerequisiteMissing(RuntimeError):
 def _bash_root(bash: str, windows: bool | None = None) -> Path | None:
     """Git for Windows keeps its tools under the folder that holds ``usr/bin/bash.exe`` (``<root>/usr/bin``, ``<root>/cmd/git.exe``)."""
     p = Path(bash)
-    return p.parents[2] if (os.name == "nt" if windows is None else windows) and p.parent.name == "bin" and p.parent.parent.name == "usr" else None
+    is_windows = os.name == "nt" if windows is None else windows
+    return p.parents[2] if is_windows and p.parent.name == "bin" and p.parent.parent.name == "usr" else None
 
 
 def _system_tool_paths(bash: str, names: Iterable[str], windows: bool | None = None) -> dict[str, str]:
@@ -105,7 +106,7 @@ def find_git(bash: str, windows: bool | None = None) -> str:
                 return (root / rel).as_posix()
     elif (hit := shutil.which("git")):
         return Path(hit).resolve().as_posix()
-    where = "Git for Windows' folders next to " + bash if _bash_root(bash, windows) is not None else "the PATH"
+    where = "Git for Windows' folders next to " + bash if root is not None else "the PATH"
     raise PrerequisiteMissing(f"git is required to build the install scenario machine, but no git was found in {where}")
 
 
@@ -115,7 +116,8 @@ def _script(path: Path, body: str) -> None:
 
 
 def build(root: Path, *, bash: str, with_claude: bool = True, with_git: bool = True, with_uv: bool = True,
-          with_python: bool = True, python: str | None = None, broken_python3: bool = False) -> Machine:
+          with_python: bool = True, python: str | None = None, broken_python3: bool = False,
+          windows: bool | None = None) -> Machine:
     """Build the machine under ``root``; the ``with_*`` switches leave one prerequisite out (it is then really missing)."""
     clone = root / "Shipwright Clone"  # a space on purpose
     (clone / "scripts").mkdir(parents=True)
@@ -132,14 +134,14 @@ def build(root: Path, *, bash: str, with_claude: bool = True, with_git: bool = T
     home, stubs, tools, logs = (root / n for n in ("home", "stubs", "tools", "logs"))
     for d in (home, stubs, tools, logs):
         d.mkdir()
-    found = _system_tool_paths(bash, SYSTEM_TOOLS)
+    found = _system_tool_paths(bash, SYSTEM_TOOLS, windows)
     if (missing := [n for n in SYSTEM_TOOLS if n not in found]):
-        where = f"{_bash_root(bash)}/usr/bin" if _bash_root(bash) is not None else "the PATH"
+        where = f"{_bash_root(bash, windows)}/usr/bin" if _bash_root(bash, windows) is not None else "the PATH"
         raise PrerequisiteMissing("the install scenario machine needs " + ", ".join(missing) + f", which were not found in {where}")
     for name in SYSTEM_TOOLS:
         _script(tools / name, f'#!/bin/sh\nexec "{found[name]}" "$@"\n')
     if with_git:
-        _script(tools / "git", f'#!/bin/sh\nexec "{find_git(bash)}" "$@"\n')
+        _script(tools / "git", f'#!/bin/sh\nexec "{find_git(bash, windows)}" "$@"\n')
     if with_claude:
         _script(stubs / "claude", _CLAUDE)
     if with_uv:
