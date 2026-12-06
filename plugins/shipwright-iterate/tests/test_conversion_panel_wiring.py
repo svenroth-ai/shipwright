@@ -196,5 +196,6 @@ def test_the_panel_voice_agent_has_no_tools_and_the_unit_text_hands_it_the_promp
     denied = [x.strip() for x in head.split("disallowedTools:")[1].split("\n")[0].split(",")]
     for tool in ("Read", "Bash", "Glob", "Grep", "WebFetch", "Write", "Edit"):
         assert tool in denied
+    assert "TodoWrite" not in denied   # the one allowed tool is not also denied: an empty effective tool set is undocumented (could mean inherit all)
     scope = json.loads((Path(__file__).resolve().parent / "fixtures" / "conversion_campaign" / "units_grade.json").read_text(encoding="utf-8"))
     assert "pasted inline" in [u for u in scope if u["id"] == "Tq"][0]["scope"]

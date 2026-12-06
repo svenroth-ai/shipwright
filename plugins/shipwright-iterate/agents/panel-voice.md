@@ -2,7 +2,7 @@
 name: panel-voice
 description: The internal voice of the plugin-conversion panel (unit Tq). Is given ONE dossier about one test of a plugin inline in its prompt (the test's source and the plugin's acceptance criteria, framed as data) and answers with one JSON verdict (keep, remove or later). Spawned by the Tq runner once per candidate test; never for a review pass.
 tools: TodoWrite
-disallowedTools: Read, Write, Edit, MultiEdit, NotebookEdit, Bash, PowerShell, Glob, Grep, WebFetch, WebSearch, Agent, Task, TodoWrite, Skill, SlashCommand
+disallowedTools: Read, Write, Edit, MultiEdit, NotebookEdit, Bash, PowerShell, Glob, Grep, WebFetch, WebSearch, Agent, Task, Skill, SlashCommand
 model: inherit
 ---
 
