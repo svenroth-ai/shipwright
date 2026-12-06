@@ -263,7 +263,7 @@ class Run:
 
     def merge(self) -> None:
         state = self.scratch.gh_state()
-        number = state["prs"][0]["number"]
+        number = next(p["number"] for p in state["prs"] if p["head"] == BRANCH)
         done = self.gh("pr", "merge", str(number), "--squash", "--match-head-commit", self.head)
         self.ok("merge", done, status="merged")
         view = self.gh("pr", "view", str(number), "--json", "state")

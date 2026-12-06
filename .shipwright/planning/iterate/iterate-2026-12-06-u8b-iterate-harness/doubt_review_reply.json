@@ -1,0 +1,89 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible-ops on a stub host, cross-plugin tool chain, determinism claim",
+  "doubts": [
+    {
+      "disposition": "fixed: only event, dashboard and handoff statuses are in the trace; the test passed with the compliance venv hidden and an empty uv cache.",
+      "lens": "determinism",
+      "severity": "high",
+      "claim_under_doubt": "the run is byte-deterministic on a Linux runner",
+      "file": "integration-tests/_scn01_iterate.py",
+      "what_would_resolve_it": "drop uv-dependent sub-step statuses from the trace and prove the run green without the compliance venv",
+      "disproof_attempt": "F5b calls uv run on the compliance plugin; offline without that venv it is skipped, so f5b_compliance would differ from the golden."
+    },
+    {
+      "disposition": "fixed: records for the frozen AC items, the review statuses and the work_completed fields are in the trace.",
+      "lens": "false green",
+      "severity": "medium",
+      "claim_under_doubt": "the golden pins what the tools decided",
+      "file": "integration-tests/_scn01_trace.py",
+      "what_would_resolve_it": "pin decision records",
+      "disproof_attempt": "paths only, no content."
+    },
+    {
+      "disposition": "fixed for the claim count (raises unless exactly one); the id stays position-based by design of the scratch spec.",
+      "lens": "false green",
+      "severity": "medium",
+      "claim_under_doubt": "the harness and the tools can disagree",
+      "file": "integration-tests/_scn01_iterate.py",
+      "what_would_resolve_it": "assert one claim",
+      "disproof_attempt": "the AC id is counted by the harness; ac_claims rows were not checked."
+    },
+    {
+      "disposition": "fixed: prior_source recorded from signals; the stage-2 scout size is listed under canned in the trace.",
+      "lens": "false green",
+      "severity": "medium",
+      "claim_under_doubt": "the request is sized",
+      "file": "integration-tests/_scn01_iterate.py",
+      "what_would_resolve_it": "read signals, state the canned upgrade",
+      "disproof_attempt": "prior_source was read from the wrong key; the declared complexity is hardcoded."
+    },
+    {
+      "disposition": "fixed in docstring and trace (canned list); the delivery ladder stays covered by test_pr_delivery_ladder_integration.py, the stub has no checks api.",
+      "lens": "false green",
+      "severity": "medium",
+      "claim_under_doubt": "the pull request path runs for real",
+      "file": "integration-tests/_scn01_iterate.py",
+      "what_would_resolve_it": "state it",
+      "disproof_attempt": "gh pr create and merge are issued by the harness, deliver_pr.py is not run."
+    },
+    {
+      "disposition": "disclosed in the docstring: they skip at small by design.",
+      "lens": "false green",
+      "severity": "medium",
+      "claim_under_doubt": "all gates apply",
+      "file": "integration-tests/golden/scn01_iterate.trace.json",
+      "what_would_resolve_it": "state it",
+      "disproof_attempt": "cross-layer and binding completeness are frozen as SKIP at small."
+    },
+    {
+      "disposition": "disclosed: the F0 run under WSL and CI are the Linux evidence; the stub seam and UV_OFFLINE plus dead proxy apply on both.",
+      "lens": "windows",
+      "severity": "low",
+      "claim_under_doubt": "no call reaches a real gh",
+      "file": "integration-tests/test_scn01_iterate_golden_trace.py",
+      "what_would_resolve_it": "a Linux run",
+      "disproof_attempt": "on Windows the shim does not lead the PATH, unseamed.jsonl proves nothing."
+    },
+    {
+      "disposition": "to be re-measured on the final head.",
+      "lens": "budget",
+      "severity": "low",
+      "claim_under_doubt": "0.56 minutes",
+      "file": "shared/config/scenario_selection.json",
+      "what_would_resolve_it": "re-measure",
+      "disproof_attempt": "stale after later changes"
+    },
+    {
+      "disposition": "disclosed: no verifier compares it today; the golden normalises dates.",
+      "lens": "clock",
+      "severity": "low",
+      "claim_under_doubt": "the canned test result date is harmless",
+      "file": "integration-tests/_scn01_iterate.py",
+      "what_would_resolve_it": "derive it",
+      "disproof_attempt": "a check comparing dates would fail later"
+    }
+  ],
+  "summary": "1 high, 5 medium, 3 low. Every doubt is answered in writing; the high one and four mediums changed code, the rest are disclosed."
+}
