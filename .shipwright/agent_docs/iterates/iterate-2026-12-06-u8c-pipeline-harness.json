@@ -1,0 +1,81 @@
+{
+  "run_id": "iterate-2026-12-06-u8c-pipeline-harness",
+  "date": "2026-12-06T02:14:17.078531Z",
+  "event_at": "2026-12-06T02:13:56.863586+00:00",
+  "type": "feature",
+  "prior_source": "keyword",
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth"
+  ],
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-06-u8c-pipeline-harness.md",
+  "declared_removals": [],
+  "adr": "iterate-2026-12-06-u8c-pipeline-harness",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "SCN-02: a described product goes through every phase in order, golden trace equal on every run, both requirements visible in the served app",
+        "disposition": "tested",
+        "evidence": "test_scenario_simple_pipeline.py 6 passed"
+      },
+      {
+        "behavior": "SCN-02: a broken app fails the smoke test and the gate stops the run at the test phase",
+        "disposition": "tested",
+        "evidence": "test_scenario_simple_pipeline.py::test_a_broken_app_fails_the_smoke_test PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "SCN-09: installer and setup check on a scratch machine: ready, shortcut args, replace with backup, missing tools named, uv installed, error count, broken python3, env file read as data",
+        "disposition": "tested",
+        "evidence": "test_scenario_install.py 8 passed"
+      },
+      {
+        "behavior": "suite runner: green order, red named, deadline kill, timeout and not_run, skipped is red, empty suite red, inconsistent bindings, offline env, budget validation, tree state",
+        "disposition": "tested",
+        "evidence": "test_run_release_suite.py 17 passed"
+      },
+      {
+        "behavior": "gate: no suite means no command, red/timeout/unusable/contradicting answers stop prepare naming the scenarios, skip is recorded, notices name unbound scenarios",
+        "disposition": "tested",
+        "evidence": "test_release_suite_gate.py 22 passed"
+      },
+      {
+        "behavior": "the real suite runs every bound scenario green three times with the same statuses on a clean tree",
+        "disposition": "tested",
+        "evidence": "measurement.md three runs 1.52 1.56 1.68 min",
+        "category": "integration"
+      },
+      {
+        "behavior": "real repository bindings: SCN-02 and SCN-09 bound, SCN-14 and SCN-11 unbound with reasons, budget 30",
+        "disposition": "tested",
+        "evidence": "test_run_release_suite.py real repository tests PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "complexity": "medium",
+  "branch": "iterate/campaign-intent-pyramid--U8c",
+  "tests_passed": true,
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/run_release_suite.py --json",
+    "exit_code": 0,
+    "tests_run": 9,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-06-u8c-pipeline-harness/surface_verification.log",
+    "timestamp": "2026-12-06T02:13:48.729Z",
+    "attempts": 1
+  }
+}

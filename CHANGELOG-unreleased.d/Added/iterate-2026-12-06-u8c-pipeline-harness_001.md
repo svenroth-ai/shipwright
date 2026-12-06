@@ -1,0 +1,1 @@
+Shipwright's own release now runs one test per key scenario first (offline, under a 30 minute deadline) and stops naming any scenario that is red or too slow; `release.py prepare --skip-release-suite REASON` releases anyway and records why. New harnesses cover the simple pipeline (SCN-02) and a fresh install (SCN-09).
