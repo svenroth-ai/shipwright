@@ -1264,6 +1264,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-u8b-iterate-harness)
 - (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
   (iterate-2026-12-06-u8b-iterate-harness)
+- (E) [AC108] Given an approved change to a frozen file of a converted plugin is added to its list of approved changes, when the change is finalized, then the entry names who decided it and where, a decision that was not made before the work started or that the run wrote about itself is refused, and a change to the guard itself is accepted only with the operator's own explicit words.
+  (iterate-2026-12-06-frozen-file-authority)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

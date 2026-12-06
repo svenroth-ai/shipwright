@@ -1,0 +1,106 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-06-frozen-file-authority",
+  "date": "2026-12-06",
+  "unit": {
+   "status": "passed",
+   "passed": 31381,
+   "skipped": 95,
+   "total": 31476
+  },
+  "integration": {
+   "status": "not_run"
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "complete",
+   "behaviors": [
+    {
+     "behavior": "a changed frozen file is classed prose, behaviour or guard by its path and by what else moves",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_classify_by_path_and_by_what_else_moves PASSED"
+    },
+    {
+     "behavior": "a new delta without a valid authority, with the wrong kind or the wrong run is refused",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_a_new_delta_without_authority_or_with_an_unknown_kind_is_refused PASSED; shared/tests/test_frozen_authority.py::test_kind_iterate_only_covers_prose_that_moves_nothing PASSED; shared/tests/test_frozen_authority.py::test_finding_id_is_no_authority_because_nothing_before_the_unit_resolves_it PASSED"
+    },
+    {
+     "behavior": "a brief decision resolves only against a campaign brief row on the base commit, for the file and the unit",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_brief_decision_resolves_against_the_base_commit PASSED; shared/tests/test_frozen_authority.py::test_a_brief_ref_must_be_a_brief_file_and_a_fenced_row_is_an_example PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_resolves_a_brief_decision_against_the_base_not_the_branch PASSED"
+    },
+    {
+     "behavior": "an iterate confirmation needs a signed operator item and is refused in an unattended unit",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_iterate_confirmation_needs_a_signed_operator_item_and_never_in_an_unattended_unit PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_reads_the_signed_ac_record_of_the_run PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_treats_a_unit_run_as_unattended PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_reads_the_records_own_unattended_flag_when_the_environment_is_gone PASSED"
+    },
+    {
+     "behavior": "a changed guard file, a re-pin or a lock rewrite needs the operator's own chat entry for its path",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_the_guard_is_never_automatic_and_a_chat_reason_is_the_only_way PASSED; shared/tests/test_frozen_authority.py::test_a_changed_guard_file_needs_its_own_chat_entry_even_without_a_hash_entry PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_refuses_a_repin_that_changes_the_lock_and_empties_the_deltas_file PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_accepts_a_repin_only_with_the_operators_own_entry_per_changed_guard_path PASSED; shared/tests/test_frozen_authority_gate.py::test_a_new_pytest_ini_under_a_frozen_plugin_is_a_guard PASSED"
+    },
+    {
+     "behavior": "a frozen file that changed with no entry is refused by its hash whatever the freeze test does; a rename, a deleted lock and a removal on purpose are decided",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority_gate.py::test_a_frozen_file_edited_with_no_entry_is_refused_whatever_the_freeze_test_does PASSED; shared/tests/test_frozen_authority_gate.py::test_a_frozen_file_edited_with_an_entry_for_its_content_passes_the_hash_check PASSED; shared/tests/test_frozen_authority_gate.py::test_a_renamed_frozen_file_is_seen_as_deleted PASSED; shared/tests/test_frozen_authority_gate.py::test_deleting_the_locks_without_touching_the_deltas_file_is_refused PASSED; shared/tests/test_frozen_authority_gate.py::test_a_frozen_file_removed_on_purpose_needs_the_lock_to_stop_naming_it PASSED; shared/tests/test_frozen_authority_gate.py::test_a_re_pin_of_another_lock_does_not_excuse_an_unpinned_edit PASSED; shared/tests/test_frozen_authority.py::test_unapproved_edits_needs_an_entry_naming_the_new_content PASSED"
+    },
+    {
+     "behavior": "a project that froze nothing, a diff outside git and a conftest nobody froze never go red",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority_gate.py::test_a_project_that_froze_nothing_never_goes_red PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_skips_outside_git PASSED; shared/tests/test_frozen_authority_gate.py::test_a_conftest_or_pyproject_that_no_lock_froze_is_no_guard PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_passes_when_no_deltas_file_is_in_the_diff PASSED"
+    },
+    {
+     "behavior": "an unreadable diff, deltas file or head blob fails closed",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority_gate.py::test_verifier_fails_closed_on_a_deltas_file_that_is_not_a_list PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_fails_closed_when_git_cannot_read_the_deltas_file_at_the_head PASSED"
+    },
+    {
+     "behavior": "only entries the diff adds count, and a rewritten old entry counts as new",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_new_deltas_compares_whole_entries_so_a_rewritten_old_entry_counts_as_new PASSED; shared/tests/test_frozen_authority_gate.py::test_verifier_accepts_an_iterate_authority_for_prose_and_counts_only_new_entries PASSED"
+    },
+    {
+     "behavior": "exceptions (chat, guard, an answer typed in the chat) are listed first in the report and in the pass detail",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_frozen_authority.py::test_parse_frozen_changes_and_report_put_exceptions_first PASSED; shared/tests/test_frozen_authority_gate.py::test_an_answer_typed_in_the_chat_is_shown_as_an_exception PASSED; shared/tests/test_frozen_authority_gate.py::test_cli_prints_every_new_delta_exceptions_first_and_exits_by_the_result PASSED"
+    },
+    {
+     "behavior": "the check is registered in the F11 claim checks and the SCN-01 golden trace lists it",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_finalization_claims_registry.py (13 tests) PASSED; integration-tests/test_scn01_iterate_golden_trace.py::test_three_independent_runs_leave_the_committed_golden_trace_within_budget PASSED"
+    }
+   ],
+   "counts": {
+    "testable": 11,
+    "tested": 11,
+    "untestable": 0,
+    "untested_testable": 0
+   },
+   "enumeration_basis": {
+    "acs": 1,
+    "covered_acs": 1
+   }
+  },
+  "surface_verification": {
+   "surface": "cli",
+   "runner": "uv run shared/scripts/tools/check_frozen_authority.py --project-root . --run-id iterate-2026-12-06-frozen-file-authority",
+   "exit_code": 0,
+   "tests_run": 1,
+   "evidence_path": ".shipwright/runs/iterate-2026-12-06-frozen-file-authority/surface_verification.log",
+   "timestamp": "2026-12-06T08:41:25.887Z"
+  }
+ }
+}
