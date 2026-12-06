@@ -11,7 +11,7 @@ import pytest
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT))
 
-from scripts.audit import audit_candidate, group_e  # noqa: E402
+from scripts.audit import audit_candidate, audit_staleness, group_e  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.10")
 DOC = ".shipwright/compliance/dashboard.md"
@@ -51,12 +51,29 @@ def test_a_document_changed_after_it_was_staged_is_stale_and_named(repo):
     assert found.status == "fail" and "first diff at line 2" in found.detail   # the reason, not just a red
 
 
-def test_a_document_the_index_lacks_is_benign_like_a_missing_snapshot(repo, tmp_path):
+def test_a_document_the_index_lacks_is_benign_like_a_missing_snapshot(repo):
     report = audit_candidate.check_staleness_against_index(repo)
     sbom = next(d for d in report.docs if d.doc == "sbom")
     assert sbom.stale is False and sbom.error == "not-in-snapshot"
 
 
-def test_the_index_label_is_never_given_to_git_as_a_commit(repo):
-    report = audit_candidate.check_staleness_against_index(repo)
-    assert all(d.snapshot_sha == audit_candidate.INDEX_REF for d in report.docs) and audit_candidate.INDEX_REF == ""   # `git show :path` is the index
+def test_git_is_asked_for_the_index_entry_of_the_project_and_never_for_a_commit_called_index(repo, monkeypatch):
+    calls: list[list[str]] = []
+    real = audit_staleness._git
+    monkeypatch.setattr(audit_staleness, "_git", lambda args, cwd: calls.append(list(args)) or real(args, cwd))
+    audit_candidate.check_staleness_against_index(repo)
+    shows = [c for c in calls if c[0] == "show"]
+    assert shows and all(len(c) == 2 and c[1].startswith(":./") for c in shows)   # `git show :./path`: the index, relative to the project
+    assert not any("(index)" in part for c in calls for part in c)
+
+
+def test_a_project_below_the_repository_root_compares_with_its_own_index(tmp_path):
+    for cmd in (["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
+        _git(tmp_path, *cmd)
+    project = tmp_path / "proj"
+    (project / DOC).parent.mkdir(parents=True)
+    (project / DOC).write_text("# Dashboard\nthis release\n", encoding="utf-8")
+    _git(project, "add", DOC)
+    (project / DOC).write_text("# Dashboard\nedited after the producer checked it\n", encoding="utf-8")
+    found = _dashboard(group_e.run(project, {"candidate": True}, None))
+    assert found.status == "fail" and "first diff at line 2" in found.detail   # not a benign "not in the snapshot"

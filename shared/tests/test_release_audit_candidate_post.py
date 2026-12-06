@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,7 @@ def _result(ids: list[str], complete: bool = True) -> dict:
 
 # --- the comparison after the commit ---------------------------------------------------------------------------------
 
-def _post(tmp_path, monkeypatch, found: list[str], ids: list[str] | None, outcome: str = "verified"):
+def _post(tmp_path, monkeypatch, found: list[str], ids: list[str] | None):
     root = _repo(tmp_path)
     base = _git(root, "rev-parse", "HEAD").strip()
     summary = summary_lib.summarize(_result(ids or []))
@@ -60,7 +61,7 @@ def _post(tmp_path, monkeypatch, found: list[str], ids: list[str] | None, outcom
         return {"ran": True, "detail": ""}
 
     report: dict = {}
-    flow.run(root, sha, report, lifecycle=Path("l.py"), spawn=spawn, clock=lambda: __import__("datetime").datetime(2026, 12, 6, tzinfo=__import__("datetime").timezone.utc))
+    flow.run(root, sha, report, lifecycle=Path("l.py"), spawn=spawn, clock=lambda: datetime(2026, 12, 6, tzinfo=timezone.utc))
     return report["release_audit"], cards
 
 
@@ -76,8 +77,8 @@ def test_a_different_set_tags_unverified_with_a_card(tmp_path, monkeypatch):
 
 def test_an_audit_before_the_commit_that_did_not_run_leaves_its_own_card_after_it(tmp_path, monkeypatch):
     got, cards = _post(tmp_path, monkeypatch, ["A1"], None)
-    assert got["outcome"] == "verified"   # no ids to compare: the post-commit audit stands on its own
-    assert cards == [("v1.4.0", "incomplete")]   # and the failure before the commit is not forgotten
+    assert got["outcome"] == "incomplete" and got["verified"] is False   # nothing was compared: never "verified"
+    assert cards == [("v1.4.0", "incomplete")]   # and the failure before the commit leaves its one card
 
 
 # --- the lifecycle tool ----------------------------------------------------------------------------------------------
@@ -165,7 +166,7 @@ def _run(project: Path, sha: str, monkeypatch, found: list[str] | None):
         return {"ran": True, "detail": ""}
 
     report: dict = {}
-    flow.run(project, sha, report, lifecycle=Path("l.py"), spawn=spawn, clock=lambda: __import__("datetime").datetime(2026, 12, 6, tzinfo=__import__("datetime").timezone.utc))
+    flow.run(project, sha, report, lifecycle=Path("l.py"), spawn=spawn, clock=lambda: datetime(2026, 12, 6, tzinfo=timezone.utc))
     return report["release_audit"], cards
 
 

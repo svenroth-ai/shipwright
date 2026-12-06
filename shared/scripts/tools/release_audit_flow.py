@@ -107,6 +107,8 @@ def _record(root: Path, sha: str, report: dict, audit: dict, findings: dict | No
         expected_ids = before.get("open_ids")   # absent (the audit before the commit did not complete): nothing to compare
     record, outcome = record_lib.build(release=release or "0", base_commit=sha, ran=bool(audit["ran"]), summary=findings,
                                        expected_ids=expected_ids, ran_at=clock().isoformat(timespec="seconds"))
+    if before is not None and not before["verified"] and outcome == record_lib.OUTCOME_VERIFIED:   # nothing was compared with the audit before the commit:
+        outcome, record["verified"] = record_lib.OUTCOME_INCOMPLETE, False   # never "verified", or the next release would not call this one unverified
     record["release"] = label   # the name the card and the banner use; build() takes only a valid one
     card = None if outcome == record_lib.OUTCOME_VERIFIED else _card(root, record, outcome, sha)
     if before is not None and not before["verified"] and outcome not in (record_lib.OUTCOME_INCOMPLETE, record_lib.OUTCOME_FAILED):   # its audit did not complete: the card is written now (a failed or incomplete one is that card)

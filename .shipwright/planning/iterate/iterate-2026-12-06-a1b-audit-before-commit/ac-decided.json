@@ -56,7 +56,6 @@
       "shared/scripts/lib/candidate_scope.py",
       "shared/scripts/lib/compliance_lifecycle.py",
       "shared/scripts/lib/release_audit_record.py",
-      "shared/scripts/lib/release_candidate_memo.py",
       "shared/scripts/tools/audit_compliance_lifecycle.py",
       "shared/scripts/tools/refresh_compliance_docs.py",
       "shared/scripts/tools/release_audit_candidate.py",

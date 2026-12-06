@@ -101,8 +101,11 @@ def test_a_dirty_unrelated_file_makes_the_audit_before_the_commit_refuse_and_the
         (s.repo / "my-notes.txt").write_text("work in progress\n", encoding="utf-8")
 
     s = ss.ready_release(make_project, autonomy="autonomous")
-    results = release_flow(CliDriver(), s, "autonomous", before={"fold-events": stray}, skip=("push-tags",), release_page=False)
+    driver = CliDriver()
+    results = release_flow(driver, s, "autonomous", before={"fold-events": stray}, skip=("push-tags",), release_page=False)
     assert next(r for r in results if r.step == "evidence").exit_code == 0   # the audit never stops the evidence step
+    said = "".join(f"{e.get('stdout', '')}{e.get('stderr', '')}" for e in driver.log)
+    assert "my-notes.txt" in said or "changes outside the release" in said   # the reason reached the operator
     status, record = rar.load(s.repo)   # the committed slot as the release would carry it
     assert status == rar.VALID and record["verified"] is False and record["verdict"] == "incomplete"
     assert next(r for r in results if r.step == "commit-and-tag").exit_code != 0   # the release itself still stops on the unrelated file (D25)
