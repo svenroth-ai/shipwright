@@ -338,6 +338,14 @@
     {
       "exit_code": 0,
       "fields": {
+        "f5b_campaign_status": "skipped",
+        "f5b_compliance": "ok",
+        "f5b_dashboard": "ok",
+        "f5b_event": "ok",
+        "f5b_handoff": "ok",
+        "f5b_runtime_cleanup": "ok",
+        "f5b_throughput_report": "ok",
+        "f5b_triage_snapshot": "ok",
         "status": "ok"
       },
       "step": "finalize"

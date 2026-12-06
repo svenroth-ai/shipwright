@@ -7,9 +7,11 @@ The model of the changelog pilot (``shared/testkit/golden_trace.py``) applied to
 REAL deterministic tools of ``/shipwright-iterate`` in the order of the skill. What a model writes (the plan stub, the
 review replies, the ADR text) is canned here, the same way the changelog golden traces mask it; what code decides
 (complexity, AC freeze, the worktree, the review record, finalization, the F11 verifier, the pull request on the host stub)
-runs for real. No network (the ``gh`` stub talks to the local bare repository), no real GitHub, no clock and no random
-number is read: the run id, the dates inside the canned files and the commit identity are fixed, and every value the tools
-stamp themselves (time stamps, SHAs, event ids, paths) is normalised by ``golden_trace.normalize_text``.
+runs for real. No network (the ``gh`` stub talks to the local bare repository; ``UV_OFFLINE`` and a dead proxy make any other
+attempt fail), no real GitHub. The run id, the canned dates and the commit identity are fixed; clock- and random-derived
+values (commit times, SHAs, time stamps, event ids, paths) are normalised by ``golden_trace.normalize_text``, not absent.
+Limits: the tools run with the test interpreter, not ``uv run`` (``uv`` could reach the network), and the scratch project
+uses the legacy root-file layout (``shipwright_events.jsonl`` at the root), as ``release_scratch`` builds it.
 
 Steps (``STEPS``): size (classify_complexity.py), worktree (setup_iterate_worktree.py), ac (ac_decision.py in mode auto, then
 write_plan_stub.py), red (the canned test is committed first and really fails), green (implementation and spec change; the test
@@ -36,8 +38,10 @@ CLASSIFY = REPO_ROOT / "plugins" / "shipwright-iterate" / "scripts" / "lib" / "c
 
 if str(TESTKIT) not in sys.path:
     sys.path.insert(0, str(TESTKIT))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import golden_trace as gt  # noqa: E402
+from _scn01_canned import _IMPL, _SELF_REVIEW, _TEST  # noqa: E402
 import release_scratch as rs  # noqa: E402
 
 REQUEST = "Add a dark mode toggle"
@@ -50,21 +54,6 @@ NEW_AC = ("Given a user who prefers a dark screen, when they switch the theme, t
           "switching again brings back the light one.")
 _ANSI = re.compile(r"\x1b?\[[0-9;]*m")  # the verifier colours its status words (the escape byte may be gone on a pipe)
 _REPORT_LINE = re.compile(r"^\s*(OK|SKIP|WARN|FAIL)\s+(.*?)\s{2,}")
-
-_TEST = '''import pytest
-
-from src.theme import toggle
-
-
-@pytest.mark.covers("{fr}/{ac}")
-def test_toggle_switches_between_light_and_dark():
-    assert toggle("light") == "dark"
-    assert toggle("dark") == "light"
-'''
-_IMPL = "def toggle(mode):\n    return \"dark\" if mode == \"light\" else \"light\"\n"
-_SELF_REVIEW = {"items": [{"name": n, "verdict": "pass", "note": "checked on the canned diff"} for n in (
-    "scope", "tests", "naming", "errors", "security", "docs", "leftovers", "spec")]}
-
 
 @dataclass
 class Run:
@@ -236,7 +225,8 @@ class Run:
         payload_file.write_text(json.dumps(payload), encoding="utf-8")
         done = self.tool(TOOLS / "finalize_bundle.py", "--payload-file", str(payload_file), "--project-root", str(self.wt))
         info = json.loads(done.stdout) if done.stdout.strip().startswith("{") else {}
-        self.ok("finalize", done, status="ok" if info.get("success") else "failed")
+        steps = info.get("steps", {}).get("F5b", {}).get("finalize_steps", {})  # event, compliance, handoff ...: drift shows in the trace
+        self.ok("finalize", done, status="ok" if info.get("success") else "failed", **{f"f5b_{k}": v for k, v in sorted(steps.items())})
 
     def commit(self) -> None:
         """F6: explicit paths, never the derived snapshots (build dashboard, session handoff) and never ``-A``."""
@@ -283,8 +273,8 @@ def _seed_canon(scratch: rs.Scratch) -> None:
             "from lib.gitattributes_selfheal import self_heal_gitattributes as a; from lib.gitignore_selfheal import self_heal_gitignore as b;"
             "root = Path(sys.argv[2]); print(a(root).status, b(root).status)")
     done = scratch.run([sys.executable, "-c", code, str(REPO_ROOT / "shared" / "scripts"), str(scratch.repo)])
-    if done.returncode != 0:
-        raise AssertionError(f"SCN-01: seeding the canon files failed: {done.stderr[-600:]}")
+    if done.returncode != 0 or "error" in done.stdout:
+        raise AssertionError(f"SCN-01: seeding the canon files failed: {done.stdout[-300:]}{done.stderr[-600:]}")
     scratch.git("push", "-q", "origin", "main")
 
 
@@ -293,7 +283,8 @@ def run_scenario(root: Path) -> Run:
     scratch = rs.build_scratch(root, tagged=True)
     _seed_canon(scratch)
     env = dict(scratch.env)
-    env.update(SHIPWRIGHT_ITERATE_NO_FETCH="1", SHIPWRIGHT_SESSION_ID="scn01")  # no fetch: the stub remote has no fetch URL
+    env.update(SHIPWRIGHT_ITERATE_NO_FETCH="1", SHIPWRIGHT_SESSION_ID="scn01",  # no fetch: the stub remote has no fetch URL
+               UV_OFFLINE="1", HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9", NO_PROXY="")
     run = Run(scratch, env)
     for step in STEPS:
         getattr(run, step)()
