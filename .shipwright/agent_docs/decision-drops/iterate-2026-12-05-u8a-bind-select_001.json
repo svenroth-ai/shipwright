@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u8a-bind-select",
+  "date": "2026-12-05",
+  "section": "Iterate - feature: scenario marker and selection",
+  "title": "Scenario marker and per-change scenario selection",
+  "context": "Key scenarios of intent.md had no bound tests and nothing said which scenarios a change can reach; the operator wants at most 2 scenarios and 5 minutes per change, measured first.",
+  "decision": "A pytest scenario mark read by AST, a reach graph over the names a change carries, and select_scenarios.py picking at most 2 within 5 measured minutes, with a binding check; not wired into F0 yet.",
+  "consequences": "On the last 20 merged PRs 11 reach more than 2 of 7 bound scenarios (the cap truncates), 8 reach none: a ranked shortlist, not proof of coverage.",
+  "rationale": "The mark cannot drift from its test like a list can; reusing F0's name reading keeps both selections agreeing; measuring before wiring avoids committing to a target the data does not support.",
+  "rejected": "A hand-kept scenario to test list; a per-scenario level inside the F0 root selection; running all scenarios only in the release suite.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md"
+}

@@ -1,0 +1,1 @@
+- (2026-12-06) test-design - a CLI tested only by subprocess has 36% diff coverage and F0 fails at 80%; drive main() in-process (monkeypatch sys.argv) next to the subprocess test. -> iterate-2026-12-05-u8a-bind-select

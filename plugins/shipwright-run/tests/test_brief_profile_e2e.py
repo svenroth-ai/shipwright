@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 INTAKE = ROOT / "shared" / "scripts" / "lib" / "brief_intake.py"
 ORCH = ROOT / "plugins" / "shipwright-run" / "scripts" / "lib" / "orchestrator.py"
 
-pytestmark = pytest.mark.covers("FR-01.01")
+pytestmark = [pytest.mark.covers("FR-01.01"), pytest.mark.scenario("SCN-05")]
 
 
 def _env(cwd):

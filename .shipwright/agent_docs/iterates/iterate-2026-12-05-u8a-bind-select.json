@@ -1,0 +1,85 @@
+{
+  "run_id": "iterate-2026-12-05-u8a-bind-select",
+  "date": "2026-12-05T23:17:30.846706Z",
+  "event_at": "2026-12-05T23:17:08.028305+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-intent-pyramid--U8a",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-05-u8a-bind-select.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-05-u8a-bind-select",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "scenario marks are read from source (module, class, function), malformed marks reported",
+        "disposition": "tested",
+        "evidence": "test_scenario_index_reach.py PASSED"
+      },
+      {
+        "behavior": "reach follows names hop by hop, ignores generic names",
+        "disposition": "tested",
+        "evidence": "test_scenario_index_reach.py PASSED"
+      },
+      {
+        "behavior": "selection takes at most 2 within 5 min, ranks by nearest hop, names dropped scenarios with reason",
+        "disposition": "tested",
+        "evidence": "test_scenario_select.py PASSED"
+      },
+      {
+        "behavior": "CLI exit codes 0/2/3/5 and --json shape on a throw-away git repo",
+        "disposition": "tested",
+        "evidence": "test_scenario_select_cli.py PASSED"
+      },
+      {
+        "behavior": "binding check: unbound, unknown scenario, bound and unbound, unmeasured, over-budget minutes",
+        "disposition": "tested",
+        "evidence": "test_scenario_select_cli.py and test_scenario_bindings_real.py PASSED"
+      },
+      {
+        "behavior": "history replay refuses unmeasured minutes and timing refuses a red run",
+        "disposition": "tested",
+        "evidence": "test_scenario_select_cli.py PASSED"
+      },
+      {
+        "behavior": "F11 test-tag gate ignores the scenario mark as an edit",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_scenario_mark.py PASSED"
+      },
+      {
+        "behavior": "real repository: every intent scenario bound or has a reason; marker registered with covers",
+        "disposition": "tested",
+        "evidence": "test_scenario_bindings_real.py PASSED",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/scripts/tools/select_scenarios.py --check",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U8a\\.shipwright\\runs\\iterate-2026-12-05-u8a-bind-select\\surface_verification.log",
+    "timestamp": "2026-12-05T22:55:31.413Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    null
+  ]
+}

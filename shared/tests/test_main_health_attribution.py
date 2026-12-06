@@ -24,6 +24,8 @@ sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 
 from lib import main_health as mh  # noqa: E402
 
+pytestmark = pytest.mark.scenario("SCN-07")
+
 
 def _commits(*subjects):
     """Newest-first commit series; sha is derived from the index."""
