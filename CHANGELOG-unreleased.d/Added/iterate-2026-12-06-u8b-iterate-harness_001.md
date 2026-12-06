@@ -1,0 +1,1 @@
+The iterate scenario SCN-01 is now an executable offline test: a one-sentence change is sized, built test first, verified and merged on a stub code host, and its trace is compared with a committed golden trace.
