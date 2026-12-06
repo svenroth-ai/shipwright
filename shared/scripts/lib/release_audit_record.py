@@ -138,14 +138,15 @@ def write(root: Path | str, record: dict, rel: str = REL) -> Path:
     return path
 
 
-def promote(root: Path | str, local_root: Path | str | None = None) -> bool:
+def promote(root: Path | str, local_root: Path | str | None = None, loaded: tuple[str, dict | None] | None = None) -> bool:
     """Copy the local post-commit record into the committed slot when it is newer. ``True`` = the file changed.
 
     ``local_root`` is where the local record lives (the main checkout: releases run in per-session worktrees that are
     deleted after the merge); the slot is always written under ``root``. A committed stamp from the future (clock skew,
-    a hand edit) never freezes the slot.
+    a hand edit) never freezes the slot. ``loaded`` is the ``(status, record)`` a caller already judged: it is copied as is,
+    never read a second time (another worktree may have swapped the file in between).
     """
-    status, local = load(local_root or root, RUNTIME_REL)
+    status, local = loaded or load(local_root or root, RUNTIME_REL)
     if status != VALID or local is None:
         return False
     status, committed = load(root)

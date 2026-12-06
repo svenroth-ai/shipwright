@@ -174,6 +174,7 @@ def test_a_record_of_an_untagged_or_retagged_release_is_not_carried(tmp_path, ca
     assert "not carried" in capsys.readouterr().err
     _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "the re-cut release commit")
     _git(tmp_path, "tag", "v1.2.3")                          # the tag now marks another commit than the record's base
+    _on_default(tmp_path)                                    # that re-cut commit IS on the default branch: rejected for its commit
     assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
     _local(tmp_path)                                         # an audit of the re-cut commit, tagged: carried
     assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.3"

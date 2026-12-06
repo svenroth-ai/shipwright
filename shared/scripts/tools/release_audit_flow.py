@@ -172,12 +172,12 @@ def _on_default_branch(root: Path, tip: str) -> bool:
 
 def _not_carried(release: str, base_commit: str) -> bool:
     sys.stderr.write(f"[compliance] release audit record for {release} not carried: tag {release} does not prove its base commit "
-                     f"{base_commit[:7] or '(none recorded)'} on the default branch (missing, not merged yet, moved without proof, "
-                     f"signed or reworded, or an aborted or rewritten release)\n")
+                     f"{base_commit[:7] or '(none recorded)'}: the tag is missing, moved without proof, signed or reworded, or "
+                     f"origin/<default> was not found or does not hold its commit (run git fetch origin if the release was merged)\n")
     return False
 
 
-def _tag_marks_record(root: Path, local_root: Path) -> bool:
+def _tag_marks_record(root: Path, local_root: Path, loaded: tuple[str, dict | None]) -> bool:
     """``True`` unless the local record names a release whose tag is missing or sits on another commit.
 
     The record is written right after the audit, before the manifests are verified and the tag is made. A release that
@@ -192,7 +192,7 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
     with proof that S is R's merge: the release record (``release_state.json``: R as ``commit``, S as ``published_commit``)
     or the annotated tag's own message naming R (:func:`_tag_names_commit`).
     """
-    status, local = record_lib.load(local_root, record_lib.RUNTIME_REL)
+    status, local = loaded
     if status != record_lib.VALID or local is None:
         return True   # nothing to judge here: the record layer decides (an absent or damaged record is not carried)
     release, base = local["release"], local.get("base_commit") or ""
@@ -223,9 +223,10 @@ def promote(root: Path) -> tuple[bool, bytes | None | object]:
         return False, _UNREAD
     try:
         local_root = _local_root(root)
-        if not _tag_marks_record(root, local_root):
+        loaded = record_lib.load(local_root, record_lib.RUNTIME_REL)   # read once: what is proved is what is copied
+        if not _tag_marks_record(root, local_root, loaded):
             return False, before
-        return record_lib.promote(root, local_root), before
+        return record_lib.promote(root, local_root, loaded), before
     except Exception:  # noqa: BLE001 - a record that cannot be carried is no reason to stop a release
         return False, before
 
