@@ -107,8 +107,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project_root).resolve()
-    if not root.is_dir() or bool(args.intent_json) != bool(args.intent_key):
-        print("ac_drift_review: need an existing --project-root, and --intent-json together with --intent-key", file=sys.stderr)
+    if not root.is_dir() or bool(args.intent_json) != bool(args.intent_key) or args.max_frs < 0:
+        print("ac_drift_review: need an existing --project-root, --intent-json together with --intent-key, and --max-frs of 0 or more", file=sys.stderr)
         return 2
     plugin = _compliance(_REPO)
     if not (args.catalog_file and args.intent_json) and str(plugin) not in sys.path:  # only the project readers need the plugin's modules
@@ -134,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         print("ac_drift_review: unknown requirement(s): " + ", ".join(unknown), file=sys.stderr)
         return 2
+    if not wanted:
+        return 0   # nothing to review: no model, no agent file needed
     if args.dry_run:
         for fr in wanted:
             print(review.call1_input({i: t for i, t in catalog["acs"].items() if i.rsplit(".AC", 1)[0] == fr}))

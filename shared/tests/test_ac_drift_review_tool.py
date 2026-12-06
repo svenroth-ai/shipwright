@@ -183,3 +183,10 @@ def test_a_finding_the_second_reading_does_not_confirm_writes_no_card(project, m
 def test_changed_since_with_a_catalog_file_or_a_bad_ref_is_exit_2(project, capsys):
     assert tool.main(_args(project, "--changed-since", "HEAD")) == 2
     assert tool.main(["--project-root", str(project), "--changed-since", "no-such-ref"]) == 2
+
+
+def test_a_negative_cap_is_exit_2_and_a_change_touching_nothing_needs_no_agent_file(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    assert tool.main(_touch_args(project, "--max-frs", "-1")) == 2
+    monkeypatch.setattr(rm, "system_prompt", lambda *a, **k: pytest.fail("no agent file read when nothing is touched"))
+    assert tool.main(_touch_args(project)) == 0

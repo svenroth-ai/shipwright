@@ -35,8 +35,11 @@ def project_catalog(root: Path, base_ref: str | None = None) -> dict:
 def change_diff(root: Path, base_ref: str) -> str:
     """The unified diff from ``base_ref`` to the working tree, without ``.shipwright/`` (the record of the work itself). Raises ``ValueError`` when git cannot answer."""
     import subprocess  # noqa: PLC0415
-    done = subprocess.run(["git", "-C", str(root), "diff", "--no-color", "--unified=0", base_ref, "--", ".", ":(exclude).shipwright"],
-                          capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+    try:
+        done = subprocess.run(["git", "-C", str(root), "diff", "--no-color", "--unified=0", base_ref, "--", ".", ":(exclude).shipwright"],
+                              capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("git diff timed out") from exc
     if done.returncode != 0:
         raise ValueError(f"git diff against {base_ref} failed")
     return done.stdout
