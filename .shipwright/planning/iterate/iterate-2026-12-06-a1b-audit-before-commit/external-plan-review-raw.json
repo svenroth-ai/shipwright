@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The gitignored memo (`release_candidate.json`) is the only carrier of pre-commit finding ids, but gitignored runtime state is fragile: a crash between record-write and commit, a re-run on a clean checkout, or a manual commit (bypassing `refresh_compliance_docs --stage`) leaves no memo. The spec says the post-commit run \"only compares\" \u2014 if the memo is absent, AC2's id-set comparison is impossible, and the post-commit record's `verified` value is undefined for that release.\n  **Suggestion:** Define the fallback explicitly: when no valid memo exists, either run the full post-commit audit (A1a behavior) or force `verified: false` with a card. Also state whether the memo is deleted after consumption (\"reads it once\" implies it; make it a test).\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** The staged-index baseline for Group E assumes `git commit -- <paths>` takes working-tree bytes while the audit read the same bytes. If any tool or hook touches files between the second `produce` and the commit, the drift is only caught post-commit as a \"mismatch,\" which AC3 treats as unverified-with-card \u2014 correct, but the team should know mismatch conflates two causes (forced test difference vs. late mutation).\n  **Suggestion:** Include the mismatch cause in the card payload so triage can distinguish the two; no flow change needed.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** `previous_unverified` on re-runs: spec says a re-run \"keeps its own earlier value.\" Consider a release first audited unverified, then re-run after a fix where it verifies \u2014 the committed record now omits `previous_unverified`, so the *next* release's banner won't mention it, which is correct, but the re-run's own documents briefly said it. Confirm this is the intended reading and pin it with a test, since AC7 only covers the forward direction.\n  **Suggestion:** One unit test on `previous_unverified` carry-over across a re-run.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** The memo's parent-commit proof (`base_commit` must be parent of the audited commit) blocks stale consumption but not a legitimate rebase or amend between stage and commit \u2014 the memo would then be silently ignored, collapsing to the medium finding above.\n  **Suggestion:** Treat \"memo present but parent-check fails\" as the same defined fallback path, not a silent no-op.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** The fixpoint argument rests on `run_all(fix=False)` staying the default on every release path and on `normalize` never stripping the `Consistency-audit:` line. Both are pinned by tests per the spec \u2014 good \u2014 but the pinned test should also cover `--verify-commit`, since that path's `parse_banner_line` evolution is the likeliest future place the banner gets re-rendered.\n  **Suggestion:** Add the `verify_commit` non-render assertion to the pinned test list if not already there.\n\n- **Category: approach \u2014 Severity: low (positive)**\n  **Finding:** The `--stage` placement (rather than a second call from sync) to keep the frozen replay driver untouched is the right call, and refusing to edit the over-cap `audit_staleness.py`/`audit_detector.py` by switching via `config[\"candidate\"]` avoids needless refactoring. No over-production detected; the memo file and one optional JSON key are proportionate.\n\n## Overall assessment\n\nThe design is well-grounded \u2014 the fixpoint analysis and reader check are genuinely verified rather than asserted, and the change stays inside its stated boundaries. The one gap worth closing before implementation is the defined behavior when the runtime memo is missing or fails its parent check; everything else is test-hardening.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** Risk \u00b7 **Severity** High  \n   **Finding.** A post-commit mismatch leaves the tagged release\u2019s committed record at `verified: true` and its local record at `verified: false`. The plan reads the committed slot for `previous_unverified`, so the next release can omit the warning required by AC7. A fresh checkout also lacks the local result.  \n   **Suggestion.** Define where the completed audit outcome is retained and how the next release retrieves it, including on a fresh runner. Extend the forced-mismatch test to cut a second release and inspect its committed banner.\n\n2. **Category** Edge case \u00b7 **Severity** High  \n   **Finding.** A release name and parent SHA can match more than one candidate built during retries. A stale memo could validate the wrong candidate, and a missing or malformed memo could let the post-commit run fall back to an audit that never compared IDs. Consuming the memo before the outcome and card are durable also makes an interrupted run hard to retry.  \n   **Suggestion.** Bind the memo to the final release payload after the second render and validate it against the committed payload. For releases using the new flow, treat a missing, invalid, or mismatched memo as unverified while allowing the tag. Retire the memo after the outcome is recorded and make card creation idempotent for the release commit.\n\n3. **Category** Approach \u00b7 **Severity** Medium  \n   **Finding.** The second `produce` call establishes render convergence, but the audit examined an earlier set of bytes. Post-commit Group E cannot independently catch a second-pass rendering regression when it compares the committed documents with matching working-tree files.  \n   **Suggestion.** Before staging, check that the second pass changes only the audit disclosure and any explicitly expected derived metadata. Add a regression test with an unexpected second-pass document change and verify that the candidate does not claim coverage of those bytes.\n\n4. **Category** Edge case \u00b7 **Severity** Medium  \n   **Finding.** The plan distinguishes a completed audit from an incomplete one but leaves the failure boundary around `audit \u2192 record \u2192 produce \u2192 stage` implicit. An audit exception must still allow an unverified release, while a failed write, render, or stage can leave a mixed set of release artifacts.  \n   **Suggestion.** Convert audit execution failures into an unverified candidate and continue rendering. If artifact preparation fails, fail the preparation step and ensure a retry rebuilds the record, documents, and memo together. Test an audit exception separately from a second-render or staging failure.\n\nThe two-pass approach fits the release flow. Before shipping it, make the final audit outcome available to the next release, bind the comparison to the candidate that actually shipped, and verify the handoff between audit and final rendering.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+    "at": "2026-12-06T13:02:09.838147+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

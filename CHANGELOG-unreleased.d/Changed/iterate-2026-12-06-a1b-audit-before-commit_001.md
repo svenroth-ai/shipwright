@@ -1,0 +1,1 @@
+A release now runs its compliance audit before the release commit: the documents it ships name that release's own audit, the audit after the commit only compares, and a difference tags with an unverified record that the next release's banner reports

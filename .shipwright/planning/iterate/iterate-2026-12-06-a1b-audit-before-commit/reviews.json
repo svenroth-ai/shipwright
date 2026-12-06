@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:20.977058+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The gitignored memo (`release_candidate.json`) is the only carrier of pre-commit finding ids, but gitignored runtime state is fragile: a crash between record-write and commit, a re-run on a clean checkout, or a manual commit (bypassing `refresh_compliance_docs --stage`) leaves no memo. The spec says the post-commit run \"only compares\" — if the memo is absent, AC2's id-set comparison is impossible, and the post-commit record's `verified` value is undefined for that release.",
+          "suggestion": "Define the fallback explicitly: when no valid memo exists, either run the full post-commit audit (A1a behavior) or force `verified: false` with a card. Also state whether the memo is deleted after consumption (\"reads it once\" implies it; make it a test).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The staged-index baseline for Group E assumes `git commit -- <paths>` takes working-tree bytes while the audit read the same bytes. If any tool or hook touches files between the second `produce` and the commit, the drift is only caught post-commit as a \"mismatch,\" which AC3 treats as unverified-with-card — correct, but the team should know mismatch conflates two causes (forced test difference vs. late mutation).",
+          "suggestion": "Include the mismatch cause in the card payload so triage can distinguish the two; no flow change needed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "previous_unverified` on re-runs: spec says a re-run \"keeps its own earlier value.\" Consider a release first audited unverified, then re-run after a fix where it verifies — the committed record now omits `previous_unverified`, so the next release's banner won't mention it, which is correct, but the re-run's own documents briefly said it. Confirm this is the intended reading and pin it with a test, since AC7 only covers the forward direction.",
+          "suggestion": "One unit test on `previous_unverified` carry-over across a re-run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The memo's parent-commit proof (`base_commit` must be parent of the audited commit) blocks stale consumption but not a legitimate rebase or amend between stage and commit — the memo would then be silently ignored, collapsing to the medium finding above.",
+          "suggestion": "Treat \"memo present but parent-check fails\" as the same defined fallback path, not a silent no-op.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The fixpoint argument rests on `run_all(fix=False)` staying the default on every release path and on `normalize` never stripping the `Consistency-audit:` line. Both are pinned by tests per the spec — good — but the pinned test should also cover `--verify-commit`, since that path's `parse_banner_line` evolution is the likeliest future place the banner gets re-rendered.",
+          "suggestion": "Add the `verify_commit` non-render assertion to the pinned test list if not already there.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The `--stage` placement (rather than a second call from sync) to keep the frozen replay driver untouched is the right call, and refusing to edit the over-cap `audit_staleness.py`/`audit_detector.py` by switching via `config[\"candidate\"]` avoids needless refactoring. No over-production detected; the memo file and one optional JSON key are proportionate.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T14:11:21.218367+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The gitignored memo (`release_candidate.json`) is the only carrier of pre-commit finding ids, but gitignored runtime state is fragile: a crash between record-write and commit, a re-run on a clean checkout, or a manual commit (bypassing `refresh_compliance_docs --stage`) leaves no memo. The spec says the post-commit run \"only compares\" — if the memo is absent, AC2's id-set comparison is impossible, and the post-commit record's `verified` value is undefined for that release.\n  **Suggestion:** Define the fallback explicitly: when no valid memo exists, either run the full post-commit audit (A1a behavior) or force `verified: false` with a card. Also state whether the memo is deleted after consumption (\"reads it once\" implies it; make it a test).\n\n- **Category: edge-case — Severity: low**\n  **Finding:** The staged-index baseline for Group E assumes `git commit -- <paths>` takes working-tree bytes while the audit read the same bytes. If any tool or hook touches files between the second `produce` and the commit, the drift is only caught post-commit as a \"mismatch,\" which AC3 treats as unverified-with-card — correct, but the team should know mismatch conflates two causes (forced test difference vs. late mutation).\n  **Suggestion:** Include the mismatch cause in the card payload so triage can distinguish the two; no flow change needed.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** `previous_unverified` on re-runs: spec says a re-run \"keeps its own earlier value.\" Consider a release first audited unverified, then re-run after a fix where it verifies — the committed record now omits `previous_unverified`, so the *next* release's banner won't mention it, which is correct, but the re-run's own documents briefly said it. Confirm this is the intended reading and pin it with a test, since AC7 only covers the forward direction.\n  **Suggestion:** One unit test on `previous_unverified` car […truncated]\n\n[openai] 1. **Category** Risk · **Severity** High  \n   **Finding.** A post-commit mismatch leaves the tagged release’s committed record at `verified: true` and its local record at `verified: false`. The plan reads the committed slot for `previous_unverified`, so the next release can omit the warning required by AC7. A fresh checkout also lacks the local result.  \n   **Suggestion.** Define where the completed audit outcome is retained and how the next release retrieves it, including on a fresh runner. Extend the forced-mismatch test to cut a second release and inspect its committed banner.\n\n2. **Category** Edge case · **Severity** High  \n   **Finding.** A release name and parent SHA can match more than one candidate built during retries. A stale memo could validate the wrong candidate, and a missing or malformed memo could let the post-commit run fall back to an audit that never compared IDs. Consuming the memo before the outcome and card are durable also makes an interrupted run hard to retry.  \n   **Suggestion.** Bind the memo to the final release payload after the second render and validate it against the committed payload. For releases using the new flow, treat a missing, invalid, or mismatched memo as unverified while allowing the tag. Retire the memo after the outcome is recorded and make card creation idempotent for the release commit.\n\n3. **Category** Approach · **Severity** Medium  \n   **Finding.** The second `produce` call establishes render convergence, but the audit examined an earlier set of bytes. Post-commit Group E cannot independently catch a second-pass rendering regression when it compares the committed documents with matching working-tree files.  \n   **Suggestion.** Before staging, check that the second pass changes only the audit disclosure and any explicitly expected derived metadata. Add a regression test with an unexpected second-pass document change and verify that the candidate does not claim coverage of those bytes.\n\n4. **Category** Edg […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:22.314261+00:00",
+      "disposition": "the campaign orchestrator runs the internal cascade at 3f-bis (ADR-029, campaign mode); this runner did not spawn the code reviewer",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:22.473019+00:00",
+      "disposition": "Stage 3 runs only behind a Stage 2 pass; the orchestrator runs the internal cascade at 3f-bis (ADR-029, campaign mode)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "(missing from diff) — spec Design item 7 names `.shipwright/planning/01-adopted/spec.md` FR-01.10 AC07 as a file to modify (\"the documents of a release name that release's own audit… and say so when the release before ended unverified\").",
+          "line": null,
+          "finding": "No change to the adopted spec file appears in the diff; `docs/guide.md` and `docs/hooks-and-pipeline.md` are updated but the AC07 text itself is not.",
+          "suggestion": "Add the FR-01.10 AC07 edit (or point to the follow-up commit that carries it) before closing A1b.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "(missing from diff) — AC8 \"the golden traces follow the new order; each changed trace carries its `brief_decision` entry FC-1\".",
+          "line": null,
+          "finding": "No golden-trace updates or `brief_decision` FC-1 entries are in the diff. If they live in a separate regenerated artifact, that should be stated; otherwise AC8 is unimplemented.",
+          "suggestion": "Commit the regenerated traces with their FC-1 entries, or note explicitly where they land.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/release_audit_candidate.py — `run`, the `sys.stderr.write(summary_line(findings).replace(...))` line",
+          "line": null,
+          "finding": "summary_line(findings)` is called with whatever `read_summary(out)` returned whenever `audit[\"ran\"]` is truthy. If the audit subprocess reports `ran: true` but the `--summary-out` file was not written (crash after the audit body, disk error in the temp dir), `summary_line` receives an empty/None summary on an unguarded path; an exception there would propagate into `refresh_compliance_docs.main` and abort the release — violating the spec's \"no audit outcome stops the release\". Only `_audit` itself is inside a try/except.",
+          "suggestion": "Wrap the whole report/record/render block (or at least the stderr-line construction) so a missing/unreadable summary degrades to \"did not complete\", exactly like a refused audit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/release_audit_flow.py — `run`/`_record`, the new `if before is not None and not before[\"verified\"] and outcome != record_lib.OUTCOME_INCOMPLETE: _card(...)` line",
+          "line": null,
+          "finding": "When the pre-commit record is unverified AND the post-commit outcome is `mismatch` (or `audit_failed`), two cards are written for the same release (the mismatch/failed card plus the `incomplete` card). AC6 says \"leaves one card\". The condition also fires when the pre-commit record is unverified simply because its audit found different expected ids — the pre-commit record can never be `verified: false` for any other reason than did-not-run/incomplete, so this is probably fine, but the double-card case is real.",
+          "suggestion": "Either deduplicate to a single card per release when outcomes combine, or document that the two outcomes produce two distinct (deduped) cards and adjust AC6's wording.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/release_audit_flow.py — `expected_ids = [\"(record in the commit is not provably this release's audit)\"]",
+          "line": null,
+          "finding": "When a caller explicitly passes `--expect-open-ids` (the A1a path, still supported per the docs) and the commit carries a not-proved record, the explicit expectation is silently replaced by the sentinel, forcing `mismatch` regardless of what the caller expected. This is likely intended (\"never a wrong comparison\"), but a stale/foreign record now overrides an operator-supplied expectation with no log line saying so.",
+          "suggestion": "Emit a stderr note when the caller's `--expect-open-ids` is discarded.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/release_precommit_record.py — `read",
+          "line": null,
+          "finding": "For a root commit (no parent), `git rev-parse -q --verify audited^` fails, so a legitimate record in a release that is the repo's first commit is read as `(record, False)` and the release is forced to `mismatch`. Edge, but a greenfield first release can never be \"verified\".",
+          "suggestion": "Treat a missing parent as \"nothing to prove against\" only if the record has no `open_ids`, or accept it as a documented limitation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py — `test_a_forced_difference_still_tags_and_marks_the_local_record_unverified_with_a_card",
+          "line": null,
+          "finding": "The tamper hook mutates the working-tree `release-audit.json` inside `commit-and-tag`'s `before` hook, i.e. after staging. Whether the tampered bytes actually land in the commit depends on `commit-and-tag` re-adding or committing the worktree bytes of the record; the test passes either way if the post-commit read uses the committed file — but if `commit-and-tag` commits the index (which holds the untampered staged copy), the mismatch may not reproduce and the test would still pass because it only asserts on outcomes that could also arise from other causes (e.g. no `open_ids`). A stronger assertion would read `open_ids` back from the release commit.",
+          "suggestion": "Add `assert json.loads(_committed(s, commit, RELEASE_FILE))[rar.SLOT][\"open_ids\"] == [\"Z9\"]` to pin that the tampered record is what the post-commit audit compared against.  The rest of the diff is sound: the index-baseline Group E, the dirty-path rule (with the parity test against `unrelated_changes`), the `open_ids`/parent-proof read-back, the `previous_unverified` banner, and the fixpoint argument all check out, and the fake-based unit tests do assert order and negative reasons rather than just calling functions.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T14:11:21.483754+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ### Findings\n\n- Category: spec\n  Severity: medium\n  File: (missing from diff) — spec Design item 7 names `.shipwright/planning/01-adopted/spec.md` FR-01.10 AC07 as a file to modify (\"the documents of a release name that release's own audit… and say so when the release before ended unverified\").\n  Finding: No change to the adopted spec file appears in the diff; `docs/guide.md` and `docs/hooks-and-pipeline.md` are updated but the AC07 text itself is not.\n  Suggestion: Add the FR-01.10 AC07 edit (or point to the follow-up commit that carries it) before closing A1b.\n\n- Category: spec\n  Severity: medium\n  File: (missing from diff) — AC8 \"the golden traces follow the new order; each changed trace carries its `brief_decision` entry FC-1\".\n  Finding: No golden-trace updates or `brief_decision` FC-1 entries are in the diff. If they live in a separate regenerated artifact, that should be stated; otherwise AC8 is unimplemented.\n  Suggestion: Commit the regenerated traces with their FC-1 entries, or note explicitly where they land.\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/tools/release_audit_candidate.py — `run`, the `sys.stderr.write(summary_line(findings).replace(...))` line\n  Finding: `summary_line(findings)` is called with whatever `read_summary(out)` returned whenever `audit[\"ran\"]` is truthy. If the audit subprocess reports `ran: true` but the `--summary-out` file was not written (crash after the audit body, disk error in the temp dir), `summary_line` receives an empty/None summary on an unguarded path; an exception there would propagate into `refresh_compliance_docs.main` and abort the release — violating the spec's \"no audit outcome stops the release\". Only `_audit` itself is inside a try/except.\n  Suggestion: Wrap the whole report/record/render block (or at least the stderr-line construction) so a missing/unreadable summary degrades to \"did not complete\", exactly like a refused audit.\n\n- Category: edge-case\n  Severity: medium\n  File: shar […truncated]\n\n[openai] - **Category** bug  \n  **Severity** high  \n  `shared/scripts/lib/release_precommit_record.py:30`  \n  **Finding** The committed-record lookup uses a repository-root-relative blob path. For a project below the Git repository root, it misses the project's record or reads a different project's record at the repository root. The post-commit audit can then report `verified: true` without comparing finding IDs. A Git timeout or invalid UTF-8 in the blob can also escape the reader and interrupt the non-blocking audit path.  \n  **Suggestion** Resolve the blob path relative to the project and handle Git and decode failures as unavailable comparison evidence. Add a nested-project test that forces different finding IDs.\n\n- **Category** spec  \n  **Severity** medium  \n  `shared/scripts/tools/release_audit_flow.py:112`  \n  **Finding** AC6 requires one deferred card for a failed or incomplete candidate audit. If the candidate audit fails to start and the post-commit audit also fails to start, line 111 writes an `audit_failed` card and line 113 writes an `incomplete` card. The outcome-based deduplication treats them as distinct.  \n  **Suggestion** Choose one card for a verification attempt in which both phases fail, preserving both failures in its detail. Test that sequence and assert the exact card count.\n\n- **Category** regression  \n  **Severity** medium  \n  `shared/scripts/tools/release_audit_flow.py:108`  \n  **Finding** The post-commit record drops `previous_unverified`. When an eligible documents-only refresh promotes that newer record, the regenerated documents can lose the previous-release warning that the release itself shipped.  \n  **Suggestion** Copy `previous_unverified` from the proved committed record into the local record. Test a release followed by a documents-only refresh that promotes it.\n\n- **Category** spec  \n  **Severity** medium  \n  `shared/scripts/tools/release_audit_candidate.py:39`  \n  **Finding** The refresh wrapper always adds built-in paths, e […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:22.156419+00:00",
+      "disposition": "the campaign orchestrator runs the internal cascade at 3f-bis (ADR-029, campaign mode); this runner did not spawn the spec reviewer",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:21.834207+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T14:11:21.998415+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

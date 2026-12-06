@@ -66,5 +66,382 @@
       "reason": "Sven, in chat on 2026-12-06: \"Ich gebe dir die änderung an der liste explizit frei. du kannst weitermachen\" (unit A1a, campaign agent-docs: test_seeded_regressions.py neutralises the event commit because a failed audit no longer stops the tag; test change only, no trace, scenario or promise moves)",
       "ref": "chat 2026-12-06, campaign agent-docs unit A1a, run iterate-2026-12-05-a1a-audit-record-banner"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.drops.trace.json",
+    "field": "sha256",
+    "before": "83548e2b09f613c13fd71384d1b21db600d520e8bf0455c7efbd4468d8b18d2f",
+    "after": "a3d660703347f2e7861d5ded9a90f265e8a283a6fabfbfe2d9a24c3c8a9f54cc",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.legacy.trace.json",
+    "field": "sha256",
+    "before": "9a94574838e17956a8274f90bc835cba47ad1b64d29873e44d7649632db5ddbe",
+    "after": "b2e7b9bf350547bc5929ccaf5d597b3a259f2c160fdca6dd47e68acdc23f9b56",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11a.trace.json",
+    "field": "sha256",
+    "before": "1360e27b4e1da1c7959918c01b2cf230727f40311452ef33bfbac334fac808ab",
+    "after": "91a2d92d05cecfe6c6307020ee1280b0d6160cac27464d4ecff39d14fe692b32",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11b.trace.json",
+    "field": "sha256",
+    "before": "f90f3a41e1e4c505b62eaac7544e87b3d809ece9bb7598cb45f42240aba5b4a7",
+    "after": "90ca437d2aa3c3784fb65d675b1ea3b0e27c067e136b72995a513f4da8653d07",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12a.trace.json",
+    "field": "sha256",
+    "before": "8c108b6b94bdbfba64e8a9224b3c38878c35e94395a5d11055ae794a9e77a118",
+    "after": "5497d45d38a7fc392fc78e2eb7c03ea3ba9a6e30f569ce8936dea89bfbeb1d67",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12b.trace.json",
+    "field": "sha256",
+    "before": "7829e5d5ada2edcf73739ab6bf49dcba9bb002abafba52be510f1291e1ec2774",
+    "after": "73163a9af35eff605fb6a32cbb576cb86df22ce2fe1fb9a3eebe923c819ba681",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12c.trace.json",
+    "field": "sha256",
+    "before": "7c90deb4ddf75ed45d2dedfa685e6e15271731439df00e5db886e62e5d08ceaf",
+    "after": "dbd4328c10cc03e6c1332103a9623fbf193c5afeaa49b82e6f27333273f1c221",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S13.trace.json",
+    "field": "sha256",
+    "before": "56219d48565d39bfc9906495baced75aa30a3a0b8667c4b2f9a04a1971472bb8",
+    "after": "e3965de3bc780ad8dca5dc4afd201def848db18d13d4f62d3ea48c4cdf763e8e",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14a.trace.json",
+    "field": "sha256",
+    "before": "0435926ba1db55cf939f8ed2fd7ed6cbd52927e2b2f0f8b215cb2e0942b5e96c",
+    "after": "1c8e87971b2ad6bb427fb094391cef5d76b2f0e7072c8890486572dffae2f5b5",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14b.trace.json",
+    "field": "sha256",
+    "before": "6b942f7dcf2ab8ce6526b62a934d9447fa14039e699fcdb0d3c1bae5180db1cb",
+    "after": "b8cfdf6d0f4d5eabacf4b3c59d1fab01bff6c140cc7ffc2a43846e8dcbe4112d",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14c.trace.json",
+    "field": "sha256",
+    "before": "61ae8d7f820bdbd5ad5ae78d079375f65e1fd5fb8c550e5c86d0d7375f857b14",
+    "after": "5122e3b0cfff698b34697490260b05ff16aa7d17be53bf7c4f3bba4e59025540",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14d.trace.json",
+    "field": "sha256",
+    "before": "18fbae05d2a777c8f25fa300061f973547b72421d57d30e875444d95e03e24d8",
+    "after": "b57dfe3e4012a229c9b7106e3ecf474f3ed4e5a2852d97b6457a0cea7cac3724",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14e.trace.json",
+    "field": "sha256",
+    "before": "e1bd1b5374175994c9240c9646dbf7efeef3a5d49036dc04c1adf23d7816d6ed",
+    "after": "f39b96f3c76155faa2fac96c8e37f02005a3c5dbf00b65c8ff907778a03aec2f",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S15.trace.json",
+    "field": "sha256",
+    "before": "adfe5876f438a6522e127826891cc771b225e811f810899ca93d4974f853178e",
+    "after": "cd1bd73f68b08ade406e5e258fe107ecf510d91f9e6acd9d173097f19e6c837c",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16c.trace.json",
+    "field": "sha256",
+    "before": "d01aa51aae816d9d6ef4ae6982c071464eae092958ef2c70fdd7e0768fb5a0cc",
+    "after": "5d6c87f9e9b22a5ca0e241e49bef7f0f5a8ddc9d1ce2e9b718d1f602cfbf74c3",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16d.trace.json",
+    "field": "sha256",
+    "before": "ca3a92abcc719c2ff565e49d560e5bd66087e48d8ad8ac92b6bf15afd22e9c31",
+    "after": "eeb7a0fe3158f7b2ed09e6d449cc65aa1a68d7ae9f8e77aa9d529435bb9b55eb",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16e.trace.json",
+    "field": "sha256",
+    "before": "4b69bd671d2309a3036a46a5c85b00d211ecd11751bf379fe9f19e69ea473ec0",
+    "after": "f877fcd67fe202ae3d43787127e6d9f0a1e520b2970e03dc2526f4077bbc6a16",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16f.trace.json",
+    "field": "sha256",
+    "before": "31ed704d41ef8858620a066748675eacf67c12e6ecc48f98645831813c164fb5",
+    "after": "bdb66c2a82100626644ddacfef1ad0d3638b231201159dbef9029b8b794b8e89",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1d.trace.json",
+    "field": "sha256",
+    "before": "224d4b04a42b4444aefd3b6eb82014f23e071623b69716b678b1587821645006",
+    "after": "58867e57115a444ab3ef12c9154215c652fd2ad330dbd44e0b110999c9b3abb2",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1t.trace.json",
+    "field": "sha256",
+    "before": "b9dd39632f5402fb67705aebe679a9a3219c62dbe585bc8097e30ce41f3a64aa",
+    "after": "cd747b8c0c2767b50803179eda6452bedca3cc72c632c34aa448654a4a65b0b3",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.drops.trace.json",
+    "field": "sha256",
+    "before": "6f9b9393b2f4bdc401fb165ede1e96b8da3a64cc51af52c577ba824420e0ecff",
+    "after": "d94f59840f1dd5b901c9cfb82fc0978295fe1246d2964d7aeace3638e6547df2",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.legacy.trace.json",
+    "field": "sha256",
+    "before": "2ca7ffbc1922e0c0cf0df1fc23ed9f58ad13c880c33395284df0bfa2c730b9b9",
+    "after": "a46c67d8ca8e3c22843fbf2a92f7971d26e1b1486eb064c50135c6878d3bdff0",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.drops.trace.json",
+    "field": "sha256",
+    "before": "3d1d2fb7116734f98f03609f5334c0ee461e88d985dc9f974aff8dac3f7f68d9",
+    "after": "3177e05ccc3b82afc9184416c057918472bfcde7d2ddd1d410a3980c986a8a01",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.legacy.trace.json",
+    "field": "sha256",
+    "before": "7bee6c183dc77cf6ff1114fc3e989fef3d433568b3bc202f4edb8d2a1b594fa6",
+    "after": "d9a8f2a5860d7ffa95d50c17d504edd02d84d61f0b4f32eb927a3cec83202eb0",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2h.trace.json",
+    "field": "sha256",
+    "before": "701156ffd46d30b42f9d9443343db7926ab7a1c32a961acc4f87a5ef5603555f",
+    "after": "ba9f06b3a60d797841f3a2184a90443ca6338530c8c50ce4dc78d1b498453968",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2m.trace.json",
+    "field": "sha256",
+    "before": "3b1f3155a728e4e5e835955f6136d179d2628632734d035a5bff4a6d83c251b7",
+    "after": "abad1d846f249bf92512ef90d7567cb32260f86532d91be9c4828d8584c19f9a",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2s.trace.json",
+    "field": "sha256",
+    "before": "09cc13d6a9015ec770390a6ea88b44a081a111059c4c45abfd3f3b6f258e315d",
+    "after": "09bac2093e635197a1bed61634242a002aa6a46dd4153b8d6a27c1c8d3cf2833",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.drops.trace.json",
+    "field": "sha256",
+    "before": "071937969dfa998dfd798d95e0ef57a61a021d22692f0a259e78749d1da4a349",
+    "after": "61b8bd3b402a62527fa8e7e03ba3fd68ec54188c2eabab5794357f02bb65aace",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.legacy.trace.json",
+    "field": "sha256",
+    "before": "fcd3c7207784d58fcfc5a916169f79d31fcf922be8d5ba0cd3e70729abd0a173",
+    "after": "9d534d5b6e5ed429209ce0d0a9ea9eba1429968f089d349771623cbd8d443c0a",
+    "approver": "operator approval 2026-12-06, recorded as row FC-1 of the agent-docs campaign brief: the release audit runs before the release commit, so the release commit carries .shipwright/compliance/release-audit.json (agent-docs A1b); the trace gains that file in the commit and in the evidence pathspec, nothing else moves",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit A1b",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
+    }
   }
 ]

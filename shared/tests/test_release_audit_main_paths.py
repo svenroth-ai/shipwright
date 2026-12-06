@@ -40,9 +40,12 @@ def test_stage_names_the_slot_in_the_release_pathspec_and_renders_from_it(repo, 
     assert rec.REL in result["evidence_pathspec"]
     assert rec.REL in git(repo, "diff", "--cached", "--name-only").stdout
     dashboard = git(repo, "show", ":.shipwright/compliance/dashboard.md").stdout
-    assert "Audit for release v1.2.3" in dashboard and "unverified" in dashboard
+    # A1b: the release names its OWN audit (no --release-path was given, so the audit before the commit refused: unverified),
+    # and the carried record of the release before it is named as unverified too.
+    assert "Audit for release v1.2.4" in dashboard and "previous release audit (v1.2.3) unverified" in dashboard
     status, carried = rec.load(repo)
-    assert status == rec.VALID and carried["release"] == "v1.2.3" and carried["verified"] is False
+    assert status == rec.VALID and carried["release"] == "v1.2.4" and carried["verified"] is False
+    assert carried["previous_unverified"] == "v1.2.3"
 
 
 @pytest.mark.covers("FR-01.10/AC07")

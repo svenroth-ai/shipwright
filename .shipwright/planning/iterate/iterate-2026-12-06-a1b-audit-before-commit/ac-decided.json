@@ -1,0 +1,67 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "change",
+      "ac": "FR-01.10.AC07",
+      "old_text": "Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recorded for the latest release that has one (which release, which commit the check ran on, and how many findings were open; a release records its check after it is made, so the documents shipped with a release carry the previous release's check until the next release) and says so when that check could not be confirmed, while a check someone ran on demand is shown beside it and never replaces it; a release goes out whatever the check found, and a check that failed or did not finish is recorded and raised as a card instead of stopping it. Where no release check exists yet, the document states when the cross-check last happened, or states that it never has, so a reader can judge how much the evidence is worth instead of assuming it was checked. A cross-check restricted to part of the project says so, and the answer survives a fresh copy of the project.",
+      "new_text": "Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recorded for the release it ships with (which release, which commit the check ran on, and how many findings were open; a release runs its check before it is made, so the documents shipped with a release carry that release's own check) and says so when that check could not be confirmed, or when the check of the release before it could not, while a check someone ran on demand is shown beside it and never replaces it; a release goes out whatever the check found, and a check that failed or did not finish is recorded and raised as a card instead of stopping it. Where no release check exists yet, the document states when the cross-check last happened, or states that it never has, so a reader can judge how much the evidence is worth instead of assuming it was checked. A cross-check restricted to part of the project says so, and the answer survives a fresh copy of the project.",
+      "decided_by": "auto",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.10.AC07",
+      "mode": "auto-assigned",
+      "answer": "auto",
+      "kind": "change",
+      "answered_via": "none",
+      "unconfirmed": true,
+      "note": "changed FR-01.10.AC07: \"Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recor...\" -> \"Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recor...\"",
+      "decided_by": "auto",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 1,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "unconfirmed_assignments": [
+    "Assignments made without you (auto-assigned, unconfirmed):",
+    "1. EXISTING CRITERION changed FR-01.10.AC07: \"Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recor...\" -> \"Given the cross-check can be run on demand and every release also checks itself, when any evidence document is read, then that document names the check recor...\" (decided_by=auto, confirmed=false)"
+  ],
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+  "bind_id": "agent-docs--A1b@2026-12-05T21:42:18.044282+00:00",
+  "exemption_check": "tested against the current diff (19 file(s), 8 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-changelog/scripts/lib/release_sync.py",
+      "plugins/shipwright-compliance/scripts/audit/audit_candidate.py",
+      "plugins/shipwright-compliance/scripts/audit/group_e.py",
+      "shared/scripts/lib/candidate_scope.py",
+      "shared/scripts/lib/compliance_lifecycle.py",
+      "shared/scripts/lib/release_audit_record.py",
+      "shared/scripts/lib/release_candidate_memo.py",
+      "shared/scripts/tools/audit_compliance_lifecycle.py",
+      "shared/scripts/tools/refresh_compliance_docs.py",
+      "shared/scripts/tools/release_audit_candidate.py",
+      "shared/scripts/tools/release_audit_flow.py"
+    ],
+    "ignored": 8
+  }
+}

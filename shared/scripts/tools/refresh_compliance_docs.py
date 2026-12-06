@@ -53,6 +53,7 @@ from tools.compliance_git import (  # noqa: E402
 from tools.compliance_adopt_stamp import deliver_stamp_adopted  # noqa: E402
 from tools.compliance_refresh_produce import git, produce  # noqa: E402
 from tools import release_audit_flow as audit_flow  # noqa: E402
+from tools import release_audit_candidate as candidate  # noqa: E402
 
 __all__ = ["deliver_stage", "main", "verify_commit"]
 
@@ -142,16 +143,16 @@ def main(argv: list[str] | None = None) -> int:
                            "`git commit -- <paths>` reads the WORKTREE, so the index "
                            "checks everything else does prove nothing about it")
     parser.add_argument("--release-audit", action="store_true",
-                        help="on a verified commit, also run the release-authority "
-                             "lifecycle compliance audit (full A-I, may converge the "
-                             "global backlog). Release-only: --verify-commit is also "
-                             "called from adopt Step H, which must stay a pure "
-                             "verifier — never pass this flag there")
+                        help="on a verified commit, also run the release-authority lifecycle audit (full A-I, "
+                             "may converge the backlog). Release-only: never pass it from adopt Step H")
     mode.add_argument("--stamp-adopted", action="store_true",
                       help="stamp the seeded evidence at onboarding with the commit "
                            "the repository was read at (--base). Does NOT recompute "
                            "and never resolves HEAD — only the caller knows that "
                            "commit")
+    parser.add_argument("--release-path", action="append", default=[],
+                        help="--stage --release: a path the release commit will carry (repeatable); the audit before the "
+                             "commit refuses a dirty path outside them")
     parser.add_argument("--expect-open-ids", default=None,
                         help="comma list of the open-finding check ids the release audit is expected to report "
                              "(the pre-commit audit's); a different set is recorded as unverified, never as a stop")
@@ -266,6 +267,10 @@ def main(argv: list[str] | None = None) -> int:
                      else deliver_stage(root, produced, payload, release))
         if not args.pr:
             audit_flow.stage_record(root, delivered)
+            if release and delivered.get("status") == "ok":   # A1b: the audit runs BEFORE the commit and the documents name it
+                delivered = candidate.run(root, delivered, release=release, run_id=args.run_id, base_sha=base_sha, paths=args.release_path,
+                                          allow_shrink=args.allow_shrink, deliver=deliver_stage, spawn=spawn_compliance_audit,
+                                          lifecycle=Path(__file__).resolve().parent / "audit_compliance_lifecycle.py")
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
             if not args.pr:   # the seven are staged by deliver_stage: unstage them; the tree still holds the regenerated documents
                 delivered["unstaged"], delivered["unstage_failed"] = restore_index(root, index_before)

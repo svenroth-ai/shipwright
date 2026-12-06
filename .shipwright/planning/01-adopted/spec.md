@@ -792,17 +792,17 @@ _Where the work detail lives_ at the end of this document.
   failing the audit.
 - (E) [AC07] Given the cross-check can be run on demand and every release also checks
   itself, when any evidence document is read, then that document names the check
-  recorded for the latest release that has one (which release, which commit the check
-  ran on, and how many findings were open; a release records its check after it is made,
-  so the documents shipped with a release carry the previous release's check until the
-  next release) and says so when that check could not be confirmed, while a check
-  someone ran on demand is shown beside it and never replaces it; a release goes out
-  whatever the check found, and a check that failed or did not finish is recorded and
-  raised as a card instead of stopping it. Where no release check exists yet, the
-  document states when the cross-check last happened, or states that it never has, so a
-  reader can judge how much the evidence is worth instead of assuming it was checked. A
-  cross-check restricted to part of the project says so, and the answer survives a fresh
-  copy of the project.
+  recorded for the release it ships with (which release, which commit the check ran on,
+  and how many findings were open; a release runs its check before it is made, so the
+  documents shipped with a release carry that release's own check) and says so when that
+  check could not be confirmed, or when the check of the release before it could not,
+  while a check someone ran on demand is shown beside it and never replaces it; a
+  release goes out whatever the check found, and a check that failed or did not finish
+  is recorded and raised as a card instead of stopping it. Where no release check exists
+  yet, the document states when the cross-check last happened, or states that it never
+  has, so a reader can judge how much the evidence is worth instead of assuming it was
+  checked. A cross-check restricted to part of the project says so, and the answer
+  survives a fresh copy of the project.
 - (E) [AC08] Given the evidence is read as a record of the project, when it is relied
   on, then it covers only what the project actually recorded — a change that
   recorded nothing about the requirement it touched does not appear, so the

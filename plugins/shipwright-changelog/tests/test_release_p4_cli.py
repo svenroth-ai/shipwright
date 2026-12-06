@@ -42,7 +42,10 @@ def test_sync_runs_the_fold_then_the_manifests_then_the_evidence_and_keeps_both_
     code, out = release_sync.sync(rec(tmp_path, fake), plugin_root, version=VERSION)
     assert code == 0 and out["status"] == "ok" and fake.keys() == ["fold-events", "sync", "evidence"]
     assert fake.argv("sync")[-5:] == ["--version", VERSION, "--stage", "--result-file", ".shipwright/runtime/manifest_sync_result.json"]
-    assert fake.argv("evidence")[-3:] == ["--stage", "--release", f"v{VERSION}"]
+    argv = fake.argv("evidence")
+    assert argv[argv.index("--stage"):argv.index("--stage") + 3] == ["--stage", "--release", f"v{VERSION}"]
+    paths = [argv[i + 1] for i, a in enumerate(argv) if a == "--release-path"]   # what the audit before the commit may find dirty
+    assert "package.json" in paths and "shipwright_events.jsonl" in paths and ".shipwright/events/drops" in paths
     assert release_runstate.stored(tmp_path, VERSION)["evidence_pathspec"] == PATHS["evidence_pathspec"]
     assert release_runstate.stored(tmp_path, VERSION)["manifest_pathspec"] == ["package.json"]
 

@@ -22,6 +22,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib import release_audit_record as record_lib  # noqa: E402
+from lib import release_precommit_record as precommit  # noqa: E402
 from lib.branch_base import resolve_default_branch  # noqa: E402
 from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
@@ -99,10 +100,19 @@ def _record(root: Path, sha: str, report: dict, audit: dict, findings: dict | No
             expected_ids: list[str] | None, clock) -> dict:
     release = release_of(root, sha, release_hint)
     label = release or f"commit {sha[:7]}"
+    before, proved = precommit.read(root, release, sha)   # the record the commit carries, read once: it feeds the comparison and the card
+    if before is not None and not proved:
+        expected_ids = ["(record in the commit is not provably this release's audit)"]   # never "verified": nothing was compared
+    elif before is not None and expected_ids is None:
+        expected_ids = before.get("open_ids")   # absent (the audit before the commit did not complete): nothing to compare
     record, outcome = record_lib.build(release=release or "0", base_commit=sha, ran=bool(audit["ran"]), summary=findings,
                                        expected_ids=expected_ids, ran_at=clock().isoformat(timespec="seconds"))
     record["release"] = label   # the name the card and the banner use; build() takes only a valid one
     card = None if outcome == record_lib.OUTCOME_VERIFIED else _card(root, record, outcome, sha)
+    if before is not None and not before["verified"] and outcome not in (record_lib.OUTCOME_INCOMPLETE, record_lib.OUTCOME_FAILED):   # its audit did not complete: the card is written now (a failed or incomplete one is that card)
+        _card(root, record, record_lib.OUTCOME_INCOMPLETE, sha)
+    if before is not None and proved and before.get("previous_unverified"):
+        record["previous_unverified"] = before["previous_unverified"]   # a documents-only refresh that promotes this record keeps the warning
     if release:
         try:
             record_lib.write(_local_root(root), record, record_lib.RUNTIME_REL)

@@ -1,0 +1,91 @@
+{
+  "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+  "date": "2026-12-06T14:11:39.807738Z",
+  "event_at": "2026-12-06T14:07:18.822468+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-agent-docs--A1b",
+  "spec": ".shipwright/planning/iterate/2026-12-06-a1b-audit-before-commit.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-06-a1b-audit-before-commit",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "committed documents name this release; record base = the commit's parent; verified on a clean fixture",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py::test_the_release_commit_carries_the_record_and_its_documents_name_the_release PASSED"
+      },
+      {
+        "behavior": "before and after the commit the open-finding id sets agree on a clean fixture",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py::test_before_and_after_the_commit_the_audit_finds_the_same_open_findings_on_a_clean_fixture PASSED"
+      },
+      {
+        "behavior": "a forced difference tags, marks the local record unverified and leaves one card",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py::test_a_forced_difference_still_tags_and_marks_the_local_record_unverified_with_a_card PASSED"
+      },
+      {
+        "behavior": "a dirty unrelated file refuses the candidate audit; record unverified; release still stops on the file",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py::test_a_dirty_unrelated_file_makes_the_audit_before_the_commit_refuse_and_the_record_says_unverified PASSED"
+      },
+      {
+        "behavior": "candidate scope never mirrors, never touches triage",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_candidate_post.py::test_the_candidate_scope_changes_no_triage_item_and_asks_for_no_commit PASSED"
+      },
+      {
+        "behavior": "a failed or incomplete audit before the commit goes ahead, recorded unverified",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_candidate.py::test_a_failed_or_incomplete_audit_goes_ahead_and_is_recorded_unverified PASSED"
+      },
+      {
+        "behavior": "the next banner names an unverified previous release; old records still read",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_candidate.py::test_the_banner_names_an_unverified_previous_release_and_old_records_still_read PASSED"
+      },
+      {
+        "behavior": "a record of this release not provably cut on the commit's parent is never verified",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_candidate_post.py::test_a_record_whose_origin_cannot_be_proven_is_never_verified_and_still_gets_its_card PASSED"
+      },
+      {
+        "behavior": "Group E baseline is the staged index, never given to git as a commit",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_audit_candidate.py::test_the_index_label_is_never_given_to_git_as_a_commit PASSED"
+      },
+      {
+        "behavior": "the candidate tree rule equals the release commit rule",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_release_audit_candidate.py::test_the_tree_rule_agrees_with_the_release_commit_rule PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 10,
+      "tested": 10,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 8,
+      "covered_acs": 8
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 4,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1b\\.shipwright\\runs\\iterate-2026-12-06-a1b-audit-before-commit\\surface_verification.log",
+    "timestamp": "2026-12-06T14:07:01.212Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

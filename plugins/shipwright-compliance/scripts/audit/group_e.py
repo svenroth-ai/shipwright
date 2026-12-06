@@ -167,7 +167,11 @@ def run(
     if fix_enabled and fixes_sink is None:
         fixes_sink = []
 
-    report = audit_staleness.check_staleness(project_root)
+    if cfg.get("candidate"):   # release audit before the commit: the baseline is the staged index (audit_candidate)
+        from scripts.audit import audit_candidate
+        report = audit_candidate.check_staleness_against_index(project_root)
+    else:
+        report = audit_staleness.check_staleness(project_root)
 
     out: list[Finding] = []
 

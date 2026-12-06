@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC1-AC8 implemented; the external code review found a nested-project read, a duplicate card, a dropped previous_unverified and a pathspec default, all fixed with tests"},
+ {"name": "Error Handling", "verdict": "pass", "note": "an audit that cannot start, leaves no summary, or a record that cannot be written never stops the release; the git read returns no record on timeout or bad bytes"},
+ {"name": "Security Basics", "verdict": "pass", "note": "record values stay regex-validated before they reach a document; no new shell interpolation; paths come from the release pathspec"},
+ {"name": "Test Quality", "verdict": "pass", "note": "unit tests plus four real-git e2e tests; the nested-project test was checked to fail without the fix; each negative case asserts its reason"},
+ {"name": "Performance Basics", "verdict": "pass", "note": "one extra audit run and one extra render per release, none per commit"},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "all touched files at or under 300 lines, no baseline entry, one new lib module and one new tool module"},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "record JSON: producer (candidate) to the commit to the reader (post-commit audit) round-tripped on a real scratch release; contract test pins the flag the sync passes"}
+]}
