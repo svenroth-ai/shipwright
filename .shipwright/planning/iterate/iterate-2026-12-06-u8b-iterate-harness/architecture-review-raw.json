@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes, some standing test for SCN-01 should exist \u2014 Option C is clearly too weak \u2014 but the golden *trace* comparison in Option A is larger than needed; the smallest thing is a scratch-project run asserting on *outcomes*, not on a normalised transcript.\n\n2. **The smallest thing that would do.** Same harness skeleton as Option A (scratch project, host stub, run the real iterate tools, assert deterministic), but instead of committing a normalised golden trace and diffing it, assert the observable end-to-end facts: a PR-equivalent artifact exists, its impact record and evidence are present and non-empty, the stubbed checks report green, and the merge step ran. A handful of outcome assertions, no committed golden file to keep in sync.\n\n3. **What it costs to keep.** A scratch-project fixture plus a stub surface that must track the real host interface as it evolves. Option A additionally costs a committed golden trace that must be regenerated and re-reviewed on essentially every change to the iterate tools' output or ordering \u2014 the diff will be touched by unrelated formatting/log changes and will train people to blind-approve golden updates.\n\n4. **What it forecloses.** `none identified` for the outcome-assertion shape. The golden-trace shape forecloses cheap refactoring of the iterate tools, since any observable output churn rewrites the golden file.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: A normalised golden trace is a maximally tight assertion on output *shape*, but SCN-01's acceptance criterion is behaviour (\"hands back a PR with impact record and evidence, checks green, merged\"), which outcome assertions capture fully with far less ongoing maintenance.\n- Suggestion: Build Option A's harness but assert on outcomes (artifacts present, stub checks green, merge executed, deterministic over 3 runs) rather than diffing against a committed trace. Only introduce a golden file later, for a narrow slice, if determinism bugs prove hard to catch otherwise.\n\n- Category: proportionality\n- Severity: low\n- Finding: If a golden trace is kept, its upkeep lands on whoever changes the iterate tools next \u2014 each such change will need a golden regeneration plus review, for a rare failure mode the outcome assertions already cover.\n- Suggestion: Same as above; if the team insists on a trace, restrict it to the ordered list of *steps executed*, not their textual output.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Should it exist?** Yes. Choose Option A to verify that the real iterate tools carry a request through to merge, with an impact record and evidence.\n\n**Smallest thing that would do.** Add one case to the existing test suite. Run SCN-01 on a scratch project with the existing host stub and compare a committed trace limited to PR creation, the impact record and evidence, checks turning green, and merge. Verify that three offline runs each take under five minutes and produce the same trace.\n\n**What it costs to keep.** Iterate maintainers must keep the stub aligned with the host behavior this scenario relies on and update the golden trace when the expected outcome changes.\n\n**What it forecloses.** None identified.\n\n**Findings**\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-06-u8b-iterate-harness",
+    "at": "2026-12-06T01:00:16.725002+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}
