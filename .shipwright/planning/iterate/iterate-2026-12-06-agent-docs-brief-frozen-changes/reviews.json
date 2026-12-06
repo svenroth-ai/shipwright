@@ -30,74 +30,39 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "high",
+          "severity": "low",
           "category": "correctness",
           "file": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md",
-          "line": 38,
-          "finding": "Unit-bound rows (A1b, B1, C1) will not resolve at F11 inside a campaign runner: check_frozen_authority takes the unit from SHIPWRIGHT_LOOP_UNIT_ID, which a campaign wave exports as '__campaign_wave__' (campaign-mode.md:148-158); _brief_problem then refuses 'FC-1 belongs to unit A1b, this run is unit __campaign_wave__' (lib/frozen_authority.py:107). Suggestion: fix the gate (wave sentinel as unit unknown) or interim unit '*'.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": null,
-          "line": null,
-          "finding": "Guard list incomplete (promise.lock.json etc.).",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": null,
-          "line": null,
-          "finding": "Sample ref ends in #FC-1 only; colon missing in 'authority:'.",
-          "suggestion": null,
+          "line": 42,
+          "finding": "The new sentence is accurate. It says the operator approved the rows for A1b, B1 and C1 only. It does not say that the gate stopped enforcing this. With `*`, `_brief_problem` (frozen_authority.py:107) accepts FC-1..3 from any run, campaign or not, for any `*.trace.json` under plugins/shipwright-changelog/tests/golden/. So the 'A1b:'/'B1:'/'C1:' prefix is now checked by reviewers only, not by code.",
+          "suggestion": "Optional clause: '...the gate does not check which unit cites a row, so a reviewer checks that the citing unit matches the decision prefix.' Optional, not blocking.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-06T11:23:37.674310+00:00",
+      "completed_at": "2026-12-06T11:30:35.344119+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "reviewer_notes": "Parse check passed (rows match _FC_ROW, no fences, CRLF fine). Glob cannot cover any guard file."
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9",
+      "reviewer_notes": "Rows still parse (_FC_ROW); `*` is the documented wildcard and covers __campaign_wave__; guard files out of reach by glob and by classify(); widened scope acceptable (brief must be on the base commit, trace files only, deltas file is itself a guard); CRLF intact (205 CR lines, 0 without)."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "high",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "FC-1..FC-3 resolve for units A1b, B1, C1 in the campaign",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
           "severity": "medium",
           "category": null,
           "file": null,
           "line": null,
-          "finding": "table plus guard list describes what units still need",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": null,
-          "file": null,
-          "line": null,
-          "finding": "'operator approved 2026-12-06' is an operator decision",
+          "finding": "`*` authorises nothing beyond what the operator approved, and the new sentence says so honestly",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
@@ -106,18 +71,19 @@
           "category": null,
           "file": null,
           "line": null,
-          "finding": "brief consistent about which units change traces",
+          "finding": "unit-bound FC rows are a working feature of the gate",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-06T11:23:57.427598+00:00",
+      "completed_at": "2026-12-06T11:30:57.846642+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus"
+      "model_tier": "opus",
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9"
     },
     "external_code": {
       "review_type": "external_code",
@@ -138,13 +104,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T11:21:33.578341+00:00",
+      "completed_at": "2026-12-06T11:30:10.339302+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass"
+      "verdict": "pass",
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9"
     },
     "plan_internal": {
       "review_type": "plan_internal",
