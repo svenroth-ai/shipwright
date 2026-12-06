@@ -158,7 +158,7 @@ def promote(root: Path | str, local_root: Path | str | None = None) -> bool:
 
 
 def line(record: dict) -> str:
-    """The banner sentence: ``Audit for release v0.38.0 (base abc1234): 3 open findings`` (+ ``, unverified``)."""
+    """The banner sentence: ``Audit for release v0.38.0 (base abc1234), ran 2026-12-04: 3 open findings`` (+ ``, unverified``)."""
     base = f" (base {record['base_commit'][:7]})" if record.get("base_commit") else ""
     open_n = record.get("open_findings")
     if record.get("verdict") == "incomplete":
@@ -168,4 +168,8 @@ def line(record: dict) -> str:
     else:
         said = f"{open_n} open finding{'' if open_n == 1 else 's'}"
     tail = "" if record.get("verified", True) else ", unverified"
-    return f"Audit for release {record['release']}{base}: {said}{tail}"
+    try:
+        ran = f", ran {_utc(record['ran_at']).date().isoformat()}"
+    except (KeyError, TypeError, ValueError):
+        ran = ""
+    return f"Audit for release {record['release']}{base}{ran}: {said}{tail}"

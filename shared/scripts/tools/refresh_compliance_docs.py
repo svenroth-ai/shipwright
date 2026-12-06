@@ -52,7 +52,7 @@ from tools.compliance_git import (  # noqa: E402
 )
 from tools.compliance_adopt_stamp import deliver_stamp_adopted  # noqa: E402
 from tools.compliance_refresh_produce import git, produce  # noqa: E402
-from tools.release_audit_flow import promote as promote_release_audit, run as run_release_audit, stage_record, unpromote  # noqa: E402
+from tools.release_audit_flow import promote as promote_release_audit, record_bytes as release_audit_bytes, run as run_release_audit, stage_record, unpromote  # noqa: E402
 
 __all__ = ["deliver_stage", "main", "verify_commit"]
 
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     # NEXT run would then refuse preflight over changes they never made (Stage-2
     # code review, medium).
     index_before = index_entries(root)  # F8: what the index held, so a refusal can unstage what this run staged
-    slot_before = None if args.pr else promote_release_audit(root)[1]  # the documents render the record the release commit carries
+    slot_before = promote_release_audit(root)[1]  # the documents render the record the commit carries
     try:
         produced, payload = produce(
             root, args.run_id, base_sha, release, allow_shrink=args.allow_shrink)
@@ -257,17 +257,17 @@ def main(argv: list[str] | None = None) -> int:
             # discard an operator edit while cleaning up after a refusal that was
             # not theirs (external code review, openai/medium). F8: the index too.
             produced["unstaged"], produced["unstage_failed"] = restore_index(root, index_before)
-            if not args.pr:
-                unpromote(root, slot_before)
+            unpromote(root, slot_before)
             print(json.dumps(produced, indent=2))
             return 1
 
-        delivered = (deliver_pr(root, produced, payload) if args.pr
+        slot = release_audit_bytes(root)
+        delivered = (deliver_pr(root, produced, payload, slot) if args.pr
                      else deliver_stage(root, produced, payload, release))
         if not args.pr:
             stage_record(root, delivered)
-            if delivered.get("status") != "ok":
-                unpromote(root, slot_before)
+        if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
+            unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
         # opposite for its own refusals (Stage-3 doubt D5). The difference is what
@@ -278,8 +278,7 @@ def main(argv: list[str] | None = None) -> int:
         # The cost is stated rather than hidden: an uncommitted operator edit to
         # one of the seven does not survive a crash here.
         moved, unresolved = restore_to_head(root)
-        if not args.pr:
-            unpromote(root, slot_before)
+        unpromote(root, slot_before)
         print(json.dumps({
             "status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
             "restored": moved, "unresolved": unresolved,

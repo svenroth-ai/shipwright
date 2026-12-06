@@ -79,7 +79,7 @@ def _gh_pr_create(root: Path, base: str, head: str, title: str, body: str) -> tu
     return done.returncode, (done.stdout or done.stderr or "").strip()[-400:]
 
 
-def deliver_pr(root: Path, result: dict, payload: dict[str, bytes]) -> dict:
+def deliver_pr(root: Path, result: dict, payload: dict[str, bytes], extra: dict[str, bytes] | None = None) -> dict:
     """Take-the-set on a fresh branch, then an ordinary pull request.
 
     "Nothing else can ride along" holds by CONSTRUCTION rather than by a check
@@ -121,8 +121,15 @@ def deliver_pr(root: Path, result: dict, payload: dict[str, bytes]) -> dict:
             result["detail"] = "could not restore the worktree to the base commit"
             result["restored"], result["unresolved"] = restore_to_head(root)
             return result
-        write_back(root, payload)
+        extra = extra or {}   # files beside the seven that the refresh commit carries (the release audit record)
+        write_back(root, {**payload, **extra})
         staged = staged_difference(root, sorted(REFRESH_SET))
+        for rel in sorted(extra) if staged is not None else ():
+            if git(root, "add", "-f", "--", rel).returncode != 0:
+                staged = None
+                break
+            if (git(root, "diff", "--cached", "--name-only", "--", rel).stdout or "").strip():
+                staged.append(rel)
         if staged is None:
             result["status"] = "stage_failed"
             result["detail"] = "git could not stage the evidence paths"
@@ -135,7 +142,7 @@ def deliver_pr(root: Path, result: dict, payload: dict[str, bytes]) -> dict:
             return result
         commit = git(root, "commit", "-m",
                      docs_commit_message(base_sha, result.get("run_id") or "compliance-docs-refresh"),
-                     "--", *sorted(REFRESH_SET))
+                     "--", *sorted(REFRESH_SET), *sorted(extra))
         if commit.returncode != 0:
             result["status"] = "commit_failed"
             result["detail"] = (commit.stderr or "")[-400:]

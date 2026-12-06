@@ -44,7 +44,7 @@ def root(tmp_path: Path) -> Path:
 def test_the_note_names_the_release_and_its_base_commit_first(root: Path):
     _release(root)
     note = freshness_note(root, as_of=_AS_OF)
-    assert note == "Consistency-audit: Audit for release v0.38.0 (base abc1234): 3 open findings"
+    assert note == "Consistency-audit: Audit for release v0.38.0 (base abc1234), ran 2026-12-04: 3 open findings"
 
 
 @pytest.mark.covers("FR-01.11")
@@ -52,7 +52,7 @@ def test_an_on_demand_run_is_a_second_clause_not_the_headline(root: Path):
     _release(root)
     record_audit_run(root, statuses=["pass"], any_fail=False, ran_at="2026-12-05T08:00:00+00:00")
     note = freshness_note(root, as_of=_AS_OF)
-    assert note.startswith("Consistency-audit: Audit for release v0.38.0 (base abc1234): 3 open findings; on demand: last run 2026-12-05")
+    assert note.startswith("Consistency-audit: Audit for release v0.38.0 (base abc1234), ran 2026-12-04: 3 open findings; on demand: last run 2026-12-05")
     assert "\n" not in note
     section = "\n".join(render_consistency_audit(root, as_of=_AS_OF))
     assert section.index("Audit for release v0.38.0") < section.index("On-demand runs: last run 2026-12-05")

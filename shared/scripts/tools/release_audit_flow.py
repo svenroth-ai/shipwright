@@ -129,6 +129,14 @@ def promote(root: Path) -> tuple[bool, bytes | None]:
         return False, before
 
 
+def record_bytes(root: Path) -> dict[str, bytes]:
+    """The committed slot as the ``--pr`` delivery carries it (``{}`` when there is none)."""
+    try:
+        return {record_lib.REL: (root / record_lib.REL).read_bytes()}
+    except OSError:
+        return {}
+
+
 def unpromote(root: Path, before: bytes | None) -> None:
     """A refused or crashed stage puts the committed slot back as it found it (a dirty tree stops the next run's preflight)."""
     path = root / record_lib.REL

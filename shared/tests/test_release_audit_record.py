@@ -78,7 +78,7 @@ def test_a_clean_audit_records_verified_with_its_open_findings_and_leaves_no_car
     assert code == 0 and payload["release_audit"]["card"] is None and _cards(tmp_path) == []
     _, local = rec.load(tmp_path, rec.RUNTIME_REL)
     assert local["verified"] is True and local["open_findings"] == 2 and local["verdict"] == "fail"
-    assert rec.line(local) == f"Audit for release v1.2.3 (base {SHA[:7]}): 2 open findings"
+    assert rec.line(local) == f"Audit for release v1.2.3 (base {SHA[:7]}), ran {local['ran_at'][:10]}: 2 open findings"
 
 
 @pytest.mark.covers("FR-01.11")
@@ -162,7 +162,7 @@ def test_a_damaged_or_hostile_record_is_invalid_never_rendered_as_text(tmp_path)
     path.write_text(json.dumps({rec.SLOT: {"release": "v1.0.0", "ran_at": NOW, "open_findings": "3", "checks": {"pass": "x"}}}), encoding="utf-8")
     status, record = rec.load(tmp_path)   # only the two required keys: an older record still renders
     assert status == rec.VALID and record["open_findings"] is None and record["verified"] is True
-    assert rec.line(record) == "Audit for release v1.0.0: open findings not reported"
+    assert rec.line(record) == "Audit for release v1.0.0, ran 2026-12-05: open findings not reported"
 
 
 @pytest.mark.covers("FR-01.11")
@@ -316,3 +316,11 @@ def test_a_slot_a_consumer_gitignore_hides_is_still_staged(tmp_path):
     flow.stage_record(tmp_path, result)
     assert result["status"] == "ok" and result["evidence_pathspec"] == [rec.REL]
     assert rec.REL in _git(tmp_path, "diff", "--cached", "--name-only")
+
+
+@pytest.mark.covers("FR-01.11")
+def test_the_banner_sentence_carries_the_date_the_audit_ran_after_the_release_name(tmp_path):
+    record, _ = rec.build(release="v2.0.0", base_commit=SHA, ran=True, summary=summary_lib.summarize(_result([])), expected_ids=None,
+                          ran_at="2026-12-04T23:30:00+00:00")
+    assert rec.line(record) == f"Audit for release v2.0.0 (base {SHA[:7]}), ran 2026-12-04: 0 open findings"
+    assert rec.line({**record, "ran_at": "garbage"}).startswith(f"Audit for release v2.0.0 (base {SHA[:7]}): ")
