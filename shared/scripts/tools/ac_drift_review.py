@@ -107,8 +107,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project_root).resolve()
-    if not root.is_dir() or bool(args.intent_json) != bool(args.intent_key) or args.max_frs < 0:
-        print("ac_drift_review: need an existing --project-root, --intent-json together with --intent-key, and --max-frs of 0 or more", file=sys.stderr)
+    if not root.is_dir() or bool(args.intent_json) != bool(args.intent_key) or args.max_frs < 0 or (args.changed_since or "x").startswith("-"):
+        print("ac_drift_review: need an existing --project-root, --intent-json together with --intent-key, --max-frs of 0 or more, and a --changed-since ref that does not start with a dash", file=sys.stderr)
         return 2
     plugin = _compliance(_REPO)
     if not (args.catalog_file and args.intent_json) and str(plugin) not in sys.path:  # only the project readers need the plugin's modules
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
         intent, note = (inputs.fixture_intent(Path(args.intent_json), args.intent_key), "") if args.intent_json else inputs.project_intent(root)
     except (ValueError, OSError, KeyError) as exc:
         print(f"ac_drift_review: cannot read the inputs: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
-        return 2
+        return 0 if args.changed_since and not args.catalog_file else 2   # after a change, a project without readable criteria has nothing to review: not applicable, never a failure
     routes = _routes(catalog)
     touched: dict = {"frs": [], "over_limit": []}
     if args.changed_since:
@@ -134,8 +134,10 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         print("ac_drift_review: unknown requirement(s): " + ", ".join(unknown), file=sys.stderr)
         return 2
-    if not wanted:
-        return 0   # nothing to review: no model, no agent file needed
+    if not wanted:   # nothing to review: no model, no agent file needed
+        if args.evidence:
+            Path(args.evidence).write_text(json.dumps({"intent_note": note, "touched": touched, "results": []}, indent=2) + "\n", encoding="utf-8")
+        return 0
     if args.dry_run:
         for fr in wanted:
             print(review.call1_input({i: t for i, t in catalog["acs"].items() if i.rsplit(".AC", 1)[0] == fr}))

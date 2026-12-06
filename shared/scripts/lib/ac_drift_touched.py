@@ -69,8 +69,13 @@ def from_event(event: dict | None) -> dict[str, list[str]]:
 def from_diff(diff_text: str) -> dict[str, list[str]]:
     """``{FR: ["named in the diff"]}`` from the added and removed lines of a unified diff (file headers are not lines of the change)."""
     out: dict[str, list[str]] = {}
+    in_header = False   # between "diff --git" and the first "@@" the +++/--- lines are file names; after it every +/- line is content
     for line in diff_text.splitlines():
-        if line[:1] in "+-" and not line.startswith(("+++", "---")):
+        if line.startswith("diff --git"):
+            in_header = True
+        elif line.startswith("@@"):
+            in_header = False
+        elif not in_header and line[:1] in ("+", "-"):
             for fr in _FR.findall(line):
                 out[fr] = ["named in the diff"]
     return out

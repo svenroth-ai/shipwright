@@ -42,7 +42,26 @@ def change_diff(root: Path, base_ref: str) -> str:
         raise ValueError("git diff timed out") from exc
     if done.returncode != 0:
         raise ValueError(f"git diff against {base_ref} failed")
-    return done.stdout
+    return done.stdout + _untracked_as_added(root)
+
+
+def _untracked_as_added(root: Path, limit_bytes: int = 200_000) -> str:
+    """New files git does not track yet (F1 runs before the commit) as ``+`` lines of a diff, so an FR marker in a new test file counts."""
+    import subprocess  # noqa: PLC0415
+    try:
+        listed = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "-z", "--", ".", ":(exclude).shipwright"],
+                                capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("git ls-files timed out") from exc
+    out = []
+    for rel in (listed.stdout.split("\0") if listed.returncode == 0 else []):
+        path = root / rel
+        try:
+            if rel and path.is_file() and path.stat().st_size <= limit_bytes:
+                out.append("diff --git a/x b/x\n@@ -0,0 +1 @@\n" + "".join("+" + ln + "\n" for ln in path.read_text(encoding="utf-8", errors="replace").splitlines()))
+        except OSError:
+            continue
+    return "\n".join(out)
 
 
 def fixture_catalog(path: Path) -> dict:

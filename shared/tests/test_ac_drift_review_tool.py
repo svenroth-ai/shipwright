@@ -129,6 +129,7 @@ def test_the_project_readers_work_for_real_in_a_process_of_their_own():
 
 def _git_project(tmp_path: Path) -> Path:
     import subprocess
+    tmp_path.mkdir(parents=True, exist_ok=True)
     run = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)  # noqa: E731
     spec = tmp_path / ".shipwright" / "planning" / "01-x" / "spec.md"
     spec.parent.mkdir(parents=True)
@@ -147,11 +148,11 @@ def test_a_change_runs_the_reviewer_on_the_requirements_it_touches_and_on_no_oth
     spec = project / ".shipwright" / "planning" / "01-x" / "spec.md"
     spec.write_text(spec.read_text(encoding="utf-8").replace("- [AC02] Alpha two.", "- [AC02] Alpha two.\n- [AC03] Alpha three."), encoding="utf-8")
     (project / "test_x.py").write_text("# covers FR-01.02/AC01\n", encoding="utf-8")
-    __import__("subprocess").run(["git", "-C", str(project), "add", "-N", "test_x.py"], check=True)       # a new file is part of the change
-    (project / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.03"]}), encoding="utf-8")
+    (project / ".shipwright" / "runs").mkdir(parents=True, exist_ok=True)
+    (project / ".shipwright" / "runs" / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.03"]}), encoding="utf-8")
     fine = {"verdict": "consistent", "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": "On topic."}
     _model(monkeypatch, *[{"summary": SUMMARY}, fine] * 3)
-    assert tool.main(_touch_args(project, "--event-json", str(project / "event.json"), "--json")) == 0
+    assert tool.main(_touch_args(project, "--event-json", str(project / ".shipwright" / "runs" / "event.json"), "--json")) == 0
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert [(r["fr"], r["touched_by"]) for r in rows] == [("FR-01.01", ["spec"]), ("FR-01.03", ["event"]), ("FR-01.02", ["mention"])]
 
@@ -180,9 +181,13 @@ def test_a_finding_the_second_reading_does_not_confirm_writes_no_card(project, m
     assert out["verdict"] == "disputed" and out["card"] == "none" and not read_all_items(project)
 
 
-def test_changed_since_with_a_catalog_file_or_a_bad_ref_is_exit_2(project, capsys):
-    assert tool.main(_args(project, "--changed-since", "HEAD")) == 2
-    assert tool.main(["--project-root", str(project), "--changed-since", "no-such-ref"]) == 2
+def test_changed_since_bad_arguments_are_exit_2_and_a_project_without_criteria_is_not_applicable(project, tmp_path, monkeypatch, capsys):
+    assert tool.main(_args(project, "--changed-since", "HEAD")) == 2                                  # a fixture catalog has no diff to read
+    git_project = _git_project(tmp_path / "g")
+    assert tool.main(["--project-root", str(git_project), "--changed-since", "no-such-ref"]) == 2
+    assert "cannot work out what the change touches" in capsys.readouterr().err
+    assert tool.main(["--project-root", str(git_project), "--changed-since=--output=x"]) == 2   # a ref that is an option is refused
+    assert tool.main(["--project-root", str(project), "--changed-since", "HEAD"]) == 0              # no spec.md at all: nothing to review
 
 
 def test_a_negative_cap_is_exit_2_and_a_change_touching_nothing_needs_no_agent_file(tmp_path, monkeypatch, capsys):

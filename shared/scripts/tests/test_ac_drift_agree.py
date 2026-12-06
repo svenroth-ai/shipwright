@@ -131,8 +131,10 @@ def test_the_spec_source_names_added_reworded_removed_and_new_requirements():
 def test_event_and_diff_sources_ignore_headers_junk_and_foreign_ids():
     assert set(tc.from_event({"affected_frs": ["FR-01.02", "nonsense", 5], "new_frs": ["FR-01.04"]})) == {"FR-01.02", "FR-01.04"}
     assert tc.from_event(None) == {} and tc.from_event({"affected_frs": "FR-01.01"}) == {}
-    diff = "--- a/FR-09.01.txt\n+++ b/FR-09.02.txt\n@@ -1 +1 @@\n-# covers FR-01.01/AC01\n+# covers FR-01.02/AC03 and FR-01.30\n context FR-01.05\n"
+    diff = "diff --git a/x b/x\n--- a/FR-09.01.txt\n+++ b/FR-09.02.txt\n@@ -1 +1 @@\n-# covers FR-01.01/AC01\n+# covers FR-01.02/AC03 and FR-01.30\n context FR-01.05\n"
     assert set(tc.from_diff(diff)) == {"FR-01.01", "FR-01.02", "FR-01.30"}
+    real = "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1 +1 @@\n--- FR-01.02 old comment\n+++ FR-01.03 new comment\n"
+    assert set(tc.from_diff(real)) == {"FR-01.02", "FR-01.03"}                                  # content lines that start with -- or ++ are content
 
 
 def test_select_merges_sources_orders_by_priority_caps_and_reports_the_rest():
@@ -159,6 +161,5 @@ def test_the_change_that_adds_a_known_deviation_reaches_its_requirement_and_an_u
     new = {"acs": acs, "titles": titles, "fr_text": {}}
     before = {**new, "acs": {i: t for i, t in acs.items() if i not in label["seeded"]}}
     assert label["fr"] in tc.from_specs(before, new)                                    # the change that brought the foreign criteria in
-    other = {**new, "acs": {i: t for i, t in acs.items() if not i.startswith(label["fr"] + ".") or i not in label["seeded"]}}
     unrelated = {**new, "acs": {**acs, "FR-99.99.AC01": "x"}, "titles": {**titles, "FR-99.99": "y"}}
-    assert label["fr"] not in tc.from_specs(new, unrelated) and other  # a change elsewhere does not reach it: a drift already in place waits for the next touch
+    assert label["fr"] not in tc.from_specs(new, unrelated)   # a change elsewhere does not reach it: a drift already in place waits for the next touch
