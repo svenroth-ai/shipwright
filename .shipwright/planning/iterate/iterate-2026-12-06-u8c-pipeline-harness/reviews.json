@@ -106,42 +106,33 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "medium",
           "category": "correctness",
-          "file": "shared/testkit/install_scratch.py",
-          "line": 101,
-          "finding": "find_git asked the host PATH first, so a shim or batch file could win on Windows.",
-          "suggestion": "take git from the Git for Windows install of bash first (fixed in 56ddef011)",
+          "file": "shared/tests/test_scenario_install.py",
+          "line": 189,
+          "finding": "missing-tool naming not proven by a bound test; build() had no windows seam.",
+          "suggestion": "pass windows through build and assert the message (fixed)",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 1845,
+          "finding": "AC10 wording stronger than the non-Windows branch.",
+          "suggestion": "qualify by platform (fixed)",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/testkit/install_scratch.py",
-          "line": 133,
-          "finding": "missing-tools message pointed at bash on non-Windows hosts.",
-          "suggestion": "name the place by platform (fixed)",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/testkit/install_scratch.py",
-          "line": 93,
-          "finding": "POSIX tool paths could be relative.",
-          "suggestion": "resolve to absolute (fixed)",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/testkit/install_scratch.py",
-          "line": 67,
-          "finding": "find_bash does not look at Scoop or user-scope Git installs.",
-          "suggestion": "optional, not done (the runner uses Program Files)",
+          "file": "shared/tests/test_scenario_install.py",
+          "line": 166,
+          "finding": "unused monkeypatch fixture.",
+          "suggestion": "remove (fixed)",
           "source": "code-reviewer"
         },
         {
@@ -149,20 +140,20 @@
           "category": "readability",
           "file": "shared/testkit/install_scratch.py",
           "line": 108,
-          "finding": "one blank line between definitions.",
-          "suggestion": "two (fixed)",
+          "finding": "find_git recomputed root; nested conditional in _bash_root.",
+          "suggestion": "reuse root, bind is_windows (fixed)",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-06T03:18:57.836370+00:00",
+      "completed_at": "2026-12-06T04:06:25.554231+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6aa143b4e1ec3b9344e04714e1824ba3c98381c3"
+      "reviewed_commit": "f39f317406f7a77318d412a4ce047a78a9b8cfb0"
     },
     "doubt": {
       "review_type": "doubt",

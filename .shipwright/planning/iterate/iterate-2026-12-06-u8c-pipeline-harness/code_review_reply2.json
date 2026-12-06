@@ -1,5 +1,0 @@
-{"section":"iterate-2026-12-06-u8c-pipeline-harness (delta f39f31740 vs 71910ce07, portable resolver tests)","verdict":"PASS","review":[
-{"severity":"medium","category":"correctness","file":"shared/tests/test_scenario_install.py","line":189,"finding":"missing-tool naming not proven by a bound test; build() had no windows seam.","suggestion":"pass windows through build and assert the message (fixed)"},
-{"severity":"medium","category":"correctness","file":".shipwright/planning/01-adopted/spec.md","line":1845,"finding":"AC10 wording stronger than the non-Windows branch.","suggestion":"qualify by platform (fixed)"},
-{"severity":"low","category":"readability","file":"shared/tests/test_scenario_install.py","line":166,"finding":"unused monkeypatch fixture.","suggestion":"remove (fixed)"},
-{"severity":"low","category":"readability","file":"shared/testkit/install_scratch.py","line":108,"finding":"find_git recomputed root; nested conditional in _bash_root.","suggestion":"reuse root, bind is_windows (fixed)"}]}
