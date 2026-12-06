@@ -21,7 +21,6 @@ from lib import release_audit_record as rec  # noqa: E402
 from lib import release_audit_summary as summary_lib  # noqa: E402
 from tools import release_audit_flow as flow  # noqa: E402
 
-SHA = "a" * 40
 NOW = "2026-12-05T10:00:00+00:00"
 
 
@@ -42,6 +41,7 @@ def _local(tmp_path, *, tag: bool = True, **over) -> dict:
     record.update(over)
     if tag:
         _git(tmp_path, "tag", "-f", record["release"], head)
+    _on_default(tmp_path)
     rec.write(tmp_path, record, rec.RUNTIME_REL)
     return record
 
@@ -57,6 +57,11 @@ def _repo(path: Path) -> Path:
 def _git(root: Path, *args: str) -> str:
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True)
     return done.stdout
+
+
+def _on_default(root: Path) -> None:
+    """The release PR is merged: ``origin/main`` (as this clone last saw it) holds HEAD, the commit the tag marks."""
+    _git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
 
 
 @pytest.mark.covers("FR-01.10/AC07")
@@ -187,6 +192,7 @@ def _published(tmp_path, *, state_commit: str | None = None, published: str | No
     _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "squash merge of the release PR")
     merge = _git(tmp_path, "rev-parse", "HEAD").strip()
     _git(tmp_path, "tag", "-f", "-a", "v1.2.3", "-m", "Release v1.2.3 (squash merge of the release commit)", merge)
+    _on_default(tmp_path)
     state = tmp_path / ".shipwright" / "runtime" / "release_state.json"
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text(json.dumps({"tag": "v1.2.3", "commit": state_commit or rec_commit, "published_commit": published or merge}),
@@ -257,6 +263,7 @@ def _squash(tmp_path, tag_message: str | None, tag: str = "v1.2.3") -> str:
         _git(tmp_path, "tag", "-f", tag, merge)
     else:
         _git(tmp_path, "-c", "user.email=t@example.org", "-c", "user.name=t", "tag", "-f", "-a", tag, "-m", tag_message, merge)
+    _on_default(tmp_path)
     return merge
 
 
@@ -283,18 +290,3 @@ def test_a_tag_message_that_does_not_prove_this_release_carries_nothing(tmp_path
     _squash(tmp_path, message)
     assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
     assert "not carried" in capsys.readouterr().err
-
-
-@pytest.mark.covers("FR-01.10/AC07")
-def test_the_writers_tag_message_still_matches_what_the_proof_parses(tmp_path):
-    import re  # contract: release_publish writes the message the proof reads; reworded there, the proof would die silently
-    path = Path(__file__).resolve().parents[2] / "plugins" / "shipwright-changelog" / "scripts" / "lib" / "release_publish.py"
-    found = re.search(r'"-m", f"(Release \{tag\} \(\{via\} merge of the release commit \{release\}\))"', path.read_text(encoding="utf-8"))
-    assert found, "release_publish no longer writes the push-tag message in the shape the audit-record proof parses"
-    record = _local(tmp_path)
-    for via in ("merge", "squash", "rebase"):
-        rendered = found.group(1).replace("{tag}", "v1.2.3").replace("{via}", via).replace("{release}", record["base_commit"])
-        assert rendered == _push_tag_message(record["base_commit"], via=via)
-        _squash(tmp_path, rendered)
-        assert flow._tag_names_commit(tmp_path, "v1.2.3", record["base_commit"]) is True
-

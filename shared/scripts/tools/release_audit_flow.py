@@ -22,6 +22,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib import release_audit_record as record_lib  # noqa: E402
+from lib.branch_base import resolve_default_branch  # noqa: E402
 from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
 from tools.compliance_refresh_produce import git  # noqa: E402
@@ -153,13 +154,26 @@ def _tag_names_commit(root: Path, tag: str, base_commit: str) -> bool:
         return False
     done = git(root, "cat-file", "tag", f"refs/tags/{tag}")
     body = (done.stdout or "").partition("\n\n")[2].strip() if done.returncode == 0 else ""
-    found = re.fullmatch(rf"Release {re.escape(tag)} \((?:merge|squash|rebase) merge of the release commit ([0-9a-f]{{40}})\)", body)
+    found = re.fullmatch(rf"Release {re.escape(tag)} \((?:merge|squash|rebase) merge of the release commit ([0-9a-f]{{40}}(?:[0-9a-f]{{24}})?)\)", body)
     return bool(found) and found.group(1).startswith(base_commit)
+
+
+def _on_default_branch(root: Path, tip: str) -> bool:
+    """``True`` when ``tip`` is an ancestor of ``origin/<default>`` as this clone last saw it (never fetches). A tag made
+    by ``commit-and-tag`` exists long before its PR merges, and a closed PR leaves it behind: only a commit the default
+    branch holds is a release that shipped. A missing ref or any git error is ``False`` (the record is skipped)."""
+    try:
+        ref = f"refs/remotes/origin/{resolve_default_branch(cwd=str(root))}"
+        return git(root, "rev-parse", "-q", "--verify", ref).returncode == 0 and \
+            git(root, "merge-base", "--is-ancestor", tip, ref).returncode == 0
+    except Exception:  # noqa: BLE001 - fail-safe: what cannot be proved is not carried
+        return False
 
 
 def _not_carried(release: str, base_commit: str) -> bool:
     sys.stderr.write(f"[compliance] release audit record for {release} not carried: tag {release} does not prove its base commit "
-                     f"{base_commit[:7]} (missing, moved without proof, signed or reworded, or an aborted or rewritten release)\n")
+                     f"{base_commit[:7] or '(none recorded)'} on the default branch (missing, not merged yet, moved without proof, "
+                     f"signed or reworded, or an aborted or rewritten release)\n")
     return False
 
 
@@ -170,6 +184,9 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
     aborts there and is cut again must not leave its first attempt's record in the next release's documents. Fail-safe:
     anything this cannot prove (no tag, a tag on another commit, a record without its base commit) skips the record; it
     never carries a wrong claim.
+
+    Every proof counts only once the tag's commit is on ``origin/<default>`` (:func:`_on_default_branch`): the local tag
+    of a release whose PR is still open, or was closed unmerged, proves nothing.
 
     The tag marks the audited commit R, or, once ``push-tag`` has moved it onto the PR's squash/rebase merge commit S, S
     with proof that S is R's merge: the release record (``release_state.json``: R as ``commit``, S as ``published_commit``)
@@ -184,7 +201,7 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
     for tag in dict.fromkeys((release, "v" + release.lstrip("v"))):
         done = git(root, "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}")
         tip = (done.stdout or "").strip()
-        if done.returncode != 0 or not tip:
+        if done.returncode != 0 or not tip or not _on_default_branch(root, tip):
             continue
         if tip.startswith(base):
             return True

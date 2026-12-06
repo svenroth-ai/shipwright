@@ -21,6 +21,7 @@ from tools import release_audit_flow as flow  # noqa: E402
 def _local(root: Path) -> None:
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     git(root, "tag", "v1.2.3", head)   # the release was tagged: its local record may be carried
+    git(root, "update-ref", "refs/remotes/origin/main", head)   # and its PR is merged: origin/main holds the tagged commit
     record, _ = rec.build(release="v1.2.3", base_commit=head, ran=False, summary=None, expected_ids=None,
                           ran_at="2026-12-05T10:00:00+00:00")
     rec.write(root, record, rec.RUNTIME_REL)
