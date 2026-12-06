@@ -10,7 +10,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from conversion_panel_helpers import CAND_A, ID, T, Fake, ask_all, finish, make  # noqa: E402
+from conversion_panel_helpers import CAND_A, DEFINITION, ID, NOW, T, Fake, Ledger, ask_all, finish, make, view  # noqa: E402
+from lib import conversion_panel as panel  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
 from test_conversion_panel_cli import AUTH, git, grant, project, record, run  # noqa: E402
 
@@ -118,3 +119,24 @@ def test_an_unrefreshable_main_branch_turns_the_outside_voices_off_when_a_remote
     assert run(root, "prepare")[0] == 0
     rc, out, _ = run(root, "external", transport=fake)
     assert rc == 0 and fake.calls == [] and "could not be refreshed" in out
+
+def test_a_stored_keep_or_needs_promise_or_a_foreign_row_that_the_votes_do_not_give_fails_the_check(tmp_path):
+    root, d, rec = make(tmp_path)
+    ask_all(rec, root, d, Fake(), internal="keep")
+    finish(rec, root, d)
+    sealed = json.loads((d / "panel.json").read_text(encoding="utf-8"))
+    sealed["resolved"][ID].update(outcome="keep")
+    assert any("without three keep votes" in p for p in prec.verify(sealed))
+    sealed["resolved"][ID].update(outcome="later", needs_promise=True)
+    assert any("does not follow from its votes" in p for p in prec.verify(sealed))
+    sealed["resolved"]["x::y"] = {"id": "T-09", "outcome": "later", "cause": "split", "needs_promise": False}
+    assert any("names no candidate" in p for p in prec.verify(sealed))
+
+
+def test_a_reply_that_names_a_claude_model_is_refused_on_the_codex_route_too(tmp_path):
+    root, d, rec = make(tmp_path)
+    by = panel.dossiers(DEFINITION, view(root), rec)
+    bad = {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "codex", "model": "anthropic/claude-opus-5-5"}
+    from lib import conversion_panel_voices as voices
+    entry = voices.ask_external(rec, Ledger(d / "l.json", 5), voice="gpt", test=ID, dossier=by[ID], transport=lambda *a: bad, now=lambda: NOW)
+    assert entry["verdict"] is None and entry["cause"] == "refused"

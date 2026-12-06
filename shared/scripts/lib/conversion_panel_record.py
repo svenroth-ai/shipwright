@@ -99,10 +99,18 @@ def verify(rec: object) -> list[str]:
         if (a["verdict"] is None) == (a["cause"] is None) or (a["verdict"] is not None and not _verdict_ok(a["verdict"])) or (a["cause"] is not None and a["cause"] not in CAUSES):
             errs.append(f"the answer of {a['voice']} for {a['test']} is neither a valid verdict nor a known cause")
     for tid, row in (rec.get("resolved") or {}).items():   # a stored outcome is checked against the votes it rests on
-        if not isinstance(row, dict) or row.get("outcome") != "remove":
+        if not isinstance(row, dict) or tid not in rec["candidates"]:
+            errs.append(f"a resolved row names no candidate ({tid})")
             continue
-        cand = rec["candidates"].get(tid) or {}
-        said = {a["voice"]: (a["verdict"] or {}).get("disposition") for a in rec["answers"] if isinstance(a, dict) and a.get("test") == tid}
-        if not cand.get("eligible") or cand.get("screen") or set(said) != set(VOICES) or set(said.values()) != {"remove"}:
+        cand = rec["candidates"][tid]
+        votes = {a["voice"]: a["verdict"] for a in rec["answers"] if isinstance(a, dict) and a.get("test") == tid and a.get("verdict")}
+        said = {v["disposition"] for v in votes.values()}
+        full = set(votes) == set(VOICES) and not cand.get("screen")
+        wants = any(v.get("needs_promise") for v in votes.values())
+        if row.get("outcome") == "remove" and not (full and said == {"remove"} and cand.get("eligible")):
             errs.append(f"{tid} is resolved as remove without three remove votes on an eligible, screened-clean candidate")
+        elif row.get("outcome") == "keep" and not (full and said == {"keep"}):
+            errs.append(f"{tid} is resolved as keep without three keep votes")
+        elif row.get("outcome") not in ("remove", "keep", "later") or bool(row.get("needs_promise")) != (row.get("outcome") == "keep" and wants):
+            errs.append(f"the resolved row of {tid} does not follow from its votes")
     return errs

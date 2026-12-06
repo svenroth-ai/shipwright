@@ -84,7 +84,7 @@ def test_the_record_joins_the_check_code_so_an_edit_after_the_merge_fails_the_de
     code = _code(run(repo, "gate1", "--template")[1])
     answers = json.loads((repo / T0 / "decisions.json").read_text(encoding="utf-8"))
     assert answers["t0_fingerprint"] == code
-    rec["resolved"][TEST]["outcome"] = "keep"   # the record is edited after the panel merged
+    rec["plugin"] = "edited"   # the record is edited after the panel merged (still sound, so only the check code can tell)
     (repo / T0 / "panel.json").write_text(json.dumps(rec), encoding="utf-8")
     assert _code(run(repo, "gate1")[1]) != code
     filled = {**answers, "approvals": dict.fromkeys(cd.APPROVALS, "yes"), "findings": dict.fromkeys(answers["findings"], "later")}

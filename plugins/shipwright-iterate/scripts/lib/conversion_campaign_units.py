@@ -46,7 +46,7 @@ def t0_dir(slug: str) -> str:
 
 
 def t0_unit(definition: dict, slug: str, definition_path: str) -> dict:
-    """The one unit ``init`` writes. Complexity follows the definition's ``unit_profile`` (``thin`` = small, else medium)."""
+    """The first unit ``init`` writes (the panel unit follows it). Complexity follows the definition's ``unit_profile`` (``thin`` = small, else medium)."""
     out = t0_dir(slug)
     tool = f"uv run {_TOOLS}"
     defn = f"--definition {definition_path}"

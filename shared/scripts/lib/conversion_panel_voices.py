@@ -50,9 +50,9 @@ def default_transport(config: dict, routes: dict[str, list[str]]):
 
 def _model(config: dict, reviewer: str, route: str, resolver) -> str:
     try:
-        return resolver(config, reviewer, route)
+        return resolver(config, reviewer, route) or ("codex" if route == "codex" else "")
     except ValueError:
-        return ""
+        return "codex" if route == "codex" else ""
 
 
 def ask_external(rec: dict, ledger, *, voice: str, test: str, dossier: dict, transport, now, deadline: float | None = None) -> dict:
@@ -70,7 +70,7 @@ def ask_external(rec: dict, ledger, *, voice: str, test: str, dossier: dict, tra
     route, model, raw = str(reply.get("route") or ""), str(reply.get("model") or ""), reply.get("feedback") or ""
     if reply.get("status") != "success":
         return {**add_answer(rec, voice=voice, test=test, dossier=cand_hash, at=at, route=route, model=model, cause="refused" if reply.get("status") == "skipped" else "error"), "raw": raw}
-    if not MODEL_OK[voice].match(model) and not (voice == "gpt" and route == "codex"):
+    if not MODEL_OK[voice].match(model):
         return {**add_answer(rec, voice=voice, test=test, dossier=cand_hash, at=at, route=route, model=model, cause="refused"), "raw": raw}
     if deadline is not None and time.monotonic() - started > deadline:
         return {**add_answer(rec, voice=voice, test=test, dossier=cand_hash, at=at, route=route, model=model, cause="late"), "raw": raw}
