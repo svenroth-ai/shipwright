@@ -16,7 +16,7 @@ from typing import Any
 from pathlib import Path
 
 from . import (release_cancel, release_concurrent, release_drift_sweep, release_event, release_gates, release_paths, release_resume, release_runstate,
-               release_trunk_fresh, release_upgrade_notes, release_version)
+               release_suite_gate, release_trunk_fresh, release_upgrade_notes, release_version)
 from .release_runner import Recorder, uv_script
 
 BANNER = """\
@@ -80,7 +80,7 @@ def _version_of_interrupted_breaking_release(rec: Recorder, root: Path) -> str |
 
 
 def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = None, version: str | None = None,
-            take_over: bool = False, autonomous: bool = False, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
+            take_over: bool = False, autonomous: bool = False, skip_release_suite: str | None = None, clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
     shared = release_paths.shared_root(plugin_root)
     root = rec.cwd
     ctx_args = ["--phase-task-id", phase_task_id] if phase_task_id else []
@@ -136,6 +136,15 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
                      message=f"version {chosen} is not higher than the last release tag on this branch, {on_branch}: choose a higher SemVer version "
                              "(a release that stopped after its tag is finished at Step 7, references/rerunning-a-release.md)")
     tag_exists = rec.run("tag-check", ["git", "rev-parse", "-q", "--verify", f"refs/tags/v{chosen}"]).exit == 0
+    suite = release_suite_gate.run(rec, shared, root, skip_release_suite)  # U8c: a GATE (not information), before anything is written; None for a project without the suite
+    stopped = release_suite_gate.refusal(suite)
+    if stopped:
+        return _stop(rec, 1, "release_suite_red", **facts, version=chosen, release_suite=suite, message=stopped)
+    if suite and suite["status"] != "skipped":  # the suite ran for minutes: look again, a release may have started meanwhile
+        refused, late = release_concurrent.check(rec, mode, autonomy, take_over, clock(), version)
+        if refused:
+            return refused
+        took_over = took_over or late  # an override that finds a release started during the suite is recorded like the first one
     old = release_runstate.load(root) if took_over else None
     state = release_runstate.resolve(root, chosen, tag_exists=tag_exists, clock=clock, use_env_run_id=mode == "pipeline",
                                      released=release_upgrade_notes.released(root, chosen), run_id=run_id, reuse=not took_over)
@@ -151,6 +160,8 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     state["drops_before"] = release_cancel.snapshot(root)  # what Cancel puts back (D84): taken anew on every prepare, so a re-run keeps the drops as they are now
     if took_over:  # U9: the override is part of the record
         state["took_over"] = took_over
+    if suite:  # U8c: what the gate said, and a skip with its reason
+        state["release_suite"] = {k: suite[k] for k in ("status", "detail", "failed", "minutes", "reason", "head", "dirty", "unbound") if k in suite}
     state.update(mode=mode, autonomy=autonomy, autonomy_source="pipeline" if mode == "pipeline" else ("flag" if autonomous else "default"), prepare_branch=facts["branch"], commits=len(_json_list(parsed.stdout)), trunk=base, trunk_source=source)  # facts the later steps read (the close summary, the verify)
     on_trunk = facts["branch"] in release_event.trunks(state)  # Step 7 branches on this: no head push and no PR on a trunk
     state["upgrade_pending"] = notes.get("pending", [])  # `aggregate` files them once the questions are answered
@@ -161,14 +172,14 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
         [f"Notice: the tag(s) {', '.join(odd)} are no SemVer version, so {chosen} was not compared with them"] if odd else []) + (
         ["Notice: the tags reachable from HEAD could not be listed, so the version was not compared"] if merged.exit != 0 else []) + fresh_notices + (
         [f"Notice: {release_concurrent.OVERRIDE_FLAG}: release v{took_over['version']} of run {took_over['run_id']} ({took_over['running']}) was running; "
-         "this hand release took over, and the take-over is recorded in the run state"] if took_over else []) + release_drift_sweep.notices(drift)
+         "this hand release took over, and the take-over is recorded in the run state"] if took_over else []) + release_suite_gate.notices(suite) + release_drift_sweep.notices(drift)
     return 0, {
         "status": "ok", "version": chosen, "suggested": info.get("suggested_version"), "version_reason": info.get("version_reason"),
         **facts, "trunk": base, "trunk_source": source, "on_trunk": on_trunk, "gates": gates,
         "out_of_sequence_warning": bool(context.get("requires_out_of_sequence_warning")),
         "active_phases": context.get("active_phases") or [], "skill_artifacts_to_read": context.get("skill_artifacts_to_read") or [],
         "release": {"date": state["release_date"], "run_id": state["run_id"], "reused": state["reused"], "state_file": str(release_runstate.state_path(root))},
-        "upgrade_notes": notes, "drift_sweep": drift, "notices": notices, "commits": _json_list(parsed.stdout),
+        "upgrade_notes": notes, "release_suite": suite, "drift_sweep": drift, "notices": notices, "commits": _json_list(parsed.stdout),
         "paths": {"plugin_root": str(plugin_root), "shared_root": str(shared),
                   "orchestrator": str(release_paths.orchestrator_path(plugin_root) or "")},
         "commands": rec.as_json()}

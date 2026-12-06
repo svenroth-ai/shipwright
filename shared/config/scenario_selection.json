@@ -3,6 +3,7 @@
   "max_scenarios": 2,
   "budget_minutes": 5,
   "max_hops": 3,
+  "release_suite": {"budget_minutes": 30, "_comment": "intent-pyramid U8c: the release suite (shared/scripts/tools/run_release_suite.py, run by release.py prepare) runs every bound scenario in full; budget_minutes is its deadline for the whole suite, a scenario still running then is stopped and is red."},
   "default_minutes": 3,
   "ignore_paths": [".shipwright/", "CHANGELOG-unreleased.d/"],
   "ignore_names": [
@@ -10,26 +11,26 @@
     "pyproject.toml", "plugin.json", "hooks.json", "uv.lock", ".gitignore", ".python-version",
     "lib", "tools", "scripts", "shared", "plugins", "tests", "config", "utils", "common", "helpers", "main", "cli", "core"
   ],
-  "measured": "2026-12-05, Windows native, warm uv cache, one process per test root (measure_scenario_selection.py time, run at the iterate's pre-review commit). SCN-03 binds the deploy release, health and rollback tests only: the golden release tests of shipwright-changelog are frozen by golden.lock.json and carry no mark (a mark needs an operator-approved delta).",
+  "measured": "2026-12-05 (SCN-02 and SCN-09: 2026-12-06, U8c), Windows native, warm uv cache, one process per test root (measure_scenario_selection.py time, run at the iterate's pre-review commit). SCN-03 binds the deploy release, health and rollback tests only: the golden release tests of shipwright-changelog are frozen by golden.lock.json and carry no mark (a mark needs an operator-approved delta).",
   "minutes": {
+    "SCN-01": 0.76,
+    "SCN-02": 0.2,
     "SCN-03": 0.47,
     "SCN-04": 0.09,
     "SCN-05": 0.12,
     "SCN-06": 0.02,
     "SCN-07": 0.22,
     "SCN-08": 0.08,
+    "SCN-09": 0.24,
     "SCN-10": 0.06
   },
   "unbound": {
-    "SCN-01": "no end-to-end iterate test yet: U8b builds the golden-trace harness",
-    "SCN-02": "no end-to-end pipeline test yet: U8c builds the simple-pipeline harness",
-    "SCN-09": "no install test on a fresh machine yet: U8c builds the install harness",
     "SCN-11": "Codex-backed models through Codextender: no deterministic end-to-end test, and the Codex bundle is being removed, so none is bound",
     "SCN-12": "no end-to-end bug-fix test (reproduce, failing test, fix, pull request) exists",
     "SCN-13": "no campaign end-to-end test is bound yet; the campaign composition tests under shared/tests are candidates for a later unit",
     "SCN-14": "the unattended overnight run is hard to test deterministically; deliberately left unbound in U8a instead of inventing a binding",
     "SCN-15": "no end-to-end mockup test exists",
     "SCN-16": "cost meter and reminders: the brief keeps their tests without a scenario marker",
-    "SCN-17": "marketplace update plus the output-contract check: no end-to-end test bound yet; U8c may add one with the install harness"
+    "SCN-17": "marketplace update plus the output-contract check: no end-to-end test bound yet; the U8c install harness covers installation (SCN-09) only: the update script needs a git remote and a marketplace, so it stays unbound until a harness for that exists"
   }
 }

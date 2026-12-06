@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-u8b-iterate-harness",
+  "date": "2026-12-06",
+  "section": "Iterate - feature: SCN-01 golden-trace harness",
+  "title": "SCN-01 runs as an offline golden-trace scenario test",
+  "context": "The key scenario SCN-01 (one-sentence change to a merged pull request) had no executable test, so the per-change scenario selection could never pick it.",
+  "decision": "integration-tests/test_scn01_iterate_golden_trace.py drives the real iterate tools on a scratch project with the gh stub, compares a normalised trace with a committed golden trace over three fresh runs and is bound with pytest.mark.scenario(SCN-01); SCN-01 left unbound in scenario_selection.json (0.76 min).",
+  "consequences": "A tool change that alters the iterate flow shows as golden drift (regen via _scn01_trace.py --regen, with a reason). Limits: host checks green is canned, deliver_pr.py not run, legacy root-file layout, reviews.json.lock is committed (known product defect, golden freezes it).",
+  "rationale": "External plan review (GLM revise, OpenAI revise): three independent runs, relationships asserted before normalisation, canned steps marked: all fixed. Architecture review (GLM revise: assert outcomes instead of a golden file; OpenAI approve): rejected, the unit asks for a golden trace and outcome assertions run next to it. deliver_pr via stub rejected: the stub has no checks API.",
+  "rejected": "Replay of recorded model transcripts; marking existing unit tests as SCN-01 (proves no end-to-end behaviour); running deliver_pr.py against the stub (no checks api).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

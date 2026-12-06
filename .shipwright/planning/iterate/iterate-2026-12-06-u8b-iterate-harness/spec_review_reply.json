@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Spec-compliance PASS: the diff matches the unit spec and the frozen AC106 and AC107; the canned host-checks step is a stated limit.","ac_verdicts":[{"ac":"FR-01.11.AC106","verdict":"matches"},{"ac":"FR-01.11.AC107","verdict":"matches"}]}

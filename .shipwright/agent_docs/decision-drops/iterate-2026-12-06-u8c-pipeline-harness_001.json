@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-u8c-pipeline-harness",
+  "date": "2026-12-06",
+  "section": "U8c release suite",
+  "title": "Release suite gate: slower than 30 minutes is red",
+  "context": "SCN-02 and SCN-09 had no deterministic test and nothing stopped a release while a key scenario was broken.",
+  "decision": "Two harnesses plus a suite runner gate release.py prepare in Shipwright's own repo. The 30 minute budget is a deadline: the tree is killed, the scenario is timeout and red; skip only with a recorded reason.",
+  "consequences": "A release cannot go out with a red key scenario without a recorded skip; consumers are unaffected. Gaps (fail-open config, dirty tree, no host pool slot, open skip flag) are listed in the spec-ref file.",
+  "rationale": "A warning leaves a broken scenario releasable; CI alone depends on GitHub.",
+  "rejected": "Warn only; CI only; VM install; reuse of a green suite by HEAD.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md"
+}

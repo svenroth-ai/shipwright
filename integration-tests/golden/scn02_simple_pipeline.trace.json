@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "steps": [
+    {
+      "phase": "project",
+      "split": null,
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        ".shipwright/planning/shipwright_project_interview.md",
+        "shipwright_project_config.json"
+      ]
+    },
+    {
+      "phase": "design",
+      "split": null,
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        ".shipwright/designs/design-manifest.md",
+        ".shipwright/designs/screens/01-home.html"
+      ]
+    },
+    {
+      "phase": "plan",
+      "split": "01-app",
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        ".shipwright/planning/01-app/plan.md",
+        ".shipwright/planning/01-app/sections/01-login.md"
+      ]
+    },
+    {
+      "phase": "build",
+      "split": "01-app",
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        "app/index.html",
+        "shipwright_build_config.json"
+      ]
+    },
+    {
+      "phase": "test",
+      "split": null,
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        "shipwright_test_results.json"
+      ]
+    },
+    {
+      "phase": "changelog",
+      "split": null,
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        "CHANGELOG.md"
+      ]
+    },
+    {
+      "phase": "deploy",
+      "split": null,
+      "exit": 0,
+      "gate": "pass",
+      "artifacts": [
+        "shipwright_run_config.json"
+      ]
+    }
+  ],
+  "run_status": "complete",
+  "tasks": [
+    [
+      "project",
+      null,
+      "done"
+    ],
+    [
+      "design",
+      null,
+      "done"
+    ],
+    [
+      "plan",
+      "01-app",
+      "done"
+    ],
+    [
+      "build",
+      "01-app",
+      "done"
+    ],
+    [
+      "test",
+      null,
+      "done"
+    ],
+    [
+      "changelog",
+      null,
+      "done"
+    ],
+    [
+      "deploy",
+      null,
+      "done"
+    ]
+  ],
+  "events": [
+    "phase_completed:build",
+    "phase_completed:changelog",
+    "phase_completed:deploy",
+    "phase_completed:design",
+    "phase_completed:plan",
+    "phase_completed:project",
+    "phase_completed:test",
+    "phase_started:build",
+    "phase_started:changelog",
+    "phase_started:deploy",
+    "phase_started:design",
+    "phase_started:plan",
+    "phase_started:project",
+    "phase_started:test",
+    "work_completed:build"
+  ],
+  "app": {
+    "files": [
+      "index.html"
+    ]
+  }
+}
