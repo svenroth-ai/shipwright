@@ -109,6 +109,14 @@ def touches_authorization(repo: Path, rel: str, base: str = MAIN_REF) -> bool:
     return bool(done.stdout.strip()) or bool(work.stdout.strip()) or done.returncode != 0
 
 
+def touches_any_authorization(repo: Path, base: str = MAIN_REF) -> bool:
+    """True when the branch adds or edits ANY ``panel_authorization.json`` (another campaign's too): a campaign unit never grants a right, here or elsewhere."""
+    done = _git(repo, "diff", "--name-only", f"{base}...HEAD")
+    work = _git(repo, "status", "--porcelain")
+    paths = done.stdout.splitlines() + [ln[3:] for ln in work.stdout.splitlines()]
+    return done.returncode != 0 or any(p.strip().strip(chr(34)).endswith(AUTH_FILE) for p in paths)
+
+
 class Ledger:
     """The append-only list of reservations. ``reserve`` writes (and calls ``commit``) before it returns True; it returns False when the budget is used up."""
 

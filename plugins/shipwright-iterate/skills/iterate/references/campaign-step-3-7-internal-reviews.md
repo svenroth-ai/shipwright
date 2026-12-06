@@ -23,8 +23,8 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages).
 - **Spawn only these five `subagent_type`s** — `architecture-internal-reviewer`, `opus-plan-reviewer`,
   `spec-reviewer`, `code-reviewer`, `doubt-reviewer` — never `sub-iterate-runner`, `section-builder`,
   `browser-fixer` or `general-purpose` (no recursion or fan-out; the CLAUDE.md grant covers reviewers only).
-  **One more type, only in the conversion panel unit `Tq` (dfp-binding G12): `panel-voice`**, once per candidate test with the prompt file as its whole input
-  (a fixed prompt, the test source as data, read-only tools, a strict reply schema). It is not a review pass: nothing is recorded in `reviews.json` for it, and the
+  **One more type, only in the conversion panel unit `Tq` (dfp-binding G12): `panel-voice`**, once per candidate test with the prompt text pasted inline as its whole input
+  (a fixed prompt, the test source as data, no tools, a strict reply schema). It is not a review pass: nothing is recorded in `reviews.json` for it, and the
   guard gives it its own cap (`MAX_SPAWNS` in `runner_spawn_guard.py`) instead of the three review rounds.
   Cap re-review at 2 rounds per stage; on exhaustion record `not_run --reason-code delegated-to-orchestrator`.
 - **Never `completed` for a pass whose subagent did not return.** "Completed by substitution"

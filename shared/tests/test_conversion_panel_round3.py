@@ -48,7 +48,7 @@ def test_a_local_branch_or_tag_called_origin_main_never_stands_in_for_the_remote
     fake = Fake()
     rc, out, _ = run(root, "external", transport=fake)
     assert rc == 0 and fake.calls == [] and "not committed" in out
-    assert auth.MAIN_REF == "refs/remotes/origin/main" and auth.touches_authorization(root, auth.AUTH_FILE and (T0 + "/" + auth.AUTH_FILE))
+    assert auth.MAIN_REF == "refs/remotes/origin/main" and auth.touches_authorization(root, T0 + "/" + auth.AUTH_FILE)
 
 
 def test_the_checker_has_no_flag_that_points_the_base_away_from_main(tmp_path):
@@ -81,3 +81,16 @@ def test_the_permission_being_off_does_not_hide_that_a_text_was_screened():
     assert got["t::a"]["cause"] == "screen"
     rec["candidates"]["t::a"] = {**cand, "screen": []}
     assert res.resolve(rec, {"t::a": {"eligible": True}}, auth_on=False)["t::a"]["cause"] == "authorization_off"
+
+def test_a_branch_that_adds_another_campaigns_authorization_fails_the_check_and_a_url_password_is_screened(tmp_path):
+    from lib import conversion_panel_dossier as doss
+    root = project(tmp_path, grant())
+    assert run(root, "prepare")[0] == 0 and run(root, "check")[0] == 0
+    other = root / ".shipwright/planning/campaigns/dfp-other-t0"
+    other.mkdir(parents=True)
+    (other / "panel_authorization.json").write_text(json.dumps(grant()), encoding="utf-8")
+    git(root, "add", "-f", str(other / "panel_authorization.json"))
+    git(root, "commit", "-q", "-m", "a grant for another campaign")
+    rc, out, _ = run(root, "check")
+    assert rc == 1 and "cannot change its own right" in out
+    assert doss.screen('DB_URL = "postgres://admin:S3cretPass@localhost:5432/db"') == ["credentials in a URL"]
