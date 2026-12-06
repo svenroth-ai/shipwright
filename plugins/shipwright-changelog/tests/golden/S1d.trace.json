@@ -2,7 +2,7 @@
   "all_commits": {
     "origin": [
       "chore(release): record changelog event for v0.1.0@7#f15f34e3",
-      "chore(release): v0.1.0@6#9efe937e",
+      "chore(release): v0.1.0@6#c9200d64",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: no tracked decision directories@4#82ac86ea",
@@ -11,7 +11,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v0.1.0@7#f15f34e3",
-      "chore(release): v0.1.0@6#9efe937e",
+      "chore(release): v0.1.0@6#c9200d64",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: no tracked decision directories@4#82ac86ea",
@@ -200,6 +200,7 @@
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
+        ".shipwright/compliance/release-audit.json": "<masked:judgement>",
         ".shipwright/compliance/sbom.md": "<masked:judgement>",
         ".shipwright/compliance/test-evidence.md": "<masked:judgement>",
         ".shipwright/compliance/test-traceability.json": "<masked:judgement>",
@@ -217,6 +218,10 @@
         },
         {
           "path": ".shipwright/compliance/dashboard.md",
+          "status": "A"
+        },
+        {
+          "path": ".shipwright/compliance/release-audit.json",
           "status": "A"
         },
         {
@@ -275,7 +280,7 @@
     "tags": {
       "v0.1.0": {
         "message": "Release v0.1.0",
-        "target": "chore(release): v0.1.0@6#9efe937e",
+        "target": "chore(release): v0.1.0@6#c9200d64",
         "type": "tag"
       }
     }
@@ -353,7 +358,8 @@
           ".shipwright/compliance/sbom.md",
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
-          ".shipwright/compliance/traceability-matrix.md"
+          ".shipwright/compliance/traceability-matrix.md",
+          ".shipwright/compliance/release-audit.json"
         ],
         "status": "ok"
       },

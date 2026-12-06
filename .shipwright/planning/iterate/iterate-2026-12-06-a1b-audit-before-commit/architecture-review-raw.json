@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Something must exist to get the record into the release's own commit \u2014 option 2 is the only option that achieves the stated goal \u2014 but it should exist with roughly half the moving parts proposed.\n\n2. **The smallest thing that would do.** Run the audit pre-commit with the existing lifecycle tool (a `candidate` mode/flag is fine), write the record, regenerate once, commit. Drop two pieces: (a) the `release_candidate.json` memo \u2014 the post-commit comparison can read `expected_ids` from the committed `release-audit.json` slot, which already carries the ids and the `verified: false` flag for the didn't-run case; the memo is a second, redundant copy of the same data with extra base-commit-matching logic; (b) consider running Group E only post-commit in candidate mode, since the staged-index baseline plus two-pass regeneration plus fixpoint argument is the most fragile part of the design and the post-commit run already catches that drift.\n\n3. **What it costs to keep.** A second full audit and a second regeneration on every release; a `candidate` scope in the lifecycle tool whose baseline rules (staged index, dirty-path refusal) must stay in sync with `unrelated_changes`; a gitignored memo whose base-commit matching must stay correct; the ordering guarantee that the record is staged before the final regeneration.\n\n4. **What it forecloses.** Mostly none \u2014 the record shape is additive. The candidate scope's dirty-path rule does add a new precondition on the release path; a future change that legitimately stages files outside the pathspec set will have to reason about this refusal.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: high\n- Finding: The gitignored `release_candidate.json` memo is a second channel carrying data the committed record already holds. The post-commit flow can read `expected_ids` and the pre-commit outcome from `release-audit.json` in the release commit itself; the base-commit-matching rule in the memo then becomes unnecessary (the record's own base-commit field serves the same guard).\n- Suggestion: Delete `lib/release_candidate_memo.py`; `release_audit_flow._record` reads the committed slot for expected ids and the unverified flag.\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Group E in candidate mode (staged-index baseline, second regeneration, fixpoint-by-construction argument) exists to reproduce pre-commit what the post-commit run already verifies. The comparison that matters (AC2) only needs the pre-commit finding ids, not Group E's byte-level staleness result.\n- Suggestion: Skip Group E (or run it informational-only) in candidate mode; let the post-commit run own staleness. If the ids from the pre-commit audit come from Groups A\u2013D and F\u2013I only, AC2 still holds and the fixpoint reasoning disappears.\n\n- Category: ownership\n- Severity: low\n- Finding: If the memo is kept despite the above, its base-commit-matching rule fails silently: a stale memo from an aborted release that doesn't match is just ignored, and no one notices the comparison never ran.\n- Suggestion: If kept, make a mismatched memo produce a card rather than quiet skip.\n\n- Category: proportionality\n- Severity: low\n- Finding: The cost statement (\"one more audit and one more regeneration per release\") is honest but understated: the durable cost is the candidate scope's parallel dirty-path rule, which must be kept aligned with `unrelated_changes` by test forever.\n- Suggestion: Derive the candidate dirty-path rule from the existing `unrelated_changes` function rather than duplicating it, so the alignment test becomes structural.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision** \u2014 Take option 2. The existing release workflow should audit the candidate before committing so the tagged documents carry their own audit, and it can pass the comparison data in memory.\n\n**Smallest mechanism** \u2014 Run the existing audit against the staged baseline, write the result to the existing audit record, and regenerate the documents once. Have the release command carry the finding IDs and audit outcome through the commit to the post-commit comparison and existing triage handling.\n\n**Cost to keep** \u2014 Each release adds one audit and one regeneration. Changes to audit scope or finding IDs must preserve comparability across the staged and committed inputs.\n\n**What it forecloses** \u2014 A separate process cannot resume the exact comparison after the release command exits. The brief specifies no requirement for that capability.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: The gitignored memo adds a release-state store with matching and lifecycle rules for a handoff within the same release run.  \nSuggestion: Return the pre-commit result to the release command and pass it directly to the post-commit comparison.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+    "at": "2026-12-06T13:02:27.273295+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

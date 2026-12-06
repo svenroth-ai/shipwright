@@ -286,6 +286,7 @@
   "status": [
     "A  .shipwright/compliance/change-history.md",
     "A  .shipwright/compliance/dashboard.md",
+    "A  .shipwright/compliance/release-audit.json",
     "A  .shipwright/compliance/sbom.md",
     "A  .shipwright/compliance/test-evidence.md",
     "A  .shipwright/compliance/test-traceability.json",
@@ -365,7 +366,8 @@
           ".shipwright/compliance/sbom.md",
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
-          ".shipwright/compliance/traceability-matrix.md"
+          ".shipwright/compliance/traceability-matrix.md",
+          ".shipwright/compliance/release-audit.json"
         ],
         "status": "ok"
       },

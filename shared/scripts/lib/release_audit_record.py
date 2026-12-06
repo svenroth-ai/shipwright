@@ -14,6 +14,9 @@ on-demand run happened last. Two places hold the record:
 Record: ``{kind, release, base_commit, ran_at, scope, verdict, open_findings, checks, verified}``.
 ``verified`` is false when the audit failed to run, did not complete, or its open-finding ids differ from the
 ids the caller expected (``mismatch``). None of these ever stops a release; each leaves a triage card.
+Optional ``open_ids`` (A1b) are the open-finding check ids of the audit, so the post-commit audit can compare with the record the
+release commit carries. Optional ``previous_unverified`` (A1b) names the release before this one when its audit ended unverified: the record
+a release commits is written BEFORE its commit, so the post-commit result of the release before is carried this way.
 
 Stdlib only, loadable under any package name (the compliance plugin and the shared tools both import it).
 """
@@ -84,6 +87,7 @@ def build(*, release: str, base_commit: str, ran: bool, summary: dict | None, ex
     verdict = "incomplete" if not complete else "fail" if failing else "pass"
     record = {"kind": KIND, "release": release, "base_commit": base_commit, "ran_at": ran_at, "scope": SCOPE,
               "verdict": verdict, "open_findings": failing,
+              **({"open_ids": list(summary["ids"])} if complete and isinstance(summary.get("ids"), list) else {}),
               "checks": dict(summary["checks"]) if complete and summary.get("checks") else {},
               "verified": outcome == OUTCOME_VERIFIED}
     return record, outcome
@@ -99,7 +103,10 @@ def parse(block: object) -> dict | None:
     base = block.get("base_commit")
     checks = block.get("checks")
     verdict = block.get("verdict")
+    prev, ids = block.get("previous_unverified"), block.get("open_ids")
     return {
+        **({"open_ids": sorted({i for i in ids if isinstance(i, str)})} if isinstance(ids, list) else {}),
+        **({"previous_unverified": prev} if isinstance(prev, str) and _RELEASE.fullmatch(prev) else {}),
         "kind": KIND, "release": release, "ran_at": ran_at, "scope": SCOPE,
         "base_commit": base if isinstance(base, str) and _SHA.fullmatch(base) else "",
         "verdict": verdict if verdict in _VERDICTS else "unknown",
@@ -170,6 +177,8 @@ def line(record: dict) -> str:
     else:
         said = f"{open_n} open finding{'' if open_n == 1 else 's'}"
     tail = "" if record.get("verified", True) else ", unverified"
+    if record.get("previous_unverified"):   # the release before this one ended with an audit that could not be verified
+        tail += f"; previous release audit ({record['previous_unverified']}) unverified"
     try:
         ran = f", ran {_utc(record['ran_at']).date().isoformat()}"
     except (KeyError, TypeError, ValueError):
