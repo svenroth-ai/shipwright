@@ -61,7 +61,7 @@ def _cards(tmp_path) -> list[dict]:
     return [c for c in found if c.get("source") == "release-audit"]
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 @pytest.mark.parametrize("name,ran,result,expect,outcome", [
     ("fail", False, None, None, "audit_failed"),                       # the audit did not run at all
     ("incomplete", False, _result([], complete=False), None, "incomplete"),
@@ -77,7 +77,7 @@ def test_a_failed_incomplete_or_mismatching_audit_tags_leaves_a_card_and_an_unve
     assert len(_cards(tmp_path)) == 1 and outcome in _cards(tmp_path)[0]["dedupKey"]
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_clean_audit_records_verified_with_its_open_findings_and_leaves_no_card(tmp_path, monkeypatch, capsys):
     code, payload = _run(tmp_path, monkeypatch, capsys, ran=True, result=_result(["A1", "C3"]), expect="C3,A1")
     assert code == 0 and payload["release_audit"]["card"] is None and _cards(tmp_path) == []
@@ -86,7 +86,7 @@ def test_a_clean_audit_records_verified_with_its_open_findings_and_leaves_no_car
     assert rec.line(local) == f"Audit for release v1.2.3 (base {SHA[:7]}), ran {local['ran_at'][:10]}: 2 open findings"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_bad_stamp_still_stops_the_release(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(docs, "evidence_refusal", lambda root, name: None)
     monkeypatch.setattr(docs, "verify_commit", lambda root, sha: {"status": "unstamped_in_commit", "commit": sha, "unstamped": ["x.md"]})
@@ -106,7 +106,7 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_the_release_name_is_the_audited_commits_own_subject_before_the_callers_hint(tmp_path):
     _git(tmp_path, "init", "-q")
     (tmp_path / "f").write_text("x", encoding="utf-8")
@@ -117,7 +117,7 @@ def test_the_release_name_is_the_audited_commits_own_subject_before_the_callers_
     assert flow.release_of(tmp_path, SHA, "v1.0.0") == "v1.0.0" and flow.release_of(tmp_path, SHA, "not a release") == ""
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_damaged_or_hostile_record_is_invalid_never_rendered_as_text(tmp_path):
     path = tmp_path / rec.REL
     path.parent.mkdir(parents=True)
@@ -131,7 +131,7 @@ def test_a_damaged_or_hostile_record_is_invalid_never_rendered_as_text(tmp_path)
     assert rec.line(record) == "Audit for release v1.0.0, ran 2026-12-05: open findings not reported"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_failing_record_write_still_lets_the_release_go_on_and_still_files_the_card(tmp_path, monkeypatch, capsys):
     def boom(*a, **k):
         raise OSError("disk full")
@@ -140,13 +140,13 @@ def test_a_failing_record_write_still_lets_the_release_go_on_and_still_files_the
     assert code == 0 and len(_cards(tmp_path)) == 1
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_without_expected_ids_no_comparison_is_made(tmp_path, monkeypatch, capsys):
     code, payload = _run(tmp_path, monkeypatch, capsys, ran=True, result=_result(["A1"]))
     assert code == 0 and payload["release_audit"]["outcome"] == "verified"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 @pytest.mark.parametrize("ran,summary,expected,outcome", [
     (True, None, None, "incomplete"),                                                  # ran, summary unreadable
     (True, {"failing": 0, "checks": {}, "ids": [], "complete": False}, None, "incomplete"),
@@ -158,7 +158,7 @@ def test_an_audit_is_verified_only_on_a_complete_readable_summary(ran, summary, 
     assert got == outcome and record["verified"] is (outcome == "verified")
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_refused_stage_puts_the_committed_slot_back(tmp_path):
     _local(tmp_path)
     changed, before = flow.promote(tmp_path)
@@ -167,7 +167,7 @@ def test_a_refused_stage_puts_the_committed_slot_back(tmp_path):
     assert not (tmp_path / rec.REL).exists()
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_an_audit_of_an_unnamed_release_still_leaves_a_card(tmp_path, monkeypatch, capsys):
     _stamp_ok(monkeypatch)
     monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": False, "detail": "stub"})
@@ -176,7 +176,7 @@ def test_an_audit_of_an_unnamed_release_still_leaves_a_card(tmp_path, monkeypatc
     assert len(_cards(tmp_path)) == 1 and not (tmp_path / rec.RUNTIME_REL).exists()
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_spawn_that_raises_after_a_verified_stamp_never_stops_the_release(tmp_path, monkeypatch, capsys):
     _stamp_ok(monkeypatch)
 
@@ -187,7 +187,7 @@ def test_a_spawn_that_raises_after_a_verified_stamp_never_stops_the_release(tmp_
     assert json.loads(capsys.readouterr().out)["status"] == "verified_release_audit_incomplete"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_bom_or_crlf_hand_edit_is_read_a_non_ascii_release_is_not(tmp_path):
     path = tmp_path / rec.REL
     path.parent.mkdir(parents=True)
@@ -199,7 +199,7 @@ def test_a_bom_or_crlf_hand_edit_is_read_a_non_ascii_release_is_not(tmp_path):
     assert rec.load(tmp_path)[0] == rec.INVALID
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_raise_inside_the_audit_step_after_the_spawn_still_leaves_a_record_and_a_card(tmp_path, monkeypatch, capsys):
     _stamp_ok(monkeypatch)
     monkeypatch.setattr(docs, "spawn_compliance_audit", lambda argv, **kw: {"ran": True, "detail": "stub"})
@@ -213,7 +213,7 @@ def test_a_raise_inside_the_audit_step_after_the_spawn_still_leaves_a_record_and
     assert rec.load(tmp_path, rec.RUNTIME_REL)[1]["verified"] is False
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_non_boolean_verified_is_not_verified_and_expected_ids_are_trimmed(tmp_path, monkeypatch, capsys):
     block = {"release": "v1.0.0", "ran_at": NOW, "verified": "false"}
     assert rec.parse(block)["verified"] is False and rec.parse({k: v for k, v in block.items() if k != "verified"})["verified"] is True
@@ -221,13 +221,13 @@ def test_a_non_boolean_verified_is_not_verified_and_expected_ids_are_trimmed(tmp
     assert payload["release_audit"]["outcome"] == "verified"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_complete_audit_without_a_readable_summary_is_not_reported_as_plain_verified(tmp_path, monkeypatch, capsys):
     code, payload = _run(tmp_path, monkeypatch, capsys, ran=True, result=None)
     assert code == 0 and payload["status"] == "verified_release_audit_incomplete" and payload["release_audit"]["outcome"] == "incomplete"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_the_banner_sentence_carries_the_date_the_audit_ran_after_the_release_name(tmp_path):
     record, _ = rec.build(release="v2.0.0", base_commit=SHA, ran=True, summary=summary_lib.summarize(_result([])), expected_ids=None,
                           ran_at="2026-12-04T23:30:00+00:00")

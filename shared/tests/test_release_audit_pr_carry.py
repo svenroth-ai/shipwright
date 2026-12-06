@@ -35,7 +35,7 @@ def cloned(tmp_path: Path) -> Path:
     return repo
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_fresh_clone_after_a_refresh_pr_commit_shows_the_unverified_state(cloned, tmp_path, monkeypatch):
     record, _ = rec.build(release="v1.2.3", base_commit="a" * 40, ran=False, summary=None, expected_ids=None,
                           ran_at="2026-12-05T10:00:00+00:00")
@@ -56,7 +56,7 @@ def test_a_fresh_clone_after_a_refresh_pr_commit_shows_the_unverified_state(clon
     assert git(cloned, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "main"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_without_a_record_the_refresh_pr_carries_nothing_extra(cloned, monkeypatch):
     base = head_sha(cloned)
     assert flow.record_bytes(cloned) == {}
@@ -91,7 +91,7 @@ def _failing(monkeypatch, match) -> None:
     monkeypatch.setattr(delivery, "git", fake)
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_failed_commit_leaves_nothing_staged_on_the_operators_branch(cloned, monkeypatch):
     meta, payload = _setup_pr(cloned, monkeypatch)
     _failing(monkeypatch, lambda a: a[0] == "commit")
@@ -101,7 +101,7 @@ def test_a_failed_commit_leaves_nothing_staged_on_the_operators_branch(cloned, m
     assert git(cloned, "diff", "--cached", "--name-only").stdout.strip() == ""
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_an_unanswered_staging_question_is_a_stage_failure_never_a_noop(cloned, monkeypatch):
     meta, payload = _setup_pr(cloned, monkeypatch)
     _failing(monkeypatch, lambda a: a[0] == "diff" and a[-1] == rec.REL)
@@ -110,7 +110,7 @@ def test_an_unanswered_staging_question_is_a_stage_failure_never_a_noop(cloned, 
     assert git(cloned, "diff", "--cached", "--name-only").stdout.strip() == ""
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_the_extra_pathspec_is_closed_to_the_release_audit_record(cloned, monkeypatch):
     meta, payload = _setup_pr(cloned, monkeypatch)
     with pytest.raises(ValueError):

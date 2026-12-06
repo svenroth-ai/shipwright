@@ -27,7 +27,7 @@ def repo(tmp_path: Path) -> Path:
     return seed_repo(tmp_path / "repo")
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_stage_names_the_slot_in_the_release_pathspec_and_renders_from_it(repo, capsys):
     _local(repo)
     assert docs.main(["--project-root", str(repo), "--stage", "--release", "v1.2.4"]) == 0
@@ -38,7 +38,7 @@ def test_stage_names_the_slot_in_the_release_pathspec_and_renders_from_it(repo, 
     assert status == rec.VALID and carried["release"] == "v1.2.3" and carried["verified"] is False
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_refused_stage_restores_the_slot_and_the_index(repo, monkeypatch, capsys):
     _local(repo)
     monkeypatch.setattr(docs, "produce", lambda *a, **k: ({"status": "refused", "detail": "x"}, {}))
@@ -47,7 +47,7 @@ def test_a_refused_stage_restores_the_slot_and_the_index(repo, monkeypatch, caps
     assert not (repo / rec.REL).exists() and git(repo, "diff", "--cached", "--name-only").stdout.strip() == ""
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_the_pr_path_promotes_before_it_renders(repo, monkeypatch, capsys):
     _local(repo)
     seen: dict[str, bool] = {}

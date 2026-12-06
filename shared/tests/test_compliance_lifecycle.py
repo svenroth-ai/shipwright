@@ -181,7 +181,7 @@ def test_5_to_13_to_5_regression_never_mutates_on_branch(monkeypatch):
     assert any(call[0] == "mirror" for call in release_calls)
     assert release["coverage"]["expected"] == list("ABCDEFGHI")
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_release_audit_start_failure_is_not_reported_as_verified(monkeypatch, tmp_path, capsys):
     """The release is not blocked (exit 0, operator decision 2 of agent-docs), and
     the token stays distinguishable from a bad stamp: the commit verified fine,

@@ -50,7 +50,7 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_the_next_release_producer_carries_the_local_record_into_the_committed_slot(tmp_path):
     _local(tmp_path)
     assert not (tmp_path / rec.REL).exists()
@@ -61,7 +61,7 @@ def test_the_next_release_producer_carries_the_local_record_into_the_committed_s
     assert flow.promote(tmp_path)[0] is False                          # idempotent: the same record is not carried twice
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_an_older_local_record_never_replaces_a_newer_committed_one(tmp_path):
     _local(tmp_path, ran_at="2026-12-06T10:00:00+00:00", release="v1.2.4")
     flow.promote(tmp_path)
@@ -69,7 +69,7 @@ def test_an_older_local_record_never_replaces_a_newer_committed_one(tmp_path):
     assert flow.promote(tmp_path)[0] is False and rec.load(tmp_path)[1]["release"] == "v1.2.4"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_fresh_clone_after_the_next_producer_commit_shows_the_unverified_state(tmp_path):
     origin, clone = tmp_path / "origin", tmp_path / "clone"
     origin.mkdir()
@@ -88,7 +88,7 @@ def test_a_fresh_clone_after_the_next_producer_commit_shows_the_unverified_state
     assert status == rec.VALID and record["verified"] is False and record["release"] == "v1.2.3"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_promote_replaces_a_damaged_committed_slot_and_never_promotes_a_damaged_local_record(tmp_path):
     (tmp_path / rec.REL).parent.mkdir(parents=True)
     (tmp_path / rec.REL).write_text("{broken", encoding="utf-8")
@@ -98,7 +98,7 @@ def test_promote_replaces_a_damaged_committed_slot_and_never_promotes_a_damaged_
     assert flow.promote(tmp_path)[0] is False
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_slot_that_cannot_be_staged_fails_the_stage_instead_of_naming_it(tmp_path, monkeypatch):
     (tmp_path / rec.REL).parent.mkdir(parents=True)
     (tmp_path / rec.REL).write_text("{}", encoding="utf-8")
@@ -111,7 +111,7 @@ def test_a_slot_that_cannot_be_staged_fails_the_stage_instead_of_naming_it(tmp_p
     assert result["status"] == "stage_failed" and result["evidence_pathspec"] == []
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_release_cut_in_another_worktree_still_finds_the_local_record(tmp_path):
     main, wt = tmp_path / "main", tmp_path / "wt"
     main.mkdir()
@@ -125,14 +125,14 @@ def test_a_release_cut_in_another_worktree_still_finds_the_local_record(tmp_path
     assert changed and rec.load(wt)[0] == rec.VALID  # the next release, cut in a worktree, carries it
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_future_stamped_committed_slot_never_freezes_the_record(tmp_path):
     _local(tmp_path, ran_at="2026-12-05T10:00:00+00:00", release="v1.2.4")
     rec.write(tmp_path, {**rec.parse({"release": "v9.9.9", "ran_at": "2099-01-01T00:00:00+00:00"})})
     assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.4"
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_slot_a_consumer_gitignore_hides_is_still_staged(tmp_path):
     _repo(tmp_path)
     (tmp_path / ".gitignore").write_text("*.json\n", encoding="utf-8")
@@ -144,7 +144,7 @@ def test_a_slot_a_consumer_gitignore_hides_is_still_staged(tmp_path):
     assert rec.REL in _git(tmp_path, "diff", "--cached", "--name-only")
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.10/AC07")
 def test_a_project_in_a_subfolder_keeps_its_local_record_inside_the_project(tmp_path):
     _repo(tmp_path / "repo")
     project = tmp_path / "repo" / "apps" / "web"
