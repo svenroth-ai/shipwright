@@ -91,20 +91,22 @@ def _system_tool_paths(bash: str, names: Iterable[str]) -> dict[str, str]:
             if (root / "usr" / "bin" / f"{name}.exe").is_file():
                 found[name] = f"/usr/bin/{name}"
         elif (hit := shutil.which(name)):
-            found[name] = Path(hit).as_posix()
+            found[name] = Path(hit).resolve().as_posix()
     return found
 
 
 def find_git(bash: str) -> str:
-    """The real ``git`` as a path the wrapper can ``exec`` (forward slashes on Windows). Looked for on the host PATH first, then in
-    Git for Windows' own folders: the answer must not depend on how a host PATH happens to be ordered. Absent: a named error."""
-    if (hit := shutil.which("git")):
-        return Path(hit).resolve().as_posix()
+    """The real ``git`` as a path the wrapper can ``exec`` (forward slashes on Windows). On Windows it is the one of the same Git for
+    Windows install as ``bash`` and the tools (``cmd/git.exe``, then ``mingw64/bin/git.exe``, then ``bin/git.exe``), so no host PATH
+    order, shim or batch file decides; elsewhere ``shutil.which``, made absolute. Absent: a named error."""
     if (root := _bash_root(bash)) is not None:
         for rel in ("cmd/git.exe", "mingw64/bin/git.exe", "bin/git.exe"):
             if (root / rel).is_file():
                 return (root / rel).as_posix()
-    raise PrerequisiteMissing("git is required to build the install scenario machine, but no git was found on the PATH or in Git for Windows")
+    elif (hit := shutil.which("git")):
+        return Path(hit).resolve().as_posix()
+    where = "Git for Windows' folders next to " + bash if _bash_root(bash) is not None else "the PATH"
+    raise PrerequisiteMissing(f"git is required to build the install scenario machine, but no git was found in {where}")
 
 def _script(path: Path, body: str) -> None:
     path.write_text(body.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
@@ -130,7 +132,8 @@ def build(root: Path, *, bash: str, with_claude: bool = True, with_git: bool = T
         d.mkdir()
     found = _system_tool_paths(bash, SYSTEM_TOOLS)
     if (missing := [n for n in SYSTEM_TOOLS if n not in found]):
-        raise PrerequisiteMissing("the install scenario machine needs " + ", ".join(missing) + f", which {bash} cannot provide")
+        where = f"{_bash_root(bash)}/usr/bin" if _bash_root(bash) is not None else "the PATH"
+        raise PrerequisiteMissing("the install scenario machine needs " + ", ".join(missing) + f", which were not found in {where}")
     for name in SYSTEM_TOOLS:
         _script(tools / name, f'#!/bin/sh\nexec "{found[name]}" "$@"\n')
     if with_git:

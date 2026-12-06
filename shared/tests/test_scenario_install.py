@@ -156,6 +156,17 @@ def test_the_machine_is_built_the_same_when_the_host_path_holds_no_git_at_all(tm
 @pytest.mark.covers("FR-01.23/AC10")
 def test_a_host_without_git_is_named_not_built_into_a_machine_that_only_looks_complete(tmp_path, monkeypatch):
     monkeypatch.setattr(ins.shutil, "which", lambda _name: None)
-    monkeypatch.setattr(ins, "_bash_root", lambda _bash: None)
+    monkeypatch.setattr(ins, "_bash_root", lambda _bash: None)  # the PATH-based branch (Linux, macOS)
     with pytest.raises(ins.PrerequisiteMissing, match="git is required"):
         ins.find_git("/usr/bin/bash")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Git for Windows layout")
+@pytest.mark.covers("FR-01.23/AC10")
+def test_git_comes_from_the_git_for_windows_install_of_bash_not_from_a_shim_on_the_host_path(tmp_path, monkeypatch):
+    root = tmp_path / "Git"
+    (root / "usr" / "bin").mkdir(parents=True)
+    (root / "cmd").mkdir()
+    (root / "cmd" / "git.exe").write_bytes(b"")
+    monkeypatch.setattr(ins.shutil, "which", lambda _name: str(tmp_path / "shim" / "git.cmd"))  # a host shim must not win
+    assert ins.find_git(str(root / "usr" / "bin" / "bash.exe")) == (root / "cmd" / "git.exe").as_posix()
