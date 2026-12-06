@@ -1,7 +1,9 @@
 """Software Bill of Materials (SBOM) generator.
 
-Produces .shipwright/compliance/sbom.md with all open-source dependencies,
-versions, and licenses.
+Produces ``.shipwright/compliance/sbom.md`` (a short summary with the unresolved licenses as
+action items, at most ``sbom_render.BODY_MAX_LINES`` lines below its provenance header) and
+``.shipwright/compliance/sbom.cdx.json`` (the full inventory as a CycloneDX document,
+``sbom_cyclonedx.py``). Both are written from the collector's one merged dependency list.
 
 Iterate B.2 (ADR-056) — also acts as a triage producer: emits one
 ``source="sbom"`` action-unit per workspace/manifest with packages that are
@@ -24,67 +26,35 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scripts.lib.collectors import NOT_INSTALLED, UNKNOWN_LICENSE
-from scripts.lib.mermaid import license_pie
+from scripts.lib.collectors._lib_loader import load_shared_lib
 from scripts.lib._provenance import provenance_lines
-from scripts.lib.sbom_render import license_cell, license_compliance_lines, summary_lines, unresolved_count
+from scripts.lib.sbom_cyclonedx import render_bom
+from scripts.lib.sbom_render import CYCLONEDX_FILE, inventory_fold, summary_body
 
 if TYPE_CHECKING:
     from scripts.lib.data_collector import ComplianceData
 
 
 def generate(data: ComplianceData) -> str:
-    """Generate SBOM as Markdown — answers "is this repo license-sound?".
+    """Generate the SBOM summary as Markdown — answers "is this repo license-sound?".
 
-    Versions are resolved from the lockfile and deduped by installed version;
-    licenses are resolved from package metadata across all venvs. The summary,
-    pie, and verdict count EVERY package and never claim "all permissive" while
-    any license is unresolved (AR-04). The verdict treats an unresolved license
-    (``NOT_INSTALLED`` or declared-none) as "verify"; triage stays silent about
-    ``NOT_INSTALLED`` (a scan artifact) on its own surface. ASCII-only output.
+    Versions are resolved from the lockfile and deduped (one row per package and version);
+    licenses are resolved from package metadata across all venvs. The summary counts EVERY
+    package and never claims "every license is resolved" while any is unresolved (AR-04);
+    triage stays silent about ``NOT_INSTALLED`` (a scan artifact) on its own surface.
+    ASCII-only output.
     """
-    deps = data.dependencies
-    resolved = [d for d in deps if d.license not in (NOT_INSTALLED, UNKNOWN_LICENSE)]
-    unresolved = unresolved_count(deps)
-
     # Only doc that annotates its own Generated: line. Splatted, never unpacked — the
     # provenance block's length is not a contract (see _provenance.provenance_lines).
     suffix = " (dependency versions resolved from uv.lock)" if data.dependencies_lock_resolved else ""
-
     lines = [
         "# Software Bill of Materials (SBOM)",
         "",
         *provenance_lines(data, generated_suffix=suffix),
         "",
+        *summary_body(data.dependencies, deduped=data.dependencies_deduped),
+        *inventory_fold(data.dependencies),
     ]
-    lines += summary_lines(deps, deduped=data.dependencies_deduped)
-
-    if not deps:
-        lines.append("_No dependency manifests found (package.json, pyproject.toml)._")
-        return "\n".join(lines) + "\n"
-
-    # License distribution — counts ALL packages (resolved slices + an
-    # `unknown` slice for unresolved licenses).
-    lines.extend([
-        "## License Distribution",
-        "",
-        license_pie(resolved, total=len(deps), unknown=unresolved),
-        "",
-    ])
-
-    # Dependency inventory (NOT_INSTALLED -> `-`).
-    runtime = [d for d in deps if d.dep_type == "runtime"]
-    dev = [d for d in deps if d.dep_type == "dev"]
-    for title, group in (("Runtime Dependencies", runtime), ("Dev Dependencies", dev)):
-        if not group:
-            continue
-        lines.extend([f"## {title}", "", "| Package | Version | License |", "|---------|---------|---------|"])
-        for d in sorted(group, key=lambda x: x.name):
-            lines.append(f"| {d.name} | {d.version} | {license_cell(d.license)} |")
-        lines.append("")
-
-    lines += license_compliance_lines(deps)
-
     return "\n".join(lines) + "\n"
 
 
@@ -92,8 +62,17 @@ COMPLIANCE_DIR = ".shipwright/compliance"
 LEGACY_COMPLIANCE_DIRNAME = "compliance"
 
 
+def _atomic_write(path: Path, text: str) -> None:
+    load_shared_lib("atomic_write").durable_atomic_write(path, text)
+
+
 def generate_file(project_root: Path, data: ComplianceData | None = None) -> Path:
-    """Generate SBOM and write to .shipwright/compliance/sbom.md."""
+    """Write ``sbom.md`` and, beside it, ``sbom.cdx.json``; returns the path of ``sbom.md``.
+
+    Both texts are rendered before either file is written. The summary is written first; an OS
+    error on the JSON (a Windows file lock, say) is a printed warning and the summary stays
+    current, like ``intent-report.json`` beside the dashboard.
+    """
     if data is None:
         from scripts.lib.data_collector import collect_all
         data = collect_all(project_root)
@@ -101,7 +80,18 @@ def generate_file(project_root: Path, data: ComplianceData | None = None) -> Pat
     output_dir = project_root / COMPLIANCE_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "sbom.md"
-    output_path.write_text(generate(data), encoding="utf-8")
+    summary, bom = generate(data), render_bom(data)
+    _atomic_write(output_path, summary)
+    try:
+        _atomic_write(output_dir / CYCLONEDX_FILE, bom)
+    except OSError as exc:
+        stale = output_dir / CYCLONEDX_FILE
+        try:                                   # an older inventory beside a fresh summary would mislead a reader
+            stale.unlink(missing_ok=True)
+        except OSError:
+            pass
+        print(f"warning: {CYCLONEDX_FILE} was not written ({type(exc).__name__}); sbom.md is current"
+              + ("; an older copy is still there" if stale.exists() else ""), file=sys.stderr)
     return output_path
 
 

@@ -5,91 +5,42 @@ Produces .shipwright/compliance/change-history.md from git conventional commits.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scripts.lib.mermaid import commit_type_pie
 from scripts.lib._provenance import provenance_lines
 
-# Cross-cutting markdown helper lives at shared/scripts/markdown_table.py
-# (outside the `lib/` namespace per ADR-045 so it can be imported here
-# without colliding with this plugin's own `lib/` regular package).
-_SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
-if str(_SHARED_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SHARED_SCRIPTS))
-from markdown_table import escape_cell  # noqa: E402
-
 if TYPE_CHECKING:
-    from scripts.lib.data_collector import CommitEntry, ComplianceData
-
-
-# Display labels for commit types
-_TYPE_LABELS = {
-    "feat": "Features",
-    "fix": "Fixes",
-    "refactor": "Refactoring",
-    "docs": "Documentation",
-    "test": "Tests",
-    "chore": "Chores",
-    "style": "Style",
-    "perf": "Performance",
-    "ci": "CI/CD",
-    "build": "Build",
-    "other": "Other",
-}
+    from scripts.lib.data_collector import ComplianceData
 
 
 def generate(data: ComplianceData) -> str:
-    """Generate Change History Report as Markdown string."""
-    commits = data.commits
+    """The change history as a short pointer (intent pyramid U6d).
 
+    The file stays at its path because readers list it by name (the Command Center WebUI, the phase
+    validators, the staleness audit). What it used to list commit by commit lives in two places now:
+    the dashboard block "Change activity" (changes per capability, AI share) and, for released changes,
+    ``CHANGELOG.md``; every commit is ``git log``.
+    The AI attribution rows stay, with the same wording, for the readers that check for them.
+    """
+    commits = data.commits
+    unreadable = not commits and bool(data.work_events)
     lines = [
         "# Commit Change Log",
         "",
         *provenance_lines(data),
-        f"Total commits: {len(commits)}",
+        "Total commits: unavailable" if unreadable else f"Total commits: {len(commits)}",
+        "",
+        "Changes per capability and the AI share are the dashboard block `Change activity` in "
+        + "[dashboard.md](./dashboard.md); released changes are in [CHANGELOG.md](../../CHANGELOG.md), every commit in `git log`.",
         "",
     ]
-
     if not commits:
-        lines.append("_No commits found in git history._")
+        # Recorded work with no readable commits is a git history that could not be read (the collector
+        # returns [] on its timeout), never "no commits": a release must not commit that as a fact.
+        lines.append("_Commit history unavailable: git history could not be read in this run._" if unreadable
+                     else "_No commits found in git history._")
         return "\n".join(lines) + "\n"
-
-    # Commit distribution
-    lines.extend([
-        "## Commit Distribution",
-        "",
-        commit_type_pie(commits),
-        "",
-    ])
-
-    # Group by type
-    grouped: dict[str, list[CommitEntry]] = {}
-    for c in commits:
-        grouped.setdefault(c.type, []).append(c)
-
-    lines.append("## Changes by Type")
-    lines.append("")
-
-    for type_key, type_commits in sorted(grouped.items(), key=lambda x: -len(x[1])):
-        label = _TYPE_LABELS.get(type_key, type_key.title())
-        lines.extend([
-            f"### {label} ({type_key}) — {len(type_commits)} commits",
-            "",
-            "| Date | Scope | Description | Commit |",
-            "|------|-------|-------------|--------|",
-        ])
-        for c in type_commits:
-            date = c.date[:10] if len(c.date) >= 10 else c.date
-            scope = c.scope or "—"
-            lines.append(
-                f"| {escape_cell(date)} | {escape_cell(scope)} "
-                f"| {escape_cell(c.description)} | {escape_cell(c.hash)} |"
-            )
-        lines.append("")
-
-    # AI attribution
     ai_commits = sum(1 for c in commits if c.is_ai_assisted)
     lines.extend([
         "## AI Attribution",
@@ -101,7 +52,6 @@ def generate(data: ComplianceData) -> str:
         f"| Human-authored commits | {len(commits) - ai_commits} |",
         "",
     ])
-
     return "\n".join(lines) + "\n"
 
 

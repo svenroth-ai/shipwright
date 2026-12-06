@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+  "date": "2026-12-05",
+  "section": "Iterate - change: report cleanup (change history, SBOM, audit report)",
+  "title": "Report cleanup: change activity block, deduplicated CycloneDX SBOM, questions-first audit report",
+  "context": "Intent pyramid unit U6d reshapes three compliance reports; the brief wanted change-history and the SBOM dropped as documents.",
+  "decision": "Both files stay at their paths with short bodies because the WebUI lists and seeds them by name; change activity becomes a dashboard fold, the SBOM is deduplicated once in the collector and written as CycloneDX 1.5 beside a 10-line summary, the audit report opens with questions and shows failures as found, why, fix.",
+  "consequences": "The first release after this needs --allow-shrink once for change-history.md; sbom.cdx.json is derived, gitignored and local; deleting the two documents is a later cross-repo step.",
+  "rationale": "A WebUI iterate must first expect the list without them; keeping the files keeps every inventoried reader green and the shape change reversible.",
+  "rejected": "Dropping both files now (breaks the WebUI Ship's Log and its e2e fixtures); committing sbom.cdx.json (widens the operator-pinned refresh set).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6d-report-cleanup-reports-after-cleanup.md"
+}

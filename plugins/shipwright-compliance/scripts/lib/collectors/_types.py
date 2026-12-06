@@ -69,6 +69,10 @@ class DependencyInfo:
     version: str
     dep_type: str  # "runtime" | "dev"
     license: str = "unknown"
+    #: ``"npm"`` | ``"pypi"``; ``""`` for a hand-built row. Part of the identity of a package.
+    ecosystem: str = ""
+    #: True when ``version`` is a declared range or floor (``^5.6.0``, ``>=2.31``), not an installed version.
+    declared: bool = False
 
 
 @dataclass

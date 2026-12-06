@@ -13,8 +13,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ._dep_merge import merge_dependencies
 from ._license_const import UNKNOWN_LICENSE
-from ._npm_license import detect_npm_license
+from ._npm_license import detect_npm_license, detect_npm_version
 from ._python_license import (
     _canonical_pkg_name,
     parse_pyproject_dep_specs,
@@ -104,14 +105,16 @@ def _collect_dependency_rows(
             if not isinstance(block, dict):
                 continue
             for name, version in block.items():
-                key = (name, str(version), dep_type)
+                installed = detect_npm_version(manifest_dir, name)
+                resolved = installed or str(version)
+                key = (name, resolved, dep_type)
                 if key in seen_npm:
                     merged += 1
                     continue
                 seen_npm.add(key)
                 deps.append(DependencyInfo(
-                    name=name, version=version, dep_type=dep_type,
-                    license=detect_npm_license(manifest_dir, name)))
+                    name=name, version=resolved, dep_type=dep_type,
+                    license=detect_npm_license(manifest_dir, name), ecosystem="npm", declared=not installed))
 
     # python — version from sibling uv.lock; license across all venvs; dedup by
     # (canonical_name, installed_version, dep_type).
@@ -144,9 +147,13 @@ def _collect_dependency_rows(
             seen_py.add(key)
             deps.append(DependencyInfo(
                 name=name, version=version, dep_type=dep_type,
-                license=detect_python_license_across(name, all_site_packages)))
+                license=detect_python_license_across(name, all_site_packages), ecosystem="pypi",
+                declared=not installed))
 
-    return deps, merged, lock_used
+    # The ONE final dedup (U6d): ecosystem + canonical name + version, whatever the dependency
+    # type or workspace. Every renderer reads this list as it is.
+    deps, folded = merge_dependencies(deps)
+    return deps, merged + folded, lock_used
 
 
 def collect_dependencies(project_root: Path) -> list[DependencyInfo]:

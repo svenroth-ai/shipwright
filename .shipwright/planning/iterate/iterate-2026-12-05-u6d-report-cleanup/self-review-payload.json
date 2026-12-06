@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC21-AC23 are each pinned by tests (test_change_activity, test_sbom_cyclonedx, test_audit_report) and the reader inventory by two pin tests; the brief's 'dropped as a document' is deferred on purpose (WebUI lists and seeds both files), recorded in the ADR."},
+ {"name": "Error Handling", "verdict": "pass", "note": "A failed sbom.cdx.json write prints a warning and leaves sbom.md current; an unreadable git history renders 'commit history unavailable' instead of 0 percent; an unparseable or missing timestamp gives n/a, not a crash."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No new input channel; the purl is percent-encoded, table cells go through escape_cell, no machine path or secret is written to the new documents."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Tests first for every phase; order independence, npm versus pypi name rules, folded fail never hidden, header and banner position, byte stability and the registry coverage of the group questions are asserted, not narrated."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One extra pass over the dependency list and the work events; npm installed versions are read from the lockfile or one package.json per dependency, as the license lookup already did."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "New code is in four small modules (_dep_merge, sbom_cyclonedx, _change_activity, _audit_report_render, all under 150 lines); sbom_generator.py and compliance_report.py shrank against their bloat baseline entries."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Producer and consumer pairs: sbom.cdx.json (producer sbom_generator, no Shipwright consumer, shape tested for the required CycloneDX structure), audit-report.md (producer audit_report, consumer audit_freshness banner, pinned by a test over the real write), change-history.md and sbom.md (readers inventoried and pinned); real round trips run through write() and generate_file()."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff: no findings."}
+]}

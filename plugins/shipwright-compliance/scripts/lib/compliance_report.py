@@ -24,6 +24,7 @@ try:
 except ImportError:  # pragma: no cover - triage helper always available in practice
     _read_triage_items = None  # type: ignore[assignment]
 from ._bloat_dashboard_rows import bloat_rows_events_mode  # B3
+from ._change_activity import change_activity_lines  # U6d: the change history as a block
 from ._control_block import latest_tests_row, render_consistency_audit, render_control_block  # AR-01/02/03
 from ._dashboard_legacy import quality_indicators_legacy as _quality_indicators_legacy, status_badge as _status_badge
 from ._dashboard_sections import external_review_evidence, project_velocity, render_date
@@ -110,6 +111,7 @@ def render(data: ComplianceData) -> tuple[str, dict]:
     quality = ([*_quality_indicators_events(data), *project_velocity(data)] if data.work_events
                else _quality_indicators_legacy(data))
     lines.extend(fold("Quality indicators, bloat and velocity", quality))
+    lines.extend(fold("Change activity: changes per capability and AI share", change_activity_lines(data, report)))  # U6d
 
     lines.extend(fold("External LLM review evidence", external_review_evidence(data)))
     lines.extend(render_consistency_audit(data.project_root, as_of=data.timestamp))  # AR-03
@@ -118,7 +120,7 @@ def render(data: ComplianceData) -> tuple[str, dict]:
     artifact_rows = [
         "| Traceability Matrix | [traceability-matrix.md](./traceability-matrix.md) | Requirements → Work Events → Tests |",
         "| Test Evidence | [test-evidence.md](./test-evidence.md) | Per-requirement test drill-down and full-suite runs |",
-        "| Commit Change Log | [change-history.md](./change-history.md) | Conventional Commits by type |",
+        "| Commit Change Log | [change-history.md](./change-history.md) | Pointer to the dashboard block Change activity, plus commit and AI counts |",
         "| Decision Log | [decision_log.md](../agent_docs/decision_log.md) | Architecture decisions (ADRs) |",
         "| SBOM | [sbom.md](./sbom.md) | Open-source dependencies + licenses |",
         # AR-03: the audit report is gitignored (404 on the public repo), so we
@@ -259,7 +261,7 @@ def _quality_indicators_events(data: ComplianceData) -> list[str]:
             else:
                 review_why = (
                     f"{len(build_events) - reviewed} section(s) unreviewed — "
-                    "see change-history.md"
+                    "see the Work Events in the traceability matrix"
                 )
         else:
             review_why = ""

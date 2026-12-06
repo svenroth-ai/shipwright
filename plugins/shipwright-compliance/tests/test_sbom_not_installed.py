@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.lib.collectors import NOT_INSTALLED, UNKNOWN_LICENSE
 from scripts.lib.data_collector import (
     ComplianceData,
@@ -114,6 +116,7 @@ class TestCollectorSilence:
         assert groups[0]["undeclared"][0]["name"] == "fake"
 
 
+@pytest.mark.covers("FR-01.10/AC23")
 class TestDocSemantics:
     """AC-5 / AC-6 / AC-7 / AC-8."""
 
@@ -123,18 +126,14 @@ class TestDocSemantics:
             DependencyInfo("ghost", "1.0.0", "runtime", NOT_INSTALLED),
         ]
         result = generate(_data(deps))
-        assert "| ghost | 1.0.0 | - |" in result      # neutral ASCII, not a license
-        assert "not-installed" not in result          # sentinel never leaks
-        assert "## Unknown Licenses" not in result
-        assert "## Dependencies Without a Declared License" not in result
-        assert "| Unique licenses | 1 (MIT) |" in result  # sentinel excluded
+        assert "| ghost | 1.0.0 | runtime | - |" in result   # neutral ASCII, not a license
+        assert "not-installed" not in result                 # sentinel never leaks
+        assert "Licenses: 1 of 2 resolved, 1 unresolved" in result
 
-    def test_genuine_no_license_surfaced_as_section(self):
+    def test_genuine_no_license_surfaced_as_action_item(self):
         deps = [DependencyInfo("nolic", "1.0.0", "runtime", UNKNOWN_LICENSE)]
         result = generate(_data(deps))
-        assert "## Dependencies Without a Declared License" in result
-        assert "nolic" in result
-        assert "declare no license" in result
+        assert "nolic 1.0.0 (runtime): ships no license metadata" in result
 
     def test_doc_is_ascii_even_with_fall2_deps(self):
         # The artifact is consumed by cp1252-default tooling; the Fall-2 path
@@ -148,17 +147,14 @@ class TestDocSemantics:
 
     def test_verdict_clean_when_all_permissive(self):
         deps = [DependencyInfo("real", "1.0.0", "runtime", "MIT")]
-        result = generate(_data(deps))
-        assert "No license concerns" in result
+        assert "every license is resolved" in generate(_data(deps))
 
     def test_verdict_nothing_resolved_when_all_not_installed(self):
-        # AR-04: unresolved licenses are counted in the verdict ("verify"), and
-        # the report never claims "all permissive" while any remain.
+        # AR-04: unresolved licenses are action items; the report never claims "every license is resolved".
         deps = [DependencyInfo("ghost", "1.0.0", "runtime", NOT_INSTALLED)]
         result = generate(_data(deps))
-        assert "could not be resolved in this scan" in result
-        assert "No license concerns" not in result
-        assert "permissively licensed" not in result
+        assert "license not resolved in this scan" in result
+        assert "every license is resolved" not in result
 
     def test_no_scan_coverage_or_install_nag(self):
         deps = [DependencyInfo("ghost", "1.0.0", "runtime", NOT_INSTALLED)]
