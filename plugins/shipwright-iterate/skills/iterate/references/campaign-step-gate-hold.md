@@ -1,8 +1,8 @@
 # Campaign step 3a: the gate hold, `next-batch` exit 7 (dfp-generator G6)
 
 Linked from `campaign-mode.md` step 3a, on the line that lists `next-batch`'s exit 6. A generated conversion campaign
-(`conversion_campaign.py init <plugin>`) starts with one unit, T0. The units after T0 do not exist until the operator has
-answered gate 1, so the loop must stay open after T0 merges. Without this branch the loop would see every unit terminal,
+(`conversion_campaign.py init <plugin>`) starts with two units: T0, and the panel unit Tq, which depends on T0 (G12). The units after them do not exist until the operator has
+answered gate 1, so the loop must stay open after both have merged. The hold applies only once every unit is merged, so `next-batch` serves Tq first and answers exit 7 after it. If Tq fails or is escalated after T0 merged, the hold still applies (the report says `panel_not_run`) and the gate document says "panel not run"; `extend` then goes on without a panel record. A loop created before G12 has no Tq and behaves as before. Without this branch the loop would see every unit terminal,
 take exit 2, drain, finalize and release the session lock, and `extend` refuses a finalized loop for ever.
 
 ## The flag

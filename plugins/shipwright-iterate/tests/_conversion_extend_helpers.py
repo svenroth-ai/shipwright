@@ -11,7 +11,7 @@ from _conversion_campaign_helpers import git
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 
-from lib import conversion_coverage, conversion_decisions, conversion_inventory  # noqa: E402
+from lib import conversion_coverage, conversion_decisions, conversion_inventory, conversion_panel_record  # noqa: E402
 from lib.conversion_repo_view import open_view  # noqa: E402
 
 SLUG = "dfp-grade"
@@ -69,6 +69,10 @@ def write_t0_outputs(root: Path, definition: dict, *, seam: bool = False, blocks
     for name, data in {"inventory": inv, "coverage": conversion_coverage.coverage(definition, view), "weight": WEIGHT,
                        "pins": {"pinned_files": {}, "files": 0, "tests": 0}, **({"binding": BINDING} if binding else {})}.items():
         (out / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    if (campaign_dir(root) / "panel_version.json").is_file():   # a loop with the panel unit: its sealed (empty) record is part of what gate 1 shows
+        rec = conversion_panel_record.new_record(SLUG, "c", {}, "2026-12-06T10:00:00+00:00")
+        conversion_panel_record.seal(rec, "2026-12-06T10:00:00+00:00")
+        (out / "panel.json").write_text(json.dumps(rec), encoding="utf-8")
     git(root, "add", "-f", T0, ".shipwright/planning/01-adopted/spec.md", definition["findings_file"])
     git(root, "commit", "-q", "-m", "T0 outputs")
     git(root, "push", "-q", "origin", "main")
@@ -77,7 +81,8 @@ def write_t0_outputs(root: Path, definition: dict, *, seam: bool = False, blocks
 def merge_t0(root: Path) -> str:
     sha = git(root, "rev-parse", "HEAD")
     st = json.loads(state_path(root).read_text(encoding="utf-8"))
-    st["units"][0].update(status="merged", merged_commit=sha)
+    for u in st["units"]:   # T0 and, in a loop that carries it, the panel unit Tq
+        u.update(status="merged", merged_commit=sha)
     state_path(root).write_text(json.dumps(st), encoding="utf-8")
     return sha
 

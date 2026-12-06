@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Claude Code hook: a campaign sub-iterate-runner may spawn only its five reviewers.
+"""Claude Code hook: a campaign sub-iterate-runner may spawn only its reviewers (and, in the panel unit, the panel voice).
 
 ``sub-iterate-runner`` carries the ``Agent`` tool so it can run its own internal
 reviews (``references/campaign-step-3-7-internal-reviews.md``). The brief limits
@@ -37,9 +37,12 @@ _SPAWN_TOOLS = frozenset({"Agent", "Task"})  # Task = the pre-v2.1.63 name
 ALLOWED = frozenset({
     "architecture-internal-reviewer", "opus-plan-reviewer",
     "spec-reviewer", "code-reviewer", "doubt-reviewer",
+    "panel-voice",   # the conversion panel unit Tq (G12): one spawn per candidate test
 })
 #: The first review plus the 2 re-review rounds the brief allows per stage.
 MAX_SPAWNS_PER_TYPE = 3
+#: ``panel-voice`` is spawned once per candidate test of a plugin conversion, so it has its own (high) cap instead of the review rounds
+MAX_SPAWNS = {"panel-voice": 500}
 _SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
@@ -101,9 +104,9 @@ def handle_payload(payload: dict) -> dict | None:
     if not (isinstance(cwd_raw, str) and cwd_raw.strip()):
         return None
     n = _count_spawn(Path(cwd_raw), agent_id, kind)
-    if n > MAX_SPAWNS_PER_TYPE:
-        return _deny(f"{kind} was already spawned {MAX_SPAWNS_PER_TYPE} times by this runner "
-                     "(first review + 2 re-review rounds)")
+    cap = MAX_SPAWNS.get(kind, MAX_SPAWNS_PER_TYPE)
+    if n > cap:
+        return _deny(f"{kind} was already spawned {cap} times by this runner "                     "(first review + 2 re-review rounds)")
     return None
 
 

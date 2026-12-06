@@ -36,6 +36,7 @@ GLOSSARY: dict[str, tuple[str, str]] = {
     "truth table": (r"\btruth table\b", "the list of what the plugin does for each question under each combination of settings"),
     "orphan": (r"\borphans?\b", "a test whose code no longer exists"),
     "capability": (r"\bcapabilit(?:y|ies)\b", "one of the things the product promises to do, as written in its product intent"),
+    "panel": (r"\bpanel\b", "three independent reviewers (one inside the system, GPT and GLM) that each judge whether one test may be removed; all three must agree, and anything else leaves the test in place for now"),
     "key scenario": (r"\bkey scenarios?\b", "one of the named user stories of the product intent that a change must not break"),
 }
 

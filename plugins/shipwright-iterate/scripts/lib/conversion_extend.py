@@ -3,7 +3,9 @@
 The order, every step a refusal that writes nothing until the append itself:
 
 1. the loop exists, is ``kind == "sub_iterate"``, is not finalized, holds the gate hold, and EVERY unit is ``merged`` (T0 with a ``merged_commit``
-   that is an ancestor of this worktree's HEAD: the worktree holds T0's merged outputs, so the decisions command can read them);
+   that is an ancestor of this worktree's HEAD: the worktree holds T0's merged outputs, so the decisions command can read them). A loop with the
+   panel unit Tq (G12) also needs Tq merged here with a sealed, sound ``panel.json``, or Tq ended without a merge ("panel not run");
+   ``conversion_extend_panel`` holds the rules, and a unit list that removes tests is refused for a loop that predates the panel;
 2. the campaign session lock is taken fresh under ``--session-id`` (``lib.campaign_session_lock``): a different live session refuses;
 3. the answers are read ONCE: the bytes of the decisions file are copied to ``decisions.recorded.json`` (the campaign directory), validated there by
    ``conversion_report.py decisions --json`` (never regenerating the template), and the validated result, the check code (``t0_fingerprint``), the file's
@@ -29,6 +31,7 @@ from pathlib import Path
 
 import conversion_campaign_units as cunits
 import conversion_extend_units as eunits
+from conversion_extend_panel import panel_failed, panel_pin, panel_problem, removal_problem
 from lib.add_units import LockTimeout, Refused, add_units  # LockTimeout of the module that raises it
 from lib.conversion_decisions import resolve
 from lib.campaign_session_lock import CampaignLockError, acquire
@@ -85,7 +88,7 @@ def _resume_problem(record: dict, campaign_dir: Path, definition: dict, slug: st
 
 
 def _unmerged(state: dict) -> str | None:
-    unmerged = sorted(str(u.get("id")) for u in state.get("units") or [] if u.get("status") != "merged")
+    unmerged = sorted(str(u.get("id")) for u in state.get("units") or [] if u.get("status") != "merged" and not panel_failed(u))   # a panel that ended without a merge is "panel not run", not a blocker
     return f"unit(s) {', '.join(unmerged)} are not merged (a unit held for a merge timeout is reconciled first)" if unmerged else None
 
 
@@ -111,9 +114,11 @@ def _lock(repo_root: Path, session_id: str) -> str | None:
     return None
 
 
-def _ready(state: dict, hold_at: object, t0_commit: object) -> str | None:
+def _ready(state: dict, hold_at: object, t0_commit: object, tq_commit: object = None) -> str | None:
     """Under ``loop.lock``, the cheap checks made before it (the git ancestry check is not repeated: a lock holder must not wait on git):
-    still the same hold, still every unit merged (a unit added in between is not), T0's merge unchanged."""
+    still the same hold, still every unit merged (a unit added in between is not), T0's and the panel unit's merges unchanged."""
+    if panel_pin(state) != tq_commit:
+        return "the panel unit's merged commit changed since the answers were checked; run extend again"
     if (read_hold(state) or {}).get("set_at") != hold_at:
         return "the gate hold changed since the answers were checked; run extend again"
     if (why := _unmerged(state)) is not None:
@@ -189,6 +194,9 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
     hold_at = (read_hold(state) or {}).get("set_at")
     t0_commit = next((u.get("merged_commit") for u in state.get("units") or [] if str(u.get("id")).lower() == "t0"), None)
     t0 = t0_dir or repo_root / cunits.t0_dir(slug)
+    if (why := panel_problem(state, repo_root, t0)) is not None:   # a loop with Tq: the panel merged here with a sealed, sound record, or it ended without a merge ("panel not run")
+        return _refuse(why)
+    tq_commit = panel_pin(state)
     if record_path.exists():   # an interrupted run: the session lock first (a refusal writes nothing), then the record
         if (why := _lock(repo_root, session_id)) is not None:
             return _refuse(why)   # an interrupted run: the recorded answers and units are used, the live file is not read again
@@ -230,9 +238,11 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
             tmp_copy.unlink(missing_ok=True)
             (campaign_dir / COPY).unlink(missing_ok=True)   # a half-published copy is removed: a re-run starts clean
             return _refuse(f"cannot write the record: {exc}")
+    if (why := removal_problem(record["units"], campaign_dir, state)) is not None:
+        return _refuse(why)
     try:
         out = add_units(state_path, campaign_dir, record["units"], clear_gate_hold=f"gate 1 answered; extended by {record['confirmed_by']}",
-                        require=lambda st: _ready(st, hold_at, t0_commit))
+                        require=lambda st: _ready(st, hold_at, t0_commit, tq_commit))
     except Refused as exc:
         return _refuse(str(exc))
     except LockTimeout as exc:

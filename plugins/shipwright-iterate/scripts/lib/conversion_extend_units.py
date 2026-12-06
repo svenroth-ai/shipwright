@@ -1,6 +1,6 @@
 """The units a generated conversion campaign gets after gate 1 (campaign dfp-generator, unit G8).
 
-``init`` (G6) writes T0 only. After the operator has answered gate 1, ``extend`` adds the rest of the programme's unit template
+``init`` (G6) writes T0 and (G12) the panel unit Tq. After the operator has answered gate 1, ``extend`` adds the rest of the programme's unit template
 (``.shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md`` section 5, read with the 2026-12-02 amendment):
 
     Ts (only if T0 found a need) -> T1 -> Tp -> T2..Tn (one per extraction block T0 named) -> Tw -> Tr -> Tz -> the fix wave (all after Tz)
