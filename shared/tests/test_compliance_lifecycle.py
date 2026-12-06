@@ -181,8 +181,9 @@ def test_5_to_13_to_5_regression_never_mutates_on_branch(monkeypatch):
     assert any(call[0] == "mirror" for call in release_calls)
     assert release["coverage"]["expected"] == list("ABCDEFGHI")
 
+@pytest.mark.covers("FR-01.11")
 def test_release_audit_start_failure_is_not_reported_as_verified(monkeypatch, tmp_path, capsys):
-    """Exit 1 still blocks tagging (gated on exit code, not this string), but
+    """The release is not blocked (exit 0, operator decision 2 of agent-docs), and
     the token stays distinguishable from a bad stamp: the commit verified fine,
     only the follow-up audit could not run."""
     refresh_path = ROOT / "shared" / "scripts" / "tools" / "refresh_compliance_docs.py"
@@ -193,7 +194,7 @@ def test_release_audit_start_failure_is_not_reported_as_verified(monkeypatch, tm
     monkeypatch.setattr(refresh, "verify_commit", lambda root, sha: {"status": "verified", "commit": sha, "unstamped": []})
     monkeypatch.setattr(refresh, "spawn_compliance_audit",
                         lambda argv, **kw: {"ran": False, "detail": "OSError"})
-    assert refresh.main(["--project-root", str(tmp_path), "--verify-commit", "a" * 40, "--release-audit"]) == 1
+    assert refresh.main(["--project-root", str(tmp_path), "--verify-commit", "a" * 40, "--release-audit"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "verified_release_audit_incomplete"
     assert payload["release_compliance_audit"]["ran"] is False

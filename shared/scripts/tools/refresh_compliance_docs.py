@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 # UNCONDITIONAL — see the note in `tools/compliance_refresh_produce.py` (ADR-045).
@@ -41,7 +40,6 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.compliance_audit_spawn import spawn_compliance_audit  # noqa: E402
 from lib.compliance_refresh import REFRESH_SET, release_commit_note  # noqa: E402
-from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
 from lib.events_sentinel import evidence_refusal  # noqa: E402
 from source_state import parse_banner_line, safe_commit, safe_run_id  # noqa: E402
 from tools.compliance_delivery import deliver_pr, preflight_pr  # noqa: E402
@@ -54,6 +52,7 @@ from tools.compliance_git import (  # noqa: E402
 )
 from tools.compliance_adopt_stamp import deliver_stamp_adopted  # noqa: E402
 from tools.compliance_refresh_produce import git, produce  # noqa: E402
+from tools.release_audit_flow import promote as promote_release_audit, run as run_release_audit, stage_record, unpromote  # noqa: E402
 
 __all__ = ["deliver_stage", "main", "verify_commit"]
 
@@ -153,6 +152,9 @@ def main(argv: list[str] | None = None) -> int:
                            "the repository was read at (--base). Does NOT recompute "
                            "and never resolves HEAD — only the caller knows that "
                            "commit")
+    parser.add_argument("--expect-open-ids", default=None,
+                        help="comma list of the open-finding check ids the release audit is expected to report "
+                             "(the pre-commit audit's); a different set is recorded as unverified, never as a stop")
     parser.add_argument("--base", default=None,
                         help="the commit onboarding read, for --stamp-adopted. "
                              "PASSED IN, never observed: at Step H this process's "
@@ -181,32 +183,12 @@ def main(argv: list[str] | None = None) -> int:
         report = verify_commit(root, sha)
         if report["status"] == "verified" and args.release_audit:
             lifecycle = Path(__file__).resolve().parent / "audit_compliance_lifecycle.py"
-            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-                summary_path = Path(tmp) / "audit-summary.json"
-                audit = spawn_compliance_audit(
-                    ["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "release",
-                     "--project-root", str(root), "--commit", sha, "--summary-out", str(summary_path)],
-                )
-                findings = read_summary(summary_path)
-            report["release_compliance_audit"] = audit
-            if audit["ran"]:
-                # The audit never blocks on its findings (operator decision 2026-12-03); it must not be overlooked.
-                if findings:
-                    audit["findings_summary"] = findings
-                sys.stderr.write(summary_line(findings) + "\n")
-            if not audit["ran"]:
-                sys.stderr.write(
-                    f"[compliance] release audit did not complete: "
-                    f"{report['release_compliance_audit']['detail']}\n"
-                )
-                # The commit's stamp is still genuinely verified (that fact stays
-                # in release_compliance_audit / the exit code below is what blocks
-                # tagging) — this token must not be exactly "verified" so a reader
-                # can't mistake an audit hiccup for a bad stamp, but it must also
-                # not claim the stamp itself failed.
-                report["status"] = "verified_release_audit_incomplete"
+            expected = [i.strip() for i in args.expect_open_ids.split(",") if i.strip()] if args.expect_open_ids is not None else None
+            run_release_audit(root, sha, report, lifecycle=lifecycle, spawn=spawn_compliance_audit,
+                              release_hint=args.release, expected_ids=expected)
         print(json.dumps(report, indent=2))
-        return 0 if report["status"] == "verified" else 1
+        # A release audit that did not complete never stops the tag (operator decision 2, agent-docs); a bad stamp does.
+        return 0 if report["status"] in ("verified", "verified_release_audit_incomplete") else 1
 
     if args.restore:
         moved, unresolved = restore_to_head(root)
@@ -262,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     # NEXT run would then refuse preflight over changes they never made (Stage-2
     # code review, medium).
     index_before = index_entries(root)  # F8: what the index held, so a refusal can unstage what this run staged
+    slot_before = None if args.pr else promote_release_audit(root)[1]  # the documents render the record the release commit carries
     try:
         produced, payload = produce(
             root, args.run_id, base_sha, release, allow_shrink=args.allow_shrink)
@@ -274,11 +257,17 @@ def main(argv: list[str] | None = None) -> int:
             # discard an operator edit while cleaning up after a refusal that was
             # not theirs (external code review, openai/medium). F8: the index too.
             produced["unstaged"], produced["unstage_failed"] = restore_index(root, index_before)
+            if not args.pr:
+                unpromote(root, slot_before)
             print(json.dumps(produced, indent=2))
             return 1
 
         delivered = (deliver_pr(root, produced, payload) if args.pr
                      else deliver_stage(root, produced, payload, release))
+        if not args.pr:
+            stage_record(root, delivered)
+            if delivered.get("status") != "ok":
+                unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
         # opposite for its own refusals (Stage-3 doubt D5). The difference is what
@@ -289,6 +278,8 @@ def main(argv: list[str] | None = None) -> int:
         # The cost is stated rather than hidden: an uncommitted operator edit to
         # one of the seven does not survive a crash here.
         moved, unresolved = restore_to_head(root)
+        if not args.pr:
+            unpromote(root, slot_before)
         print(json.dumps({
             "status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
             "restored": moved, "unresolved": unresolved,

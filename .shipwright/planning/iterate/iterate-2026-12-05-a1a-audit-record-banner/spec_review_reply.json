@@ -1,0 +1,6 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "PASS. Code-reviewer may run. All six ACs of .shipwright/planning/iterate/2026-12-05-a1a-audit-record-banner.md and the brief's A1a Done-when are met by the diff at 6cc778aa9. Per criterion: AC1 met (exit 0 for both 'verified' and 'verified_release_audit_incomplete'; only a bad stamp exits 1; the parametrized test covers all three outcomes through main(); a failing record write still exits 0 and still files the card). AC2 met (the slot is its own file; on-demand runs never touch it). AC3 met (parse() needs only release and ran_at; a damaged file renders 'release audit record unreadable (status unknown)'). AC4 met (promote runs before produce() in the non-PR path, stage_record adds the slot to evidence_pathspec; a test reads a real git clone as unverified). AC5 met (the banner leads with 'Audit for release vX (base abc1234): N open findings[, unverified]', then '; on demand: ...'). AC6 met (expected_ids is None when --expect-open-ids is absent). The two accepted deviations are as stated. One case for the code-reviewer to look at (not a spec divergence): when the audit ran (ran=True) but its summary file is missing or unreadable, build() returns OUTCOME_VERIFIED with verdict 'unknown', so no card is written and any --expect-open-ids comparison is silently skipped."
+}

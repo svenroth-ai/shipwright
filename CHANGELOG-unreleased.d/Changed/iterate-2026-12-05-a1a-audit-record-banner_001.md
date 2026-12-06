@@ -1,0 +1,1 @@
+feat(compliance): the compliance banner names the audit of the latest release (release, base commit, open findings, unverified marker) with on-demand runs as a second clause; the release audit has its own record file and a failed, incomplete or mismatching audit never stops the tag (it leaves a triage card)

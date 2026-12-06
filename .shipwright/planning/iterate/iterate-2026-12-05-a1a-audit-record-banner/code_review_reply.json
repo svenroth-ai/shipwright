@@ -1,0 +1,33 @@
+{
+  "section": "a1a-audit-record-banner",
+  "review": [
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/release_audit_flow.py", "line": 135,
+     "finding": "When `git add` fails, stage_record only prints 'the release goes ahead without it'. promote() has already changed the committed slot, which is not in evidence_pathspec, so commit-and-tag refuses the release commit (D25 unrelated changes); the message is false. The seven documents were already rendered from the promoted record.",
+     "suggestion": "Treat a failed add as a stage failure (status stage_failed) or unpromote; add a test that stubs git to fail the add."},
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/release_audit_flow.py", "line": 67,
+     "finding": "When run()'s outer except catches an exception from _run it only sets the status token: no local record, no triage card, no report['release_audit']. AC1 says an audit that did not run leaves a card and verified false.",
+     "suggestion": "In the except branch try to record once more with ran=False, inside its own try; extend the test to assert one card exists."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/refresh_compliance_docs.py", "line": 265,
+     "finding": "If deliver_stage returns a non-ok status, stage_record is skipped but unpromote is never called.",
+     "suggestion": "After delivery call unpromote(root, slot_before) when delivered['status'] != 'ok' on the --stage path."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/release_audit_record.py", "line": 108,
+     "finding": "`block.get('verified') is not False` fails open: a present non-boolean value is shown as verified.",
+     "suggestion": "Missing key is True, a bool is its value, any other value is not verified."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/release_audit_flow.py", "line": 79,
+     "finding": "When the audit ran but its summary is unreadable, build() returns incomplete / verified=false, but report['status'] stays plain 'verified' and no 'did not complete' line is printed.",
+     "suggestion": "Set report['status']='verified_release_audit_incomplete' whenever the outcome is not verified."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/refresh_compliance_docs.py", "line": 186,
+     "finding": "--expect-open-ids is split on ',' without stripping, so 'A1, B2' records a mismatch.",
+     "suggestion": "Strip each id."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/release_audit_record.py", "line": 129,
+     "finding": "The atomic-write temp file release-audit.json.part lives in .shipwright/compliance/, which the gitignore canon re-includes; a hard kill leaves an untracked file that D25 then names and that blocks commit-and-tag.",
+     "suggestion": "Write the temp file in the runtime folder."},
+    {"severity": "low", "category": "readability", "file": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py", "line": 201,
+     "finding": "The dashboard footnote contradicts itself ('never runs on its own, but a release records its own audit'); the `release` parameter of _release_first is a str while elsewhere it is the (status, record) tuple.",
+     "suggestion": "Reword the footnote; rename the parameter to release_line."},
+    {"severity": "low", "category": "readability", "file": "plugins/shipwright-compliance/scripts/lib/_audit_disclosure_render.py", "line": 44,
+     "finding": "The comment 'one module object per process' is wrong: the release tools import the same file as lib.release_audit_record.",
+     "suggestion": "Correct the comment (compare by value only)."}
+  ],
+  "notes": "Security: no findings. Every value that reaches the rendered documents or argv is validated (release and base_commit by regex, counts non-negative ints, hostile-newline test present). File sizes are under the 300 cap, no baseline entry needed. Not covered by tests at the time of review: the stage_record add-failure branch and the card/record on the run() exception path."
+}

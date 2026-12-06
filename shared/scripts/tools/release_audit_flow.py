@@ -1,0 +1,151 @@
+"""The release audit step of ``refresh_compliance_docs.py --verify-commit --release-audit``.
+
+Operator decision 2 (campaign ``agent-docs``, 2026-12-02): a failed, incomplete or mismatching release audit
+never stops the tag. Each leaves a triage card and ``verified: false`` in the local record
+(:data:`lib.release_audit_record.RUNTIME_REL`); the next release producer carries it into the committed slot
+(:func:`stage_record`), so other clones and CI see "release audit unverified". A bad *stamp* still stops the
+release; that check is the caller's and runs first.
+
+Every effect here is best effort: bookkeeping must never change the exit code of the audit it reports on.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+_SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
+sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from lib import release_audit_record as record_lib  # noqa: E402
+from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
+from lib.repo_root import resolve_main_repo_root  # noqa: E402
+from tools.compliance_refresh_produce import git  # noqa: E402
+
+_SUBJECT = re.compile(r"chore\(release\): (v?[0-9][0-9A-Za-z.+-]{0,39})")
+_TITLES = {
+    record_lib.OUTCOME_FAILED: "did not run",
+    record_lib.OUTCOME_INCOMPLETE: "did not complete",
+    record_lib.OUTCOME_MISMATCH: "found different findings than expected",
+}
+
+
+def release_of(root: Path, sha: str, hint: str | None) -> str:
+    """The release the audited commit ships: its own ``chore(release): vX`` subject, else the caller's ``--release``."""
+    found = _SUBJECT.fullmatch((git(root, "log", "-1", "--format=%s", sha).stdout or "").strip())
+    return found.group(1) if found else (hint if hint and _SUBJECT.fullmatch(f"chore(release): {hint}") else "")
+
+
+def _card(root: Path, record: dict, outcome: str, sha: str) -> str | None:
+    """One card per release and outcome (idempotent on a re-run); ``None`` when the backlog cannot take it."""
+    try:
+        from triage import append_triage_item_idempotent, should_route_to_outbox  # noqa: PLC0415
+        return append_triage_item_idempotent(
+            root, source="release-audit", severity="medium", kind="compliance",  # artifact-path-canon: legacy (a triage kind, not a path)
+            title=f"Release audit for {record['release']} {_TITLES[outcome]}",
+            detail=("The release was tagged anyway (operator decision). The compliance documents show this audit as "
+                    "unverified until a later release audit verifies it. Re-run /shipwright-compliance to re-check."),
+            dedup_key=f"release-audit:{record['release']}:{outcome}", commit=sha, window_seconds=None,
+            to_outbox=should_route_to_outbox(root))
+    except Exception as exc:  # noqa: BLE001 - a card that cannot be written must not turn into a blocked release
+        sys.stderr.write(f"[compliance] release audit card not written: {type(exc).__name__}\n")
+        return None
+
+
+def run(root: Path, sha: str, report: dict, *, lifecycle: Path, spawn, release_hint: str | None = None,
+        expected_ids: list[str] | None = None, clock=lambda: datetime.now(timezone.utc)) -> dict:
+    """Run the release-authority audit on the verified ``sha`` and record what it says. Never raises, never blocks.
+
+    Fills ``report["release_compliance_audit"]`` (the audit's own outcome, as before) and ``report["release_audit"]``
+    (``{outcome, verified, record, card}``); an audit that did not complete also moves ``report["status"]`` to
+    ``verified_release_audit_incomplete``, which is a note about the audit and not a failed stamp.
+    """
+    try:  # after a verified stamp nothing here may stop the release: any failure is an audit that did not complete
+        return _run(root, sha, report, lifecycle, spawn, release_hint, expected_ids, clock)
+    except Exception as exc:  # noqa: BLE001
+        sys.stderr.write(f"[compliance] release audit did not complete: {type(exc).__name__}. The release goes ahead.\n")
+        report["status"] = "verified_release_audit_incomplete"
+        try:  # still leave the record and the card an audit that did not run leaves
+            return _record(root, sha, report, {"ran": False, "detail": type(exc).__name__}, None, release_hint, expected_ids, clock)
+        except Exception:  # noqa: BLE001
+            return report
+
+
+def _run(root: Path, sha: str, report: dict, lifecycle: Path, spawn, release_hint: str | None,
+         expected_ids: list[str] | None, clock) -> dict:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        out = Path(tmp) / "audit-summary.json"
+        audit = spawn(["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "release", "--project-root", str(root),
+                       "--commit", sha, "--summary-out", str(out)])
+        findings = read_summary(out)
+    report["release_compliance_audit"] = audit
+    if audit["ran"]:
+        if findings:
+            audit["findings_summary"] = {k: findings[k] for k in ("failing", "mirrored", "triage")}
+        sys.stderr.write(summary_line(findings) + "\n")
+    else:
+        sys.stderr.write(f"[compliance] release audit did not complete: {audit['detail']}. The release goes ahead; "
+                         "it is recorded as unverified and a triage card names it.\n")
+        report["status"] = "verified_release_audit_incomplete"
+    return _record(root, sha, report, audit, findings, release_hint, expected_ids, clock)
+
+
+def _record(root: Path, sha: str, report: dict, audit: dict, findings: dict | None, release_hint: str | None,
+            expected_ids: list[str] | None, clock) -> dict:
+    release = release_of(root, sha, release_hint)
+    record, outcome = record_lib.build(release=release or "0", base_commit=sha, ran=bool(audit["ran"]), summary=findings,
+                                       expected_ids=expected_ids, ran_at=clock().isoformat(timespec="seconds"))
+    if not release:
+        record["release"] = f"commit {sha[:7]}"   # no release name to record under: the card still says it
+    card = None if outcome == record_lib.OUTCOME_VERIFIED else _card(root, record, outcome, sha)
+    if release:
+        try:
+            record_lib.write(_local_root(root), record, record_lib.RUNTIME_REL)
+        except OSError as exc:
+            sys.stderr.write(f"[compliance] release audit record not written: {type(exc).__name__}\n")
+    if outcome != record_lib.OUTCOME_VERIFIED:
+        report["status"] = "verified_release_audit_incomplete"   # a note about the audit, never a failed stamp
+        sys.stderr.write(f"[compliance] release audit for {record['release']} recorded as unverified ({outcome}); a triage card names it." + chr(10))
+    report["release_audit"] = {"outcome": outcome, "verified": record["verified"], "record": record, "card": card}
+    return report
+
+
+def _local_root(root: Path) -> Path:
+    """Where the local record lives: the main checkout, so a release cut in another worktree still finds it."""
+    return resolve_main_repo_root(root) or root
+
+
+def promote(root: Path) -> tuple[bool, bytes | None]:
+    """Release producer (``--stage``), BEFORE the documents are regenerated: carry the local post-commit record into
+    the committed slot, so the banner the documents render is the record the release commit will carry."""
+    path = root / record_lib.REL
+    before = path.read_bytes() if path.is_file() else None
+    try:
+        return record_lib.promote(root, _local_root(root)), before
+    except Exception:  # noqa: BLE001 - a record that cannot be carried is no reason to stop a release
+        return False, before
+
+
+def unpromote(root: Path, before: bytes | None) -> None:
+    """A refused or crashed stage puts the committed slot back as it found it (a dirty tree stops the next run's preflight)."""
+    path = root / record_lib.REL
+    try:
+        if before is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(before)
+    except OSError:
+        pass
+
+
+def stage_record(root: Path, result: dict) -> None:
+    """Release producer, after delivery: stage the committed slot and name it in the release commit's pathspec."""
+    if result.get("status") == "ok" and (root / record_lib.REL).is_file():
+        if git(root, "add", "-f", "--", record_lib.REL).returncode == 0:   # a slot that is not staged must not be named in the commit
+            result.setdefault("evidence_pathspec", []).append(record_lib.REL)
+        else:
+            result["status"] = "stage_failed"   # the documents were rendered from this record: a release without it would disagree with them
+            result["detail"] = "git could not stage the release audit record - do NOT tag; the documents name a record the commit would not carry"

@@ -26,6 +26,7 @@ checked          the last whole-project cross-check, with its age
 
 from __future__ import annotations
 
+import sys as _sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -40,6 +41,16 @@ from .audit_disclosure import (
     AuditRecord,
     load_audit_freshness,
 )
+
+# The release audit's own record lives in shared/ (the release tools write it, this renders it): same import
+# pattern as audit_disclosure.py. The release tools load the same file as `lib.release_audit_record`: compare by value only.
+_SHARED_LIB = str(Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib")
+_added = _SHARED_LIB not in _sys.path
+if _added:
+    _sys.path.append(_SHARED_LIB)
+import release_audit_record as _rar  # noqa: E402
+if _added:
+    _sys.path.remove(_SHARED_LIB)
 
 _LEAD = "Consistency-audit: "
 _NEVER = "never run"
@@ -92,7 +103,7 @@ def _groups(record: AuditRecord) -> str:
     return f"groups {record.scope}" if record.scope else "scope unspecified"
 
 
-def format_note(freshness: AuditFreshness, *, as_of: str) -> str:
+def format_note(freshness: AuditFreshness, *, as_of: str, release: tuple[str, dict | None] = (_rar.ABSENT, None)) -> str:
     """The third provenance line of every evidence document.
 
     Terse by design — it sits beside ``Generated:`` and ``Source-State:``, and the
@@ -100,28 +111,49 @@ def format_note(freshness: AuditFreshness, *, as_of: str) -> str:
     and always single-line: silence is the state this exists to abolish, and a
     newline would break the header block it rides in. A partial run never
     displaces the last full cross-check — it is reported alongside it.
+
+    ``release`` is the release audit's record (``(status, record)``, see
+    :func:`release_audit_record.load`). It leads when present, and the on-demand
+    runs follow as a second clause; with no release record the line is unchanged.
     """
+    first = _release_clause(release)
+    if first:
+        rest = _on_demand_clause(freshness, as_of)
+        return f"{_LEAD}{first}" + (f"; on demand: {rest}" if rest else "")
+    return f"{_LEAD}{_on_demand_clause(freshness, as_of, never=True)}"
+
+
+def _release_clause(release: tuple[str, dict | None]) -> str:
+    status, record = release
+    if status == _rar.INVALID:
+        return "release audit record unreadable (status unknown)"
+    return _rar.line(record) if status == _rar.VALID and record else ""
+
+
+def _on_demand_clause(freshness: AuditFreshness, as_of: str, *, never: bool = False) -> str:
+    """The on-demand part of the note; ``""`` when there is none and the caller does not ask for "never run"."""
     if freshness.status != VALID or freshness.latest is None:
-        return f"{_LEAD}{_NEVER if freshness.status == ABSENT else _UNKNOWN}"
+        if not never and freshness.status == ABSENT:
+            return ""
+        return _NEVER if freshness.status == ABSENT else _UNKNOWN
 
     latest, full = freshness.latest, freshness.latest_full
     if latest.is_full:
-        return f"{_LEAD}last run {_when(latest, as_of)} — {_verdict(latest)}"
+        return f"last run {_when(latest, as_of)} — {_verdict(latest)}"
     if full is None:
         return (
-            f"{_LEAD}never fully run; latest {_when(latest, as_of)} "
+            f"never fully run; latest {_when(latest, as_of)} "
             f"partial ({_groups(latest)})"
         )
     return (
-        f"{_LEAD}last full run {_when(full, as_of)} — {_verdict(full)}; "
+        f"last full run {_when(full, as_of)} — {_verdict(full)}; "
         f"latest {_day(latest.ran_at)} partial ({_groups(latest)})"
     )
 
 
 def freshness_note(project_root: Path, *, as_of: str) -> str:
     """:func:`format_note` over the project's durable record."""
-    freshness = load_audit_freshness(project_root)
-    return format_note(freshness, as_of=as_of)
+    return format_note(load_audit_freshness(project_root), as_of=as_of, release=_rar.load(project_root))
 
 
 def _checks_sentence(record: AuditRecord) -> str:
@@ -159,6 +191,19 @@ def _headline(freshness: AuditFreshness, as_of: str) -> list[str]:
     ]
 
 
+def _release_first(lines: list[str], release_line: str, freshness: AuditFreshness, as_of: str) -> list[str]:
+    """The section when the release audit has a record: it leads, the on-demand runs are a second block."""
+    lines.extend([f"**{release_line[0].upper()}{release_line[1:]}**", ""])
+    rest = _on_demand_clause(freshness, as_of)
+    if rest:
+        lines.extend([f"On-demand runs: {rest}.", ""])
+    lines.extend([
+        "_On-demand runs have no schedule and no CI trigger; the release runs its own audit (above)._",
+        "",
+    ])
+    return lines
+
+
 def render_consistency_audit(project_root: Path, *, as_of: str) -> list[str]:
     """The dashboard's Consistency Audit section (AR-03).
 
@@ -168,6 +213,9 @@ def render_consistency_audit(project_root: Path, *, as_of: str) -> list[str]:
     """
     lines = ["## 🔎 Consistency Audit", ""]
     freshness = load_audit_freshness(project_root)
+    release = _release_clause(_rar.load(project_root))
+    if release:
+        return _release_first(lines, release, freshness, as_of)
 
     if freshness.status != VALID or freshness.latest is None:
         if freshness.status == ABSENT:
