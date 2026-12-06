@@ -4758,7 +4758,8 @@ directly. `full` mode is an explicit operator fallback and is counted.
 
 **Always-loaded doc size ceiling (agent-docs C2).** Iterate's context loader (`references/context-loading.md`
 step 1a) runs `shared/scripts/tools/check_agent_doc_ceiling.py` before it reads `conventions.md`, `architecture.md`,
-`decision_log_index.md`, the constitution and root `CLAUDE.md`. It reads only file sizes (`stat`), measures each
+`decision_log_index.md`, the constitution and root `CLAUDE.md`. The constitution is the installation's own (`{shared_root}/constitution.md`: a customer project has no
+`shared/` folder); the other four are the project's. It reads only file sizes (`stat`), measures each
 against ONE ceiling (80,000 bytes, about 20k tokens) and prints a row per doc; an oversized doc carries
 `read about K of N bytes of <path> - not fully read`, so the agent declares the shortfall instead of assuming a whole read.
 The ceiling, the doc list and the shipped default live in `shared/config/conventions.json` (section

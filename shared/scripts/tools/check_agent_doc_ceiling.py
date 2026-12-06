@@ -11,7 +11,7 @@ Usage::
     uv run check_agent_doc_ceiling.py --project-root . --blocking # force blocking for this run
 
 Exit codes: 0 = report-only, or blocking and every doc fits; 1 = blocking and a doc exceeds the ceiling or cannot be measured;
-2 = the shipped section or the project override is unreadable.
+2 = the shipped section or the project override is unreadable, or the project root is not a directory.
 """
 
 from __future__ import annotations
@@ -38,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--blocking", dest="forced", action="store_const", const=True, help="exit 1 when a doc exceeds the ceiling")
     mode.add_argument("--report-only", dest="forced", action="store_const", const=False, help="never exit 1")
     args = parser.parse_args(argv)
+
+    if not Path(args.project_root).is_dir():
+        print(json.dumps({"error": f"--project-root {args.project_root!r} is not a directory"}), file=sys.stderr)
+        return 2
 
     try:
         cfg = load_ceiling(Path(args.conventions))

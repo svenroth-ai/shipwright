@@ -9,7 +9,7 @@
         "shared/scripts/lib/agent_doc_ceiling.py",
         "shared/config/conventions.json"
       ],
-      "new_text": "Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; for every project this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.",
+      "new_text": "Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.",
       "decided_by": "code",
       "confirmed": false
     }
@@ -44,7 +44,7 @@
   },
   "run_id": "iterate-2026-12-06-c2-size-ceiling",
   "bind_id": "campaign-agent-docs--C2",
-  "exemption_check": "tested against the current diff (7 file(s), 3 not observable)",
+  "exemption_check": "tested against the current diff (32 file(s), 28 not observable)",
   "surface": {
     "observable": true,
     "files": [
@@ -53,6 +53,6 @@
       "shared/scripts/lib/agent_doc_ceiling.py",
       "shared/scripts/tools/check_agent_doc_ceiling.py"
     ],
-    "ignored": 3
+    "ignored": 28
   }
 }

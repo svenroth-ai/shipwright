@@ -10,7 +10,7 @@
 The docs every agent loads before it works exceed what one Read call returns, and nothing reports it (`conventions.md` 359 KB, `architecture.md` 180 KB, `decision_log_index.md` 142 KB measured on this branch). C2 adds one fixed byte ceiling (80,000 bytes, about 20k tokens at 4 bytes per token; the harness Read limit of about 25k tokens is harness knowledge, not a repo fact, so 80 KB keeps margin), measured by a small tool the iterate context loader calls, which prints "read K of N bytes" for an oversized doc. B4 later switches it to blocking in this repo.
 
 ## Design
-1. `shared/config/conventions.json` section `agent_doc_ceiling`: `max_bytes` 80000, `blocking` false, `docs` = `conventions.md`, `architecture.md`, `decision_log_index.md` (under `.shipwright/agent_docs/`), `shared/constitution.md`, root `CLAUDE.md`. A missing doc is reported, not an error (a consumer need not have all five).
+1. `shared/config/conventions.json` section `agent_doc_ceiling`: `max_bytes` 80000, `blocking` false, `docs` = `conventions.md`, `architecture.md`, `decision_log_index.md` (under `.shipwright/agent_docs/`), `{shared_root}/constitution.md` (measured in the Shipwright installation, not in the project), root `CLAUDE.md`. A missing doc is reported, not an error (a consumer need not have all five).
 2. `shared/scripts/lib/agent_doc_ceiling.py` (stdlib; sizes via `stat`, content never read): `load_ceiling` validates the shipped section; `resolve_blocking` takes a forced mode, else the project's `agent_doc_ceiling.blocking` in `shipwright_iterate_config.json`, else the shipped default. A non-boolean override, an unreadable config or a malformed shipped section is an error (exit 2), never a silent default.
 3. `shared/scripts/tools/check_agent_doc_ceiling.py`: JSON report with one row per doc (`bytes`, `exceeds`, and `note` "read K of N bytes of PATH - not fully read" when over). Exit 0 report-only (or blocking and all fit), 1 blocking and a doc over, 2 config error. `--blocking` / `--report-only` force a mode for one run.
 4. `plugins/shipwright-iterate/skills/iterate/references/context-loading.md` step 1a calls the tool before the docs are read. No SKILL.md changes.
@@ -60,3 +60,8 @@ External code review (GLM approve, second reviewer revise):
 - A non-object project block silently meant report only (medium): accepted-and-fixed (error, exit 2, tested).
 - A doc path that is not a regular file was reported as missing (GLM low): accepted-and-fixed (unmeasurable row, fails blocking). Shipped file read with `utf-8-sig` (low): accepted-and-fixed. Blocking-run output asserted (low): accepted-and-fixed.
 - The internal cascade (spec, code, doubt) is run by the orchestrator at 3f-bis; the rows are recorded `not_run` with `delegated-to-orchestrator`.
+
+## Fix round (code review of 77ae491a2)
+- The constitution was measured under `--project-root`, so every customer project reported it missing (medium): fixed. The entry is `{shared_root}/constitution.md`, resolved against the installation; tested on a project without a `shared/` folder.
+- A project root that is not a directory is exit 2; an iterate config whose top level is not an object is exit 2; the stat-failure stub is a fixture (low): fixed.
+- AC111 wording: "by default" added so the report-only sentence does not contradict the override clause. The AC record has a superseding line; the criterion stays unconfirmed.

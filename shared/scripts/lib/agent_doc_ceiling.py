@@ -22,10 +22,14 @@ import stat
 from pathlib import Path
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
-__all__ = ["CONFIG_FILE", "SECTION", "CeilingConfigError", "load_ceiling", "resolve_blocking", "measure"]
+__all__ = ["CONFIG_FILE", "SECTION", "SHARED_PREFIX", "CeilingConfigError", "load_ceiling", "resolve_blocking", "measure"]
 
 SECTION = "agent_doc_ceiling"
 CONFIG_FILE = _sp.name("iterate_config")
+#: A doc that ships with Shipwright itself (the constitution) is listed under this prefix and measured in the
+#: Shipwright installation, not in the project: a customer project has no ``shared/`` folder.
+SHARED_PREFIX = "{shared_root}/"
+_SHARED_ROOT = Path(__file__).resolve().parents[2]
 
 
 class CeilingConfigError(ValueError):
@@ -61,7 +65,9 @@ def resolve_blocking(project_root: str | Path, default: bool, forced: bool | Non
         return default, "default"
     except (OSError, ValueError, _sp.LayoutError) as exc:  # a layout fault (two copies, an unfinished move) fails closed with its own text
         raise CeilingConfigError(f"{CONFIG_FILE} is unreadable ({exc}); fix it or pass a mode flag") from exc
-    block = data.get(SECTION) if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        raise CeilingConfigError(f"{CONFIG_FILE} must hold a JSON object, not {type(data).__name__}; fix it or pass a mode flag")
+    block = data.get(SECTION)
     if block is None:
         return default, "default"
     if not isinstance(block, dict):
@@ -73,8 +79,8 @@ def resolve_blocking(project_root: str | Path, default: bool, forced: bool | Non
     return block["blocking"], CONFIG_FILE
 
 
-def measure(project_root: str | Path, docs: list[str], max_bytes: int) -> dict:
-    """One row per doc: bytes, whether it exceeds ``max_bytes`` and, if so, the ``read K of N bytes`` shortfall.
+def measure(project_root: str | Path, docs: list[str], max_bytes: int, shared_root: str | Path = _SHARED_ROOT) -> dict:
+    """One row per doc (``{shared_root}/...`` entries resolve against ``shared_root``, the rest against ``project_root``): bytes, whether it exceeds ``max_bytes`` and, if so, the ``read K of N bytes`` shortfall.
 
     A missing doc is reported (``exists: false``), never an error: a project need not have every doc. A doc that cannot
     be measured carries ``error`` and ``exceeds: null`` (unknown, not fine): blocking mode fails on it, report-only shows it.
@@ -83,7 +89,7 @@ def measure(project_root: str | Path, docs: list[str], max_bytes: int) -> dict:
     root = Path(project_root)
     rows: list[dict] = []
     for rel in docs:
-        path = root / rel
+        path = Path(shared_root) / rel[len(SHARED_PREFIX):] if rel.startswith(SHARED_PREFIX) else root / rel
         try:
             info = path.stat()
         except (FileNotFoundError, NotADirectoryError):
@@ -98,7 +104,7 @@ def measure(project_root: str | Path, docs: list[str], max_bytes: int) -> dict:
         size = info.st_size
         row = {"path": rel, "exists": True, "bytes": size, "max_bytes": max_bytes, "exceeds": size > max_bytes}
         if size > max_bytes:
-            row["note"] = f"over the {max_bytes}-byte ceiling: read about {max_bytes} of {size} bytes of {rel} - not fully read (the {max_bytes} is the ceiling, an estimate of one read, not a measurement)"
+            row["note"] = f"over the {max_bytes}-byte ceiling: read about {max_bytes} of {size} bytes of {path.as_posix() if rel.startswith(SHARED_PREFIX) else rel} - not fully read (the {max_bytes} is the ceiling, an estimate of one read, not a measurement)"
         rows.append(row)
     return {
         "files": rows,

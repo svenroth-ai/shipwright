@@ -43,6 +43,19 @@ def _conventions(tmp_path: Path, **section) -> Path:
     return path
 
 
+@pytest.fixture
+def claude_md_stat_denied(monkeypatch):
+    """``stat`` of any ``CLAUDE.md`` fails with a permission error (a doc that exists and cannot be measured)."""
+    real = Path.stat
+
+    def boom(self, *a, **k):
+        if self.name == "CLAUDE.md":
+            raise PermissionError("denied")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Path, "stat", boom)
+
+
 @pytest.mark.covers("FR-01.11/AC111")
 def test_shipped_section_is_80000_bytes_report_only_over_the_five_docs():
     cfg = ceiling.load_ceiling(DEFAULT_CONVENTIONS)
@@ -50,7 +63,7 @@ def test_shipped_section_is_80000_bytes_report_only_over_the_five_docs():
     assert cfg["blocking"] is False, "conventions.json ships to every project: the default must be report only"
     assert cfg["docs"] == [
         f"{_AGENT_DOCS}/conventions.md", f"{_AGENT_DOCS}/architecture.md", f"{_AGENT_DOCS}/decision_log_index.md",
-        "shared/constitution.md", "CLAUDE.md",
+        "{shared_root}/constitution.md", "CLAUDE.md",
     ]
 
 
@@ -145,16 +158,8 @@ def test_missing_shipped_section_is_rejected(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11/AC111")
-def test_unmeasurable_doc_is_reported_as_unknown_not_fine(tmp_path, monkeypatch):
+def test_unmeasurable_doc_is_reported_as_unknown_not_fine(tmp_path, claude_md_stat_denied):
     _doc(tmp_path, "CLAUDE.md", 10)
-    real = Path.stat
-
-    def boom(self, *a, **k):
-        if self.name == "CLAUDE.md":
-            raise PermissionError("denied")
-        return real(self, *a, **k)
-
-    monkeypatch.setattr(Path, "stat", boom)
     report = ceiling.measure(tmp_path, ["CLAUDE.md"], 80_000)
     row = report["files"][0]
     assert row["exceeds"] is None and "denied" in row["error"]
@@ -162,16 +167,8 @@ def test_unmeasurable_doc_is_reported_as_unknown_not_fine(tmp_path, monkeypatch)
 
 
 @pytest.mark.covers("FR-01.11/AC111")
-def test_unmeasurable_doc_fails_blocking_and_only_shows_in_report_only(tmp_path, monkeypatch, capsys):
+def test_unmeasurable_doc_fails_blocking_and_only_shows_in_report_only(tmp_path, claude_md_stat_denied, capsys):
     _doc(tmp_path, "CLAUDE.md", 10)
-    real = Path.stat
-
-    def boom(self, *a, **k):
-        if self.name == "CLAUDE.md":
-            raise PermissionError("denied")
-        return real(self, *a, **k)
-
-    monkeypatch.setattr(Path, "stat", boom)
     assert main(["--project-root", str(tmp_path), "--blocking"]) == 1
     assert "denied" in capsys.readouterr().out
     assert main(["--project-root", str(tmp_path), "--report-only"]) == 0
@@ -205,7 +202,8 @@ def test_every_shipped_doc_is_one_the_iterate_loader_names_and_step_1a_calls_the
     loader = (iterate / "references" / "context-loading.md").read_text(encoding="utf-8")
     named = loader + (iterate / "SKILL.md").read_text(encoding="utf-8")
     for rel in ceiling.load_ceiling(DEFAULT_CONVENTIONS)["docs"]:
-        assert rel in named, f"{rel} is in the shipped ceiling list but iterate's loader does not name it"
+        # the skill names an installation doc by its repo path
+        assert rel.replace(ceiling.SHARED_PREFIX, "shared/") in named, f"{rel} is in the shipped ceiling list but iterate's loader does not name it"
     assert "check_agent_doc_ceiling.py" in loader
     # the check runs BEFORE the first covered read (architecture + code review, second reviewer)
     assert loader.index("check_agent_doc_ceiling.py") < loader.index("2. `CLAUDE.md`")
@@ -247,3 +245,38 @@ def test_two_copies_of_the_iterate_config_fail_closed_with_the_layout_text(tmp_p
         (tmp_path / rel).write_text("{}", encoding="utf-8")
     assert main(["--project-root", str(tmp_path)]) == 2
     assert capsys.readouterr().err.strip().startswith("{")
+
+
+@pytest.mark.covers("FR-01.11/AC111")
+def test_constitution_is_measured_in_the_installation_for_a_project_without_a_shared_folder(tmp_path):
+    _doc(tmp_path, "CLAUDE.md", 10)
+    proc = subprocess.run([sys.executable, str(_CLI), "--project-root", str(tmp_path)], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr
+    assert not (tmp_path / "shared").exists()
+    row = {r["path"]: r for r in json.loads(proc.stdout)["files"]}["{shared_root}/constitution.md"]
+    assert row["exists"] is True and row["bytes"] == (_SCRIPTS.parent / "constitution.md").stat().st_size > 0
+
+
+@pytest.mark.covers("FR-01.11/AC111")
+def test_oversize_installation_doc_names_a_readable_path(tmp_path):
+    _doc(tmp_path, "install/constitution.md", 101)
+    report = ceiling.measure(tmp_path / "proj", ["{shared_root}/constitution.md"], 100, shared_root=tmp_path / "install")
+    assert report["any_exceeds"] is True
+    assert (tmp_path / "install" / "constitution.md").as_posix() in report["files"][0]["note"]
+
+
+@pytest.mark.covers("FR-01.11/AC111")
+@pytest.mark.parametrize("flags", [[], ["--blocking"], ["--report-only"]])
+def test_non_existent_project_root_is_exit_2(tmp_path, flags, capsys):
+    assert main(["--project-root", str(tmp_path / "nope"), *flags]) == 2
+    assert "not a directory" in capsys.readouterr().err
+
+
+@pytest.mark.covers("FR-01.11/AC111")
+@pytest.mark.parametrize("top", [[], "x", 3, None, True])
+def test_iterate_config_whose_top_level_is_not_an_object_is_exit_2(tmp_path, top, capsys):
+    cfg = tmp_path / ".shipwright" / "config" / "shipwright_iterate_config.json"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(json.dumps(top), encoding="utf-8")
+    assert main(["--project-root", str(tmp_path)]) == 2
+    assert "must hold a JSON object" in capsys.readouterr().err
