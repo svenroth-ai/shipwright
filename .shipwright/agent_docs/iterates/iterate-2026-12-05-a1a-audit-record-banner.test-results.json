@@ -29,11 +29,11 @@
     "degraded": [],
     "surface_verification": {
       "surface": "cli",
-      "runner": "uv run pytest shared/tests/test_release_audit_record.py -q -p no:cacheprovider",
+      "runner": "uv run pytest shared/tests/test_release_audit_record.py shared/tests/test_release_audit_promote.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "tests_run": 28,
-      "evidence_path": ".shipwright/runs/iterate-2026-12-05-a1a-audit-record-banner/surface_verification.log",
-      "timestamp": "2026-12-06T06:13:45.678Z",
+      "tests_run": 29,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1a\\.shipwright\\runs\\iterate-2026-12-05-a1a-audit-record-banner\\surface_verification.log",
+      "timestamp": "2026-12-06T07:20:18.760Z",
       "attempts": 1
     },
     "test_completeness": {
