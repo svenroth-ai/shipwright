@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -104,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--changed-since", metavar="BASE_REF")
     ap.add_argument("--event-json")
     ap.add_argument("--max-frs", type=int, default=0)
+    ap.add_argument("--deadline-seconds", type=float, default=480.0)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project_root).resolve()
@@ -120,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError, KeyError) as exc:
         print(f"ac_drift_review: cannot read the inputs: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
         return 0 if args.changed_since and not args.catalog_file else 2   # after a change, a project without readable criteria has nothing to review: not applicable, never a failure
+    if args.changed_since and note and not args.intent_json:   # unmeasured setting: without capabilities and non-goals the comparison is the one that over-flags short descriptions
+        print(f"ac_drift_review: not applicable after a change: {note}", file=sys.stderr)
+        return 0
     routes = _routes(catalog)
     touched: dict = {"frs": [], "over_limit": []}
     if args.changed_since:
@@ -147,8 +152,15 @@ def main(argv: list[str] | None = None) -> int:
     except review.ModelCallError as exc:
         print(f"ac_drift_review: cannot read the agent instructions: {str(exc)[:150]}", file=sys.stderr)
         return 2
-    out, exit_code = [], 0
+    out, exit_code, stopped = [], 0, ""
+    deadline = time.monotonic() + args.deadline_seconds
     for fr in wanted:
+        if not stopped and time.monotonic() > deadline:
+            stopped = f"the deadline of {args.deadline_seconds:.0f} s passed"
+        if stopped:   # no model call any more: the rest is named, never silently dropped
+            out.append({"fr": fr, "status": "not_checked", "verdict": None, "reason": f"stopped: {stopped}", "card": "none", "touched_by": why.get(fr, {}).get("sources", [])})
+            exit_code = 1
+            continue
         trace: list = []
         res = agree.review_fr_agreed(fr, catalog, intent, _recording(model.make_runner(instructions), trace), routes.get(fr, []))
         card = review.card_fields(res, catalog["titles"].get(fr, ""), catalog["fr_text"].get(fr, ""), intent["caps"])
@@ -158,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         res["trace"] = trace
         exit_code = exit_code or int(res["status"] != "checked" or res["card"].startswith("skipped"))   # a card that could not be written is a failure too
         out.append(res)
+        if res["status"] != "checked" and any("error" in c and "valid" not in c for c in res.get("calls", [])):
+            stopped = "a model call failed in transport (not installed, timed out, API error)"   # circuit breaker: a dead model would cost 600 s per call for every remaining requirement
     if touched["over_limit"]:
         print("ac_drift_review: not reviewed (over the limit of " + str(len(touched["frs"])) + "): " + ", ".join(touched["over_limit"]), file=sys.stderr)
     report = {"intent_note": note, "touched": touched, "results": out}

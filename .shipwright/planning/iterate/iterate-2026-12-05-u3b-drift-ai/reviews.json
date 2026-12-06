@@ -43,97 +43,150 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 7,
       "findings": [
         {
-          "severity": "low",
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/ac_drift_review_inputs.py",
+          "line": 36,
+          "finding": "The 'mention' source cannot see new files that git does not track yet: git diff <base> compares only tracked paths, and F1 runs before the F6 commit, so a new test file carrying FR markers is not seen. The tool test only passes because it runs git add -N.",
+          "suggestion": "Also scan untracked files (git ls-files --others --exclude-standard) and count all their lines as added. Add a tool test with an untracked new file and no add -N.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
           "category": "correctness",
           "file": "shared/tests/test_ac_drift_review_tool.py",
-          "line": 105,
-          "finding": "Two first-pass fixes (unreadable agent file exit 2, repeated --fr reviewed once) have no test.",
-          "suggestion": "Add two cases.",
+          "line": 183,
+          "finding": "test_changed_since_with_a_catalog_file_or_a_bad_ref_is_exit_2 passes for the wrong reason on its second assertion: the project fixture is no git repo and has no spec.md, so main returns 2 at 'cannot read the inputs' before the ref is read.",
+          "suggestion": "Use _git_project(tmp_path) for the bad-ref case and assert stderr contains 'cannot work out what the change touches'.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F1.md",
+          "line": 18,
+          "finding": "F1.md reads exit 2 as bad arguments, but exit 2 also comes from a project with no readable spec.md and from a missing {extras_json} file. Related: when the base spec cannot be parsed but the current one can, old=None makes every requirement new.",
+          "suggestion": "In F1.md, leave out --event-json when no extras file was written, and treat 'cannot read the inputs' as not applicable; better have the tool return 0 with a note under --changed-since when there are no readable criteria.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
           "file": "shared/scripts/lib/ac_drift_review_inputs.py",
-          "line": 70,
-          "finding": "A malformed operator-written fixture JSON gives a traceback instead of exit 2.",
-          "suggestion": "Catch TypeError at the tool.",
+          "line": 36,
+          "finding": "base_ref from --changed-since goes into the git argv unchecked; a value starting with '-' is read as an option (for example --output=<path>).",
+          "suggestion": "Reject a --changed-since value that starts with '-' at argument parsing (exit 2).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tests/test_ac_drift_agree.py",
+          "line": 162,
+          "finding": "`other` is built and only checked for being non-empty; dead test code.",
+          "suggestion": "Delete it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/ac_drift_touched.py",
+          "line": 73,
+          "finding": "The header filter startswith(('+++','---')) also drops a removed line whose content starts with '--' (for example '-- FR-01.02') and an added line starting with '++'; line[:1] in '+-' is true for an empty line.",
+          "suggestion": "Skip ---/+++ only in the file header (before the first @@ of a file); test line[:1] in ('+','-'). Add a test with a removed '-- FR-..' line.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/tools/ac_drift_review.py",
-          "line": 127,
-          "finding": "An unwritable --evidence path escapes as traceback with exit 1.",
-          "suggestion": "Catch OSError, return 2.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/tests/test_ac_drift_review.py",
-          "line": 92,
-          "finding": "Redundant double call in the new test.",
-          "suggestion": "Delete the line.",
+          "line": 137,
+          "finding": "The early return 0 when nothing is touched comes before --evidence is written.",
+          "suggestion": "Write the evidence (empty results and the touched block) before the early return.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T23:26:15.877981+00:00",
+      "completed_at": "2026-12-06T00:43:35.634469+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "7ada67df1fa4c10d42ec005f9dd600228b368bf2"
+      "reviewed_commit": "c3671fd2cf2bf566aa507d0d7538272c4082bae0",
+      "reviewer_notes": "same_theme matches AC-A; the second reading is a fresh pair; a failed second reading gives not_checked; exit 1 covers a skipped card; summary limits equal in agent file and code; event JSON and diff text are validated; pathspec is passed as argv and works on Windows. Judgement call, not a finding: a theme with a single stem agrees with any theme containing that stem."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 6,
       "findings": [
         {
           "severity": "high",
-          "category": "claim vs evidence",
-          "file": "calibration.md",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
           "line": null,
-          "finding": "Claim under doubt: D1-routed default keeps recall (5 of 5) — routed_by_code false for 4 of 5 known drifts",
-          "suggestion": "state it; ADDRESSED in calibration.md and ADR after this pass",
+          "finding": "Claim under doubt: The 18 percent strict false-alarm figure and AC-F 'below 20 percent'; same_theme is a sound matcher — The stemmer cut 'es' before 's' and never normalised a trailing 'e', so gate/gates, rule/rules, profile/profiles disagreed. Recomputed FR-01.11 in fresh_sample.json: with gate/gates stemmed alike the two themes share 6 of 12 stems (0.50) and agree, which writes a 4th card: strict 4 of 17 = 23.5 percent, so AC-F as worded fails. The 20 percent bar was written after the 18 percent was measured.",
+          "suggestion": "Fix the stemmer, add gate/gates, rule/rules, profile/profiles tests, replay offline on the evidence, restate AC-F with the numbers that come out and drop the pass threshold.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "medium",
-          "category": "hidden coupling",
-          "file": "ADR",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/ac_drift_review.py card_fields, tools/ac_drift_review.py _emit",
           "line": null,
-          "finding": "Claim under doubt: consistent is safe because D1 catches misses — D1 does not route most seeds",
-          "suggestion": "reword; ADDRESSED in ADR",
+          "finding": "Claim under doubt: Running on every change keeps catching drift in touched requirements — dedup_key is drift:<FR>:ac-theme with no recency window; a dismissed or promoted card suppresses every later card for that requirement, so each requirement gets one drift card in its lifetime.",
+          "suggestion": "Key the dedup on what was found, or state the one-card-per-requirement limit as an accepted trade-off.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/ac_drift_review.py main, lib/ac_drift_review_inputs.py project_intent",
+          "line": null,
+          "finding": "Claim under doubt: The measured false-alarm rate carries over to every project — Without a usable intent.md the compare call sees no capabilities and no non-goals, the setting the calibration names as the source of stable false alarms; every measurement used an intent with capabilities.",
+          "suggestion": "Under --changed-since, exit 0 not applicable when the intent note is non-empty, or measure that case.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "references/F1.md, tools/ac_drift_review.py, lib/ac_drift_review_model.py",
+          "line": null,
+          "finding": "Claim under doubt: F1b never blocks an iterate and its cost is bounded — Money is bounded, wall time is not: 300 s timeout x 2 attempts x up to 4 calls x 12 requirements, no circuit breaker, no overall deadline; 12 clean requirements take 2 to 4 minutes, beyond the default shell timeout; F1.md gives no timeout. Worst-case money with retries is about USD 1.4.",
+          "suggestion": "Overall deadline and a circuit breaker after a transport failure, a timeout instruction in F1.md, cost restated with retries.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "various",
-          "file": "tool, ADR",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_touched.py, calibration.md",
           "line": null,
-          "finding": "Claim under doubt: exit 0 on unwritten card; dedup breadth; direct agent spawn; fence variants and summary suppression — see reviewer report",
-          "suggestion": "named in ADR and calibration.md as limits; code left unchanged",
+          "finding": "Claim under doubt: Touched by the diff reaches the known cases (5 of 5, 9 of 9) — Both figures measure the path that cannot fail; an intent.md change triggers nothing; the 12 cap can drop a high-numbered requirement; no real-call end-to-end run went through --changed-since; calibration.md says untracked files do not appear in git diff, which is stale.",
+          "suggestion": "State the limits, correct the stale line, run one real --changed-since.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/ac_drift_agree.py",
+          "line": null,
+          "finding": "Claim under doubt: same_theme cannot agree two different themes in a harmful way — Tokens shorter than 3 characters vanish (CI, UI, E2E); one shared word reaches 0.5 for two-word themes; kind is not compared.",
+          "suggestion": "Keep short tokens and require 2 shared stems when the shorter theme has 3 or more, or document it.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-05T23:29:36.463455+00:00",
+      "completed_at": "2026-12-06T00:49:15.666930+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "7ada67df1fa4c10d42ec005f9dd600228b368bf2"
+      "reviewed_commit": "b269e76b32035768e2c9f356d119ce54ccf83c7c"
     },
     "external_code": {
       "review_type": "external_code",
@@ -217,19 +270,17 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T23:28:17.018733+00:00",
-      "disposition": "closed by reason_code stage-1-rejected",
+      "completed_at": "2026-12-06T00:41:14.394455+00:00",
+      "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "reason_code": "stage-1-rejected",
-      "verdict": "reject",
-      "reviewed_commit": "7ada67df1fa4c10d42ec005f9dd600228b368bf2"
+      "reviewed_commit": "c3671fd2cf2bf566aa507d0d7538272c4082bae0"
     },
     "plan_internal": {
       "review_type": "plan_internal",

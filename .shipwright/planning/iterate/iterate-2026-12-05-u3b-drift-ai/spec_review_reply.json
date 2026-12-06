@@ -1,0 +1,6 @@
+{
+  "spec_citations": [],
+  "summary": "All of AC-A to AC-F and operator decisions 1 to 3 met at head c3671fd2c (reviewer evidence per AC: ac_drift_agree.py, ac_drift_touched.py, tools/ac_drift_review.py, F1.md F1b, docs, calibration.md second round). Low finding: _touched() treats any ValueError from the base catalog as no base spec, so an unparsable base spec makes every requirement look new; optional narrowing. Info: wording and trailing newline only.",
+  "stage": "spec-compliance",
+  "verdict": "PASS"
+}

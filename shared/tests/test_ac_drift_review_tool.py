@@ -140,7 +140,7 @@ def _git_project(tmp_path: Path) -> Path:
 
 
 def _touch_args(project: Path, *extra: str) -> list[str]:
-    return ["--project-root", str(project), "--changed-since", "HEAD", *extra]
+    return ["--project-root", str(project), "--changed-since", "HEAD", "--intent-json", str(FIX / "intent_fixture.json"), "--intent-key", "shipwright_catalog", *extra]
 
 
 def test_a_change_runs_the_reviewer_on_the_requirements_it_touches_and_on_no_other(tmp_path, monkeypatch, capsys):
@@ -184,7 +184,7 @@ def test_a_finding_the_second_reading_does_not_confirm_writes_no_card(project, m
 def test_changed_since_bad_arguments_are_exit_2_and_a_project_without_criteria_is_not_applicable(project, tmp_path, monkeypatch, capsys):
     assert tool.main(_args(project, "--changed-since", "HEAD")) == 2                                  # a fixture catalog has no diff to read
     git_project = _git_project(tmp_path / "g")
-    assert tool.main(["--project-root", str(git_project), "--changed-since", "no-such-ref"]) == 2
+    assert tool.main(_touch_args(git_project)[:2] + ["--changed-since", "no-such-ref"] + _touch_args(git_project)[4:]) == 2
     assert "cannot work out what the change touches" in capsys.readouterr().err
     assert tool.main(["--project-root", str(git_project), "--changed-since=--output=x"]) == 2   # a ref that is an option is refused
     assert tool.main(["--project-root", str(project), "--changed-since", "HEAD"]) == 0              # no spec.md at all: nothing to review
@@ -195,3 +195,29 @@ def test_a_negative_cap_is_exit_2_and_a_change_touching_nothing_needs_no_agent_f
     assert tool.main(_touch_args(project, "--max-frs", "-1")) == 2
     monkeypatch.setattr(rm, "system_prompt", lambda *a, **k: pytest.fail("no agent file read when nothing is touched"))
     assert tool.main(_touch_args(project)) == 0
+
+
+def test_a_dead_model_stops_the_remaining_requirements_after_the_first_transport_failure(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    (project / ".shipwright" / "runs").mkdir(parents=True, exist_ok=True)
+    (project / ".shipwright" / "runs" / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.01", "FR-01.02", "FR-01.03"]}), encoding="utf-8")
+    _model(monkeypatch, *[rv.ModelCallError("claude CLI timed out")] * rv.ATTEMPTS)          # only the first requirement may reach the model
+    assert tool.main(_touch_args(project, "--event-json", str(project / ".shipwright" / "runs" / "event.json"))) == 1
+    out = capsys.readouterr().out
+    assert out.count("not_checked") == 3 and out.count("stopped: a model call failed in transport") == 2
+
+
+def test_the_deadline_stops_further_model_calls(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    (project / ".shipwright" / "runs").mkdir(parents=True, exist_ok=True)
+    (project / ".shipwright" / "runs" / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.01"]}), encoding="utf-8")
+    monkeypatch.setattr(rm, "make_runner", lambda *a, **k: pytest.fail("no model call after the deadline"))
+    assert tool.main(_touch_args(project, "--event-json", str(project / ".shipwright" / "runs" / "event.json"), "--deadline-seconds", "-1")) == 1
+    assert "stopped: the deadline" in capsys.readouterr().out
+
+
+def test_after_a_change_a_project_without_usable_intent_is_not_applicable(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    monkeypatch.setattr(rm, "make_runner", lambda *a, **k: pytest.fail("no model call without intent"))
+    assert tool.main(["--project-root", str(project), "--changed-since", "HEAD"]) == 0
+    assert "not applicable after a change" in capsys.readouterr().err

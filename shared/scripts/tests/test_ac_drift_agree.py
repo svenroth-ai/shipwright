@@ -58,6 +58,10 @@ def _read(*answers):
     ("Payroll export of approved timesheets", "Host pre-registration of expected visitors", False),
     ("Dashboard stack-row risk highlighting", "Refrigerated container monitoring, alarms, cold-chain risk, stack", False),
     ("", "Anything at all", False),
+    ("Parallel test gates and merge rules", "Test gate runs, merge rule for the host", True),                  # gates/gate, rules/rule
+    ("Named stack profiles", "Naming a stack profile", True),
+    ("CI gate checks", "CI pipeline stages", False),                                                           # short tokens count; one shared word of three is not enough
+    ("E2E tests of login", "unit tests of billing", False),
 ])
 def test_two_themes_are_the_same_when_enough_content_stems_agree(a, b, same):
     assert ag.same_theme({"cap": None, "non_goal": None, "theme": a}, {"cap": None, "non_goal": None, "theme": b}) is same

@@ -27,20 +27,22 @@ __all__ = ["THEME_OVERLAP_MIN", "review_fr_agreed", "same_theme", "theme_stems"]
 
 THEME_OVERLAP_MIN = 0.5  # share of the shorter theme's content stems that the other theme also has; set before the fresh-sample measurement, not tuned on it
 _STOP = frozenset("the and for with from that this into over their about also plus its are was not use used using related behaviour behavior feature features "
-                  "requirement requirements criteria criterion separate other another when then each both after before while which they them has have".split())
+                  "of on in to an at is it by as or be so no requirement requirements criteria criterion separate other another when then each both after before while which they them has have".split())
 _SUFFIXES = ("ations", "ation", "ings", "ing", "ions", "ion", "ies", "ied", "ed", "es", "s")
 
 
 def _stem(word: str) -> str:
+    """Cut one plain suffix, then a trailing ``e``, so singular, plural and ``-ing`` agree: gate, gates and gating are all ``gat``; rule and rules ``rul``."""
     for suffix in _SUFFIXES:
         if word.endswith(suffix) and len(word) - len(suffix) >= 3:
-            return word[:-len(suffix)]
-    return word
+            word = word[:-len(suffix)]
+            break
+    return word[:-1] if word.endswith("e") and len(word) > 3 else word
 
 
 def theme_stems(theme: str) -> frozenset[str]:
     """The content stems of a theme text: lower case, words of 3+ letters, no filler word, a plain suffix cut off (``holds`` and ``hold`` agree)."""
-    return frozenset(_stem(w) for w in re.findall(r"[a-z]{3,}", theme.lower()) if w not in _STOP)
+    return frozenset(_stem(w) for w in re.findall(r"[a-z0-9]{2,}", theme.lower()) if w not in _STOP)
 
 
 def same_theme(a: dict, b: dict) -> bool:
@@ -50,7 +52,8 @@ def same_theme(a: dict, b: dict) -> bool:
     if a.get("non_goal") and a.get("non_goal") == b.get("non_goal"):
         return True
     sa, sb = theme_stems(a.get("theme", "")), theme_stems(b.get("theme", ""))
-    return bool(sa and sb) and len(sa & sb) / min(len(sa), len(sb)) >= THEME_OVERLAP_MIN
+    shared, shorter = len(sa & sb), min(len(sa), len(sb))
+    return bool(shorter) and shared / shorter >= THEME_OVERLAP_MIN and (shared >= 2 or shorter < 3)   # one shared word is enough only for a very short theme
 
 
 def review_fr_agreed(fr: str, catalog: dict, intent: dict, run_model: Reply, flagged: list[str] | None = None) -> dict:
