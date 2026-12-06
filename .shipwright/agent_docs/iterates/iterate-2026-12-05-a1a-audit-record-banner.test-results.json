@@ -4,9 +4,9 @@
     "date": "2026-12-06",
     "unit": {
       "status": "passed",
-      "passed": 18903,
-      "skipped": 43,
-      "total": 18946
+      "passed": 18863,
+      "skipped": 85,
+      "total": 18948
     },
     "integration": {
       "status": "passed",
