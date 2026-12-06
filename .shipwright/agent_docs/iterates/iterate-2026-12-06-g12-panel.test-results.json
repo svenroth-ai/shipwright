@@ -1,0 +1,97 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-06-g12-panel",
+    "date": "2026-12-06",
+    "unit": {
+      "skipped": 95,
+      "total": 31815,
+      "status": "passed",
+      "passed": 31720
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the panel unit Tq exists in every new conversion campaign (units [T0, Tq], stamp), a legacy loop extends unchanged and never gets a removal unit",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_campaign_init.py, test_conversion_extend.py, test_conversion_panel_wiring.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a test is proposed for removal only when internal, GPT and GLM all say remove and the eligibility evaluator agrees on the tree; split, missing, late, off-schema, screen, budget and stale all resolve to later with a cause",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel.py, test_conversion_panel_record.py, test_conversion_panel_round2.py PASSED"
+        },
+        {
+          "behavior": "the evaluator refuses frozen, locked, pinned, named, last-of-module, generic-file reader, glob, imported-decorator and timed-out tests and treats unittest and conditional skips as not covering",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_eligibility.py, test_conversion_binding_unittest_skips.py, test_conversion_panel_round2.py::test_a_conditionally_skipped_test_does_not_keep_a_module_tested PASSED"
+        },
+        {
+          "behavior": "outside voices are called only under panel_authorization.json read from the fetched main branch; a branch edit of it, a failed refresh, expiry, budget, repo identity or route mismatch means no call; the ledger is committed before each call",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_cli.py, test_conversion_panel_round2.py PASSED"
+        },
+        {
+          "behavior": "the source and criteria are screened for secrets before any outside call; a hit leaves the test for later",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel.py, test_conversion_panel_cli.py PASSED"
+        },
+        {
+          "behavior": "the sealed record joins the gate-1 check code, gate 1 renders legacy, not-run and record variants, a post-merge edit fails the decisions",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_report.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "extend accepts Tq only with a sound sealed record equal to the merge blob (utf-8, malformed shapes refused), a failed Tq means panel not run with the hold kept",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_panel_wiring.py, test_conversion_extend.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a record check needs a ledger reservation per outside answer, replies are bound to the dossier digest, a decision with outside voices off is unsound",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_round2.py PASSED"
+        },
+        {
+          "behavior": "panel-voice agent is allowed by the spawn guard with its own cap and inherits the model",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py, integration-tests/test_agent_model_frontmatter_unchanged.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "D1 is stated in both rules files and the programme brief",
+          "disposition": "tested",
+          "evidence": "shared/tests (rules consistency tests in the F0 full run) PASSED"
+        }
+      ],
+      "counts": {
+        "tested": 10,
+        "testable": 10,
+        "untested_testable": 0,
+        "untestable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  }
+}
