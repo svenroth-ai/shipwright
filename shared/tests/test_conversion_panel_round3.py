@@ -94,3 +94,17 @@ def test_a_branch_that_adds_another_campaigns_authorization_fails_the_check_and_
     rc, out, _ = run(root, "check")
     assert rc == 1 and "adds or edits a panel_authorization.json" in out
     assert doss.screen('DB_URL = "postgres://admin:S3cretPass@localhost:5432/db"') == ["credentials in a URL"]
+
+def test_the_ledger_commit_needs_no_git_identity_of_the_machine(tmp_path, monkeypatch):
+    cfg = tmp_path / "bare.gitconfig"
+    cfg.write_text("[user]\n\tuseConfigOnly = true\n", encoding="utf-8")   # a runner with no user.name and no user.email, and git may not guess one
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"):
+        monkeypatch.delenv(name, raising=False)
+    root = project(tmp_path, grant())
+    assert run(root, "prepare")[0] == 0
+    rc, out, err = run(root, "external", transport=Fake())
+    assert rc == 0, err
+    assert "chore(panel): reserve call" in git(root, "log", "-1", "--format=%s")
+    assert git(root, "log", "-1", "--format=%an").strip() == "Shipwright panel"

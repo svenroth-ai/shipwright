@@ -154,7 +154,9 @@ class Ledger:
 def commit_paths(repo: Path, path: Path, message: str) -> None:
     """Commit one file (the ledger) so that a retry in a fresh worktree sees it. Hooks are not skipped; a refusal raises."""
     rel = path.resolve().relative_to(repo.resolve()).as_posix()
-    for args in (("add", "--", rel), ("commit", "-m", message, "--", rel)):
+    # an explicit identity and no signing: the commit must not depend on the machine's git configuration (a CI runner has no user.name or user.email); hooks still run
+    ident = ("-c", "user.name=Shipwright panel", "-c", "user.email=panel@shipwright.invalid", "-c", "commit.gpgsign=false")
+    for step, args in (("add", ("add", "--", rel)), ("commit", (*ident, "commit", "-m", message, "--", rel))):
         done = _git(repo, *args)
         if done.returncode != 0:
-            raise RuntimeError(f"git {args[0]} of the panel ledger failed: {(done.stderr or done.stdout).strip()[:300]}")
+            raise RuntimeError(f"git {step} of the panel ledger failed: {(done.stderr or done.stdout).strip()[:300]}")
