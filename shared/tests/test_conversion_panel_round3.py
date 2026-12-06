@@ -92,5 +92,5 @@ def test_a_branch_that_adds_another_campaigns_authorization_fails_the_check_and_
     git(root, "add", "-f", str(other / "panel_authorization.json"))
     git(root, "commit", "-q", "-m", "a grant for another campaign")
     rc, out, _ = run(root, "check")
-    assert rc == 1 and "cannot change its own right" in out
+    assert rc == 1 and "adds or edits a panel_authorization.json" in out
     assert doss.screen('DB_URL = "postgres://admin:S3cretPass@localhost:5432/db"') == ["credentials in a URL"]

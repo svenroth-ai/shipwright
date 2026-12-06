@@ -2,7 +2,7 @@
 
 ``panel_authorization.json`` is written by the operator and committed before the campaign starts: the repository's identity, the routes, the payload class
 (the candidate's own source and the text of the plugin's acceptance criteria, nothing else), a total call budget, an expiry and who confirmed it. It is read
-from the main branch (``git show refs/remotes/origin/main:<path>``), never from the candidate checkout, so a branch cannot grant itself the right; ``touches_authorization``
+from the main branch (``git show refs/remotes/origin/main:<path>``), never from the candidate checkout, so a branch cannot grant itself the right; ``touches_authorization`` and ``touches_any_authorization``
 tells a checker that a diff edited it. Without a readable, matching, unexpired ``yes`` the external voices are off and every candidate resolves to ``later``.
 At a repository that has no authorization the legs are off by default.
 
@@ -20,7 +20,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-__all__ = ["AUTH_FILE", "LEDGER_FILE", "PAYLOAD_CLASS", "Ledger", "authorization", "commit_of", "commit_paths", "fetch_ref", "has_remote", "repo_identity", "touches_authorization"]
+__all__ = ["AUTH_FILE", "LEDGER_FILE", "PAYLOAD_CLASS", "Ledger", "authorization", "commit_of", "commit_paths", "fetch_ref", "has_remote", "repo_identity", "touches_any_authorization", "touches_authorization"]
 
 AUTH_FILE = "panel_authorization.json"
 LEDGER_FILE = "panel_ledger.json"
@@ -104,15 +104,15 @@ def commit_of(repo: Path, ref: str = MAIN_REF) -> str:
 
 def touches_authorization(repo: Path, rel: str, base: str = MAIN_REF) -> bool:
     """True when the branch's diff against ``base`` (merge base to the working tree) edits the authorization file: a branch cannot change its own right."""
-    done = _git(repo, "diff", "--name-only", f"{base}...HEAD", "--", rel)
-    work = _git(repo, "status", "--porcelain", "--", rel)
+    done = _git(repo, "diff", "--name-only", "--no-renames", f"{base}...HEAD", "--", rel)
+    work = _git(repo, "status", "--porcelain", "--no-renames", "--", rel)
     return bool(done.stdout.strip()) or bool(work.stdout.strip()) or done.returncode != 0
 
 
 def touches_any_authorization(repo: Path, base: str = MAIN_REF) -> bool:
     """True when the branch adds or edits ANY ``panel_authorization.json`` (another campaign's too): a campaign unit never grants a right, here or elsewhere."""
-    done = _git(repo, "diff", "--name-only", f"{base}...HEAD")
-    work = _git(repo, "status", "--porcelain")
+    done = _git(repo, "diff", "--name-only", "--no-renames", f"{base}...HEAD")
+    work = _git(repo, "status", "--porcelain", "--no-renames", "--untracked-files=all")
     paths = done.stdout.splitlines() + [ln[3:] for ln in work.stdout.splitlines()]
     return done.returncode != 0 or any(p.strip().strip(chr(34)).endswith(AUTH_FILE) for p in paths)
 

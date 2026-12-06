@@ -68,8 +68,10 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     if a.command == "check":
         rel = (t0 / auth.AUTH_FILE).resolve().relative_to(repo_root.resolve()).as_posix()
         bad = []
-        if auth.touches_authorization(repo_root, rel) or auth.touches_any_authorization(repo_root):
-            bad.append(f"the branch edits {rel}: a branch cannot change its own right to send")
+        if auth.touches_any_authorization(repo_root):
+            bad.append("the branch adds or edits a panel_authorization.json (of this or another campaign): a branch cannot change a right to send")
+        if auth.touches_authorization(repo_root, rel):
+            bad.append(f"the branch edits {rel} (a branch cannot change its own right to send), or its diff against {auth.MAIN_REF} could not be computed (fetch it first)")
         bad += prec.verify(rec)
         try:   # every outside answer rests on a reservation of the ledger (same voice, test and dossier)
             reserved = {(e.get("voice"), e.get("test"), e.get("dossier")) for e in json.loads((t0 / auth.LEDGER_FILE).read_text(encoding="utf-8"))} if (t0 / auth.LEDGER_FILE).is_file() else set()
