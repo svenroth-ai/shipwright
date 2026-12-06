@@ -1,0 +1,22 @@
+{
+  "run_id": "iterate-2026-12-06-conversion-binding-check",
+  "date": "2026-12-06T08:21:56.066489Z",
+  "event_at": "2026-12-06T02:13:56.863586+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/conversion-binding-check",
+  "spec": ".shipwright/planning/campaigns/2026-12-06-conversion-binding-BRIEF.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-06-conversion-binding-check",
+  "test_completeness": {
+    "status": "n/a",
+    "justification": "documentation-only change: one campaign brief, no executable behaviour; the brief's own units carry named Done-when tests"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

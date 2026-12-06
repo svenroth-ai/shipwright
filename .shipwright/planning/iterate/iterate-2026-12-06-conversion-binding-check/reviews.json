@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-06-conversion-binding-check",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:20:58.173558+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "G12 commits raw model responses into the `Tq` pull request, and the forged-record limit is acknowledged but under-mitigated. The plan states \"a forged record is possible for a writer who can edit tracked files,\" and claims \"a forged internal voice alone can never remove a test\" — but since the record is forgeable, a writer who can edit tracked files can forge all three voices, including the two external legs (nothing verifies the external responses actually came from the providers; the plan itself notes \"providers do not sign responses\"). The claimed control is \"the review of the Tq pull request,\" which is the same review cascade that the forged writer participates in.",
+          "suggestion": "Tie removal to something the record cannot supply alone: require the merge-tree re-run (G13's checker) to independently confirm the class is still `candidate` and require the operator's gate-1 acknowledgment of the panel section (a single \"panel section read\" confirmation is cheap and closes the forgery path for removals). Also scrub inbound raw responses before commit (models can echo secrets or dossier content back); the secret screen currently screens only the outbound dossier.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "G12 decision 2/5 sends plugin test source and AC text to external providers, with a secret screen and an allowlist — but the screen is one-shot at dossier build time and there is no stated negative test for a late payload change (dossier hash covers the payload, good) nor for secrets in the AC text pulled from `intent.md` (the allowlist mentions \"the test's source, the plugin's AC texts\" — AC text is equally capable of containing secrets). The \"done when\" list tests a secret in a test source but not a secret in an AC text.",
+          "suggestion": "Add an explicit test: a secret embedded in `intent.md`'s AC row blocks the dossier, and a secret appearing via inherited `covers` metadata.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "architecture ·",
+          "file": null,
+          "line": null,
+          "finding": "G13 changes the unit-id regex in five separate sites (`conversion_extend_units.py`, `conversion_wave.py`, `conversion_stops.py`, `conversion_final.py`, plus `_removed`/`_gate_rows`). This is exactly the class of scattering the parent campaign's rules warn about; the next id pattern (there will be one) re-edits five files again, and a missed site fails silently (a `Wt` unit that `unit_label` mislabels, or that `_WAVE_UNIT` doesn't recognize, becomes invisible to stop rules).",
+          "suggestion": "Centralize the id patterns in one module (e.g. `conversion_ids.py`) and have all five sites import it; add a test asserting all sites agree by constructing one of each id kind and running it through every consumer.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "completeness ·",
+          "file": null,
+          "line": null,
+          "finding": "The G11 \"done when\" pins hard counts from the fixture (38 files, 370 tests, 11 with `covers`, 1 with `scenario`, 9 ACs). `grade` is simultaneously the target of the first real generator run (spec §3) — the fixture will drift from live `grade` almost immediately, and every test touching `grade` numbers will churn.",
+          "suggestion": "Pin the fixture commit (already done) and assert counts against a committed `expected_counts.json` in the fixture rather than literals in tests, so a fixture refresh is one file change; better, make the binding tests assert invariants (every collected id has exactly one class; counts sum) plus a small set of pinned literals.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "architecture / completeness ·",
+          "file": null,
+          "line": null,
+          "finding": "G12 inserts `Tq` between T0 and gate 1, which changes the gate-hold lifecycle built in G6 of the parent campaign (hold set at T0, cleared by `extend` after gate 1). The plan says \"G12 checks this against the `init` and hold code; if it does not fit, the fallback is a record-only iterate PR\" — but the fallback silently drops the binding machinery from the generated campaign (panel would run where?), and the plan doesn't say what the fallback campaign actually produces.",
+          "suggestion": "Specify the fallback concretely: if `Tq` cannot ride the generated campaign, the panel record is produced by a standalone iterate unit and the gate-1 render reads it as an optional artifact (the same \"optional when absent\" path G11 already defines for `binding.json`). State which of G13's behaviour survives in the fallback.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge case ·",
+          "file": null,
+          "line": null,
+          "finding": "G13's \"two removals competing for the last test\" is handled at checker time via merge order, but the plan doesn't state the ordering guarantee between concurrent `Wt` units. The branch strategy is serial (\"one PR at a time\"), which mitigates it — but the lifecycle test should pin that: two `Wt` units for the last two tests of a module, merged in either order, must leave the module with a test.",
+          "suggestion": "Add that ordering case to the G13 lifecycle test explicitly, since serial merging is a convention, not an enforced invariant of the loop.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "performance ·",
+          "file": null,
+          "line": null,
+          "finding": "The import/reference index is \"built once per analysed tree\" — but G13's checker runs eligibility on both \"the current base and the merge tree,\" and G11's reach analysis is transitive-import resolution with `conftest` `sys.path`. On a plugin with hundreds of tests this is a per-commit cost inside a required check.",
+          "suggestion": "Measure on `grade` (planned) but also state a bound: if resolution exceeds N seconds the check reports the limit and treats unresolved imports as `uncertain` (the plan already says \"incomplete analysis ⇒ ineligible\", which is the right default — just make the timeout explicit).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "completeness ·",
+          "file": null,
+          "line": null,
+          "finding": "The spec's decision-5 open point (external payload class) is handled well via `panel_authorization.json`, but the plan does not state who creates that file or that it is itself CODEOWNERS-protected. It gates every external call; a writer who can edit it can widen the payload class.",
+          "suggestion": "Name `panel_authorization.json` under the sensitive CODEOWNERS paths so widening it requires the protected review.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "consistency with parent spec ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan supersedes P18's \"ordinary tests enter removal only through the orphan list\" via decision D1 and amends the programme brief in the same diff — this is the honest-change pattern the parent brief requires, done correctly. The only residual: the parent G7 gate document section (\"weight without a promise\") and the new panel section are two no-answer sections; the plan should state they render adjacently so the operator reads one document, not two.",
+          "suggestion": "One line in G13/G7 wiring: the panel section renders inside the existing gate-1 document, after the weight section.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T08:20:58.348543+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review of `dfp-binding` (rev 3) against the `dfp-generator` specification\n\nFirst, a scoping note: the \"implementation plan\" is not an implementation of G0–G10b — it is a *successor campaign brief* (G11–G13) that assumes the generator campaign is fully merged. That is a legitimate relationship, but it means several spec items can only be checked for consistency, not coverage. Findings below.\n\n### Findings\n\n**Category: security · Severity: high**\n**Finding:** G12 commits *raw model responses* into the `Tq` pull request, and the forged-record limit is acknowledged but under-mitigated. The plan states \"a forged record is possible for a writer who can edit tracked files,\" and claims \"a forged internal voice alone can never remove a test\" — but since the record is forgeable, a writer who can edit tracked files can forge *all three* voices, including the two external legs (nothing verifies the external responses actually came from the providers; the plan itself notes \"providers do not sign responses\"). The claimed control is \"the review of the Tq pull request,\" which is the same review cascade that the forged writer participates in.\n**Suggestion:** Tie removal to something the record cannot supply alone: require the merge-tree re-run (G13's checker) to independently confirm the class is still `candidate` *and* require the operator's gate-1 acknowledgment of the panel section (a single \"panel section read\" confirmation is cheap and closes the forgery path for removals). Also scrub inbound raw responses before commit (models can echo secrets or dossier content back); the secret screen currently screens only the outbound dossier.\n\n**Category: security · Severity: medium**\n**Finding:** G12 decision 2/5 sends plugin test source and AC text to external providers, with a secret screen and an allowlist — but the screen is one-shot at dossier build time and there is no stated negative test for a *late* payload change (dossier hash covers the payload, good) nor for s […truncated]\n\n[openai] 1. **Category — completeness | Severity — high**  \n   **Finding.** The original G6 contract initializes a T0-only campaign and holds after T0. G12 changes that to T0 → Tq → gate 1, with a record-only iterate PR as a fallback. That fallback leaves the hold, merge ordering, and no-hand-step acceptance criterion unresolved. The plan also relies on the original generator units being merged, so G11–G13 cover only the follow-on work.  \n   **Suggestion.** State which original requirements remain in force and explicitly amend G6 for new campaigns. Specify one automated lifecycle with Tq dependent on merged T0, gate rendering and `extend` dependent on merged panel evidence, and a terminal outcome for Tq when outbound calls are disabled. Exercise this path through the normal campaign runner.\n\n2. **Category — security | Severity — high**  \n   **Finding.** Section 2 and G12 treat a repository-local file with `--confirmed-by` as authorization to send source and AC text externally. The plan does not say how the dispatcher distinguishes an operator approval from a file written by the runner or supplied by the branch under review. It also calls the panel budget a gate-1 control even though Tq spends it before gate 1.  \n   **Suggestion.** Read authorization from an operator-controlled source outside the candidate checkout. Bind it to repository identity, approved routes, exact outbound fields, budget, and expiry. Enforce it before Tq dispatch and use gate 1 to report what was sent and spent. Test that branch-authored or altered authorization results in zero outbound calls.\n\n3. **Category — security | Severity — high**  \n   **Finding.** G12 re-derives votes from responses stored beside the panel record. A writer who can replace both can fabricate both external votes and recompute the hashes. The hashes detect later changes to a sealed record, but provide no evidence of who produced the original votes. Committing raw responses can also persist echoed source or other sensi […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:21:05.270683+00:00",
+      "disposition": "documentation-only diff (one brief), no risk flag; the content was reviewed as a plan in three rounds by the internal plan reviewer and by GLM and GPT",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:21:05.270683+00:00",
+      "disposition": "documentation-only diff (one brief), no risk flag; the content was reviewed as a plan in three rounds by the internal plan reviewer and by GLM and GPT",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:21:05.270683+00:00",
+      "disposition": "documentation-only diff (one brief), no risk flag; the content was reviewed as a plan in three rounds by the internal plan reviewer and by GLM and GPT",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:21:05.270683+00:00",
+      "disposition": "documentation-only diff (one brief), no risk flag; the content was reviewed as a plan in three rounds by the internal plan reviewer and by GLM and GPT",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:20:58.512965+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T08:21:04.953782+00:00",
+      "disposition": "the brief itself is the architecture proposal; it was reviewed by the plan reviewer and by two external models in three rounds",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

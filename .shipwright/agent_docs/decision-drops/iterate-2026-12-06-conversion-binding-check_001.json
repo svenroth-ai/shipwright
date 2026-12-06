@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-conversion-binding-check",
+  "date": "2026-12-06",
+  "section": "Iterate - feature: campaign brief for the binding check and test disposition",
+  "title": "Test removal in plugin conversions goes through a three-voice panel and a re-run eligibility check",
+  "context": "The operator wants converted plugins to leave a wired chain from intent to test and fewer tests without a reason, but cannot judge individual tests. Programme rule P18 only lets ordinary tests leave through the orphan list.",
+  "decision": "Brief dfp-binding (G11 to G13) amends P17a and P18 as decision D1: candidates no class can place get a proposal from the internal reviewer, GPT/Codex and GLM; all three must agree, else later. A Wt unit removes a test only if the eligibility check passes again on the merge tree.",
+  "consequences": "Operator decides content and the canary only. Few or no candidates are expected on grade; the brief says so. Wt stays out of the lock-exempt id patterns. External payload class needs the operator's yes before the first panel run.",
+  "rationale": "Three model families share no blind spot as easily as repeated passes of one; the code re-check keeps a forged or stale record from deleting a test.",
+  "rejected": "Repeating one Opus panel until it agrees (a vote of persistence); a yes/no for the whole removal list by the operator (contradicts the decision that the operator judges content, kept as an option).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-conversion-binding-check.md"
+}
