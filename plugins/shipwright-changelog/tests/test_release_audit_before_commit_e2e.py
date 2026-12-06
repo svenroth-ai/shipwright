@@ -104,8 +104,29 @@ def test_a_dirty_unrelated_file_makes_the_audit_before_the_commit_refuse_and_the
     driver = CliDriver()
     results = release_flow(driver, s, "autonomous", before={"fold-events": stray}, skip=("push-tags",), release_page=False)
     assert next(r for r in results if r.step == "evidence").exit_code == 0   # the audit never stops the evidence step
-    said = "".join(f"{e.get('stdout', '')}{e.get('stderr', '')}" for e in driver.log)
-    assert "my-notes.txt" in said or "changes outside the release" in said   # the reason reached the operator
+    said = "".join(f"{e.get('stdout', '')}{e.get('stderr', '')}" for e in driver.log if e["key"] == "evidence")   # the evidence step's own output, not commit-and-tag's
+    assert "changes outside the release" in said and "my-notes.txt" in said   # the reason reached the operator
     status, record = rar.load(s.repo)   # the committed slot as the release would carry it
     assert status == rar.VALID and record["verified"] is False and record["verdict"] == "incomplete"
     assert next(r for r in results if r.step == "commit-and-tag").exit_code != 0   # the release itself still stops on the unrelated file (D25)
+
+
+def test_stash_then_sync_again_then_commit_ships_a_verified_record(make_project):
+    def stray() -> None:
+        (s.repo / "my-notes.txt").write_text("work in progress\n", encoding="utf-8")
+
+    s = ss.ready_release(make_project, autonomy="autonomous")
+    driver = CliDriver()
+    results = release_flow(driver, s, "autonomous", before={"fold-events": stray}, skip=("push-tags",), release_page=False)
+    assert next(r for r in results if r.step == "commit-and-tag").exit_code != 0   # D25 stops the commit
+    _, stopped = driver._release(s, "commit-and-tag", "--version", VERSION)   # nothing was staged: the same stop, with its payload
+    said = json.dumps(stopped)
+    assert "run sync again" in said   # the message names the way back: sync first, so the audit runs again
+    assert rar.load(s.repo)[1]["verified"] is False   # what the operator would have shipped by only running commit-and-tag again
+    (s.repo / "my-notes.txt").unlink()   # the stash
+    driver.state["sync_for"] = None   # a second `release.py sync`, as the person following the message runs it
+    assert driver.run_step("sync", s, version=VERSION).exit_code == 0 and driver.run_step("evidence", s, version=VERSION).exit_code == 0
+    assert rar.load(s.repo)[1]["verified"] is True   # the audit before the commit ran on the clean tree
+    assert driver.run_step("commit-and-tag", s, version=VERSION).exit_code == 0
+    commit = release_commit.read_state(s.repo)["commit"]
+    assert json.loads(_committed(s, commit, RELEASE_FILE))[rar.SLOT]["verified"] is True and _local(s)["verified"] is True

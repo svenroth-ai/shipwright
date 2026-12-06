@@ -2,9 +2,11 @@
 
 Group E compares each compliance document with the snapshot COMMIT. Before the release commit there is no such commit for
 this release: the previous release's snapshot is the wrong baseline (every regenerated document would read stale). The
-candidate baseline is the **index**: what the evidence producer verified and staged. ``git commit -- <paths>`` commits the
-working-tree bytes, so a document that differs from the index is a document somebody changed after the producer checked it,
-which is the same drift the post-commit run catches by comparing the working tree with the commit.
+candidate baseline is the **index**: what the evidence producer verified and staged. The producer has just written the working
+tree it staged, so this comparison is expected to pass before the commit: it only catches a document changed between the
+staging and the audit. The real staleness check is Group E after the commit, which compares the committed documents with the
+working tree. ``git commit -- <paths>`` commits the working-tree bytes, so a document that differs from the index is one
+somebody changed after the producer checked it.
 
 Group E never re-renders anything here (``fix`` is off in every release audit), so the audit does not change the
 bytes it judges, and a banner line written after the audit is covered by the producer's own fixpoint, not by this group.
