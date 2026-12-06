@@ -44,6 +44,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.adr_index import refresh_best_effort  # noqa: E402
+from lib.adr_supersede import check_against_project  # noqa: E402
 from lib.decision_drops_index import refresh_best_effort as refresh_drops_index  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
 from tools.write_decision_log import (  # noqa: E402
@@ -84,7 +85,7 @@ def drop_dir(project_root: Path) -> Path:
 # values for all of these are the SAME ADR re-written, not a new one.
 _DEDUP_KEYS = (
     "run_id", "section", "title", "context", "decision", "consequences",
-    "rationale", "rejected", "architecture_impact", "spec_ref",
+    "rationale", "rejected", "architecture_impact", "spec_ref", "supersedes",
 )
 
 
@@ -147,6 +148,7 @@ def write_decision_drop(
     commit: str = "",
     architecture_impact: str = "none",
     spec_ref: str = "",
+    supersedes: list[str] | str | None = None,
 ) -> Path:
     """Write one ADR decision-drop. Returns the absolute path written.
 
@@ -175,6 +177,10 @@ def write_decision_drop(
         raise DecisionDropError(str(exc)) from exc
 
     project_root = Path(project_root).resolve()
+    try:  # checked against the log as it is now; the release checks again
+        replaced = [] if supersedes is None else check_against_project(project_root, supersedes)
+    except (OSError, ValueError) as exc:
+        raise DecisionDropError(str(exc)) from exc
     payload = {
         "run_id": run_id,
         "date": date.today().isoformat(),
@@ -189,6 +195,8 @@ def write_decision_drop(
         "architecture_impact": architecture_impact,
         "spec_ref": spec_ref,
     }
+    if replaced:  # key only when used: other drops keep their exact bytes
+        payload["supersedes"] = replaced
     text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
     dd = drop_dir(project_root)
@@ -243,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
             "`**Details:** [...]` link in the aggregated decision_log.md."
         ),
     )
+    parser.add_argument("--supersedes", action="append", help="ADR-NNN[,ADR-NNN] this decision replaces")
     args = parser.parse_args(argv)
 
     try:
@@ -259,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
             commit=args.commit,
             architecture_impact=args.architecture_impact,
             spec_ref=args.spec_ref,
+            supersedes=args.supersedes,
         )
     except DecisionDropError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -273,17 +283,13 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     # Refresh INDEX.md at F3 so the index row ships in the SAME COMMIT as the ADR
-    # spec file. Both the drop (tracked) and INDEX.md (local-only) resolve
-    # against THIS checkout now — hence --project-root, no main-repo redirect —
-    # and F6 must `git add` the drop explicitly (INDEX.md stays gitignored).
+    # spec file; F6 must `git add` the drop explicitly (this checkout, no redirect).
     warning = refresh_best_effort(Path(args.project_root))
     if warning:
         print(f"WARNING: decision-drop written, but {warning}", file=sys.stderr)
 
-    # The decision-drops directory just gained a file — refresh its own
-    # LOCAL index too (INDEX.md itself stays gitignored; the drop it lists is
-    # tracked). See lib/decision_drops_index.py. Wired here, not in
-    # write_decision_drop() itself, same split as the refresh above.
+    # The decision-drops directory just gained a file — refresh its own LOCAL,
+    # gitignored index too (lib/decision_drops_index.py), same split as above.
     drops_warning = refresh_drops_index(Path(args.project_root))
     if drops_warning:
         print(f"WARNING: decision-drop written, but {drops_warning}", file=sys.stderr)

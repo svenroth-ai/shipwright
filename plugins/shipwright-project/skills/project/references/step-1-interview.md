@@ -16,8 +16,8 @@ follow [brief-mode.md](brief-mode.md), then continue at Step 1b (the intent is d
   - `CLAUDE.md` — stack, conventions, commands
   - `.shipwright/agent_docs/architecture.md` — app structure, component tree
   - `.shipwright/agent_docs/conventions.md` — coding standards, naming, patterns
-  - `.shipwright/agent_docs/decision_log_index.md` — compact index of past
-    architectural decisions (title + one-line summary). Read a full entry in
+  - `.shipwright/agent_docs/decision_log_index.md` — compact index of the
+    architectural decisions in force (number, date, title). Read a full entry in
     `.shipwright/agent_docs/decision_log.md` only when the index, or an
     `ADR-NNN` already in context, points to it — grep the `### ADR-NNN`
     heading, or an offset/limit read, never the whole file (a single `Read`

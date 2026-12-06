@@ -100,8 +100,8 @@ Omit `--phase-task-id` if you were not handed one. Set `invocation_mode` from th
 
 1. `CLAUDE.md` — stack, conventions, commands
 2. `.shipwright/agent_docs/conventions.md` — coding standards, naming, patterns
-3. `.shipwright/agent_docs/decision_log_index.md` — compact index of past
-   decisions (title + one-line summary). Read a full entry in
+3. `.shipwright/agent_docs/decision_log_index.md` — compact index of the
+   decisions in force (number, date, title). Read a full entry in
    `.shipwright/agent_docs/decision_log.md` only when the index, or an
    `ADR-NNN` already in context, points to it — grep the `### ADR-NNN`
    heading, or an offset/limit `Read`, never the whole file (a single `Read`

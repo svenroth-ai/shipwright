@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-a2-adr-superseded-index** (2026-12-07): Component — Decisions can replace earlier ones (--supersedes; lib/adr_supersede.py), and decision_log_index.md lists only those in force, the rest in decision_log_index_superseded.md. → decision_log (ADR via Run-ID: iterate-2026-12-07-a2-adr-superseded-index)

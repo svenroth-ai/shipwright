@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+  "date": "2026-12-07",
+  "section": "Iterate - feature: ADR superseded status and in-force index",
+  "title": "A decision can replace earlier ones and the index lists only what is in force",
+  "context": "Agents load the decision index before they work. It listed every decision ever made at 142 KB, and nothing could mark one as replaced.",
+  "decision": "Both decision writers take --supersedes and mark each target superseded with its successor, or refuse the whole write. The index lists decisions in force in short rows; the rest go to a second file.",
+  "consequences": "The index of this repository is about 70 KB. A release keeps and reports a drop it cannot apply. The WebUI does not yet show the new key of a pending drop.",
+  "rationale": "A replaced entry is read by grepping its heading, so it has to say itself that it no longer holds.",
+  "rejected": "A forward-only link on the new entry; one index with a replaced marker; writing the entry anyway when its target is already replaced.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md"
+}

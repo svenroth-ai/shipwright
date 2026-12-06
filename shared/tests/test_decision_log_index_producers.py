@@ -15,9 +15,14 @@ import pytest
 from lib.decision_log_index import (
     DECISION_LOG_INDEX_FILENAME,
     DECISION_LOG_PATH,
+    SUPERSEDED_INDEX_FILENAME,
+    has_retired,
     rebuild_decision_log_index,
     render_decision_log_index,
+    render_superseded_index,
 )
+
+pytestmark = pytest.mark.covers("FR-01.11/AC115")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -45,7 +50,7 @@ def test_append_decision_refreshes_the_index(tmp_path):
         title="A title",
     )
     index = _index_path(tmp_path)
-    assert index.is_file() and "- [ADR-001 — A title]" in index.read_text(encoding="utf-8")
+    assert index.is_file() and "- ADR-001 " in index.read_text(encoding="utf-8")
 
 
 def test_a_second_append_keeps_both_rows(tmp_path):
@@ -101,7 +106,7 @@ def test_aggregate_refreshes_with_zero_drops(tmp_path):
     _log(tmp_path, "### ADR-086: X\n")
     aggregate(tmp_path)
     index = _index_path(tmp_path)
-    assert index.is_file() and "- [ADR-086 — X]" in index.read_text(encoding="utf-8")
+    assert index.is_file() and "- ADR-086 undated X" in index.read_text(encoding="utf-8")
 
 
 def test_aggregate_dry_run_writes_nothing(tmp_path):
@@ -139,6 +144,12 @@ def test_committed_index_is_not_stale():
     assert index.read_text(encoding="utf-8") == render_decision_log_index(
         log_path.read_text(encoding="utf-8")
     ), f"{DECISION_LOG_INDEX_FILENAME} is stale. Regenerate via rebuild_decision_log_index.py"
+    superseded = log_path.parent / SUPERSEDED_INDEX_FILENAME
+    text = log_path.read_text(encoding="utf-8")
+    assert superseded.is_file() or not has_retired(text), f"{SUPERSEDED_INDEX_FILENAME} is missing"
+    if superseded.is_file():
+        assert superseded.read_text(encoding="utf-8") == render_superseded_index(text), (
+            f"{SUPERSEDED_INDEX_FILENAME} is stale. Regenerate via rebuild_decision_log_index.py")
 
 
 def test_drift_guard_actually_fails_on_a_stale_index(tmp_path):
@@ -165,10 +176,36 @@ def test_every_entry_in_this_repo_is_listed():
     log_path = _REPO_ROOT / DECISION_LOG_PATH
     if not log_path.is_file():
         pytest.skip("no decision_log.md in this checkout")
-    index_text = (log_path.parent / DECISION_LOG_INDEX_FILENAME).read_text(encoding="utf-8")
+    index_text = "".join(
+        (log_path.parent / name).read_text(encoding="utf-8")
+        for name in (DECISION_LOG_INDEX_FILENAME, SUPERSEDED_INDEX_FILENAME)
+        if (log_path.parent / name).is_file()
+    )
     entries = _entries(log_path.read_text(encoding="utf-8"))
     missing = [f"{kind}-{num}" for kind, num, _title in entries if f"{kind}-{num}" not in index_text]
     assert not missing, f"{len(missing)} decision(s) unlisted in the index: {missing}"
+
+
+def test_adr_042_has_left_the_in_force_index_of_this_repo():
+    log_path = _REPO_ROOT / DECISION_LOG_PATH
+    if not log_path.is_file():
+        pytest.skip("no decision_log.md in this checkout")
+    docs = log_path.parent
+    assert "\n- ADR-042 " not in (docs / DECISION_LOG_INDEX_FILENAME).read_text(encoding="utf-8")
+    assert "\n- ADR-042 " in (docs / SUPERSEDED_INDEX_FILENAME).read_text(encoding="utf-8")
+
+
+def test_the_second_file_appears_only_with_something_to_list_and_is_then_kept_current(tmp_path):
+    superseded = _index_path(tmp_path).parent / SUPERSEDED_INDEX_FILENAME
+    _log(tmp_path, "### ADR-001: X\n")
+    rebuild_decision_log_index(tmp_path)
+    assert not superseded.exists()
+    _log(tmp_path, "### ADR-001: X\n- **Status:** deprecated\n")
+    rebuild_decision_log_index(tmp_path)
+    assert "ADR-001" in superseded.read_text(encoding="utf-8")
+    _log(tmp_path, "### ADR-001: X\n")
+    rebuild_decision_log_index(tmp_path)
+    assert "_None._" in superseded.read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------- churn membership

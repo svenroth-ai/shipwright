@@ -1281,6 +1281,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-intent-multiselect-quotes)
 - (E) [AC113] Given non-goals are asked as one accept or reject question instead of a list to tick, when the question is shown in English or German, then its wording asks for that one decision and says nothing about ticking or about unticked items being dropped.
   (iterate-2026-12-06-intent-multiselect-quotes)
+- (E) [AC114] Given a project that records its architecture decisions with Shipwright, when a new decision is recorded as replacing earlier ones, then the new entry names what it replaces and each replaced entry is marked superseded and names its successor, and recording is refused, with nothing changed, when a named earlier decision does not exist or has already been replaced.
+  (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
+  (iterate-2026-12-07-a2-adr-superseded-index)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

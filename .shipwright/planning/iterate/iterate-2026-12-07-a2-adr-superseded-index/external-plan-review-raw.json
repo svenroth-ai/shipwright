@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding.** The aggregator writes a second replacement claim when two pending drops target the same ADR. The target points to the first successor, but both new entries claim to supersede it and can appear in the in-force index. This also conflicts with AC112\u2019s requirement to refuse an already replaced target.  \n   **Suggestion.** Validate each drop against the log as updated by earlier drops in the batch. Retain and report any drop with an already replaced target using the existing invalid-drop path. If a drop has multiple targets, apply them as a unit.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan specifies fence-aware entry boundaries but does not explicitly make field removal fence-aware. A fenced Markdown example containing `- **Status:** accepted` could lose that line when the enclosing ADR is superseded.  \n   **Suggestion.** Use the same fence-aware field recognition for parsing and rewriting. Add a round-trip case that verifies fenced examples remain byte-identical and the entry has exactly one real status field.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** Keeping validation and rendering in memory prevents a rejected request from changing the log, but a single write does not protect the read-modify-write cycle. If a direct write overlaps release aggregation, both can validate against the same log and the last write can discard the other decision.  \n   **Suggestion.** Confirm that both entry points share a project-level lock or another existing serialization mechanism covering the full read-modify-write cycle. If they can overlap, use the same guard for both and atomically replace the log.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** An 85-byte title cap limits individual rows. The proposed verification only reports the total index size, so it can pass even if the shipped index exceeds the stated 80,000-byte ceiling.  \n   **Suggestion.** Assert the regenerated in-force index\u2019s UTF-8 byte count against the ceiling and test truncation at a multibyte character boundary. Keep the existing ceiling check for future growth.\n\nThe two-index design and bidirectional log fields fit the change. Resolve conflicting drops before shipping so the log and in-force index agree on which decision replaced the original.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Idempotent re-supersession.** `check_targets` refuses a target \"already replaced by another decision,\" but the realistic retry path is the *same* successor being recorded again (a drop re-applied after a partial failure, or a re-run of `write_decision_log.py --supersedes` with identical arguments). The strict refusal would turn a no-op into an exit-2/exit-1 error.\n  **Suggestion:** treat a target whose `Superseded-by` already names the current successor as a no-op success (or at minimum a distinct exit code callers can distinguish).\n\n- **Category: edge-case \u2014 Severity: medium**\n  **UTF-8 boundary in the 85-byte title cap.** Slicing a title at a byte limit can split a multibyte character, producing invalid UTF-8 in the index that downstream byte-length checks and any strict decoder will trip on.\n  **Suggestion:** truncate at a codepoint boundary \u2264 85 bytes.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Supersession chains and drop timing in `aggregate_decisions.py`.** A drop is checked against \"the current log,\" but multiple pending drops can interact: drop A supersedes ADR-1, drop B also supersedes ADR-1, both valid in isolation when queued. The spec says \"keeps its first successor, warning\" \u2014 good \u2014 but the *first* is order-of-processing, and the losing entry still gets written with a `Supersedes` field pointing at an entry someone else retired. Confirm the index derivation (\"a later entry's `Supersedes` field\") and F3 both tolerate a `Supersedes` whose target is already marked superseded by the winner, or that field will now fail F3's \"target exists exactly once / not replaced by another\" logic.\n  **Suggestion:** make F3's check on `supersedes` be \"target exists,\" not \"target not already replaced,\" so the warning path can't produce a verifier failure.\n\n- **Category: risk \u2014 Severity: low**\n  **`mark_superseded` removes *every* `Status` field line.** Correct per the \"exactly one Status\" done-when, but if a legacy entry carries two Status lines *and* one of them is inside a fence (the parser inventory says field lines are read \"outside code fences\"), the fence-awareness of removal vs. reading must match, or a fenced example line gets stripped. Ensure `mark_superseded` uses the same fence-aware span logic as `adr_headers`.\n\n- **Category: dependency \u2014 Severity: low**\n  **Ceiling scope of the second file.** The brief's 80,000-byte ceiling applies to the in-force index; confirm `agent_doc_ceiling` (C2) explicitly does *not* gate `decision_log_index_superseded.md`, and that `integrate_regenerate.py` / churn-merge delete-or-keep behavior handles the case where the superseded file exists but a merge leaves it empty (spec says \"written when it has rows or already exists\" \u2014 define whether an all-retired-then-removed scenario leaves a stale empty file).\n\n- **Category: edge-case \u2014 Severity: low**\n  **Legacy `## ADR-NNN | ...` entries as supersede targets.** The old form has no `Status` field line to remove. `mark_superseded` must insert the two new field lines under a heading whose next line is the pipe-form title \u2014 specify what the rendered old-form entry looks like after marking, and test it.\n\n- **Category: approach \u2014 Severity: low**\n  **WebUI drop UX gap is acknowledged but confirm the aggregator, not the WebUI, is authoritative.** `decision-drops.ts` ignoring the `supersedes` key means a human approving a drop can't see what it retires before approving. Acceptable as out-of-scope follow-up, but the aggregate step's warning should surface in the release report so a superseded-but-not-obvious change isn't silent.\n\nOverall: the approach is well-researched (the parser inventory is exactly the right diligence), soundly scoped, and the two-file index is justified. The findings are refinements around idempotency, chain/drop interactions, and UTF-8 truncation \u2014 worth addressing but none undermine the design.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+    "at": "2026-12-06T23:30:24.317459+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

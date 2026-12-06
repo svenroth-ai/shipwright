@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Every A2 bullet of the brief is implemented: both writers take --supersedes, the target is marked, F3 checks Superseded-by, the index is compact and lists only what is in force, readers' prose updated."},
+{"name":"Error Handling","verdict":"pass","note":"Refusals write nothing and exit 2 (log writer) or 1 (drop writer); a release keeps and reports a drop it cannot apply."},
+{"name":"Security Basics","verdict":"pass","note":"No new external input path beyond ADR ids, validated by full match; no shell, no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"Unit, CLI subprocess in a project outside the repository, release aggregation, real git merge; refusals assert unchanged bytes."},
+{"name":"Performance Basics","verdict":"pass","note":"One linear pass over the log; 0.3 s for a supersede on the real 1.3 MB log."},
+{"name":"Naming & Structure","verdict":"pass","note":"Reader (adr_entries) and writer (adr_supersede) separated; all touched files within their size caps."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producers and consumers listed in the iterate spec; round trip probed on a copy of this repository's real CRLF log."}
+]}

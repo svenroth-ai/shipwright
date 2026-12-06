@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:45:41.206173+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "treat a target whose `Superseded-by` already names the current successor as a no-op success (or at minimum a distinct exit code callers can distinguish).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "truncate at a codepoint boundary ≤ 85 bytes.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "make F3's check on `supersedes` be \"target exists,\" not \"target not already replaced,\" so the warning path can't produce a verifier failure.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T23:34:08.150521+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Idempotent re-supersession.** `check_targets` refuses a target \"already replaced by another decision,\" but the realistic retry path is the *same* successor being recorded again (a drop re-applied after a partial failure, or a re-run of `write_decision_log.py --supersedes` with identical arguments). The strict refusal would turn a no-op into an exit-2/exit-1 error.\n  **Suggestion:** treat a target whose `Superseded-by` already names the current successor as a no-op success (or at minimum a distinct exit code callers can distinguish).\n\n- **Category: edge-case — Severity: medium**\n  **UTF-8 boundary in the 85-byte title cap.** Slicing a title at a byte limit can split a multibyte character, producing invalid UTF-8 in the index that downstream byte-length checks and any strict decoder will trip on.\n  **Suggestion:** truncate at a codepoint boundary ≤ 85 bytes.\n\n- **Category: edge-case — Severity: medium**\n  **Supersession chains and drop timing in `aggregate_decisions.py`.** A drop is checked against \"the current log,\" but multiple pending drops can interact: drop A supersedes ADR-1, drop B also supersedes ADR-1, both valid in isolation when queued. The spec says \"keeps its first successor, warning\" — good — but the *first* is order-of-processing, and the losing entry still gets written with a `Supersedes` field pointing at an entry someone else retired. Confirm the index derivation (\"a later entry's `Supersedes` field\") and F3 both tolerate a `Supersedes` whose target is already marked superseded by the winner, or that field will now fail F3's \"target exists exactly once / not replaced by another\" logic.\n  **Suggestion:** make F3's check on `supersedes` be \"target exists,\" not \"target not already replaced,\" so the warning path can't produce a verifier failure.\n\n- **Category: risk — Severity: low**\n  **`mark_superseded` removes *every* `Status` field line.** Correct per the \"exactly one Status\" d […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding.** The aggregator writes a second replacement claim when two pending drops target the same ADR. The target points to the first successor, but both new entries claim to supersede it and can appear in the in-force index. This also conflicts with AC112’s requirement to refuse an already replaced target.  \n   **Suggestion.** Validate each drop against the log as updated by earlier drops in the batch. Retain and report any drop with an already replaced target using the existing invalid-drop path. If a drop has multiple targets, apply them as a unit.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding.** The plan specifies fence-aware entry boundaries but does not explicitly make field removal fence-aware. A fenced Markdown example containing `- **Status:** accepted` could lose that line when the enclosing ADR is superseded.  \n   **Suggestion.** Use the same fence-aware field recognition for parsing and rewriting. Add a round-trip case that verifies fenced examples remain byte-identical and the entry has exactly one real status field.\n\n3. **Category** risk · **Severity** medium  \n   **Finding.** Keeping validation and rendering in memory prevents a rejected request from changing the log, but a single write does not protect the read-modify-write cycle. If a direct write overlaps release aggregation, both can validate against the same log and the last write can discard the other decision.  \n   **Suggestion.** Confirm that both entry points share a project-level lock or another existing serialization mechanism covering the full read-modify-write cycle. If they can overlap, use the same guard for both and atomically replace the log.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding.** An 85-byte title cap limits individual rows. The proposed verification only reports the total index size, so it can pass even if the shipped index exceeds the stated 80,000-byte ceiling.  \n   **Sug […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:45:41.956039+00:00",
+      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:45:42.193914+00:00",
+      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/tools/aggregate_decisions.py` (fold loop, `resolve_targets` call) and `shared/tests/test_adr_supersede.py::test_release_keeps_a_drop_it_cannot_apply_and_numbers_stay_gapless",
+          "line": null,
+          "finding": "Spec design point 4 says a drop whose target is already replaced by another decision keeps its first successor, the new entry is still written, and the release prints a warning. The implementation routes that case through `resolve_targets`, which raises `SupersedeError` (\"already superseded by …\"), so the drop is treated like a malformed one: it is skipped, stays on disk, and the entry is never written. The new test asserts the non-compliant behavior (`\"NOT aggregated\"` for the second drop), so the test codifies the deviation rather than catching it.",
+          "suggestion": "In `aggregate`, distinguish the \"already superseded\" refusal (catch it separately, still fold the entry, drop the file, record a warning in `result[\"errors\"]`/warnings) from malformed/missing targets (keep + report). Fix the test accordingly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/derived_indexes.py` (absent from the diff)",
+          "line": null,
+          "finding": "The spec's parser inventory explicitly lists `lib/derived_indexes.py` as a file that must \"learn the second file\", alongside `integrate_regenerate.py`, `churn_merge.py` and `release_commit.py` — all three of which were updated, but `derived_indexes.py` shows no change. If it enumerates derived index paths (e.g. for drift/staleness or regeneration sets), `decision_log_index_superseded.md` is not registered there.",
+          "suggestion": "Audit `derived_indexes.py` for the index-path list and add the superseded index wherever `decision_log_index.md` appears; add a test if it has a drift guard.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/adr_entries.py` (`_SUPERSEDES_RE` via `_field_re(\"Supersedes\")`)",
+          "line": null,
+          "finding": "The non-bold alias (`Supersedes:` with no ``) has no \"value must be an id list\" guard, unlike `STATUS_RE`'s lookahead. A prose line beginning `Supersedes: ADR-001 was considered.` inside a decision's body (line-anchored, outside a fence) is parsed as a real `Supersedes` field (`_ID_LIST_RE` grabs the leading `ADR-001`), silently retiring ADR-001 in the index and blocking future `--supersedes ADR-001`. The existing test only covers the case where the prose follows a `- Context:` label on the same line.",
+          "suggestion": "Require the bold form, or require the whole value to be an id list (`_ID_LIST_RE` anchored at end modulo trailing punctuation) before counting a non-bold `Supersedes:` line.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/adr_supersede.py` (`append_locked`)",
+          "line": null,
+          "finding": "content = log_path.read_text(...) if log_path.exists() else header` — a `decision_log.md` that exists but is a dangling symlink or unreadable raises raw `OSError` inside `write_decision_log.main`'s `except (ValueError, RuntimeError)` net, which does not catch `OSError`, producing a traceback instead of the documented exit-2 \"nothing written\" message. Minor, but the new exception net implies all refusals exit 2.",
+          "suggestion": "Catch `OSError` in `main` (or re-raise as `RuntimeError` in `append_locked`) so the exit-2 contract holds.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/write_decision_log.py` (`main` exception net widened to `(ValueError, RuntimeError)`)",
+          "line": null,
+          "finding": "Catching all `ValueError` can mask unrelated internal bugs (e.g. an int/parse error inside `format_entry` or `get_next_adr_number`) as a clean \"ERROR: … nothing written\" exit 2 with a confusing message, instead of failing loudly.",
+          "suggestion": "Catch `SupersedeError`, `FieldLengthError`, and the lock-timeout type explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/adr_headers.py` (`superseded_by.get(idx, ())`)",
+          "line": null,
+          "finding": "superseded_by` is populated from `parse_entries` but looked up by the line index of `adr_headers`' own (different) header regexes. If `_ADR_HEADER_RE`/`_ADR_OLD_HEADER_RE` accept a heading shape `_COMPACT_RE`/`_VERBOSE_RE` reject (or vice versa), a superseded entry silently gets `superseded_by == ()` and F3 skips the dangling check for it. The two parsers were not unified.",
+          "suggestion": "Key the map by normalized id (`id_key`-style) instead of line index, or assert the two parsers agree on heading positions in a test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_commit_superseded_index.py",
+          "line": null,
+          "finding": "The test never exercises the negative path it documents (\"never names it before\" in the docstring refers to the file being absent — that IS covered), but it only checks the pathspec strings, not that a real `git commit` with the pathspec succeeds when the file exists and is untracked-but-added. Acceptable given D21 is about pathspec matching, so this is a minor note, not a defect.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/tools/aggregate_decisions.py",
+          "line": 196,
+          "finding": "If two pending drops supersede the same ADR, the second drop is skipped and left on disk. The spec requires both decisions to be recorded, with a warning for the second and the original ADR’s first `Superseded-by` preserved. The new release test explicitly expects the second drop to remain, so it enforces the opposite behavior.",
+          "suggestion": "Distinguish already-replaced targets from invalid or missing targets. Fold the later drop, keep its `Supersedes` field, and warn without rewriting the original ADR’s backlink. Update the test to assert that both decisions are recorded and both drops are removed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_decision_log_index_producers.py",
+          "line": 142,
+          "finding": "The diff changes the committed index format and adds a drift assertion for the retired index, but includes neither regenerated artifact. The existing committed index therefore fails the new byte-for-byte drift check, and ADR-042 remains in the checked-in index agents load.",
+          "suggestion": "Regenerate and commit both indexes from the existing decision log. Run the drift check and the size-ceiling report against the resulting files.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/adr_entries.py",
+          "line": 175,
+          "finding": "A compact ADR with a `### Status` subsection ends at that subsection because both headings are level three. Although the parser explicitly supports `### Status`, it never sees that field in this layout. A rejected ADR can stay in the active index, and superseding it can leave the old status subsection below the new status bullet. The subsection test uses a level-two ADR heading, so it misses this case.",
+          "suggestion": "Recognize supported status subsection headings before applying the entry boundary. Add a compact-heading fixture that checks both classification and removal of the original status.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/aggregate_decisions.py",
+          "line": 196,
+          "finding": "The release feeds the JSON value directly into the CLI target parser. A JSON string such as `\"ADR-001\"` or an object such as `{\"ADR-001\": true}` can be accepted and applied because the parser takes a string or iterates the object’s keys. The specified drop format is an array of ADR IDs, and malformed drops must stay on disk.",
+          "suggestion": "Validate the JSON field as an array before resolving targets, and require each element to be a single ADR ID. Add release tests for string and object values.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/decision_log_index.py",
+          "line": 73,
+          "finding": "A `Superseded-by` field with an empty or non-ID value fails F3 but can leave the entry in the active index. The index only retires entries with a recognized successor or a retired status, while the spec says the presence of the entry’s own `Superseded-by` field takes it out of force.",
+          "suggestion": "Classify the entry as retired whenever the field exists. Use validated IDs for the successor annotation and keep the F3 error for malformed values.  Overall assessment: ship-with-fixes. The implementation has the right structure, but release aggregation can withhold a decision the spec requires it to record, and the checked-in indexes need regeneration before the drift check can pass.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T23:45:41.450750+00:00",
+      "disposition": "verdicts revise/revise; accepted findings fixed, rejected ones reasoned in the iterate spec section Review dispositions",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec — Severity: high\n  File: `shared/scripts/tools/aggregate_decisions.py` (fold loop, `resolve_targets` call) and `shared/tests/test_adr_supersede.py::test_release_keeps_a_drop_it_cannot_apply_and_numbers_stay_gapless`\n  Finding: Spec design point 4 says a drop whose target is **already replaced by another decision** keeps its first successor, the new entry is **still written**, and the release prints a warning. The implementation routes that case through `resolve_targets`, which raises `SupersedeError` (\"already superseded by …\"), so the drop is treated like a malformed one: it is skipped, stays on disk, and the entry is never written. The new test asserts the non-compliant behavior (`\"NOT aggregated\"` for the second drop), so the test codifies the deviation rather than catching it.\n  Suggestion: In `aggregate`, distinguish the \"already superseded\" refusal (catch it separately, still fold the entry, drop the file, record a warning in `result[\"errors\"]`/warnings) from malformed/missing targets (keep + report). Fix the test accordingly.\n\n- Category: spec — Severity: medium\n  File: `shared/scripts/lib/derived_indexes.py` (absent from the diff)\n  Finding: The spec's parser inventory explicitly lists `lib/derived_indexes.py` as a file that must \"learn the second file\", alongside `integrate_regenerate.py`, `churn_merge.py` and `release_commit.py` — all three of which were updated, but `derived_indexes.py` shows no change. If it enumerates derived index paths (e.g. for drift/staleness or regeneration sets), `decision_log_index_superseded.md` is not registered there.\n  Suggestion: Audit `derived_indexes.py` for the index-path list and add the superseded index wherever `decision_log_index.md` appears; add a test if it has a drift guard.\n\n- Category: bug — Severity: medium\n  File: `shared/scripts/lib/adr_entries.py` (`_SUPERSEDES_RE` via `_field_re(\"Supersedes\")`)\n  Finding: The non-bold alias (`Supersedes:` with no `**`) has no \"value […truncated]\n\n[openai] - **Category:** spec\n  **Severity:** high\n  **File:line:** `shared/scripts/tools/aggregate_decisions.py:196`\n  **Finding:** If two pending drops supersede the same ADR, the second drop is skipped and left on disk. The spec requires both decisions to be recorded, with a warning for the second and the original ADR’s first `Superseded-by` preserved. The new release test explicitly expects the second drop to remain, so it enforces the opposite behavior.\n  **Suggestion:** Distinguish already-replaced targets from invalid or missing targets. Fold the later drop, keep its `Supersedes` field, and warn without rewriting the original ADR’s backlink. Update the test to assert that both decisions are recorded and both drops are removed.\n\n- **Category:** spec\n  **Severity:** high\n  **File:line:** `shared/tests/test_decision_log_index_producers.py:142`\n  **Finding:** The diff changes the committed index format and adds a drift assertion for the retired index, but includes neither regenerated artifact. The existing committed index therefore fails the new byte-for-byte drift check, and ADR-042 remains in the checked-in index agents load.\n  **Suggestion:** Regenerate and commit both indexes from the existing decision log. Run the drift check and the size-ceiling report against the resulting files.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:line:** `shared/scripts/lib/adr_entries.py:175`\n  **Finding:** A compact ADR with a `### Status` subsection ends at that subsection because both headings are level three. Although the parser explicitly supports `### Status`, it never sees that field in this layout. A rejected ADR can stay in the active index, and superseding it can leave the old status subsection below the new status bullet. The subsection test uses a level-two ADR heading, so it misses this case.\n  **Suggestion:** Recognize supported status subsection headings before applying the entry boundary. Add a compact-heading fixture that checks both classification  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:45:41.675402+00:00",
+      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:34:07.480893+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T23:31:52.678251+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

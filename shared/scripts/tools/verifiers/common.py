@@ -37,7 +37,7 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 from lib.adr_headers import (  # noqa: E402
     ADR_VALID_STATUSES,
-    ADRHeader,
+    id_key,
     extract_adr_id_number,
     find_duplicate_adr_ids,
     find_gaps_in_adr_ids,
@@ -771,8 +771,8 @@ def check_adr_status_valid(project_root: Path) -> CheckResult:
 
 
 def check_adr_supersession_exists(project_root: Path) -> CheckResult:
-    """F3 — every ``**Supersedes:** ADR-NNN`` reference points to an ADR
-    that actually exists in the decision log."""
+    """F3 — every ``Supersedes`` and ``Superseded-by`` reference points to an
+    ADR that actually exists in the decision log."""
     name = "F3 ADR supersession targets exist"
     log = read_decision_log(project_root)
     if not log:
@@ -780,18 +780,18 @@ def check_adr_supersession_exists(project_root: Path) -> CheckResult:
             name, False, "decision_log.md missing or empty",
             severity=Severity.WARNING.value,
         )
-    headers: list[ADRHeader] = parse_adr_headers(log)
-    known: set[str] = {h.id for h in headers}
+    headers = parse_adr_headers(log)
+    known = {id_key(h.id) for h in headers}  # ADR-42 and ADR-042 are one decision
     dangling: list[str] = []
     for h in headers:
-        for ref in h.supersedes:
-            if ref not in known:
+        for ref in (*h.supersedes, *h.superseded_by):
+            if id_key(ref) not in known:
                 dangling.append(f"{h.id} -> {ref}")
     if dangling:
         return CheckResult(name, False, f"dangling supersession refs: {dangling}")
     return CheckResult(
         name, True,
-        f"{sum(len(h.supersedes) for h in headers)} supersession ref(s), all resolved",
+        f"{sum(len(h.supersedes) + len(h.superseded_by) for h in headers)} supersession ref(s), all resolved",
     )
 
 

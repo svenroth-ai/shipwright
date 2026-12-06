@@ -145,7 +145,7 @@ ALLOWLIST: dict[str, list[str]] = {
         # link label, so any legacy-path substring already tolerated in
         # decision_log.md itself (e.g. ADR-259's "compliance/security")
         # necessarily reappears here too. Same exempt class, same source.
-        ".shipwright/agent_docs/decision_log_index.md",
+        ".shipwright/agent_docs/decision_log_index.md", ".shipwright/agent_docs/decision_log_index_superseded.md",
         ".shipwright/agent_docs/conventions.md",
         # shipwright_test_results.json accumulates per-iterate prose `note`
         # fields that legitimately mention "planning" / "designs" /
@@ -251,7 +251,7 @@ ALLOWLIST: dict[str, list[str]] = {
         ".shipwright/agent_docs/decision_log.md",
         # See "planning" entry above: generated sibling, same source, same
         # exempt class.
-        ".shipwright/agent_docs/decision_log_index.md",
+        ".shipwright/agent_docs/decision_log_index.md", ".shipwright/agent_docs/decision_log_index_superseded.md",
         ".shipwright/agent_docs/conventions.md",
         # See "planning" entry for shipwright_test_results.json rationale.
         *_sp.known_rels("test_results"),
@@ -330,7 +330,7 @@ ALLOWLIST: dict[str, list[str]] = {
         ".shipwright/agent_docs/decision_log.md",
         # See "planning" entry above: generated sibling, same source, same
         # exempt class.
-        ".shipwright/agent_docs/decision_log_index.md",
+        ".shipwright/agent_docs/decision_log_index.md", ".shipwright/agent_docs/decision_log_index_superseded.md",
         ".shipwright/agent_docs/conventions.md",
         # See "planning" entry for shipwright_test_results.json rationale.
         *_sp.known_rels("test_results"),
@@ -447,7 +447,7 @@ ALLOWLIST: dict[str, list[str]] = {
         ".shipwright/agent_docs/decision_log.md",
         # See "planning" entry above: generated sibling, same source/exempt
         # class. (CURRENT finding: ADR-259's own title re-renders as a link label.)
-        ".shipwright/agent_docs/decision_log_index.md",
+        ".shipwright/agent_docs/decision_log_index.md", ".shipwright/agent_docs/decision_log_index_superseded.md",
         # conventions.md accumulates Learnings prose that mentions "compliance"
         # as a phase name, the `shipwright-compliance` plugin dir, or a triage
         # `source=` enum value — never as a legacy artifact path. Same class as

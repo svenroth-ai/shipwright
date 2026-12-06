@@ -21,13 +21,13 @@ context-loading discipline.
     on as if the check passed.
 2. `CLAUDE.md` — project conventions, stack, commands
 3. `.shipwright/agent_docs/conventions.md` — coding standards, naming, patterns
-4. `.shipwright/agent_docs/decision_log_index.md` — a compact index of every
-   architectural decision (title + one-line summary + heading anchor),
-   ~13x smaller than the log itself. Read this by default, not the full
+4. `.shipwright/agent_docs/decision_log_index.md` — the architectural decisions
+   in force, one `ADR-NNN date title` row each (replaced and retired ones are
+   in `decision_log_index_superseded.md`: history, not rules). Read this by default, not the full
    `decision_log.md` — a single `Read` call caps at 2,000 lines and the log
    already exceeds it. Read a full entry from
-   `.shipwright/agent_docs/decision_log.md` only when the index title or
-   supersession note matches this run's scope, or an `ADR-NNN` is already
+   `.shipwright/agent_docs/decision_log.md` only when the index title
+   matches this run's scope, or an `ADR-NNN` is already
    cited in loaded context — grep the `### ADR-NNN` heading, or an
    offset/limit `Read`, never the whole file. If the index has no matching
    entry, grep `decision_log.md` directly for the relevant heading before

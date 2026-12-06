@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** An in-force index should exist, and the \"Supersedes\" flag is a reasonable small mechanism \u2014 but rewriting two field lines of old entries (the `Status:` / `Superseded-by:` write-back) should not; the index can derive supersession from the new entries alone.\n\n2. **The smallest thing that would do.** Keep `--supersedes` writing only `**Supersedes:** ADR-NNN` on the *new* entry (append-only preserved), have the index generator walk the log once, compute the superseded set from Supersedes lines, and emit the two index files. Drop the write-back, the `Superseded-by:` line, and the stale `Status:` rewriting entirely; keep the existence check on the Supersedes target (cheap, at write time only). Human readers get the information from the index, which is already the loading path.\n\n3. **What it costs to keep.** As proposed: every future writer/parser must maintain the invariant that entry rewrites stay consistent with index generation (the drift test exists precisely because a rewriteable field can drift \u2014 that's the standing cost). Minimal version: one parser rule (Supersedes) plus index generation that already exists.\n\n4. **What it forecloses.** The rewrite breaks append-only semantics for the log, which is currently merged by plain git; concurrent merges that touch the same old entry's Status lines now produce merge conflicts a purely append-only log never had. The minimal version forecloses nothing.\n\n5. **Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: The write-back of `Status:`/`Superseded-by:` into old entries is the only part that breaks append-only, and it exists solely to duplicate information already carried by the new entry's `Supersedes:` line. Every consumer named in the brief (index, F2/F3, WebUI) reads the log or index programmatically and can be served by deriving supersession at index-generation time.\n- Suggestion: Derive superseded status in `decision_log_index.py` from Supersedes lines of later entries; write nothing into old entries. This removes the rewrite machinery, the two-fields-exactly-once invariant, the drift test's reason to exist, and git-merge conflicts on old entries.\n\n- Category: proportionality\n- Severity: low\n- Finding: If the write-back is kept, the mechanism now requires a human or test to notice that a hand-edited old entry's Status contradicts a newer Supersedes line \u2014 the drift test is a permanent obligation guarding a rare, recoverable inconsistency.\n- Suggestion: With the derived approach there is no second source of truth to drift; the only check needed is \"Supersedes target must exist\" at write time, which is stateless.\n\n- Category: existence\n- Severity: low\n- Finding: The link removal and 85-byte title cap are not mechanisms at all \u2014 pure index-format changes, correctly the smallest thing, and should proceed as-is.\n- Suggestion: none.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, explicit supersession should exist as part of the existing ADR writer and index, with the relationship recorded once in the later entry.\n\n**Smallest change.** Have both writers emit `Supersedes` on the new ADR. Use that field and the legacy title marker to generate the compact in-force index, and check that each referenced ADR exists. Keep historical entries discoverable by ID in the canonical log.\n\n**What it costs to keep.** The writers, reference check, and index generator must agree on how `Supersedes` determines which decisions are in force.\n\n**What it forecloses.** none identified\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: Writing the relationship on both entries makes historical ADRs mutable and gives future tooling two records of the same fact to keep consistent.  \nSuggestion: Keep `Supersedes` on the new ADR as the single source and derive the old ADR\u2019s effective status from it.\n\nCategory: proportionality  \nSeverity: low  \nFinding: A second generated index adds a permanent artifact for historical browsing, while the stated need is to load current decisions and look up known IDs.  \nSuggestion: Generate only the in-force index and use the canonical log for historical lookup.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+    "at": "2026-12-06T23:30:46.650972+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

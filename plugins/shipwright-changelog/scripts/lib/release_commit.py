@@ -77,6 +77,8 @@ def commit_pathspec(root: Path, state: dict[str, Any]) -> tuple[list[str], list[
     the whole commit)."""
     docs = [f"{AGENT_DOCS}/{name}.md" for name in BULLET_DOCS if (root / AGENT_DOCS / f"{name}.md").is_file()]
     log = [f"{AGENT_DOCS}/decision_log.md", f"{AGENT_DOCS}/decision_log_index.md"]
+    retired = f"{AGENT_DOCS}/decision_log_index_superseded.md"  # exists only once a decision was replaced
+    log += [retired] if (root / retired).is_file() else []
     wanted = list(dict.fromkeys(["CHANGELOG.md", *log, *docs, *DROP_DIRS, *state.get("evidence_pathspec", []),
                                  *state.get("manifest_pathspec", []), *release_paths_of(root, state)]))
     known = _known_files(root, wanted)
