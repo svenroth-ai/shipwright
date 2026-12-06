@@ -43,7 +43,7 @@ if str(TESTKIT) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import golden_trace as gt  # noqa: E402
-from _scn01_canned import _IMPL, _SELF_REVIEW, _TEST  # noqa: E402
+from _scn01_canned import IMPL_SOURCE, SELF_REVIEW_PAYLOAD, TEST_SOURCE  # noqa: E402
 import release_scratch as rs  # noqa: E402
 
 REQUEST = "Add a dark mode toggle"
@@ -145,7 +145,7 @@ class Run:
     def red(self) -> None:
         self.write("src/__init__.py", "")
         self.write("tests/__init__.py", "")
-        self.write("tests/test_theme.py", _TEST.format(fr=OWNER_FR, ac=self.ac_id))
+        self.write("tests/test_theme.py", TEST_SOURCE.format(fr=OWNER_FR, ac=self.ac_id))
         self.git("add", "src/__init__.py", "tests/__init__.py", "tests/test_theme.py")
         self.git("commit", "-q", "-m", "test: the theme toggle switches between light and dark (red)")
         failed = self.pytest_canned()
@@ -154,7 +154,7 @@ class Run:
         self.record("red", failed.returncode, status="failed first", reason="test written before the code")
 
     def green(self) -> None:
-        self.write("src/theme.py", _IMPL)
+        self.write("src/theme.py", IMPL_SOURCE)
         spec_path = self.wt / ".shipwright" / "planning" / "01-core" / "spec.md"
         spec = spec_path.read_text(encoding="utf-8")
         spec = spec.rstrip("\n") + f"\n- (E) {NEW_AC}\n"  # appended: the existing criteria keep their numbers
@@ -169,7 +169,7 @@ class Run:
     def review(self) -> None:
         run_dir = self.wt / ".shipwright" / "planning" / "iterate" / RUN_ID
         run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / "self-review-payload.json").write_text(json.dumps(_SELF_REVIEW), encoding="utf-8")
+        (run_dir / "self-review-payload.json").write_text(json.dumps(SELF_REVIEW_PAYLOAD), encoding="utf-8")
         script = TOOLS / "record_review_pass.py"
         self.ok("review", self.tool(script, "init", "--project-root", str(self.wt), "--run-id", RUN_ID), status="init")
         self.ok("review", self.tool(script, "record", "--project-root", str(self.wt), "--run-id", RUN_ID,
