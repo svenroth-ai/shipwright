@@ -1,0 +1,69 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-06-u8b-iterate-harness",
+    "date": "2026-12-06",
+    "unit": {
+      "status": "passed",
+      "passed": 18900,
+      "skipped": 67,
+      "total": 18967
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "SCN-01: the request is sized, built test first (red then green), checked, finalized, verified and merged on the stub host",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_scn01_iterate_golden_trace.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "three fresh runs equal the committed golden trace, each under the 5 minute budget",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_scn01_iterate_golden_trace.py PASSED"
+        },
+        {
+          "behavior": "SCN-01 bound: marker, binding check and measured minutes consistent",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tools/tests/test_scenario_bindings_real.py PASSED"
+        }
+      ],
+      "counts": {
+        "tested": 3,
+        "testable": 3,
+        "untested_testable": 0,
+        "untestable": 0
+      },
+      "enumeration_basis": {
+        "covered_acs": 2,
+        "acs": 2
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

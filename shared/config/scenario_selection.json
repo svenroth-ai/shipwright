@@ -13,6 +13,7 @@
   ],
   "measured": "2026-12-05 (SCN-02 and SCN-09: 2026-12-06, U8c), Windows native, warm uv cache, one process per test root (measure_scenario_selection.py time, run at the iterate's pre-review commit). SCN-03 binds the deploy release, health and rollback tests only: the golden release tests of shipwright-changelog are frozen by golden.lock.json and carry no mark (a mark needs an operator-approved delta).",
   "minutes": {
+    "SCN-01": 0.76,
     "SCN-02": 0.2,
     "SCN-03": 0.47,
     "SCN-04": 0.09,
@@ -24,7 +25,6 @@
     "SCN-10": 0.06
   },
   "unbound": {
-    "SCN-01": "no end-to-end iterate test yet: U8b builds the golden-trace harness",
     "SCN-11": "Codex-backed models through Codextender: no deterministic end-to-end test, and the Codex bundle is being removed, so none is bound",
     "SCN-12": "no end-to-end bug-fix test (reproduce, failing test, fix, pull request) exists",
     "SCN-13": "no campaign end-to-end test is bound yet; the campaign composition tests under shared/tests are candidates for a later unit",

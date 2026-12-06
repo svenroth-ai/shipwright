@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "name": "Spec Compliance",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Error Handling",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Security Basics",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Test Quality",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Performance Basics",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Naming & Structure",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    },
+    {
+      "name": "Affected Boundaries",
+      "note": "checked on the final diff",
+      "verdict": "pass"
+    }
+  ]
+}

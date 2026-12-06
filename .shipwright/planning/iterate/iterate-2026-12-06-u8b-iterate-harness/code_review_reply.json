@@ -1,0 +1,78 @@
+{
+  "section": "iterate-2026-12-06-u8b-iterate-harness",
+  "disposition": "Fixed in d815520f0: UV_OFFLINE and dead proxy, finalize sub-step statuses in the trace, heal statuses checked, docstring reworded and limits stated (legacy layout, test interpreter), useless assertion dropped, canned part moved to _scn01_canned.py. Not fixed: xdist_group (xdist is not used in this repo; an unknown mark would warn), the legacy layout itself (stated as a limit, listed as open), and the reviews.json.lock product defect (outside this unit, named in the ADR).",
+  "review": [
+    {
+      "category": "security",
+      "suggestion": "UV_OFFLINE=1, dead proxy, lift the finalize sub-step statuses into the trace.",
+      "finding": "No network is asserted, not enforced: finalize_iterate runs uv for the compliance regen with the scratch env (no UV_OFFLINE, no proxy) and a failure is swallowed.",
+      "line": 296,
+      "severity": "medium",
+      "file": "integration-tests/_scn01_iterate.py"
+    },
+    {
+      "category": "correctness",
+      "suggestion": "Run flipped, or state the legacy layout as an explicit limit and record a card.",
+      "finding": "The scenario runs in the legacy root-file layout, not the flipped layout of production.",
+      "line": 37,
+      "severity": "medium",
+      "file": "integration-tests/golden/scn01_iterate.trace.json"
+    },
+    {
+      "category": "correctness",
+      "suggestion": "Do not fix in this unit; record a card and name it in the ADR.",
+      "finding": "The golden freezes reviews.json.lock as committed iterate output: a product defect (canon .gitignore does not ignore the sidecar lock).",
+      "line": 33,
+      "severity": "medium",
+      "file": "integration-tests/golden/scn01_iterate.trace.json"
+    },
+    {
+      "category": "correctness",
+      "suggestion": "Parse the statuses.",
+      "finding": "_seed_canon checks only the exit code, not the heal statuses.",
+      "line": 285,
+      "severity": "low",
+      "file": "integration-tests/_scn01_iterate.py"
+    },
+    {
+      "category": "readability",
+      "suggestion": "Say fixed vs normalised.",
+      "finding": "Docstring overstates \"no clock, no random\".",
+      "line": 10,
+      "severity": "low",
+      "file": "integration-tests/_scn01_iterate.py"
+    },
+    {
+      "category": "architecture",
+      "suggestion": "State the deviation.",
+      "finding": "Tools run with sys.executable, not uv run (PEP 723 deps).",
+      "line": 87,
+      "severity": "low",
+      "file": "integration-tests/_scn01_iterate.py"
+    },
+    {
+      "category": "performance",
+      "suggestion": "xdist_group or accept.",
+      "finding": "Under xdist the module fixture may be built twice.",
+      "line": 40,
+      "severity": "low",
+      "file": "integration-tests/test_scn01_iterate_golden_trace.py"
+    },
+    {
+      "category": "readability",
+      "suggestion": "Drop it.",
+      "finding": "A distinct-roots assertion cannot fail.",
+      "line": 84,
+      "severity": "low",
+      "file": "integration-tests/test_scn01_iterate_golden_trace.py"
+    },
+    {
+      "category": "readability",
+      "suggestion": "Move canned constants out.",
+      "finding": "File sits at the 300-line cap.",
+      "line": 300,
+      "severity": "low",
+      "file": "integration-tests/_scn01_iterate.py"
+    }
+  ]
+}

@@ -1260,6 +1260,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-05-u8a-bind-select)
 - (E) [AC105] Given the latest squash-merged changes of the main branch, when the history measurement runs, then for each change it prints the scenarios the change reaches, the ones taken, the ones left out, the minutes needed and whether the target of at most 2 scenarios and 5 minutes holds, and a timing run refuses to report minutes for a scenario whose tests fail.
   (iterate-2026-12-05-u8a-bind-select)
+- (E) [AC106] Given a one-sentence change request and a throw-away project with a stubbed code host, when the key scenario SCN-01 runs through the iterate tools, then the request is sized, the new acceptance criterion is frozen before the first code commit, the test is committed first and fails before the code exists and passes after it, the review passes are recorded, the finalization verifier reports no error and no warning, and the pull request on the stub host is opened and merged pinned to the verified commit.
+  (iterate-2026-12-06-u8b-iterate-harness)
+- (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
+  (iterate-2026-12-06-u8b-iterate-harness)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
