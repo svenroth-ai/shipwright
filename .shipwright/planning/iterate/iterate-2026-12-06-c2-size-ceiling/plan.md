@@ -1,0 +1,6 @@
+Goal: Fixed 80,000-byte ceiling for the always-loaded agent docs, reported by the iterate context loader; report only by default, blocking per project
+Reason: Agent-docs campaign unit C2: the docs exceed one Read call and nothing says so
+Reference: .shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md unit C2
+Affected ACs: FR-01.11.AC111
+AC item: {"confirmed": false, "decided_by": "code", "files": ["shared/config/conventions.json", "shared/scripts/lib/agent_doc_ceiling.py", "shared/scripts/tools/check_agent_doc_ceiling.py"], "kind": "add", "new_text": "Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; for every project this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

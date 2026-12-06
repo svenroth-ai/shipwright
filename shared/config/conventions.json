@@ -860,6 +860,18 @@
           "note": ""
         }
       ]
+    },
+    "agent_doc_ceiling": {
+      "description": "A fixed byte ceiling for the docs every agent loads before it works (agent-docs campaign, unit C2). 80,000 bytes is about 20k tokens at 4 bytes per token and leaves margin under the harness's single-Read limit (about 25k tokens; harness knowledge, not a repo fact). Read by shared/scripts/tools/check_agent_doc_ceiling.py, which the iterate context loader calls and which prints 'read K of N bytes' for an oversized doc. This file ships to every project, so the default here is report only (blocking: false). A project turns blocking on in its own, non-shipping iterate config (the project's iterate settings file, resolved through shipwright_paths) with agent_doc_ceiling.blocking: true. Sizes are working-copy bytes. Doc paths are project-relative; a missing doc is reported, never an error; a doc that cannot be measured fails blocking mode.",
+      "max_bytes": 80000,
+      "blocking": false,
+      "docs": [
+        ".shipwright/agent_docs/conventions.md",
+        ".shipwright/agent_docs/architecture.md",
+        ".shipwright/agent_docs/decision_log_index.md",
+        "shared/constitution.md",
+        "CLAUDE.md"
+      ]
     }
   }
 }

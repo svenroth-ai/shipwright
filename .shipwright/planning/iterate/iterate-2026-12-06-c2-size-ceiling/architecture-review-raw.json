@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Should this mechanism exist?** Yes \u2014 the problem is real, measured today (three always-loaded docs over a Read call's return), and the proposed mechanism is a stdlib stat-based tool with one shipped config section; that is proportionate.\n\n2. **The smallest thing that would do.** What is proposed is close to the smallest: a shipped `agent_doc_ceiling` section, one script that `stat`s five named files and prints a per-doc byte report, called from the loader. The one part I would not build yet is the blocking-resolution machinery (`resolve_blocking`, the per-project `shipwright_iterate_config.json` key, the `--blocking`/`--report-only` flags, and the exit-1/exit-2 contract) \u2014 nothing consumes blocking until B4, and this repo cannot turn it on until distillation runs. Ship the report; add blocking resolution when B4 exists.\n\n3. **What it costs to keep.** A shipped config section every consumer project carries, one ~two-file script pair, a documented step in the context-loading reference, and a documented config key. Any future change to which docs are always-loaded must keep the `docs` list true. Low cost, and the report is emitted into the agent's own context at load time, so breakage is noticed by its consumer rather than requiring a human to watch a dashboard.\n\n4. **What it forecloses.** `none identified` \u2014 the ceiling is data plus a check; a future decision to abandon byte ceilings (e.g. move to per-doc budgets at the F11 gate) can delete the tool without dragging anything else with it. Options 3 and 4 were the alternatives: 3 couples doc size to a 2,000-line line-based tool and conflates two different checks; 4 catches growth at verify time but says nothing to the agent at read time, which is where the actual harm (silent truncation) occurs. The loader-time report is the right place.\n\n- Category: proportionality\n- Severity: low\n- Finding: The blocking-mode resolution path (`resolve_blocking`, the per-project override key, forced-mode flags, and the 1/2 exit contract) is standing machinery whose only consumer is B4, which is explicitly out of scope and blocked on distillation.\n- Suggestion: Ship the shipped section (`max_bytes`, `blocking: false`, `docs`) and the report tool; leave `resolve_blocking` and the config key documentation to B4, where a consumer exists to pin the contract.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. Put the size check in the existing context loader, where it can flag oversized documents before agents read them and prevent the problem from returning after distillation.\n\n**Smallest thing that would do.** Have the loader pass the paths it already loads to a small `stat`-based checker. Use one shipped 80,000-byte ceiling, report the measured size against it, and let the existing project-owned iterate config opt into blocking. Report the byte limit as a budget and actual read coverage only when the harness supplies it.\n\n**What it costs to keep.** Shipwright maintainers own the byte budget and its relationship to the harness\u2019s read behavior. Project owners own the decision to enable blocking.\n\n**What it forecloses.** Projects that enable blocking will have to split or distill growing always-loaded documents, or return to report-only mode.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: The shipped document list gives maintainers a second place to update whenever the loader changes which documents it reads. If the lists drift, the check can miss the very documents it exists to cover.  \nSuggestion: Pass the loader\u2019s document paths directly to the checker and ship only the ceiling and report-only default.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-06-c2-size-ceiling",
+    "at": "2026-12-06T21:37:03.881181+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

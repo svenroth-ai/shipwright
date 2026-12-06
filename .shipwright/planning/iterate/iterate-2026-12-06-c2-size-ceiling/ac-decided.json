@@ -1,0 +1,58 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "files": [
+        "shared/scripts/tools/check_agent_doc_ceiling.py",
+        "shared/scripts/lib/agent_doc_ceiling.py",
+        "shared/config/conventions.json"
+      ],
+      "new_text": "Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; for every project this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-06-c2-size-ceiling",
+  "bind_id": "campaign-agent-docs--C2",
+  "exemption_check": "tested against the current diff (7 file(s), 3 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+      "shared/config/conventions.json",
+      "shared/scripts/lib/agent_doc_ceiling.py",
+      "shared/scripts/tools/check_agent_doc_ceiling.py"
+    ],
+    "ignored": 3
+  }
+}

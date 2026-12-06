@@ -1,0 +1,1 @@
+The iterate context loader checks the always-loaded docs (conventions, architecture, decision index, constitution, CLAUDE.md) against one 80,000-byte ceiling and says how much of an oversized doc one read covers; it only reports unless a project sets agent_doc_ceiling.blocking
