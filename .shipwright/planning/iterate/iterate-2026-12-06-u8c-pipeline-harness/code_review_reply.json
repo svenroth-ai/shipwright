@@ -1,5 +1,6 @@
-{"section":"iterate-2026-12-06-u8c-pipeline-harness (delta cad2466d8 vs b730714a5)","verdict":"PASS","review":[
-{"severity":"medium","category":"correctness","file":"shared/scripts/tools/tests/test_run_release_suite.py","line":231,"finding":"deselect case exited 5 and was red through the exit code, not the deselected pattern.","suggestion":"keep one passing test so only the summary check can turn it red (fixed)"},
-{"severity":"low","category":"correctness","file":"shared/scripts/tools/run_release_suite.py","line":162,"finding":"_NOT_RUN searches the whole stdout, fails safe.","suggestion":"match the final summary line (not done, fails safe)"},
-{"severity":"low","category":"readability","file":"shared/scripts/tools/run_release_suite.py","line":149,"finding":"skip reason not shown in the tail.","suggestion":"add -rs (fixed: -rsxX)"},
-{"severity":"low","category":"readability","file":"shared/scripts/tools/run_release_suite.py","line":135,"finding":"one blank line between definitions.","suggestion":"two (fixed)"}]}
+{"section":"iterate-2026-12-06-u8c-pipeline-harness (delta 4c9c97bdb..6aa143b4e, install harness)","verdict":"PASS","review":[
+{"severity":"medium","category":"correctness","file":"shared/testkit/install_scratch.py","line":101,"finding":"find_git asked the host PATH first, so a shim or batch file could win on Windows.","suggestion":"take git from the Git for Windows install of bash first (fixed in 56ddef011)"},
+{"severity":"low","category":"readability","file":"shared/testkit/install_scratch.py","line":133,"finding":"missing-tools message pointed at bash on non-Windows hosts.","suggestion":"name the place by platform (fixed)"},
+{"severity":"low","category":"correctness","file":"shared/testkit/install_scratch.py","line":93,"finding":"POSIX tool paths could be relative.","suggestion":"resolve to absolute (fixed)"},
+{"severity":"low","category":"correctness","file":"shared/testkit/install_scratch.py","line":67,"finding":"find_bash does not look at Scoop or user-scope Git installs.","suggestion":"optional, not done (the runner uses Program Files)"},
+{"severity":"low","category":"readability","file":"shared/testkit/install_scratch.py","line":108,"finding":"one blank line between definitions.","suggestion":"two (fixed)"}]}
