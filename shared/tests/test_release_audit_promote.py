@@ -265,9 +265,10 @@ def _push_tag_message(base: str, tag: str = "v1.2.3", via: str = "squash") -> st
 
 
 @pytest.mark.covers("FR-01.10/AC07")
-def test_a_deleted_worktrees_release_is_proved_by_the_annotated_tags_own_message(tmp_path):
+@pytest.mark.parametrize("via", ["merge", "squash", "rebase"])
+def test_a_deleted_worktrees_release_is_proved_by_the_annotated_tags_own_message(tmp_path, via):
     record = _local(tmp_path)
-    _squash(tmp_path, _push_tag_message(record["base_commit"]))
+    _squash(tmp_path, _push_tag_message(record["base_commit"], via=via))
     assert not (tmp_path / ".shipwright" / "runtime" / "release_state.json").exists()
     assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.3"
 
@@ -282,3 +283,18 @@ def test_a_tag_message_that_does_not_prove_this_release_carries_nothing(tmp_path
     _squash(tmp_path, message)
     assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
     assert "not carried" in capsys.readouterr().err
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_the_writers_tag_message_still_matches_what_the_proof_parses(tmp_path):
+    import re  # contract: release_publish writes the message the proof reads; reworded there, the proof would die silently
+    path = Path(__file__).resolve().parents[2] / "plugins" / "shipwright-changelog" / "scripts" / "lib" / "release_publish.py"
+    found = re.search(r'"-m", f"(Release \{tag\} \(\{via\} merge of the release commit \{release\}\))"', path.read_text(encoding="utf-8"))
+    assert found, "release_publish no longer writes the push-tag message in the shape the audit-record proof parses"
+    record = _local(tmp_path)
+    for via in ("merge", "squash", "rebase"):
+        rendered = found.group(1).replace("{tag}", "v1.2.3").replace("{via}", via).replace("{release}", record["base_commit"])
+        assert rendered == _push_tag_message(record["base_commit"], via=via)
+        _squash(tmp_path, rendered)
+        assert flow._tag_names_commit(tmp_path, "v1.2.3", record["base_commit"]) is True
+

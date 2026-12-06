@@ -158,8 +158,8 @@ def _tag_names_commit(root: Path, tag: str, base_commit: str) -> bool:
 
 
 def _not_carried(release: str, base_commit: str) -> bool:
-    sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
-                     f"{base_commit[:7]} (an aborted release, or a rewritten one)\n")
+    sys.stderr.write(f"[compliance] release audit record for {release} not carried: tag {release} does not prove its base commit "
+                     f"{base_commit[:7]} (missing, moved without proof, signed or reworded, or an aborted or rewritten release)\n")
     return False
 
 
@@ -202,12 +202,13 @@ def promote(root: Path) -> tuple[bool, bytes | None | object]:
     path = root / record_lib.REL
     try:
         before = path.read_bytes() if path.is_file() else None
+    except OSError:
+        return False, _UNREAD
+    try:
         local_root = _local_root(root)
         if not _tag_marks_record(root, local_root):
             return False, before
         return record_lib.promote(root, local_root), before
-    except OSError:
-        return False, _UNREAD
     except Exception:  # noqa: BLE001 - a record that cannot be carried is no reason to stop a release
         return False, before
 
