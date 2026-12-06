@@ -12,7 +12,7 @@
   ],
   "measured": "2026-12-05, Windows native, warm uv cache, one process per test root (measure_scenario_selection.py time, run at the iterate's pre-review commit). SCN-03 binds the deploy release, health and rollback tests only: the golden release tests of shipwright-changelog are frozen by golden.lock.json and carry no mark (a mark needs an operator-approved delta).",
   "minutes": {
-    "SCN-01": 0.56,
+    "SCN-01": 0.76,
     "SCN-03": 0.47,
     "SCN-04": 0.09,
     "SCN-05": 0.12,
