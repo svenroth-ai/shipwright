@@ -144,6 +144,19 @@ def _published_state(tag: str, base_commit: str, *roots: Path) -> dict:
     return {}
 
 
+def _tag_names_commit(root: Path, tag: str, base_commit: str) -> bool:
+    """``True`` when ``tag`` is an annotated tag whose message is exactly what ``push-tag`` writes for the release commit
+    ``base_commit``: ``Release <tag> (<merge|squash|rebase> merge of the release commit <sha>)``. The proof survives a
+    deleted worktree: tags live in the shared ref store and on origin. A lightweight tag, another message, another tag
+    name or another commit proves nothing."""
+    if (git(root, "cat-file", "-t", f"refs/tags/{tag}").stdout or "").strip() != "tag":
+        return False
+    done = git(root, "cat-file", "tag", f"refs/tags/{tag}")
+    body = (done.stdout or "").partition("\n\n")[2].strip() if done.returncode == 0 else ""
+    found = re.fullmatch(rf"Release {re.escape(tag)} \((?:merge|squash|rebase) merge of the release commit ([0-9a-f]{{40}})\)", body)
+    return bool(found) and found.group(1).startswith(base_commit)
+
+
 def _not_carried(release: str, base_commit: str) -> bool:
     sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
                      f"{base_commit[:7]} (an aborted release, or a rewritten one)\n")
@@ -159,7 +172,8 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
     never carries a wrong claim.
 
     The tag marks the audited commit R, or, once ``push-tag`` has moved it onto the PR's squash/rebase merge commit S, S
-    with the release record (``release_state.json``) naming R as the release commit and S as ``published_commit``.
+    with proof that S is R's merge: the release record (``release_state.json``: R as ``commit``, S as ``published_commit``)
+    or the annotated tag's own message naming R (:func:`_tag_names_commit`).
     """
     status, local = record_lib.load(local_root, record_lib.RUNTIME_REL)
     if status != record_lib.VALID or local is None:
@@ -177,6 +191,8 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
         proved = _published_state(tag, base, root, local_root).get("published_commit")
         if proved and proved == tip:
             return True   # push-tag moved the tag onto the merge commit it proved for this release
+        if _tag_names_commit(root, tag, base):
+            return True   # the same proof, read from the tag's own message: it outlives a deleted worktree
     return _not_carried(release, base)
 
 

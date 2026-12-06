@@ -247,3 +247,38 @@ def test_a_slot_that_cannot_be_read_is_never_deleted_by_the_restore(tmp_path, mo
     changed, before = flow.promote(tmp_path)
     flow.unpromote(tmp_path, before)
     assert changed is False and slot.is_file()
+
+
+def _squash(tmp_path, tag_message: str | None, tag: str = "v1.2.3") -> str:
+    """The release commit R is audited; the PR is squash merged into S and the tag moved there. No release_state.json."""
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "squash merge of the release PR")
+    merge = _git(tmp_path, "rev-parse", "HEAD").strip()
+    if tag_message is None:
+        _git(tmp_path, "tag", "-f", tag, merge)
+    else:
+        _git(tmp_path, "-c", "user.email=t@example.org", "-c", "user.name=t", "tag", "-f", "-a", tag, "-m", tag_message, merge)
+    return merge
+
+
+def _push_tag_message(base: str, tag: str = "v1.2.3", via: str = "squash") -> str:
+    return f"Release {tag} ({via} merge of the release commit {base})"
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_deleted_worktrees_release_is_proved_by_the_annotated_tags_own_message(tmp_path):
+    record = _local(tmp_path)
+    _squash(tmp_path, _push_tag_message(record["base_commit"]))
+    assert not (tmp_path / ".shipwright" / "runtime" / "release_state.json").exists()
+    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.3"
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+@pytest.mark.parametrize("what", ["other_commit", "lightweight", "other_tag", "other_wording", "unknown_via"])
+def test_a_tag_message_that_does_not_prove_this_release_carries_nothing(tmp_path, capsys, what):
+    record = _local(tmp_path)
+    base = record["base_commit"]
+    message = {"other_commit": _push_tag_message("d" * 40), "lightweight": None, "other_tag": _push_tag_message(base, tag="v9.9.9"),
+               "other_wording": f"Release v1.2.3, merged from {base}", "unknown_via": _push_tag_message(base, via="fast-forward")}[what]
+    _squash(tmp_path, message)
+    assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
+    assert "not carried" in capsys.readouterr().err
