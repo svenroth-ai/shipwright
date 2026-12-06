@@ -1842,7 +1842,7 @@ A nested run uses its parent's grant.
 - (E) [AC09] Given the first Python on the machine is a placeholder that cannot run (as on
   Windows without Python installed), when the setup check looks for Python, then
   it skips the placeholder and uses the next one that works.
-- (E) [AC10] Given a fresh machine simulated by an empty home folder, a clone whose path contains a space and a command search path holding only stand-ins for Claude Code, uv and the download tool, when the installer and the setup check run for real, then the install ends with the setup check saying the machine is ready, the shortcut it wrote starts Claude Code with every plugin, a missing tool is named and nothing is installed, a missing uv is installed through the stand-in for the rest of the run, and nothing reaches the real plugin cache, the real shell profile or the network.
+- (E) [AC10] Given a fresh machine simulated by an empty home folder, a clone whose path contains a space and a command search path holding only stand-ins for Claude Code, uv and the download tool, when the installer and the setup check run for real, then the install ends with the setup check saying the machine is ready, the shortcut it wrote starts Claude Code with every plugin, a missing tool is named and nothing is installed, a missing uv is installed through the stand-in for the rest of the run, and nothing reaches the real plugin cache, the real shell profile or the network, git and the machine's own tools are found in the Git install itself and never by the order of the host's search path, and a missing one is named with the place that was searched.
   (iterate-2026-12-06-u8c-pipeline-harness)
 
 <a id="fr-0124"></a>

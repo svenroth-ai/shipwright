@@ -76,16 +76,16 @@ class PrerequisiteMissing(RuntimeError):
     """The host lacks something the harness needs to build the machine: named, never a silent half-machine."""
 
 
-def _bash_root(bash: str) -> Path | None:
+def _bash_root(bash: str, windows: bool | None = None) -> Path | None:
     """Git for Windows keeps its tools under the folder that holds ``usr/bin/bash.exe`` (``<root>/usr/bin``, ``<root>/cmd/git.exe``)."""
     p = Path(bash)
-    return p.parents[2] if os.name == "nt" and p.parent.name == "bin" and p.parent.parent.name == "usr" else None
+    return p.parents[2] if (os.name == "nt" if windows is None else windows) and p.parent.name == "bin" and p.parent.parent.name == "usr" else None
 
 
-def _system_tool_paths(bash: str, names: Iterable[str]) -> dict[str, str]:
+def _system_tool_paths(bash: str, names: Iterable[str], windows: bool | None = None) -> dict[str, str]:
     """Where each tool is, by looking at files, not by asking a shell what its own search path happens to find: ``/usr/bin/<tool>``
     (an MSYS path, valid inside Git Bash) from Git's own folder on Windows, the absolute path from ``shutil.which`` elsewhere."""
-    root, found = _bash_root(bash), {}
+    root, found = _bash_root(bash, windows), {}
     for name in names:
         if root is not None:
             if (root / "usr" / "bin" / f"{name}.exe").is_file():
@@ -95,18 +95,19 @@ def _system_tool_paths(bash: str, names: Iterable[str]) -> dict[str, str]:
     return found
 
 
-def find_git(bash: str) -> str:
+def find_git(bash: str, windows: bool | None = None) -> str:
     """The real ``git`` as a path the wrapper can ``exec`` (forward slashes on Windows). On Windows it is the one of the same Git for
     Windows install as ``bash`` and the tools (``cmd/git.exe``, then ``mingw64/bin/git.exe``, then ``bin/git.exe``), so no host PATH
     order, shim or batch file decides; elsewhere ``shutil.which``, made absolute. Absent: a named error."""
-    if (root := _bash_root(bash)) is not None:
+    if (root := _bash_root(bash, windows)) is not None:
         for rel in ("cmd/git.exe", "mingw64/bin/git.exe", "bin/git.exe"):
             if (root / rel).is_file():
                 return (root / rel).as_posix()
     elif (hit := shutil.which("git")):
         return Path(hit).resolve().as_posix()
-    where = "Git for Windows' folders next to " + bash if _bash_root(bash) is not None else "the PATH"
+    where = "Git for Windows' folders next to " + bash if _bash_root(bash, windows) is not None else "the PATH"
     raise PrerequisiteMissing(f"git is required to build the install scenario machine, but no git was found in {where}")
+
 
 def _script(path: Path, body: str) -> None:
     path.write_text(body.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
@@ -119,7 +120,8 @@ def build(root: Path, *, bash: str, with_claude: bool = True, with_git: bool = T
     clone = root / "Shipwright Clone"  # a space on purpose
     (clone / "scripts").mkdir(parents=True)
     for name in ("install.sh", "verify-setup.sh"):
-        shutil.copyfile(REPO / "scripts" / name, clone / "scripts" / name)
+        # LF whatever the checkout did (a Windows checkout may hold CRLF, which bash reads as part of the words)
+        (clone / "scripts" / name).write_bytes((REPO / "scripts" / name).read_bytes().replace(b"\r\n", b"\n"))
     for manifest in sorted((REPO / "plugins").glob("shipwright-*/.claude-plugin/plugin.json")):
         target = clone / manifest.relative_to(REPO)
         target.parent.mkdir(parents=True, exist_ok=True)

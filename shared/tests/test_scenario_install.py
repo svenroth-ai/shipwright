@@ -142,31 +142,54 @@ def test_every_command_the_scripts_run_resolves_on_the_machines_own_path_and_git
     assert "MISSING" not in done.stdout and "git version" in done.stdout, done
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="the reduced host PATH is a Windows runner shape")
-@pytest.mark.covers("FR-01.23/AC10")
-def test_the_machine_is_built_the_same_when_the_host_path_holds_no_git_at_all(tmp_path, monkeypatch):
-    import os
-    monkeypatch.setenv("PATH", os.environ["SystemRoot"] + r"\System32")
-    m = _machine(tmp_path)
-    done = subprocess.run([m.bash, "-c", "git --version"], env=ins.environment(m), capture_output=True, text=True, timeout=120,
-                          stdin=subprocess.DEVNULL)
-    assert done.returncode == 0 and "git version" in done.stdout, done
-
-
 @pytest.mark.covers("FR-01.23/AC10")
 def test_a_host_without_git_is_named_not_built_into_a_machine_that_only_looks_complete(tmp_path, monkeypatch):
     monkeypatch.setattr(ins.shutil, "which", lambda _name: None)
-    monkeypatch.setattr(ins, "_bash_root", lambda _bash: None)  # the PATH-based branch (Linux, macOS)
+    monkeypatch.setattr(ins, "_bash_root", lambda _bash, _windows=None: None)  # the PATH-based branch (Linux, macOS)
     with pytest.raises(ins.PrerequisiteMissing, match="git is required"):
         ins.find_git("/usr/bin/bash")
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Git for Windows layout")
-@pytest.mark.covers("FR-01.23/AC10")
-def test_git_comes_from_the_git_for_windows_install_of_bash_not_from_a_shim_on_the_host_path(tmp_path, monkeypatch):
+def _git_for_windows(tmp_path: Path, *git_dirs: str, tools: tuple[str, ...] = ins.SYSTEM_TOOLS) -> Path:
+    """A fake Git for Windows install of empty marker files: ``usr/bin/<tool>.exe`` and ``<dir>/git.exe`` per ``git_dirs``."""
     root = tmp_path / "Git"
     (root / "usr" / "bin").mkdir(parents=True)
-    (root / "cmd").mkdir()
-    (root / "cmd" / "git.exe").write_bytes(b"")
-    monkeypatch.setattr(ins.shutil, "which", lambda _name: str(tmp_path / "shim" / "git.cmd"))  # a host shim must not win
-    assert ins.find_git(str(root / "usr" / "bin" / "bash.exe")) == (root / "cmd" / "git.exe").as_posix()
+    for tool in tools:
+        (root / "usr" / "bin" / f"{tool}.exe").write_bytes(b"")
+    for rel in git_dirs:
+        (root / rel).mkdir(parents=True, exist_ok=True)
+        (root / rel / "git.exe").write_bytes(b"")
+    return root
+
+
+@pytest.mark.covers("FR-01.23/AC10")
+def test_git_is_taken_from_the_install_of_bash_in_the_order_cmd_mingw64_bin_on_any_host(tmp_path, monkeypatch):
+    root = _git_for_windows(tmp_path, "bin", "mingw64/bin", "cmd")
+    bash = str(root / "usr" / "bin" / "bash.exe")
+    assert ins.find_git(bash, windows=True) == (root / "cmd" / "git.exe").as_posix()
+    (root / "cmd" / "git.exe").unlink()
+    assert ins.find_git(bash, windows=True) == (root / "mingw64" / "bin" / "git.exe").as_posix()
+    (root / "mingw64" / "bin" / "git.exe").unlink()
+    assert ins.find_git(bash, windows=True) == (root / "bin" / "git.exe").as_posix()
+
+
+@pytest.mark.covers("FR-01.23/AC10")
+def test_a_git_shim_or_cmd_on_the_host_path_never_wins_and_a_host_path_without_git_still_finds_it(tmp_path, monkeypatch):
+    root = _git_for_windows(tmp_path, "cmd")
+    bash = str(root / "usr" / "bin" / "bash.exe")
+    monkeypatch.setattr(ins.shutil, "which", lambda _name: str(tmp_path / "shim" / "git.cmd"))
+    assert ins.find_git(bash, windows=True) == (root / "cmd" / "git.exe").as_posix()
+    monkeypatch.setattr(ins.shutil, "which", lambda _name: None)  # a host PATH without git at all
+    assert ins.find_git(bash, windows=True) == (root / "cmd" / "git.exe").as_posix()
+    found = ins._system_tool_paths(bash, ins.SYSTEM_TOOLS, windows=True)
+    assert found == {t: f"/usr/bin/{t}" for t in ins.SYSTEM_TOOLS}
+
+
+@pytest.mark.covers("FR-01.23/AC10")
+def test_a_missing_git_or_tool_is_named_with_the_place_searched_on_any_host(tmp_path, monkeypatch):
+    monkeypatch.setattr(ins.shutil, "which", lambda _name: None)
+    root = _git_for_windows(tmp_path, tools=tuple(t for t in ins.SYSTEM_TOOLS if t != "awk"))
+    bash = str(root / "usr" / "bin" / "bash.exe")
+    with pytest.raises(ins.PrerequisiteMissing, match=r"git is required.*Git for Windows' folders next to"):
+        ins.find_git(bash, windows=True)
+    assert "awk" not in ins._system_tool_paths(bash, ins.SYSTEM_TOOLS, windows=True)
