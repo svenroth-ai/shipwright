@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC111 and AC112 implemented; no extension of the hook or gate."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Any shape the parser does not expect leaves text behind and records an edit, which confirms nothing."},
+ {"name": "Security Basics", "verdict": "pass", "note": "The answer is only string-matched against option labels; nothing is executed or decoded."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Tests drive the real record builder and the F11 rule, plus one captured answer shape; positive and comment cases."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "At most four labels per question; one json.dumps each."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "intent_confirmation.py stays at 299 of 300 lines; new tests in their own file."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Producer is the Claude Code client answer string, consumer is _split_answer; format read in the 2.1.337 client and matched by one live answer."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene --diff reported no findings."}
+]}

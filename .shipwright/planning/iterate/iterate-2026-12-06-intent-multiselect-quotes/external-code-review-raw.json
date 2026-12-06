@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** high\n- **File:** [intent_confirmation.py:174](shared/scripts/lib/intent_confirmation.py:174)\n- **Finding:** The parser still matches labels anywhere in the answer, including inside typed comments. For example, if the person ticks only `Not a tool, a host or an editor.` and types `Please reword Not an IDE.`, the parser records both options as selected and cuts the comment to `Please reword`. This violates AC111 and can record a non-goal the person never ticked.\n- **Suggestion:** Parse complete client items, respecting JSON string boundaries, and match each decoded item against the option labels by exact equality. Add a regression test that asserts the unticked option stays unselected and the full comment is preserved.\n\n- **Category:** test\n- **Severity:** low\n- **File:** [test_intent_multiselect_quotes.py:95](shared/tests/test_intent_multiselect_quotes.py:95)\n- **Finding:** The AC112 test checks for `NOT` anywhere before the `Stand` marker and checks that tick-related words are absent. It never verifies that the heading asks for a single accept-or-reject decision. A heading such as `Which of these should the product NOT do?` would still pass the English assertion.\n- **Suggestion:** Assert the actual question heading in each language, separately from the non-goal text and the `multiSelect` flag.\n\n**Overall assessment:** Ship with fixes. The bilingual wording addresses AC112, but AC111 remains incomplete because a typed comment can change which non-goals are recorded as selected.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n**1. Typed comment containing \", \" or a quote is recorded with its JSON quoting intact**\n- Category: bug \u2014 Severity: medium\n- File: `shared/scripts/lib/intent_confirmation.py` (diff hunk, `_split_answer`) / test at `shared/tests/test_intent_multiselect_quotes.py:57-63`\n- Finding: When a person types an Other comment like `shorter, please` or `drop the word \"host\"`, the client sends it as a JSON string (`\"shorter, please\"`). `_split_answer` removes ticked labels but leaves the remainder verbatim, so `other_text` is recorded as `'\"shorter, please\"'` \u2014 the comment is recorded *as* a comment, but its text is mangled with wrapping/escaping quotes (and escaped inner quotes stay escaped: `\\\"host\\\"`). The new test even asserts the quoted form as expected, so the corruption is codified rather than fixed. AC111 says the typed comment \"is still recorded as a comment\" \u2014 the text should survive unquoted.\n- Suggestion: After label removal, if the remaining rest parses as a JSON string (`rest.startswith('\"')` / `json.loads` guarded by try/except), decode it before returning so `other_text` holds the text the person actually typed.\n\n**2. The \"quotes around a label\" test doesn't check `selected`, so a false selection passes**\n- Category: test \u2014 Severity: medium\n- File: `shared/tests/test_intent_multiselect_quotes.py:66-70`\n- Finding: The test feeds `'\"Not an IDE.\", Not a CRM.'` where neither label would be client-quoted. With the current implementation, `Not an IDE.` *is* matched as a substring inside the typed quotes (removed from rest, marked selected) and the leftover `\"\"` is recorded as the comment \u2014 i.e., the label is both selected and echoed as a comment. The test's name claims \"quotes \u2026 are a comment\", yet it never asserts `rec[\"elements\"]` selected state, so this contradictory behavior is asserted only on `(action, other_text) == (\"edit\", '\"\"')` and would pass even though the label was selected. The test validates the current output, not the intended behavior.\n- Suggestion: Assert the full expected state \u2014 e.g. `selected == [False, True]` if the quoted label should count as a comment, or explicitly document/assert that the label is both selected and echoed, so the test pins the actual decision.\n\n**3. Quoted-label path never covered together with a typed comment, nor with a partial tick**\n- Category: test \u2014 Severity: low\n- File: `shared/tests/test_intent_multiselect_quotes.py:52-63`\n- Finding: The comment tests only pair a comment with the comma-label (`COMMA`); the quote-containing label (`QUOTED`, with inner `\\\"` escaping in its JSON form) is never exercised alongside a comment, and no test ticks only a subset that includes a quoted item plus an unticked plain item (where the longest-first ordering and `rest.replace(item, \"\", 1)` interplay matters most). A regression in the `\"'\" in lab` branch would slip through.\n- Suggestion: Add a case: tick only `QUOTED` among `(QUOTED, PLAIN)` plus a typed comment, asserting `PLAIN` ends up `selected == False` and the comment text is intact.\n\n**4. Untrusted answer text into `rest.replace` / substring matching \u2014 pre-existing, unchanged**\n- Category: edge-case \u2014 Severity: low\n- File: `shared/scripts/lib/intent_confirmation.py` (`if item in rest`)\n- Finding: A typed comment that contains a label's wording still marks that label as selected and carves it out of the comment (substring matching, no item-boundary awareness). This predates the diff, and the spec scopes the fix narrowly, so it's noted but not a blocker for this change.\n- Suggestion: If it ever bites, split the answer on top-level `\", \"` before matching rather than substring-scanning the whole string.\n\n**Spec compliance:** Both ACs are implemented and the AC112 wording change (en + de, visible and plain variants) correctly keys off `multi` and passes both positive and negative wording assertions. No security issues introduced.\n\nThe comment-mangling issue (finding 1) is the one concrete gap against AC111's \"typed comment still recorded as a comment\" \u2014 the comment survives but not as the text the person typed.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-06-intent-multiselect-quotes",
+    "at": "2026-12-06T22:45:31.400365+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

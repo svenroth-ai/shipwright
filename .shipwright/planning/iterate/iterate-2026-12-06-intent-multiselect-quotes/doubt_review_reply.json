@@ -1,0 +1,18 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "decides what counts as a human confirmation; a select with selected=false authorises removing a confirmed non-goal",
+  "doubts": [
+    {"severity": "low", "lens": "boundary & contract",
+     "claim_under_doubt": "The client quotes an item exactly when it holds ', ' or a double quote, and json.dumps(ensure_ascii=False) produces the same bytes",
+     "disproof_attempt": "No captured answer in the repo pins the rule. Drift fails safe: a correct tick becomes an edit, never a false select.",
+     "file": "shared/scripts/lib/intent_confirmation.py:172",
+     "what_would_resolve_it": "A test fed with the raw answer string of the live non-goal answer. Disposition: accepted and fixed (test added with the captured labels and a neutral comment)."},
+    {"severity": "low", "lens": "concurrency & ordering",
+     "claim_under_doubt": "The wording change does not break recompute equality",
+     "disproof_attempt": "An accept-or-reject non-goal dialog built with the old wording and answered after the hook updates is recorded unverified.",
+     "file": "shared/scripts/lib/intent_recompute.py:141",
+     "what_would_resolve_it": "Rebuttal: fails closed, costs one re-ask, only during a plugin sync."}
+  ],
+  "summary": "0 high, 0 medium, 2 low, both fail closed. No concrete false select found."
+}

@@ -1,0 +1,107 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-06-intent-multiselect-quotes",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 31001,
+      "skipped": 94,
+      "total": 31095
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 707,
+      "skipped": 1,
+      "total": 708
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "every ticked item sent in quotes is recorded as ticked, action select, no typed comment",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_every_ticked_item_in_quotes_is_a_selection_not_a_typed_comment PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "a typed comment next to quoted ticks stays a comment with its own quotes",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_a_typed_comment_stays_a_comment_with_its_own_quotes PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "quotes around a label the client never quotes remain a comment",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_quotes_a_person_typed_around_a_label_that_the_client_never_quotes_are_a_comment PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "a partial tick of a label holding quotes leaves the other item unticked",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_a_partial_tick_of_a_label_with_quotes_leaves_the_other_item_unticked PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "the captured live answer shape leaves only the typed comment",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_the_answer_of_a_live_dialog_leaves_only_the_typed_comment PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "the plain joined shape without quotes is still a selection",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_the_plain_joined_shape_without_quotes_is_still_a_selection PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "the accept-or-reject non-goal question does not ask to tick, preview, English and German",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_the_accept_or_reject_non_goal_question_does_not_ask_to_tick PASSED (F0 green at e72c04e40b47)"
+        },
+        {
+          "behavior": "the pick-list keeps its tick wording",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_multiselect_quotes.py::test_the_pick_list_keeps_its_wording PASSED (F0 green at e72c04e40b47)"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-06-intent-multiselect-quotes",
+    "commit": "e72c04e40b47bb77764eb15275570755ead476a4",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

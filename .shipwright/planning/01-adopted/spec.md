@@ -1277,6 +1277,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-g11-binding-analysis)
 - (E) [AC111] Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.
   (iterate-2026-12-06-c2-size-ceiling)
+- (E) [AC112] Given a person ticks several non-goals in a confirmation question about the product intent, when the wording of a ticked item holds a comma or quotation marks and the answer therefore arrives with that item in quotation marks, then every ticked item is recorded as ticked and the answer is not mistaken for a typed comment, while a comment the person typed is still recorded as a comment.
+  (iterate-2026-12-06-intent-multiselect-quotes)
+- (E) [AC113] Given non-goals are asked as one accept or reject question instead of a list to tick, when the question is shown in English or German, then its wording asks for that one decision and says nothing about ticking or about unticked items being dropped.
+  (iterate-2026-12-06-intent-multiselect-quotes)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

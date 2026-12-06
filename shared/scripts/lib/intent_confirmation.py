@@ -169,9 +169,11 @@ def _split_answer(answer: str, labels: list[str], multi: bool) -> tuple[list[str
         return ([answer], "") if answer in labels else ([], answer)
     chosen, rest = [], answer
     for lab in sorted(labels, key=len, reverse=True):      # longest first: a label that prefixes another must not match inside it
-        if lab in rest:
+        quoted = json.dumps(lab, ensure_ascii=False)       # Claude Code sends an item holding ", " or a quote as a JSON string
+        item = quoted if (", " in lab or '"' in lab) and quoted in rest else lab      # only that label's own quotes go with it
+        if item in rest:
             chosen.append(lab)
-            rest = rest.replace(lab, "", 1)
+            rest = rest.replace(item, "", 1)
     return [lab for lab in labels if lab in chosen], rest.strip(" ,;\n")
 
 

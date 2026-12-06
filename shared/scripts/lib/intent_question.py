@@ -69,10 +69,12 @@ DIFF_OPTIONS = (
 )
 
 
-def _asks(product: str) -> dict[str, str]:
+def _asks(product: str, pick: bool = True) -> dict[str, str]:
+    """``pick`` False: the non-goals are asked as Accept / Reject, so nothing may speak of ticking."""
     return {
         "intent": f"Does this describe what {product} is for?",
-        "non_goals": f"Which of these should {product} deliberately NOT do or be? Tick the ones that hold; an unticked one is dropped.",
+        "non_goals": (f"Which of these should {product} deliberately NOT do or be? Tick the ones that hold; an unticked one is dropped."
+                      if pick else f"Should {product} deliberately NOT do or be the following?"),
         "capabilities": f"Are these the main things a person can do with {product}?",
         "scenarios": f"Do these stories show how {product} is really used?",
     }
@@ -151,7 +153,7 @@ def group_questions(doc: dict, stand: str, group: str, multi: bool | None = None
     if chunks is None:                         # no pick-list split fits the preview limit
         multi, chunks = False, chunk_lines(lines, overhead)
     by_line = dict(zip(lines, elements))
-    asks = _asks(doc["product"])
+    asks = _asks(doc["product"], multi)
     questions = []
     for index, chunk in enumerate(chunks, 1):
         part = f" (part {index} of {len(chunks)})" if len(chunks) > 1 else ""

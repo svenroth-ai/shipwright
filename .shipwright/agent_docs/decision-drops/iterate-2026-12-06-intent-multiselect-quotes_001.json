@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-intent-multiselect-quotes",
+  "date": "2026-12-07",
+  "section": "Iterate - bug: intent multi-select quotes",
+  "title": "Strip only the client's own JSON quoting of a ticked label",
+  "context": "Claude Code writes a multi-select item holding ', ' or a double quote as a JSON string. The recorder removed the label but not its quotes, read the rest as typed text and recorded edit, so ticked non-goals stayed unconfirmed.",
+  "decision": "_split_answer removes the JSON-encoded form of a label when the label holds ', ' or a quote and that form is present, else the bare label. The accept-or-reject non-goal question no longer asks to tick.",
+  "consequences": "A client that changes its quoting yields an edit (re-ask), never a false select. A typed comment is still stored in its encoded form. A dialog built with the old wording and answered after the update is recorded unverified once.",
+  "rationale": "The format was read in the 2.1.337 client and matches a live answer.",
+  "rejected": "Decoding the whole answer into items would also stop a comment that names another label from marking it ticked, but redesigns parsing; such an answer is an edit and confirms nothing. Stripping every quote would swallow typed quotes.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
