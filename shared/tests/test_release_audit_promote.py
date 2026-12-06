@@ -5,6 +5,7 @@ Real git throughout: the committed slot, a fresh clone, a linked worktree and a 
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -178,3 +179,33 @@ def test_an_annotated_release_tag_marks_the_record_just_like_a_lightweight_one(t
     _local(tmp_path, tag=False)
     _git(tmp_path, "-c", "user.email=t@example.org", "-c", "user.name=t", "tag", "-a", "v1.2.3", "-m", "Release v1.2.3")
     assert flow.promote(tmp_path)[0] is True
+
+
+def _published(tmp_path, *, state_commit: str | None = None, published: str | None = None) -> str:
+    """The release was merged by squash: the tag moved onto the merge commit S, and release_state.json names R and S."""
+    rec_commit = _git(tmp_path, "rev-parse", "HEAD").strip()
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "squash merge of the release PR")
+    merge = _git(tmp_path, "rev-parse", "HEAD").strip()
+    _git(tmp_path, "tag", "-f", "-a", "v1.2.3", "-m", "Release v1.2.3 (squash merge of the release commit)", merge)
+    state = tmp_path / ".shipwright" / "runtime" / "release_state.json"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(json.dumps({"tag": "v1.2.3", "commit": state_commit or rec_commit, "published_commit": published or merge}),
+                     encoding="utf-8")
+    return merge
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_tag_moved_onto_the_squash_merge_commit_still_marks_the_record(tmp_path):
+    _local(tmp_path)                                          # the record names the release commit R
+    _published(tmp_path)                                      # push-tag then moved the tag onto the merge commit S
+    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.3"
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_moved_tag_is_not_accepted_when_the_release_record_names_another_commit(tmp_path, capsys):
+    _local(tmp_path)
+    _published(tmp_path, state_commit="b" * 40)               # another release commit: not this record's release
+    assert flow.promote(tmp_path)[0] is False and "not carried" in capsys.readouterr().err
+    _local(tmp_path, tag=False)
+    _published(tmp_path, published="c" * 40)                  # the proved merge commit is not where the tag sits
+    assert flow.promote(tmp_path)[0] is False

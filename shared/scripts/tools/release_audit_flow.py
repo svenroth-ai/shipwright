@@ -11,6 +11,7 @@ Every effect here is best effort: bookkeeping must never change the exit code of
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tempfile
@@ -122,12 +123,30 @@ def _local_root(root: Path) -> Path:
     return top / inside if inside else top
 
 
+_RELEASE_STATE = ".shipwright/runtime/release_state.json"
+
+
+def _published_state(*roots: Path) -> dict:
+    """``release_state.json`` of the release cut in one of ``roots`` (``{}`` when absent or unreadable)."""
+    for root in dict.fromkeys(roots):
+        try:
+            state = json.loads((root / _RELEASE_STATE).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(state, dict):
+            return state
+    return {}
+
+
 def _tag_marks_record(root: Path, local_root: Path) -> bool:
     """``True`` unless the local record names a release whose tag is missing or sits on another commit.
 
     The record is written right after the audit, before the manifests are verified and the tag is made. A release that
     aborts there and is cut again must not leave its first attempt's record in the next release's documents. Fail-safe:
-    anything this cannot prove (no tag, a tag on a rebased commit) skips the record; it never carries a wrong claim.
+    anything this cannot prove (no tag, a tag on another commit) skips the record; it never carries a wrong claim.
+
+    The tag marks the audited commit R, or, once ``push-tag`` has moved it onto the PR's squash/rebase merge commit S, S
+    with the release record (``release_state.json``) naming R as the release commit and S as ``published_commit``.
     """
     status, local = record_lib.load(local_root, record_lib.RUNTIME_REL)
     if status != record_lib.VALID or local is None or not local.get("base_commit"):
@@ -136,8 +155,13 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
     for tag in dict.fromkeys((release, "v" + release.lstrip("v"))):
         done = git(root, "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}")
         tip = (done.stdout or "").strip()
-        if done.returncode == 0 and tip.startswith(local["base_commit"]):
+        if done.returncode != 0 or not tip:
+            continue
+        if tip.startswith(local["base_commit"]):
             return True
+        state = _published_state(root, local_root)
+        if state.get("tag") == tag and str(state.get("commit", "")).startswith(local["base_commit"])                 and state.get("published_commit") == tip:
+            return True   # push-tag moved the tag onto the merge commit it proved for this release
     sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
                      f"{local['base_commit'][:7]} (an aborted release, or a rewritten one)\n")
     return False
