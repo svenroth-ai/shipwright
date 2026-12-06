@@ -301,18 +301,16 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "completed",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-05T22:09:35.399407+00:00",
-      "disposition": null,
+      "completed_at": "2026-12-06T06:36:21.819221+00:00",
+      "disposition": "Stage-1 REJECTED at 3f-bis on 4f8888f31: (1) brief A1a:65-66, --refresh-pr does not carry the post-commit record (refresh_compliance_docs.py:247,260,267-270); (2) 'date secondary' not implemented, release clause carries no ran_at (release_audit_record.py:160-171, _audit_disclosure_render.py:119,194-196). Delivery paused; PR #1223 left open; repair is a new commit and a fresh cascade.",
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "6cc778aa9568ff62c3dfb11fcc5d621d416ef5da"
+      "reason_code": "stage-1-rejected"
     },
     "plan_internal": {
       "review_type": "plan_internal",
