@@ -1,0 +1,229 @@
+{
+  "intent_note": "",
+  "touched": {
+    "frs": [],
+    "over_limit": []
+  },
+  "results": [
+    {
+      "fr": "FR-01.01",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": "CAP-01",
+      "flagged": [
+        "FR-01.01.AC12",
+        "FR-01.01.AC13",
+        "FR-01.01.AC14",
+        "FR-01.01.AC15",
+        "FR-01.01.AC16",
+        "FR-01.01.AC17",
+        "FR-01.01.AC18",
+        "FR-01.01.AC20",
+        "FR-01.01.AC21",
+        "FR-01.01.AC22",
+        "FR-01.01.AC30",
+        "FR-01.01.AC32",
+        "FR-01.01.AC33",
+        "FR-01.01.AC34",
+        "FR-01.01.AC35",
+        "FR-01.01.AC36",
+        "FR-01.01.AC38"
+      ],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 3861,
+          "cost_usd": 0.0055382,
+          "input_tokens": 2,
+          "output_tokens": 332,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2263,
+          "cost_usd": 0.013965499999999999,
+          "input_tokens": 2,
+          "output_tokens": 157,
+          "valid": true
+        },
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 3846,
+          "cost_usd": 0.0060102,
+          "input_tokens": 2,
+          "output_tokens": 380,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2203,
+          "cost_usd": 0.0143635,
+          "input_tokens": 2,
+          "output_tokens": 178,
+          "valid": true
+        }
+      ],
+      "back_translation": "A pipeline runs a described change through fixed-order phases in one conversation, pausing when a phase fails its checks, recording any override, resuming interrupted runs with a status document, and pausing without finishing when a phase waits on something external. It excludes vulnerability scanning and audit steps, and refuses old run configurations with a migration hint while keeping them readable. Handover-note freshness checks rely on what the phase itself left, not on file age or caller identifiers, and report unsettled checks rather than passing. Technology profiles drive preview, tests and local server, are looked up project then user then product without blending, can be named in the brief, listed and validated, with a ready-made profile for local conversation-driven apps and plugin projects. Architecture rules in profiles are validated in structured and old formats, rendered idempotently into a marked conventions block, and enforced through lint rules and a build check with repair for the Supabase web app profile. The code reviewer reports violations by rule name, and the building guide explains how to add rules.",
+      "kind": "other_cap",
+      "cap": "CAP-06",
+      "non_goal": null,
+      "theme": "Technology profiles and architecture rules: lookup, validation, rendering, lint enforcement, reviewer rule names",
+      "reason": "The pipeline part fits the requirement, but much of the back-translation covers technology profile handling and architecture rule validation and enforcement, which fits CAP-06 (own technology rules per stack profile) better.",
+      "passes": [
+        {
+          "fr": "FR-01.01",
+          "status": "checked",
+          "verdict": "drift",
+          "own_cap": "CAP-01",
+          "flagged": [
+            "FR-01.01.AC12",
+            "FR-01.01.AC13",
+            "FR-01.01.AC14",
+            "FR-01.01.AC15",
+            "FR-01.01.AC16",
+            "FR-01.01.AC17",
+            "FR-01.01.AC18",
+            "FR-01.01.AC20",
+            "FR-01.01.AC21",
+            "FR-01.01.AC22",
+            "FR-01.01.AC30",
+            "FR-01.01.AC32",
+            "FR-01.01.AC33",
+            "FR-01.01.AC34",
+            "FR-01.01.AC35",
+            "FR-01.01.AC36",
+            "FR-01.01.AC38"
+          ],
+          "calls": [
+            {
+              "call": "call1",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 3861,
+              "cost_usd": 0.0055382,
+              "input_tokens": 2,
+              "output_tokens": 332,
+              "valid": true
+            },
+            {
+              "call": "call2",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 2263,
+              "cost_usd": 0.013965499999999999,
+              "input_tokens": 2,
+              "output_tokens": 157,
+              "valid": true
+            }
+          ],
+          "back_translation": "A pipeline runs a described change through fixed-order phases in one conversation, pausing when a phase fails its checks, recording any override, resuming interrupted runs with a status document, and pausing without finishing when a phase waits on something external. It excludes vulnerability scanning and audit steps, and refuses old run configurations with a migration hint while keeping them readable. Handover-note freshness checks rely on what the phase itself left, not on file age or caller identifiers, and report unsettled checks rather than passing. Technology profiles drive preview, tests and local server, are looked up project then user then product without blending, can be named in the brief, listed and validated, with a ready-made profile for local conversation-driven apps and plugin projects. Architecture rules in profiles are validated in structured and old formats, rendered idempotently into a marked conventions block, and enforced through lint rules and a build check with repair for the Supabase web app profile. The code reviewer reports violations by rule name, and the building guide explains how to add rules.",
+          "kind": "other_cap",
+          "cap": "CAP-06",
+          "non_goal": null,
+          "theme": "Technology profiles and architecture rules: lookup, validation, rendering, lint enforcement, reviewer rule names",
+          "reason": "The pipeline part fits the requirement, but much of the back-translation covers technology profile handling and architecture rule validation and enforcement, which fits CAP-06 (own technology rules per stack profile) better."
+        },
+        {
+          "fr": "FR-01.01",
+          "status": "checked",
+          "verdict": "drift",
+          "own_cap": "CAP-01",
+          "flagged": [
+            "FR-01.01.AC12",
+            "FR-01.01.AC13",
+            "FR-01.01.AC14",
+            "FR-01.01.AC15",
+            "FR-01.01.AC16",
+            "FR-01.01.AC17",
+            "FR-01.01.AC18",
+            "FR-01.01.AC20",
+            "FR-01.01.AC21",
+            "FR-01.01.AC22",
+            "FR-01.01.AC30",
+            "FR-01.01.AC32",
+            "FR-01.01.AC33",
+            "FR-01.01.AC34",
+            "FR-01.01.AC35",
+            "FR-01.01.AC36",
+            "FR-01.01.AC38"
+          ],
+          "calls": [
+            {
+              "call": "call1",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 3846,
+              "cost_usd": 0.0060102,
+              "input_tokens": 2,
+              "output_tokens": 380,
+              "valid": true
+            },
+            {
+              "call": "call2",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 2203,
+              "cost_usd": 0.0143635,
+              "input_tokens": 2,
+              "output_tokens": 178,
+              "valid": true
+            }
+          ],
+          "back_translation": "A pipeline runs a described change through fixed phases automatically inside one conversation, pausing for a person when a phase fails its checks, recording any override, resuming at the interrupted phase with a status document, and pausing without finishing when a phase waits on something external. Handover-note freshness is decided by whether the phase itself left the note, and the pipeline does not cover vulnerability scanning or audit evidence. Old run configurations are refused with migration instructions but stay readable. Technology profiles are looked up from project, then user, then product, with the brief's named profile preferred, and they drive preview, tests, local server and hosting, including a local conversation-driven app profile and a Claude Code plugin profile. Profile architecture rules are structured or old-style, are validated with warnings and errors, and are rendered once into a marked block in the conventions file idempotently. Rules name checking mechanisms that must exist and be run, and the Supabase web app profile has six documented rules with lint rules and examples that pass, seeded violations that are flagged, a build check and repair for missing lint rules, a code reviewer that reports violations by rule name, and a building guide for adding rules.",
+          "kind": "other_cap",
+          "cap": "CAP-06",
+          "non_goal": null,
+          "theme": "Technology profile lookup, architecture rule validation and rendering, Supabase profile lint rules",
+          "reason": "The first part matches the pipeline requirement, but most of the back-translation is about technology profiles: lookup order, rule formats, validation, rendering, and the Supabase profile's lint rules. That is a separate feature and fits CAP-06 (plug in your own technology rules per stack profile)."
+        }
+      ],
+      "agreement": "agreed",
+      "second_theme": "Technology profile lookup, architecture rule validation and rendering, Supabase profile lint rules",
+      "routed_by_code": true,
+      "touched_by": [],
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] Given a described change, when the pipeline is run, then the phases are carried out in their fixed order, each one handing what it produced to the next, until what was described exists as delivered work \u2014 the operator does not invoke each phase by hand.\n[AC02] Given a phase that did not satisfy its own checks, when it is asked to be marked finished, then it is not \u2014 the run pauses for a person to decide, so a phase is never quietly counted as done on work that failed its own test.\n[AC03] Given a person decides to go ahead regardless, when the phase is marked finished anyway, then what was overridden and why is recorded \u2014 so afterwards \"passed its checks\" and \"was waved through\" can still be told apart.\n[AC04] Given a run that was interrupted part-way, when it is picked up again, then it continues at the phase it had reached rather than starting over, and the document a person reads on returning states which phases are finished and which one was interrupted \u2014 the run already knows this; the point is that the person is told without having to ask.\n[AC05] Given any surface the assistant runs on \u2014 including editor extensions and desktop chat, neither of which can open a second bound session \u2014 when a pipeline run starts, then every phase is driven inside that one conversation, so the run advances instead of stalling at the first phase.\n[AC06] Given the pipeline has run to the end, when someone asks what it covered, then scanning for vulnerabilities is not among it \u2014 that runs on its own schedule and on its own request \u2014 and the audit evidence was not a step either but was kept up alongside every phase. A finished pipeline is not a security clearance.\n[AC07] Given a run configuration written before one-conversation mode became the only mode, when any command tries to advance that run, then it is refused with a one-line instruction for how to migrate it, and is never silently reinterpreted. The run still opens for reading, so past runs stay inspectable.\n[AC08] Given a phase's completion checks ask whether the handover note a person reads on returning is current, when that is decided, then it is decided by whether that phase itself left the note for its own most recent completion \u2014 not by how recently the file was written, so a run that spent a long time waiting is never reported as stale, and not by an identifier the caller supplies, which several phases share and therefore cannot tell them apart. A phase that finished after the note was written is reported as having left none, even where a later phase legitimately replaced it. A phase whose work never produces such a note is named as out of scope rather than reported as failing, and a check that cannot reach an answer \u2014 including one where the records are too coarse to say which of two things happened first \u2014 says which part it could not settle instead of passing.\n[AC09] Given a project has chosen its technology profile, when the preview, the tests or the local server step run, then each follows that profile instead of assuming one default stack; a profile with no web server is answered with a plain \"no server for this project\" result rather than a crash; and a project that has no hosting target ends the pipeline after the release notes, with the hosting checks skipped.\n[AC10] Given a technology profile of the same name exists in the project, in the user's own settings and in the product, when a profile is looked up, then the project's own is used first, then the user's, then the product's, the first one found being used whole and never blended with another; a profile that is malformed is reported as such rather than quietly skipped; and the profiles on offer can be listed, and each one checked for problems, on request.\n[AC11] Given a project is a conversation-driven app that runs on the operator's own machine with nothing to deploy, when the operator chooses the ready-made profile for such apps, then planning, building, previewing and testing all follow it, including the address where its local page can be opened, and no hosting target is asked for.\n[AC12] Given the project brief names a technology profile, when the pipeline starts, then that named profile is checked and used in preference to one guessed from the brief's content, and it carries through the rest of the run; a name that is unknown or unusable is never swapped for another profile or silently dropped, and instead the run stops and shows the name asked for and the reason it cannot be used.\n[AC13] Given a stack profile declares its architecture rules as structured entries, when the profile is checked, then every bundled profile is still reported valid, and an old-style list of plain sentences is accepted too.\n[AC14] Given a profile still uses the old plain-sentence list of architecture rules, when the profile is checked on request, then a warning is shown, and no other phase prints that warning.\n[AC15] Given one architecture rule names both a linter fragment and a list of checking files, when the profile is checked on request, then that rule is reported as an error, the remaining rules stay usable, and the profile itself stays valid.\n[AC16] Given a project's stack profile declares architecture rules, when the project is scaffolded or adopted, then its conventions file carries them in one marked block, and rules that are only instructions say so; a profile with no rules gets an explicit line saying none are declared.\n[AC17] Given the rules block is already in the conventions file, when the tool runs again on an unchanged profile, then nothing changes, and text outside the block is never touched.\n[AC18] Given the Supabase web app stack profile, when its architecture rules are checked, then each of the six rules states what it requires and why, says how it is kept, and the profile is still reported valid.\n[AC19] Given a new Supabase web app project built from the shipped examples, when the lint rule for direct database client use and for direct fetch calls in components is applied to those examples, then no example is flagged, and a seeded violation of each rule is flagged.\n[AC20] Given a new Supabase web app project, when the shipped route and component examples are read, then none of them uses the database client or fetch directly in a way the architecture rules forbid, and the architecture rules are written down once instead of repeated in several example files.\n[AC21] Given a new Supabase web app project is scaffolded, when the project's lint configuration is written, then it carries the profile's two lint rules unchanged, after the parser setup and as the last entries, so nothing placed before them can weaken them.\n[AC22] Given the shipped lint configuration for a Supabase web app, when the real linter runs over the shipped examples plus one seeded violation per rule, then every seeded violation is reported by its rule, no example or exempt file is reported, and the configuration loads without error.\n[AC30] Given a Claude Code plugin repository whose code is Python, when a stack profile is chosen for a new project by name, then a bundled profile for plugin projects exists, is reported valid, and carries the same Python version, test command and lint command as the generic Python profile together with the plugin projects' architecture rules.\n[AC31] Given an existing repository is analysed for adoption, when it is a Python repository (a Python project manifest at the root and no JavaScript dependencies) with a .claude-plugin folder at the root or under plugins/*/, then the plugin-project profile is matched wherever the generic Python profile would have matched with the same score (a project or user profile still wins by source, and a repository that matched nothing stays generic); a repository of another language keeps its match; and a Python repository without that folder keeps the match it had.\n[AC32] Given a bundled profile's architecture rule names a checking mechanism, when the profiles are checked, then every named file exists in the shipped plugins or shared folders and is registered where it runs, and a checker that nothing runs is stated as instruction only.\n[AC33] Given the Shipwright repository uses its own project stack profile, when the profile named in each of its run, project and build configurations is resolved, then every one resolves to that project profile, which equals the bundled plugin profile on everything except its name, description and architecture rules, contains every bundled rule, adds only rules whose checking mechanisms exist and are run by something, and the repository's conventions file carries the current rendered rules block.\n[AC34] Given a project's conventions file carries a rules block, when the code reviewer checks a change, then it reports each violated rule by the rule's name, raises a finding for a judgement-only rule only with the rule and the offending line, skips with a plain note when the block says no rules are declared, and reports a stale or duplicated block as a finding instead of trusting it.\n[AC35] Given a developer wants to add an architecture rule, when they read the building guide, then it explains the rule fields, the closed list of enforcement classes with the rule that a checking mechanism counts only if something runs it, where profiles live, how to re-render and the known limits, and its example rules pass the real rule loader.\n[AC36] Given a Supabase web app project whose lint configuration no longer carries the profile's architecture lint rules, when the build phase is checked, then every missing rule is reported as a failure that names the rule and the repair, a changed rule is only a warning, and the check passes once the rules are back.\n[AC37] Given the same project, when the repair is applied, then the missing rules are appended to the existing lint configuration without touching anything else, a second run changes nothing, and a configuration the tool cannot edit safely is reported and left untouched.\n[AC38] Given a stack profile rule carries a linter fragment, when the rules block is rendered into a project's conventions file, then the line says the fragment comes with the scaffold template and is enforced only where the project's linter config carries it, and never claims the rule is checked by the linter.\n[AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.\n</criteria>\n",
+          "reply": "{\"summary\": \"A pipeline runs a described change through fixed-order phases in one conversation, pausing when a phase fails its checks, recording any override, resuming interrupted runs with a status document, and pausing without finishing when a phase waits on something external. It excludes vulnerability scanning and audit steps, and refuses old run configurations with a migration hint while keeping them readable. Handover-note freshness checks rely on what the phase itself left, not on file age or caller identifiers, and report unsettled checks rather than passing. Technology profiles drive preview, tests and local server, are looked up project then user then product without blending, can be named in the brief, listed and validated, with a ready-made profile for local conversation-driven apps and plugin projects. Architecture rules in profiles are validated in structured and old formats, rendered idempotently into a marked conventions block, and enforced through lint rules and a build check with repair for the Supabase web app profile. The code reviewer reports violations by rule name, and the building guide explains how to add rules.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-01.01\">\nname: End-to-end delivery pipeline\ndescription: Run the whole delivery pipeline end to end in one conversation \u2014 requirements, design, planning, build, test, release notes and hosting, in that order \u2014 so a change moves from a plain description to delivered work without the operator driving each phase by hand. Security scanning and audit evidence are deliberately not steps of it: the first runs on its own, the second happens alongside every phase.\n</requirement>\n<own_capability>\nCAP-01: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.\n</own_capability>\n<other_capabilities>\nCAP-02: Every change is reviewed by independent reviewers, tested, scanned and re-checked on the code host before it can merge, what other tools read from Shipwright cannot change format unannounced, and a broken shared branch is named and repaired.\nCAP-03: A finished version goes live with readable release notes and a safe way back.\nCAP-04: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F.\nCAP-05: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open.\nCAP-06: Shipwright allows you to plug in your own technology rules per stack profile without changing the framework.\nCAP-07: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date.\nCAP-08: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other.\nCAP-09: The rules around the AI are enforced by hooks and gates instead of requests, inside Claude Code, including when Codex-backed models do the work through Codextender.\n</other_capabilities>\n<non_goals>\nNG-01: Not a stack framework: it does not prescribe how your application is built, technology rules are a profile you choose or write yourself.\nNG-02: Not a plain code generator: code is generated automatically, but only inside the guardrails of Shipwright (plan, tests, checks and review), and you still own the intent and the check of what comes out.\nNG-03: Not a hosting platform: it releases your app to a hosting target you configure, it does not run your app for you.\nNG-04: Not a full project-planning suite: its inbox, triage and reminders help you keep the overview and not forget anything, but it does not plan or steer your product roadmap for you.\n</non_goals>\n<back_translation>\nA pipeline runs a described change through fixed-order phases in one conversation, pausing when a phase fails its checks, recording any override, resuming interrupted runs with a status document, and pausing without finishing when a phase waits on something external. It excludes vulnerability scanning and audit steps, and refuses old run configurations with a migration hint while keeping them readable. Handover-note freshness checks rely on what the phase itself left, not on file age or caller identifiers, and report unsettled checks rather than passing. Technology profiles drive preview, tests and local server, are looked up project then user then product without blending, can be named in the brief, listed and validated, with a ready-made profile for local conversation-driven apps and plugin projects. Architecture rules in profiles are validated in structured and old formats, rendered idempotently into a marked conventions block, and enforced through lint rules and a build check with repair for the Supabase web app profile. The code reviewer reports violations by rule name, and the building guide explains how to add rules.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-06\", \"non_goal\": null, \"theme\": \"Technology profiles and architecture rules: lookup, validation, rendering, lint enforcement, reviewer rule names\", \"reason\": \"The pipeline part fits the requirement, but much of the back-translation covers technology profile handling and architecture rule validation and enforcement, which fits CAP-06 (own technology rules per stack profile) better.\"}"
+        },
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] Given a described change, when the pipeline is run, then the phases are carried out in their fixed order, each one handing what it produced to the next, until what was described exists as delivered work \u2014 the operator does not invoke each phase by hand.\n[AC02] Given a phase that did not satisfy its own checks, when it is asked to be marked finished, then it is not \u2014 the run pauses for a person to decide, so a phase is never quietly counted as done on work that failed its own test.\n[AC03] Given a person decides to go ahead regardless, when the phase is marked finished anyway, then what was overridden and why is recorded \u2014 so afterwards \"passed its checks\" and \"was waved through\" can still be told apart.\n[AC04] Given a run that was interrupted part-way, when it is picked up again, then it continues at the phase it had reached rather than starting over, and the document a person reads on returning states which phases are finished and which one was interrupted \u2014 the run already knows this; the point is that the person is told without having to ask.\n[AC05] Given any surface the assistant runs on \u2014 including editor extensions and desktop chat, neither of which can open a second bound session \u2014 when a pipeline run starts, then every phase is driven inside that one conversation, so the run advances instead of stalling at the first phase.\n[AC06] Given the pipeline has run to the end, when someone asks what it covered, then scanning for vulnerabilities is not among it \u2014 that runs on its own schedule and on its own request \u2014 and the audit evidence was not a step either but was kept up alongside every phase. A finished pipeline is not a security clearance.\n[AC07] Given a run configuration written before one-conversation mode became the only mode, when any command tries to advance that run, then it is refused with a one-line instruction for how to migrate it, and is never silently reinterpreted. The run still opens for reading, so past runs stay inspectable.\n[AC08] Given a phase's completion checks ask whether the handover note a person reads on returning is current, when that is decided, then it is decided by whether that phase itself left the note for its own most recent completion \u2014 not by how recently the file was written, so a run that spent a long time waiting is never reported as stale, and not by an identifier the caller supplies, which several phases share and therefore cannot tell them apart. A phase that finished after the note was written is reported as having left none, even where a later phase legitimately replaced it. A phase whose work never produces such a note is named as out of scope rather than reported as failing, and a check that cannot reach an answer \u2014 including one where the records are too coarse to say which of two things happened first \u2014 says which part it could not settle instead of passing.\n[AC09] Given a project has chosen its technology profile, when the preview, the tests or the local server step run, then each follows that profile instead of assuming one default stack; a profile with no web server is answered with a plain \"no server for this project\" result rather than a crash; and a project that has no hosting target ends the pipeline after the release notes, with the hosting checks skipped.\n[AC10] Given a technology profile of the same name exists in the project, in the user's own settings and in the product, when a profile is looked up, then the project's own is used first, then the user's, then the product's, the first one found being used whole and never blended with another; a profile that is malformed is reported as such rather than quietly skipped; and the profiles on offer can be listed, and each one checked for problems, on request.\n[AC11] Given a project is a conversation-driven app that runs on the operator's own machine with nothing to deploy, when the operator chooses the ready-made profile for such apps, then planning, building, previewing and testing all follow it, including the address where its local page can be opened, and no hosting target is asked for.\n[AC12] Given the project brief names a technology profile, when the pipeline starts, then that named profile is checked and used in preference to one guessed from the brief's content, and it carries through the rest of the run; a name that is unknown or unusable is never swapped for another profile or silently dropped, and instead the run stops and shows the name asked for and the reason it cannot be used.\n[AC13] Given a stack profile declares its architecture rules as structured entries, when the profile is checked, then every bundled profile is still reported valid, and an old-style list of plain sentences is accepted too.\n[AC14] Given a profile still uses the old plain-sentence list of architecture rules, when the profile is checked on request, then a warning is shown, and no other phase prints that warning.\n[AC15] Given one architecture rule names both a linter fragment and a list of checking files, when the profile is checked on request, then that rule is reported as an error, the remaining rules stay usable, and the profile itself stays valid.\n[AC16] Given a project's stack profile declares architecture rules, when the project is scaffolded or adopted, then its conventions file carries them in one marked block, and rules that are only instructions say so; a profile with no rules gets an explicit line saying none are declared.\n[AC17] Given the rules block is already in the conventions file, when the tool runs again on an unchanged profile, then nothing changes, and text outside the block is never touched.\n[AC18] Given the Supabase web app stack profile, when its architecture rules are checked, then each of the six rules states what it requires and why, says how it is kept, and the profile is still reported valid.\n[AC19] Given a new Supabase web app project built from the shipped examples, when the lint rule for direct database client use and for direct fetch calls in components is applied to those examples, then no example is flagged, and a seeded violation of each rule is flagged.\n[AC20] Given a new Supabase web app project, when the shipped route and component examples are read, then none of them uses the database client or fetch directly in a way the architecture rules forbid, and the architecture rules are written down once instead of repeated in several example files.\n[AC21] Given a new Supabase web app project is scaffolded, when the project's lint configuration is written, then it carries the profile's two lint rules unchanged, after the parser setup and as the last entries, so nothing placed before them can weaken them.\n[AC22] Given the shipped lint configuration for a Supabase web app, when the real linter runs over the shipped examples plus one seeded violation per rule, then every seeded violation is reported by its rule, no example or exempt file is reported, and the configuration loads without error.\n[AC30] Given a Claude Code plugin repository whose code is Python, when a stack profile is chosen for a new project by name, then a bundled profile for plugin projects exists, is reported valid, and carries the same Python version, test command and lint command as the generic Python profile together with the plugin projects' architecture rules.\n[AC31] Given an existing repository is analysed for adoption, when it is a Python repository (a Python project manifest at the root and no JavaScript dependencies) with a .claude-plugin folder at the root or under plugins/*/, then the plugin-project profile is matched wherever the generic Python profile would have matched with the same score (a project or user profile still wins by source, and a repository that matched nothing stays generic); a repository of another language keeps its match; and a Python repository without that folder keeps the match it had.\n[AC32] Given a bundled profile's architecture rule names a checking mechanism, when the profiles are checked, then every named file exists in the shipped plugins or shared folders and is registered where it runs, and a checker that nothing runs is stated as instruction only.\n[AC33] Given the Shipwright repository uses its own project stack profile, when the profile named in each of its run, project and build configurations is resolved, then every one resolves to that project profile, which equals the bundled plugin profile on everything except its name, description and architecture rules, contains every bundled rule, adds only rules whose checking mechanisms exist and are run by something, and the repository's conventions file carries the current rendered rules block.\n[AC34] Given a project's conventions file carries a rules block, when the code reviewer checks a change, then it reports each violated rule by the rule's name, raises a finding for a judgement-only rule only with the rule and the offending line, skips with a plain note when the block says no rules are declared, and reports a stale or duplicated block as a finding instead of trusting it.\n[AC35] Given a developer wants to add an architecture rule, when they read the building guide, then it explains the rule fields, the closed list of enforcement classes with the rule that a checking mechanism counts only if something runs it, where profiles live, how to re-render and the known limits, and its example rules pass the real rule loader.\n[AC36] Given a Supabase web app project whose lint configuration no longer carries the profile's architecture lint rules, when the build phase is checked, then every missing rule is reported as a failure that names the rule and the repair, a changed rule is only a warning, and the check passes once the rules are back.\n[AC37] Given the same project, when the repair is applied, then the missing rules are appended to the existing lint configuration without touching anything else, a second run changes nothing, and a configuration the tool cannot edit safely is reported and left untouched.\n[AC38] Given a stack profile rule carries a linter fragment, when the rules block is rendered into a project's conventions file, then the line says the fragment comes with the scaffold template and is enforced only where the project's linter config carries it, and never claims the rule is checked by the linter.\n[AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.\n</criteria>\n",
+          "reply": "{\"summary\": \"A pipeline runs a described change through fixed phases automatically inside one conversation, pausing for a person when a phase fails its checks, recording any override, resuming at the interrupted phase with a status document, and pausing without finishing when a phase waits on something external. Handover-note freshness is decided by whether the phase itself left the note, and the pipeline does not cover vulnerability scanning or audit evidence. Old run configurations are refused with migration instructions but stay readable. Technology profiles are looked up from project, then user, then product, with the brief's named profile preferred, and they drive preview, tests, local server and hosting, including a local conversation-driven app profile and a Claude Code plugin profile. Profile architecture rules are structured or old-style, are validated with warnings and errors, and are rendered once into a marked block in the conventions file idempotently. Rules name checking mechanisms that must exist and be run, and the Supabase web app profile has six documented rules with lint rules and examples that pass, seeded violations that are flagged, a build check and repair for missing lint rules, a code reviewer that reports violations by rule name, and a building guide for adding rules.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-01.01\">\nname: End-to-end delivery pipeline\ndescription: Run the whole delivery pipeline end to end in one conversation \u2014 requirements, design, planning, build, test, release notes and hosting, in that order \u2014 so a change moves from a plain description to delivered work without the operator driving each phase by hand. Security scanning and audit evidence are deliberately not steps of it: the first runs on its own, the second happens alongside every phase.\n</requirement>\n<own_capability>\nCAP-01: From a plain description, Shipwright asks what is needed, then plans, designs and builds a working app one reviewed piece at a time, on the technology profile you chose.\n</own_capability>\n<other_capabilities>\nCAP-02: Every change is reviewed by independent reviewers, tested, scanned and re-checked on the code host before it can merge, what other tools read from Shipwright cannot change format unannounced, and a broken shared branch is named and repaired.\nCAP-03: A finished version goes live with readable release notes and a safe way back.\nCAP-04: At any time Shipwright shows which requirement is covered by which test, what changed when and what a session cost, and can give any repository an estimated grade from A to F.\nCAP-05: Ongoing changes get exactly as much process as they need, every finding from the checks lands once in one inbox, and the operator is reminded of what is still open.\nCAP-06: Shipwright allows you to plug in your own technology rules per stack profile without changing the framework.\nCAP-07: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date.\nCAP-08: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other.\nCAP-09: The rules around the AI are enforced by hooks and gates instead of requests, inside Claude Code, including when Codex-backed models do the work through Codextender.\n</other_capabilities>\n<non_goals>\nNG-01: Not a stack framework: it does not prescribe how your application is built, technology rules are a profile you choose or write yourself.\nNG-02: Not a plain code generator: code is generated automatically, but only inside the guardrails of Shipwright (plan, tests, checks and review), and you still own the intent and the check of what comes out.\nNG-03: Not a hosting platform: it releases your app to a hosting target you configure, it does not run your app for you.\nNG-04: Not a full project-planning suite: its inbox, triage and reminders help you keep the overview and not forget anything, but it does not plan or steer your product roadmap for you.\n</non_goals>\n<back_translation>\nA pipeline runs a described change through fixed phases automatically inside one conversation, pausing for a person when a phase fails its checks, recording any override, resuming at the interrupted phase with a status document, and pausing without finishing when a phase waits on something external. Handover-note freshness is decided by whether the phase itself left the note, and the pipeline does not cover vulnerability scanning or audit evidence. Old run configurations are refused with migration instructions but stay readable. Technology profiles are looked up from project, then user, then product, with the brief's named profile preferred, and they drive preview, tests, local server and hosting, including a local conversation-driven app profile and a Claude Code plugin profile. Profile architecture rules are structured or old-style, are validated with warnings and errors, and are rendered once into a marked block in the conventions file idempotently. Rules name checking mechanisms that must exist and be run, and the Supabase web app profile has six documented rules with lint rules and examples that pass, seeded violations that are flagged, a build check and repair for missing lint rules, a code reviewer that reports violations by rule name, and a building guide for adding rules.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-06\", \"non_goal\": null, \"theme\": \"Technology profile lookup, architecture rule validation and rendering, Supabase profile lint rules\", \"reason\": \"The first part matches the pipeline requirement, but most of the back-translation is about technology profiles: lookup order, rule formats, validation, rendering, and the Supabase profile's lint rules. That is a separate feature and fits CAP-06 (plug in your own technology rules per stack profile).\"}"
+        }
+      ]
+    }
+  ]
+}

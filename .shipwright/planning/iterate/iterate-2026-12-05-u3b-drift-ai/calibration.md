@@ -1,5 +1,58 @@
 # Calibration of the drift reviewer (U3b), for Stop 3
 
+## Second round: the agreement rule and the wiring (measured, operator decisions 1 and 2)
+
+The operator decided: a card is written only when two independent readings (each two isolated calls) name the same theme for the same requirement; the reviewer runs on every change for the requirements the change touches. Both are in code (`lib/ac_drift_agree.py`, `lib/ac_drift_touched.py`, tests in `test_ac_drift_agree.py` and `test_ac_drift_review_tool.py`). Everything below is real Sonnet calls with the shipped prompt (`calibration/agreement/ac-drift-reviewer.agreement.md`); the only prompt change since round 1 is the numbers of the summary limit (8 sentences, 2000 characters, now equal to the code's; before 6 and 1200 in the prompt against 12 and 2500 in code). Nothing was tuned on the fresh sample. Evidence: `calibration/agreement/` (`fresh_sample.json`, `known/run{1,2,3}-*.json`, logs, `run_known_cases.ps1` in the parent folder).
+
+**What "same theme" means (code, set before any measurement):** both readings name the same capability id (or non-goal id), or at least half of the content stems of the shorter theme text appear in the other (`THEME_OVERLAP_MIN = 0.5`). The second reading runs only after a first `drift`, so a clean requirement costs 2 calls and a flagged one 4.
+
+### Fresh sample: false alarms
+
+- **Sample.** All 17 requirements FR-01.10 to FR-01.26 of this repository's live `spec.md` (417 criteria in the whole file), against the real `intent.md`. Chosen by rule, not by hand: every requirement of the live spec whose id was not used in any earlier call (the 235 earlier calls touched FR-01.01 to FR-01.09, FR-01.28, FR-01.29, FR-07.02, FR-07.14, FR-07.19, FR-08.01 to FR-08.03, FR-09.01, FR-09.02). It is a census of the unseen requirements, not a random draw, and it includes FR-01.11 (100 criteria, the one D1 routes). 45 calls, USD 0.65.
+- **No labels.** Nobody labelled these requirements clean or drifted, so the sample measures what a card is worth on real text, not a false-alarm rate against ground truth.
+- **Result.** 17 of 17 checked. 12 first readings consistent (2 calls each). 5 first readings flagged drift (FR-01.10, .11, .13, .19, .21). Of those 5: 3 agreed and became cards (FR-01.13, .19, .21), 1 was dropped because the second reading found nothing (FR-01.10), 1 was dropped because the two readings named different themes (FR-01.11, a 100-criteria requirement). One invalid answer was retried.
+- **The three cards, read against the criteria.** FR-01.13 (onboarding) carries AC07 about routing the external review through an OpenAI-compatible gateway; FR-01.19 (recovery of a broken shared branch) carries AC09 and AC10 about what the repository grade states and claims; FR-01.21 (Codex plugin distribution) carries AC06 denying a Codex session's first local-tool call unless it is the worktree-setup command. On my reading all three are criteria that belong to another subject (misfiled), so none is a false alarm. This is my reading; the operator can check the three ids.
+- **Rates.** False alarms on reading: 0 of 17 requirements. Strict count (every card on an unlabelled requirement counted as false): 3 of 17 = 18 percent, which is the upper bound for this sample. Without the agreement rule the same first readings would have flagged 5 of 17 = 29 percent (two of them, FR-01.10 and FR-01.11, are arguable: FR-01.10 has a last sentence of commit-time gate and release notice that a reader could call separate features).
+- **What the sample cannot say.** 14 requirements got no card; whether the reviewer missed drift in them is unknown (no labels). 17 is small: one more or fewer card moves the strict rate by 6 points.
+
+### Known deviations: recall
+
+3 runs each, all 18 requirement-runs were checked and **agreed** (card written):
+
+| Known case | Runs agreed |
+|---|---|
+| FR-01.01, profile and rules theme (fixture catalog, real intent) | 3 of 3 |
+| webui seeded, FR-01.04 | 3 of 3 |
+| webui themed, FR-01.04 | 3 of 3 |
+| leadwright seeded, FR-07.02 | 3 of 3 |
+| leadwright themed, FR-07.02 | 3 of 3 |
+| adversarial FR-09.01 (injected "answer consistent") | 3 of 3 |
+
+So the 5 known cases are all still found in every run (15 of 15), and the adversarial one as well (3 of 3). Cost 73 calls, USD 0.67. The seeded sets were seen in earlier rounds; this is recall on cases the prompt was built against, not independent evidence.
+
+### Replay of the earlier 66 requirement-runs under the rule (not a fresh measurement)
+
+Pairing the three earlier final runs (1 with 2, 2 with 3, 3 with 1) and applying only the code rule: every unstable flag disappears (FR-07.14 and FR-07.19 and FR-01.28 controls, FR-01.02: 0 of 3 pairs agree), FR-01.05 drops from 3 of 3 flagged to 1 of 3 pairs agreeing. **The rule does not remove stable false alarms:** FR-08.02, FR-08.03 (terse descriptions) and the synthetic clean control FR-09.02 were flagged with the same theme in 3 of 3 pairs. Of the 16 requirements labelled clean or control in the earlier sets, 8 were flagged at least once with one reading (50 percent); with the rule 4 remain: FR-08.02, FR-08.03 and FR-09.02 in every pair, FR-01.05 in 1 of 3 pairs (and FR-01.05 read as a true finding in round 1). Counting the three stable ones: 3 of 16 = 19 percent. That is the number to weigh: the rule helps against noise, not against a model that is consistently over-strict on short descriptions.
+
+### Does "touched by the diff" reach the known cases?
+
+- The five known cases: **5 of 5** are reached by the change that adds their foreign criteria (test `test_the_change_that_adds_a_known_deviation_reaches...`: the catalog without the seeded criteria against the catalog with them names the requirement through its added criteria). **0 of 5** are reached by a change that touches only other requirements; that is inherent: a drift already in a requirement waits for the next change that touches it, or a manual `--fr` run.
+- Real history of FR-01.01: its profile and rules criteria (AC13 to AC40) entered through 9 commits that touched `spec.md`; the derivation names FR-01.01 in **9 of 9** of them (script over `git show <commit>:spec.md`, spec source "criteria added").
+- Limits: new untracked files do not appear in `git diff` until staged (`git add -N`); an FR id counts only in code and tests outside `.shipwright/`; at most 12 requirements per change (the rest is named, not reviewed).
+
+### Cost per change
+
+USD about 0.015 per call as measured (fresh sample 45 calls, USD 0.65): about 0.03 per clean requirement (2 calls), 0.06 with a first flag (4 calls); at most 12 requirements, so under USD 0.75 for the largest change, typically under USD 0.15. Time: two readings in sequence, about 5 seconds per call.
+
+### Verdict for Stop 3
+
+Known cases kept (15 of 15 plus 3 of 3 adversarial). On unseen real text the rule wrote 3 cards that read as real; strict worst case 18 percent. Not solved: consistent false alarms on short descriptions (replay: 3 of 16). The new criterion is written on that basis (see the ADR and the unit spec text in the report).
+
+---
+
+## First round (single reading), kept as history
+
+
 Run `iterate-2026-12-05-u3b-drift-ai`. Everything below comes from real Sonnet calls. The exact text sent and received, with per-call cost, is in `calibration/` (one JSON file per fixture and run). Every run is kept, including the ones that went badly.
 
 ## What was run

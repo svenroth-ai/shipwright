@@ -1,0 +1,175 @@
+{
+  "intent_note": "",
+  "touched": {
+    "frs": [],
+    "over_limit": []
+  },
+  "results": [
+    {
+      "fr": "FR-01.04",
+      "status": "checked",
+      "verdict": "drift",
+      "own_cap": "CAP-A",
+      "flagged": [],
+      "calls": [
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 3260,
+          "cost_usd": 0.0224255,
+          "input_tokens": 2,
+          "output_tokens": 253,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2106,
+          "cost_usd": 0.0117675,
+          "input_tokens": 2,
+          "output_tokens": 168,
+          "valid": true
+        },
+        {
+          "call": "call1",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 3209,
+          "cost_usd": 0.004863,
+          "input_tokens": 2,
+          "output_tokens": 265,
+          "valid": true
+        },
+        {
+          "call": "call2",
+          "attempt": 1,
+          "model": [
+            "claude-sonnet-5-5"
+          ],
+          "duration_ms": 2373,
+          "cost_usd": 0.0118255,
+          "input_tokens": 2,
+          "output_tokens": 169,
+          "valid": true
+        }
+      ],
+      "back_translation": "The inbox page lists pending questions per project and task, covering tool-based questions with a dismiss action, plain-text assistant questions, and read-only rows for terminal pickers and paused phase gates, with rules for auto-clearing, suppression and precedence, and clicking a card opens the task with the terminal focused. Cards are dark glass with project colour bars and pills, and projects can be folded or reordered with the choice kept after reload. The embedded terminal handles pasting: images are validated, saved, pruned and gitignore-suggested, text goes through bracketed paste, and optional timing logs and parallel file operations speed this up. The task detail and file viewer show PR cards with status pills, and render markdown, video, HTML previews and their relative assets safely.",
+      "kind": "other_cap",
+      "cap": "CAP-B",
+      "non_goal": null,
+      "theme": "Embedded terminal image/text paste handling; PR cards, markdown/video/HTML preview rendering; card styling",
+      "reason": "The inbox part matches the requirement, but the back-translation also covers terminal paste handling (fits CAP-B), plus PR cards and file/markdown/video/HTML previews and inbox visual styling and project ordering, which are separate features.",
+      "passes": [
+        {
+          "fr": "FR-01.04",
+          "status": "checked",
+          "verdict": "drift",
+          "own_cap": "CAP-A",
+          "flagged": [],
+          "calls": [
+            {
+              "call": "call1",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 3260,
+              "cost_usd": 0.0224255,
+              "input_tokens": 2,
+              "output_tokens": 253,
+              "valid": true
+            },
+            {
+              "call": "call2",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 2106,
+              "cost_usd": 0.0117675,
+              "input_tokens": 2,
+              "output_tokens": 168,
+              "valid": true
+            }
+          ],
+          "back_translation": "The inbox page lists pending questions per project and task, covering tool-based questions with a dismiss action, plain-text assistant questions, and read-only rows for terminal pickers and paused phase gates, with rules for auto-clearing, suppression and precedence, and clicking a card opens the task with the terminal focused. Cards are dark glass with project colour bars and pills, and projects can be folded or reordered with the choice kept after reload. The embedded terminal handles pasting: images are validated, saved, pruned and gitignore-suggested, text goes through bracketed paste, and optional timing logs and parallel file operations speed this up. The task detail and file viewer show PR cards with status pills, and render markdown, video, HTML previews and their relative assets safely.",
+          "kind": "other_cap",
+          "cap": "CAP-B",
+          "non_goal": null,
+          "theme": "Embedded terminal image/text paste handling; PR cards, markdown/video/HTML preview rendering; card styling",
+          "reason": "The inbox part matches the requirement, but the back-translation also covers terminal paste handling (fits CAP-B), plus PR cards and file/markdown/video/HTML previews and inbox visual styling and project ordering, which are separate features."
+        },
+        {
+          "fr": "FR-01.04",
+          "status": "checked",
+          "verdict": "drift",
+          "own_cap": "CAP-A",
+          "flagged": [],
+          "calls": [
+            {
+              "call": "call1",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 3209,
+              "cost_usd": 0.004863,
+              "input_tokens": 2,
+              "output_tokens": 265,
+              "valid": true
+            },
+            {
+              "call": "call2",
+              "attempt": 1,
+              "model": [
+                "claude-sonnet-5-5"
+              ],
+              "duration_ms": 2373,
+              "cost_usd": 0.0118255,
+              "input_tokens": 2,
+              "output_tokens": 169,
+              "valid": true
+            }
+          ],
+          "back_translation": "The inbox page lists open questions awaiting the user, as dismissible ask-tool cards, read-only text-question, terminal-prompt and phase-gate rows that auto-clear once answered, with a click-through that opens the task with the terminal focused; the cards are styled per project, with foldable and reorderable project groups that persist across reloads. The embedded terminal gets debug paste-timing logs, faster image-paste pruning, text pastes routed through bracketed-paste handling, image-paste validation and gitignore suggestions with tests. The task and file viewer shows PR cards with status pills, renders markdown with hidden comments, anchors, frontmatter and accessible tables, streams video through a range route, and previews HTML in a sandbox with inlined relative images, fonts and CSS.",
+          "kind": "other_cap",
+          "cap": "CAP-B",
+          "non_goal": null,
+          "theme": "Embedded terminal paste handling, plus PR cards, markdown/HTML/video file viewer, project grouping styles",
+          "reason": "The inbox part fits the requirement, but the back-translation also covers terminal paste/image handling (fits CAP-B) and a task/file viewer with PR cards, markdown, video and HTML preview, which are separate features from the Inbox."
+        }
+      ],
+      "agreement": "agreed",
+      "second_theme": "Embedded terminal paste handling, plus PR cards, markdown/HTML/video file viewer, project grouping styles",
+      "routed_by_code": false,
+      "touched_by": [],
+      "card": "would be written",
+      "trace": [
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a task has emitted an AskUserQuestion that the user has not answered in their terminal, when they open `/inbox`, then they see one row per pending question with the project, task title, and a dismiss action.\n[AC02] - (E) ** ** Given a session whose latest conversational turn is a turn-ended assistant message (no tool_use block, no `user` event after it) whose text ends with `?` or contains a numbered/lettered option list, when the user opens `/inbox`, then they see one `text_question` row for that session showing the question text and the project/task context, linking through to TaskDetail, with no option chips and no dismiss button.\n[AC03] - (E) ** ** Given a `text_question` row is showing, when the user replies in the terminal (a `user` event is appended after the assistant turn), then the next inbox derivation no longer includes that row (auto-clear).\n[AC04] - (E) ** ** Given a session whose last assistant event carries a `tool_use` block or whose last conversational event is a `user` message, when the inbox is derived, then no `text_question` row is produced for it.\n[AC05] - (E) ** ** Given a task whose live embedded-terminal `@xterm/headless` mirror shows a waiting `AskUserQuestion` picker (a picker never reaches the JSONL \u2014 Claude Code journals a tool turn only after it returns), when the user opens `/inbox`, then they see one `terminal_prompt` row showing the captured picker text (question + options + footer, escaped plain-text, line-clamped) with the project/task context, no option chips and no buttons \u2014 read-only. The row clears once the picker is answered. A pending `ask_tool` row for the same task suppresses `terminal_prompt`; a `terminal_prompt` supersedes a JSONL `text_question` for the same task.\n[AC06] - (E) ** ** Given a guided-mode phase task whose project's `.shipwright/run_loop_state.json` reads `status: \"paused_human_gate\"` with `currentPhaseTaskId` equal to the task's `phaseTaskId` (and the phase task is not terminal in the run-config), when the user opens `/inbox`, then they see one read-only `phase_gate` row (\"Awaiting your reply\", answered in the task's terminal) for that task. The row clears when the loop resumes. A task that already shows `ask_tool`, `terminal_prompt`, `text_question` or `lead_question` gets no `phase_gate` row; a missing or torn loop-state yields none.\n[AC07] - (E) ** ** Given `SHIPWRIGHT_DEBUG_PASTE_TIMING=1`, when a paste-image roundtrip fires, then the server logs structured timing markers (`parseBody-done`, `bytes-extracted size=\u2026`, `savePastedImage-done`, `response-out ptyWritten=\u2026`) on stdout. Disabled by default; never logs scrollback content or the image bytes themselves. Internally, `pruneKeepLastN` runs `fs.stat` + unlink calls in parallel, and `savePastedImage` runs prune + gitignore-read in parallel \u2014 measurable latency reduction on Windows where each syscall is ~50\u2013100 ms.\n[AC08] - (E) ** ** Given the embedded-terminal DOM `paste` listener fires with a text-only clipboard (right-click \u2192 Paste), when the handler runs, then the text is routed through `term.paste()` \u2014 NOT a raw `socket.send({type:\"data\"})`. `term.paste()` normalizes line endings and wraps the content in bracketed-paste markers (`ESC[200~`/`ESC[201~`) when the focused application enabled bracketed-paste mode, so a multi-line prompt pastes intact instead of submitting on its first line (the prior raw-send bug \u2014 a long pasted prompt was \"cut off\"). The image-wins precedence (AC-6) is unchanged.\n[AC09] - (T) magic-byte sniff matrix (PNG/JPEG/WEBP/GIF accept; plain text reject; too-short reject) \u2014 `server/src/terminal/image-paste.test.ts`\n[AC10] - (T) keep-last-N prune + filename-collision-under-same-ms \u2014 `server/src/terminal/image-paste.test.ts`\n[AC11] - (T) gitignore-suggestion matrix (file missing / line missing / line present) \u2014 `server/src/terminal/image-paste.test.ts`\n[AC12] - (T) idempotent appendGitignoreLine \u2014 `server/src/terminal/image-paste.test.ts`\n[AC13] - (T) DOM paste handler decision tree (text-only / image-wins / empty / mixed) \u2014 `client/src/components/terminal/EmbeddedTerminal.test.tsx`\n[AC14] - (T) gitignore-suggestion toast Append \u2192 POST /append-gitignore \u2014 `client/src/pages/TaskDetailPage.test.tsx`\n[AC15] - (E) ** ** Given any Inbox card (`ask_tool`, `text_question`, or `terminal_prompt`), when the user clicks it (or activates it via Enter/Space), then the navigation to `/tasks/:id` carries `{ focusTerminal: true }` so TaskDetail lands with the terminal focused (see FR-01.02).\n[AC16] - (E) ** ** Given the transcript contains a `pr-link` event, when TaskDetail renders it, then the PR card renders at the assistant-message-bubble size (`max-w-[90%]`, `px-3 py-2`, `text-sm`, not a small inline chip) and shows an open/merged status pill (Open / Merged / Closed / Draft) fetched from `GET /api/external/pr-status` (gh-backed, `shell:false`, 60 s TTL cache); when the status cannot be determined (gh missing / offline / error) no pill renders and the card still links to the PR.\n[AC17] - (E) ** ** Given a markdown project file is open in the SmartViewer right pane, when it renders, then HTML comments are hidden, leading YAML frontmatter renders as a metadata code block, inline `<a id>` anchors render as real (invisible) jump targets, clicking an internal `#`-link scrolls the matching target into view WITHIN the pane (and a relative `*.md#frag` cross-file link \u2014 e.g. the RTM \u2192 spec.md \u2014 navigates the pane in-place to that file + fragment), and a \"Pop out\" button opens the rendered file full-screen at `/preview`; wide tables / diagrams get a single page-level horizontal scrollbar. File preview uses a dedicated controlled-HTML renderer (rehype-raw + rehype-sanitize); the transcript renderer stays raw-HTML-free. **Updated :** a table with several short columns plus one long free-text column now auto-fits its column widths (short columns keep their natural width, the long column floors at 200px and takes remaining space) so the pane's horizontal scroll actually engages instead of the long column being crushed into many wrapped lines; table headers are now announced correctly by screen readers, the preview pane is a focusable, labelled region, and the per-tab close control is a real keyboard-reachable button.\n[AC18] - (E) ** ** Given a video project file (`mp4` / `m4v` / `webm` / `ogv` / `ogg` / `mov`) is selected, when the SmartViewer renders it, then it streams inline in a native `<video controls>` element via a new Range-capable route `GET /api/external/projects/:id/media?path=` (`206 Partial Content` on `Range`, `200` + `Accept-Ranges` otherwise, `416` unsatisfiable, `415` non-video, no 5 MB cap \u2014 kept separate from the atomic `/file` route, same realpath path-guard); an undecodable codec falls back to an actionable chip (no server transcoding).\n[AC19] - (E) ** ** Given an `.html` / `.htm` project file is selected, when the SmartViewer renders it, then it shows a Preview in a sandboxed iframe (scripts may run; no same-origin access; network and form submission blocked) with a Source toggle, and http(s) links clicked in the embedded terminal open in a new tab.\n[AC20] - (E) ** ** Given an HTML page whose markup references relative images (`<img src|srcset>`, `<source srcset>`, `<video poster>`), or whose CSS uses relative `url()` images/fonts or `@import \"x.css\"`, when it is previewed (inline or popped out) - for a project file or a file outside the project that the session mentioned - then those files are shown inline, limited to images, fonts and .css inside the page's own folder tree, with no hidden folders, no scripts or media, and hard caps on file count, bytes, time and output size; anything refused keeps its original reference.\n[AC21] - (E) ** ** Given the user opens `/inbox` with open questions in several projects, when the page renders, then each question is a dark glass card with its project colour as a bar, each project is headed by a pill, and the content starts at the same left edge as the Triage page; and when the user folds a project's pill or reorders the projects (drag, or the arrow keys on a project's handle), then the cards hide or the projects change order, and both choices are still in place after a reload.\n</criteria>\n",
+          "reply": "{\"summary\": \"The inbox page lists pending questions per project and task, covering tool-based questions with a dismiss action, plain-text assistant questions, and read-only rows for terminal pickers and paused phase gates, with rules for auto-clearing, suppression and precedence, and clicking a card opens the task with the terminal focused. Cards are dark glass with project colour bars and pills, and projects can be folded or reordered with the choice kept after reload. The embedded terminal handles pasting: images are validated, saved, pruned and gitignore-suggested, text goes through bracketed paste, and optional timing logs and parallel file operations speed this up. The task detail and file viewer show PR cards with status pills, and render markdown, video, HTML previews and their relative assets safely.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-01.04\">\nname: Pending interactions\ndescription: One cross-project Inbox that gathers every open question a running session is waiting on (for example a multiple-choice prompt) across all your tracked tasks. Each row links back to the task it came from, and a menu-style question can be dismissed to silence the reminder.<br>**Updates:** Gained detection of plain-text 'how should I proceed?' questions (which clear once you reply), and an honest note that they are answered in the task's terminal, not the Inbox.<br>**Updates:** Also lists a guided-mode phase that is paused at a decision gate and waits for an answer in its terminal, so someone watching only the Inbox sees that a run is waiting (a specific question, when one is detected, is shown instead).\n</requirement>\n<own_capability>\nCAP-A: Operators answer every question a running session is waiting on from one inbox across all projects.\n</own_capability>\n<other_capabilities>\nCAP-B: Operators work in a terminal embedded in the browser, with session history kept on disk and image paste.\n</other_capabilities>\n<non_goals>\nNG-1: The web interface is not a general file manager.\n</non_goals>\n<back_translation>\nThe inbox page lists pending questions per project and task, covering tool-based questions with a dismiss action, plain-text assistant questions, and read-only rows for terminal pickers and paused phase gates, with rules for auto-clearing, suppression and precedence, and clicking a card opens the task with the terminal focused. Cards are dark glass with project colour bars and pills, and projects can be folded or reordered with the choice kept after reload. The embedded terminal handles pasting: images are validated, saved, pruned and gitignore-suggested, text goes through bracketed paste, and optional timing logs and parallel file operations speed this up. The task detail and file viewer show PR cards with status pills, and render markdown, video, HTML previews and their relative assets safely.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-B\", \"non_goal\": null, \"theme\": \"Embedded terminal image/text paste handling; PR cards, markdown/video/HTML preview rendering; card styling\", \"reason\": \"The inbox part matches the requirement, but the back-translation also covers terminal paste handling (fits CAP-B), plus PR cards and file/markdown/video/HTML previews and inbox visual styling and project ordering, which are separate features.\"}"
+        },
+        {
+          "user": "MODE: back_translate\n<criteria>\n[AC01] - (E) Given a task has emitted an AskUserQuestion that the user has not answered in their terminal, when they open `/inbox`, then they see one row per pending question with the project, task title, and a dismiss action.\n[AC02] - (E) ** ** Given a session whose latest conversational turn is a turn-ended assistant message (no tool_use block, no `user` event after it) whose text ends with `?` or contains a numbered/lettered option list, when the user opens `/inbox`, then they see one `text_question` row for that session showing the question text and the project/task context, linking through to TaskDetail, with no option chips and no dismiss button.\n[AC03] - (E) ** ** Given a `text_question` row is showing, when the user replies in the terminal (a `user` event is appended after the assistant turn), then the next inbox derivation no longer includes that row (auto-clear).\n[AC04] - (E) ** ** Given a session whose last assistant event carries a `tool_use` block or whose last conversational event is a `user` message, when the inbox is derived, then no `text_question` row is produced for it.\n[AC05] - (E) ** ** Given a task whose live embedded-terminal `@xterm/headless` mirror shows a waiting `AskUserQuestion` picker (a picker never reaches the JSONL \u2014 Claude Code journals a tool turn only after it returns), when the user opens `/inbox`, then they see one `terminal_prompt` row showing the captured picker text (question + options + footer, escaped plain-text, line-clamped) with the project/task context, no option chips and no buttons \u2014 read-only. The row clears once the picker is answered. A pending `ask_tool` row for the same task suppresses `terminal_prompt`; a `terminal_prompt` supersedes a JSONL `text_question` for the same task.\n[AC06] - (E) ** ** Given a guided-mode phase task whose project's `.shipwright/run_loop_state.json` reads `status: \"paused_human_gate\"` with `currentPhaseTaskId` equal to the task's `phaseTaskId` (and the phase task is not terminal in the run-config), when the user opens `/inbox`, then they see one read-only `phase_gate` row (\"Awaiting your reply\", answered in the task's terminal) for that task. The row clears when the loop resumes. A task that already shows `ask_tool`, `terminal_prompt`, `text_question` or `lead_question` gets no `phase_gate` row; a missing or torn loop-state yields none.\n[AC07] - (E) ** ** Given `SHIPWRIGHT_DEBUG_PASTE_TIMING=1`, when a paste-image roundtrip fires, then the server logs structured timing markers (`parseBody-done`, `bytes-extracted size=\u2026`, `savePastedImage-done`, `response-out ptyWritten=\u2026`) on stdout. Disabled by default; never logs scrollback content or the image bytes themselves. Internally, `pruneKeepLastN` runs `fs.stat` + unlink calls in parallel, and `savePastedImage` runs prune + gitignore-read in parallel \u2014 measurable latency reduction on Windows where each syscall is ~50\u2013100 ms.\n[AC08] - (E) ** ** Given the embedded-terminal DOM `paste` listener fires with a text-only clipboard (right-click \u2192 Paste), when the handler runs, then the text is routed through `term.paste()` \u2014 NOT a raw `socket.send({type:\"data\"})`. `term.paste()` normalizes line endings and wraps the content in bracketed-paste markers (`ESC[200~`/`ESC[201~`) when the focused application enabled bracketed-paste mode, so a multi-line prompt pastes intact instead of submitting on its first line (the prior raw-send bug \u2014 a long pasted prompt was \"cut off\"). The image-wins precedence (AC-6) is unchanged.\n[AC09] - (T) magic-byte sniff matrix (PNG/JPEG/WEBP/GIF accept; plain text reject; too-short reject) \u2014 `server/src/terminal/image-paste.test.ts`\n[AC10] - (T) keep-last-N prune + filename-collision-under-same-ms \u2014 `server/src/terminal/image-paste.test.ts`\n[AC11] - (T) gitignore-suggestion matrix (file missing / line missing / line present) \u2014 `server/src/terminal/image-paste.test.ts`\n[AC12] - (T) idempotent appendGitignoreLine \u2014 `server/src/terminal/image-paste.test.ts`\n[AC13] - (T) DOM paste handler decision tree (text-only / image-wins / empty / mixed) \u2014 `client/src/components/terminal/EmbeddedTerminal.test.tsx`\n[AC14] - (T) gitignore-suggestion toast Append \u2192 POST /append-gitignore \u2014 `client/src/pages/TaskDetailPage.test.tsx`\n[AC15] - (E) ** ** Given any Inbox card (`ask_tool`, `text_question`, or `terminal_prompt`), when the user clicks it (or activates it via Enter/Space), then the navigation to `/tasks/:id` carries `{ focusTerminal: true }` so TaskDetail lands with the terminal focused (see FR-01.02).\n[AC16] - (E) ** ** Given the transcript contains a `pr-link` event, when TaskDetail renders it, then the PR card renders at the assistant-message-bubble size (`max-w-[90%]`, `px-3 py-2`, `text-sm`, not a small inline chip) and shows an open/merged status pill (Open / Merged / Closed / Draft) fetched from `GET /api/external/pr-status` (gh-backed, `shell:false`, 60 s TTL cache); when the status cannot be determined (gh missing / offline / error) no pill renders and the card still links to the PR.\n[AC17] - (E) ** ** Given a markdown project file is open in the SmartViewer right pane, when it renders, then HTML comments are hidden, leading YAML frontmatter renders as a metadata code block, inline `<a id>` anchors render as real (invisible) jump targets, clicking an internal `#`-link scrolls the matching target into view WITHIN the pane (and a relative `*.md#frag` cross-file link \u2014 e.g. the RTM \u2192 spec.md \u2014 navigates the pane in-place to that file + fragment), and a \"Pop out\" button opens the rendered file full-screen at `/preview`; wide tables / diagrams get a single page-level horizontal scrollbar. File preview uses a dedicated controlled-HTML renderer (rehype-raw + rehype-sanitize); the transcript renderer stays raw-HTML-free. **Updated :** a table with several short columns plus one long free-text column now auto-fits its column widths (short columns keep their natural width, the long column floors at 200px and takes remaining space) so the pane's horizontal scroll actually engages instead of the long column being crushed into many wrapped lines; table headers are now announced correctly by screen readers, the preview pane is a focusable, labelled region, and the per-tab close control is a real keyboard-reachable button.\n[AC18] - (E) ** ** Given a video project file (`mp4` / `m4v` / `webm` / `ogv` / `ogg` / `mov`) is selected, when the SmartViewer renders it, then it streams inline in a native `<video controls>` element via a new Range-capable route `GET /api/external/projects/:id/media?path=` (`206 Partial Content` on `Range`, `200` + `Accept-Ranges` otherwise, `416` unsatisfiable, `415` non-video, no 5 MB cap \u2014 kept separate from the atomic `/file` route, same realpath path-guard); an undecodable codec falls back to an actionable chip (no server transcoding).\n[AC19] - (E) ** ** Given an `.html` / `.htm` project file is selected, when the SmartViewer renders it, then it shows a Preview in a sandboxed iframe (scripts may run; no same-origin access; network and form submission blocked) with a Source toggle, and http(s) links clicked in the embedded terminal open in a new tab.\n[AC20] - (E) ** ** Given an HTML page whose markup references relative images (`<img src|srcset>`, `<source srcset>`, `<video poster>`), or whose CSS uses relative `url()` images/fonts or `@import \"x.css\"`, when it is previewed (inline or popped out) - for a project file or a file outside the project that the session mentioned - then those files are shown inline, limited to images, fonts and .css inside the page's own folder tree, with no hidden folders, no scripts or media, and hard caps on file count, bytes, time and output size; anything refused keeps its original reference.\n[AC21] - (E) ** ** Given the user opens `/inbox` with open questions in several projects, when the page renders, then each question is a dark glass card with its project colour as a bar, each project is headed by a pill, and the content starts at the same left edge as the Triage page; and when the user folds a project's pill or reorders the projects (drag, or the arrow keys on a project's handle), then the cards hide or the projects change order, and both choices are still in place after a reload.\n</criteria>\n",
+          "reply": "{\"summary\": \"The inbox page lists open questions awaiting the user, as dismissible ask-tool cards, read-only text-question, terminal-prompt and phase-gate rows that auto-clear once answered, with a click-through that opens the task with the terminal focused; the cards are styled per project, with foldable and reorderable project groups that persist across reloads. The embedded terminal gets debug paste-timing logs, faster image-paste pruning, text pastes routed through bracketed-paste handling, image-paste validation and gitignore suggestions with tests. The task and file viewer shows PR cards with status pills, renders markdown with hidden comments, anchors, frontmatter and accessible tables, streams video through a range route, and previews HTML in a sandbox with inlined relative images, fonts and CSS.\"}"
+        },
+        {
+          "user": "MODE: compare\n<requirement id=\"FR-01.04\">\nname: Pending interactions\ndescription: One cross-project Inbox that gathers every open question a running session is waiting on (for example a multiple-choice prompt) across all your tracked tasks. Each row links back to the task it came from, and a menu-style question can be dismissed to silence the reminder.<br>**Updates:** Gained detection of plain-text 'how should I proceed?' questions (which clear once you reply), and an honest note that they are answered in the task's terminal, not the Inbox.<br>**Updates:** Also lists a guided-mode phase that is paused at a decision gate and waits for an answer in its terminal, so someone watching only the Inbox sees that a run is waiting (a specific question, when one is detected, is shown instead).\n</requirement>\n<own_capability>\nCAP-A: Operators answer every question a running session is waiting on from one inbox across all projects.\n</own_capability>\n<other_capabilities>\nCAP-B: Operators work in a terminal embedded in the browser, with session history kept on disk and image paste.\n</other_capabilities>\n<non_goals>\nNG-1: The web interface is not a general file manager.\n</non_goals>\n<back_translation>\nThe inbox page lists open questions awaiting the user, as dismissible ask-tool cards, read-only text-question, terminal-prompt and phase-gate rows that auto-clear once answered, with a click-through that opens the task with the terminal focused; the cards are styled per project, with foldable and reorderable project groups that persist across reloads. The embedded terminal gets debug paste-timing logs, faster image-paste pruning, text pastes routed through bracketed-paste handling, image-paste validation and gitignore suggestions with tests. The task and file viewer shows PR cards with status pills, renders markdown with hidden comments, anchors, frontmatter and accessible tables, streams video through a range route, and previews HTML in a sandbox with inlined relative images, fonts and CSS.\n</back_translation>\n",
+          "reply": "{\"verdict\": \"drift\", \"kind\": \"other_cap\", \"cap\": \"CAP-B\", \"non_goal\": null, \"theme\": \"Embedded terminal paste handling, plus PR cards, markdown/HTML/video file viewer, project grouping styles\", \"reason\": \"The inbox part fits the requirement, but the back-translation also covers terminal paste/image handling (fits CAP-B) and a task/file viewer with PR cards, markdown, video and HTML preview, which are separate features from the Inbox.\"}"
+        }
+      ]
+    }
+  ]
+}
