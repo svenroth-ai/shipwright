@@ -18,6 +18,8 @@ import pytest
 from scripts.audit import run_audit
 from scripts.lib.audit_disclosure import CONFIG_FILE, LAST_AUDIT_KEY
 
+pytestmark = pytest.mark.scenario("SCN-10")
+
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 RUN_AUDIT = PLUGIN_ROOT / "scripts" / "audit" / "run_audit.py"
 

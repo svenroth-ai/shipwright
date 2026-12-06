@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-05-u8a-bind-select",
+  "risk_recheck": {
+    "changed_file_count": 52,
+    "diff_loc": 1333,
+    "risk_flags": [
+      "touches_build"
+    ],
+    "diff_risk_flags": [
+      "touches_build"
+    ],
+    "complexity_floor": "small",
+    "stage1_complexity": "medium",
+    "declared_complexity": "medium",
+    "effective_complexity": "medium",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": false,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": []
+    }
+  }
+}

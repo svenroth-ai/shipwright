@@ -1,0 +1,16 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "51c207e34",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the test-completeness evidence for AC102 names the tests that actually prove it",
+      "file": ".shipwright/config/shipwright_test_results.json",
+      "line": 49,
+      "finding": "Two evidence entries cite test functions that do not exist at 51c207e34 (test_dry_refuses_a_run_captured_after_the_first_step, test_dry_refuses_what_it_cannot_replay); case counts differ between entries (4 vs 26). No gate checks node ids against real tests, so nothing is credited to the wrong criterion; the record names pre-rename tests."
+    }
+  ],
+  "summary": "No stale AC101 tag, no collision and no misbinding; config paths unaffected by the merge. One low doubt: the F5 evidence names tests that were renamed in later fix rounds."
+}

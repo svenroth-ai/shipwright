@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.06")
+pytestmark = [pytest.mark.covers("FR-01.06"), pytest.mark.scenario("SCN-05")]
 
 REPO = Path(__file__).resolve().parents[1]
 SHARED = REPO / "shared"

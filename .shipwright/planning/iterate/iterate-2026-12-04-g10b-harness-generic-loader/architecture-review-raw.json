@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 option 2 is right: a small definition-driven loader with the `dry` replay ported onto it, plus the procedure document; nothing larger should be built.\n\n2. **The smallest thing that would do** \u2014 the loader reads only what already exists in the definition (plugin root, skill path, test root) and discovers scenario modules by the golden-root convention already established in the pilot; no schema changes, no new capture/evidence machinery, no second plugin's wiring speculatively written down. The operator procedure is a static document, not a tool.\n\n3. **What it costs to keep** \u2014 the golden-root convention becomes load-bearing for the harness, not just for the changelog plugin: every future plugin's scenario package must conform to it, and the loader must be updated whenever the definition format gains a field the harness needs. That obligation is real but it replaces a worse one (hard-coded plugin names that silently break on the second plugin).\n\n4. **What it forecloses** \u2014 option 3 (schema-driven scenario lists) stays open: if the convention-based discovery proves brittle, the definition can gain explicit lists later without invalidating the loader. Nothing identified that option 2 closes off.\n\n5. **Findings** \u2014 only one, on the rejected alternatives:\n\n- Category: proportionality\n- Severity: low\n- Finding: Options 3 and 4 add standing surface now for problems not yet observed \u2014 a schema extension every definition author must fill in (3), and plugin-neutral rewrite of capture/evidence before a second plugin exists (4). Option 1 defers the wiring problem to exactly the moment it is needed, which is the right shape, but leaves the harness actively wrong (hard-coded names) rather than merely incomplete.\n- Suggestion: Take option 2 as proposed; if the second plugin's definition already exists when this is built, run `dry` against it once as a smoke test rather than generalizing further.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Use option 2. The existing harness should load scenarios from the conversion definition and keep model-free replay as a command.\n\n**Smallest implementation.** Read the existing definition, discover scenarios through the plugin\u2019s golden-root convention, port `dry` onto that loader, and document the existing operator-run model procedure.\n\n**Ongoing cost.** Keep scenario discovery aligned with the golden-root convention, replay aligned with the recorded traces, and the procedure aligned with how operators run the model.\n\n**What it forecloses.** `none identified`\n\nNo findings.\n\nI based this verdict on the supplied text because workspace access blocked reading the referenced campaign brief.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+    "at": "2026-12-04T02:15:34.082424+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

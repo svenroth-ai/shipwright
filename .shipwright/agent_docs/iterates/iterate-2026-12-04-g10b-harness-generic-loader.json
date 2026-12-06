@@ -1,0 +1,83 @@
+{
+  "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
+  "date": "2026-12-05T22:01:00.232132Z",
+  "event_at": "2026-12-05T20:59:25.395832+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-generator--G10b",
+  "spec": "C:/01_Development/shipwright/.worktrees/campaign-dfp-generator/.shipwright/planning/iterate/campaigns/dfp-generator/sub-iterates/G10b-harness-generic-loader.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-04-g10b-harness-generic-loader",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the plugin, its skill and its scenario modules come from the conversion definition (parse, discovery, scenario ids, the changelog pilot found in the real repository, a definition file outside the tree, a run.json without a definition)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_loader.py::test_the_scenario_modules_come_from_the_definition_not_from_the_code PASSED; ::test_the_changelog_pilot_is_found_by_convention_in_the_real_repository PASSED; ::test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses PASSED"
+      },
+      {
+        "behavior": "a malformed definition, a path leaving the tree, a missing golden root or helper module, an unknown or duplicate scenario id is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_loader.py::test_a_malformed_definition_is_refused PASSED; ::test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused PASSED; ::test_a_plugin_without_the_changelog_helper_modules_is_refused_early PASSED"
+      },
+      {
+        "behavior": "dry replays a built run without a model and the collected trace equals the committed replay trace step by step (S1 both layouts, S12a, S14a), from the exported tree's own testkit modules",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (4 cases, Windows and WSL)"
+      },
+      {
+        "behavior": "dry refuses a run captured after the first step of the flow; uv stays reachable when the scratch path drops its folder",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_a_run_captured_after_the_first_step PASSED; ::test_uv_stays_reachable_when_the_scratch_path_drops_its_folder PASSED"
+      },
+      {
+        "behavior": "the G10a equality tests and the wiring test keep passing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_harness.py (11 tests) PASSED"
+      },
+      {
+        "behavior": "every changelog scenario is equal to its committed trace, or refused with a stated reason; dry marks a started replay and refuses used folders, faults, dispatched runs and unknown flow settings",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (26 cases); ::test_every_changelog_scenario_is_held_equal_or_named_with_its_reason PASSED; ::test_dry_refuses_what_it_cannot_replay PASSED; ::test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run PASSED"
+      },
+      {
+        "behavior": "every by-design scenario is refused with the reason of its class; a differing dry trace makes collect exit non-zero after the evidence is written",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class PASSED (25 cases); ::test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence PASSED"
+      },
+      {
+        "behavior": "bare gh calls in diff.md are worded neutrally; the skill_path-not-a-file refusal, the missing flow/autonomy guard and every by-design refusal (one layout each) are held by tests",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fullrun_dry.py::test_build_refuses_a_definition_whose_skill_path_is_not_a_file_in_the_tree PASSED; ::test_dry_refuses_a_run_without_a_flow_or_autonomy_setting PASSED; shared/tests/test_fullrun_harness.py equality fixtures PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 79,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
+    "timestamp": "2026-12-05T21:57:12.604Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

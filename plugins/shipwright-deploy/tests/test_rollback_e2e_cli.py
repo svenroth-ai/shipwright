@@ -19,12 +19,12 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.scenario("SCN-03")
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = PLUGIN_ROOT.parent.parent
 ROLLBACK = str(PLUGIN_ROOT / "scripts" / "lib" / "rollback.py")
 JELASTIC_PROFILE = str(REPO_ROOT / "shared" / "profiles" / "deploy" / "jelastic.json")
-
-TOKEN = "test-token-must-never-be-echoed"
+TOKEN ="test-token-must-never-be-echoed"
 
 
 class _JelasticStub(http.server.BaseHTTPRequestHandler):

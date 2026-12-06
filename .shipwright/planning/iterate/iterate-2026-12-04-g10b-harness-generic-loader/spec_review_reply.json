@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "51c207e34",
+  "spec_citations": [],
+  "summary": "The G10b implementation is unchanged except for the criterion number. Every G10b @covers tag reads FR-01.11/AC102. spec.md lists AC101 and AC102 as two separate criteria, with no duplicate and no stale reference. The done criterion still holds.",
+  "findings": [
+    {
+      "severity": "low",
+      "file": ".shipwright/planning/01-adopted/spec.md",
+      "line": 1248,
+      "finding": "AC102 has no (iterate-...) source line after it; AC97 to AC99 lack one too. Formatting inconsistency, not a divergence."
+    }
+  ]
+}

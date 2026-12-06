@@ -1,0 +1,1 @@
+Key scenarios can be bound to tests with a pytest scenario mark; select_scenarios.py shows which scenarios a change can reach (at most 2, within 5 measured minutes) and checks the bindings, and measure_scenario_selection.py times the scenarios and replays the selection on recent merges (intent pyramid U8a)

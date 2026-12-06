@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "AC103 to AC105 each pinned by tests in test_scenario_select*.py and test_scenario_index_reach.py; the history target is reported as measured (every iterate reaches more than 2 scenarios), not loosened."},
+  {"name": "Error Handling", "verdict": "pass", "note": "documented exit codes 0/2/3/5 (select) and 0/2/3/4 (measure); malformed marks, unreadable config, unknown diff and red timing runs each have a test."},
+  {"name": "Security Basics", "verdict": "pass", "note": "marks are read by AST, nothing is imported; git is called with fixed argv and shell=False. Disclosed: a base ref starting with a dash is passed to git log (operator-only flag)."},
+  {"name": "Test Quality", "verdict": "pass", "note": "throw-away git repo drives the CLI end to end; a real-repo guard runs --check on this repository."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "one graph build per invocation; the blind-file probe re-reads closures only for changed files."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "five new modules, each under 300 lines; no new bloat-baseline entry."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "mark to AST reader, config to selector, intent.md read-only, F11 test-tag gate treats the mark as classification; round-trip probes listed in the spec."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff run, see the iterate evidence."}
+]}

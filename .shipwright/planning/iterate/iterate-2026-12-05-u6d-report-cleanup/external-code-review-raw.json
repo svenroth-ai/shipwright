@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: test / edge-case\n- Severity: medium\n- File: plugins/shipwright-compliance/scripts/lib/collectors/sbom.py:~100-120 (`seen_npm` pre-dedup) with collectors/_dep_merge.py\n- Finding: The runtime-beats-dev merge is only proven for the pypi path (`test_a_package_declared_runtime_and_dev_is_listed_once` uses `_pyproject`). For npm, all new tests use `devDependencies` in every workspace, so nothing pins that a package declared as `dependencies` in one workspace and `devDependencies` in another survives the earlier `seen_npm`/`seen_py` dedup with both records intact and merges to `runtime`. If the per-section `seen_npm` key omits `dep_type` (the pre-existing code is not visible in the diff), the wrong use can be dropped *before* `merge_dependencies` runs, and the final scope can be `dev` \u2014 a direct violation of AC22's \"runtime when any use is one\" that all the new tests would still pass.\n- Suggestion: Add an npm analogue of the runtime+dev test (one `package.json` with `dependencies`, another with `devDependencies`, same installed version) asserting one row with `dep_type == \"runtime\"`. If it fails, include `dep_type` in the `seen_npm` key (as the python path does).\n\n- Category: spec\n- Severity: low\n- File: plugins/shipwright-compliance/scripts/lib/_change_activity.py:53-56 (`_event_capabilities`)\n- Finding: An event that names both a declared-capability requirement and an undeclared one is counted under the capability **and** under Unassigned (the set is `{CAP-01, None}`), so the Unassigned row inflates with partially-mapped events. The spec counts under Unassigned only \"one that names none\" (i.e. no declared capability at all). The behavior is defensible but is a slight deviation and makes the rows non-additive.\n- Suggestion: Either drop `None` from the set when a declared capability was also matched, or document the double-counting in the docstring; a test pinning the mixed case would fix the ambiguity either way.\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-compliance/scripts/audit/_audit_report_render.py:73-79 (`result_sentence`)\n- Finding: When every finding has `status == \"skip\"` and no groups were skipped, the sentence reads \"**All 0 checks that ran passed. N did not run.**\" \u2014 technically true but a confusing result line for a report where nothing ran.\n- Suggestion: Special-case `ran == []` (e.g. \"**No checks ran. N did not run.**\").\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-compliance/scripts/lib/_npm_license.py:57-63 (`detect_npm_version`)\n- Finding: The lockfile lookup only probes `packages[\"node_modules/<name>\"]`. For npm workspaces, a package hoisted per-workspace lives at `<workspace>/node_modules/<name>` in the lockfile; the lookup misses and falls back to `manifest_dir/node_modules`, which also misses for the same reason \u2014 so a workspace-local install silently degrades to the declared range and two workspaces at the *same installed* version can then produce two rows (ranges differ), undermining the merge identity.\n- Suggestion: Also try `packages` keys with the manifest's relative dir prefix (e.g. `client/node_modules/<name>`), or accept the degradation explicitly in a test naming the behavior.\n\n## Assessment\n\nThe three ACs are substantively implemented: the dashboard fold with per-capability counts and AI share, the pointer change-history, the merged dependency list feeding both the \u226410-line SBOM summary and the deterministic CycloneDX file, and the question-first audit report all match their acceptance criteria, with strong behavior-pinning tests (order-independence, byte-determinism, \"a failed check is never folded\", reader inventory, snapshot-list decisions). The findings above are refinements \u2014 the npm runtime/dev merge coverage is the only one that could hide a real AC22 violation, and it needs a test rather than a redesign.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/collectors/_npm_license.py:66`  \n  **Finding:** AC22 is incomplete for npm workspaces. The version lookup only checks the manifest directory. When a root lockfile or hoisted `node_modules` supplies the same installed version to two workspace manifests with different declared ranges, the collector falls back to those ranges and emits two rows. The new test gives each workspace its own `node_modules`, so it misses this layout.  \n  **Suggestion:** Resolve from the workspace\u2019s install location and the owning root lockfile, checking workspace-local entries before hoisted entries. Add a regression test with one root lockfile and two workspace manifests declaring different ranges for the same installed version.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/_change_activity.py:86`  \n  **Finding:** AC21 asks for the share of commits with any AI author or co-author. The implementation counts Claude alone and labels every remaining commit human-authored. A commit credited to Codex therefore lowers the reported AI share. The tests cover only Claude attribution.  \n  **Suggestion:** Extend the shared attribution detector to recognize supported AI identities in authors and co-author trailers. Describe the remaining commits as having no recognized AI attribution.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/_change_activity.py:55`  \n  **Finding:** AC21 reserves the separate count for changes that name no requirements belonging to declared capabilities. A change that names both a Billing requirement and an unassigned requirement currently counts under Billing and Unassigned. That inflates the separate count.  \n  **Suggestion:** Collect only declared capability IDs and use the Unassigned bucket when that set is empty. Add a test for a change that references both kinds of requirement.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-compliance/scripts/lib/sbom_generator.py:87`  \n  **Finding:** If `sbom.cdx.json` already exists and its replacement fails, generation returns success after publishing fresh Markdown alongside a stale machine-readable inventory. An automated reader can consume outdated versions or licenses. The write-failure test starts without an existing JSON file and misses this case.  \n  **Suggestion:** Surface a failed CycloneDX write as a generation failure and give consumers a way to detect mismatched generations. Add a test that seeds an older inventory before forcing the replacement to fail.\n\n- **Category:** spec  \n  **Severity:** low  \n  **File:** `plugins/shipwright-compliance/scripts/audit/_audit_report_render.py:97`  \n  **Finding:** The AC23 question table drops the skipped count whenever a group has a failure. A group with one pass, one failure, and three skips shows only \u201c1 of 2 failed,\u201d hiding most of the question\u2019s coverage gap in the opening summary. A group containing only skipped checks also shows no count.  \n  **Suggestion:** Include the skipped-check count in each applicable question row. Add cases for mixed failure and skip statuses and for an all-skipped group.\n\n**Overall assessment: ship-with-fixes.** The report structure is sound, but the workspace inventory and activity totals can misstate compliance evidence, and a failed SBOM write can leave stale JSON alongside fresh Markdown.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+    "at": "2026-12-05T19:56:06.614503+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

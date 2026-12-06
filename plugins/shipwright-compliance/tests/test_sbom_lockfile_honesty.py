@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from scripts.lib.collectors import DependencyInfo, NOT_INSTALLED, UNKNOWN_LICENSE
 from scripts.lib.collectors._python_license import parse_pyproject_dep_specs
 from scripts.lib.collectors._uv_lock import load_lock_versions
@@ -17,10 +19,9 @@ from scripts.lib.collectors.sbom import collect_dependencies
 from scripts.lib.data_collector import ComplianceData, collect_all
 from scripts.lib.sbom_generator import generate
 from scripts.lib.sbom_render import (
+    inventory_fold,
     is_copyleft,
-    license_cell,
-    license_compliance_lines,
-    summary_lines,
+    unresolved_count,
 )
 
 
@@ -95,6 +96,7 @@ class TestLoadLockVersions:
 # --------------------------------------------------------------------------- #
 # version-from-lock + dedup by installed version
 # --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.10/AC23")
 class TestDedupByInstalledVersion:
     def test_openai_collapses_to_one_installed_version(self, tmp_path: Path):
         """The headline AR-04 bug: openai>=2.30.0 (root) + openai>=1.0.0 (plan)
@@ -199,6 +201,7 @@ class TestCollectAllFlags:
 # --------------------------------------------------------------------------- #
 # honest generator output (ASCII-only)
 # --------------------------------------------------------------------------- #
+@pytest.mark.covers("FR-01.10/AC23")
 class TestHonestRender:
     def test_summary_has_licenses_resolved_row(self):
         deps = [
@@ -206,36 +209,31 @@ class TestHonestRender:
             DependencyInfo("b", "1.0", "runtime", NOT_INSTALLED),
         ]
         out = generate(_data(deps))
-        assert "| Licenses resolved | 1 / 2 |" in out
+        assert "Licenses: 1 of 2 resolved, 1 unresolved, 0 copyleft." in out
 
-    def test_runtime_count_annotated_when_deduped(self):
+    def test_duplicates_disclosed_when_merged(self):
         deps = [DependencyInfo("a", "1.0", "runtime", "MIT")]
-        out = generate(_data(deps, deduped=1))
-        assert "(deduplicated)" in out
+        assert "1 duplicate entries merged" in generate(_data(deps, deduped=1))
 
-    def test_runtime_count_plain_when_not_deduped(self):
+    def test_no_duplicate_note_when_not_deduped(self):
         deps = [DependencyInfo("a", "1.0", "runtime", "MIT")]
-        out = generate(_data(deps, deduped=0))
-        assert "(deduplicated)" not in out
+        assert "duplicate" not in generate(_data(deps, deduped=0))
 
     def test_header_notes_lock_resolution(self):
         deps = [DependencyInfo("a", "1.0", "runtime", "MIT")]
         out = generate(_data(deps, lock=True))
         assert "resolved from uv.lock" in out
 
-    def test_pie_counts_all_packages(self):
+    def test_summary_counts_all_packages(self):
         deps = [
             DependencyInfo("a", "1.0", "runtime", "MIT"),
             DependencyInfo("b", "1.0", "runtime", NOT_INSTALLED),
         ]
-        out = generate(_data(deps))
-        assert "(all 2 packages)" in out
-        assert '"unknown" : 1' in out
+        assert "2 packages (2 runtime, 0 dev)" in generate(_data(deps))
 
     def test_clean_verdict_when_all_resolved(self):
         deps = [DependencyInfo("a", "1.0", "runtime", "MIT")]
-        out = generate(_data(deps))
-        assert "No license concerns: all 1 packages resolved (0 unknown, 0 copyleft)." in out
+        assert "every license is resolved" in generate(_data(deps))
 
     def test_dishonest_claim_suppressed_when_unresolved(self):
         deps = [
@@ -243,10 +241,8 @@ class TestHonestRender:
             DependencyInfo("b", "1.0", "runtime", NOT_INSTALLED),
         ]
         out = generate(_data(deps))
-        assert "could not be resolved in this scan" in out
-        assert "verify before distribution" in out
-        assert "all 2 packages resolved" not in out
-        assert "permissively licensed" not in out
+        assert "license not resolved in this scan" in out
+        assert "every license is resolved" not in out
 
     def test_not_installed_and_no_license_both_counted_unresolved(self):
         deps = [
@@ -254,10 +250,8 @@ class TestHonestRender:
             DependencyInfo("nl", "1.0", "runtime", UNKNOWN_LICENSE),
         ]
         out = generate(_data(deps))
-        assert "| Licenses resolved | 0 / 2 |" in out
-        # genuine no-declared-license keeps its dedicated section + wording
-        assert "declare no license" in out
-        assert "## Dependencies Without a Declared License" in out
+        assert "Licenses: 0 of 2 resolved, 2 unresolved" in out
+        assert "ships no license metadata" in out
 
     def test_output_is_ascii(self):
         deps = [
@@ -267,32 +261,23 @@ class TestHonestRender:
         ]
         generate(_data(deps, deduped=1, lock=True)).encode("ascii")  # raises if non-ASCII
 
-    def test_copyleft_still_warns(self):
+    def test_copyleft_is_an_action_item(self):
         deps = [DependencyInfo("g", "1.0", "runtime", "GPL-3.0")]
         out = generate(_data(deps))
-        assert "WARNING: Copyleft licenses detected" in out
+        assert "g 1.0: copyleft license GPL-3.0" in out
 
 
+@pytest.mark.covers("FR-01.10/AC23")
 class TestSbomRenderUnits:
     def test_is_copyleft(self):
         assert is_copyleft("GPL-3.0")
         assert is_copyleft("agpl-3.0")
         assert not is_copyleft("MIT")
 
-    def test_license_cell_dash_for_not_installed(self):
-        assert license_cell(NOT_INSTALLED) == "-"
-        assert license_cell("MIT") == "MIT"
-        assert license_cell(UNKNOWN_LICENSE) == UNKNOWN_LICENSE
+    def test_fold_shows_a_dash_for_not_installed(self):
+        out = "\n".join(inventory_fold([DependencyInfo("b", "1.0", "dev", NOT_INSTALLED)]))
+        assert "| b | 1.0 | dev | - |" in out
 
-    def test_summary_lines_resolved_ratio(self):
-        deps = [
-            DependencyInfo("a", "1.0", "runtime", "MIT"),
-            DependencyInfo("b", "1.0", "dev", NOT_INSTALLED),
-        ]
-        out = "\n".join(summary_lines(deps, deduped=0))
-        assert "| Licenses resolved | 1 / 2 |" in out
-
-    def test_compliance_lines_clean(self):
-        deps = [DependencyInfo("a", "1.0", "runtime", "MIT")]
-        out = "\n".join(license_compliance_lines(deps))
-        assert "No license concerns" in out
+    def test_unresolved_count_is_declared_none_plus_not_installed(self):
+        deps = [DependencyInfo("a", "1", "runtime", UNKNOWN_LICENSE), DependencyInfo("b", "1", "dev", NOT_INSTALLED)]
+        assert unresolved_count(deps) == 2

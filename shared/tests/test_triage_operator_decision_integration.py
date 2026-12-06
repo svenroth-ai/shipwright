@@ -49,6 +49,8 @@ _spec.loader.exec_module(check_drift)
 import triage  # noqa: E402
 import triage_promote  # noqa: E402
 
+pytestmark = pytest.mark.scenario("SCN-06")
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:

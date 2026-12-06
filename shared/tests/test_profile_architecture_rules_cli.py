@@ -14,7 +14,7 @@ import profile_resolver as pr  # noqa: E402
 from shared.tests.profile_test_fixtures import proj_dir, write_profile  # noqa: E402
 from shared.tests.profile_test_fixtures import profile_project, profile_user_dir  # noqa: E402,F401
 
-pytestmark = pytest.mark.covers("FR-01.26/AC13")
+pytestmark = [pytest.mark.covers("FR-01.26/AC13"), pytest.mark.scenario("SCN-05")]
 
 GOOD = {"id": "r1", "text": "A.", "why": "B.", "enforcement": "prompt-only (judgement)"}
 

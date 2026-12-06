@@ -12,6 +12,8 @@ import grade
 from clone import _run_clone
 from grade import run
 
+pytestmark = pytest.mark.scenario("SCN-08")
+
 
 class TestGradeCli:
     @pytest.mark.covers("FR-01.18/AC01")

@@ -8,8 +8,6 @@ The SBOM render helpers are the one source; the dashboard reads them.
 
 from __future__ import annotations
 
-import re
-
 import pytest
 from pathlib import Path
 
@@ -42,10 +40,7 @@ def test_dashboard_and_sbom_agree_on_unresolved_count():
     assert inputs.deps_unknown_license == 8
     assert inputs.deps_total == 16
     sbom = generate(data)
-    not_resolved = int(re.search(r"\*\*(\d+) dependency\(ies\) could not be resolved", sbom).group(1))
-    declare_none = int(re.search(r"\*\*(\d+) dependency\(ies\) declare no license", sbom).group(1))
-    assert not_resolved + declare_none == inputs.deps_unknown_license
-    assert f"| Licenses resolved | {16 - inputs.deps_unknown_license} / 16 |" in sbom
+    assert f"Licenses: 8 of 16 resolved, {inputs.deps_unknown_license} unresolved" in sbom
 
 
 @pytest.mark.covers("FR-01.10/AC01")

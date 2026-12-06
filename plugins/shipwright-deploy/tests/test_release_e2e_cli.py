@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.scenario("SCN-03")
+
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = PLUGIN_ROOT.parent.parent
 RELEASE = str(PLUGIN_ROOT / "scripts" / "lib" / "release.py")

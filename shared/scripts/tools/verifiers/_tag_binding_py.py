@@ -161,9 +161,15 @@ def _is_exact_covers_none(dec: ast.expr) -> bool:
     return _attr_chain(dec.func if isinstance(dec, ast.Call) else dec) == ["pytest", "mark", "covers_none"]
 
 
+def _is_scenario(dec: ast.expr) -> bool:
+    """Exactly ``pytest.mark.scenario(...)``: binding a test to a product scenario classifies it (U8a)."""
+    return _attr_chain(dec.func if isinstance(dec, ast.Call) else dec) == ["pytest", "mark", "scenario"]
+
+
 def _is_tag(dec: ast.expr) -> bool:
-    """A mark that classifies the test (``covers`` or the exact ``covers_none``) rather than changing what it does."""
-    return _is_covers(dec) or _is_exact_covers_none(dec)
+    """A mark that classifies the test (``covers``, the exact ``covers_none`` or the exact ``scenario``)
+    rather than changing what it does."""
+    return _is_covers(dec) or _is_exact_covers_none(dec) or _is_scenario(dec)
 
 
 def _scope_mark_exprs(body: list[ast.stmt]) -> list[ast.expr]:

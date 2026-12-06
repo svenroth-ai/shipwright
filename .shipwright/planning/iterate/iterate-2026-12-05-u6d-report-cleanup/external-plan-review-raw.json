@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case / spec mismatch \u2014 Severity: high**\n  The spec (campaign brief section 9, carried into scope) says SBOM summary is \"10-line md summary\"; the mini-plan says \"at most 20 lines.\" Whichever wins, they must agree \u2014 pick one number and state it in the FR-01.10 acceptance criteria and the length test, otherwise \"done when\" is ambiguous.\n  *Suggestion:* Reconcile with the brief owner or pin 20 in the spec text with a note; the test should assert the exact bound.\n\n- **Category: risk \u2014 Severity: medium**\n  The premise rests on \"every reader of `change-history.md` and `sbom.md` uses only the path or a header, never the body.\" The WebUI e2e (A16/A16b) *seeds both files* \u2014 seeding usually implies asserting on rendered content, and the WebUI repo cannot be edited from here. If Ship's Log or the e2e snapshots any body text, changing `sbom.md`'s body breaks webui e2e, which is in \"done when.\"\n  *Suggestion:* Before phase 1, actually run the webui e2e against the new `sbom.md` shape in a scratch branch (or grep the WebUI repo's specs for content assertions on these files) and record the result; don't rely on the inventory pin alone since it can only check the repos you can read.\n\n- **Category: approach \u2014 Severity: medium**\n  \"Runtime wins over dev\" for dedup is underspecified. Typical failure modes: a package appears in runtime for one workspace and dev for another (which provenance wins?); a dev-only package that's also a transitive runtime dep; whether the \"merged count kept\" counts merges or components. Tests cover same-package-runtime+dev and two-workspaces-same-version but not the mixed-provenance case.\n  *Suggestion:* State a total precedence rule (e.g., runtime > dev, then first-seen or alphabetical workspace tiebreak) and add a test for mixed provenance across workspaces.\n\n- **Category: edge-case \u2014 Severity: low**\n  \"Deterministic serial number from the component list\" plus \"SPDX id when known else license name\": license-name fallback means a package with a non-SPDX license string changes the serial if the string changes; also CycloneDX 1.5 expects `licenses[].license.id` (SPDX) or `.name`, not a free-text mix. If the SBOM is ever consumed by a CycloneDX validator, a wrong `id` (a name stuffed into the id field) fails validation.\n  *Suggestion:* Use `license.name` when the value isn't a valid SPDX identifier; optionally add a schema-validation test against the CycloneDX 1.5 JSON schema once.\n\n- **Category: approach \u2014 Severity: low**\n  AI share \"from commits\" \u2014 the plan doesn't say how attribution is detected (trailer? co-author? R1 convention). This must match whatever R1's AI attribution actually produces, or the number will silently read 0%.\n  *Suggestion:* Pin the detection mechanism in `lib/_change_activity.py`'s docstring and test it against a fixture with the real R1 marker format.\n\n- **Category: dependency \u2014 Severity: low**\n  `compliance_refresh.EXCLUDED` addition for `SBOM_CDX` is mentioned, but the gitignore entry and \"template + framework block\" for the derived snapshot need to touch the same run-owned files U6a2 touched \u2014 confirm carry-over (\"best-effort carry\") has a test, since run-owned files are never blind-checked-out and a missed carry means stale SBOM JSON lingering between runs.\n  *Suggestion:* Add a small test that a stale `sbom.cdx.json` from a previous run is refreshed or removed on the next compliance run.\n\n- **Category: edge-case \u2014 Severity: low**\n  \"30-day window against the document's pinned timestamp\" \u2014 the plan tests the window edge, good. Also note the no-FR event and multi-capability event are covered; make sure a capability with zero events renders an empty/folded state rather than being omitted inconsistently.\n\nEverything else \u2014 keeping both files at their paths (matching the U6a2 precedent), the audit banner-insertion-point constraint, and rejecting the alternative of committing the CDX file \u2014 is sound and well-reasoned.\n\n**Overall assessment:** The approach is sound and consistent with prior units; the two must-fix items are the 10-vs-20-line summary discrepancy and verifying (not assuming) that the external WebUI e2e truly doesn't assert on the bodies of `change-history.md`/`sbom.md`.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Risk \u00b7 High \u2014 The reader migration is deferred.** Keeping `change-history.md` as a pointer preserves compatibility during rollout, but A16 and A16b seed the file, so their existing green runs cannot demonstrate that Ship\u2019s Log tolerates its absence. **Suggestion:** Make the WebUI change a prerequisite. Add an end-to-end case with `change-history.md` absent and verify that Ship\u2019s Log still loads and the dashboard shows change activity. Keep the pointer during rollout if needed.\n\n2. **Edge case \u00b7 Medium \u2014 Deduplication can discard license evidence.** If duplicate records disagree or only a dev occurrence has a known license, selecting the runtime record wholesale can hide a conflict or generate a false action item. **Suggestion:** Merge license evidence separately from dependency scope. Preserve a known license when another occurrence has no license, and surface conflicting evidence as an action item. Test both cases across workspaces.\n\n3. **Risk \u00b7 Medium \u2014 The two SBOM outputs can describe different inventories after a partial refresh.** The plan writes a tracked summary and an ignored JSON file without defining what happens when one write fails or when a clean checkout has only the summary. **Suggestion:** Generate both from the same deduplicated inventory, validate the JSON against the CycloneDX 1.5 schema before publishing either output, and make write failures visible to the compliance run. Test regeneration from a clean checkout and a failed refresh with an older JSON file already present.\n\n4. **Approach \u00b7 Medium \u2014 The summary test allows twice the specified length.** The scope calls for a 10-line summary, while the mini-plan allows 20 lines. **Suggestion:** Enforce the 10-line limit and test it with enough unresolved licenses to overflow. Group the Markdown action items and retain package-level detail in the JSON.\n\n5. **Edge case \u00b7 Medium \u2014 Checks that failed to run could be folded away with disabled checks.** The mini-plan folds checks that \u201cdid not run,\u201d which is broader than the explicitly disabled checks in the specification. **Suggestion:** Fold only explicitly disabled checks. Keep execution errors and checks blocked by missing prerequisites visible as findings, and test the distinction.\n\nThe dashboard and SBOM design is viable, and retaining a compatibility pointer gives the rollout a safe intermediate state. The plan needs a verified missing-file path for Ship\u2019s Log and explicit handling of SBOM refresh failures before implementation can meet the acceptance criteria.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+    "at": "2026-12-05T19:27:49.034306+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

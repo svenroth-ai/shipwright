@@ -94,7 +94,7 @@ def evidence_improvisations(run: dict, replay: dict, model: dict, ev: dict, s) -
             out.append(f"gh call the replay does not make: `gh {' '.join(e['argv'][:4])}` -> exit {e['exit']}")
     for g in ev["gh_timed"]:
         if g["via"] == "bare" and g["argv"][:2] not in (["pr", "create"], ["pr", "merge"], ["--version"], ["auth", "status"]):
-            out.append(f"bare gh typed by the model: `gh {' '.join(g['argv'][:4])}`")
+            out.append(f"bare gh on PATH (the model, or a script that found the shim): `gh {' '.join(g['argv'][:4])}`")
     r_pushed = set(replay["origin"]["tags"]) | set(replay["origin"]["branches"])
     for p in ev["pushes"]:
         if len(p) >= 4:

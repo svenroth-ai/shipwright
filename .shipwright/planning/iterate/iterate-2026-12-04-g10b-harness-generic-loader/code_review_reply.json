@@ -1,0 +1,7 @@
+{
+  "section": "G10b-harness-generic-loader",
+  "reviewed_commit": "51c207e34",
+  "verdict": "approve",
+  "review": [],
+  "notes": "Code since 6fa737fa1 is byte-for-byte what was approved apart from the AC id: 9 tags in test_fullrun_dry.py and 8 in test_fullrun_loader.py changed from FR-01.11/AC101 to AC102. No shared/testkit code changed; no stale AC98/AC101 harness tag remains; nothing in the merge breaks the harness."
+}
