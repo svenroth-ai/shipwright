@@ -1,0 +1,59 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-06-agent-docs-brief-frozen-changes",
+    "date": "2026-12-06",
+    "unit": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "FC-1 resolves for unit A1b and S13.trace.json; FC-1 does not cover golden.lock.json or approved_deltas.json",
+          "disposition": "tested",
+          "evidence": "one-off call of frozen_authority._brief_problem on the edited brief: None for S13, refusals for both guard files"
+        }
+      ],
+      "counts": {
+        "testable": 1,
+        "tested": 1,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-06T11:24:34.192Z",
+      "attempts": 0,
+      "justification": "Only a campaign brief (markdown) changed; no runnable surface",
+      "reason_code": "docs-only-surface"
+    }
+  }
+}
