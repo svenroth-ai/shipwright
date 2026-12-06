@@ -164,6 +164,18 @@ def test_a_change_that_touches_no_requirement_reviews_nothing_and_calls_no_model
     assert tool.main(_touch_args(project)) == 0 and capsys.readouterr().out == ""
 
 
+def test_main_leaves_sys_path_and_the_plugins_packages_as_it_found_them(tmp_path, monkeypatch):
+    """The project readers load the compliance plugin's `scripts` package; none of it may outlive the call (a later `from scripts.lib import x` would resolve to it)."""
+    project = _git_project(tmp_path)
+    (project / "readme.txt").write_text("hello", encoding="utf-8")
+    monkeypatch.setattr(rm, "make_runner", lambda *a, **k: pytest.fail("no model call when nothing is touched"))
+    path_before, modules_before = list(sys.path), set(sys.modules)
+    assert tool.main(_touch_args(project)) == 0
+    assert sys.path == path_before
+    left = [n for n in set(sys.modules) - modules_before if "shipwright-compliance" in str(getattr(sys.modules[n], "__file__", "") or "")]
+    assert left == []
+
+
 def test_the_review_is_capped_and_the_rest_is_named(tmp_path, monkeypatch, capsys):
     project = _git_project(tmp_path)
     (project / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.01", "FR-01.02", "FR-01.03"]}), encoding="utf-8")

@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"main() restores sys.path and drops newly imported scripts*/lib* modules; regression test fails before, passes after"},
+{"name":"Error Handling","verdict":"pass","note":"restore sits in finally, so every return path and an exception both restore"},
+{"name":"Security Basics","verdict":"pass","note":"no input, network or privilege change"},
+{"name":"Test Quality","verdict":"pass","note":"subprocess pytest runs the two files in the failing order; observed red before the fix"},
+{"name":"Performance Basics","verdict":"pass","note":"two set operations per call"},
+{"name":"Naming & Structure","verdict":"pass","note":"main wraps _main, CLI entry unchanged"},
+{"name":"Affected Boundaries","verdict":"n/a","note":"no serialized format touched"},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"no skips or quarantines added"}]}

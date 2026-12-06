@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-ac-drift-test-order-leak",
+  "date": "2026-12-06",
+  "section": "Iterate - bug: ac_drift_review in-process import leak",
+  "title": "ac_drift_review.main restores sys.path and its plugin imports",
+  "context": "Running ac_drift_review.main() in a pytest process put the compliance plugin first on sys.path and cached its scripts and lib packages, so a later test file importing scripts.lib got the plugin's package and failed.",
+  "decision": "main() now wraps _main() and restores sys.path and removes newly imported scripts* and lib* modules in a finally block; a subprocess regression test runs the two files in the failing order.",
+  "consequences": "The CLI behaviour is unchanged; in-process callers no longer leak state, so test order no longer matters for this tool.",
+  "rationale": "Fixing the tool at the source protects every in-process caller, while a test fixture would only protect the one file that happens to exist today.",
+  "rejected": "An autouse fixture in the test file: leaves the tool unsafe for any other in-process caller.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
