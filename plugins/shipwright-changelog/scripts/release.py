@@ -2,6 +2,7 @@
 """The release CLI of ``/shipwright-changelog``: one call per step, JSON out.
 
     uv run release.py prepare   [--project-root .] [--phase-task-id ID] [--version X.Y.Z] [--take-over-release] [--autonomous]
+                                [--skip-release-suite REASON]
     uv run release.py aggregate [--project-root .] --version X.Y.Z [--dry-run] [--release-date YYYY-MM-DD]
                                 [--fallback-entry "Category:text"]...
     uv run release.py cancel         [--project-root .] --version X.Y.Z       (Step 5 Cancel: puts back the drop files an Edit changed)
@@ -63,6 +64,8 @@ def _parser() -> argparse.ArgumentParser:
     sub.choices["prepare"].add_argument("--phase-task-id", type=_task_id)
     sub.choices["prepare"].add_argument("--take-over-release", action="store_true",
                                         help="start this hand release although an automatic one is in progress (recorded in the run state)")
+    sub.choices["prepare"].add_argument("--skip-release-suite", metavar="REASON", default=None,
+                                        help="release although the key-scenario release suite is not green or cannot run (Shipwright's own repository only); the reason is recorded in the run state")
     sub.choices["prepare"].add_argument("--autonomous", action="store_true",
                                         help="this hand-invoked release asks nothing and merges its own PR (default: it asks first); a driven release takes its pipeline run's switch")
     agg = sub.choices["aggregate"]
@@ -110,7 +113,8 @@ def main(argv: list[str] | None = None, runner=subprocess_runner) -> int:
 def _dispatch(args: argparse.Namespace, rec: Recorder) -> tuple[int, dict]:
     if args.command == "prepare":
         code, payload = release_prepare.prepare(rec, PLUGIN_ROOT, phase_task_id=args.phase_task_id, version=args.version,
-                                               take_over=args.take_over_release, autonomous=args.autonomous)
+                                               take_over=args.take_over_release, autonomous=args.autonomous,
+                                               skip_release_suite=(args.skip_release_suite or "").strip() or None)
     elif args.command == "cancel":
         code, payload = release_cancel.cancel(rec, PLUGIN_ROOT, version=args.version)
     elif args.command == "sync":

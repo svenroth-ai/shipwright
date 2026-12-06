@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "FR-01.01/AC40, FR-01.10/AC25, FR-01.23/AC10 each pinned by tests in the three new test files; SCN-10 already bound by U8a."},
+  {"name": "Error Handling", "verdict": "pass", "note": "suite statuses failed/timeout/not_run/inconsistent/unavailable all red with scenario names; exit codes 0/1/2; kill of the process tree and bounded pipe read after the kill."},
+  {"name": "Security Basics", "verdict": "pass", "note": "secrets, SHIPWRIGHT_*/CLAUDE*, ssh agent dropped; uv offline, dead proxy, empty git/gh config; install harness builds its env from an allowlist. Disclosed: environment, not a sandbox; skip flag open to autonomous runs (recorded)."},
+  {"name": "Test Quality", "verdict": "pass", "note": "real orchestrator CLI, real installer scripts, real suite run; negative runs (broken app, missing tools, red/timeout scenario)."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "suite 2.5 min measured, SCN-02 about 0.2 min; no host pool slot (disclosed)."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "new modules each near or under 300 lines, see bloat check at F11."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "suite JSON to gate to run state; config to runner; golden trace to test; round-trip probed by the real suite runs."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan at F11."}
+]}

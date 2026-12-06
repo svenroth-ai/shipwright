@@ -129,6 +129,8 @@ _Where the work detail lives_ at the end of this document.
   part it could not settle instead of passing.
   (iterate-2026-07-27-c3-phase-history-join)
 - (E) [AC39] Given a phase that reports it is waiting for something outside the run, such as a release whose request still has to be merged on the code host, when that report reaches the run, then the phase is counted neither finished nor failed, no later phase starts and the run is not reported finished, the run tells the operator what to do next together with the link to the request, and when the run is picked up again that same phase runs again, so a later successful result moves on to hosting or ends the run where there is no hosting target.
+- (E) [AC40] Given a small product of one screen and two requirements, when the simple-pipeline scenario runs without a model, then the run goes through project, design, plan, build, test, release notes and hosting in that order through the real orchestrator and phase gates, the app it builds is served on the local machine and its page shows both requirements, the answer equals the committed trace on every run, the whole run takes under ten minutes and reaches no network; and a built app that fails its smoke test stops the run at the test phase, before the release notes.
+  (iterate-2026-12-06-u8c-pipeline-harness)
 
 <a id="fr-0102"></a>
 ### FR-01.02 — Project decomposition into scoped units
@@ -870,6 +872,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC22] Given the compliance evidence is produced, when the change history is looked for, then the dashboard carries a folded block with the number of changes per capability of the declared intent, for the last 30 days and for all time (a change that names requirements of several capabilities counts under each of them, one that names none is counted apart), the share of commits written with an AI author or co-author, and a pointer to the release notes; the older change-history document stays as a short pointer to that block, with the commit count and the AI share, so a reader that lists it by name keeps working.
 - (E) [AC23] Given the dependency inventory is produced, when a package is used in several places at the same version (as a runtime and as a development dependency, or in several workspaces), then it appears once, as a runtime dependency when any of its uses is one; and the inventory is written as a machine-readable file in an open standard bill-of-materials format beside the written inventory, which opens with a summary of at most 10 lines that states how many licenses are unresolved, names the first packages with an unknown, unverified or copyleft license as action items and counts the rest, and carries the full table of packages folded below it.
 - (E) [AC24] Given the cross-check audit report is read, when it is produced, then it opens with one plain sentence on the result and the plain questions the audit asks with a count per question, shows every failed check first as what was found, why it matters and how to fix it, folds the checks that passed, and names the checks that did not run in one folded line without a suggested command.
+- (E) [AC25] Given the repository of Shipwright itself, which has one test per key scenario of its product intent, when a release is prepared, then every such scenario test runs first, without network and without any secret, and the release is stopped before anything is written when a scenario is red, ran past the deadline of the whole suite (30 minutes) or the scenarios, their tests and the limits file disagree, naming each scenario that is not green; a suite that cannot run is red as well; the operator can release anyway only by saying so with a reason, which is recorded; and a project without such a suite is prepared exactly as before.
+  (iterate-2026-12-06-u8c-pipeline-harness)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
@@ -1834,6 +1838,8 @@ A nested run uses its parent's grant.
 - (E) [AC09] Given the first Python on the machine is a placeholder that cannot run (as on
   Windows without Python installed), when the setup check looks for Python, then
   it skips the placeholder and uses the next one that works.
+- (E) [AC10] Given a fresh machine simulated by an empty home folder, a clone whose path contains a space and a command search path holding only stand-ins for Claude Code, uv and the download tool, when the installer and the setup check run for real, then the install ends with the setup check saying the machine is ready, the shortcut it wrote starts Claude Code with every plugin, a missing tool is named and nothing is installed, a missing uv is installed through the stand-in for the rest of the run, and nothing reaches the real plugin cache, the real shell profile or the network.
+  (iterate-2026-12-06-u8c-pipeline-harness)
 
 <a id="fr-0124"></a>
 ### FR-01.24 — Update the marketplace install

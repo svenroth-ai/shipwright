@@ -1,0 +1,10 @@
+{"section":"iterate-2026-12-06-u8c-pipeline-harness","review":[
+{"severity":"high","category":"correctness","file":"shared/tests/test_scenario_install.py","line":125,"finding":"AC08 sentinel payload uses touch which is not on the scratch PATH, so the test could never fail.","suggestion":"use a bash builtin payload"},
+{"severity":"medium","category":"correctness","file":"shared/scripts/tools/run_release_suite.py","line":141,"finding":"A scenario whose tests are all skipped exits 0 and counts green (SCN-09 without Git Bash outside CI).","suggestion":"treat skipped tests as red"},
+{"severity":"medium","category":"correctness","file":"plugins/shipwright-changelog/tests/test_release_suite_gate.py","line":1,"finding":"No real-tool round-trip case for the gate.","suggestion":"add one"},
+{"severity":"medium","category":"correctness","file":"shared/testkit/pipeline_scenario.py","line":181,"finding":"drive() has no step cap.","suggestion":"cap the loop"},
+{"severity":"low","category":"correctness","file":"shared/testkit/pipeline_scenario.py","line":130,"finding":"_cli inherits SHIPWRIGHT_*/CLAUDE* variables.","suggestion":"drop them"},
+{"severity":"low","category":"correctness","file":"shared/scripts/tools/run_release_suite.py","line":89,"finding":"taskkill result ignored, no timeout.","suggestion":"check and fall back to proc.kill()"},
+{"severity":"low","category":"correctness","file":"shared/scripts/tools/run_release_suite.py","line":81,"finding":"budget accepts NaN/inf/negative.","suggestion":"validate"},
+{"severity":"low","category":"readability","file":"integration-tests/test_scenario_simple_pipeline.py","line":85,"finding":"test name claims off the network but checks only time.","suggestion":"rename"},
+{"severity":"low","category":"readability","file":"shared/testkit/pipeline_scenario.py","line":136,"finding":"_cli json.loads unguarded.","suggestion":"wrap in RuntimeError with stderr"}]}

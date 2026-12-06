@@ -1,0 +1,128 @@
+"""SCN-09: on a fresh machine, one command installs Shipwright and its own setup check says the machine is ready (U8c).
+
+The scenario test of the release suite for installation. The REAL ``scripts/install.sh`` and ``scripts/verify-setup.sh`` run on a
+throw-away machine (``shared/testkit/install_scratch.py``): a clone with a space in its path, an empty HOME, a PATH that holds only
+what the scripts need plus stand-ins for ``claude``, ``uv`` and ``curl``. The real plugin cache, the real shell profile and the
+network are never touched. The static checks of the same scripts stay in ``test_installer_shell_scripts.py``.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "shared" / "testkit"))
+sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
+
+import install_scratch as ins  # noqa: E402
+from test_hygiene import is_ci  # noqa: E402
+
+pytestmark = pytest.mark.scenario("SCN-09")
+
+PLUGINS = tuple(sorted(m.parents[1].name for m in (REPO_ROOT / "plugins").glob("shipwright-*/.claude-plugin/plugin.json")))
+
+
+def _machine(tmp_path: Path, **kwargs) -> ins.Machine:
+    bash = ins.find_bash()
+    if bash is None:
+        message = "no usable bash (Git Bash on Windows): install it to run the install scenario"
+        pytest.fail(message) if is_ci() else pytest.skip(message)
+    return ins.build(tmp_path, bash=bash, **kwargs)
+
+
+def _shortcut(m: ins.Machine) -> subprocess.CompletedProcess:
+    """Load the profile the installer wrote and type ``shipwright``, as a new shell would."""
+    return subprocess.run([m.bash, "-c", 'source "$HOME/.bashrc"; shipwright --check'], cwd=str(m.home), env=ins.environment(m),
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, stdin=subprocess.DEVNULL)
+
+
+@pytest.mark.covers("FR-01.23/AC05", "FR-01.23/AC06", "FR-01.23/AC07", "FR-01.23/AC10")
+def test_one_command_installs_and_the_setup_check_says_the_machine_is_ready(tmp_path):
+    m = _machine(tmp_path)
+    done = ins.run_script(m, "install.sh")
+    assert done.returncode == 0, done.stdout[-1500:] + done.stderr[-500:]
+    assert "Ready to go! Run: shipwright" in done.stdout and "Installation complete!" in done.stdout
+    assert f"Plugins: {len(PLUGINS)} found" in done.stdout
+    assert [c for c in m.log("uv") if c.startswith("sync")] == ["sync --quiet"] and m.log("curl") == []  # synced once, nothing downloaded
+    assert (m.home / ".bashrc").is_file()  # the profile of the throw-away HOME, not the real one
+    assert "[??] GitHub CLI" in done.stdout  # optional tools missing: a warning, the check still ready (AC07)
+
+
+@pytest.mark.covers("FR-01.23/AC03")
+def test_the_shortcut_starts_claude_with_every_plugin_of_the_clone_also_with_a_space_in_the_path(tmp_path):
+    m = _machine(tmp_path)
+    assert ins.run_script(m, "install.sh").returncode == 0
+    typed = _shortcut(m)
+    assert typed.returncode == 0, typed.stderr
+    args = [line[len("ARG:"):] for line in m.log("claude")]
+    dirs = [a for a in args if a != "--plugin-dir" and a != "--check"]
+    assert sorted(Path(d).name for d in dirs) == list(PLUGINS)
+    assert all("Shipwright Clone" in d for d in dirs)  # the path with the space arrived as one argument each
+    assert args.count("--plugin-dir") == len(PLUGINS)
+
+
+@pytest.mark.covers("FR-01.23/AC04")
+def test_a_second_install_replaces_an_old_shortcut_keeps_the_profile_and_backs_it_up(tmp_path):
+    m = _machine(tmp_path)
+    rc = m.home / ".bashrc"
+    rc.write_text('export KEEP_ME=1\n\n# Shipwright SDLC Framework\nshipwright() {\n  claude --plugin-dir "/old/plugins/shipwright-run" "$@"\n}\n',
+                  encoding="utf-8", newline="\n")
+    assert ins.run_script(m, "install.sh").returncode == 0
+    text = rc.read_text(encoding="utf-8")
+    assert text.count("shipwright() {") == 1 and "/old/plugins" not in text and "export KEEP_ME=1" in text
+    assert len(re.findall(r"--plugin-dir", text)) == len(PLUGINS)
+    assert "KEEP_ME" in (m.home / ".bashrc.shipwright.bak").read_text(encoding="utf-8")
+
+
+@pytest.mark.covers("FR-01.23/AC01")
+def test_a_machine_without_claude_and_git_gets_both_named_and_nothing_is_installed(tmp_path):
+    m = _machine(tmp_path, with_claude=False, with_git=False)
+    done = ins.run_script(m, "install.sh")
+    assert done.returncode == 1
+    assert "Claude Code CLI not found" in done.stdout and "git not found" in done.stdout  # every missing tool, not only the first
+    assert "2 prerequisite(s) missing" in done.stdout
+    assert m.log("uv") == [] and not (m.home / ".bashrc").exists()  # no dependency install, no profile touched
+
+
+@pytest.mark.covers("FR-01.23/AC02")
+def test_a_machine_without_uv_gets_it_installed_for_the_rest_of_the_same_run(tmp_path):
+    m = _machine(tmp_path, with_uv=False)
+    done = ins.run_script(m, "install.sh")
+    assert done.returncode == 0, done.stdout[-1500:]
+    assert len(m.log("curl")) == 1 and "astral.sh/uv/install.sh" in m.log("curl")[0]  # the stand-in answered; no network
+    assert m.log("uv")[0] == "sync --quiet"  # the next step found the freshly installed uv
+    assert (m.home / ".local" / "bin" / "uv").is_file()
+
+
+@pytest.mark.covers("FR-01.23/AC06")
+def test_the_setup_check_names_each_problem_and_fails_with_their_count(tmp_path):
+    m = _machine(tmp_path, with_claude=False, with_git=False)
+    assert ins.run_script(m, "install.sh").returncode == 1
+    checked = ins.run_script(m, "verify-setup.sh")
+    assert checked.returncode == 2 and "2 error(s) found" in checked.stdout
+    assert "Claude Code: not found" in checked.stdout and "Git: not found" in checked.stdout
+
+
+@pytest.mark.covers("FR-01.23/AC09")
+def test_the_setup_check_skips_a_placeholder_python_and_uses_the_next_one_that_works(tmp_path):
+    m = _machine(tmp_path, broken_python3=True)
+    checked = ins.run_script(m, "verify-setup.sh")
+    assert checked.returncode == 0 and "Ready to go!" in checked.stdout
+    assert re.search(r"\[OK\] Python: 3\.\d+\.\d+ \(python\)", checked.stdout)
+
+
+@pytest.mark.covers("FR-01.23/AC08")
+def test_the_setup_check_reads_the_private_settings_as_data_and_never_runs_them(tmp_path):
+    m = _machine(tmp_path)
+    project = tmp_path / "project"
+    project.mkdir()
+    sentinel = project / "PWNED"
+    (project / ".env.local").write_text(f'OPENROUTER_API_KEY=a b $(: > "{sentinel.as_posix()}")\nnot a name=1\n', encoding="utf-8")
+    checked = ins.run_script(m, "verify-setup.sh", cwd=project)
+    assert checked.returncode == 0, checked.stdout[-1200:]
+    assert "OPENROUTER_API_KEY: set" in checked.stdout and not sentinel.exists()
