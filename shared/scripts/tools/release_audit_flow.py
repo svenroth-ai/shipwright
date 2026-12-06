@@ -126,16 +126,28 @@ def _local_root(root: Path) -> Path:
 _RELEASE_STATE = ".shipwright/runtime/release_state.json"
 
 
-def _published_state(*roots: Path) -> dict:
-    """``release_state.json`` of the release cut in one of ``roots`` (``{}`` when absent or unreadable)."""
+_UNREAD = object()   # the slot exists but could not be read: unpromote must never delete what it could not restore
+_SHA = re.compile(r"[0-9a-f]{7,64}")
+
+
+def _published_state(tag: str, base_commit: str, *roots: Path) -> dict:
+    """The ``release_state.json`` that describes THIS release: ``tag`` and a SHA ``commit`` that starts with
+    ``base_commit``. An absent, torn or foreign file in one root falls through to the next (``{}`` when none fits)."""
     for root in dict.fromkeys(roots):
         try:
             state = json.loads((root / _RELEASE_STATE).read_text(encoding="utf-8-sig"))
         except (OSError, ValueError):
             continue
-        if isinstance(state, dict):
+        commit = state.get("commit") if isinstance(state, dict) else None
+        if isinstance(commit, str) and _SHA.fullmatch(commit) and commit.startswith(base_commit) and state.get("tag") == tag:
             return state
     return {}
+
+
+def _not_carried(release: str, base_commit: str) -> bool:
+    sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
+                     f"{base_commit[:7]} (an aborted release, or a rewritten one)\n")
+    return False
 
 
 def _tag_marks_record(root: Path, local_root: Path) -> bool:
@@ -143,40 +155,43 @@ def _tag_marks_record(root: Path, local_root: Path) -> bool:
 
     The record is written right after the audit, before the manifests are verified and the tag is made. A release that
     aborts there and is cut again must not leave its first attempt's record in the next release's documents. Fail-safe:
-    anything this cannot prove (no tag, a tag on another commit) skips the record; it never carries a wrong claim.
+    anything this cannot prove (no tag, a tag on another commit, a record without its base commit) skips the record; it
+    never carries a wrong claim.
 
     The tag marks the audited commit R, or, once ``push-tag`` has moved it onto the PR's squash/rebase merge commit S, S
     with the release record (``release_state.json``) naming R as the release commit and S as ``published_commit``.
     """
     status, local = record_lib.load(local_root, record_lib.RUNTIME_REL)
-    if status != record_lib.VALID or local is None or not local.get("base_commit"):
+    if status != record_lib.VALID or local is None:
         return True   # nothing to judge here: the record layer decides (an absent or damaged record is not carried)
-    release = local["release"]
+    release, base = local["release"], local.get("base_commit") or ""
+    if not _SHA.fullmatch(base):
+        return _not_carried(release, base)
     for tag in dict.fromkeys((release, "v" + release.lstrip("v"))):
         done = git(root, "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}")
         tip = (done.stdout or "").strip()
         if done.returncode != 0 or not tip:
             continue
-        if tip.startswith(local["base_commit"]):
+        if tip.startswith(base):
             return True
-        state = _published_state(root, local_root)
-        if state.get("tag") == tag and str(state.get("commit", "")).startswith(local["base_commit"])                 and state.get("published_commit") == tip:
+        proved = _published_state(tag, base, root, local_root).get("published_commit")
+        if proved and proved == tip:
             return True   # push-tag moved the tag onto the merge commit it proved for this release
-    sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
-                     f"{local['base_commit'][:7]} (an aborted release, or a rewritten one)\n")
-    return False
+    return _not_carried(release, base)
 
 
-def promote(root: Path) -> tuple[bool, bytes | None]:
+def promote(root: Path) -> tuple[bool, bytes | None | object]:
     """Release producer (``--stage``), BEFORE the documents are regenerated: carry the local post-commit record into
     the committed slot, so the banner the documents render is the record the release commit will carry."""
     path = root / record_lib.REL
-    before = path.read_bytes() if path.is_file() else None
     try:
+        before = path.read_bytes() if path.is_file() else None
         local_root = _local_root(root)
         if not _tag_marks_record(root, local_root):
             return False, before
         return record_lib.promote(root, local_root), before
+    except OSError:
+        return False, _UNREAD
     except Exception:  # noqa: BLE001 - a record that cannot be carried is no reason to stop a release
         return False, before
 
@@ -189,8 +204,10 @@ def record_bytes(root: Path) -> dict[str, bytes]:
         return {}
 
 
-def unpromote(root: Path, before: bytes | None) -> None:
+def unpromote(root: Path, before: bytes | None | object) -> None:
     """A refused or crashed stage puts the committed slot back as it found it (a dirty tree stops the next run's preflight)."""
+    if before is _UNREAD:
+        return
     path = root / record_lib.REL
     try:
         if before is None:
@@ -209,4 +226,4 @@ def stage_record(root: Path, result: dict) -> None:
             result.setdefault("evidence_pathspec", []).append(record_lib.REL)
         else:
             result["status"] = "stage_failed"   # the documents were rendered from this record: a release without it would disagree with them
-            result["detail"] = "git could not stage the release audit record - do NOT tag; the documents name a record the commit would not carry"
+            result["detail"] = "git could not stage the release audit record - do NOT tag; the documents name a record the commit would not carry; the working tree still holds the regenerated documents, none of them staged"

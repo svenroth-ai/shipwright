@@ -209,3 +209,41 @@ def test_a_moved_tag_is_not_accepted_when_the_release_record_names_another_commi
     _local(tmp_path, tag=False)
     _published(tmp_path, published="c" * 40)                  # the proved merge commit is not where the tag sits
     assert flow.promote(tmp_path)[0] is False
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_record_without_a_base_commit_is_never_carried(tmp_path, capsys):
+    _local(tmp_path)
+    rec.write(tmp_path, {"release": "v1.2.3", "ran_at": NOW}, rec.RUNTIME_REL)   # an older record: valid, but no base to prove
+    assert rec.load(tmp_path, rec.RUNTIME_REL)[0] == rec.VALID
+    assert flow.promote(tmp_path)[0] is False and "not carried" in capsys.readouterr().err
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_torn_release_state_in_the_producers_checkout_does_not_hide_the_main_checkouts(tmp_path):
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    _repo(main)
+    _local(main)
+    _git(main, "worktree", "add", "-q", str(wt), "-b", "rel")
+    _published(main)                                           # the correct state lives in the main checkout
+    torn = wt / ".shipwright" / "runtime" / "release_state.json"
+    torn.parent.mkdir(parents=True, exist_ok=True)
+    torn.write_text('{"tag": "v1.2.3", "commit": "zzz", "published_commit": "x"', encoding="utf-8")
+    assert flow.promote(wt)[0] is True
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_slot_that_cannot_be_read_is_never_deleted_by_the_restore(tmp_path, monkeypatch):
+    slot = tmp_path / rec.REL
+    slot.parent.mkdir(parents=True)
+    slot.write_text("{}", encoding="utf-8")
+    real = Path.read_bytes
+
+    def broken(self):
+        if self.name == slot.name:
+            raise OSError("unreadable")
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", broken)
+    changed, before = flow.promote(tmp_path)
+    flow.unpromote(tmp_path, before)
+    assert changed is False and slot.is_file()

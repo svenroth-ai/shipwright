@@ -80,5 +80,7 @@ def test_a_failed_slot_stage_unstages_the_seven_documents_too(repo, monkeypatch,
         return real(root, *args, **kw)
     monkeypatch.setattr(flow, "git", fake)
     assert docs.main(["--project-root", str(repo), "--stage", "--release", "v1.2.4"]) == 1
-    assert json.loads(capsys.readouterr().out)["status"] == "stage_failed"
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "stage_failed" and out["unstage_failed"] == [] and out["unstaged"]
+    assert "working tree still holds" in out["detail"]
     assert git(repo, "diff", "--cached", "--name-only").stdout.strip() == "" and not (repo / rec.REL).exists()

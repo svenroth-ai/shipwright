@@ -267,8 +267,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.pr:
             audit_flow.stage_record(root, delivered)
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
-            if not args.pr:   # the seven are already staged by deliver_stage: a failed stage leaves nothing of them behind
-                restore_index(root, index_before)
+            if not args.pr:   # the seven are staged by deliver_stage: unstage them; the tree still holds the regenerated documents
+                delivered["unstaged"], delivered["unstage_failed"] = restore_index(root, index_before)
             audit_flow.unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
