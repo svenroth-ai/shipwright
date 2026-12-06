@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
-  "date": "2026-12-06T08:59:17.629808Z",
+  "date": "2026-12-06T09:22:34.620884Z",
   "event_at": "2026-12-06T06:14:44.530844+00:00",
   "type": "change",
   "complexity": "medium",
@@ -61,11 +61,11 @@
   },
   "surface_verification": {
     "surface": "cli",
-    "runner": "uv run pytest shared/tests/test_release_audit_record.py shared/tests/test_release_audit_promote.py -q -p no:cacheprovider",
+    "runner": "uv run pytest shared/tests/test_release_audit_record.py shared/tests/test_release_audit_promote.py shared/tests/test_release_audit_default_branch.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 46,
+    "tests_run": 54,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1a\\.shipwright\\runs\\iterate-2026-12-05-a1a-audit-record-banner\\surface_verification.log",
-    "timestamp": "2026-12-06T08:59:17.279Z",
+    "timestamp": "2026-12-06T09:22:34.149Z",
     "attempts": 1
   },
   "exemptions": {
