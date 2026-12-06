@@ -133,6 +133,7 @@ def _run_limited(argv: list[str], cwd: Path, env: dict[str, str], timeout: float
 
         return subprocess.CompletedProcess(argv, proc.returncode, text(out), text(err))
 
+
 def run_scenario(root: Path, scenario: str, runs: list[dict], deadline: float, env: dict[str, str],
                  pytest_cmd: tuple[str, ...] = UV_PYTEST) -> dict:
     """Run one scenario's pytest invocations; ``status`` is passed, failed or timeout, ``minutes`` the wall time."""
@@ -146,7 +147,7 @@ def run_scenario(root: Path, scenario: str, runs: list[dict], deadline: float, e
             result["failed_roots"].append(run["root"])
             break
         try:
-            proc = _run_limited([*pytest_cmd, *run["args"], "-q", "-p", "no:cacheprovider", "-m", ""], root, env, left)  # -m "": the ini filters (not slow, not empirical) do not hide a bound test
+            proc = _run_limited([*pytest_cmd, *run["args"], "-q", "-rsxX", "-p", "no:cacheprovider", "-m", ""], root, env, left)  # -m "": the ini filters (not slow, not empirical) do not hide a bound test
         except OSError as exc:
             result.update(status="failed", tail=f"cannot start uv: {exc}")
             result["failed_roots"].append(run["root"])

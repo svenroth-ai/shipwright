@@ -164,6 +164,7 @@ def test_without_the_override_a_release_started_during_the_suite_is_refused(tmp_
     assert code == 1 and out["reason"] == "automatic_release_in_progress"
 
 
+
 @pytest.mark.parametrize(("config", "expected"), [('{"release_suite": {"budget_minutes": 12}}', 12.0), ('{"release_suite": {"budget_minutes": NaN}}', 30.0),
                                                   ('{"release_suite": {"budget_minutes": -5}}', 30.0), ('{"release_suite": {"budget_minutes": 1e6}}', 30.0),
                                                   ('{"release_suite": {"budget_minutes": "x"}}', 30.0), ("not json", 30.0), ("{}", 30.0)])

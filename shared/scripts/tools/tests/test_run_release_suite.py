@@ -211,6 +211,7 @@ def test_a_scenario_that_failed_stays_failed_when_the_deadline_passes_before_its
     row = rrs.run_scenario(tmp_path, "SCN-03", runs, real() + 60, {}, PY)
     assert row["status"] == "failed" and row["failed_roots"] == ["plugins/p/tests", "plugins/q/tests"]
 
+
 _INI = '[tool.pytest.ini_options]\naddopts = "-m \'not slow\'"\nmarkers = ["slow: slow", "scenario: scenario"]\n'
 
 
@@ -224,13 +225,14 @@ def test_a_slow_marked_test_is_run_in_the_suite_and_a_red_one_makes_the_scenario
 
 @pytest.mark.parametrize(("name", "decorated"), [("xfail", "@pytest.mark.xfail\ndef test_x():\n    assert 1 == 2\n"),
                                                   ("xpass", "@pytest.mark.xfail\ndef test_x():\n    pass\n"),
-                                                  ("deselect", "def test_x():\n    pass\n")])
+                                                  ("deselect", "def test_x():\n    pass\n\n\ndef test_keep():\n    pass\n")])
 def test_tests_that_did_not_run_in_full_make_the_scenario_red(tmp_path, name, decorated):
     body = f'import pytest\npytestmark = pytest.mark.scenario("SCN-03")\n\n\n{decorated}'
     files = {"plugins/p/tests/test_a.py": body, "plugins/q/tests/test_b.py": _test("SCN-04")}
-    if name == "deselect":  # a conftest that drops the test: exit 0 and "1 deselected"
+    if name == "deselect":  # a conftest that drops one test: exit 0 and "1 passed, 1 deselected", which only the summary check can turn red
         files["plugins/p/tests/conftest.py"] = ("def pytest_collection_modifyitems(config, items):\n"
-                                                "    config.hook.pytest_deselected(items=list(items))\n    items[:] = []\n")
+                                                "    gone = [i for i in items if i.name == 'test_x']\n"
+                                                "    config.hook.pytest_deselected(items=gone)\n    items[:] = [i for i in items if i not in gone]\n")
     root = _repo(tmp_path, files)
     answer = _run(root)
     assert answer["failed"] == ["SCN-03"] and name[:5] in answer["scenarios"][0]["tail"].replace("xpassed", "xpass")
