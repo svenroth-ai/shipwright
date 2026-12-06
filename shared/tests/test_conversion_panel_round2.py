@@ -58,6 +58,7 @@ def test_a_refused_reservation_commit_fails_the_command_and_sends_nothing(tmp_pa
     assert run(root, "prepare")[0] == 0
     hook = root / ".git" / "hooks" / "pre-commit"
     hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)   # git runs a hook only when it is executable (Linux)
     fake = Fake()
     assert run(root, "external", transport=fake)[0] == 2 and fake.calls == []
 
