@@ -44,8 +44,11 @@ def removal_problem(units: list[dict], campaign_dir: Path, state: dict) -> str |
 def panel_problem(state: dict, repo_root: Path, t0: Path) -> str | None:
     """A reason ``extend`` must refuse (or ``None``): see the module text."""
     row = _row(state)
-    if row is None or panel_failed(row):
+    if row is None:
         return None
+    if panel_failed(row):   # "panel not run": a record lying around is not the panel's result, and removals key on a merged Tq
+        from lib.conversion_panel_record import PANEL_FILE as _file   # noqa: PLC0415
+        return f"the panel unit {PANEL_UNIT} ended without a merge but {t0 / _file} exists: it is not the panel's result; remove it, then extend" if (t0 / _file).is_file() else None
     if not row.get("merged_commit"):
         return f"the panel unit {PANEL_UNIT} is not merged (a unit held for a merge timeout is reconciled first)"
     try:

@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_lock import LockTimeout, file_lock  # noqa: E402
 from held_merge_reconciliation import RECONCILABLE_REASON_CODES  # noqa: E402
 
-__all__ = ["GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "clear_in_state", "finalize_gate", "hold_report", "read_hold",
+__all__ = ["panel_ended_unmerged", "GATE_HOLD_EXIT", "KEY", "STALE_AFTER_SECONDS", "clear_hold", "clear_in_state", "finalize_gate", "hold_report", "read_hold",
            "retry_on_permission_error", "set_hold"]
 
 #: ``next-batch`` exit code: every unit is merged and a gate is waiting for the operator. 0, 1, 2, 4, 5 and 6 are taken.
@@ -99,6 +99,12 @@ def _is_merged(unit: dict) -> bool:
     if unit.get("status") == "merged":
         return True
     return unit.get("status") == "held" and unit.get("reason_code") in RECONCILABLE_REASON_CODES
+
+
+def panel_ended_unmerged(state: dict) -> bool:
+    """True when the loop's panel unit ``Tq`` ended without a merge (failed, escalated, held): whatever ``panel.json`` lies around is then not the panel's result."""
+    row = next((u for u in (state.get("units") or []) if str(u.get("id")).lower() == PANEL_UNIT.lower()), None)
+    return row is not None and not _is_merged(row) and row.get("status") in ("failed", "escalated", "held")
 
 
 def _panel_not_run(units: list) -> bool:

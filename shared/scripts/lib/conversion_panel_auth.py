@@ -2,7 +2,7 @@
 
 ``panel_authorization.json`` is written by the operator and committed before the campaign starts: the repository's identity, the routes, the payload class
 (the candidate's own source and the text of the plugin's acceptance criteria, nothing else), a total call budget, an expiry and who confirmed it. It is read
-from the main branch (``git show origin/main:<path>``), never from the candidate checkout, so a branch cannot grant itself the right; ``touches_authorization``
+from the main branch (``git show refs/remotes/origin/main:<path>``), never from the candidate checkout, so a branch cannot grant itself the right; ``touches_authorization``
 tells a checker that a diff edited it. Without a readable, matching, unexpired ``yes`` the external voices are off and every candidate resolves to ``later``.
 At a repository that has no authorization the legs are off by default.
 
@@ -26,7 +26,10 @@ AUTH_FILE = "panel_authorization.json"
 LEDGER_FILE = "panel_ledger.json"
 PAYLOAD_CLASS = "candidate-source-and-acceptance-criteria"
 _KEYS = {"version", "repo", "routes", "payload_class", "call_budget", "expires", "confirmed_by", "external"}
-_ROUTES = {"gpt": {"codex", "openrouter"}, "glm": {"openrouter"}}
+#: The one ref the permission is read from: the full name, so a local tag or branch called "origin/main" can never stand in for the remote one.
+MAIN_REF = "refs/remotes/origin/main"
+#: Both voices go through the OpenRouter chat leg only (no tools). The Codex route is not allowed: it can read the local disk, and text hidden in a test could make it send a secret out.
+_ROUTES = {"gpt": {"openrouter"}, "glm": {"openrouter"}}
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -41,7 +44,7 @@ def repo_identity(repo: Path, remote_url: str | None = None) -> str:
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16] if norm else ""
 
 
-def authorization(repo: Path, rel: str, *, ref: str = "origin/main", identity: str | None = None, now: datetime | None = None) -> tuple[dict | None, str]:
+def authorization(repo: Path, rel: str, *, ref: str = MAIN_REF, identity: str | None = None, now: datetime | None = None) -> tuple[dict | None, str]:
     """``(authorization, "")`` when the main branch holds a valid, matching, unexpired ``yes`` for the external legs, else ``(None, why not)``."""
     shown = _git(repo, "show", f"{ref}:{rel}")
     if shown.returncode != 0:
@@ -59,7 +62,7 @@ def authorization(repo: Path, rel: str, *, ref: str = "origin/main", identity: s
     if not isinstance(data["call_budget"], int) or isinstance(data["call_budget"], bool) or data["call_budget"] < 0:
         return None, "the call budget is not a whole number"
     if not (isinstance(data["routes"], dict) and set(data["routes"]) == set(_ROUTES) and all(isinstance(v, list) and set(v) <= _ROUTES[k] and v for k, v in data["routes"].items())):
-        return None, "the routes are not the panel's (gpt: codex, openrouter; glm: openrouter)"
+        return None, "the routes are not the panel's (both voices: openrouter only; the Codex route can read local files and is not allowed)"
     if not str(data["confirmed_by"]).strip():
         return None, "the authorization names nobody who confirmed it"
     try:
@@ -76,14 +79,15 @@ def authorization(repo: Path, rel: str, *, ref: str = "origin/main", identity: s
     return data, ""
 
 
-def fetch_ref(repo: Path, ref: str = "origin/main") -> bool:
+def fetch_ref(repo: Path, ref: str = MAIN_REF) -> bool:
     """Bring ``ref`` up to date before the authorization is read, so a revoked permission is not trusted from a stale tracking ref. ``False`` when the remote did not answer
     (the read then uses what is there: the caller records the commit it used)."""
-    remote, _, branch = ref.partition("/")
-    if not branch:
+    parts = ref.split("/")
+    if len(parts) < 4 or parts[:2] != ["refs", "remotes"]:
         return False
+    remote, branch = parts[2], "/".join(parts[3:])
     try:
-        return _git(repo, "fetch", "--quiet", remote, branch).returncode == 0
+        return _git(repo, "fetch", "--quiet", remote, f"+refs/heads/{branch}:{ref}").returncode == 0
     except subprocess.TimeoutExpired:
         return False
 
@@ -92,13 +96,13 @@ def has_remote(repo: Path) -> bool:
     return bool(_git(repo, "config", "--get", "remote.origin.url").stdout.strip())
 
 
-def commit_of(repo: Path, ref: str = "origin/main") -> str:
+def commit_of(repo: Path, ref: str = MAIN_REF) -> str:
     """The commit ``ref`` points at (the authorization is read from exactly this one), or ``""``."""
     done = _git(repo, "rev-parse", "--verify", "--quiet", ref)
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-def touches_authorization(repo: Path, rel: str, base: str = "origin/main") -> bool:
+def touches_authorization(repo: Path, rel: str, base: str = MAIN_REF) -> bool:
     """True when the branch's diff against ``base`` (merge base to the working tree) edits the authorization file: a branch cannot change its own right."""
     done = _git(repo, "diff", "--name-only", f"{base}...HEAD", "--", rel)
     work = _git(repo, "status", "--porcelain", "--", rel)

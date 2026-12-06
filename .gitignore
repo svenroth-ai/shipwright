@@ -333,3 +333,6 @@ Spec/
 # same-directory temp file before `os.replace`, and a hard kill between the two
 # leaves it behind. Likelier on Windows, where the replace can retry then fail.
 *.tmp
+
+# conversion panel: hashes of the raw voice replies (local evidence, never committed)
+/.shipwright/panel-raw/

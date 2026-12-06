@@ -120,3 +120,11 @@ def test_an_unsealed_record_is_unusable_gate_one_renders_after_the_panel_finishe
     (repo / T0 / "panel.json").write_text(json.dumps(rec), encoding="utf-8")
     rc, text, err = run(repo, "gate1")
     assert rc == 2 and text == "" and "not sealed" in err
+
+def test_a_record_of_a_panel_that_ended_without_a_merge_is_not_read(repo):
+    _stamp(repo)
+    _record(repo, "remove")
+    (repo / ".shipwright" / "loop_state.json").write_text(json.dumps({"units": [{"id": "T0", "status": "merged"}, {"id": "Tq", "status": "failed"}]}), encoding="utf-8")
+    rc, text, err = run(repo, "gate1")
+    assert rc == 0, err
+    assert "The panel was not run" in text and "1 test(s) were put to the panel" not in text

@@ -3,7 +3,7 @@
 ``ask_external`` handles one candidate for one outside voice (``gpt`` or ``glm``): it checks the authorization was found, reserves the call in the ledger
 (committed before it is sent), sends the fixed prompt through ``transport`` and turns the reply into a verdict or a cause (``off_schema``, ``refused``,
 ``late``, ``error``). A voice is asked once. The default transport calls the library legs (``external_review_default_legs``), every leg required, with
-the model identity checked: the GPT voice answers as ``openai/*`` through OpenRouter or as the Codex route, the GLM voice as ``z-ai/glm*``; a
+the model identity checked: the GPT voice answers as ``openai/*`` through OpenRouter (never the Codex route: it has tools), the GLM voice as ``z-ai/glm*``; a
 Claude leg (the Codex-driver roster) is refused. Tests pass a fake transport and never make a real provider call.
 """
 
@@ -20,7 +20,7 @@ from lib.conversion_panel_record import add_answer
 
 __all__ = ["MODEL_OK", "ask_external", "default_transport", "ingest_internal"]
 
-MODEL_OK = {"gpt": re.compile(r"^(?:openai/.+|gpt-[\w.-]+|codex)$"), "glm": re.compile(r"^z-ai/glm[\w.-]*$")}
+MODEL_OK = {"gpt": re.compile(r"^(?:openai/.+|gpt-[\w.-]+)$"), "glm": re.compile(r"^z-ai/glm[\w.-]*$")}
 _TIMEOUT = 240
 
 
@@ -33,26 +33,18 @@ def default_transport(config: dict, routes: dict[str, list[str]]):
         if voice == "glm":
             reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "glm", _TIMEOUT)
             return {**reply, "route": "openrouter", "model": _model(config, "glm", "openrouter", resolve_reviewer_model)}
-        last: dict = {"status": "error", "reason": "no route of the authorization is usable"}
-        for route in routes["gpt"]:   # one reservation pays for one dispatch of this code (a leg may retry inside itself): a route that is not available sends nothing, the first one that sends is the only one
-            if route == "codex":
-                ok, why = legs.is_codex_available()
-                if not ok:
-                    last = {"status": "skipped", "reason": why, "route": route, "model": ""}
-                    continue
-                reply = legs.review_codex(user, system, config)
-            else:
-                reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "openai", _TIMEOUT)
-            return {**reply, "route": route, "model": _model(config, "openai", route, resolve_reviewer_model)}
-        return last
+        if "openrouter" not in routes.get("gpt", []):
+            return {"status": "skipped", "reason": "the authorization names no route the panel may use", "route": "", "model": ""}
+        reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "openai", _TIMEOUT)   # one reservation pays for one dispatch of this code (a leg may retry inside itself)
+        return {**reply, "route": "openrouter", "model": _model(config, "openai", "openrouter", resolve_reviewer_model)}
     return send
 
 
 def _model(config: dict, reviewer: str, route: str, resolver) -> str:
     try:
-        return resolver(config, reviewer, route) or ("codex" if route == "codex" else "")
+        return resolver(config, reviewer, route) or ""
     except ValueError:
-        return "codex" if route == "codex" else ""
+        return ""
 
 
 def ask_external(rec: dict, ledger, *, voice: str, test: str, dossier: dict, transport, now, deadline: float | None = None) -> dict:

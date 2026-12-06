@@ -25,7 +25,7 @@ _SCRIPTS = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from lib import conversion_binding, conversion_decisions, conversion_gate1, conversion_gate1_binding  # noqa: E402
+from lib import conversion_binding, conversion_decisions, conversion_gate1, conversion_gate1_binding, gate_hold  # noqa: E402
 from lib import conversion_panel_record as panel_record  # noqa: E402
 from lib.conversion_panel_record import verify as panel_verify  # noqa: E402
 from lib.conversion_coverage import spec_ac_texts  # noqa: E402
@@ -125,12 +125,20 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
             "finding_titles": found, "findings_text": ftext}
 
 
+def _panel_ended_unmerged(repo_root: Path) -> bool:
+    state = repo_root / ".shipwright" / "loop_state.json"
+    try:
+        return gate_hold.panel_ended_unmerged(json.loads(state.read_text(encoding="utf-8-sig"))) if state.is_file() else False
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def _panel_inputs(definition: dict, repo_root: Path, t0_dir: Path) -> dict:
     """The panel record (G12) and whether the campaign has a panel at all. A record is read back and checked, never taken on its word; a campaign with
     the stamp but no record renders "panel not run" (the unit failed), and one without both predates the panel."""
     stamp = repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / _campaign_slug(definition) / PANEL_MARKER
     path = t0_dir / PANEL_FILE
-    if not path.is_file():
+    if not path.is_file() or _panel_ended_unmerged(repo_root):   # a panel that ended without a merge left no result: a record on disk is not read
         return {"panel": None, "panel_applies": stamp.is_file()}
     panel = _read_json(path)
     if (problems := panel_verify(panel)):

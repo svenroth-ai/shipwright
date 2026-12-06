@@ -6,7 +6,7 @@
     conversion_panel.py internal --definition F --replies DIR                   take the replies of the ``panel-voice`` agent (``<T-nn>.<digest>.json`` each, named like its prompt)
     conversion_panel.py external --definition F                               ask the GPT and GLM voices (needs the committed authorization)
     conversion_panel.py finish   --definition F                                  eligibility again, resolve by unanimity, findings, seal
-    conversion_panel.py check    --definition F [--base origin/main]            the branch did not edit the authorization; the record is sound
+    conversion_panel.py check    --definition F                                  the branch did not edit the authorization; the record is sound
 
 The record is ``<t0-dir>/panel.json``, the operator's authorization ``<t0-dir>/panel_authorization.json`` (read from the main branch only), the call
 ledger ``<t0-dir>/panel_ledger.json``. A candidate is removed by nobody here: the panel only proposes (``remove`` needs all three voices and the
@@ -68,7 +68,7 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     if a.command == "check":
         rel = (t0 / auth.AUTH_FILE).resolve().relative_to(repo_root.resolve()).as_posix()
         bad = []
-        if auth.touches_authorization(repo_root, rel, a.base):
+        if auth.touches_authorization(repo_root, rel):
             bad.append(f"the branch edits {rel}: a branch cannot change its own right to send")
         bad += prec.verify(rec)
         try:   # every outside answer rests on a reservation of the ledger (same voice, test and dossier)
@@ -123,7 +123,7 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None, transport=None, *, auth_ref: str = "origin/main", identity: str | None = None, commit_ledger: bool = True) -> int:
+def main(argv: list[str] | None = None, transport=None, *, auth_ref: str = auth.MAIN_REF, identity: str | None = None, commit_ledger: bool = True) -> int:
     """``auth_ref`` and ``identity`` are parameters of the caller (tests), never command-line flags: a run cannot point the permission at its own branch."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("command", choices=["prepare", "dossiers", "internal", "external", "finish", "check"])
@@ -133,7 +133,6 @@ def main(argv: list[str] | None = None, transport=None, *, auth_ref: str = "orig
     ap.add_argument("--t0-dir")
     ap.add_argument("--out")
     ap.add_argument("--replies")
-    ap.add_argument("--base", default="origin/main")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if (a.command == "dossiers" and not a.out) or (a.command == "internal" and not a.replies):

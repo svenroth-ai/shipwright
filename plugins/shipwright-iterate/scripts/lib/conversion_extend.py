@@ -228,6 +228,9 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
         except (OSError, ValueError, KeyError) as exc:
             tmp_copy.unlink(missing_ok=True)
             return _refuse(f"cannot build the units: {exc}" if isinstance(exc, ValueError) else f"cannot read T0's inventory: {type(exc).__name__}: {exc}")
+        if (why := removal_problem(record["units"], campaign_dir, state)) is not None:   # before any lock or file: a refusal writes nothing
+            tmp_copy.unlink(missing_ok=True)
+            return _refuse(why)
         if (why := _lock(repo_root, session_id)) is not None:   # after the answers passed: a refused run leaves no copy and no lock behind
             tmp_copy.unlink(missing_ok=True)
             return _refuse(why)

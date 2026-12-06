@@ -172,3 +172,28 @@ def test_a_malformed_record_is_a_refusal_not_a_traceback():
     for bad in ({"version": 1, "candidates": {"a": 5}, "answers": []}, {"version": 1, "candidates": {}, "answers": [{"voice": ["x"], "test": ["y"]}]},
                 {"version": 1, "candidates": {"a": {"eligible": True}}, "answers": [], "resolved": {"a": {"outcome": "remove"}, "b": 3}}):
         assert verify(bad)
+
+def test_a_failed_tq_with_a_record_lying_around_is_refused(tmp_path, capsys):
+    root, definition = _setup(tmp_path)
+    _set(root, status="failed", merged_commit=None)   # the record of an attempt that never merged is still on disk
+    write_answers(root, rep, definition)
+    assert "ended without a merge" in _refused(root, capsys)
+
+
+def test_a_removal_unit_for_a_legacy_loop_is_refused_before_anything_is_written(tmp_path, capsys, monkeypatch):
+    root, definition = _setup(tmp_path, legacy=True)
+    write_answers(root, rep, definition)
+    monkeypatch.setattr(cc.cextend.eunits, "units_after_gate", lambda *a, **k: [{"id": "Wt-1", "depends_on": []}])
+    before = sorted(p.name for p in campaign_dir(root).iterdir())
+    assert "never extended with a test removal" in _refused(root, capsys)
+    assert sorted(p.name for p in campaign_dir(root).iterdir()) == before   # no copy, no record, no lock
+
+
+def test_the_panel_voice_agent_has_no_tools_and_the_unit_text_hands_it_the_prompt_inline():
+    text = (Path(__file__).resolve().parents[1] / "agents" / "panel-voice.md").read_text(encoding="utf-8")
+    head = text.split("---")[1]
+    assert "\ntools:" not in head and "disallowedTools:" in head
+    for tool in ("Read", "Bash", "Glob", "Grep", "WebFetch", "Write", "Edit"):
+        assert tool in head.split("disallowedTools:")[1]
+    scope = json.loads((Path(__file__).resolve().parent / "fixtures" / "conversion_campaign" / "units_grade.json").read_text(encoding="utf-8"))
+    assert "pasted inline" in [u for u in scope if u["id"] == "Tq"][0]["scope"]

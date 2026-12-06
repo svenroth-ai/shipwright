@@ -34,8 +34,8 @@ def resolve(rec: dict, fresh: dict[str, dict], auth_on: bool) -> dict[str, dict]
         verdicts = {v: a["verdict"] for v, a in answers.items() if a["verdict"]}
         if not cand.get("eligible") or not fresh.get(tid, {}).get("eligible"):
             row["cause"] = "not_eligible"
-        elif not auth_on:
-            row["cause"] = "authorization_off"
+        elif not auth_on:   # a screened test says so first: the permission being off must not hide that its text was never sendable
+            row["cause"] = "screen" if cand.get("screen") or any(a["cause"] == "screen" for a in answers.values()) else "authorization_off"
         elif (cause := _cause(answers)) is not None:
             row["cause"] = cause
         else:

@@ -33,7 +33,7 @@ def git(root: Path, *args: str) -> str:
 
 
 def grant(**over) -> dict:
-    return {"version": 1, "repo": IDENT, "routes": {"gpt": ["codex", "openrouter"], "glm": ["openrouter"]}, "payload_class": auth.PAYLOAD_CLASS, "call_budget": 6,
+    return {"version": 1, "repo": IDENT, "routes": {"gpt": ["openrouter"], "glm": ["openrouter"]}, "payload_class": auth.PAYLOAD_CLASS, "call_budget": 6,
             "expires": (datetime.now(timezone.utc) + timedelta(days=3)).isoformat(), "confirmed_by": "the operator", "external": "yes", **over}
 
 

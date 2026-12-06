@@ -21,7 +21,8 @@ _VERDICT_KEYS = {"disposition", "reason", "needs_promise"}
 _MAX_REASON = 600
 _SECRETS = (
     ("private key", re.compile("-{5}BEGIN [A-Z ]*PRIV" + "ATE KEY-{5}")),   # assembled so that this file does not look like a key to a scanner
-    ("cloud or api key", re.compile(r"\b(?:AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})")),
+    ("cloud or api key", re.compile(r"\b(?:AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|[sr]k_live_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{30,})")),
+    ("hex key under a key or token name", re.compile(r"(?i)\b\w*(?:key|token|secret)\w*\s*[:=]\s*[\"']?[0-9a-f]{32}\b")),
     ("bearer token", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}")),
     ("secret assignment", re.compile(r"""(?i)\b(?:api[_-]?key|secret|passwd|password|token|auth)\w*\s*[:=]\s*["'][^"'\s]{12,}["']""")),
     ("email address", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]{2,}\b")),
@@ -91,13 +92,21 @@ def prompt(dossier: dict) -> str:
     return f"Decide for this test.\n<dossier>\n{data}\n</dossier>\nReply with the one JSON object only."
 
 
+def _no_duplicates(pairs: list[tuple[str, object]]) -> dict:
+    """A reply that names a key twice is not one clear answer (the second would silently win)."""
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
 def parse_verdict(text: str | None) -> tuple[dict | None, str]:
     """``(verdict, "")`` for a reply that is exactly one JSON object of the schema, else ``(None, why)``. The reason text is scrubbed here."""
     raw = (text or "").strip()
     if raw.startswith("```"):
         raw = raw.strip("`").removeprefix("json").strip()
     try:
-        data = json.loads(raw)
+        data = json.loads(raw, object_pairs_hook=_no_duplicates)
     except ValueError:
         return None, "the reply is not one JSON object"
     if not isinstance(data, dict) or set(data) != _VERDICT_KEYS:

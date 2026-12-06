@@ -105,12 +105,11 @@ def test_one_reservation_pays_for_one_dispatch_even_when_the_first_gpt_route_fai
     from lib import conversion_panel_voices as voices
     from lib import external_review_default_legs as legs
     sent = []
-    monkeypatch.setattr(legs, "is_codex_available", lambda: (True, ""))
     monkeypatch.setattr(legs, "review_codex", lambda *a, **k: sent.append("codex") or {"status": "error", "reason": "x"})
-    monkeypatch.setattr(legs, "review_openrouter", lambda *a, **k: sent.append("openrouter") or {"status": "success", "feedback": "{}"})
-    send = voices.default_transport({}, {"gpt": ["codex", "openrouter"], "glm": ["openrouter"]})
+    monkeypatch.setattr(legs, "review_openrouter", lambda *a, **k: sent.append("openrouter") or {"status": "error", "reason": "x"})
+    send = voices.default_transport({}, {"gpt": ["openrouter"], "glm": ["openrouter"]})
     reply = send("gpt", "s", "u")
-    assert sent == ["codex"] and reply["status"] == "error" and reply["route"] == "codex"
+    assert sent == ["openrouter"] and reply["status"] == "error" and reply["route"] == "openrouter"   # one dispatch, and never the Codex leg (it has tools)
 
 
 def test_an_unrefreshable_main_branch_turns_the_outside_voices_off_when_a_remote_exists(tmp_path):
@@ -134,10 +133,10 @@ def test_a_stored_keep_or_needs_promise_or_a_foreign_row_that_the_votes_do_not_g
     assert any("names no candidate" in p for p in prec.verify(sealed))
 
 
-def test_a_reply_that_names_a_claude_model_is_refused_on_the_codex_route_too(tmp_path):
+def test_a_reply_that_names_a_claude_model_is_refused(tmp_path):
     root, d, rec = make(tmp_path)
     by = panel.dossiers(DEFINITION, view(root), rec)
-    bad = {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "codex", "model": "anthropic/claude-opus-5-5"}
+    bad = {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "openrouter", "model": "anthropic/claude-opus-5-5"}
     from lib import conversion_panel_voices as voices
     entry = voices.ask_external(rec, Ledger(d / "l.json", 5), voice="gpt", test=ID, dossier=by[ID], transport=lambda *a: bad, now=lambda: NOW)
     assert entry["verdict"] is None and entry["cause"] == "refused"
