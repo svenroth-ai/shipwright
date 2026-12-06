@@ -40,9 +40,12 @@ def test_stage_names_the_slot_in_the_release_pathspec_and_renders_from_it(repo, 
     assert rec.REL in result["evidence_pathspec"]
     assert rec.REL in git(repo, "diff", "--cached", "--name-only").stdout
     dashboard = git(repo, "show", ":.shipwright/compliance/dashboard.md").stdout
-    assert "Audit for release v1.2.3" in dashboard and "unverified" in dashboard
+    # A1b: the release names its OWN audit (no --release-path was given, so the audit before the commit refused: unverified),
+    # and the carried record of the release before it is named as unverified too.
+    assert "Audit for release v1.2.4" in dashboard and "previous release audit (v1.2.3) unverified" in dashboard
     status, carried = rec.load(repo)
-    assert status == rec.VALID and carried["release"] == "v1.2.3" and carried["verified"] is False
+    assert status == rec.VALID and carried["release"] == "v1.2.4" and carried["verified"] is False
+    assert carried["previous_unverified"] == "v1.2.3"
 
 
 @pytest.mark.covers("FR-01.10/AC07")
@@ -85,3 +88,28 @@ def test_a_failed_slot_stage_unstages_the_seven_documents_too(repo, monkeypatch,
     assert out["status"] == "stage_failed" and out["unstage_failed"] == [] and out["unstaged"]
     assert "working tree still holds" in out["detail"]
     assert git(repo, "diff", "--cached", "--name-only").stdout.strip() == "" and not (repo / rec.REL).exists()
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_release_whose_audit_before_the_commit_failed_is_named_unverified_by_the_next_release(repo, monkeypatch, capsys):
+    from lib import release_audit_summary as summary_lib
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    record, _ = rec.build(release="v1.2.3", base_commit=base, ran=False, summary=None, expected_ids=None, ran_at="2026-12-05T10:00:00+00:00")
+    rec.write(repo, record)   # the audit before the commit did not complete: unverified, no open_ids
+    git(repo, "add", "-f", rec.REL)
+    git(repo, "commit", "-q", "-m", "chore(release): v1.2.3")
+    sha = git(repo, "rev-parse", "HEAD").stdout.strip()
+    monkeypatch.setattr(flow, "_card", lambda *a, **k: None)
+
+    def spawn(argv, **_):   # the audit after the commit runs and completes
+        summary_lib.write(argv[argv.index("--summary-out") + 1], {"coverage": {"complete": True}, "findings": {"findings": [{"status": "pass", "check_id": "Z9"}]}, "mirror": {"appended": 0}})
+        return {"ran": True, "detail": ""}
+
+    report: dict = {}
+    flow.run(repo, sha, report, lifecycle=Path("l.py"), spawn=spawn)
+    assert report["release_audit"]["verified"] is False   # nothing was compared with the audit before the commit
+    git(repo, "tag", "v1.2.3", sha)
+    git(repo, "update-ref", "refs/remotes/origin/main", sha)
+    assert docs.main(["--project-root", str(repo), "--stage", "--release", "v1.2.4"]) == 0
+    capsys.readouterr()
+    assert "previous release audit (v1.2.3) unverified" in git(repo, "show", ":.shipwright/compliance/dashboard.md").stdout

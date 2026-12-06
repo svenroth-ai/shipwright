@@ -236,7 +236,7 @@ def _read_snapshot_text(
     then ``None``.
     """
     try:
-        proc = _git(["show", f"{snapshot_sha}:{rel_path}"], cwd=project_root)
+        proc = _git(["show", f"{snapshot_sha}:{rel_path if snapshot_sha else './' + rel_path}"], cwd=project_root)   # "" = the index, read relative to the project
     except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
         return None, f"git unavailable: {exc!r}"
     if proc.returncode != 0:

@@ -198,8 +198,8 @@ def _check_g2(
     if not commits:
         return "pass", f"no commits since {tag}", []
 
-    stoplist = {s for s in (config.get("g2_stoplist") or [])
-                if isinstance(s, str)}
+    stoplist = {s for s in (config.get("g2_stoplist") or [])   # the release commit is never a finding, whatever the project's own list
+                if isinstance(s, str)} | {"release"}   # says: the audit before and after it sees one history either way
     aliases = _alias_lookup(config.get("g2_alias_map") or {})
     splits = _project_split_names(project_root)
     known = stoplist | aliases | splits

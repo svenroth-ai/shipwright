@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-a1b-audit-before-commit",
+  "date": "2026-12-06",
+  "section": "Iterate - change: release audit before the release commit (A1b)",
+  "title": "The release audit runs before the release commit and its record rides in that commit",
+  "context": "A1a left a release's documents naming the audit of the release before it, because the audit ran after the commit. Group E has no snapshot commit for the release yet.",
+  "decision": "refresh_compliance_docs.py --stage --release runs a candidate lifecycle scope (A-I on the working tree, Group E against the staged index, never mirrors), writes release-audit.json with open_ids, renders again and stages both; the post-commit audit compares ids read from the release commit.",
+  "consequences": "Documents name their own release's audit; one extra audit and render per release; 29 golden traces gain the record file (FC-1); a difference only tags unverified with a card, and the next banner says previous release audit unverified.",
+  "rationale": "Inside --stage both frozen drivers reach the same trace without a harness edit; the record carries the ids so no side file can go stale, as both architecture reviewers advised.",
+  "rejected": "A gitignored memo of the ids (redundant copy); a second call from release sync (needs a replay driver edit); a follow-up commit (record not in the tagged commit).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ""
+}

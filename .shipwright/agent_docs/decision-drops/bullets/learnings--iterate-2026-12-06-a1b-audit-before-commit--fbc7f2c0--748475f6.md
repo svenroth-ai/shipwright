@@ -1,0 +1,1 @@
+- (2026-12-06) changelog golden - a release step added inside refresh_compliance_docs.py --stage reaches the CLI and the frozen replay driver alike, so only trace files move; a second call from sync would have needed a replay edit. A hook keyed to sync never fires: the driver runs sync at fold-events. [-> iterate-2026-12-06-a1b-audit-before-commit]

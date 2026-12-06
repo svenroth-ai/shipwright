@@ -90,6 +90,7 @@
           "plugins/shipwright-changelog/tests/test_release_p3_fixes.py",
           "plugins/shipwright-changelog/tests/test_release_drift_sweep.py",
           "plugins/shipwright-changelog/tests/test_release_p4_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py",
           "plugins/shipwright-changelog/tests/test_release_p4_real_git.py",
           "plugins/shipwright-changelog/tests/test_release_p4_review_fixes.py",
           "plugins/shipwright-changelog/tests/test_release_p4_round2.py",

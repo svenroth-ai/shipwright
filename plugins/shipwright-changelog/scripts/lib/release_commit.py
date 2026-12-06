@@ -156,7 +156,7 @@ def commit_and_tag(rec: Recorder, plugin_root: Path, *, version: str,
     if unrelated:  # D25 (operator 2026-11-26): stop before anything is staged or committed, and name what is in the way
         return _failed(rec, "unrelated_changes", 1, unrelated=unrelated,
                        message="the working tree has changes that are not part of this release: " + ", ".join(unrelated)
-                               + "; stash or remove them, then run commit-and-tag again (nothing was staged or committed)")
+                               + "; stash or remove them, run sync again (the audit before the commit refused on them, so the record says unverified), then run commit-and-tag again (nothing was staged or committed)")
     rec.run("git-add-changelog", ["git", "add", "CHANGELOG.md"])  # the three adds are outside the chain, as in the prose
     if log or docs:
         rec.run("git-add-log", ["git", "add", *log, *docs])

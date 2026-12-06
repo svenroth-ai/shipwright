@@ -2,7 +2,7 @@
   "all_commits": {
     "origin": [
       "chore(release): record changelog event for v1.3.0@10#f15f34e3",
-      "chore(release): v1.3.0@9#78147a36",
+      "chore(release): v1.3.0@9#97cc901e",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -14,7 +14,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v1.3.0@10#f15f34e3",
-      "chore(release): v1.3.0@9#78147a36",
+      "chore(release): v1.3.0@9#97cc901e",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -253,6 +253,7 @@
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
+        ".shipwright/compliance/release-audit.json": "<masked:judgement>",
         ".shipwright/compliance/sbom.md": "<masked:judgement>",
         ".shipwright/compliance/test-evidence.md": "<masked:judgement>",
         ".shipwright/compliance/test-traceability.json": "<masked:judgement>",
@@ -270,6 +271,10 @@
         },
         {
           "path": ".shipwright/compliance/dashboard.md",
+          "status": "A"
+        },
+        {
+          "path": ".shipwright/compliance/release-audit.json",
           "status": "A"
         },
         {
@@ -330,7 +335,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@9#78147a36",
+        "target": "chore(release): v1.3.0@9#97cc901e",
         "type": "tag"
       }
     }
@@ -352,7 +357,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@9#78147a36",
+        "target": "chore(release): v1.3.0@9#97cc901e",
         "type": "tag"
       }
     }
@@ -430,7 +435,8 @@
           ".shipwright/compliance/sbom.md",
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
-          ".shipwright/compliance/traceability-matrix.md"
+          ".shipwright/compliance/traceability-matrix.md",
+          ".shipwright/compliance/release-audit.json"
         ],
         "status": "ok"
       },
