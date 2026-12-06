@@ -4,9 +4,9 @@
     "date": "2026-12-06",
     "unit": {
       "status": "passed",
-      "passed": 19004,
+      "passed": 19005,
       "skipped": 44,
-      "total": 19048
+      "total": 19049
     },
     "integration": {
       "status": "passed",
@@ -31,9 +31,9 @@
       "surface": "cli",
       "runner": "uv run pytest shared/tests/test_release_audit_record.py shared/tests/test_release_audit_promote.py shared/tests/test_release_audit_default_branch.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "tests_run": 54,
+      "tests_run": 55,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1a\\.shipwright\\runs\\iterate-2026-12-05-a1a-audit-record-banner\\surface_verification.log",
-      "timestamp": "2026-12-06T09:43:06.609Z",
+      "timestamp": "2026-12-06T10:05:43.306Z",
       "attempts": 1
     },
     "test_completeness": {
