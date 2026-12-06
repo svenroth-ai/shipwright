@@ -29,10 +29,18 @@ def _result(ids: list[str]) -> dict:
     return {"coverage": {"complete": True}, "findings": {"findings": findings}, "mirror": {"appended": 0}}
 
 
-def _local(tmp_path, **over) -> dict:
-    record, _ = rec.build(release="v1.2.3", base_commit=SHA, ran=True, summary=summary_lib.summarize(_result(["A1"])),
+def _local(tmp_path, *, tag: bool = True, **over) -> dict:
+    """The local record of an audited release; by default the release commit exists and carries the release's tag."""
+    if not (tmp_path / ".git").exists():
+        _repo(tmp_path)
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=tmp_path, capture_output=True).returncode != 0:
+        _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "init")
+    head = _git(tmp_path, "rev-parse", "HEAD").strip()
+    record, _ = rec.build(release="v1.2.3", base_commit=head, ran=True, summary=summary_lib.summarize(_result(["A1"])),
                           expected_ids=["Q7"], ran_at=NOW)
     record.update(over)
+    if tag:
+        _git(tmp_path, "tag", "-f", record["release"], head)
     rec.write(tmp_path, record, rec.RUNTIME_REL)
     return record
 
@@ -151,3 +159,22 @@ def test_a_project_in_a_subfolder_keeps_its_local_record_inside_the_project(tmp_
     project.mkdir(parents=True)
     assert flow._local_root(project).samefile(project)
     assert flow._local_root(tmp_path / "repo").samefile(tmp_path / "repo")
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_a_record_of_an_untagged_or_retagged_release_is_not_carried(tmp_path, capsys):
+    _local(tmp_path, tag=False)                              # the release aborted before its tag was made
+    assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
+    assert "not carried" in capsys.readouterr().err
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "the re-cut release commit")
+    _git(tmp_path, "tag", "v1.2.3")                          # the tag now marks another commit than the record's base
+    assert flow.promote(tmp_path)[0] is False and not (tmp_path / rec.REL).exists()
+    _local(tmp_path)                                         # an audit of the re-cut commit, tagged: carried
+    assert flow.promote(tmp_path)[0] is True and rec.load(tmp_path)[1]["release"] == "v1.2.3"
+
+
+@pytest.mark.covers("FR-01.10/AC07")
+def test_an_annotated_release_tag_marks_the_record_just_like_a_lightweight_one(tmp_path):
+    _local(tmp_path, tag=False)
+    _git(tmp_path, "-c", "user.email=t@example.org", "-c", "user.name=t", "tag", "-a", "v1.2.3", "-m", "Release v1.2.3")
+    assert flow.promote(tmp_path)[0] is True

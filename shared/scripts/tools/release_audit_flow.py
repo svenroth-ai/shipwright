@@ -87,7 +87,7 @@ def _run(root: Path, sha: str, report: dict, lifecycle: Path, spawn, release_hin
             audit["findings_summary"] = {k: findings[k] for k in ("failing", "mirrored", "triage")}
         sys.stderr.write(summary_line(findings) + "\n")
     else:
-        sys.stderr.write(f"[compliance] release audit did not complete: {audit['detail']}. The release goes ahead; "
+        sys.stderr.write(f"[compliance] release audit did not complete: {' '.join(str(audit['detail']).split())[:200]}. The release goes ahead; "
                          "it is recorded as unverified and a triage card names it.\n")
         report["status"] = "verified_release_audit_incomplete"
     return _record(root, sha, report, audit, findings, release_hint, expected_ids, clock)
@@ -122,13 +122,37 @@ def _local_root(root: Path) -> Path:
     return top / inside if inside else top
 
 
+def _tag_marks_record(root: Path, local_root: Path) -> bool:
+    """``True`` unless the local record names a release whose tag is missing or sits on another commit.
+
+    The record is written right after the audit, before the manifests are verified and the tag is made. A release that
+    aborts there and is cut again must not leave its first attempt's record in the next release's documents. Fail-safe:
+    anything this cannot prove (no tag, a tag on a rebased commit) skips the record; it never carries a wrong claim.
+    """
+    status, local = record_lib.load(local_root, record_lib.RUNTIME_REL)
+    if status != record_lib.VALID or local is None or not local.get("base_commit"):
+        return True   # nothing to judge here: the record layer decides (an absent or damaged record is not carried)
+    release = local["release"]
+    for tag in dict.fromkeys((release, "v" + release.lstrip("v"))):
+        done = git(root, "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}")
+        tip = (done.stdout or "").strip()
+        if done.returncode == 0 and tip.startswith(local["base_commit"]):
+            return True
+    sys.stderr.write(f"[compliance] release audit record for {release} not carried: no tag {release} on its base commit "
+                     f"{local['base_commit'][:7]} (an aborted release, or a rewritten one)\n")
+    return False
+
+
 def promote(root: Path) -> tuple[bool, bytes | None]:
     """Release producer (``--stage``), BEFORE the documents are regenerated: carry the local post-commit record into
     the committed slot, so the banner the documents render is the record the release commit will carry."""
     path = root / record_lib.REL
     before = path.read_bytes() if path.is_file() else None
     try:
-        return record_lib.promote(root, _local_root(root)), before
+        local_root = _local_root(root)
+        if not _tag_marks_record(root, local_root):
+            return False, before
+        return record_lib.promote(root, local_root), before
     except Exception:  # noqa: BLE001 - a record that cannot be carried is no reason to stop a release
         return False, before
 

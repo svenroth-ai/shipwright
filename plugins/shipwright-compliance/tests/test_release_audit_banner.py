@@ -17,10 +17,13 @@ from scripts.lib._audit_disclosure_render import freshness_note, render_consiste
 from scripts.lib.audit_disclosure import CONFIG_FILE, record_audit_run
 
 _SHARED_LIB = str(Path(__file__).resolve().parents[3] / "shared" / "scripts" / "lib")
-sys.path.append(_SHARED_LIB)
+_added = _SHARED_LIB not in sys.path
+if _added:
+    sys.path.append(_SHARED_LIB)
 import release_audit_record as rar  # noqa: E402
 
-sys.path.remove(_SHARED_LIB)
+if _added:
+    sys.path.remove(_SHARED_LIB)
 
 _AS_OF = "2026-12-05T12:00:00+00:00"
 _SHA = "abc1234" + "0" * 33

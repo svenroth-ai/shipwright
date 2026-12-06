@@ -22,7 +22,7 @@ Compliance documents say "cross-check last ran 2026-07-28 FAIL" forever, because
 - [ ] AC1: A failed, an incomplete and a mismatching release audit each exit 0 (the tag follows), leave one triage card and `verified: false`.
 - [ ] AC2: An on-demand audit run never changes the release slot; the release slot is a file of its own.
 - [ ] AC3: Old records without the new keys still render; a damaged one is "unreadable", not "never run".
-- [ ] AC4: A fresh clone after the next release or documents-only `--pr` refresh commit reads the unverified state.
+- [ ] AC4: A fresh clone after the next release or documents-only `--pr` refresh commit reads the unverified state. Scope: the local record exists only in the main checkout that cut the release, and it is carried only when the release's tag marks the audited base commit (an aborted, re-cut or rewritten release is skipped); another clone or machine that cuts the next release carries nothing, and a failed local write only prints "record not written".
 - [ ] AC5: The banner names the release and its base commit first, so it cannot be mistaken for the current release's, and shows on-demand runs second.
 - [ ] AC6: `--expect-open-ids` is inert when absent (no comparison, no mismatch); it only feeds A1b's pre-commit set.
 

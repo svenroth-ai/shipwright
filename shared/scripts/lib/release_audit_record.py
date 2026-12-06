@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -127,7 +128,7 @@ def write(root: Path | str, record: dict, rel: str = REL) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     scratch = Path(root) / RUNTIME_REL
     scratch.parent.mkdir(parents=True, exist_ok=True)
-    part = scratch.with_name(path.name + ".part")   # never beside a tracked slot: a torn temp file there would block the release as an unrelated change
+    part = scratch.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.part")   # never beside a tracked slot: a torn temp file there would block the release as an unrelated change
     try:
         part.write_text(json.dumps({"schema": 1, SLOT: record}, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         os.replace(part, path)

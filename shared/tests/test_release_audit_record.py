@@ -161,9 +161,8 @@ def test_an_audit_is_verified_only_on_a_complete_readable_summary(ran, summary, 
 @pytest.mark.covers("FR-01.10/AC07")
 def test_a_refused_stage_puts_the_committed_slot_back(tmp_path):
     _local(tmp_path)
-    changed, before = flow.promote(tmp_path)
-    assert changed and (tmp_path / rec.REL).is_file()
-    flow.unpromote(tmp_path, before)
+    assert rec.promote(tmp_path) and (tmp_path / rec.REL).is_file()
+    flow.unpromote(tmp_path, None)
     assert not (tmp_path / rec.REL).exists()
 
 
