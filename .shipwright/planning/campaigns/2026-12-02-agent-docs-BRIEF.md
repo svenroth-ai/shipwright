@@ -31,6 +31,16 @@ Base: `origin/main` = `3840c5409`. Sources: the docs-weight survey of 2026-12-02
 - Every unit states **Reaches customers: yes/no** and, for yes, what a consumer project sees.
 - Each unit's AC decision names its FR (ongoing changes: FR-01.11; not verified per unit).
 
+### Frozen changes
+
+| id | unit | frozen files (glob, comma separated) | decision |
+|---|---|---|---|
+| FC-1 | A1b | plugins/shipwright-changelog/tests/golden/*.trace.json | The release audit runs before the release commit; the golden traces follow the new order (operator approved 2026-12-06) |
+| FC-2 | B1 | plugins/shipwright-changelog/tests/golden/*.trace.json | Release routing as described in unit B1 of this brief; the golden traces follow (operator approved 2026-12-06) |
+| FC-3 | C1 | plugins/shipwright-changelog/tests/golden/*.trace.json | As described in unit C1 of this brief; the golden traces follow (operator approved 2026-12-06) |
+
+The table covers trace files only. The guard files (`golden.lock.json`, `promise.lock.json`, `approved_deltas.json`, `test_trace_freeze.py`, `golden_lock.py`, `golden_trace.py`, the plugin `pyproject.toml` and `conftest.py`, and the other guard names of `docs/frozen-file-approval.md`) and `SKILL.md`, and every other frozen file (references, pins, scenario and harness code), are not covered and still need the operator's own words per unit (authority kind `chat` with a reason), and a unit's golden entries cite `authority: {kind: brief_decision, ref: ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"}` for A1b (`#FC-2` for B1, `#FC-3` for C1).
+
 ## 1. Verified facts (`origin/main`, file:line)
 
 **Audit banner.** Rendered by `_audit_disclosure_render.py:95-121` into the five compliance mds from `last_audit`/`last_full_audit` in `shipwright_compliance_config.json` (`audit_disclosure.py:56-58`). The only writer, `record_audit_run` (`:213-275`), is called only by on-demand `run_audit.py:102-109`. The lifecycle audit (`audit_compliance_lifecycle.py:52-67`) never records. It runs after the release commit (`release_commit.py:173-178`); scope `release` requires a verified release commit and refuses a dirty tree (`:229-239`) and may mirror or dismiss findings (`:58-66`, `may_mirror`); the release state is `.shipwright/runtime/release_state.json` (`release_commit.py:37`), gitignored by `/.shipwright/*` (`.gitignore:157`); and an incomplete run already **blocks the tag** (`refresh_compliance_docs.py:190-200` returns 1, `release_commit.py:179-180`). Group E compares regenerated docs with the latest snapshot *commit* (`audit_staleness.py:164-215`: `Run-ID:` or `chore(release)`), so a pre-commit run and the post-commit run compare against different baselines. `REFRESH_SET` is pinned to seven files and to the compliance directory (`test_compliance_refresh.py:64-85`, `EXCLUDED` for second producers).

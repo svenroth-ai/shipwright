@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-agent-docs-brief-frozen-changes",
+  "date": "2026-12-06",
+  "section": "Iterate - change: frozen-changes table in the agent-docs brief",
+  "title": "agent-docs brief carries a Frozen changes table (FC-1..FC-3)",
+  "context": "The agent-docs units A1b, B1 and C1 change changelog golden traces on purpose; the F11 frozen-authority gate needs an FC row of a brief on the base commit.",
+  "decision": "Add the table to the brief, one row per unit, glob plugins/shipwright-changelog/tests/golden/*.trace.json, operator approved 2026-12-06; guard files and SKILL.md stay out and need chat authority.",
+  "consequences": "The three units can cite brief_decision refs #FC-1..#FC-3 for trace changes. Open: the gate compares the row unit with SHIPWRIGHT_LOOP_UNIT_ID, a campaign wave exports a sentinel, so unit-bound rows may not resolve there.",
+  "rationale": "Mirrors the table shape of docs/frozen-file-approval.md exactly (_FC_ROW).",
+  "rejected": "Unit '*' rows: widen each row to every unit; kept unit-bound as the operator specified.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}
