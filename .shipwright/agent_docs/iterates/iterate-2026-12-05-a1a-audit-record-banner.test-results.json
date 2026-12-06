@@ -4,15 +4,15 @@
     "date": "2026-12-06",
     "unit": {
       "status": "passed",
-      "passed": 18892,
-      "skipped": 64,
-      "total": 18956
+      "passed": 19004,
+      "skipped": 44,
+      "total": 19048
     },
     "integration": {
       "status": "passed",
-      "passed": 705,
+      "passed": 707,
       "skipped": 1,
-      "total": 706
+      "total": 708
     },
     "pgtap": {
       "status": "not_run"
@@ -33,7 +33,7 @@
       "exit_code": 0,
       "tests_run": 54,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1a\\.shipwright\\runs\\iterate-2026-12-05-a1a-audit-record-banner\\surface_verification.log",
-      "timestamp": "2026-12-06T09:22:34.149Z",
+      "timestamp": "2026-12-06T09:43:06.609Z",
       "attempts": 1
     },
     "test_completeness": {

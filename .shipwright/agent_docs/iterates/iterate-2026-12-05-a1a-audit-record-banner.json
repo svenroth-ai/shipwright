@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-05-a1a-audit-record-banner",
-  "date": "2026-12-06T09:22:34.620884Z",
-  "event_at": "2026-12-06T06:14:44.530844+00:00",
+  "date": "2026-12-06T09:46:27.738409Z",
+  "event_at": "2026-12-06T08:42:29.469189+00:00",
   "type": "change",
   "complexity": "medium",
   "prior_source": "keyword",
@@ -65,7 +65,7 @@
     "exit_code": 0,
     "tests_run": 54,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A1a\\.shipwright\\runs\\iterate-2026-12-05-a1a-audit-record-banner\\surface_verification.log",
-    "timestamp": "2026-12-06T09:22:34.149Z",
+    "timestamp": "2026-12-06T09:43:06.609Z",
     "attempts": 1
   },
   "exemptions": {
