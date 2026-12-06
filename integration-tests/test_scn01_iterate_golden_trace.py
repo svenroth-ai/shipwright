@@ -11,6 +11,7 @@ regenerate it only on purpose: ``uv run integration-tests/_scn01_trace.py --rege
 from __future__ import annotations
 
 import difflib
+import json
 import sys
 import time
 from pathlib import Path
@@ -59,7 +60,10 @@ def test_the_change_is_built_test_first_checked_and_merged(first):
     assert [r for r in run.verifier if r[0] in ("FAIL", "WARN")] == [], "the F11 verifier has no error and no warning"
     assert _step(run, "verify")[0].exit_code == 0
     assert _step(run, "merge")[-1].output == {"status": "MERGED"}
-    assert not (run.scratch.stub_state / "unseamed.jsonl").exists(), "no call reached a real gh"
+    # a bare gh may be probed (--version, auth status: both harmless); a call that tried to ACT was refused with exit 4
+    bare = run.scratch.stub_state / "unseamed.jsonl"
+    acted = [json.loads(ln) for ln in bare.read_text(encoding="utf-8").splitlines() if ln.strip()] if bare.is_file() else []
+    assert [c for c in acted if c.get("argv", [""])[:1] not in (["--version"], ["auth"])] == [], "no call reached a real gh"
     assert all(call["exit"] == 0 for call in run.scratch.gh_argv_log())
     # relationships the normalised trace hides (it replaces every SHA): the merge is pinned to the head the verifier saw,
     # and what landed on the host's main is exactly the verified tree
