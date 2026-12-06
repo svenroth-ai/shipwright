@@ -141,27 +141,116 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_panel.py",
+          "line": 51,
+          "finding": "dossiers() raises for one unreadable candidate source, so the panel fails for all (fail-safe).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/conversion_panel.py",
+          "line": 73,
+          "finding": "check exits 2 not 1 for an unsound record (load raises first).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_panel_record.py",
+          "line": 77,
+          "finding": "record_hash is only used by a test.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/plugin-conversion-rules.md",
+          "line": 109,
+          "finding": "check docs were stale (fixed).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_panel.py",
+          "line": 69,
+          "finding": "restart message overpromised (fixed).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-06T13:24:19.158915+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a39e27d043e0ad9fa5a7a0bac4a130c678d7c6e5"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": null,
+          "line": null,
+          "finding": "check exit 0 means the record is finished",
+          "suggestion": "check does not require sealed_at; sealing is enforced by the acceptance list and by extend",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "ledger budget is the number of reservations",
+          "suggestion": "no lock against two parallel external runs; single runner is a stated limit",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "authorization grants exactly one plugin",
+          "suggestion": "no plugin key in the authorization; scope comes from its path",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "coupling",
+          "file": null,
+          "line": null,
+          "finding": "acceptance list is clean",
+          "suggestion": "duplicate line removed",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-06T13:24:12.804951+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a39e27d043e0ad9fa5a7a0bac4a130c678d7c6e5"
     },
     "external_code": {
       "review_type": "external_code",
