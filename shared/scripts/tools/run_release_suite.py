@@ -51,7 +51,9 @@ CONFIG_REL = "shared/config/scenario_selection.json"
 DEFAULT_BUDGET_MINUTES = 30.0
 _SECRET = re.compile(r"(KEY|TOKEN|SECRET|PASSW|CREDENTIAL|(?:^|_)(?:PAT|PWD|AUTH)(?:_|$))", re.IGNORECASE)
 _TAIL = 900
-_SKIPPED = re.compile(r"\b\d+ skipped\b")
+# a pytest summary that says a test did not run and still passed: the scenario was not run in full
+_NOT_RUN = re.compile(r"\b\d+ (skipped|deselected|xfailed|xpassed)\b")
+MAX_BUDGET_MINUTES = 1440.0  # a day: far beyond any sane suite, far below what a wait call can overflow on any platform
 # the way CI and F0 start a test root (uv provides pytest); --offline: the suite never resolves a package over the network, a cold
 # uv cache fails the scenario with uv's own message instead of downloading
 UV_PYTEST = ("uv", "run", "--offline", "--with", "pytest", "--with", "pytest-mock", "pytest")
@@ -87,7 +89,7 @@ def budget_of(config: Path) -> float:
         value = float(value)
     except (OSError, ValueError, AttributeError, TypeError):
         return DEFAULT_BUDGET_MINUTES
-    return value if math.isfinite(value) and value > 0 else DEFAULT_BUDGET_MINUTES  # NaN, zero or negative would switch the deadline off
+    return value if math.isfinite(value) and 0 < value <= MAX_BUDGET_MINUTES else DEFAULT_BUDGET_MINUTES  # NaN, zero, negative or absurd would switch the deadline off
 
 
 def _kill_tree(proc: subprocess.Popen) -> None:
@@ -139,25 +141,26 @@ def run_scenario(root: Path, scenario: str, runs: list[dict], deadline: float, e
     for run in runs:
         left = deadline - time.monotonic()
         if left <= 0:
-            result.update(status="timeout" if result["failed_roots"] or run is not runs[0] else "not_run",
+            result.update(status="failed" if result["status"] == "failed" else ("timeout" if run is not runs[0] else "not_run"),  # a failure stays a failure, only the label
                           tail="the suite deadline was reached before this test root started")
             result["failed_roots"].append(run["root"])
             break
         try:
-            proc = _run_limited([*pytest_cmd, *run["args"], "-q", "-p", "no:cacheprovider"], root, env, left)
+            proc = _run_limited([*pytest_cmd, *run["args"], "-q", "-p", "no:cacheprovider", "-m", ""], root, env, left)  # -m "": the ini filters (not slow, not empirical) do not hide a bound test
         except OSError as exc:
             result.update(status="failed", tail=f"cannot start uv: {exc}")
             result["failed_roots"].append(run["root"])
             break
         except subprocess.TimeoutExpired:
-            result.update(status="timeout", tail=f"pytest {run['root']} was still running at the suite deadline and was stopped")
+            result.update(status="failed" if result["status"] == "failed" else "timeout",
+                          tail=f"pytest {run['root']} was still running at the suite deadline and was stopped")
             result["failed_roots"].append(run["root"])
             break
         if proc.returncode != 0:
             result.update(status="failed", tail=(proc.stdout + proc.stderr)[-_TAIL:])
             result["failed_roots"].append(run["root"])
-        elif _SKIPPED.search(proc.stdout):  # exit 0 with skipped tests: a scenario that did not run is not green
-            result.update(status="failed", tail="skipped tests in a scenario run (a scenario must run in full): " + proc.stdout[-_TAIL:])
+        elif (hit := _NOT_RUN.search(proc.stdout)):  # exit 0 with tests that did not run: a scenario that did not run in full is not green
+            result.update(status="failed", tail=f"{hit.group(0)} in a scenario run (a scenario must run in full): " + proc.stdout[-_TAIL:])
             result["failed_roots"].append(run["root"])
     result["minutes"] = round((time.monotonic() - started) / 60, 2)
     return result
@@ -171,6 +174,8 @@ def run_suite(root: Path, config: Path, *, budget_minutes: float | None = None, 
     bound, broken = bind(root, [f for f in files if f.endswith(".py")])
     scenarios = intent_scenarios(root)
     budget = float(budget_minutes if budget_minutes is not None else budget_of(config))
+    if not (math.isfinite(budget) and 0 < budget <= MAX_BUDGET_MINUTES):
+        raise ConfigError(f"the budget must be a positive number of minutes up to {MAX_BUDGET_MINUTES:g}, got {budget}")
     answer: dict = {"suite_version": SUITE_VERSION, "status": "passed", "budget_minutes": budget, "minutes": 0.0, "scenarios": [],
                     "failed": [], "unbound": {s: unbound[s] for s in scenarios if s in unbound}, "detail": "", **tree_state(root)}
     problems = check(bound, broken, scenarios, limits, unbound)

@@ -136,3 +136,39 @@ def test_the_suite_version_and_config_path_of_the_tool_and_the_gate_agree():
 def test_a_green_answer_that_shows_no_green_scenario_or_contradicts_itself_is_no_green(tmp_path, plugin_root, bad):
     code, out = run_prepare(_with_suite(tmp_path), plugin_root, ok_runner(**_suite(dict(GREEN, **bad))))
     assert code == 1 and out["release_suite"]["status"] == "unavailable"
+
+
+def test_an_override_that_meets_a_release_started_during_the_suite_records_it_and_does_not_reuse_its_state(tmp_path, plugin_root):
+    """The suite runs for minutes: a driven release of the same version may write its run state meanwhile. The second look must keep
+    the take-over record (it was thrown away once), so the override is recorded and the other release's run id is not reused."""
+    from .test_release_concurrent import PR, STATE
+
+    def suite_answer(_argv):  # the other release starts while the suite runs
+        release_runstate.save(tmp_path, {**STATE, "waiting_for_merge": True, "pr_url": PR, "on_trunk": False})
+        return {"stdout": json.dumps(GREEN)}
+
+    code, out = run_prepare(_with_suite(tmp_path), plugin_root, ok_runner(**{"release-suite": suite_answer}), take_over=True)
+    state = release_runstate.stored(tmp_path, out["version"])
+    assert code == 0 and state["run_id"] != "run-auto" and state["took_over"]["run_id"] == "run-auto"
+    assert not state.get("waiting_for_merge") and any("--take-over-release" in n for n in out["notices"])
+
+
+def test_without_the_override_a_release_started_during_the_suite_is_refused(tmp_path, plugin_root):
+    from .test_release_concurrent import PR, STATE
+
+    def suite_answer(_argv):
+        release_runstate.save(tmp_path, {**STATE, "waiting_for_merge": True, "pr_url": PR, "on_trunk": False})
+        return {"stdout": json.dumps(GREEN)}
+
+    code, out = run_prepare(_with_suite(tmp_path), plugin_root, ok_runner(**{"release-suite": suite_answer}))
+    assert code == 1 and out["reason"] == "automatic_release_in_progress"
+
+
+@pytest.mark.parametrize(("config", "expected"), [('{"release_suite": {"budget_minutes": 12}}', 12.0), ('{"release_suite": {"budget_minutes": NaN}}', 30.0),
+                                                  ('{"release_suite": {"budget_minutes": -5}}', 30.0), ('{"release_suite": {"budget_minutes": 1e6}}', 30.0),
+                                                  ('{"release_suite": {"budget_minutes": "x"}}', 30.0), ("not json", 30.0), ("{}", 30.0)])
+def test_the_gate_reads_a_usable_budget_and_falls_back_to_thirty_for_any_other(tmp_path, config, expected):
+    path = tmp_path / "shared" / "config" / "scenario_selection.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(config, encoding="utf-8")
+    assert release_suite_gate._budget(tmp_path) == expected

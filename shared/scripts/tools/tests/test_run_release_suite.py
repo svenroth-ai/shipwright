@@ -182,13 +182,69 @@ def test_a_budget_that_would_switch_the_deadline_off_falls_back_to_the_default(t
         assert rrs.budget_of(cfg) == rrs.DEFAULT_BUDGET_MINUTES
 
 
-def test_a_grandchild_that_outlives_its_parent_cannot_hold_the_suite_past_the_deadline(tmp_path):
+def test_a_grandchild_orphaned_before_the_kill_cannot_hold_the_suite_past_the_deadline(tmp_path):
+    """The real case: the grandchild's parent has already exited, so a kill that walks the tree from the top never reaches it, and it
+    keeps the output handle open. With pipes the read waits for it (25 s here); with files it returns at the deadline."""
     code = ("import subprocess, sys, time\n"
-            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+            "orphan = \"import time; time.sleep(25)\"\n"
+            "subprocess.run([sys.executable, '-c', 'import subprocess, sys; subprocess.Popen([sys.executable, \"-c\", \"%s\"])' % orphan])\n"
             "time.sleep(120)\n")
     script = tmp_path / "spawn.py"
     script.write_text(code, encoding="utf-8")
     started = time.monotonic()
     with pytest.raises(subprocess.TimeoutExpired):
-        rrs._run_limited([sys.executable, str(script)], tmp_path, dict(os.environ), 2)
-    assert time.monotonic() - started < 60
+        rrs._run_limited([sys.executable, str(script)], tmp_path, dict(os.environ), 3)
+    assert time.monotonic() - started < 15
+
+
+def test_a_scenario_that_failed_stays_failed_when_the_deadline_passes_before_its_next_root(tmp_path, monkeypatch):
+    runs = [{"root": "plugins/p/tests", "args": ["a"]}, {"root": "plugins/q/tests", "args": ["b"]}]
+    real = time.monotonic
+    jump = {"by": 0.0}
+
+    def failing_root(argv, cwd, env, timeout):
+        jump["by"] = 1000.0  # the suite deadline passes while the first root fails
+        return subprocess.CompletedProcess(argv, 1, "1 failed", "")
+
+    monkeypatch.setattr(rrs, "_run_limited", failing_root)
+    monkeypatch.setattr(rrs.time, "monotonic", lambda: real() + jump["by"])
+    row = rrs.run_scenario(tmp_path, "SCN-03", runs, real() + 60, {}, PY)
+    assert row["status"] == "failed" and row["failed_roots"] == ["plugins/p/tests", "plugins/q/tests"]
+
+_INI = '[tool.pytest.ini_options]\naddopts = "-m \'not slow\'"\nmarkers = ["slow: slow", "scenario: scenario"]\n'
+
+
+def test_a_slow_marked_test_is_run_in_the_suite_and_a_red_one_makes_the_scenario_red(tmp_path):
+    body = ('import pytest\npytestmark = pytest.mark.scenario("SCN-03")\n\n\n@pytest.mark.slow\ndef test_slow():\n    assert 1 == 2\n\n\n'
+            'def test_fast():\n    pass\n')
+    root = _repo(tmp_path, {"pyproject.toml": _INI, "plugins/p/tests/test_a.py": body, "plugins/q/tests/test_b.py": _test("SCN-04")})
+    answer = _run(root)
+    assert answer["failed"] == ["SCN-03"] and "assert 1 == 2" in answer["scenarios"][0]["tail"]  # the ini filter did not hide it
+
+
+@pytest.mark.parametrize(("name", "decorated"), [("xfail", "@pytest.mark.xfail\ndef test_x():\n    assert 1 == 2\n"),
+                                                  ("xpass", "@pytest.mark.xfail\ndef test_x():\n    pass\n"),
+                                                  ("deselect", "def test_x():\n    pass\n")])
+def test_tests_that_did_not_run_in_full_make_the_scenario_red(tmp_path, name, decorated):
+    body = f'import pytest\npytestmark = pytest.mark.scenario("SCN-03")\n\n\n{decorated}'
+    files = {"plugins/p/tests/test_a.py": body, "plugins/q/tests/test_b.py": _test("SCN-04")}
+    if name == "deselect":  # a conftest that drops the test: exit 0 and "1 deselected"
+        files["plugins/p/tests/conftest.py"] = ("def pytest_collection_modifyitems(config, items):\n"
+                                                "    config.hook.pytest_deselected(items=list(items))\n    items[:] = []\n")
+    root = _repo(tmp_path, files)
+    answer = _run(root)
+    assert answer["failed"] == ["SCN-03"] and name[:5] in answer["scenarios"][0]["tail"].replace("xpassed", "xpass")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -1.0, 0.0, 1e6, 71000.1])
+def test_an_unusable_budget_is_refused_not_run(tmp_path, bad):
+    root = _repo(tmp_path, {"plugins/p/tests/test_a.py": _test("SCN-03"), "plugins/q/tests/test_b.py": _test("SCN-04")})
+    with pytest.raises(rrs.ConfigError):
+        _run(root, budget_minutes=bad)
+
+
+def test_the_cli_refuses_a_nan_budget_with_exit_two(tmp_path):
+    root = _repo(tmp_path, {"plugins/p/tests/test_a.py": _test("SCN-03"), "plugins/q/tests/test_b.py": _test("SCN-04")})
+    done = subprocess.run([sys.executable, str(Path(rrs.__file__)), "--project-root", str(root), "--budget-minutes", "nan"],
+                          capture_output=True, text=True, check=False, timeout=60)
+    assert done.returncode == 2 and "budget" in done.stderr

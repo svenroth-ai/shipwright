@@ -1329,7 +1329,7 @@ After build completes: shows split summary table. After test completes: shows te
 > after the version is chosen and checked and BEFORE the run state, the upgrade notes or any drop is written. The tool runs every
 > bound scenario of `intent.md` in full (one pytest process per test root through `uv run --offline`, scenarios in id order; the
 > tests get no secret-shaped variable and `gh` aimed at `gh.invalid`, so the suite needs no network and never touches the real
-> GitHub). It is a GATE, unlike the drift sweep below: a red scenario, a scenario that timed out, bindings that disagree with the
+> GitHub). A scenario is green only when its tests ran in full: pytest runs with the ini mark filters off (`-m ""`), and a summary with skipped, deselected, xfailed or xpassed tests is red. The concurrent-release check runs once more after the suite (it takes minutes), and an override that meets a release started meanwhile is recorded like the first. It is a GATE, unlike the drift sweep below: a red scenario, a scenario that timed out, bindings that disagree with the
 > intent or the config, and a tool that gives no usable answer (or an exit code that disagrees with its answer) each stop `prepare`
 > with `reason: release_suite_red` (exit 1) and a message that names every scenario that is not green. **Slower than the budget is
 > red:** `release_suite.budget_minutes` (config, 30) is a deadline for the whole suite, the tool kills the process tree of what

@@ -28,6 +28,7 @@ KEY = "release-suite"
 CONFIG_REL = "shared/config/scenario_selection.json"
 SUITE_VERSION = 1  # the answer shape this module reads; shared/scripts/tools/run_release_suite.py prints the same number
 DEFAULT_BUDGET_MINUTES = 30.0
+MAX_BUDGET_MINUTES = 1440.0  # the same bound as run_release_suite.py: a larger value falls back to the default
 MARGIN_MINUTES = 10.0  # the runner waits this long beyond the suite's own deadline before it gives up on the tool
 _STATUSES = ("passed", "failed", "inconsistent", "not_applicable")
 
@@ -41,7 +42,7 @@ def _budget(root: Path) -> float:
         value = float(json.loads((root / CONFIG_REL).read_text(encoding="utf-8")).get("release_suite", {}).get("budget_minutes", DEFAULT_BUDGET_MINUTES))
     except (OSError, ValueError, AttributeError, TypeError):
         return DEFAULT_BUDGET_MINUTES
-    return value if math.isfinite(value) and value > 0 else DEFAULT_BUDGET_MINUTES
+    return value if math.isfinite(value) and 0 < value <= MAX_BUDGET_MINUTES else DEFAULT_BUDGET_MINUTES
 
 
 def _object(text: str) -> dict[str, Any]:

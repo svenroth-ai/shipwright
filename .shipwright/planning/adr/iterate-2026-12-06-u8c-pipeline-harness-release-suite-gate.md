@@ -20,6 +20,8 @@ A warning (like the drift sweep) leaves a broken key scenario releasable and a s
 - The skip flag is open to an autonomous run; it is recorded, not blocked (judgement call for the operator).
 - The agent shell tool may cut a long `prepare` before the deadline; a suite near its budget needs a background run.
 - A green result is not reused by HEAD: if `prepare` runs twice the suite runs twice.
+- **Known limit, not closed:** the concurrency check runs before the suite and again after it, but between that second look and the run-state save `upgrade_notes.check` (a subprocess) still runs and there is no lock, so a release that starts in that window can be overwritten. The existing guard is best effort by design (same checkout only, no lock); the suite only widened the first window, and the second look narrows it again. An override that meets a release during the suite is recorded like one found at the start.
+- A scenario counts as green only when its tests ran in full: the suite runs pytest with the ini mark filters switched off (`-m ""`, so `-m "not slow"` of the repo does not hide a bound test) and a summary with skipped, deselected, xfailed or xpassed tests is red. The budget must be finite, positive and at most 1440 minutes, in the tool and in the gate; any other value falls back to 30 (config) or is refused (command line).
 - The SCN-02 golden is a second golden next to the driven pipeline test; regenerate with `uv run shared/testkit/pipeline_scenario.py <path>`.
 
 ## Rejected

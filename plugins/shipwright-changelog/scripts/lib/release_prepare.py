@@ -141,9 +141,10 @@ def prepare(rec: Recorder, plugin_root: Path, *, phase_task_id: str | None = Non
     if stopped:
         return _stop(rec, 1, "release_suite_red", **facts, version=chosen, release_suite=suite, message=stopped)
     if suite and suite["status"] != "skipped":  # the suite ran for minutes: look again, a release may have started meanwhile
-        refused, _ = release_concurrent.check(rec, mode, autonomy, take_over, clock(), version)
+        refused, late = release_concurrent.check(rec, mode, autonomy, take_over, clock(), version)
         if refused:
             return refused
+        took_over = took_over or late  # an override that finds a release started during the suite is recorded like the first one
     old = release_runstate.load(root) if took_over else None
     state = release_runstate.resolve(root, chosen, tag_exists=tag_exists, clock=clock, use_env_run_id=mode == "pipeline",
                                      released=release_upgrade_notes.released(root, chosen), run_id=run_id, reuse=not took_over)
