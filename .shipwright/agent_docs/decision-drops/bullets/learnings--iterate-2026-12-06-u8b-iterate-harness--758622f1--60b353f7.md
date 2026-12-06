@@ -1,0 +1,1 @@
+- (2026-12-06) test-design - a scenario harness must not pin the status of a step that shells out to `uv run` (F5b compliance regen is skipped offline) and must tolerate bare-gh probes (--version, auth status) in the stub's unseamed log, or the Linux F0 run goes red while Windows stays green. -> iterate-2026-12-06-u8b-iterate-harness

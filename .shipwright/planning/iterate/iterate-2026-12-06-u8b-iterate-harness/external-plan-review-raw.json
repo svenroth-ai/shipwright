@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case** \u2014 **Severity: high** \u2014 The golden trace comparison is the crux, but the normaliser's rules are unspecified. Real git runs produce varying SHAs, timestamps, absolute scratch paths, and possibly nondeterministic ordering (e.g., `work_completed` event rows, hook log interleaving). If the normaliser is too aggressive (hashing every commit SHA away), the trace stops catching real regressions; too weak and the test flakes across 3 runs. The plan should state exactly which fields are normalised and assert that normalised raw values are stable across runs (a \"normaliser sanity\" check).\n- **Category: risk** \u2014 **Severity: medium** \u2014 `--regen` on the golden trace is a one-flag override of the test's entire purpose. Any tool change that alters real behavior can be silently accepted by regenerating the golden file. Require the regen to print a diff of old vs. new trace and note in the workflow that regen needs a recorded reason (ideally referenced in the changelog drop).\n- **Category: approach** \u2014 **Severity: medium** \u2014 Stubbing `gh` and pre-canvassing \"all checks green\" means the harness validates everything *up to* the merge, then a fake merge. That's an accepted limit per the plan and the real ladder is covered elsewhere \u2014 fine, but the golden trace should explicitly mark the canned steps so a reader of the trace knows which rows are real decisions vs. canned replies. Otherwise the trace implies more coverage than exists.\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 \"< 5 min\" plus \"deterministic over 3 runs\" means the test effectively costs up to 15 min of CI budget (or 3\u00d7 runtime inside one test). Clarify whether the 3 runs happen inside one test session or across sessions; if inside, the 5-min budget likely breaks. Also confirm the scenario mark excludes SCN-01 from the default fast test run (`scenario_selection.json` move out of `unbound` implies a separate lane) \u2014 otherwise every CI run pays the cost.\n- **Category: dependency** \u2014 **Severity: medium** \u2014 The plan touches `shared/config/scenario_selection.json` and `spec.md` FR-01.11 AC106/107. The constraint says never change `confirmed` elements in `intent.md` \u2014 verify AC106/107 aren't already confirmed; if they are, the AC text must be written to match exactly, not edited. The plan doesn't say how it checked this.\n- **Category: edge-case** \u2014 **Severity: low** \u2014 Scratch project isolation: \"run-owned files never blind-checked-out\" suggests shared state. If the scratch dir is reused across runs (or across parallel test sessions), leftover state (e.g., a prior worktree, stale branch) breaks determinism. Ensure the harness builds the scratch in a unique temp dir and cleans up on failure, not just success.\n- **Category: edge-case** \u2014 **Severity: low** \u2014 The harness commits a failing test first \"that really fails\" then an implementation commit. If the iterate tools verify red-before-green (some verifiers do), a racy or partially-applied first commit could make step 2 pass immediately, desynchronising the golden trace. Worth an explicit assertion that the first commit's test actually fails before proceeding.\n- **Category: security** \u2014 **Severity: low** \u2014 Stubbed `gh` runs in the test environment; make sure it cannot fall through to a real `gh` binary on the host (e.g., a misconfigured PATH). The stub should assert it was the one invoked, and the pinned merge should fail loudly if the PR number/SHA doesn't match expectations.\n\n## Overall assessment\n\nThe approach \u2014 driving real iterate tools against a scratch repo and comparing a normalised trace \u2014 is sound and well-scoped, with honest limits stated. The main work needed before shipping is making the normaliser contract explicit and protecting the golden trace from silent `--regen`; the rest are refinements.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The plan compares the golden trace with two executions. Three pytest tests do not establish determinism across three fresh runs, and the plan does not define what the five-minute limit covers.  \n   **Suggestion.** Run the scenario three times in independently initialized scratch projects and compare every normalized trace to the golden. Record per-run and total wall time, including scratch setup, and apply the five-minute gate to the intended interval.\n\n2. **Category** dependency \u00b7 **Severity** high  \n   **Finding.** The plan lists a decision drop and canned review records, but leaves the required ADR, recorded Opus review cascade, and F11 implicit. `verify_iterate_finalization --strict` is sufficient only for the requirements it actually checks.  \n   **Suggestion.** Map each required gate to the production command and observable artifact or state that proves it ran. Explicitly identify and exercise F11, and verify that the recorded cascade captures each required pass and any permitted skip reason. Keep canned replies at the reviewer boundary.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** Direct `gh` calls and a canned green-check step can produce the expected host records even if the production delivery entry point stops wiring the verified head into the merge. The separate ladder test covers delivery mechanics, while this harness owns the handoff from iterate finalization.  \n   **Suggestion.** Drive the delivery entry point against the stub with an immediate successful check response. Assert that the merge request pins the head that passed strict verification and that the updated bare `origin` base contains the expected squash result.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** A normalized trace can look stable even if it loses the relationships that make SCN-01 meaningful. For example, stripping commit IDs could conceal a mismatch between the verified head and the merged head.  \n   **Suggestion.** Assert those relationships against raw Git and verifier output before normalization. Also confirm that the test-first commit fails at the expected assertion and that the implementation commit passes the same test. Normalize volatile values such as paths, timestamps, and commit IDs only after these checks.\n\nThe offline scratch-project approach is proportionate. The plan needs explicit evidence for the three-run acceptance criterion, the required iterate gates, and the verified-head delivery handoff. This review is based on the supplied mini-plan because local repository reads were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-06-u8b-iterate-harness",
+    "at": "2026-12-06T00:59:41.014161+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

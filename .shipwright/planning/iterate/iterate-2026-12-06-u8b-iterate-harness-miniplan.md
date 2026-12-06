@@ -1,0 +1,9 @@
+# Mini-plan: SCN-01 golden-trace harness (U8b)
+
+**Goal.** One executable test for the key scenario SCN-01 (a one-sentence change goes through the iterate to a merged pull request), bound with `pytest.mark.scenario("SCN-01")`, under 5 minutes, deterministic over 3 runs, offline.
+
+**Design.** A scratch project (`release_scratch.build_scratch`: git, bare `origin`, stubbed `gh`) is driven through the REAL deterministic iterate tools in the order of the skill: `classify_complexity`, `setup_iterate_worktree`, `ac_decision` + `write_plan_stub` (AC frozen before the first code commit), a test committed first that really fails, the implementation commit that makes it pass, `record_review_pass` (self, spec, code completed from canned replies, the rest closed with a reason), `finalize_bundle` (decision drop, changelog drop, iterate entry, work_completed event), explicit-path F6 commit, `verify_iterate_finalization --strict`, then `gh pr create` and a pinned squash merge on the stub. What a model would write is canned; what code decides runs for real. The normalised trace (steps, branch commits, verifier rows, host records) is compared with a committed golden trace and with a second run.
+
+**Files.** `integration-tests/_scn01_iterate.py` (steps), `_scn01_trace.py` (normaliser and `--regen`), `test_scn01_iterate_golden_trace.py` (3 tests), `golden/scn01_iterate.trace.json`; `shared/config/scenario_selection.json` (SCN-01 out of `unbound`, measured minutes in); spec.md FR-01.11 AC106 and AC107; one paragraph in docs/hooks-and-pipeline.md.
+
+**Known limits.** The stub has no checks to wait for: "all checks green" is a canned step before the pinned merge (the real ladder is `deliver_pr.py`, covered by `test_pr_delivery_ladder_integration.py`). Reviewer subagents are not spawned inside the harness: their replies are canned.
