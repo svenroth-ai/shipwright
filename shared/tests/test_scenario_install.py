@@ -126,3 +126,36 @@ def test_the_setup_check_reads_the_private_settings_as_data_and_never_runs_them(
     checked = ins.run_script(m, "verify-setup.sh", cwd=project)
     assert checked.returncode == 0, checked.stdout[-1200:]
     assert "OPENROUTER_API_KEY: set" in checked.stdout and not sentinel.exists()
+
+
+# every command the two scripts run (found by tracing both with ``bash -x`` on the scratch machine): each must resolve on the
+# machine's own PATH, whatever the host PATH looks like
+COMMANDS = ("awk", "basename", "bash", "cat", "chmod", "claude", "cp", "curl", "cut", "dirname", "git", "grep", "head", "ls", "mkdir",
+            "mktemp", "mv", "python3", "rm", "sed", "sh", "tr", "uname", "uv", "wc")
+
+
+@pytest.mark.covers("FR-01.23/AC10")
+def test_every_command_the_scripts_run_resolves_on_the_machines_own_path_and_git_really_runs(tmp_path):
+    m = _machine(tmp_path)
+    script = "for c in " + " ".join(COMMANDS) + '; do command -v "$c" >/dev/null || echo "MISSING $c"; done; git --version'
+    done = subprocess.run([m.bash, "-c", script], env=ins.environment(m), capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    assert "MISSING" not in done.stdout and "git version" in done.stdout, done
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the reduced host PATH is a Windows runner shape")
+@pytest.mark.covers("FR-01.23/AC10")
+def test_the_machine_is_built_the_same_when_the_host_path_holds_no_git_at_all(tmp_path, monkeypatch):
+    import os
+    monkeypatch.setenv("PATH", os.environ["SystemRoot"] + r"\System32")
+    m = _machine(tmp_path)
+    done = subprocess.run([m.bash, "-c", "git --version"], env=ins.environment(m), capture_output=True, text=True, timeout=120,
+                          stdin=subprocess.DEVNULL)
+    assert done.returncode == 0 and "git version" in done.stdout, done
+
+
+@pytest.mark.covers("FR-01.23/AC10")
+def test_a_host_without_git_is_named_not_built_into_a_machine_that_only_looks_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(ins.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(ins, "_bash_root", lambda _bash: None)
+    with pytest.raises(ins.PrerequisiteMissing, match="git is required"):
+        ins.find_git("/usr/bin/bash")

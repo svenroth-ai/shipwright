@@ -72,13 +72,39 @@ def find_bash() -> str | None:
     return shutil.which("bash")
 
 
-def _system_tool_paths(bash: str, names: Iterable[str]) -> dict[str, str]:
-    """Where bash itself finds each tool (an MSYS path on Windows): resolved inside bash, so the wrapper works there."""
-    script = "for t in " + " ".join(names) + '; do p="$(command -v "$t" 2>/dev/null)" && echo "$t=$p"; done'
-    proc = subprocess.run([bash, "-c", script], capture_output=True, text=True, timeout=60,
-                          env={**os.environ, "PATH": "/mingw64/bin:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"})
-    return dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
+class PrerequisiteMissing(RuntimeError):
+    """The host lacks something the harness needs to build the machine: named, never a silent half-machine."""
 
+
+def _bash_root(bash: str) -> Path | None:
+    """Git for Windows keeps its tools under the folder that holds ``usr/bin/bash.exe`` (``<root>/usr/bin``, ``<root>/cmd/git.exe``)."""
+    p = Path(bash)
+    return p.parents[2] if os.name == "nt" and p.parent.name == "bin" and p.parent.parent.name == "usr" else None
+
+
+def _system_tool_paths(bash: str, names: Iterable[str]) -> dict[str, str]:
+    """Where each tool is, by looking at files, not by asking a shell what its own search path happens to find: ``/usr/bin/<tool>``
+    (an MSYS path, valid inside Git Bash) from Git's own folder on Windows, the absolute path from ``shutil.which`` elsewhere."""
+    root, found = _bash_root(bash), {}
+    for name in names:
+        if root is not None:
+            if (root / "usr" / "bin" / f"{name}.exe").is_file():
+                found[name] = f"/usr/bin/{name}"
+        elif (hit := shutil.which(name)):
+            found[name] = Path(hit).as_posix()
+    return found
+
+
+def find_git(bash: str) -> str:
+    """The real ``git`` as a path the wrapper can ``exec`` (forward slashes on Windows). Looked for on the host PATH first, then in
+    Git for Windows' own folders: the answer must not depend on how a host PATH happens to be ordered. Absent: a named error."""
+    if (hit := shutil.which("git")):
+        return Path(hit).resolve().as_posix()
+    if (root := _bash_root(bash)) is not None:
+        for rel in ("cmd/git.exe", "mingw64/bin/git.exe", "bin/git.exe"):
+            if (root / rel).is_file():
+                return (root / rel).as_posix()
+    raise PrerequisiteMissing("git is required to build the install scenario machine, but no git was found on the PATH or in Git for Windows")
 
 def _script(path: Path, body: str) -> None:
     path.write_text(body.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
@@ -102,12 +128,13 @@ def build(root: Path, *, bash: str, with_claude: bool = True, with_git: bool = T
     home, stubs, tools, logs = (root / n for n in ("home", "stubs", "tools", "logs"))
     for d in (home, stubs, tools, logs):
         d.mkdir()
-    found = _system_tool_paths(bash, [*SYSTEM_TOOLS, "git"])
+    found = _system_tool_paths(bash, SYSTEM_TOOLS)
+    if (missing := [n for n in SYSTEM_TOOLS if n not in found]):
+        raise PrerequisiteMissing("the install scenario machine needs " + ", ".join(missing) + f", which {bash} cannot provide")
     for name in SYSTEM_TOOLS:
-        if name in found:
-            _script(tools / name, f'#!/bin/sh\nexec "{found[name]}" "$@"\n')
-    if with_git and "git" in found:
-        _script(tools / "git", f'#!/bin/sh\nexec "{found["git"]}" "$@"\n')
+        _script(tools / name, f'#!/bin/sh\nexec "{found[name]}" "$@"\n')
+    if with_git:
+        _script(tools / "git", f'#!/bin/sh\nexec "{find_git(bash)}" "$@"\n')
     if with_claude:
         _script(stubs / "claude", _CLAUDE)
     if with_uv:
