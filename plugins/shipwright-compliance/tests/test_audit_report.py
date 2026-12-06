@@ -36,81 +36,140 @@ def _finding(**kw) -> Finding:
     return Finding(**defaults)
 
 
-def test_render_markdown_splits_preventive_and_detective():
+pytestmark = pytest.mark.covers("FR-01.10/AC24")
+
+
+def _head(md: str, n: int) -> str:
+    return "\n".join(md.splitlines()[:n])
+
+
+def test_the_header_stays_exactly_as_the_freshness_banner_expects():
+    md = render_markdown(AuditReport(ran_at="2026-12-05T10:00:00+00:00"), project_root=Path("/work/demo"))
+    assert md.splitlines()[:4] == ["# Shipwright Detective Audit", "", "Generated: 2026-12-05 10:00:00 UTC",
+                                   "Project: `demo`"]
+    # the first line starting with "Generated:" is the stamp, nothing earlier mimics it
+    assert [l for l in md.splitlines() if l.startswith("Generated:")] == ["Generated: 2026-12-05 10:00:00 UTC"]
+
+
+def test_the_staleness_banner_lands_between_the_header_and_the_result(tmp_path):
+    from scripts.lib.audit_freshness import mark_audit_report_stale
+
+    write(AuditReport(findings=[_finding(group="C", status="fail", detail="x")], ran_at="2026-05-01T00:00:00+00:00"), tmp_path)
+    assert mark_audit_report_stale(tmp_path)["stamped"] is True
+    lines = (tmp_path / ".shipwright" / "compliance" / "audit-report.md").read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "# Shipwright Detective Audit" and lines[2].startswith("Generated:") and lines[3].startswith("Project:")
+    assert "shipwright:audit-staleness:start" in "\n".join(lines[4:8])
+    assert any(l.startswith("**1 check failed") for l in lines[8:])
+
+
+def test_the_same_report_renders_to_the_same_bytes():
+    report = AuditReport(findings=[_finding(group="C", status="fail", detail="a"), _finding(group="B")],
+                         ran_at="2026-12-05T10:00:00+00:00", groups_skipped=[("D", "not-implemented")])
+    assert render_markdown(report, project_root=Path("/p")) == render_markdown(report, project_root=Path("/p"))
+    assert "/work" not in render_markdown(report, project_root=Path("/work/demo"))
+
+
+def test_the_result_sentence_leads_and_counts_failures():
     report = AuditReport(findings=[
-        _finding(group="C", check_id="C2", source=SOURCE_PREVENTIVE_RERUN),
-        _finding(group="B", check_id="B7", source=SOURCE_DETECTIVE_ONLY),
-    ])
-    md = render_markdown(report)
-    assert "# Shipwright Detective Audit" in md
-    assert "Preventive re-checks" in md
-    assert "Detective-only checks" in md
-    # Each finding appears under its own section
-    d_idx = md.index("Detective-only checks")
-    assert md.index("**C2**") < d_idx
-    assert md.index("**B7**") > d_idx
-
-
-def test_render_markdown_summary_table_counts():
-    report = AuditReport(findings=[
-        _finding(group="C", status="fail"),
-        _finding(group="C", status="pass"),
-        _finding(group="F", status="fail"),
-    ])
-    md = render_markdown(report)
-    # Summary table has a row per group with per-status counts.
-    assert "| C | 1 | 0 | 1 |" in md
-    assert "| F | 1 | 0 | 0 |" in md
-
-
-def test_render_markdown_includes_import_gate_error():
-    report = AuditReport(import_gate_error="symbol X missing")
-    md = render_markdown(report)
-    assert "Import Gate Error" in md
-    assert "symbol X missing" in md
-
-
-def test_render_markdown_empty_findings_reports_none():
-    report = AuditReport()
-    md = render_markdown(report)
-    assert "_(no findings collected)_" in md
-    assert "_(none)_" in md
-
-
-def test_render_markdown_orders_failures_first():
-    report = AuditReport(findings=[
+        _finding(group="C", check_id="C2", status="fail", detail="spec and plan disagree"),
         _finding(group="C", check_id="C3", status="pass"),
-        _finding(group="C", check_id="C2", status="fail"),
+        _finding(group="F", check_id="F1", status="fail", detail="ADR 7 has no status"),
     ])
+    first = [l for l in render_markdown(report).splitlines() if l.startswith("**")][0]
+    assert first == "**2 checks failed, in 2 groups, out of 3 that ran.**"
+
+
+def test_the_audit_asks_plain_questions_per_group():
+    report = AuditReport(findings=[_finding(group="C", status="fail"), _finding(group="C"), _finding(group="F")])
     md = render_markdown(report)
-    # Fail precedes pass regardless of check_id order.
-    assert md.index("**C2**") < md.index("**C3**")
+    assert "## What this audit asks" in md
+    assert "| C | Do the specs, plans and iterate records tell the same story? | 1 of 2 failed |" in md
+    assert "| F | Are the architecture decision records well formed? | 1 passed |" in md
 
 
-def test_suggested_cmd_only_renders_for_failures():
-    # A remediation command on a PASS/SKIP check is a false action (the check is
-    # not a problem). Only a real FAIL gets the "Suggested:" line.
-    cmd = "/shipwright-iterate --type change \"reconcile C1\""
-    report = AuditReport(findings=[
-        _finding(check_id="C1", status="pass", suggested_iterate_cmd=cmd),
-        _finding(check_id="C2", status="skip", suggested_iterate_cmd=cmd),
-        _finding(check_id="C3", status="fail", suggested_iterate_cmd=cmd),
-    ])
-    md = render_markdown(report)
-    # Exactly one Suggested line — the failing C3.
-    assert md.count("_Suggested:_") == 1
-    # The failing finding's check_id precedes the only Suggested line.
-    assert md.index("**C3**") < md.index("_Suggested:_")
+def test_every_registered_group_has_a_question_and_a_why():
+    from scripts.audit import _registry, audit_detector
+    from scripts.audit._audit_report_render import GROUPS
+
+    _registry.register_all()
+    assert set(audit_detector._GROUPS) <= set(GROUPS)
+    assert all(q.endswith("?") and why for q, why in GROUPS.values())
 
 
-def test_render_markdown_lists_groups_skipped():
-    report = AuditReport(groups_skipped=[("A", "not-implemented"),
-                                         ("B", "not-implemented")])
-    md = render_markdown(report)
-    assert "Groups Skipped" in md
-    assert "**A** — not-implemented" in md
-    assert "**B** — not-implemented" in md
+def test_a_failure_reads_found_why_fix_in_that_order():
+    cmd = '/shipwright-iterate --type change "reconcile C2"'
+    md = render_markdown(AuditReport(findings=[_finding(group="C", check_id="C2", name="plan matches spec", status="fail",
+                                                        detail="spec and plan disagree", suggested_iterate_cmd=cmd)]))
+    section = md[md.index("### C2: plan matches spec"):]
+    assert section.index("**Found:** spec and plan disagree") < section.index("**Why it matters:**") < section.index(f"**Fix:** `{cmd}`")
 
+
+def test_a_failure_without_a_command_says_so_instead_of_leaving_the_fix_empty():
+    md = render_markdown(AuditReport(findings=[_finding(status="fail", detail="d")]))
+    assert "**Fix:** no command suggested" in md
+
+
+def test_failures_come_before_passes_and_passes_are_folded():
+    md = render_markdown(AuditReport(findings=[_finding(group="C", check_id="C3", status="pass"),
+                                               _finding(group="C", check_id="C2", status="fail", detail="d")]))
+    assert md.index("### C2:") < md.index("<summary>Passed (1)</summary>") < md.index("- C3 (C)")
+
+
+def test_a_failed_check_is_never_folded_whatever_its_source():
+    for source in (SOURCE_PREVENTIVE_RERUN, SOURCE_DETECTIVE_ONLY):
+        md = render_markdown(AuditReport(findings=[_finding(check_id="X1", status="fail", source=source, detail="boom")]))
+        assert "### X1:" in md and "Did not run" not in md
+
+
+def test_skipped_checks_and_groups_are_one_folded_line_without_a_fix():
+    cmd = '/shipwright-iterate --type change "reconcile"'
+    md = render_markdown(AuditReport(
+        findings=[_finding(check_id="C1", status="skip", detail="no spec", suggested_iterate_cmd=cmd),
+                  _finding(check_id="C2", status="skip", detail="no plan", suggested_iterate_cmd=cmd)],
+        groups_skipped=[("A", "not-implemented"), ("B", "not-implemented")]))
+    fold = md[md.index("<summary>Did not run (4)</summary>"):]
+    line = [l for l in fold.splitlines() if "group A" in l][0]
+    assert "group A: not-implemented" in line and "C1: no spec" in line and "C2: no plan" in line
+    assert "Suggested" not in md and cmd not in md
+    assert md.count("<summary>Did not run") == 1
+
+
+def test_when_nothing_ran_the_sentence_says_so_instead_of_all_zero_passed():
+    md = render_markdown(AuditReport(findings=[_finding(check_id="C1", status="skip", detail="no spec")]))
+    assert "No check ran." in md and "All 0" not in md
+
+
+def test_a_question_row_with_a_failure_still_counts_what_did_not_run():
+    md = render_markdown(AuditReport(findings=[_finding(group="C", check_id="C1", status="pass"),
+                                               _finding(group="C", check_id="C2", status="fail", detail="d"),
+                                               _finding(group="C", check_id="C3", status="skip", detail="s")]))
+    assert "| 1 of 2 failed, 1 did not run |" in md
+
+
+def test_an_advisory_stays_visible_with_its_fix():
+    cmd = '/shipwright-iterate --type change "reconcile D5"'
+    md = render_markdown(AuditReport(findings=[_finding(check_id="D5", status="pass", detail="advisory: drift",
+                                                        suggested_iterate_cmd=cmd)]))
+    assert "## Advisories" in md and f"Fix: `{cmd}`" in md
+    assert "<summary>Passed" not in md          # an advisory is not folded away with the plain passes
+
+
+def test_the_import_gate_error_is_the_first_failure():
+    md = render_markdown(AuditReport(import_gate_error="symbol X missing",
+                                     findings=[_finding(check_id="C2", status="fail", detail="d")]))
+    assert md.index("symbol X missing") < md.index("### C2:")
+    assert md.splitlines().count("## Failures") == 1
+    assert "The audit did not run" in md
+
+
+def test_an_empty_report_says_nothing_was_audited():
+    md = render_markdown(AuditReport())
+    assert "No checks were collected" in md and "_(no findings collected)_" in md
+
+
+def test_fixes_applied_are_kept():
+    md = render_markdown(AuditReport(fixes_applied=["restored X"]))
+    assert "## Fixes Applied" in md and "- restored X" in md
 
 def test_render_json_round_trip():
     report = AuditReport(findings=[

@@ -1,0 +1,1 @@
+The compliance dashboard has a folded block "Change activity" (recorded changes per capability for the last 30 days and all time, the AI share of commits, a link to CHANGELOG.md); change-history.md is now a short pointer to it. The first release after this change needs the release refresh run once with --allow-shrink, because change-history.md becomes much smaller.

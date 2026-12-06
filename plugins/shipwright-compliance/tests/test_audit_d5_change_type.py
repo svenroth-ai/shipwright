@@ -132,4 +132,4 @@ def test_d5_flag_renders_suggested_command_in_markdown(tmp_path):
     ])
     d5 = _d5(tmp_path)
     md = render_markdown(AuditReport(findings=[d5]))
-    assert "_Suggested:_" in md and d5.suggested_iterate_cmd in md
+    assert "Fix: `" in md and d5.suggested_iterate_cmd in md

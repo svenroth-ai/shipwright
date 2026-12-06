@@ -1,0 +1,99 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+    "date": "2026-12-05",
+    "unit": {
+      "status": "passed",
+      "passed": 30924,
+      "skipped": 95,
+      "total": 31019
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "skipped",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "no SBOM package appears twice at the same ecosystem, canonical name and version; runtime wins over dev; npm uses the installed version and two workspaces with one range but different installed versions stay two rows",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_sbom_cyclonedx.py PASSED"
+        },
+        {
+          "behavior": "sbom.md is a summary of at most 10 lines with the full table folded, and sbom.cdx.json is a deterministic CycloneDX 1.5 document with escaped purls and a declared-range marker, rewritten atomically and never left stale beside a fresh summary",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_sbom_cyclonedx.py + test_sbom_generator.py PASSED"
+        },
+        {
+          "behavior": "the dashboard fold Change activity counts recorded work per declared capability (30 days and all time), counts an event once per capability or under Unassigned, and says unavailable instead of 0 percent when git history cannot be read; change-history.md is a pointer",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_change_activity.py + test_change_history.py PASSED"
+        },
+        {
+          "behavior": "audit-report.md keeps its header for the stale banner, opens with a result sentence and the plain questions, shows failures as found / why / fix, folds passes and everything that did not run, never folds a failure",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_audit_report.py PASSED"
+        },
+        {
+          "behavior": "every inventoried reader of change-history.md and sbom.md still names the file, the release content floor needs --allow-shrink once, and the CycloneDX inventory is decided in both snapshot lists and both gitignore copies",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_report_cleanup_readers_inventory.py + plugins/shipwright-compliance/tests/test_report_cleanup_readers.py + shared/tests/test_derived_snapshots*.py PASSED"
+        },
+        {
+          "behavior": "real producer round trip: the report writers, the staleness stamper and the refresh checks read the reshaped files",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_report_cleanup_readers.py PASSED",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 6,
+        "tested": 6,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest plugins/shipwright-compliance/tests/test_sbom_cyclonedx.py plugins/shipwright-compliance/tests/test_change_activity.py plugins/shipwright-compliance/tests/test_audit_report.py plugins/shipwright-compliance/tests/test_report_cleanup_readers.py plugins/shipwright-compliance/tests/test_change_history.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 102,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-intent-pyramid--U6d\\.shipwright\\runs\\iterate-2026-12-05-u6d-report-cleanup\\surface_verification.log",
+      "timestamp": "2026-12-05T20:52:18.502Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-05-u6d-report-cleanup",
+    "commit": "a050f6db2069d78faa49f53d2a7ae3f716fcb3f8",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

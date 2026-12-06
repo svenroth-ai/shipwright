@@ -46,72 +46,55 @@ def _seed_py_distinfo_unlicensed(manifest_dir: Path, names) -> None:
             f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0.0\n", encoding="utf-8")
 
 
+@pytest.mark.covers("FR-01.10/AC23")
 class TestGenerate:
     def test_produces_markdown(self, project_root: Path):
         data = collect_all(project_root)
         result = generate(data)
         assert "# Software Bill of Materials (SBOM)" in result
-        assert "## Summary" in result
+        assert "## Action items" in result
 
     def test_summary_counts(self, project_root: Path):
         data = collect_all(project_root)
         result = generate(data)
-        assert "| Runtime dependencies | 8 |" in result
-        assert "| Dev dependencies | 5 |" in result
-        assert "| Total packages | 13 |" in result
+        assert f"{len(data.dependencies)} packages (" in result
+        assert len(data.dependencies) == 13
 
-    def test_runtime_table(self, project_root: Path):
-        data = collect_all(project_root)
-        result = generate(data)
-        assert "## Runtime Dependencies" in result
-        assert "next" in result
-        assert "react" in result
+    def test_full_table_is_folded(self, project_root: Path):
+        result = generate(collect_all(project_root))
+        assert "<details><summary>All 13 packages</summary>" in result
+        for name in ("next", "react", "vitest", "typescript"):
+            assert f"| {name} |" in result
 
-    def test_dev_table(self, project_root: Path):
-        data = collect_all(project_root)
-        result = generate(data)
-        assert "## Dev Dependencies" in result
-        assert "vitest" in result
-        assert "typescript" in result
-
-    def test_mermaid_pie(self, project_root: Path):
-        data = collect_all(project_root)
-        result = generate(data)
-        assert "```mermaid" in result
-        assert "pie title" in result
-
-    def test_copyleft_warning(self):
+    def test_copyleft_is_an_action_item(self):
         deps = [
             DependencyInfo("react", "19.0.0", "runtime", "MIT"),
             DependencyInfo("gpl-pkg", "1.0.0", "runtime", "GPL-3.0"),
         ]
         result = generate(_make_data(deps))
-        assert "WARNING: Copyleft licenses detected" in result
-        assert "gpl-pkg" in result
+        assert "gpl-pkg 1.0.0: copyleft license GPL-3.0" in result
 
     def test_no_copyleft(self):
         deps = [
             DependencyInfo("react", "19.0.0", "runtime", "MIT"),
         ]
         result = generate(_make_data(deps))
-        assert "No license concerns" in result
+        assert "every license is resolved" in result
 
-    def test_not_installed_deps_counted_unresolved_in_verdict(self, project_root: Path):
+    def test_not_installed_deps_counted_unresolved(self, project_root: Path):
         data = collect_all(project_root)
         result = generate(data)
-        # All fixture deps are not-installed: rendered `-` and (AR-04) counted as
-        # unresolved in the verdict, but NOT a declared-no-license section.
-        assert "## Unknown Licenses" not in result
-        assert "## Dependencies Without a Declared License" not in result
-        assert "could not be resolved in this scan" in result
-        assert "| - |" in result  # not-installed -> neutral ASCII dash
+        # All fixture deps are not-installed: rendered `-` and (AR-04) counted as unresolved.
+        assert "every license is resolved" not in result
+        assert "license not resolved in this scan" in result
+        assert "| - |" in result  # not-installed -> neutral ASCII dash in the folded table
 
     def test_no_deps(self, empty_project_root: Path):
         data = collect_all(empty_project_root)
         result = generate(data)
         assert "No dependency manifests found" in result
 
-
+@pytest.mark.covers("FR-01.10/AC23")
 class TestGenerateFile:
     def test_writes_file(self, project_root: Path):
         data = collect_all(project_root)

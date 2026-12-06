@@ -26,10 +26,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.lib.change_history import generate as generate_change_history
 from scripts.lib.compliance_report import generate as generate_compliance_report
 from scripts.lib.data_collector import (
-    CommitEntry,
     ComplianceData,
     ExternalReviewState,
     RequirementInfo,
@@ -124,26 +122,9 @@ def _work_event(*, description: str, source: str = "iterate") -> WorkEvent:
 # renders the pipes as `\|`.
 # ---------------------------------------------------------------------------
 
-_NEEDLE_COMMIT_DESC = f"{_NEEDLE_PREFIX}commit|with|pipes"
 _NEEDLE_WORK_DESC = f"{_NEEDLE_PREFIX}work|with|pipes"
 _NEEDLE_EXT_PROVIDER = f"{_NEEDLE_PREFIX}openai|gemini"
 _NEEDLE_EXT_REASON = f"{_NEEDLE_PREFIX}2 HIGH | 1 MED | 2 LOW"
-
-
-def _case_change_history():
-    """change_history.py — commits-by-type row, `description` field."""
-    d = _minimal_data()
-    d.commits = [
-        CommitEntry(
-            hash="abc1234",
-            type="feat",
-            scope="auth",
-            description=_NEEDLE_COMMIT_DESC,
-            date="2026-05-21T10:00:00+00:00",
-            author="Claude",
-        ),
-    ]
-    return generate_change_history(d), _NEEDLE_COMMIT_DESC
 
 
 def _case_rtm_verification_timeline():
@@ -195,7 +176,6 @@ def _case_compliance_report_reason():
 
 
 _CASES = {
-    "change_history.description": _case_change_history,
     "rtm.verification_timeline.description": _case_rtm_verification_timeline,
     "test_evidence.code_review.description": _case_test_evidence_progression,
     "compliance_report.external_review.provider": _case_compliance_report_provider,

@@ -1,0 +1,1 @@
+- (2026-12-05) A report reshape must grep the tests of the OLD body shape in every root (test_change_history, the table-wrap drift test, the snapshot count) before F0; a green plugin run alone does not cover the shared roots, and a killed F0 leaves a WSL run directory, lock and marker that block the next start until removed.
