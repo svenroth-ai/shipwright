@@ -25,7 +25,7 @@ _SCRIPTS = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from lib import conversion_binding, conversion_decisions, conversion_gate1  # noqa: E402
+from lib import conversion_binding, conversion_decisions, conversion_gate1, conversion_gate1_binding  # noqa: E402
 from lib.conversion_coverage import spec_ac_texts  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
@@ -41,11 +41,16 @@ class Unusable(Exception):
     """An input is missing or unreadable (exit 2)."""
 
 
+def _campaign_slug(definition: dict) -> str:
+    """The campaign's name (= ``conversion_campaign_units.campaign_slug_for``: that module lives in another plugin tree, a test pins the two)."""
+    return "dfp-" + str(definition["plugin"]).removeprefix("shipwright-")
+
+
 def t0_dir_for(definition: dict, repo_root: Path, given: str | None) -> Path:
     """``--t0-dir``, else the folder ``conversion_campaign.py init`` names for T0 (same rule as ``conversion_campaign_units.t0_dir``; a test pins them)."""
     if given:
         return Path(given)
-    return repo_root / f".shipwright/planning/campaigns/dfp-{str(definition['plugin']).removeprefix('shipwright-')}-t0"
+    return repo_root / f".shipwright/planning/campaigns/{_campaign_slug(definition)}-t0"
 
 
 def _no_duplicate_keys(pairs: list) -> dict:
@@ -66,11 +71,16 @@ def _read_json(path: Path) -> dict:
     return data
 
 
-def binding_required(definition: dict, repo_root: Path) -> bool:
-    """True for a campaign that ``init`` stamped with a binding version (G11): it must hold binding.json before gate 1. An older loop has no stamp."""
-    slug = "dfp-" + str(definition["plugin"]).removeprefix("shipwright-")   # = conversion_campaign_units.campaign_slug_for (that module lives in another plugin tree; a test pins the marker name)
-    stamp = repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / slug / BINDING_MARKER
+def binding_required(definition: dict, repo_root: Path, t0_dir: Path) -> bool:
+    """True for a campaign that ``init`` stamped with a binding version (G11): it must hold binding.json before gate 1. An older loop has no stamp.
+
+    The stamp lives in the campaign directory, which git ignores: another checkout does not have it. A binding.json in T0 without a stamp is
+    therefore not read as "an older loop" (that would switch the check off in the wrong checkout): run gate 1 and extend in the campaign worktree."""
+    stamp = repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / _campaign_slug(definition) / BINDING_MARKER
     if not stamp.is_file():
+        if (t0_dir / T0_FILES["binding"]).is_file():
+            raise Unusable(f"{t0_dir / T0_FILES['binding']} exists but the campaign has no {BINDING_MARKER} here ({stamp.parent}): this is not the campaign's own checkout, "
+                           "so the check cannot tell a new campaign from an older one. Run gate 1 and extend in the campaign worktree")
         return False
     try:
         ok = _read_json(stamp).get("binding_version") == conversion_binding.VERSION
@@ -82,7 +92,7 @@ def binding_required(definition: dict, repo_root: Path) -> bool:
 
 
 def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
-    need = {k: f for k, f in T0_FILES.items() if k != "binding" or binding_required(definition, repo_root)}
+    need = {k: f for k, f in T0_FILES.items() if k != "binding" or binding_required(definition, repo_root, t0_dir)}
     missing = [str(t0_dir / f) for f in need.values() if not (t0_dir / f).is_file()]
     if missing:
         raise Unusable("T0 has not produced its outputs yet: " + ", ".join(missing))
@@ -148,10 +158,22 @@ def _shown(path: Path, repo_root: Path) -> str:
         return path.as_posix()
 
 
+def chain_stops(inp: dict, d: dict, t0: Path) -> list[str]:
+    """The gaps in the chain from requirement to test, worked out again from the chain in binding.json against the criteria and scope as they are now.
+
+    The stored ``blocking`` list is not read. Binding data whose criteria or requirements are not the spec's and the definition's present ones is
+    unusable (exit 2): it was produced for something else."""
+    if "binding" not in inp:
+        return []   # an older loop (no stamp, no binding.json): the check does not apply
+    try:
+        return conversion_gate1_binding.check(inp["binding"], inp["ac_texts"], d["scope_frs"])
+    except ValueError as exc:
+        raise Unusable(f"{t0 / T0_FILES['binding']} {exc}; produce it again with conversion_tools.py binding") from exc
+
+
 def cmd_gate1(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
-    loose = t0 / T0_FILES["binding"]   # an unstamped campaign does not need binding.json and its fingerprint ignores it, but a gap it names still blocks
-    stops = conversion_binding.blocking(inp["binding"] if "binding" in inp else (_read_json(loose) if loose.is_file() else {}))
+    stops = chain_stops(inp, d, t0)
     if stops:   # a gap in the chain from requirement to test: nothing is rendered, nothing is written
         print("conversion_report: gate 1 is not rendered, the chain from requirement to test has gaps:\n  " + "\n  ".join(stops), file=sys.stderr)
         return 1
@@ -179,6 +201,10 @@ def cmd_gate1(a, d, repo_root, t0, view) -> int:
 
 def cmd_decisions(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
+    stops = chain_stops(inp, d, t0)
+    if stops:   # the gate itself is closed: answers to a document that cannot be rendered are not read (extend cannot be answered around the gate)
+        print("conversion_report: the answers are not read, the chain from requirement to test has gaps:\n  " + "\n  ".join(stops), file=sys.stderr)
+        return 1
     rows = conversion_decisions.weight_rows(inp["weight"])
     path = Path(a.file) if a.file else t0 / DECISIONS_FILE
     data = _read_json(path)

@@ -110,15 +110,16 @@ def literal(node: ast.AST, env: dict):
     return None
 
 
-def _insert_arg(call: ast.Call) -> list[ast.AST]:
+def _insert_arg(call: ast.Call) -> tuple[bool, list[ast.AST]]:
+    """``(goes to the front of sys.path, the path expressions)``: ``insert`` prepends, ``append`` and ``extend`` go to the end."""
     name = call_name(call.func)
     if name == "sys.path.insert" and len(call.args) >= 2:
-        return [call.args[1]]
+        return True, [call.args[1]]
     if name == "sys.path.append" and call.args:
-        return [call.args[0]]
+        return False, [call.args[0]]
     if name == "sys.path.extend" and call.args and isinstance(call.args[0], (ast.List, ast.Tuple)):
-        return list(call.args[0].elts)
-    return []
+        return False, list(call.args[0].elts)
+    return False, []
 
 
 def walk_env(body: list[ast.stmt], file_rel: str, env: dict, on_call=None) -> None:
@@ -149,19 +150,22 @@ def walk_env(body: list[ast.stmt], file_rel: str, env: dict, on_call=None) -> No
                     on_call(sub, env)
 
 
-def sys_path_inserts(tree: ast.Module, file_rel: str) -> tuple[list[str], bool, dict]:
-    """``(directories the file puts on sys.path, True if an insertion could not be placed, the module's final name environment)``."""
-    found: list[str] = []
+def sys_path_inserts(tree: ast.Module, file_rel: str) -> tuple[list[str], list[str], bool, dict]:
+    """``(front, tail, unresolved, env)``: the directories the file puts at the front of sys.path (the last inserted first: it wins),
+    those it appends (lowest priority), True if an insertion could not be placed, and the module's final name environment."""
+    front: list[str] = []
+    tail: list[str] = []
     unresolved = [False]
     env: dict = {}
 
     def on_call(call: ast.Call, scope: dict) -> None:
-        for arg in _insert_arg(call):
+        at_front, args = _insert_arg(call)
+        for arg in args:
             val = eval_path(arg, scope, file_rel)
             if val is None or val[0] != "p":
                 unresolved[0] = True
             else:
-                found.append(val[1])
+                (front if at_front else tail).append(val[1])
 
     walk_env(tree.body, file_rel, env, on_call)
-    return found, unresolved[0], env
+    return front[::-1], tail, unresolved[0], env

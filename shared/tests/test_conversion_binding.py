@@ -201,11 +201,11 @@ def test_a_test_whose_module_is_gone_is_an_orphan_but_an_optional_import_is_not(
     assert c["test_g.py::test_gone"] == "orphan" and c["test_o.py::test_opt"] != "orphan" and c["test_e.py::test_ext"] == "candidate"
 
 
-def test_an_orphan_wins_over_a_marker_and_the_operators_list_names_tests(tmp_path):
+def test_a_marked_test_is_never_an_automatic_orphan_but_the_operators_list_names_tests(tmp_path):
     gone = pytest_file("from lib.vanished import thing\n\n" + COVER_AC1 + "def test_gone():\n    pass\n")
     listed = pytest_file("def test_listed():\n    pass\n")
     data = _run(tmp_path, {"test_g.py": gone, "test_l.py": listed}, orphans=["plugins/acme/tests/test_l.py::test_listed"])
-    assert classes(data) == {"test_g.py::test_gone": "orphan", "test_l.py::test_listed": "orphan"}
+    assert classes(data) == {"test_g.py::test_gone": "bound", "test_l.py::test_listed": "orphan"}
 
 
 def test_an_unparsable_source_is_uncertain(tmp_path):
@@ -214,11 +214,11 @@ def test_an_unparsable_source_is_uncertain(tmp_path):
 
 
 def test_a_path_insertion_that_cannot_be_read_shields_tests_with_unplaced_imports(tmp_path):
-    conf = CONFTEST_WITH_ENV = "import os\nimport sys\n\nsys.path.insert(0, os.environ['ACME_LIB'])\n"
+    conf = "import os\nimport sys\n\nsys.path.insert(0, os.environ['ACME_LIB'])\n"
     body = pytest_file("import acme_vendor\n\ndef test_v():\n    pass\n")
     clean = pytest_file("import yaml\n\ndef test_w():\n    pass\n")
     c = classes(_run(tmp_path, {"test_v.py": body, "conftest.py": conf}))
-    assert c["test_v.py::test_v"] == "uncertain" and CONFTEST_WITH_ENV
+    assert c["test_v.py::test_v"] == "uncertain"
     assert classes(_run(tmp_path / "x", {"test_w.py": clean}))["test_w.py::test_w"] == "candidate"
 
 

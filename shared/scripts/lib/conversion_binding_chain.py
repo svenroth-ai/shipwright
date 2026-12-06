@@ -20,7 +20,7 @@ from lib.fr_table_reader import read_fr_rows
 from lib.intent_parser import INTENT_RELPATH, parse_intent
 from lib.scenario_paths import id_tokens, parse_scenario_paths
 
-__all__ = ["chain"]
+__all__ = ["chain", "gaps"]
 
 _AC_ID = re.compile(r"^(FR-\d+\.\d+)[/.](AC\d+)$")
 _PLANNING = ".shipwright/planning"
@@ -77,20 +77,11 @@ def chain(definition: dict, view, units: list[dict]) -> dict:
     """The chain data for ``definition``'s scope. ``units``: dicts with ``id``, ``covers``, ``scenarios`` and ``skip``."""
     frs, texts = definition["scope_frs"], _specs(view)
     state, intent = _intent(view, texts)
-    blocking: list[str] = []
-    if state == "malformed":
-        blocking.append(f"{INTENT_RELPATH} does not parse: the capability of each requirement cannot be read")
-    elif state == "no_capability_column":
-        blocking.append(f"{INTENT_RELPATH} has no capabilities or the spec has no Capability column: no requirement can be linked to a capability")
     fr_caps = intent.get("fr_caps", {})
-    for fr in frs:
-        if state == "ok" and fr not in fr_caps:
-            blocking.append(f"{fr} names no capability (it must name exactly one capability of intent.md in the Capability column)")
     known_scn = set(intent.get("scenarios", []))
     acs: dict[str, dict] = {}
-    for fr, ids in conversion_coverage.spec_acs(view, frs).items():
-        for ac in ids:
-            acs[f"{fr}/{ac}"] = {"tests": [], "skipped": [], "conditional": [], "scenarios": []}
+    for key in conversion_coverage.spec_ac_texts(view, frs):   # the same keys gate 1 reads (``ac_texts``): the two cannot drift apart
+        acs[key] = {"tests": [], "skipped": [], "conditional": [], "scenarios": []}
     for u in units:
         for tag in u.get("dead_covers", ()):
             fr, ac = _normal(tag)
@@ -101,20 +92,41 @@ def chain(definition: dict, view, units: list[dict]) -> dict:
             row = acs.get(f"{fr}/{ac}") if ac else None
             if row is None:
                 continue
-            if u["skip"] == "static":
+            if u["skip"] in ("static", "unreadable"):   # an unreadable marker may be a skip: it does not count as covering
                 row["skipped"].append(u["id"])
                 continue
             row["tests"].append(u["id"])
             if u["skip"] == "conditional":
                 row["conditional"].append(u["id"])
             row["scenarios"] = sorted(set(row["scenarios"]) | {s for s in u["scenarios"] if not known_scn or s in known_scn})
-    for key, row in sorted(acs.items()):
+    for row in acs.values():
         for k in ("tests", "skipped", "conditional"):
             row[k] = sorted(set(row[k]))
-        if not row["tests"]:
-            why = f"only statically skipped tests ({len(row['skipped'])})" if row["skipped"] else "no test"
-            blocking.append(f"{key} has no test that is not statically skipped ({why})")
     on_path = sorted({fr for fr in frs if any(fr in p for p in intent.get("paths", {}).values())})
-    return {"intent": state, "caps": intent.get("caps", []), "frs": {fr: {"capability": fr_caps.get(fr)} for fr in frs},
-            "acs": acs, "acs_without_scenario": sorted(k for k, r in acs.items() if not r["scenarios"]),
-            "frs_on_a_scenario_path": on_path, "blocking": blocking}
+    data = {"intent": state, "caps": intent.get("caps", []), "frs": {fr: {"capability": fr_caps.get(fr)} for fr in frs},
+            "acs": acs, "acs_without_scenario": sorted(k for k, r in acs.items() if not r["scenarios"]), "frs_on_a_scenario_path": on_path}
+    data["blocking"] = gaps(data)
+    return data
+
+
+def gaps(data: dict) -> list[str]:
+    """What blocks gate 1, read from the chain data alone (``intent``, ``frs``, ``acs``): the one rule, used when the chain is built and again by
+    gate 1 on a stored ``binding.json``, which is therefore never taken on its word. Raises ``ValueError`` on a chain of the wrong shape."""
+    state, frs, acs = data.get("intent"), data.get("frs"), data.get("acs")
+    if not isinstance(state, str) or not isinstance(frs, dict) or not isinstance(acs, dict):
+        raise ValueError("the chain data is malformed")
+    out: list[str] = []
+    if state == "malformed":
+        out.append(f"{INTENT_RELPATH} does not parse: the capability of each requirement cannot be read")
+    elif state == "no_capability_column":
+        out.append(f"{INTENT_RELPATH} has no capabilities or the spec has no Capability column: no requirement can be linked to a capability")
+    for fr, row in frs.items():
+        if state == "ok" and not (isinstance(row, dict) and row.get("capability")):
+            out.append(f"{fr} names no capability (it must name exactly one capability of intent.md in the Capability column)")
+    for key, row in sorted(acs.items()):
+        if not isinstance(row, dict) or not isinstance(row.get("tests"), list):
+            raise ValueError("the chain data is malformed")
+        if not row["tests"]:
+            why = f"only statically skipped tests ({len(row.get('skipped') or [])})" if row.get("skipped") else "no test"
+            out.append(f"{key} has no test that is not statically skipped ({why})")
+    return out

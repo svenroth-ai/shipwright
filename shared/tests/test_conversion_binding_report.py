@@ -51,17 +51,61 @@ def test_a_campaign_from_before_the_check_renders_unchanged_and_says_the_check_d
     assert plain_language_problems(text) == []
 
 
-def test_a_legacy_fingerprint_does_not_depend_on_the_binding_key(repo):
-    legacy = _code(run(repo, "gate1")[1])
-    (repo / T0 / "binding.json").write_text(json.dumps(_binding(repo)), encoding="utf-8")   # data present, but the campaign carries no stamp: it is not read
-    assert _code(run(repo, "gate1")[1]) == legacy
+def test_a_legacy_campaign_renders_the_same_document_twice(repo):
+    assert _code(run(repo, "gate1")[1]) == _code(run(repo, "gate1")[1])
 
 
-def test_an_unstamped_campaign_still_stops_on_a_gap_that_a_present_binding_json_names(repo):
-    (repo / "plugins/acme/tests/test_c2.py").unlink()
+def test_a_binding_json_without_the_stamp_is_refused_in_another_checkout_not_read_as_an_older_loop(repo):
+    (repo / "plugins/acme/tests/test_c2.py").unlink()   # a gap: the stamp is missing (gitignored, so absent in another checkout), the data is there
     (repo / T0 / "binding.json").write_text(json.dumps(_binding(repo)), encoding="utf-8")
+    for command in ("gate1", "decisions"):
+        rc, text, err = run(repo, command)
+        assert rc == 2 and text == "" and "campaign worktree" in err and "binding_version.json" in err
+
+
+def _tamper(repo, edit) -> None:
+    data = _binding(repo)
+    edit(data)
+    (repo / T0 / "binding.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_gate1_recomputes_the_gaps_from_the_chain_and_ignores_the_stored_blocking_list(repo):
+    _stamp(repo)
+    _tamper(repo, lambda d: (d["chain"]["acs"]["FR-09.01/AC02"].update(tests=[]), d.update(blocking=[])))   # the list says "none", the chain has a gap
     rc, text, err = run(repo, "gate1")
-    assert rc == 1 and text == "" and "FR-09.01/AC02" in err
+    assert rc == 1 and text == "" and "FR-09.01/AC02 has no test" in err
+
+
+def test_a_requirement_without_a_capability_in_the_chain_blocks_whatever_the_stored_list_says(repo):
+    _stamp(repo)
+    _tamper(repo, lambda d: (d["chain"].update(intent="ok"), d["chain"]["frs"]["FR-09.01"].update(capability=None), d.update(blocking=[])))   # an intent exists, the requirement names none
+    rc, _text, err = run(repo, "gate1")
+    assert rc == 1 and "FR-09.01 names no capability" in err
+
+
+def test_binding_data_for_other_criteria_than_the_spec_holds_now_is_unusable(repo):
+    _stamp(repo)
+    _tamper(repo, lambda d: d["chain"]["acs"].pop("FR-09.01/AC02"))   # a criterion dropped from the data
+    rc, text, err = run(repo, "gate1")
+    assert rc == 2 and text == "" and "produce it again" in err
+    _tamper(repo, lambda d: d["chain"]["acs"].update({"FR-09.01/AC09": {"tests": ["t"], "skipped": [], "conditional": [], "scenarios": []}}))   # a criterion the spec does not have
+    assert run(repo, "gate1")[0] == 2
+    _tamper(repo, lambda d: d["chain"]["frs"].clear())
+    assert run(repo, "gate1")[0] == 2
+
+
+def test_decisions_is_closed_by_the_same_gap_so_extend_cannot_be_answered_around_the_gate(repo):
+    _stamp(repo)
+    template = repo / "template.json"
+    assert run(repo, "gate1", "--template", str(template))[0] == 0   # a complete chain: the document and the empty answers file exist
+    _tamper(repo, lambda d: (d["chain"]["acs"]["FR-09.01/AC02"].update(tests=[]), d.update(blocking=[])))
+    rc, out, err = run(repo, "decisions", "--file", str(template), "--json")
+    assert rc == 1 and out == "" and "FR-09.01/AC02 has no test" in err
+
+
+def test_one_slug_names_the_t0_folder_and_the_stamp(repo):
+    d = json.loads((repo / "def.json").read_text(encoding="utf-8"))
+    assert report._campaign_slug(d) == "dfp-acme" and report.t0_dir_for(d, repo, None).name == "dfp-acme-t0"
 
 
 def test_binding_data_of_another_plugin_or_scope_is_refused(repo):

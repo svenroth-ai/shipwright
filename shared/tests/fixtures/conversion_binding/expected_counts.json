@@ -9,9 +9,9 @@
   "bound": 48,
   "candidate": 0,
   "gate_or_hook": 0,
-  "module_anchored": 308,
+  "module_anchored": 300,
   "orphan": 0,
-  "uncertain": 14
+  "uncertain": 22
  },
  "bound_conditional": 0,
  "covered_but_skipped": 0,

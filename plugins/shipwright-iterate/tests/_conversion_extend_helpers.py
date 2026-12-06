@@ -27,8 +27,9 @@ WEIGHT = {"entries": [
 BINDING = {"version": 1, "plugin": "shipwright-grade", "base_commit": None, "scope_frs": ["FR-01.18"], "files": {"test_files": 1, "with_covers": 1, "with_scenario": 0},
            "counts": {"tests": 1, "classes": {"orphan": 0, "bound": 1, "gate_or_hook": 0, "uncertain": 0, "module_anchored": 0, "candidate": 0}, "bound_conditional": 0,
                       "covered_but_skipped": 0, "parametrised": 0, "shielded_by_dynamic_reach": 0}, "timed_out": False, "tests": [], "blocking": [],
-           "chain": {"intent": "none", "caps": [], "frs": {"FR-01.18": {"capability": None}}, "acs": {"FR-01.18/AC01": {"tests": ["t"], "skipped": [], "conditional": [], "scenarios": []}},
-                     "acs_without_scenario": ["FR-01.18/AC01"], "frs_on_a_scenario_path": []}}
+           "chain": {"intent": "none", "caps": [], "frs": {"FR-01.18": {"capability": None}},   # the criteria are the spec's below (gate 1 recomputes the gaps from them)
+                     "acs": {f"FR-01.18/AC0{n}": {"tests": ["t"], "skipped": [], "conditional": [], "scenarios": []} for n in (1, 2)},
+                     "acs_without_scenario": ["FR-01.18/AC01", "FR-01.18/AC02"], "frs_on_a_scenario_path": []}}
 SPEC = "### FR-01.18 - Grade\n\n- (E) [AC01] one\n- (E) [AC02] two\n"
 
 

@@ -3,13 +3,18 @@
 ``analyse(definition, view)`` reads the tests by AST (nothing is imported, no pytest collection runs; ``conversion_binding_scan``) and gives
 every test function exactly one class, in this order:
 
-1. ``orphan``: the test's module no longer exists (a module-level import into the plugin's own tree ends nowhere), or the operator's list names it.
+1. ``orphan``: the test's module certainly no longer exists (a module-level import into the plugin's own tree ends nowhere in a regular
+   package, the test is unmarked and nothing else is in doubt), or the operator's list names it. Never when a path insertion, a helper
+   that changes ``sys.path``, a namespace directory or a marker the scan cannot read is in play: that is ``uncertain``.
 2. ``bound``: a ``covers(...)`` or ``scenario(...)`` marker (inherited and parametrised ones included). ``skip`` says ``static`` (covered
-   but skipped: counted, never covering), ``conditional`` (``skipif`` / ``importorskip``, counted and listed) or ``None``.
+   but skipped: counted, never covering), ``conditional`` (``skipif`` / ``importorskip``, counted and listed), ``unreadable`` (a marker
+   the scan cannot read may be a skip: counted, never covering) or ``None``.
 3. ``gate_or_hook``: the test file imports or names a script of the weight inventory's gates and hooks.
 4. ``uncertain``: the test executes the plugin's code dynamically (``runpy``, ``importlib`` loading, a ``subprocess`` that runs the plugin's
-   own script or CLI, or whose program is not a literal), its source does not parse, an import cannot be placed because a ``sys.path``
-   insertion in its scope cannot be read, or the analysis ran out of time.
+   own script or CLI, or whose program is not a literal; ``os.exec*``, ``os.spawn*``, ``pty.spawn`` and ``getoutput`` included), its source
+   does not parse, a marker cannot be read, it reads a data or prose file of the plugin (``hooks.json``, ``SKILL.md``, ...: "reads plugin
+   data"), an import cannot be placed (a ``sys.path`` insertion in its scope cannot be read, a namespace directory, or a name that is
+   neither stdlib nor resolved but is also a name of the plugin's own tree), or the analysis ran out of time.
 5. ``module_anchored``: it reaches, by import, a plugin module that a bound test (not statically skipped) also reaches; a bound test that is itself
    dynamic reaches every module of the plugin. Reach is per test file: a file's imports count for each test in it.
 6. ``candidate``: no class places it.
@@ -96,19 +101,28 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
     scans = {f: idx.scan(f) for f in test_files}
     stems = {posixpath.basename(f) for f in idx.files if idx.is_plugin(f) and posixpath.basename(f) != "__init__.py"}
     stems |= {posixpath.basename(f) for f in idx.files if idx.under(f, idx.plugin_root) and not idx.in_tests(f) and not f.endswith(".py")}   # hooks and scripts of any kind
+    data_names = {posixpath.basename(f) for f in idx.files if idx.under(f, idx.plugin_root) and not idx.in_tests(f) and not f.endswith(".py")}   # hooks.json, SKILL.md, plugin.json, schemas
     gates = {e["script"] for e in entries_for(definition, view) if e.get("script")}
     gate_names = {posixpath.basename(g) for g in gates}
+    timed_out = False
+    reaches: dict[str, dict | None] = {}
+    for f in test_files:   # first, so that the helper modules outside the test roots that tests import are known before the dynamic calls are collected
+        if scans[f] is not None and scans[f].ok:
+            if clock() - started <= time_bound:
+                reaches[f] = idx.reach(f)
+            else:
+                reaches[f], timed_out = None, True
+    outside = sorted(set().union(*(r["outside"] for r in reaches.values() if r)))
     fn_dyn: dict[str, bool] = {}
     fn_calls: dict[str, set[str]] = {}
     autouse: dict[str, set[str]] = {}
-    for f in idx.files:
-        if idx.in_tests(f) and f.endswith(".py"):
-            sc = idx.scan(f)
-            for name, info in (sc.funcs.items() if sc else []):
-                fn_dyn[name] = fn_dyn.get(name, False) or any(_dyn_hit(d, idx, stems) for d in info["dyn"])
-                fn_calls.setdefault(name, set()).update(info["calls"])
-                if info["autouse"]:
-                    autouse.setdefault(f, set()).add(name)
+    for f in [*(g for g in idx.files if idx.in_tests(g) and g.endswith(".py")), *outside]:
+        sc = idx.scan(f)
+        for name, info in (sc.funcs.items() if sc else []):
+            fn_dyn[name] = fn_dyn.get(name, False) or any(_dyn_hit(d, idx, stems) for d in info["dyn"])
+            fn_calls.setdefault(name, set()).update(info["calls"])
+            if info["autouse"]:
+                autouse.setdefault(f, set()).add(name)
     dynamic_names = {n for n, hit in fn_dyn.items() if hit}   # fixed point: a function that calls a dynamic one is dynamic (cycles and order cannot matter)
     changed = True
     while changed:
@@ -121,34 +135,34 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
     def dyn_name(name: str) -> bool:
         return name in dynamic_names
 
+    module_dyn_memo: dict[str, bool] = {}
+
     def module_dyn(f: str) -> bool:
-        sc = idx.scan(f)
-        return bool(sc) and (any(_dyn_hit(d, idx, stems) for d in sc.module_dyn) or any(dyn_name(c) for c in sc.module_calls))
+        if f not in module_dyn_memo:
+            sc = idx.scan(f)
+            module_dyn_memo[f] = bool(sc) and (any(_dyn_hit(d, idx, stems) for d in sc.module_dyn) or any(dyn_name(c) for c in sc.module_calls))
+        return module_dyn_memo[f]
 
     tests: list[dict] = []
-    timed_out = False
     pending: list[tuple[dict, object, dict | None, bool]] = []   # (row, unit, reach, dynamic)
     for f in test_files:
         sc = scans[f]
         if sc is None or not sc.ok:
             tests.append({"id": f"{f}::*", "file": f, "class": "uncertain", "reason": "unparsable", "skip": None, "covers": [], "scenarios": [], "parametrised": False})
             continue
-        reach = None
-        if clock() - started <= time_bound:
-            reach = idx.reach(f)
-        else:
-            timed_out = True
-        helpers = [f, *idx.conftests(f), *(reach["helpers"] if reach else [])]
+        reach = reaches.get(f)
+        reads_data = any(posixpath.basename(s.replace("\\", "/")) in data_names for s in sc.strings)
+        helpers = [f, *idx.conftests(f), *(reach["helpers"] if reach else []), *(sorted(reach["outside"]) if reach else [])]
         file_dyn = any(module_dyn(h) for h in helpers) or any(dyn_name(n) for h in helpers for n in autouse.get(h, ()))
         file_gate = False
         if reach is not None:
             roots, _ = idx.roots_for(f)
-            direct, _m, _u = idx.edges(f, roots)
+            direct = idx.edges(f, roots)[0]
             file_gate = bool(direct & gates) or any(n in s for s in sc.strings for n in gate_names)
         for u in sc.units:
             dynamic = file_dyn or any(_dyn_hit(d, idx, stems) for d in u.dyn) or any(dyn_name(n) for n in (*u.calls, *u.params))
             row = {"id": u.id, "file": f, "class": "", "reason": "", "skip": u.skip, "covers": sorted(u.covers), "dead_covers": sorted(u.dead_covers), "scenarios": sorted(u.scenarios),
-                   "parametrised": u.parametrised, "_gate": file_gate}
+                   "parametrised": u.parametrised, "_gate": file_gate, "_data": reads_data}
             pending.append((row, u, reach, dynamic))
             tests.append(row)
     listed = set(orphans)
@@ -160,9 +174,12 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
     anchors_unknown = timed_out or any(sc is None or not sc.ok for sc in scans.values()) or any(
         r is None and (u.marked or u.covers or u.scenarios) for _row, u, r, _dyn in pending)   # a bound test whose reach is unknown may anchor any module
     for row, u, r, dynamic in pending:
-        if u.id in listed or (r is not None and r["missing"]):
+        marked = bool(u.marked or u.covers or u.scenarios or u.dead_covers)
+        certainly_gone = (r is not None and r["missing"] and not marked and not dynamic and not u.opaque and not u.unreadable
+                          and not (r["scope_unresolved"] or r["helper_path"] or r["doubt"]))   # an orphan never beats the doubt shield
+        if u.id in listed or certainly_gone:
             row["class"], row["reason"] = "orphan", "listed" if u.id in listed else "module gone"
-        elif u.marked or u.covers or u.scenarios or u.dead_covers:
+        elif marked:
             row["class"] = "bound"
         elif row["_gate"]:
             row["class"], row["reason"] = "gate_or_hook", "names a gate or hook script"
@@ -172,6 +189,14 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
             row["class"], row["reason"] = "uncertain", "dynamic reach"
         elif u.opaque:
             row["class"], row["reason"] = "uncertain", "parameter cases not readable"
+        elif u.unreadable:
+            row["class"], row["reason"] = "uncertain", "marker not readable"
+        elif row["_data"]:
+            row["class"], row["reason"] = "uncertain", "reads plugin data"
+        elif r["doubt"]:
+            row["class"], row["reason"] = "uncertain", "an import cannot be placed"
+        elif r["missing"]:
+            row["class"], row["reason"] = "uncertain", "a missing module is not certain"
         elif r["unresolved"] and r["scope_unresolved"]:
             row["class"], row["reason"] = "uncertain", "unplaced path insertion"
         elif r["plugin"] & anchored:
@@ -184,6 +209,7 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
             row["class"], row["reason"] = "candidate", "no bound test reaches a module of this test"
     for row in tests:
         row.pop("_gate", None)
+        row.pop("_data", None)
     tests.sort(key=lambda t: t["id"])
     by = {c: sum(t["class"] == c for t in tests) for c in CLASSES}
     counts = {"tests": len(tests), "classes": by,

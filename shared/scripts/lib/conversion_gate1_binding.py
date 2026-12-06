@@ -7,7 +7,9 @@ Read-only information for the operator, drawn from T0's ``binding.json`` (``conv
 
 from __future__ import annotations
 
-__all__ = ["section"]
+from lib.conversion_binding_chain import gaps
+
+__all__ = ["check", "section"]
 
 _SHOWN = 12
 _WORDS = (
@@ -18,6 +20,21 @@ _WORDS = (
     ("candidate", "no rule places them (the only tests a later step may propose to remove)"),
     ("orphan", "belong to code that no longer exists"),
 )
+
+
+def check(binding: dict, ac_texts: dict, scope_frs: list) -> list[str]:
+    """The gaps of ``binding``'s chain, worked out here from the chain itself (the stored ``blocking`` list is not read at all).
+
+    Raises ``ValueError`` when the chain does not belong to the present spec and scope (another set of criteria or requirements) or is
+    malformed: the data was produced for something else, and must be produced again."""
+    chain = binding.get("chain")
+    if not isinstance(chain, dict) or not isinstance(chain.get("acs"), dict) or not isinstance(chain.get("frs"), dict):
+        raise ValueError("holds a chain of the wrong shape")
+    if set(chain["acs"]) != set(ac_texts):
+        raise ValueError("lists other acceptance criteria than the spec holds now")
+    if set(chain["frs"]) != set(scope_frs):
+        raise ValueError("lists other requirements than the definition's scope")
+    return gaps(chain)
 
 
 def _cell(text: object) -> str:
