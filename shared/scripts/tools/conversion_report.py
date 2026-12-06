@@ -135,6 +135,8 @@ def _panel_inputs(definition: dict, repo_root: Path, t0_dir: Path) -> dict:
     panel = _read_json(path)
     if (problems := panel_verify(panel)):
         raise Unusable(f"{path} is not a sound panel record ({'; '.join(problems)}); the panel unit must produce it again")
+    if not panel.get("sealed_at"):
+        raise Unusable(f"{path} is not sealed: the panel unit has not finished; gate 1 renders after it")
     return {"panel": panel, "panel_applies": True}
 
 

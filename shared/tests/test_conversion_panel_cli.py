@@ -54,10 +54,10 @@ def project(tmp_path, authorization: dict | None = None, on_main: bool = True) -
     return root
 
 
-def run(root: Path, *args: str, transport=None):
+def run(root: Path, *args: str, transport=None, identity: str | None = IDENT, commit_ledger: bool = True):
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        rc = cli.main([*args, "--definition", str(root / "def.json"), "--repo-root", str(root)], transport=transport)
+        rc = cli.main([*args, "--definition", str(root / "def.json"), "--repo-root", str(root)], transport=transport, identity=identity, commit_ledger=commit_ledger)
     return rc, out.getvalue(), err.getvalue()
 
 
@@ -67,7 +67,7 @@ def flow(root: Path, transport, extra=()):
     rep.mkdir(exist_ok=True)
     (rep / "T-01.json").write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
     assert run(root, "internal", "--replies", str(rep))[0] == 0
-    return run(root, "external", "--identity", IDENT, "--no-commit-ledger", *extra, transport=transport)
+    return run(root, "external", *extra, transport=transport, commit_ledger=False)
 
 
 def record(root: Path) -> dict:
@@ -121,7 +121,7 @@ def test_the_ledger_is_committed_before_the_call_and_a_fresh_worktree_sees_it(tm
         return {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "openrouter",
                 "model": "z-ai/glm-5.3" if voice == "glm" else "openai/gpt-6.2-sol"}
     assert run(root, "prepare")[0] == 0
-    assert run(root, "external", "--identity", IDENT, transport=spy)[0] == 0
+    assert run(root, "external", transport=spy)[0] == 0
     assert len(seen) == 2 and '"voice": "gpt"' in seen[0] and '"voice": "glm"' not in seen[0] and '"voice": "glm"' in seen[1]
     git(root, "commit", "-q", "--allow-empty", "-m", "x")
     assert len(json.loads(git(root, "show", f"HEAD:{T0}/panel_ledger.json"))) == 2

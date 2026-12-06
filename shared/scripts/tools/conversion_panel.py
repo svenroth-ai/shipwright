@@ -4,7 +4,7 @@
     conversion_panel.py prepare  --definition F [--repo-root .] [--t0-dir D] [--use-pin] [--json]
     conversion_panel.py dossiers --definition F --out DIR                       write one dossier and prompt per candidate for the internal voice
     conversion_panel.py internal --definition F --replies DIR                   take the replies of the ``panel-voice`` agent (``<T-nn>.json`` each)
-    conversion_panel.py external --definition F [--auth-ref origin/main]        ask the GPT and GLM voices (needs the committed authorization)
+    conversion_panel.py external --definition F                               ask the GPT and GLM voices (needs the committed authorization)
     conversion_panel.py finish   --definition F                                  eligibility again, resolve by unanimity, findings, seal
     conversion_panel.py check    --definition F [--base origin/main]            the branch did not edit the authorization; the record is sound
 
@@ -37,8 +37,9 @@ def _t0(d: dict, repo_root: Path, given: str | None) -> Path:
     return Path(given) if given else repo_root / f".shipwright/planning/campaigns/dfp-{str(d['plugin']).removeprefix('shipwright-')}-t0"
 
 
-def _head(repo_root: Path) -> str | None:
-    done = auth._git(repo_root, "rev-parse", "HEAD")
+def _head(repo_root: Path, d: dict) -> str | None:
+    """The last commit that touched the plugin or its tests (the panel's own record and ledger commits do not move it)."""
+    done = auth._git(repo_root, "log", "-1", "--format=%H", "--", d["plugin_root"], *d["test_roots"])
     return done.stdout.strip() if done.returncode == 0 else None
 
 
@@ -57,7 +58,7 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     pp, now = t0 / prec.PANEL_FILE, panel.now_iso
     raw_dir = repo_root / ".shipwright" / "panel-raw"
     if a.command == "prepare":
-        rec, created = panel.prepare(d, view, pp, tree_commit=_head(repo_root), orphans=_orphans(t0), pinned=_pins(t0))
+        rec, created = panel.prepare(d, view, pp, tree_commit=_head(repo_root, d), orphans=_orphans(t0), pinned=_pins(t0))
         c = rec["candidates"]
         out = {"created": created, "candidates": len(c), "eligible": sum(v["eligible"] for v in c.values()), "screened": sum(bool(v["screen"]) for v in c.values()),
                "ids": {v["id"]: k for k, v in c.items()}}
@@ -81,13 +82,14 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
         out.mkdir(parents=True, exist_ok=True)
         n = 0
         for tid, c in sorted(rec["candidates"].items()):
-            if c["eligible"] and not c["screen"]:
+            if c["eligible"] and not c["screen"] and not any(x["voice"] == "internal" and x["test"] == tid for x in rec["answers"]):   # an answered one is not asked twice
                 (out / f"{c['id']}.dossier.json").write_text(json.dumps(by[tid], indent=1, ensure_ascii=False), encoding="utf-8")
                 (out / f"{c['id']}.prompt.txt").write_text(doss.prompt(by[tid]), encoding="utf-8")
                 n += 1
         print(f"{n} dossier(s) written to {out}")
         return 0
     if a.command == "internal":
+        panel.dossiers(d, view, rec)   # the replies answer the dossiers of THIS tree, or nothing
         added = panel.internal(rec, Path(a.replies), raw_dir, now)
         panel.save(pp, rec)
         print(f"{added} internal answer(s) recorded")
@@ -95,16 +97,18 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     if a.command == "external":
         by = panel.dossiers(d, view, rec)
         rel = (t0 / auth.AUTH_FILE).resolve().relative_to(repo_root.resolve()).as_posix()
-        auth.fetch_ref(repo_root, a.auth_ref)   # a revoked permission must not be read from a stale tracking ref
+        fresh_ok = auth.fetch_ref(repo_root, a.auth_ref)   # a revoked permission must not be read from a stale tracking ref
         granted, why = auth.authorization(repo_root, rel, ref=a.auth_ref, identity=a.identity)
+        if granted is not None and not fresh_ok and auth.has_remote(repo_root):
+            granted, why = None, f"{a.auth_ref} could not be refreshed, so the permission is not trusted"
         used = auth.commit_of(repo_root, a.auth_ref)
         ledger = auth.Ledger(t0 / auth.LEDGER_FILE, (granted or {}).get("call_budget", 0),
-                             None if a.no_commit_ledger else (lambda p, m: auth.commit_paths(repo_root, p, m)), meta={"authorization_commit": used})
+                             None if not a.commit_ledger else (lambda p, m: auth.commit_paths(repo_root, p, m)), meta={"authorization_commit": used})
         if granted is not None and transport is None:
             from lib.external_review_config import load_review_config
             from lib.conversion_panel_voices import default_transport
             transport = default_transport(load_review_config(), granted["routes"])
-        added = panel.external(rec, by, ledger=ledger, transport=transport, authorized=granted, why=why, raw_dir=raw_dir)
+        added = panel.external(rec, by, ledger=ledger, transport=transport, authorized=granted, why=why, raw_dir=raw_dir, save_to=pp)
         panel.save(pp, rec)
         print(f"{added} external answer(s) recorded" + ("" if granted else f" (external voices off: {why})"))
         return 0
@@ -113,7 +117,8 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None, transport=None) -> int:
+def main(argv: list[str] | None = None, transport=None, *, auth_ref: str = "origin/main", identity: str | None = None, commit_ledger: bool = True) -> int:
+    """``auth_ref`` and ``identity`` are parameters of the caller (tests), never command-line flags: a run cannot point the permission at its own branch."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("command", choices=["prepare", "dossiers", "internal", "external", "finish", "check"])
     ap.add_argument("--definition", required=True)
@@ -122,10 +127,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     ap.add_argument("--t0-dir")
     ap.add_argument("--out")
     ap.add_argument("--replies")
-    ap.add_argument("--auth-ref", default="origin/main")
-    ap.add_argument("--identity", default=None, help="the repository identity the authorization must carry (default: derived from the origin URL)")
     ap.add_argument("--base", default="origin/main")
-    ap.add_argument("--no-commit-ledger", action="store_true", help="tests only: do not commit the ledger before a call")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if (a.command == "dossiers" and not a.out) or (a.command == "internal" and not a.replies):
@@ -134,6 +136,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
         repo_root = Path(a.repo_root).resolve()
         d = load_definition(a.definition, a.repo_root, use_pin=a.use_pin)
         view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
+        a.auth_ref, a.identity, a.commit_ledger = auth_ref, identity, commit_ledger
         return _run(a, d, repo_root, _t0(d, repo_root, a.t0_dir), view, transport)
     except (DefinitionError, ViewError, prec.PanelRefused, ValueError, OSError, RuntimeError, KeyError, TypeError) as exc:
         print(f"conversion_panel: {exc}", file=sys.stderr)

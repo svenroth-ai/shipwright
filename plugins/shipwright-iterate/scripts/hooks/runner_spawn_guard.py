@@ -106,7 +106,8 @@ def handle_payload(payload: dict) -> dict | None:
     n = _count_spawn(Path(cwd_raw), agent_id, kind)
     cap = MAX_SPAWNS.get(kind, MAX_SPAWNS_PER_TYPE)
     if n > cap:
-        return _deny(f"{kind} was already spawned {cap} times by this runner "                     "(first review + 2 re-review rounds)")
+        why = "(one per candidate and a few re-reads)" if kind in MAX_SPAWNS else "(first review + 2 re-review rounds)"
+        return _deny(f"{kind} was already spawned {cap} times by this runner {why}")
     return None
 
 

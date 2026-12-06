@@ -142,3 +142,12 @@ def test_a_test_removal_unit_is_refused_for_a_loop_without_the_stamps_or_tq(tmp_
 
 def test_the_spawn_guard_lets_a_runner_spawn_the_panel_voice_up_to_its_own_cap():
     assert "panel-voice" in guard.ALLOWED and guard.MAX_SPAWNS["panel-voice"] > guard.MAX_SPAWNS_PER_TYPE
+
+def test_a_record_edited_after_tq_merged_is_refused_even_when_it_is_still_sound(tmp_path, capsys):
+    root, definition = _setup(tmp_path)
+    write_answers(root, rep, definition)
+    path = root / ".shipwright/planning/campaigns/dfp-grade-t0/panel.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    rec["plugin"] = "edited"   # still a sound record, but not the one that merged
+    path.write_text(json.dumps(rec), encoding="utf-8")
+    assert "differs from the one Tq merged" in _refused(root, capsys)

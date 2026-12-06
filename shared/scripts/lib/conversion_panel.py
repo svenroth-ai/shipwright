@@ -87,11 +87,24 @@ def prepare(definition: dict, view, panel_path: Path, *, tree_commit: str | None
     return rec, True
 
 
+def stale(definition: dict, view, rec: dict) -> set[str]:
+    """The candidates whose dossier (source or criteria text) is no longer the one the voices answered."""
+    texts, out = spec_ac_texts(view, definition["scope_frs"]), set()
+    for tid, cand in rec["candidates"].items():
+        try:
+            src = doss.source_of(view.read(tid.split("::", 1)[0]), tid)
+        except Exception:   # an unreadable file is a change too
+            src = None
+        if src is None or doss.build(tid, src, texts, [NO_RULE])["dossier_digest"] != cand["dossier"]:
+            out.add(tid)
+    return out
+
+
 def _asked(rec: dict, voice: str, tid: str) -> bool:
     return any(a["voice"] == voice and a["test"] == tid for a in rec["answers"])
 
 
-def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, authorized: dict | None, why: str, now=now_iso, raw_dir: Path | None = None) -> int:
+def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, authorized: dict | None, why: str, now=now_iso, raw_dir: Path | None = None, save_to: Path | None = None) -> int:
     """Ask the gpt and glm voices for every eligible, unscreened candidate; returns the number of answers added. Without ``authorized``: no call, cause ``authorization_off``."""
     rec["authorization"] = {"on": authorized is not None, "why": "" if authorized else why, "confirmed_by": (authorized or {}).get("confirmed_by"),
                             "call_budget": (authorized or {}).get("call_budget"), "commit": getattr(ledger, "meta", {}).get("authorization_commit", "")}
@@ -108,6 +121,8 @@ def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, aut
                 entry = voices.ask_external(rec, ledger, voice=v, test=tid, dossier=doss_by_test[tid], transport=transport, now=now)
                 if raw_dir is not None:
                     voices.keep_raw(raw_dir, entry, cand["id"])
+            if save_to is not None:   # every answer is on disk before the next call: a crash loses nothing that was paid for
+                save(save_to, rec)
             added += 1
     return added
 
@@ -138,10 +153,13 @@ def _append_findings(path: Path, titles: list[tuple[str, str]]) -> list[str]:
 def finish(rec: dict, definition: dict, view, panel_path: Path, findings_path: Path, *, orphans=(), pinned=(), now=now_iso) -> dict:
     """Run the eligibility check again, resolve, add the findings, seal and write the record. Returns the breakdown."""
     fresh = evaluate(definition, view, orphans=orphans, pinned=pinned)["candidates"]
+    for tid in stale(definition, view, rec):   # a text that changed after the voices answered: their votes are about another test
+        fresh[tid] = {"eligible": False}
     resolved = pres.resolve(rec, fresh, bool(rec.get("authorization", {}).get("on")))
-    ids = _append_findings(findings_path, pres.finding_titles(rec, resolved))
+    titles = pres.finding_titles(rec, resolved)
+    ids = _append_findings(findings_path, titles)
     rec["resolved"] = resolved
-    rec["findings"] = [{"id": i, "test": t} for i, (t, _title) in zip(ids, pres.finding_titles(rec, resolved))]
+    rec["findings"] = [{"id": i, "test": t} for i, (t, _title) in zip(ids, titles)]
     prec.seal(rec, now())
     save(panel_path, rec)
     return pres.breakdown(resolved)

@@ -98,4 +98,11 @@ def verify(rec: object) -> list[str]:
         seen.add((a["voice"], a["test"]))
         if (a["verdict"] is None) == (a["cause"] is None) or (a["verdict"] is not None and not _verdict_ok(a["verdict"])) or (a["cause"] is not None and a["cause"] not in CAUSES):
             errs.append(f"the answer of {a['voice']} for {a['test']} is neither a valid verdict nor a known cause")
+    for tid, row in (rec.get("resolved") or {}).items():   # a stored outcome is checked against the votes it rests on
+        if not isinstance(row, dict) or row.get("outcome") != "remove":
+            continue
+        cand = rec["candidates"].get(tid) or {}
+        said = {a["voice"]: (a["verdict"] or {}).get("disposition") for a in rec["answers"] if isinstance(a, dict) and a.get("test") == tid}
+        if not cand.get("eligible") or cand.get("screen") or set(said) != set(VOICES) or set(said.values()) != {"remove"}:
+            errs.append(f"{tid} is resolved as remove without three remove votes on an eligible, screened-clean candidate")
     return errs

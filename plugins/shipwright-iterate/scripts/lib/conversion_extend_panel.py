@@ -60,6 +60,13 @@ def panel_problem(state: dict, repo_root: Path, t0: Path) -> str | None:
         rec = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return f"{PANEL_UNIT} merged but {path} is missing or unreadable: the panel left no record (a merged panel without a record is refused)"
+    try:   # the working tree must be the record Tq merged: a later edit is a refusal, whatever it says
+        rel = path.resolve().relative_to(repo_root.resolve()).as_posix()
+        merged = subprocess.run(["git", "-C", str(repo_root), "show", f"{row['merged_commit']}:{rel}"], capture_output=True, text=True, timeout=30)
+    except (ValueError, subprocess.TimeoutExpired):
+        return f"the panel record {path} cannot be compared with the merge of {PANEL_UNIT}"
+    if merged.returncode != 0 or json.loads(merged.stdout.lstrip("\ufeff") or "null") != rec:
+        return f"the panel record {path} differs from the one {PANEL_UNIT} merged (edited after the merge, or not part of it)"
     if (problems := verify(rec)):
         return f"the panel record {path} is not sound: " + "; ".join(problems)
     if not rec.get("sealed_at"):

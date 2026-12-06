@@ -113,3 +113,10 @@ def test_the_decisions_file_holds_no_test_rows(repo):
     assert cd.weight_rows({"entries": [{"id": "x", "kind": "test", "name": "n", "source": "s", "weight_without_promise": True, "removable": True}]}) == []   # a test never becomes a row
     with pytest.raises(ValueError, match="kind bogus"):
         cd.weight_rows({"entries": [{"id": "y", "kind": "bogus"}]})
+
+def test_an_unsealed_record_is_unusable_gate_one_renders_after_the_panel_finished(repo):
+    rec = _record(repo)
+    rec.pop("sealed_at")
+    (repo / T0 / "panel.json").write_text(json.dumps(rec), encoding="utf-8")
+    rc, text, err = run(repo, "gate1")
+    assert rc == 2 and text == "" and "not sealed" in err

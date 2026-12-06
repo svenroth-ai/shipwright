@@ -20,7 +20,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-__all__ = ["AUTH_FILE", "LEDGER_FILE", "PAYLOAD_CLASS", "Ledger", "authorization", "commit_of", "commit_paths", "fetch_ref", "repo_identity", "touches_authorization"]
+__all__ = ["AUTH_FILE", "LEDGER_FILE", "PAYLOAD_CLASS", "Ledger", "authorization", "commit_of", "commit_paths", "fetch_ref", "has_remote", "repo_identity", "touches_authorization"]
 
 AUTH_FILE = "panel_authorization.json"
 LEDGER_FILE = "panel_ledger.json"
@@ -88,6 +88,10 @@ def fetch_ref(repo: Path, ref: str = "origin/main") -> bool:
         return False
 
 
+def has_remote(repo: Path) -> bool:
+    return bool(_git(repo, "config", "--get", "remote.origin.url").stdout.strip())
+
+
 def commit_of(repo: Path, ref: str = "origin/main") -> str:
     """The commit ``ref`` points at (the authorization is read from exactly this one), or ``""``."""
     done = _git(repo, "rev-parse", "--verify", "--quiet", ref)
@@ -127,7 +131,9 @@ class Ledger:
             return "over_budget"
         self.entries.append({"voice": voice, "test": test, "dossier": dossier, "at": at, "state": "reserved", "screen": list(screen or []), **self.meta})   # screen: what the content screen found (always none here: a hit never reaches a call)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp = self.path.with_name(self.path.name + ".tmp")   # a torn write must not leave an unreadable ledger
+        tmp.write_text(json.dumps(self.entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(self.path)
         if self._commit is not None:
             self._commit(self.path, f"chore(panel): reserve call {voice} for {test}")
         return "ok"

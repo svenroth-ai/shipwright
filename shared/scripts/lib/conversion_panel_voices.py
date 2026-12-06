@@ -34,15 +34,16 @@ def default_transport(config: dict, routes: dict[str, list[str]]):
             reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "glm", _TIMEOUT)
             return {**reply, "route": "openrouter", "model": _model(config, "glm", "openrouter", resolve_reviewer_model)}
         last: dict = {"status": "error", "reason": "no route of the authorization is usable"}
-        for route in routes["gpt"]:
+        for route in routes["gpt"]:   # one reservation pays for one dispatch: a route that is not available sends nothing, the first one that sends is the only one
             if route == "codex":
                 ok, why = legs.is_codex_available()
-                reply = legs.review_codex(user, system, config) if ok else {"status": "skipped", "reason": why}
+                if not ok:
+                    last = {"status": "skipped", "reason": why, "route": route, "model": ""}
+                    continue
+                reply = legs.review_codex(user, system, config)
             else:
                 reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "openai", _TIMEOUT)
-            last = {**reply, "route": route, "model": _model(config, "openai", route, resolve_reviewer_model)}
-            if reply.get("status") == "success":
-                return last
+            return {**reply, "route": route, "model": _model(config, "openai", route, resolve_reviewer_model)}
         return last
     return send
 
