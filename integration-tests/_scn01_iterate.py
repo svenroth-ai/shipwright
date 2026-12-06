@@ -6,11 +6,13 @@ The model of the changelog pilot (``shared/testkit/golden_trace.py``) applied to
 (``release_scratch.build_scratch``: git, a bare ``origin``, the stubbed ``gh``), a canned request and a canned diff, and the
 REAL deterministic tools of ``/shipwright-iterate`` in the order of the skill. What a model writes (the plan stub, the
 review replies, the ADR text) is canned here, the same way the changelog golden traces mask it; what code decides
-(complexity, AC freeze, the worktree, the review record, finalization, the F11 verifier, the pull request on the host stub)
-runs for real. No network (the ``gh`` stub talks to the local bare repository; ``UV_OFFLINE`` and a dead proxy make any other
+(complexity, AC freeze, the worktree, the review record, finalization, the F11 verifier) runs for real; the delivery tool
+(``deliver_pr.py``) does not: ``gh pr create`` and the pinned ``gh pr merge`` are issued by the harness against the stub. No network (the ``gh`` stub talks to the local bare repository; ``UV_OFFLINE`` and a dead proxy make any other
 attempt fail), no real GitHub. The run id, the canned dates and the commit identity are fixed; clock- and random-derived
 values (commit times, SHAs, time stamps, event ids, paths) are normalised by ``golden_trace.normalize_text``, not absent.
-Limits: the tools run with the test interpreter, not ``uv run`` (``uv`` could reach the network), and the scratch project
+Limits: the tools run with the test interpreter, not ``uv run`` (``uv`` could reach the network; F5b's compliance regeneration
+does call ``uv run`` and may be skipped offline, so its result is left out of the trace); gates that skip at "small" (cross-layer,
+binding) stay SKIP in the trace; the scratch project
 uses the legacy root-file layout (``shipwright_events.jsonl`` at the root), as ``release_scratch`` builds it.
 
 Steps (``STEPS``): size (classify_complexity.py), worktree (setup_iterate_worktree.py), ac (ac_decision.py in mode auto, then
@@ -110,7 +112,7 @@ class Run:
     def size(self) -> None:
         done = self.tool(CLASSIFY, "--message", REQUEST, cwd=self.scratch.repo)
         info = json.loads(done.stdout) if done.returncode == 0 else {}
-        self.ok("size", done, **{k: info.get(k) for k in ("estimate", "prior_source") if k in info})
+        self.ok("size", done, estimate=info.get("estimate"), prior_source=info.get("signals", {}).get("prior_source"))
 
     def worktree(self) -> None:
         done = self.tool(TOOLS / "setup_iterate_worktree.py", "--project-root", str(self.scratch.repo), "--slug", SLUG,
@@ -175,6 +177,8 @@ class Run:
                                     "--payload-file", str(run_dir / "self-review-payload.json")), status="self recorded")
         claims = self.tool(TOOLS / "ac_claims.py", "build", "--project-root", str(self.wt), "--run-id", RUN_ID, "--base-ref", "origin/main")
         rows = json.loads((self.wt / json.loads(claims.stdout)["path"]).read_text(encoding="utf-8"))["claims"]
+        if len(rows) != 1:  # one frozen criterion, one claim: an empty list would give a spec reply with no verdicts
+            raise AssertionError(f"SCN-01: expected one AC claim, got {rows}")
         (run_dir / "spec_review_reply.json").write_text(json.dumps({
             "stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "the diff matches the frozen criterion",
             "ac_verdicts": [{"ac": c["ac"], "verdict": "matches"} for c in rows]}), encoding="utf-8")
@@ -225,8 +229,11 @@ class Run:
         payload_file.write_text(json.dumps(payload), encoding="utf-8")
         done = self.tool(TOOLS / "finalize_bundle.py", "--payload-file", str(payload_file), "--project-root", str(self.wt))
         info = json.loads(done.stdout) if done.stdout.strip().startswith("{") else {}
-        steps = info.get("steps", {}).get("F5b", {}).get("finalize_steps", {})  # event, compliance, handoff ...: drift shows in the trace
-        self.ok("finalize", done, status="ok" if info.get("success") else "failed", **{f"f5b_{k}": v for k, v in sorted(steps.items())})
+        steps = info.get("steps", {}).get("F5b", {}).get("finalize_steps", {})
+        # the compliance regeneration, throughput report and triage snapshot shell out to ``uv run`` on a plugin project, which
+        # fails offline on a runner without that project's venv (failure is swallowed): their status is not part of the trace
+        self.ok("finalize", done, status="ok" if info.get("success") else "failed",
+                **{f"f5b_{k}": steps.get(k) for k in ("event", "dashboard", "handoff")})
 
     def commit(self) -> None:
         """F6: explicit paths, never the derived snapshots (build dashboard, session handoff) and never ``-A``."""

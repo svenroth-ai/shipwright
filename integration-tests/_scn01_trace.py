@@ -7,6 +7,7 @@ rewrites it from a fresh run (an operator step, never CI). Paths, time stamps, S
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -19,6 +20,19 @@ import golden_trace as gt  # noqa: E402
 from _scn01_iterate import BRANCH, REQUEST, RUN_ID, Run, run_scenario  # noqa: E402
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "scn01_iterate.trace.json"
+
+
+def _records(run: Run, norm) -> dict[str, Any]:
+    """The decisions the tools wrote, as the verifier alone would not pin them: the frozen criterion, the review statuses, the event."""
+    iterate = run.wt / ".shipwright" / "planning" / "iterate" / RUN_ID
+    frozen = json.loads((iterate / "ac-record.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    reviews = json.loads((iterate / "reviews.json").read_text(encoding="utf-8"))["reviews"]
+    events = [json.loads(line) for line in (run.wt / "shipwright_events.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    done = [e for e in events if e.get("type") == "work_completed" and e.get("adr_id") == RUN_ID]
+    keep = ("intent", "spec_impact", "affected_frs", "affected_acs", "source", "commit")
+    return {"ac_record": {"kind": frozen.get("kind"), "items": [{"kind": i.get("kind"), "owner_fr": i.get("owner_fr")} for i in frozen.get("items", [])]},
+            "reviews": {name: row.get("status") for name, row in sorted(reviews.items())},
+            "work_completed": [gt._norm_value(norm, {k: e.get(k) for k in keep}) for e in done]}
 
 
 def trace(run: Run) -> dict[str, Any]:
@@ -41,10 +55,11 @@ def trace(run: Run) -> dict[str, Any]:
            for p in scratch.gh_state().get("prs", [])]
     argv = [{"argv": [norm(a) for a in gt._mask_inline_notes(e["argv"])], "exit": e["exit"]} for e in scratch.gh_argv_log()]
     return {
+        "records": _records(run, norm),
         "schema": gt.SCHEMA_VERSION,
         "scenario": "SCN-01",
         "request": REQUEST,
-        "canned": ["request", "plan stub text", "spec and code review replies", "host checks green before the merge"],  # not decisions of the tools
+        "canned": ["request", "stage-2 scout size (small)", "plan stub text", "spec and code review replies", "pr create and merge commands (deliver_pr.py is not run)", "host checks green before the merge"],  # not decisions of the tools
         "steps": [{"step": s.step, "exit_code": s.exit_code, "fields": gt._norm_value(norm, s.output)} for s in run.steps],
         "branch_commits": commits,
         "f11_verifier": [[status, norm(name)] for status, name in run.verifier],

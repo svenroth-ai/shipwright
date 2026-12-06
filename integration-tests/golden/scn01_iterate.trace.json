@@ -42,8 +42,10 @@
   ],
   "canned": [
     "request",
+    "stage-2 scout size (small)",
     "plan stub text",
     "spec and code review replies",
+    "pr create and merge commands (deliver_pr.py is not run)",
     "host checks green before the merge"
   ],
   "f11_verifier": [
@@ -251,6 +253,45 @@
     ],
     "squash_commit": "feat: dark mode toggle (#1)"
   },
+  "records": {
+    "ac_record": {
+      "items": [
+        {
+          "kind": "add",
+          "owner_fr": "FR-01.01"
+        }
+      ],
+      "kind": "frozen"
+    },
+    "reviews": {
+      "architecture_internal": "not_applicable",
+      "code": "completed",
+      "doubt": "not_applicable",
+      "external_code": "not_applicable",
+      "plan": "not_applicable",
+      "plan_internal": "not_applicable",
+      "self": "completed",
+      "spec": "completed"
+    },
+    "work_completed": [
+      {
+        "affected_acs": [
+          {
+            "ac": "FR-01.01.AC02",
+            "disposition": "implemented",
+            "why": "toggle() flips the theme"
+          }
+        ],
+        "affected_frs": [
+          "FR-01.01"
+        ],
+        "commit": "",
+        "intent": "feature",
+        "source": "iterate",
+        "spec_impact": "modify"
+      }
+    ]
+  },
   "request": "Add a dark mode toggle",
   "scenario": "SCN-01",
   "schema": 1,
@@ -258,7 +299,8 @@
     {
       "exit_code": 0,
       "fields": {
-        "estimate": "trivial"
+        "estimate": "trivial",
+        "prior_source": "default"
       },
       "step": "size"
     },
@@ -338,14 +380,9 @@
     {
       "exit_code": 0,
       "fields": {
-        "f5b_campaign_status": "skipped",
-        "f5b_compliance": "ok",
         "f5b_dashboard": "ok",
         "f5b_event": "ok",
         "f5b_handoff": "ok",
-        "f5b_runtime_cleanup": "ok",
-        "f5b_throughput_report": "ok",
-        "f5b_triage_snapshot": "ok",
         "status": "ok"
       },
       "step": "finalize"
