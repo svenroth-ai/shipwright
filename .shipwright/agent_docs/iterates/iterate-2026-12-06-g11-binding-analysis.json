@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-06-g11-binding-analysis",
-  "date": "2026-12-06T11:04:41.448214Z",
+  "date": "2026-12-06T11:51:21.606307Z",
   "event_at": "2026-12-06T09:53:45.056681+00:00",
   "type": "feature",
   "complexity": "medium",
@@ -83,7 +83,7 @@
     "exit_code": 0,
     "tests_run": 20,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-binding--G11-a1\\.shipwright\\runs\\iterate-2026-12-06-g11-binding-analysis\\surface_verification.log",
-    "timestamp": "2026-12-06T11:04:18.072Z",
+    "timestamp": "2026-12-06T11:39:56.286Z",
     "attempts": 1
   },
   "declared_removals": [],
