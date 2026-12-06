@@ -53,3 +53,7 @@ Kind 1 trusts the pin set: code can see that no trace, promise lock or scenario 
 `approver`, `reason` and the AC record are text the run wrote or a guard against accident, not authentication (`ac_hold.py`: the signature key can be read by an agent with shell access). The gate makes the other kinds checkable and counts the exceptions; CODEOWNERS and the PR review stay the backstop. The AC record is not bound to the frozen file: any operator-confirmed change or remove of the run counts. The gate itself lives outside the frozen file set (the same holds for every F11 gate: a branch runs its own copy; CODEOWNERS covers `shared/`); moving the same check into the freeze test is a kind 4 change.
 
 The brief table is as trusted as the review that merged it: a row an earlier merged unit added counts as a decision on the base. Putting `.shipwright/planning/campaigns/*-BRIEF.md` under CODEOWNERS closes that, and is the operator's call.
+
+A `chat` entry for a file that is not a guard needs only a non-empty `reason`, and a run can write it itself. It is listed as an exception in every report, and that listing is the only protection: read it in the PR.
+
+The report command exits 0 when every authority resolves, 1 when one does not, and 2 when the diff could not be read (F11 reports that case as a red check).
