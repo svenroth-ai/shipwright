@@ -22,9 +22,9 @@ __all__ = ["FileScan", "Unit", "scan_file"]
 _SUBPROCESS = {"subprocess.run", "subprocess.Popen", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "os.system", "os.popen",
                "subprocess.getoutput", "subprocess.getstatusoutput", "pty.spawn", "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell"}
 _EXEC = {f"os.{n}" for n in ("execl", "execle", "execlp", "execlpe", "execv", "execve", "execvp", "execvpe",
-                             "spawnl", "spawnle", "spawnlp", "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe")}
-_EXEC_ENV = {"execle", "execlpe", "execve", "execvpe", "spawnle", "spawnlpe", "spawnve", "spawnvpe"}   # the last argument is the environment
-_TRACKED = {"subprocess", "os", "runpy", "importlib", "pytest", "pty", "asyncio"}   # modules whose names are followed through ``from X import y`` and ``y = X.z``
+                             "spawnl", "spawnle", "spawnlp", "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe", "posix_spawn", "posix_spawnp")}
+_EXEC_ENV = {"execle", "execlpe", "execve", "execvpe", "spawnle", "spawnlpe", "spawnve", "spawnvpe", "posix_spawn", "posix_spawnp"}   # the last argument is the environment
+_TRACKED = {"subprocess", "os", "runpy", "importlib", "pytest", "pty", "asyncio", "functools"}   # modules whose names are followed through ``from X import y`` and ``y = X.z``
 
 
 @dataclass
@@ -66,6 +66,33 @@ def _argv(args, env: dict) -> list:
     return out
 
 
+def _door(name: str, c: ast.Call, args: list, env: dict, file_rel: str) -> dict | None:
+    """The dynamic-reach record of a call to ``name`` with the positional ``args`` (``c`` is the call, or the ``functools.partial`` that holds them)."""
+    if name.startswith("runpy.") or name == "__import__":
+        val = eval_path(args[0], env, file_rel) if args else None
+        return {"kind": "runpy", "path": val[1] if val and val[0] == "p" else None}
+    if name.startswith("importlib.") or (isinstance(c.func, ast.Attribute) and c.func.attr == "exec_module"):
+        lit = args[0].value if args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str) else None
+        val = eval_path(args[1], env, file_rel) if len(args) > 1 else None
+        return {"kind": "importlib", "fn": name.rsplit(".", 1)[-1], "literal": lit, "path": val[1] if val and val[0] == "p" else None}
+    if name in _SUBPROCESS:
+        arg = args[0] if args else None
+        val = literal(arg, env) if arg is not None else None
+        if isinstance(arg, (ast.List, ast.Tuple)):
+            val = [("<python>" if call_name(e) == "sys.executable" else v) for e, v in zip(arg.elts, val or [])]
+        return {"kind": "subprocess", "argv": val}
+    if name in _EXEC:   # ``os.execv(path, [argv0, ...])``, ``os.spawnl(mode, path, argv0, ...)``: the program, then its arguments without argv0 (and the environment)
+        fn = name.rsplit(".", 1)[-1]
+        rest = args[1:] if fn.startswith("spawn") else list(args)
+        if fn in _EXEC_ENV and rest:
+            rest = rest[:-1]
+        toks = _argv(rest, env)
+        return {"kind": "subprocess", "argv": toks[:1] + toks[2:] if len(toks) > 1 else toks}
+    if name in ("exec", "eval", "compile") and not (args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str)):
+        return {"kind": "exec"}   # source that is not a literal may be the plugin's own (``exec(compile(path.read_text(), ...))``)
+    return None
+
+
 def _dyn(node: ast.AST, env: dict, file_rel: str) -> list[dict]:
     out = []
     alias = env.get("\0alias", {})
@@ -73,26 +100,12 @@ def _dyn(node: ast.AST, env: dict, file_rel: str) -> list[dict]:
         if not isinstance(c, ast.Call):
             continue
         name = _resolve(call_name(c.func), alias)
-        if name.startswith("runpy.") or name == "__import__":
-            val = eval_path(c.args[0], env, file_rel) if c.args else None
-            out.append({"kind": "runpy", "path": val[1] if val and val[0] == "p" else None})
-        elif name.startswith("importlib.") or (isinstance(c.func, ast.Attribute) and c.func.attr == "exec_module"):
-            lit = c.args[0].value if c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str) else None
-            val = eval_path(c.args[1], env, file_rel) if len(c.args) > 1 else None
-            out.append({"kind": "importlib", "fn": name.rsplit(".", 1)[-1], "literal": lit, "path": val[1] if val and val[0] == "p" else None})
-        elif name in _SUBPROCESS:
-            arg = c.args[0] if c.args else None
-            val = literal(arg, env) if arg is not None else None
-            if isinstance(arg, (ast.List, ast.Tuple)):
-                val = [("<python>" if call_name(e) == "sys.executable" else v) for e, v in zip(arg.elts, val or [])]
-            out.append({"kind": "subprocess", "argv": val})
-        elif name in _EXEC:   # ``os.execv(path, [argv0, ...])``, ``os.spawnl(mode, path, argv0, ...)``: the program, then its arguments without argv0 (and the environment)
-            fn = name.rsplit(".", 1)[-1]
-            args = c.args[1:] if fn.startswith("spawn") else list(c.args)
-            if fn in _EXEC_ENV and args:
-                args = args[:-1]
-            toks = _argv(args, env)
-            out.append({"kind": "subprocess", "argv": toks[:1] + toks[2:] if len(toks) > 1 else toks})
+        args = list(c.args)
+        if name == "functools.partial" and args:   # ``partial(subprocess.run, [...])`` is the same door, called later
+            name, args = _resolve(call_name(args[0]), alias), args[1:]
+        door = _door(name, c, args, env, file_rel)
+        if door:
+            out.append(door)
     return out
 
 
@@ -153,6 +166,8 @@ def _units(body, scan: FileScan, env: dict, ctx: dict, inherited: list, prefix: 
             unit = Unit(id=f"{scan.path}::{prefix}{st.name}", file=scan.path)
             states: list[str | None] = []
             fold(unit, inherited + [m for d in st.decorator_list for m in marks_of(d, ctx)], states, ctx)
+            if unit.imported_deco and (unit.marked or unit.covers or unit.scenarios):
+                unit.unreadable = True   # an imported decorator on a marked test may be a skip
             unit.params |= {a.arg for a in st.args.args + st.args.kwonlyargs} - {"self", "cls"}
             unit.calls, unit.dyn = _calls(st), _dyn(st, env, scan.path)
             if any(isinstance(c, ast.Call) and _resolve(call_name(c.func), alias) == "pytest.importorskip" for c in ast.walk(st)):

@@ -60,7 +60,7 @@ def test_a_criterion_without_a_test_blocks(tmp_path):
 
 def test_a_criterion_with_only_a_statically_skipped_test_blocks_but_a_conditional_one_counts(tmp_path):
     skipped = {**BOTH, "test_b.py": pytest_file(COVER_AC2 + "@pytest.mark.skip\ndef test_two():\n    pass\n")}
-    assert any("FR-09.01/AC02" in b and "statically skipped tests (1)" in b for b in _blocks(tmp_path, skipped))
+    assert any("FR-09.01/AC02" in b and "1 skipped for good" in b for b in _blocks(tmp_path, skipped))
     cond = {**BOTH, "test_b.py": pytest_file(COVER_AC2 + "@pytest.mark.skipif(sys.platform == 'x', reason='y')\ndef test_two():\n    pass\n", "import sys\nimport pytest\n")}
     assert _blocks(tmp_path / "c", cond) == []
 

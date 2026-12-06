@@ -31,6 +31,7 @@ import time
 
 from lib.conversion_binding_chain import chain
 from lib.conversion_binding_modules import Index
+from lib.conversion_binding_reads import data_hit, plugin_data, source_names
 from lib.conversion_weight_sources import entries_for
 
 __all__ = ["CLASSES", "VERSION", "analyse", "blocking"]
@@ -82,6 +83,8 @@ def _subprocess_hit(argv, idx: Index, stems: set[str]) -> bool:
 
 
 def _dyn_hit(d: dict, idx: Index, stems: set[str]) -> bool:
+    if d["kind"] == "exec":
+        return True   # exec/eval/compile of a source that is not a literal
     if d["kind"] == "subprocess":
         return _subprocess_hit(d["argv"], idx, stems)
     if d["kind"] == "importlib" and d["fn"] == "import_module" and d["literal"]:
@@ -101,7 +104,15 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
     scans = {f: idx.scan(f) for f in test_files}
     stems = {posixpath.basename(f) for f in idx.files if idx.is_plugin(f) and posixpath.basename(f) != "__init__.py"}
     stems |= {posixpath.basename(f) for f in idx.files if idx.under(f, idx.plugin_root) and not idx.in_tests(f) and not f.endswith(".py")}   # hooks and scripts of any kind
-    data_names = {posixpath.basename(f) for f in idx.files if idx.under(f, idx.plugin_root) and not idx.in_tests(f) and not f.endswith(".py")}   # hooks.json, SKILL.md, plugin.json, schemas
+    plugin_files = plugin_data(idx)   # hooks.json, SKILL.md, plugin.json, schemas, data directories, the plugin's .py names
+    reads_memo: dict[str, tuple[bool, frozenset]] = {}
+
+    def reads_of(h: str) -> tuple[bool, frozenset]:   # per file: names plugin data / the plugin's .py files by literal
+        if h not in reads_memo:
+            strings = (idx.scan(h).strings if idx.scan(h) else ())
+            reads_memo[h] = (data_hit(strings, plugin_files), frozenset(source_names(strings, plugin_files)))
+        return reads_memo[h]
+
     gates = {e["script"] for e in entries_for(definition, view) if e.get("script")}
     gate_names = {posixpath.basename(g) for g in gates}
     timed_out = False
@@ -151,8 +162,10 @@ def analyse(definition: dict, view, orphans=(), time_bound: float = 120.0, clock
             tests.append({"id": f"{f}::*", "file": f, "class": "uncertain", "reason": "unparsable", "skip": None, "covers": [], "scenarios": [], "parametrised": False})
             continue
         reach = reaches.get(f)
-        reads_data = any(posixpath.basename(s.replace("\\", "/")) in data_names for s in sc.strings)
         helpers = [f, *idx.conftests(f), *(reach["helpers"] if reach else []), *(sorted(reach["outside"]) if reach else [])]
+        seen_reads = [reads_of(h) for h in helpers]   # the test file, its conftests, its helpers, the helpers outside the test roots
+        imported_py = {posixpath.basename(p) for p in reach["plugin"]} if reach else set()
+        reads_data = any(r[0] for r in seen_reads) or bool(set().union(*(r[1] for r in seen_reads)) - imported_py)   # a pin of a plugin script's text the test does not import
         file_dyn = any(module_dyn(h) for h in helpers) or any(dyn_name(n) for h in helpers for n in autouse.get(h, ()))
         file_gate = False
         if reach is not None:

@@ -158,22 +158,22 @@ def _shown(path: Path, repo_root: Path) -> str:
         return path.as_posix()
 
 
-def chain_stops(inp: dict, d: dict, t0: Path) -> list[str]:
+def chain_stops(inp: dict, d: dict, t0: Path, view) -> list[str]:
     """The gaps in the chain from requirement to test, worked out again from the chain in binding.json against the criteria and scope as they are now.
 
-    The stored ``blocking`` list is not read. Binding data whose criteria or requirements are not the spec's and the definition's present ones is
-    unusable (exit 2): it was produced for something else."""
+    The stored ``blocking`` list is not read, and the chain is checked against its own test rows and the present intent.md. Binding data whose
+    criteria, requirements, intent state or tests do not fit is unusable (exit 2): it was produced for something else, or edited."""
     if "binding" not in inp:
         return []   # an older loop (no stamp, no binding.json): the check does not apply
     try:
-        return conversion_gate1_binding.check(inp["binding"], inp["ac_texts"], d["scope_frs"])
+        return conversion_gate1_binding.check(inp["binding"], inp["ac_texts"], d["scope_frs"], view)
     except ValueError as exc:
         raise Unusable(f"{t0 / T0_FILES['binding']} {exc}; produce it again with conversion_tools.py binding") from exc
 
 
 def cmd_gate1(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
-    stops = chain_stops(inp, d, t0)
+    stops = chain_stops(inp, d, t0, view)
     if stops:   # a gap in the chain from requirement to test: nothing is rendered, nothing is written
         print("conversion_report: gate 1 is not rendered, the chain from requirement to test has gaps:\n  " + "\n  ".join(stops), file=sys.stderr)
         return 1
@@ -201,7 +201,7 @@ def cmd_gate1(a, d, repo_root, t0, view) -> int:
 
 def cmd_decisions(a, d, repo_root, t0, view) -> int:
     inp = load_inputs(d, repo_root, t0, view)
-    stops = chain_stops(inp, d, t0)
+    stops = chain_stops(inp, d, t0, view)
     if stops:   # the gate itself is closed: answers to a document that cannot be rendered are not read (extend cannot be answered around the gate)
         print("conversion_report: the answers are not read, the chain from requirement to test has gaps:\n  " + "\n  ".join(stops), file=sys.stderr)
         return 1

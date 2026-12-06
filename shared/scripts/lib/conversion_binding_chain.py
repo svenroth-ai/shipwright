@@ -20,7 +20,7 @@ from lib.fr_table_reader import read_fr_rows
 from lib.intent_parser import INTENT_RELPATH, parse_intent
 from lib.scenario_paths import id_tokens, parse_scenario_paths
 
-__all__ = ["chain", "gaps"]
+__all__ = ["chain", "covering_tests", "gaps", "intent_state"]
 
 _AC_ID = re.compile(r"^(FR-\d+\.\d+)[/.](AC\d+)$")
 _PLANNING = ".shipwright/planning"
@@ -81,7 +81,7 @@ def chain(definition: dict, view, units: list[dict]) -> dict:
     known_scn = set(intent.get("scenarios", []))
     acs: dict[str, dict] = {}
     for key in conversion_coverage.spec_ac_texts(view, frs):   # the same keys gate 1 reads (``ac_texts``): the two cannot drift apart
-        acs[key] = {"tests": [], "skipped": [], "conditional": [], "scenarios": []}
+        acs[key] = {"tests": [], "skipped": [], "unreadable": [], "conditional": [], "scenarios": []}
     for u in units:
         for tag in u.get("dead_covers", ()):
             fr, ac = _normal(tag)
@@ -92,21 +92,40 @@ def chain(definition: dict, view, units: list[dict]) -> dict:
             row = acs.get(f"{fr}/{ac}") if ac else None
             if row is None:
                 continue
-            if u["skip"] in ("static", "unreadable"):   # an unreadable marker may be a skip: it does not count as covering
-                row["skipped"].append(u["id"])
+            if u["skip"] in ("static", "unreadable"):   # an unreadable marker may be a skip: it does not count as covering (and is named apart)
+                row["skipped" if u["skip"] == "static" else "unreadable"].append(u["id"])
                 continue
             row["tests"].append(u["id"])
             if u["skip"] == "conditional":
                 row["conditional"].append(u["id"])
             row["scenarios"] = sorted(set(row["scenarios"]) | {s for s in u["scenarios"] if not known_scn or s in known_scn})
     for row in acs.values():
-        for k in ("tests", "skipped", "conditional"):
+        for k in ("tests", "skipped", "unreadable", "conditional"):
             row[k] = sorted(set(row[k]))
     on_path = sorted({fr for fr in frs if any(fr in p for p in intent.get("paths", {}).values())})
     data = {"intent": state, "caps": intent.get("caps", []), "frs": {fr: {"capability": fr_caps.get(fr)} for fr in frs},
             "acs": acs, "acs_without_scenario": sorted(k for k, r in acs.items() if not r["scenarios"]), "frs_on_a_scenario_path": on_path}
     data["blocking"] = gaps(data)
     return data
+
+
+def intent_state(view) -> str:
+    """none | malformed | no_capability_column | ok, read from the present ``intent.md`` and specs (what ``chain`` stores as ``intent``)."""
+    return _intent(view, _specs(view))[0]
+
+
+def covering_tests(rows: list[dict], keys) -> dict[str, list[str]]:
+    """``{criterion key: sorted ids of the tests that cover it and run}`` from the stored test rows of binding data: the same rule ``chain`` applies
+    (a covering marker, not statically skipped, not unreadable; an orphan covers nothing), so gate 1 can check the stored chain against the rows."""
+    out: dict[str, set[str]] = {k: set() for k in keys}
+    for u in rows:
+        if u.get("class") == "orphan" or u.get("skip") in ("static", "unreadable"):
+            continue
+        for tag in u.get("covers") or ():
+            fr, ac = _normal(tag)
+            if ac and f"{fr}/{ac}" in out:
+                out[f"{fr}/{ac}"].add(u["id"])
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def gaps(data: dict) -> list[str]:
@@ -127,6 +146,6 @@ def gaps(data: dict) -> list[str]:
         if not isinstance(row, dict) or not isinstance(row.get("tests"), list):
             raise ValueError("the chain data is malformed")
         if not row["tests"]:
-            why = f"only statically skipped tests ({len(row.get('skipped') or [])})" if row.get("skipped") else "no test"
-            out.append(f"{key} has no test that is not statically skipped ({why})")
+            parts = [f"{len(row[k])} {text}" for k, text in (("skipped", "skipped for good"), ("unreadable", "with a marker the scan cannot read, which may skip them")) if row.get(k)]
+            out.append(f"{key} has no test that is not statically skipped (" + (" and ".join(parts) if parts else "no test") + ")")
     return out

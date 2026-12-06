@@ -70,17 +70,23 @@ def _tamper(repo, edit) -> None:
 
 
 def test_gate1_recomputes_the_gaps_from_the_chain_and_ignores_the_stored_blocking_list(repo):
+    (repo / "plugins/acme/tests/test_c2.py").unlink()   # a real gap: AC02 has no test any more
     _stamp(repo)
-    _tamper(repo, lambda d: (d["chain"]["acs"]["FR-09.01/AC02"].update(tests=[]), d.update(blocking=[])))   # the list says "none", the chain has a gap
+    _tamper(repo, lambda d: d.update(blocking=[]))   # the stored list says "none", the chain has a gap
     rc, text, err = run(repo, "gate1")
     assert rc == 1 and text == "" and "FR-09.01/AC02 has no test" in err
 
 
-def test_a_requirement_without_a_capability_in_the_chain_blocks_whatever_the_stored_list_says(repo):
+def test_a_chain_that_does_not_follow_from_its_own_test_rows_or_the_present_intent_is_unusable(repo):
     _stamp(repo)
-    _tamper(repo, lambda d: (d["chain"].update(intent="ok"), d["chain"]["frs"]["FR-09.01"].update(capability=None), d.update(blocking=[])))   # an intent exists, the requirement names none
-    rc, _text, err = run(repo, "gate1")
-    assert rc == 1 and "FR-09.01 names no capability" in err
+    for edit in (lambda d: d["chain"]["acs"]["FR-09.01/AC02"].update(tests=["x"]),   # a hand-edited test list
+                 lambda d: d["chain"].update(intent="ok"),   # an intent state the present repository does not have
+                 lambda d: d.update(tests=[t for t in d["tests"] if "test_c2" not in t["id"]]),   # a covering test deleted from the rows, the chain still names it
+                 lambda d: [t.update(skip="static") for t in d["tests"] if "test_c2" in t["id"]]):   # a covering test newly skipped in the rows
+        _tamper(repo, edit)
+        rc, text, err = run(repo, "gate1")
+        assert rc == 2 and text == "" and "produce it again" in err
+        _stamp(repo)   # the honest data again
 
 
 def test_binding_data_for_other_criteria_than_the_spec_holds_now_is_unusable(repo):
@@ -98,7 +104,8 @@ def test_decisions_is_closed_by_the_same_gap_so_extend_cannot_be_answered_around
     _stamp(repo)
     template = repo / "template.json"
     assert run(repo, "gate1", "--template", str(template))[0] == 0   # a complete chain: the document and the empty answers file exist
-    _tamper(repo, lambda d: (d["chain"]["acs"]["FR-09.01/AC02"].update(tests=[]), d.update(blocking=[])))
+    (repo / "plugins/acme/tests/test_c2.py").unlink()   # a real gap appears after the document was made
+    _stamp(repo)
     rc, out, err = run(repo, "decisions", "--file", str(template), "--json")
     assert rc == 1 and out == "" and "FR-09.01/AC02 has no test" in err
 

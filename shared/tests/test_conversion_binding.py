@@ -167,8 +167,9 @@ def test_dynamic_reach_is_a_plugin_script_or_an_unreadable_program_not_an_extern
 def test_dynamic_reach_inside_a_helper_the_test_calls_counts(tmp_path):
     helper = "import subprocess\nimport sys\n\n\ndef run_cli():\n    subprocess.run([sys.executable, 'plugins/acme/scripts/tools/acme.py'])\n"
     body = pytest_file("from helper_mod import run_cli\n\ndef test_uses_helper():\n    run_cli()\n\ndef test_plain():\n    pass\n")
-    c = classes(_run(tmp_path, {"test_h.py": body, "helper_mod.py": helper}))
-    assert c["test_h.py::test_uses_helper"] == "uncertain" and c["test_h.py::test_plain"] != "uncertain"
+    rows = by_test(_run(tmp_path, {"test_h.py": body, "helper_mod.py": helper}))
+    assert rows["test_h.py::test_uses_helper"]["reason"] == "dynamic reach"
+    assert rows["test_h.py::test_plain"]["reason"] != "dynamic reach"   # (the helper's literal names a plugin file: the file as a whole reads plugin data)
 
 
 def test_module_anchoring_follows_imports_transitively_from_a_bound_test(tmp_path):

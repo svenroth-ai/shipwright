@@ -80,3 +80,16 @@ Round 3 supersedes three round 1 rejections: tests that read plugin data or pros
 | Cleanups | the odd `conf = CONFTEST_WITH_ENV = ...` assignment and its always-true assert are gone; one `_campaign_slug` helper names the T0 folder and the stamp |
 
 Contract for G12: `extend` must read the stamp and refuse removals for a legacy loop (a campaign without `binding_version.json` keeps its old check code and proposes no removal). Also known and kept: pytest.ini, setup.cfg and tox.ini `pythonpath` are not modelled; xfail(run=False) and unittest.skip are not read as static skips; gate 1 does not run the analysis again (it recomputes the gaps from the stored chain only).
+
+## Round 4
+
+| Finding | Disposition |
+|---|---|
+| 1. `reads_data` looked at the test file only | accepted-and-fixed: the union over the test file, its conftests, the helpers it reaches and the helpers outside the test roots (`conversion_binding_reads`). A literal also counts when it is a glob that matches a plugin data file name or a data directory under the plugin root (`skills`, `hooks`, `agents` as a direct child; deeper ones such as `references` only inside a path). Sentences (whitespace) are no paths. Generic names (`pyproject.toml`, `README.md`, ...) count only with a directory in front: a conftest writes them into scratch repositories, and without this rule one conftest shielded 308 of 330 grade tests. Effect on the grade pin: uncertain 22 to 14, module_anchored 300 to 308 |
+| 2. A pin of a plugin script's text | accepted-and-fixed: a literal naming a plugin `.py` file counts as "reads plugin data" unless the test reaches that module by import |
+| 3. Gate 1 trusted the stored chain | accepted-and-fixed: `check` rebuilds each criterion's tests from `binding["tests"]` (covering marker, not statically skipped or unreadable, not orphan) and reads the intent state again from the present intent.md; a mismatch is exit 2 ("produce it again"). Tests: test_conversion_binding_report.py (hand-edited tests and intent, deleted covering test, newly skipped covering test) |
+| 4. Module-level mark names | accepted-and-fixed: `NAME = <one mark expression>`, assigned once at module level, is read as that mark (`@COVERS`, `DRIVERS = pytest.mark.parametrize(...)`). Reassigned names, lists and computed values stay unreadable; a decorator imported from another module makes a marked test unreadable. Tests: test_conversion_binding_round4.py (the shapes of test_iterate_worktree_gate.py) |
+| 5. More dynamic doors | accepted-and-fixed: exec/eval/compile of a non-literal source, os.posix_spawn, os.posix_spawnp, `functools.partial(subprocess.run, ...)` |
+| 6. Gap message | accepted-and-fixed: unreadable skips are named apart from skipped-for-good ones (`unreadable` list in the chain row) |
+
+Limits recorded (no code): gate 1 uses the capability stored per requirement (it recomputes the intent state, not the requirement to capability link); the time bound is checked between files only, so one very large file can overrun it.

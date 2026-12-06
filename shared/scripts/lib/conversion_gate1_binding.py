@@ -7,7 +7,7 @@ Read-only information for the operator, drawn from T0's ``binding.json`` (``conv
 
 from __future__ import annotations
 
-from lib.conversion_binding_chain import gaps
+from lib.conversion_binding_chain import covering_tests, gaps, intent_state
 
 __all__ = ["check", "section"]
 
@@ -22,18 +22,25 @@ _WORDS = (
 )
 
 
-def check(binding: dict, ac_texts: dict, scope_frs: list) -> list[str]:
+def check(binding: dict, ac_texts: dict, scope_frs: list, view) -> list[str]:
     """The gaps of ``binding``'s chain, worked out here from the chain itself (the stored ``blocking`` list is not read at all).
 
-    Raises ``ValueError`` when the chain does not belong to the present spec and scope (another set of criteria or requirements) or is
-    malformed: the data was produced for something else, and must be produced again."""
+    The chain is not taken on its word either: each criterion's tests are rebuilt from the stored test rows, and the intent state is read again from
+    the present ``intent.md``. Raises ``ValueError`` when the chain does not belong to the present spec, scope or intent, does not follow from its own
+    test rows, or is malformed: the data was produced for something else (or edited), and must be produced again."""
     chain = binding.get("chain")
-    if not isinstance(chain, dict) or not isinstance(chain.get("acs"), dict) or not isinstance(chain.get("frs"), dict):
+    if not isinstance(chain, dict) or not isinstance(chain.get("acs"), dict) or not isinstance(chain.get("frs"), dict) or not isinstance(binding.get("tests"), list):
         raise ValueError("holds a chain of the wrong shape")
     if set(chain["acs"]) != set(ac_texts):
         raise ValueError("lists other acceptance criteria than the spec holds now")
     if set(chain["frs"]) != set(scope_frs):
         raise ValueError("lists other requirements than the definition's scope")
+    if chain.get("intent") != intent_state(view):
+        raise ValueError("names another intent state than the present intent.md has")
+    rebuilt = covering_tests([r for r in binding["tests"] if isinstance(r, dict) and "id" in r], chain["acs"])
+    for key, row in chain["acs"].items():
+        if not isinstance(row, dict) or sorted(row.get("tests") or []) != rebuilt[key]:
+            raise ValueError(f"lists other tests for {key} than its own test rows give")
     return gaps(chain)
 
 

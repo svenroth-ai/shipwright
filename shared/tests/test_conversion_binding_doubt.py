@@ -142,7 +142,7 @@ def test_a_helper_module_outside_the_test_roots_that_a_test_imports_is_scanned(t
 UNREADABLE = [
     "m = pytest.mark\n\n@m.skip\ndef test_u():\n    pass\n",
     "from pytest import mark as m\n\n@m.skip\ndef test_u():\n    pass\n",
-    "skip_me = pytest.mark.skip\n\n@skip_me\ndef test_u():\n    pass\n",
+    "skip_me = pytest.mark.skip\nskip_me = pytest.mark.slow\n\n@skip_me\ndef test_u():\n    pass\n",
     "ALL = [pytest.mark.slow]\npytestmark = ALL\n\ndef test_u():\n    pass\n",
     "from elsewhere import SOMETHING\n\npytestmark = [SOMETHING]\n\ndef test_u():\n    pass\n",
     "from elsewhere import Base\n\nclass TestU(Base):\n    def test_u(self):\n        pass\n",
@@ -163,12 +163,12 @@ def test_a_base_class_defined_in_the_file_is_followed_and_its_marks_are_inherite
 
 
 def test_an_unreadable_skip_does_not_count_as_covering(tmp_path):
-    body = "skip_me = pytest.mark.skip\n\n" + COVER_AC1 + "@skip_me\ndef test_a():\n    pass\n"
+    body = "skip_me = pytest.mark.skip\nskip_me = pytest.mark.skip\n\n" + COVER_AC1 + "@skip_me\ndef test_a():\n    pass\n"
     data = _run(tmp_path, {"test_a.py": pytest_file(body)})
     row = _only(data)
     assert row["class"] == "bound" and row["skip"] == "unreadable"
     ac = data["chain"]["acs"]["FR-09.01/AC01"]
-    assert ac["tests"] == [] and ac["skipped"] == [row["id"]] and any("FR-09.01/AC01 has no test" in b for b in data["blocking"])
+    assert ac["tests"] == [] and ac["unreadable"] == [row["id"]] and any("FR-09.01/AC01 has no test" in b for b in data["blocking"])
 
 
 def test_a_skip_imported_from_pytest_is_the_static_skip_it_is(tmp_path):
