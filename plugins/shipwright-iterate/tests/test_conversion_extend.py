@@ -38,11 +38,13 @@ def _read(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def _setup(tmp_path, *, seam=False, merged=True, blocks=("score", "report")):
+def _setup(tmp_path, *, seam=False, merged=True, blocks=("score", "report"), legacy=False):
     root = tmp_path / "campaign-dfp-grade"
     d = make_repo(root, with_remote=True)
     assert cc.main(["init", "grade", "--repo-root", str(root), "--json"]) == 0
-    write_t0_outputs(root, d, seam=seam, blocks=blocks)
+    if legacy:   # a loop created before G11 carries no binding stamp and T0 wrote no binding.json
+        (campaign_dir(root) / cc.cunits.BINDING_MARKER).unlink()
+    write_t0_outputs(root, d, seam=seam, blocks=blocks, binding=not legacy)
     if merged:
         merge_t0(root)
     return root, root / "plugins" / "shipwright-grade" / "conversion_definition.json"
@@ -99,6 +101,16 @@ def test_ts_exists_only_if_t0_planned_a_seam_and_no_blocks_means_no_extraction_u
     assert _extend(root) == 0
     deps = {u["id"]: u["depends_on"] for u in _read(state_path(root))["units"]}
     assert deps["Ts"] == ["T0"] and deps["T1"] == ["Ts"] and deps["Tw"] == ["Tp"] and not {"T2", "T3"} & set(deps)
+
+
+@pytest.mark.covers("FR-01.11/AC108")
+def test_a_loop_from_before_the_binding_check_still_extends_and_a_new_one_needs_its_binding_data(tmp_path):
+    root, definition = _setup(tmp_path / "old", legacy=True)
+    write_answers(root, rep, definition)
+    assert _extend(root) == 0 and "T1" in [u["id"] for u in _read(state_path(root))["units"]]
+    new_root, new_definition = _setup(tmp_path / "new")
+    (new_root / ".shipwright/planning/campaigns/dfp-grade-t0/binding.json").unlink()   # a new campaign whose T0 did not write it
+    assert rep.main(["gate1", "--definition", str(new_definition), "--repo-root", str(new_root)]) == 2
 
 
 def _refused(root: Path, capsys, *extra: str) -> str:

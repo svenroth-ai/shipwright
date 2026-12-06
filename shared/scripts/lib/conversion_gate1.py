@@ -15,6 +15,7 @@ from __future__ import annotations
 import itertools
 
 from lib.conversion_decisions import weight_rows
+from lib.conversion_gate1_binding import section as binding_section
 from lib.conversion_gate1_text import BEHAVIOUR_WORDS, glossary_section
 
 __all__ = ["render"]
@@ -159,14 +160,14 @@ def _questions(cov: dict) -> list[str]:
 
 
 def render(*, definition: dict, inventory: dict, coverage: dict, pins: dict, weight: dict, ac_texts: dict[str, str],
-           finding_titles: dict[str, str], decisions_name: str, fingerprint: str = "") -> str:
+           finding_titles: dict[str, str], decisions_name: str, fingerprint: str = "", binding: dict | None = None) -> str:
     """The gate-1 document (markdown) for one plugin."""
     rows = weight_rows(weight)
     head = [f"# Gate 1 for {definition['plugin']}: what runs on its own after your answers", "",
             "One document, one answer file. Until you answer, the campaign waits. After you answer, it runs by itself and stops only for a real conflict.",
             f"Answers go into `{decisions_name}` (check it with the `decisions` command of this tool); the file holds one answer per question, finding and row below.",
             f"Check code of this document: `{fingerprint}`. The answers file carries the same code under `t0_fingerprint`.", ""]
-    body = head + _inventory(inventory, coverage) + _promises(coverage, ac_texts) + _truth_table(inventory, definition) + _pins(pins) \
+    body = head + _inventory(inventory, coverage) + _promises(coverage, ac_texts) + binding_section(binding) + _truth_table(inventory, definition) + _pins(pins) \
         + _questions(coverage) + _findings(finding_titles) + _weight(rows) + _runs(definition) \
         + ["## 9. How to answer", "", "1. Run this tool's `gate1` command with `--template` (no name needed) once to get the answer file with every answer empty; it is never overwritten.",
            "2. Fill in every answer; nothing may stay empty.", "3. Run the `decisions` command; it names whatever is missing or wrong. The answers must be your own: nobody else may fill the file in for you.",

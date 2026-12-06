@@ -29,7 +29,7 @@ Exit 7 is in the exit-code table of `campaign-dependency-graphs.md`.
    session id and cannot be held across a gate; `extend`, possibly in a new session, acquires it fresh.
 4. Report to the operator in plain words: the campaign, that T0 is merged (or unconfirmed, see 2), that the campaign waits for gate 1, and the hold's `age`.
    A hold with `stale: true` is reported as open for days, with the same words; the orchestrator never clears it.
-5. Render the gate document and hand it to the operator: `uv run shared/scripts/tools/conversion_report.py gate1 --definition <definition> --template <t0-dir>/decisions.json` (the answers are validated later with its `decisions` command).
+5. Render the gate document and hand it to the operator: `uv run shared/scripts/tools/conversion_report.py gate1 --definition <definition> --template <t0-dir>/decisions.json` (the answers are validated later with its `decisions` command). `gate1` exits **1** and renders nothing while T0's `binding.json` names a gap (a requirement without a capability, a criterion without a test that runs): report the listed gaps to the operator as a finding to settle first, never answer the gate around them.
    The operator's answers go into the decisions file; G8's `extend` reads it, clears the hold and appends the next units.
 
 A resumed session that reaches `next-batch` and gets exit 7 again does the same: report, release, stop.

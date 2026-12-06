@@ -1264,6 +1264,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-u8b-iterate-harness)
 - (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
   (iterate-2026-12-06-u8b-iterate-harness)
+- (E) [AC108] Given a plugin conversion campaign and the plugin's tests read without running any of them, when the first unit's results are produced, then every test is sorted into exactly one class (its code no longer exists, bound to a requirement or key scenario, guarding a gate or hook, unsure because it starts the plugin's code indirectly, exercising code that a bound test also reaches, or none of these), the gate document is refused while a requirement in scope has no capability of the product intent or a criterion has no test that is not skipped for good, and a campaign started before this check existed is read unchanged.
+  (iterate-2026-12-06-g11-binding-analysis)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

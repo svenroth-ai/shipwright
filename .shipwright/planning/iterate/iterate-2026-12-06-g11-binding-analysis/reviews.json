@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-06-g11-binding-analysis",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:57:17.454807+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 (`conversion_binding_paths.py` — static eval of `sys.path` insertions) plus step 3 (module index + import resolution per tree) is a miniature static analysis engine. This is the highest-risk, highest-effort part of the plan, and the plan treats it as routine. Static sys.path resolution over arbitrary test files (for-loops over literal tuples, `parents`, `join`) will produce false negatives (unresolved = doubt → shield → test class degrades) on real plugins whose conftest does anything non-literal. The 90 s runtime on the changelog pilot fixture is evidence the resolver is already doing real work; growth in fixture size or path complexity will hit the 120 s bound.",
+          "suggestion": "Confirm with the brief whether \"doubt → shield\" classification is acceptable for unresolved imports, and consider capping or fast-failing the resolver (e.g., after N unresolved paths in a file, treat whole file as doubt) so runtime is bounded per-file rather than per-tree. Document the doubt-vs-fail semantics in the output.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The time bound (120 s) interacts badly with determinism: a \"deterministic output\" requirement plus a wall-clock cutoff means two runs on a slow/loaded machine can classify differently (one run times out mid-file, the other completes). That makes binding.json non-reproducible and golden tests flaky.",
+          "suggestion": "Make the bound per-file and count-work-based (AST nodes / files processed) rather than wall-clock, or at minimum record in binding.json which files were cut off by the bound so divergence is diagnosable. Also decide explicitly whether a time-bound truncation blocks gate 1 or only warns.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 6 changes `conversion_campaign.py init` to write the new stamp and regenerates the golden units file. If any existing campaign's stored T0 snapshot is compared byte-wise against regenerated output, adding binding.json to T0_OUTPUTS could fail campaigns created before this change — the plan says \"legacy loop extends\" for reading, but regeneration of golden units is a write-side change to shared test fixtures that could break the golden tests of older campaigns in CI.",
+          "suggestion": "Verify whether golden unit files are per-campaign (safe) or shared/global (breaking). If shared, gate the regenerated golden on the new stamp so legacy snapshots aren't invalidated, and add a test that a pre-G11 campaign snapshot still validates.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Parametrised cases are \"folded\" into units — but parametrize decorators can use non-literal arg lists (fixtures, loops, generated). The plan doesn't say what happens when the case count isn't statically determinable.",
+          "suggestion": "Define and test a fallback (fold to the function-level unit with a doubt marker) so counts remain stable.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 5 makes `conversion_report.py` / gate-1 refuse on a missing binding stamp for new campaigns. Any tooling or operator script that currently regenerates T0 outputs in an old flow will now hard-fail at gate 1 rather than degrade.",
+          "suggestion": "Ensure the refusal message is actionable (points at `conversion_tools.py binding`) and that `--check` exit codes are distinct between \"not run yet\" and \"ran, found blocking gaps\", so automation can distinguish them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 4 rebuilds requirement→capability mapping \"over shared libs\" — the plan doesn't state whether the existing requirement/capability parsing modules expose a stable API for reuse or whether this duplicates parsing already in gate-1 code. Duplication here risks divergence in what counts as a \"scope FR\" between the binder and the gate.",
+          "suggestion": "Name the exact existing module the chain rebuild reuses; if none exists, note that the duplication is deliberate and add a cross-check test that the two agree on the grade fixture.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Grade fixture pinned \"at a commit of 2026-12-06\" — a date is not a pin. Without the exact commit hash recorded in the fixture itself, `expected_counts.json` (38 files, 370 functions, …) can silently drift if the fixture update procedure re-checks out \"latest that day\".",
+          "suggestion": "Record the commit hash in a fixture metadata file and assert it in the test setup.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 7 (repo views get `files()`) is an unrelated micro-refactor bundled into this unit. It touches shared view code consumed elsewhere for a one-git-call optimization — a blast-radius increase with no acceptance criterion covering it.",
+          "suggestion": "Either drop it or split into its own trivial unit; if kept, its behavior must be identical (path normalization, order, ignore rules) and covered by existing view tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Static AST scanning of third-party test code is read-only, so injection risk is low, but the chain module \"rebuilt over shared libs\" reads requirement data from campaign inputs; if binding.json (a generated artifact) is later consumed as trusted input by gate-1 tooling, a tampered binding.json could unblock a chain gap.",
+          "suggestion": "If the brief treats binding.json as authoritative for gating, consider a stamp/hash tie to the source scan so gate 1 can detect a stale or edited binding.json.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-06T09:21:04.689224+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: approach — Severity: medium**\nFinding: Step 1 (`conversion_binding_paths.py` — static eval of `sys.path` insertions) plus step 3 (module index + import resolution per tree) is a miniature static analysis engine. This is the highest-risk, highest-effort part of the plan, and the plan treats it as routine. Static sys.path resolution over arbitrary test files (for-loops over literal tuples, `parents`, `join`) will produce false negatives (unresolved = doubt → shield → test class degrades) on real plugins whose conftest does anything non-literal. The 90 s runtime on the changelog pilot fixture is evidence the resolver is already doing real work; growth in fixture size or path complexity will hit the 120 s bound.\nSuggestion: Confirm with the brief whether \"doubt → shield\" classification is acceptable for unresolved imports, and consider capping or fast-failing the resolver (e.g., after N unresolved paths in a file, treat whole file as doubt) so runtime is bounded per-file rather than per-tree. Document the doubt-vs-fail semantics in the output.\n\n**Category: edge-case — Severity: medium**\nFinding: The time bound (120 s) interacts badly with determinism: a \"deterministic output\" requirement plus a wall-clock cutoff means two runs on a slow/loaded machine can classify differently (one run times out mid-file, the other completes). That makes binding.json non-reproducible and golden tests flaky.\nSuggestion: Make the bound per-file and count-work-based (AST nodes / files processed) rather than wall-clock, or at minimum record in binding.json which files were cut off by the bound so divergence is diagnosable. Also decide explicitly whether a time-bound truncation blocks gate 1 or only warns.\n\n**Category: risk — Severity: medium**\nFinding: Step 6 changes `conversion_campaign.py init` to write the new stamp and regenerates the golden units file. If any *existing* campaign's stored T0 snapshot is compared byte-wise against regenerated o […truncated]\n\n[openai] This review is based on the supplied specification and mini-plan. The workspace read was blocked, so I could not verify the full campaign brief or its G11 “Done when” list.\n\n1. **Category** — edge-case  \n   **Severity** — high  \n   **Finding** — The 120-second cutoff leaves some tests uncertain, but the plan does not say whether an uncertain test can satisfy an AC. Counting it could let an AC pass without a verified binding. Treating it as an absent test could produce a misleading gate failure.  \n   **Suggestion** — Define gate eligibility separately from classification. Require a confirmed AC binding with no known static skip, and report incomplete analysis explicitly when it prevents a gate decision. Test this by forcing the cutoff before an AC’s only candidate is scanned.\n\n2. **Category** — approach  \n   **Severity** — high  \n   **Finding** — Per-class synthetic tests and aggregate fixture counts can both pass while the wrong test satisfies an AC. Module-level skip markers, class-level skips, and individually skipped parameter cases can change gate eligibility even when the test’s `covers` marker is correctly recognized.  \n   **Suggestion** — Add named gate tests for inherited skips and folded parameter cases. Assert the exact test IDs bound to the affected AC and the resulting blocker, including a case where all parameters are skipped and one where a parameter remains eligible.\n\n3. **Category** — risk  \n   **Severity** — medium  \n   **Finding** — An init-time version stamp and matching stamp constants do not establish how the gate handles a deleted or malformed `binding.json`, an unknown version, or regenerated T0 inputs. A broad legacy fallback could let a versioned campaign bypass the new check.  \n   **Suggestion** — Define the accepted stamp and artifact combinations. Restrict the legacy fallback to the historical format, and make incomplete or invalid versioned output fail with a specific diagnostic. Exercise those cases through `gate1` and veri […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:44:04.860610+00:00",
+      "disposition": "Two review rounds ran (round 1 and round 2 found medium defects, all fixed in the diff, see the ADR tables); the re-review cap is exhausted, so the final diff is delegated to the orchestrator cascade (3f-bis)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:44:05.052752+00:00",
+      "disposition": "Two review rounds ran (round 1 and round 2 found medium defects, all fixed in the diff, see the ADR tables); the re-review cap is exhausted, so the final diff is delegated to the orchestrator cascade (3f-bis)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/conversion_binding.py:84 (`_plugin_hit`, `as_module=True`)",
+          "line": null,
+          "finding": "In module mode the plugin hit is only `tok.split(\".\")[0] in {s[:-3] for s in stems}` — `stems` are file basenames at any depth, so a dotted plugin package module (`python -m lib.core`, `importlib.import_module` is fine, but `subprocess [sys.executable, \"-m\", \"lib.core\"]`) resolves against top-level only; `lib` is a directory, not `lib.py`, so the hit is missed and the test is classed `candidate` instead of `uncertain`. This under-shields, the opposite of the brief's \"shield on doubt\" rule.",
+          "suggestion": "Also match dotted prefixes against package directories (e.g. check whether `tok` resolves to a file under `plugin_root` when joined with `/`), or treat any `-m` name whose first segment matches a plugin package directory as a hit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/tools/conversion_report.py:69-71 (`binding_required`)",
+          "line": null,
+          "finding": "The campaign slug is re-derived inline (`\"dfp-\" + plugin.removeprefix(\"shipwright-\")`) instead of reusing `campaign_slug_for` from `conversion_campaign_units`, and the version written into `binding_version.json` is never read back anywhere — `binding_required` only checks file existence. The spec's \"versioned legacy compatibility\" is therefore nominal: nothing can branch on `binding_version` later, and any future slug-rule change silently breaks the gate-1 requirement check.",
+          "suggestion": "Call the shared slug helper, and have `binding_required` read and compare `binding_version` against a supported set (at minimum reject an unknown future version rather than silently treating it as current).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_binding.py:98-104 (`fn_dyn`/`fn_calls` keyed by bare name)",
+          "line": null,
+          "finding": "Dynamic-reach facts are keyed by bare function name across all test-root files, so two helpers with the same name in different files cross-contaminate: a dynamic `run()` in one module makes every test calling a same-named `run()` elsewhere `uncertain`. Over-shielding is safe-by-design, but on a large tree it can inflate `uncertain` well beyond reality (the grade pin currently masks this).",
+          "suggestion": "Key `fn_dyn`/`fn_calls`/`memo` by `(file, name)` where the defining file is known, or at least record this limitation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_binding_scan.py:96-105 (`_fold`, parametrize branch)",
+          "line": null,
+          "finding": "pytest.param(..., marks=covers(...))` marks are only folded when `argvalues` is a literal list/tuple in the expected positional shape. When `argvalues` is a name bound to a list (very common: `@pytest.mark.parametrize(\"x\", CASES)`), or `argnames` is passed as a keyword, `cases` is `None`, `per_case` is empty, and a `covers` marker inside a param case is silently dropped — the test is classed `candidate` and, worse, its criterion can be reported as blocking in `--check` even though a running test covers it.",
+          "suggestion": "Resolve name-bound argvalues through the module's literal environment (you already build one in `sys_path_inserts`), or at minimum treat a non-foldable parametrized unit as conditional/doubtful rather than unmarked.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/conversion_binding.py:141-152 (time bound)",
+          "line": null,
+          "finding": "The 120-second bound only gates `idx.reach`; the unbounded work — `module_dyn` scans of every test-root file and the `dyn_name` call-graph recursion — runs before/around it, so a pathological tree can exceed the bound without any test being marked `timed_out`. The spec says the time bound is one of the `uncertain` triggers.",
+          "suggestion": "Check the clock inside the `dyn_name`/`module_dyn` loops as well, or compute the dynamic facts only for files whose reach was computed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_conversion_binding_grade.py:30-33",
+          "line": null,
+          "finding": "All grade-fixture assertions (the AC \"binding.json classes and counts on the grade fixture match expected_counts.json\") are behind `needs_commit`, which silently skips in a shallow clone. That is documented and matches repo convention, but it means CI on a shallow clone never validates the headline AC; nothing asserts the skip is reported loudly.",
+          "suggestion": "Acceptable as-is given the convention, but consider asserting the skip reason surfaces (e.g. a summary marker) so a fully-skipped run is visible.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_binding_paths.py:139-152 (`walk_env`)",
+          "line": null,
+          "finding": "on_call` is never invoked for calls appearing in the test expression of `if`/`while` or the `iter` of a non-literal `for` (those branches recurse into bodies only). A `sys.path.insert` cannot syntactically appear there, so the practical impact is limited to `env` bookkeeping, but `eval_path`-based resolution of names assigned in those positions can also be missed. Low risk; noting for completeness.",
+          "suggestion": "None needed unless a fixture exercises it.  Positives: the gate-1 refusal path (exit 1, nothing rendered/written, exit 2 for a stamped campaign without `binding.json`, legacy fingerprint stability) is genuinely tested end-to-end including the \"writes nothing\" assertion; the orphan-precedence, static-skip anchoring, and FR-level-marker-covers-no-criterion rules all have named tests that would fail on a wrong implementation; golden files and the freeze test are untouched.  Overall: the unit is substantially implemented and well tested; the concrete fixes needed before ship are the `-m` dotted-module under-shielding, the unvalidated version stamp / duplicated slug logic, and the name-bound `parametrize` marker loss.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/lib/conversion_binding_scan.py",
+          "line": 130,
+          "finding": "Parameter marks are merged into the function before the scanner checks whether the case is statically skipped. If the only case with `covers(\"FR-09.01/AC01\")` is skipped and an unmarked sibling case runs, the function still satisfies AC01. Both `binding --check` and `gate1` can pass without a runnable case that covers the criterion.",
+          "suggestion": "Preserve case-level coverage and skip state until the chain is built, while still emitting one classification row per function. Add an end-to-end test where the only AC marker is on a skipped case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/tools/conversion_report.py",
+          "line": 93,
+          "finding": "The loader reads `binding.json` whenever it exists, even for an unstamped campaign. If that file is added to a legacy campaign after the operator answers gate 1, the check code changes and the existing answers become invalid. The new legacy fingerprint test explicitly expects that change, contrary to the documented compatibility rule.",
+          "suggestion": "Use the same stamp check to decide both whether to require binding data and whether to read it. Verify that an unstamped campaign keeps its original check code even when `binding.json` is present.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "shared/scripts/tools/conversion_report.py",
+          "line": 137,
+          "finding": "A stamped campaign can pass gate 1 with a `binding.json` containing `{}`. The loader accepts the JSON object, `blocking()` treats the absent list as empty, and the renderer treats the empty object as a legacy campaign. The stamp’s version value and the artifact’s schema version are also unchecked.",
+          "suggestion": "Validate the stamp and binding artifact before checking for gaps. Return exit 2 for unsupported versions or missing required fields, and test that an empty object produces neither a report nor a decisions template.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/conversion_binding.py",
+          "line": 98,
+          "finding": "The 120-second limit is checked only before per-file reach analysis. Repository indexing, test and helper scans, and weight discovery all run before that check, and a reach traversal that starts within the budget can finish after it without setting `timed_out`. The timeout test only supplies an already-expired budget, so it misses both paths.",
+          "suggestion": "Propagate a deadline through indexing, scanning, and reach traversal. Use an advancing fake clock to test expiration during preprocessing and during a traversal, and verify that unfinished tests are shielded.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/conversion_binding_modules.py",
+          "line": 96,
+          "finding": "_pythonpath()` treats pytest’s supported string form as an iterable of individual characters. A configuration such as `pythonpath = \"scripts/lib\"` therefore fails to resolve imports from `scripts/lib`, which can turn a test that shares a module with a bound test into a removal candidate.",
+          "suggestion": "Normalize both string and list forms to pytest path entries before joining them to the configuration directory. Add a test whose anchoring depends on the string form.  Overall assessment: ship-with-fixes. The gate can accept missing runnable evidence, and the legacy loader can invalidate existing approvals. Workspace command execution was blocked, so I reviewed the supplied diff and specification excerpt without reading the full campaign brief or running the tests.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-06T09:32:29.094936+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: spec | Severity: medium\n  File: shared/scripts/lib/conversion_binding.py:84 (`_plugin_hit`, `as_module=True`)\n  Finding: In module mode the plugin hit is only `tok.split(\".\")[0] in {s[:-3] for s in stems}` — `stems` are file basenames at any depth, so a dotted plugin package module (`python -m lib.core`, `importlib.import_module` is fine, but `subprocess [sys.executable, \"-m\", \"lib.core\"]`) resolves against top-level only; `lib` is a directory, not `lib.py`, so the hit is missed and the test is classed `candidate` instead of `uncertain`. This under-shields, the opposite of the brief's \"shield on doubt\" rule.\n  Suggestion: Also match dotted prefixes against package directories (e.g. check whether `tok` resolves to a file under `plugin_root` when joined with `/`), or treat any `-m` name whose first segment matches a plugin package directory as a hit.\n\n- Category: spec | Severity: medium\n  File: shared/scripts/tools/conversion_report.py:69-71 (`binding_required`)\n  Finding: The campaign slug is re-derived inline (`\"dfp-\" + plugin.removeprefix(\"shipwright-\")`) instead of reusing `campaign_slug_for` from `conversion_campaign_units`, and the version written into `binding_version.json` is never read back anywhere — `binding_required` only checks file existence. The spec's \"versioned legacy compatibility\" is therefore nominal: nothing can branch on `binding_version` later, and any future slug-rule change silently breaks the gate-1 requirement check.\n  Suggestion: Call the shared slug helper, and have `binding_required` read and compare `binding_version` against a supported set (at minimum reject an unknown future version rather than silently treating it as current).\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/lib/conversion_binding.py:98-104 (`fn_dyn`/`fn_calls` keyed by bare name)\n  Finding: Dynamic-reach facts are keyed by bare function name across *all* test-root files, so two helpers with the same name in differen […truncated]\n\n[openai] - Category: spec\n  - Severity: high\n  - File: `shared/scripts/lib/conversion_binding_scan.py:130`\n  - Finding: Parameter marks are merged into the function before the scanner checks whether the case is statically skipped. If the only case with `covers(\"FR-09.01/AC01\")` is skipped and an unmarked sibling case runs, the function still satisfies AC01. Both `binding --check` and `gate1` can pass without a runnable case that covers the criterion.\n  - Suggestion: Preserve case-level coverage and skip state until the chain is built, while still emitting one classification row per function. Add an end-to-end test where the only AC marker is on a skipped case.\n\n- Category: spec\n  - Severity: high\n  - File: `shared/scripts/tools/conversion_report.py:93`\n  - Finding: The loader reads `binding.json` whenever it exists, even for an unstamped campaign. If that file is added to a legacy campaign after the operator answers gate 1, the check code changes and the existing answers become invalid. The new legacy fingerprint test explicitly expects that change, contrary to the documented compatibility rule.\n  - Suggestion: Use the same stamp check to decide both whether to require binding data and whether to read it. Verify that an unstamped campaign keeps its original check code even when `binding.json` is present.\n\n- Category: bug\n  - Severity: high\n  - File: `shared/scripts/tools/conversion_report.py:137`\n  - Finding: A stamped campaign can pass gate 1 with a `binding.json` containing `{}`. The loader accepts the JSON object, `blocking()` treats the absent list as empty, and the renderer treats the empty object as a legacy campaign. The stamp’s version value and the artifact’s schema version are also unchecked.\n  - Suggestion: Validate the stamp and binding artifact before checking for gaps. Return exit 2 for unsupported versions or missing required fields, and test that an empty object produces neither a report nor a decisions template.\n\n- Category: spec\n  - Severity: m […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:32:37.372463+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "da0bc6c604d83d36d11c0878b3016cfd1ea708fe"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:29:04.694375+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T09:21:04.916406+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

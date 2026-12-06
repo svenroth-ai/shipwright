@@ -25,6 +25,16 @@ class ViewError(Exception):
     """The view could not be opened or read (not a git repository, unknown commit)."""
 
 
+def _walk(root: Path):
+    for p in sorted(root.iterdir()):
+        if p.name in _SKIP_DIRS or p.name in (".venv", ".worktrees"):
+            continue
+        if p.is_dir():
+            yield from _walk(p)
+        elif p.is_file():
+            yield p
+
+
 class TreeView:
     """The working tree under ``root``."""
 
@@ -47,6 +57,22 @@ class TreeView:
         real = cur.resolve()
         inside = real == self.root or self.root in real.parents
         return cur if inside and real.exists() else None   # a dangling link is no evidence
+
+    def files(self) -> list[str]:
+        """Every file of the tree (repo-relative, sorted): the tracked and the untracked-not-ignored ones when this is a git work tree, else a walk."""
+        if getattr(self, "_files", None) is None:
+            found = None
+            if (self.root / ".git").exists():
+                try:
+                    done = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True,
+                                          text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+                    found = [n for n in done.stdout.split("\0") if n and (self.root / n).is_file()] if done.returncode == 0 else None
+                except (OSError, subprocess.SubprocessError):
+                    found = None
+            if found is None:
+                found = [p.relative_to(self.root).as_posix() for p in _walk(self.root)]
+            self._files = sorted(found)
+        return self._files
 
     def exists(self, rel: str) -> bool:
         return self._at(rel) is not None
@@ -94,6 +120,8 @@ class CommitView:
         self.root = Path(root).resolve()
         self.commit = commit
         self._blobs: dict[str, str | None] = {}
+        self._files: list[str] | None = None
+        self._file_set: set[str] = set()
         if self._git("cat-file", "-t", f"{commit}^{{commit}}").returncode != 0:
             raise ViewError(f"commit {commit} is not available in the repository at {self.root} (shallow clone?)")
 
@@ -108,6 +136,16 @@ class CommitView:
         done = self._git("cat-file", "-t", f"{self.commit}:{rel}")
         return done.stdout.strip() if done.returncode == 0 else None
 
+    def files(self) -> list[str]:
+        """Every file of the commit's tree (repo-relative, sorted), from one ``git ls-tree``."""
+        if self._files is None:
+            done = self._git("ls-tree", "-r", "--name-only", "-z", self.commit)
+            if done.returncode != 0:
+                raise ViewError(f"git ls-tree failed in {self.root}: {(done.stderr or '').strip()[:200]}")
+            self._files = sorted(n for n in done.stdout.split("\0") if n)
+            self._file_set = set(self._files)
+        return self._files
+
     def exists(self, rel: str) -> bool:
         return self._kind(rel) in ("blob", "tree")
 
@@ -117,7 +155,7 @@ class CommitView:
     def read(self, rel: str) -> str | None:
         if rel in self._blobs:
             return self._blobs[rel]
-        if self._kind(rel) != "blob":
+        if not (self._files is not None and rel in self._file_set) and self._kind(rel) != "blob":   # a path the listing holds is a blob: one git call saved
             return None
         done = self._git("cat-file", "blob", f"{self.commit}:{rel}")   # the raw blob: no textconv
         text = done.stdout if done.returncode == 0 else None

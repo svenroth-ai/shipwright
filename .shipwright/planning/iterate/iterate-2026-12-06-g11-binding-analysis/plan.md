@@ -1,0 +1,6 @@
+Goal: Binding analysis of a plugin conversion: every test gets one class and the chain from requirement to capability to test blocks gate 1 on a gap
+Reason: dfp-binding G11: the conversion needs to know which tests protect a promise before any removal is proposed, and a skipped or missing test must not read as covered
+Reference: dfp-binding campaign G11, brief section 3
+Affected ACs: FR-01.11.AC108
+AC item: {"ac": "FR-01.11.AC108", "confirmed": false, "decided_by": "code", "files": ["shared/scripts/lib/conversion_binding.py"], "kind": "add", "new_text": "Given a plugin conversion campaign and the plugin's tests read without running any of them, when the first unit's results are produced, then every test is sorted into exactly one class (its code no longer exists, bound to a requirement or key scenario, guarding a gate or hook, unsure because it starts the plugin's code indirectly, exercising code that a bound test also reaches, or none of these), the gate document is refused while a requirement in scope has no capability of the product intent or a criterion has no test that is not skipped for good, and a campaign started before this check existed is read unchanged.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.AC108", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

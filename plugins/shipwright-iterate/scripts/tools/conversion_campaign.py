@@ -169,6 +169,7 @@ def cmd_init(args) -> int:
     campaign_dir = Path(written["campaign_dir"])
     try:
         (campaign_dir / "UNITS.json").write_text(json.dumps(units, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (campaign_dir / cunits.BINDING_MARKER).write_text(json.dumps({"binding_version": cunits.BINDING_VERSION}) + "\n", encoding="utf-8")   # gate 1 then requires binding.json
         rc, out = _run_loop_init(repo_root, state, Path(written["status_path"]))
     except (OSError, subprocess.SubprocessError) as exc:
         rc, out = 1, f"{type(exc).__name__}: {exc}"

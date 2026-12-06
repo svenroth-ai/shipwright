@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 the mechanism should exist roughly as proposed: the gate-1 chain check is an extension of machinery that already stands (the gate-1 document and the first unit's outputs), not a new standing service, and a per-test classification plus a requirement\u2192test chain is genuinely missing today.\n\n2. **The smallest thing that would do.** Extend the existing coverage command with skip handling (option C) for the marker part, and put the chain gap-check inside the existing gate-1 build rather than as a separate enforcement step \u2014 the refusal of the document while a gap exists is the same gate the operator already answers, so no new gate is created. That leaves exactly one new artifact: binding.json, versioned, produced by the first unit.\n\n3. **What it costs to keep.** Two ongoing obligations: (a) the pinned grade fixture at the 2026-12-06 commit with expected_counts.json \u2014 a second copy of truth that will drift whenever test-classification rules change, and must be regenerated deliberately; (b) the versioned legacy read path \u2014 every future change to binding.json's schema has to reason about both the current shape and the legacy-absent case.\n\n4. **What it forecloses.** `none identified` \u2014 the versioned stamp means old campaigns keep working; nothing here blocks future restructuring of the coverage tool, though option C would couple skip semantics to the existing command's future changes.\n\n**Findings**\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: A new `binding` command partially duplicates the existing coverage command, which already does the marker text-match; only skip handling and class assignment are new.\n- Suggestion: Extend the existing coverage command (option C) to handle skips and classes, and have it emit binding.json; keep the gate-side refusal inside the existing gate-1 build. This avoids two tools whose outputs must be kept consistent.\n\n- Category: proportionality\n- Severity: low\n- Finding: The pinned fixture plus expected_counts.json is a standing obligation whose only consumer is this suite; if classification rules change, the fixture must be re-pinned or tests fail spuriously.\n- Suggestion: Keep the fixture, but make expected_counts.json a derived artifact (regenerable from the pinned commit) rather than a hand-maintained second copy, so the obligation is a re-run command, not a manual edit.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, the binding check should exist within the existing coverage command and gate 1, with no separate command or output file.\n\n**Smallest thing that would do.** Choose option C. Extend the coverage command with static binding analysis and record the test classes and chain in its existing first-unit output. Have gate 1 read that output and block when a scoped FR has no CAP or an AC has no bound test that survives static skip analysis. Use the output version to preserve legacy campaign reads and extensions.\n\n**What it costs to keep.** The coverage tool\u2019s maintainers own the static binding rules, the pinned fixture, and compatibility with earlier output versions. Gate 1 applies the check automatically.\n\n**What it forecloses.** Gate 1 can no longer be approved with a known gap in the scoped requirement-to-test chain.\n\n**Findings**\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A separate command and binding.json create another interface and artifact to maintain for the same first-unit coverage assessment.  \nSuggestion: Put binding analysis in the coverage command and add the chain and classes to its existing versioned output.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-06-g11-binding-analysis",
+    "at": "2026-12-06T09:20:16.929406+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

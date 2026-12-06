@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "name": "Spec Compliance",
+      "verdict": "pass",
+      "note": "binding analysis, chain, gate 1 refusal, stamp and legacy path, grade fixture and rules text are all in the diff with named tests"
+    },
+    {
+      "name": "Error Handling",
+      "verdict": "pass",
+      "note": "unparsable or too deeply nested files become class uncertain, unusable binding data exits 2, a gap exits 1 and writes nothing"
+    },
+    {
+      "name": "Security Basics",
+      "verdict": "pass",
+      "note": "the analysis only parses text (ast, tomllib) and reads git objects, no repo code is imported or run; resolution stays inside the repository view"
+    },
+    {
+      "name": "Test Quality",
+      "verdict": "pass",
+      "note": "per-class, per-missing-link and invariant tests, the pinned grade fixture, gate-1 round trip through real files, legacy extend test"
+    },
+    {
+      "name": "Performance Basics",
+      "verdict": "pass",
+      "note": "indexes are built once, grade 7 s and the changelog fixture 25 s, call graph closed by a fixed point"
+    },
+    {
+      "name": "Naming & Structure",
+      "verdict": "pass",
+      "note": "five modules under 300 lines, no bloat baseline entry, helpers in a test module"
+    },
+    {
+      "name": "Affected Boundaries",
+      "verdict": "pass",
+      "note": "producer binding and consumer gate 1 (binding.json) and the stamp written by init and read by gate 1 are round-tripped in tests; both rules docs amended"
+    }
+  ]
+}
