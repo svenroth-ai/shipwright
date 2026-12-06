@@ -1,0 +1,1 @@
+Campaign brief for the binding check and test disposition of plugin conversions (dfp-binding, units G11 to G13): a three-voice panel proposes what happens to tests no promise reaches, code re-checks before any removal

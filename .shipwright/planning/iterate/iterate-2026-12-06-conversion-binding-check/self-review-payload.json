@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "The change is one campaign brief; it carries the operator's decisions of 2026-12-06 (panel of internal reviewer, GPT/Codex and GLM; unanimity; operator decides content and canary only) and the corrections they led to. Three review rounds, internal and external, are answered in rev 4."},
+  {"name": "Error Handling", "verdict": "n/a", "note": "Documentation only; no code path."},
+  {"name": "Security Basics", "verdict": "pass", "note": "No secret, path or personal data in the brief. The external payload class is not enabled by this change: it is an open decision for the operator (section 2, item 5) and the units refuse external calls without a committed authorization."},
+  {"name": "Test Quality", "verdict": "n/a", "note": "No test is added or changed; the units carry named Done-when tests."},
+  {"name": "Performance Basics", "verdict": "n/a", "note": "Documentation only."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "File follows the dated-brief naming of .shipwright/planning/campaigns/ and the section layout of the dfp-generator brief."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "Brief states its boundaries: golden_trace.py, golden_lock.py and the changelog freeze test stay untouched; Wt is kept out of the lock-exempt id patterns; P17a and P18 are amended explicitly by decision D1."},
+  {"name": "Test Hygiene Probe", "verdict": "n/a", "note": "No test added or edited."}
+]}

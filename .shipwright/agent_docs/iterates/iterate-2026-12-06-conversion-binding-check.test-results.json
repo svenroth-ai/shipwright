@@ -1,0 +1,45 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-06-conversion-binding-check",
+  "date": "2026-12-06",
+  "unit": {
+   "status": "passed",
+   "passed": 16186,
+   "skipped": 57,
+   "total": 16243
+  },
+  "integration": {
+   "status": "not_run"
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "n/a",
+   "justification": "documentation-only change: one campaign brief, no executable behaviour; the brief's own units carry named Done-when tests"
+  }
+ },
+ "coverage": {
+  "total": 87.2,
+  "measured_tier": "repo",
+  "source": "combined coverage.xml (all plugins + shared + integration)",
+  "measured_at": "2026-09-02T15:32:00Z"
+ },
+ "source_state": {
+  "run_id": "iterate-2026-09-24-r5b-merge-lane",
+  "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+  "dirty": true,
+  "base": null,
+  "release": null
+ }
+}
