@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Table header, FC-nn ids, comma glob and unit column match the parse_frozen_changes row regex; placed in section 0 next to the changelog remark."},
+{"name":"Error Handling","verdict":"pass","note":"n/a for a prose table; resolver check shows FC-1 resolves for A1b and rejects golden.lock.json and approved_deltas.json."},
+{"name":"Security Basics","verdict":"pass","note":"Documentation only, no secrets, no code."},
+{"name":"Test Quality","verdict":"pass","note":"Verified by calling the gate resolver _brief_problem on the edited brief text."},
+{"name":"Performance Basics","verdict":"pass","note":"n/a."},
+{"name":"Naming & Structure","verdict":"pass","note":"Table is outside a code fence; CRLF line endings of the brief preserved."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The brief is the input of check_frozen_authority; only the table rows are read."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No tests touched."}]}

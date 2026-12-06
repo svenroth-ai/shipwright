@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-06-agent-docs-brief-frozen-changes",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:20:57.647442+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:24:02.517862+00:00",
+      "disposition": "small docs-only change: no plan, internal plan/architecture arms or external review below medium",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md",
+          "line": 42,
+          "finding": "The new sentence is accurate. It says the operator approved the rows for A1b, B1 and C1 only. It does not say that the gate stopped enforcing this. With `*`, `_brief_problem` (frozen_authority.py:107) accepts FC-1..3 from any run, campaign or not, for any `*.trace.json` under plugins/shipwright-changelog/tests/golden/. So the 'A1b:'/'B1:'/'C1:' prefix is now checked by reviewers only, not by code.",
+          "suggestion": "Optional clause: '...the gate does not check which unit cites a row, so a reviewer checks that the citing unit matches the decision prefix.' Optional, not blocking.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-06T11:30:35.344119+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9",
+      "reviewer_notes": "Rows still parse (_FC_ROW); `*` is the documented wildcard and covers __campaign_wave__; guard files out of reach by glob and by classify(); widened scope acceptable (brief must be on the base commit, trace files only, deltas file is itself a guard); CRLF intact (205 CR lines, 0 without)."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "`*` authorises nothing beyond what the operator approved, and the new sentence says so honestly",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "unit-bound FC rows are a working feature of the gate",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-06T11:30:57.846642+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:24:02.517862+00:00",
+      "disposition": "small docs-only change: no plan, internal plan/architecture arms or external review below medium",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:30:10.339302+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "550e7a2b471c5dee3bdee2b7c1d6533e4ed8c9c9"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:24:02.517862+00:00",
+      "disposition": "small docs-only change: no plan, internal plan/architecture arms or external review below medium",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-06T11:24:02.517862+00:00",
+      "disposition": "small docs-only change: no plan, internal plan/architecture arms or external review below medium",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
