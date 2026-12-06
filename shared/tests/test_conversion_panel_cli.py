@@ -65,9 +65,14 @@ def flow(root: Path, transport, extra=()):
     assert run(root, "prepare")[0] == 0
     rep = root / "replies"
     rep.mkdir(exist_ok=True)
-    (rep / "T-01.json").write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
+    (rep / reply_name(root)).write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
     assert run(root, "internal", "--replies", str(rep))[0] == 0
     return run(root, "external", *extra, transport=transport, commit_ledger=False)
+
+
+def reply_name(root: Path) -> str:
+    c = record(root)["candidates"][ID]
+    return f"{c['id']}.{c['dossier'][:16]}.json"
 
 
 def record(root: Path) -> dict:
@@ -141,8 +146,8 @@ def test_the_dossiers_command_writes_the_prompt_for_the_internal_voice(tmp_path)
     assert run(root, "prepare")[0] == 0
     out = root / "scratch"
     assert run(root, "dossiers", "--out", str(out))[0] == 0
-    text = (out / "T-01.prompt.txt").read_text(encoding="utf-8")
-    assert "<dossier>" in text and "def test_alone_a" in text and json.loads((out / "T-01.dossier.json").read_text(encoding="utf-8"))["test_id"] == ID
+    text = (out / (reply_name(root)[:-5] + ".prompt.txt")).read_text(encoding="utf-8")
+    assert "<dossier>" in text and "def test_alone_a" in text and json.loads((out / (reply_name(root)[:-5] + ".dossier.json")).read_text(encoding="utf-8"))["test_id"] == ID
 
 
 def test_a_changed_tree_refuses_the_dossiers_and_writes_nothing(tmp_path):

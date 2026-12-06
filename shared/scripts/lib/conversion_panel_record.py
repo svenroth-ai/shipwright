@@ -79,10 +79,23 @@ def record_hash(rec: dict) -> str:
 
 
 def verify(rec: object) -> list[str]:
+    """Problems of a record read back from disk; a record of the wrong shape is a problem, never a traceback."""
+    try:
+        return _verify(rec)
+    except (AttributeError, TypeError, KeyError, ValueError):
+        return ["the panel record has the wrong shape"]
+
+
+def _verify(rec: object) -> list[str]:
     """Problems of a record read back from disk (it is never taken on its word): shape, one answer per voice and test, dossier hashes, verdict schema."""
     if not isinstance(rec, dict) or rec.get("version") != VERSION or not isinstance(rec.get("candidates"), dict) or not isinstance(rec.get("answers"), list):
         return ["the panel record has the wrong shape or version"]
     errs: list[str] = []
+    for tid, cand in rec["candidates"].items():
+        if not (isinstance(cand, dict) and isinstance(cand.get("dossier"), str) and isinstance(cand.get("id"), str)):
+            errs.append(f"the candidate {tid} has the wrong shape")
+    if errs:
+        return errs
     seen: set[tuple[str, str]] = set()
     for a in rec["answers"]:
         if not isinstance(a, dict) or set(a) != _ENTRY_KEYS:
@@ -107,9 +120,11 @@ def verify(rec: object) -> list[str]:
         said = {v["disposition"] for v in votes.values()}
         full = set(votes) == set(VOICES) and not cand.get("screen")
         wants = any(v.get("needs_promise") for v in votes.values())
-        if row.get("outcome") == "remove" and not (full and said == {"remove"} and cand.get("eligible")):
+        if row.get("outcome") in ("remove", "keep") and not (rec.get("authorization") or {}).get("on"):
+            errs.append(f"{tid} is resolved as {row.get('outcome')} although the outside voices were off")
+        elif row.get("outcome") == "remove" and not (full and said == {"remove"} and cand.get("eligible")):
             errs.append(f"{tid} is resolved as remove without three remove votes on an eligible, screened-clean candidate")
-        elif row.get("outcome") == "keep" and not (full and said == {"keep"}):
+        elif row.get("outcome") == "keep" and not (full and said == {"keep"} and cand.get("eligible")):
             errs.append(f"{tid} is resolved as keep without three keep votes")
         elif row.get("outcome") not in ("remove", "keep", "later") or bool(row.get("needs_promise")) != (row.get("outcome") == "keep" and wants):
             errs.append(f"the resolved row of {tid} does not follow from its votes")

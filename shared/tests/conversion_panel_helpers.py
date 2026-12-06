@@ -74,7 +74,7 @@ def ask_all(rec, root, d, transport, budget=10, internal="remove"):
     rep.mkdir(exist_ok=True)
     for c in rec["candidates"].values():
         if internal is not None:
-            (rep / f"{c['id']}.json").write_text(json.dumps(verdict(internal)), encoding="utf-8")
+            (rep / f"{c['id']}.{c['dossier'][:16]}.json").write_text(json.dumps(verdict(internal)), encoding="utf-8")
     panel.internal(rec, rep, None, lambda: NOW)
     return ledger
 

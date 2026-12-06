@@ -18,7 +18,7 @@ _CAUSE_WORDS = {
     "over_budget": "the call budget was used up",
     "screen": "the secret screen refused to send the test",
     "missing_voice": "a reviewer did not answer, answered late, was refused or answered outside the format",
-    "split": "the three reviewers did not agree",
+    "split": "the three reviewers did not all say remove or all say keep",
 }
 
 

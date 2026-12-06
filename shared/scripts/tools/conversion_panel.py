@@ -3,7 +3,7 @@
 
     conversion_panel.py prepare  --definition F [--repo-root .] [--t0-dir D] [--use-pin] [--json]
     conversion_panel.py dossiers --definition F --out DIR                       write one dossier and prompt per candidate for the internal voice
-    conversion_panel.py internal --definition F --replies DIR                   take the replies of the ``panel-voice`` agent (``<T-nn>.json`` each)
+    conversion_panel.py internal --definition F --replies DIR                   take the replies of the ``panel-voice`` agent (``<T-nn>.<digest>.json`` each, named like its prompt)
     conversion_panel.py external --definition F                               ask the GPT and GLM voices (needs the committed authorization)
     conversion_panel.py finish   --definition F                                  eligibility again, resolve by unanimity, findings, seal
     conversion_panel.py check    --definition F [--base origin/main]            the branch did not edit the authorization; the record is sound
@@ -71,6 +71,12 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
         if auth.touches_authorization(repo_root, rel, a.base):
             bad.append(f"the branch edits {rel}: a branch cannot change its own right to send")
         bad += prec.verify(rec)
+        try:   # every outside answer rests on a reservation of the ledger (same voice, test and dossier)
+            reserved = {(e.get("voice"), e.get("test"), e.get("dossier")) for e in json.loads((t0 / auth.LEDGER_FILE).read_text(encoding="utf-8"))} if (t0 / auth.LEDGER_FILE).is_file() else set()
+        except (OSError, ValueError, AttributeError):
+            reserved = set()
+        bad += [f"the {x['voice']} answer for {x['test']} has no reservation in the ledger" for x in rec["answers"]
+                if x["voice"] in ("gpt", "glm") and x["verdict"] is not None and (x["voice"], x["test"], x["dossier"]) not in reserved]
         print("\n".join(bad) if bad else "panel record sound, authorization untouched")
         return 1 if bad else 0
     if rec.get("sealed_at"):
@@ -83,8 +89,8 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
         n = 0
         for tid, c in sorted(rec["candidates"].items()):
             if c["eligible"] and not c["screen"] and not any(x["voice"] == "internal" and x["test"] == tid for x in rec["answers"]):   # an answered one is not asked twice
-                (out / f"{c['id']}.dossier.json").write_text(json.dumps(by[tid], indent=1, ensure_ascii=False), encoding="utf-8")
-                (out / f"{c['id']}.prompt.txt").write_text(doss.prompt(by[tid]), encoding="utf-8")
+                (out / f"{c['id']}.{c['dossier'][:16]}.dossier.json").write_text(json.dumps(by[tid], indent=1, ensure_ascii=False), encoding="utf-8")
+                (out / f"{c['id']}.{c['dossier'][:16]}.prompt.txt").write_text(doss.prompt(by[tid]), encoding="utf-8")
                 n += 1
         print(f"{n} dossier(s) written to {out}")
         return 0

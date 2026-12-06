@@ -28,11 +28,11 @@ __all__ = ["evaluate"]
 
 
 def _reaching(rows: list[dict], idx: Index) -> dict[str, set[str]]:
-    """``{plugin module: ids of the tests that exercise it and still run}``: a statically skipped test exercises nothing, an orphan is no test."""
+    """``{plugin module: ids of the tests that exercise it and still run}``: a test that is skipped (for good, on some hosts, or in a way the scan cannot read) is not counted as exercising the module, an orphan is no test."""
     by_module: dict[str, set[str]] = {}
     reach_of: dict[str, set[str]] = {}
     for row in rows:
-        if row["class"] == "orphan" or row["skip"] == "static":
+        if row["class"] == "orphan" or row["skip"] in ("static", "conditional", "unreadable"):
             continue
         f = row["file"]
         if f not in reach_of:

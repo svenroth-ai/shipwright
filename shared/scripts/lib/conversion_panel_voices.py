@@ -34,7 +34,7 @@ def default_transport(config: dict, routes: dict[str, list[str]]):
             reply = legs.review_openrouter(user, "", system, "{CONTENT}", config, "glm", _TIMEOUT)
             return {**reply, "route": "openrouter", "model": _model(config, "glm", "openrouter", resolve_reviewer_model)}
         last: dict = {"status": "error", "reason": "no route of the authorization is usable"}
-        for route in routes["gpt"]:   # one reservation pays for one dispatch: a route that is not available sends nothing, the first one that sends is the only one
+        for route in routes["gpt"]:   # one reservation pays for one dispatch of this code (a leg may retry inside itself): a route that is not available sends nothing, the first one that sends is the only one
             if route == "codex":
                 ok, why = legs.is_codex_available()
                 if not ok:
@@ -80,12 +80,12 @@ def ask_external(rec: dict, ledger, *, voice: str, test: str, dossier: dict, tra
 
 
 def ingest_internal(rec: dict, replies: Path, now) -> list[dict]:
-    """The inside voice: one reply file ``<T-nn>.json`` per candidate in ``replies`` (the text the ``panel-voice`` agent returned). A missing file is ``missing``."""
+    """The inside voice: one reply file ``<T-nn>.<dossier digest>.json`` per candidate in ``replies`` (the text the ``panel-voice`` agent returned). A missing file is ``missing``."""
     out = []
     for tid, cand in sorted(rec["candidates"].items()):
         if not cand.get("eligible") or any(a["voice"] == "internal" and a["test"] == tid for a in rec["answers"]):
             continue
-        path = replies / f"{cand['id']}.json"
+        path = replies / f"{cand['id']}.{cand['dossier'][:16]}.json"   # the name carries the dossier: a reply made for another dossier is never found
         text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else None
         verdict, _why = parse_verdict(text) if text is not None else (None, "")
         cause = None if verdict else ("off_schema" if text is not None else "missing")

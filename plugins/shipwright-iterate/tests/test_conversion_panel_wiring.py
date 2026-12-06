@@ -151,3 +151,24 @@ def test_a_record_edited_after_tq_merged_is_refused_even_when_it_is_still_sound(
     rec["plugin"] = "edited"   # still a sound record, but not the one that merged
     path.write_text(json.dumps(rec), encoding="utf-8")
     assert "differs from the one Tq merged" in _refused(root, capsys)
+
+def test_a_merged_record_with_non_ascii_text_still_compares_equal(tmp_path):
+    from _conversion_campaign_helpers import git
+    root, definition = _setup(tmp_path, merged=False)
+    path = root / ".shipwright/planning/campaigns/dfp-grade-t0/panel.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    rec["plugin"] = "grade \u2014 \u00e4\u00f6"   # an em dash and umlauts, as voices write them
+    path.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    git(root, "add", "-f", str(path))
+    git(root, "commit", "-q", "-m", "panel record")
+    git(root, "push", "-q", "origin", "main")
+    merge_t0(root)
+    write_answers(root, rep, definition)
+    assert _extend(root) == 0
+
+
+def test_a_malformed_record_is_a_refusal_not_a_traceback():
+    from lib.conversion_panel_record import verify
+    for bad in ({"version": 1, "candidates": {"a": 5}, "answers": []}, {"version": 1, "candidates": {}, "answers": [{"voice": ["x"], "test": ["y"]}]},
+                {"version": 1, "candidates": {"a": {"eligible": True}}, "answers": [], "resolved": {"a": {"outcome": "remove"}, "b": 3}}):
+        assert verify(bad)

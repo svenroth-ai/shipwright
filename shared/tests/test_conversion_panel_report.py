@@ -66,7 +66,7 @@ def test_a_record_is_shown_with_its_counts_and_causes_after_the_weight_section(r
     rc, text, err = run(repo, "gate1")
     assert rc == 0, err
     assert text.index("## 7. Weight without a promise") < text.index("## 7a. The panel") < text.index("## 8. Model runs")
-    assert "1 test(s) were put to the panel" in text and "the three reviewers did not agree" in text and "allowed by the operator, at most 6 calls" in text
+    assert "1 test(s) were put to the panel" in text and "the three reviewers did not all say remove or all say keep" in text and "allowed by the operator, at most 6 calls" in text
     assert plain_language_problems(text) == []
 
 

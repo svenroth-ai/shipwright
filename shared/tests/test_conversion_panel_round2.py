@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conversion_panel_helpers import CAND_A, DEFINITION, ID, NOW, T, Fake, Ledger, ask_all, finish, make, view  # noqa: E402
 from lib import conversion_panel as panel  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
-from test_conversion_panel_cli import AUTH, git, grant, project, record, run  # noqa: E402
+from test_conversion_panel_cli import AUTH, T0, reply_name, git, grant, project, record, run  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC110")
 
@@ -85,7 +85,7 @@ def test_the_internal_command_refuses_replies_for_a_tree_that_changed(tmp_path):
     assert run(root, "prepare")[0] == 0
     rep = root / "replies"
     rep.mkdir()
-    (rep / "T-01.json").write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
+    (rep / reply_name(root)).write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
     (root / "plugins/acme/tests/test_cand_a.py").write_text("def test_alone_a():\n    assert True\n", encoding="utf-8")
     assert run(root, "internal", "--replies", str(rep))[0] == 2 and record(root)["answers"] == []
 
@@ -95,9 +95,9 @@ def test_a_dossier_already_answered_by_the_internal_voice_is_not_written_again(t
     assert run(root, "prepare")[0] == 0
     rep = root / "replies"
     rep.mkdir()
-    (rep / "T-01.json").write_text(json.dumps({"disposition": "keep", "reason": "r", "needs_promise": False}), encoding="utf-8")
+    (rep / reply_name(root)).write_text(json.dumps({"disposition": "keep", "reason": "r", "needs_promise": False}), encoding="utf-8")
     assert run(root, "internal", "--replies", str(rep))[0] == 0
-    assert run(root, "dossiers", "--out", str(root / "scratch"))[0] == 0 and not (root / "scratch" / "T-01.prompt.txt").exists()
+    assert run(root, "dossiers", "--out", str(root / "scratch"))[0] == 0 and not (root / "scratch" / (reply_name(root)[:-5] + ".prompt.txt")).exists()
 
 
 def test_one_reservation_pays_for_one_dispatch_even_when_the_first_gpt_route_fails(monkeypatch):
@@ -140,3 +140,36 @@ def test_a_reply_that_names_a_claude_model_is_refused_on_the_codex_route_too(tmp
     from lib import conversion_panel_voices as voices
     entry = voices.ask_external(rec, Ledger(d / "l.json", 5), voice="gpt", test=ID, dossier=by[ID], transport=lambda *a: bad, now=lambda: NOW)
     assert entry["verdict"] is None and entry["cause"] == "refused"
+
+def test_the_checker_finds_an_outside_answer_without_a_ledger_reservation_and_a_verdict_with_outside_voices_off(tmp_path):
+    root = project(tmp_path, grant())
+    assert run(root, "prepare")[0] == 0 and run(root, "external", transport=Fake(), commit_ledger=False)[0] == 0
+    assert run(root, "check")[0] == 0
+    (root / T0 / "panel_ledger.json").write_text("[]", encoding="utf-8")   # a ledger that shrank: the answers lost their reservations
+    rc, out, _ = run(root, "check")
+    assert rc == 1 and "no reservation in the ledger" in out
+    rec = record(root)
+    rec["authorization"]["on"] = False
+    rec["resolved"] = {ID: {"id": "T-01", "outcome": "remove", "cause": None, "needs_promise": False}}
+    assert any("outside voices were off" in p for p in prec.verify(rec))
+
+
+def test_a_reply_made_for_another_dossier_is_never_taken(tmp_path):
+    root = project(tmp_path, grant())
+    assert run(root, "prepare")[0] == 0
+    rep = root / "replies"
+    rep.mkdir()
+    (rep / "T-01.json").write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")   # the old name, no dossier in it
+    (rep / ("T-01." + "0" * 16 + ".json")).write_text(json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), encoding="utf-8")
+    assert run(root, "internal", "--replies", str(rep))[0] == 0
+    answer = record(root)["answers"][0]
+    assert answer["voice"] == "internal" and answer["verdict"] is None and answer["cause"] == "missing"
+
+
+def test_a_conditionally_skipped_test_does_not_keep_a_module_tested(tmp_path):
+    from conversion_panel_helpers import repo
+    from lib import conversion_eligibility as elig
+    skipped = 'import sys\nimport pytest\n\n\n@pytest.mark.skipif(sys.platform == "win32", reason="x")\ndef test_gate():\n    import lonely\n    assert lonely.lonely() == 2\n    assert "promised.py"\n'
+    root = repo(tmp_path, extra={f"{T}/test_gate.py": skipped})
+    got = elig.evaluate(DEFINITION, view(root))["candidates"]
+    assert not got[ID]["eligible"] and any("last test of lonely.py" in r for r in got[ID]["reasons"])
