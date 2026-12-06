@@ -106,99 +106,54 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 9,
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "high",
-          "category": "correctness",
-          "file": "shared/tests/test_scenario_install.py",
-          "line": 125,
-          "finding": "AC08 sentinel payload uses touch which is not on the scratch PATH, so the test could never fail.",
-          "suggestion": "use a bash builtin payload",
-          "source": "code-reviewer"
-        },
-        {
           "severity": "medium",
           "category": "correctness",
-          "file": "shared/scripts/tools/run_release_suite.py",
-          "line": 141,
-          "finding": "A scenario whose tests are all skipped exits 0 and counts green (SCN-09 without Git Bash outside CI).",
-          "suggestion": "treat skipped tests as red",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "plugins/shipwright-changelog/tests/test_release_suite_gate.py",
-          "line": 1,
-          "finding": "No real-tool round-trip case for the gate.",
-          "suggestion": "add one",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/testkit/pipeline_scenario.py",
-          "line": 181,
-          "finding": "drive() has no step cap.",
-          "suggestion": "cap the loop",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/testkit/pipeline_scenario.py",
-          "line": 130,
-          "finding": "_cli inherits SHIPWRIGHT_*/CLAUDE* variables.",
-          "suggestion": "drop them",
+          "file": "shared/scripts/tools/tests/test_run_release_suite.py",
+          "line": 231,
+          "finding": "deselect case exited 5 and was red through the exit code, not the deselected pattern.",
+          "suggestion": "keep one passing test so only the summary check can turn it red (fixed)",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/tools/run_release_suite.py",
-          "line": 89,
-          "finding": "taskkill result ignored, no timeout.",
-          "suggestion": "check and fall back to proc.kill()",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/run_release_suite.py",
-          "line": 81,
-          "finding": "budget accepts NaN/inf/negative.",
-          "suggestion": "validate",
+          "line": 162,
+          "finding": "_NOT_RUN searches the whole stdout, fails safe.",
+          "suggestion": "match the final summary line (not done, fails safe)",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "integration-tests/test_scenario_simple_pipeline.py",
-          "line": 85,
-          "finding": "test name claims off the network but checks only time.",
-          "suggestion": "rename",
+          "file": "shared/scripts/tools/run_release_suite.py",
+          "line": 149,
+          "finding": "skip reason not shown in the tail.",
+          "suggestion": "add -rs (fixed: -rsxX)",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/testkit/pipeline_scenario.py",
-          "line": 136,
-          "finding": "_cli json.loads unguarded.",
-          "suggestion": "wrap in RuntimeError with stderr",
+          "file": "shared/scripts/tools/run_release_suite.py",
+          "line": 135,
+          "finding": "one blank line between definitions.",
+          "suggestion": "two (fixed)",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-06T01:21:52.460956+00:00",
+      "completed_at": "2026-12-06T02:41:06.866004+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "751d6df9dc37b97d94ab851d5e7c146e6a8c2bba"
+      "reviewed_commit": "cad2466d89bd09ae15952f36a96329d7207c47de"
     },
     "doubt": {
       "review_type": "doubt",
