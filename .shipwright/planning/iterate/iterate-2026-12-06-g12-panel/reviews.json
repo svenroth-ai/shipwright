@@ -142,115 +142,34 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_panel.py",
-          "line": 51,
-          "finding": "dossiers() raises for one unreadable candidate source, so the panel fails for all (fail-safe).",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/tools/conversion_panel.py",
-          "line": 73,
-          "finding": "check exits 2 not 1 for an unsound record (load raises first).",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/lib/conversion_panel_record.py",
-          "line": 77,
-          "finding": "record_hash is only used by a test.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "docs/plugin-conversion-rules.md",
-          "line": 109,
-          "finding": "check docs were stale (fixed).",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_panel.py",
-          "line": 69,
-          "finding": "restart message overpromised (fixed).",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T13:24:19.158915+00:00",
-      "disposition": null,
-      "recorded_by": "code-reviewer",
+      "completed_at": "2026-12-06T15:45:54.466242+00:00",
+      "disposition": "Orchestrator 3f-bis at f612b9f39: opus reviews found the codex-route and tool exposure in the panel voices (high), fixed in fix round 1; re-review PASS; one medium (TodoWrite allowed and denied) fixed in f612b9f39; accepted limits in the ADR",
+      "recorded_by": "campaign-mode:3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
       "verdict": "pass",
-      "reviewed_commit": "a39e27d043e0ad9fa5a7a0bac4a130c678d7c6e5"
+      "reviewed_commit": "f612b9f399c5550b54820ddaacbfd7d079690f14"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "reversibility",
-          "file": null,
-          "line": null,
-          "finding": "check exit 0 means the record is finished",
-          "suggestion": "check does not require sealed_at; sealing is enforced by the acceptance list and by extend",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "concurrency",
-          "file": null,
-          "line": null,
-          "finding": "ledger budget is the number of reservations",
-          "suggestion": "no lock against two parallel external runs; single runner is a stated limit",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary",
-          "file": null,
-          "line": null,
-          "finding": "authorization grants exactly one plugin",
-          "suggestion": "no plugin key in the authorization; scope comes from its path",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "coupling",
-          "file": null,
-          "line": null,
-          "finding": "acceptance list is clean",
-          "suggestion": "duplicate line removed",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T13:24:12.804951+00:00",
-      "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "completed_at": "2026-12-06T15:45:54.586099+00:00",
+      "disposition": "Orchestrator 3f-bis at f612b9f39: opus reviews found the codex-route and tool exposure in the panel voices (high), fixed in fix round 1; re-review PASS; one medium (TodoWrite allowed and denied) fixed in f612b9f39; accepted limits in the ADR",
+      "recorded_by": "campaign-mode:3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
       "verdict": "pass",
-      "reviewed_commit": "a39e27d043e0ad9fa5a7a0bac4a130c678d7c6e5"
+      "reviewed_commit": "f612b9f399c5550b54820ddaacbfd7d079690f14"
     },
     "external_code": {
       "review_type": "external_code",
