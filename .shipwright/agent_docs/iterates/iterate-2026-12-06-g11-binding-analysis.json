@@ -1,0 +1,95 @@
+{
+  "run_id": "iterate-2026-12-06-g11-binding-analysis",
+  "date": "2026-12-06T11:51:21.606307Z",
+  "event_at": "2026-12-06T09:53:45.056681+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-binding--G11-a1",
+  "spec": ".shipwright/planning/adr/iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-06-g11-binding-analysis",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "each test gets exactly one class in the brief's order (orphan, bound, gate or hook, uncertain, module anchored, candidate); counts sum to the number of tests",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding.py, shared/tests/test_conversion_binding_grade.py::test_the_class_counts_sum_and_each_test_has_one_class PASSED"
+      },
+      {
+        "behavior": "skips: static, always-true skipif, conditional, string condition, class and module inherited, unconditional pytest.skip, skipped parameter case",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding.py::test_skips_are_static_or_conditional, ::test_a_class_or_module_skip_is_inherited_by_the_test, ::test_an_unconditional_pytest_skip_statement_is_a_static_skip, ::test_a_cover_on_a_skipped_parameter_case_does_not_cover_while_an_unmarked_case_runs PASSED"
+      },
+      {
+        "behavior": "dynamic reach: runpy, importlib, subprocess to the plugin CLI or script (any interpreter, any program, aliases, helper classes), git is not dynamic",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding.py::test_dynamic_reach_is_a_plugin_script_or_an_unreadable_program_not_an_external_tool and 5 more PASSED"
+      },
+      {
+        "behavior": "module anchoring, orphan, gate or hook naming, unparsable source, time bound, unreadable parameter cases",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding.py (anchoring, orphan, unparsable, bound tests) PASSED"
+      },
+      {
+        "behavior": "chain: requirement without capability, no intent.md, malformed intent.md, criterion without a test, only skipped tests, FR-level and other-FR markers, scenario reach",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding_chain.py PASSED"
+      },
+      {
+        "behavior": "gate 1: renders section 2a for a stamped campaign, refuses on a gap (exit 1, nothing written), unusable binding data (exit 2), unstamped campaign unchanged",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding_report.py PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "legacy: a loop created before the check extends without binding.json, a new campaign needs it; init writes the stamp; stamp name equal in both trees",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_conversion_extend.py::test_a_loop_from_before_the_binding_check_still_extends_and_a_new_one_needs_its_binding_data, test_conversion_campaign_init.py, test_conversion_report_t0_contract.py PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "grade fixture pinned at 6202f1b25: 38 files, 370 functions, 11 with covers, 1 with scenario, 9 criteria, 0 candidates",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding_grade.py PASSED"
+      },
+      {
+        "behavior": "gate 1 and decisions recompute the gaps from the chain (stored blocking list ignored), refuse binding data for other criteria, and refuse a binding.json without the stamp",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding_report.py::test_gate1_recomputes_the_gaps_from_the_chain_and_ignores_the_stored_blocking_list and 5 more PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "doubt shield: orphan only when certain, unplaceable and plugin-named imports, reads plugin data, sys.path order, wider dynamic doors, fixture name=, outside helpers, unreadable markers and skips",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_binding_doubt.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 10,
+      "tested": 10,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_conversion_binding_report.py shared/tests/test_conversion_binding_grade.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 20,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-binding--G11-a1\\.shipwright\\runs\\iterate-2026-12-06-g11-binding-analysis\\surface_verification.log",
+    "timestamp": "2026-12-06T11:39:56.286Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

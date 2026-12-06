@@ -65,6 +65,14 @@ def test_init_writes_t0_only_and_the_units_list_matches_the_golden(started):
     assert state["gate_hold"]["campaign"] == SLUG
 
 
+@pytest.mark.covers("FR-01.11/AC109")
+def test_init_stamps_the_campaign_with_the_binding_version_and_t0_asks_for_binding_json(started):
+    cdir, _ = _paths(started)
+    assert json.loads((cdir / cc.cunits.BINDING_MARKER).read_text(encoding="utf-8")) == {"binding_version": cc.cunits.BINDING_VERSION}
+    scope = json.loads((cdir / "UNITS.json").read_text(encoding="utf-8"))[0]
+    assert "conversion_tools.py binding" in scope["scope"] and "binding.json" in scope["scope"] and "five tool outputs" in scope["acceptance_criteria"]
+
+
 @pytest.mark.covers("FR-01.11/AC81")
 def test_the_loop_accepts_the_campaign_and_claims_t0(started):
     r = _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "2")

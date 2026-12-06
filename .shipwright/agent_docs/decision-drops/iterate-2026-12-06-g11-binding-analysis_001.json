@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-g11-binding-analysis",
+  "date": "2026-12-06",
+  "section": "Iterate - feature: binding analysis and test classes",
+  "title": "Binding analysis classifies tests and checks the requirement-to-test chain",
+  "context": "A conversion needs to know which tests protect a promise, and gate 1 could pass with a requirement without capability or a criterion without a running test.",
+  "decision": "Static AST analysis gives each test one class and builds the chain; binding writes binding.json, gate 1 refuses on a gap, a stamp keeps older campaigns unchanged.",
+  "consequences": "T0 has five outputs; stamped campaigns need binding.json; the classes only shield tests from later removal proposals (G12).",
+  "rationale": "Reading instead of running keeps repo code unexecuted; shielding on doubt makes errors safe.",
+  "rejected": "Extending the coverage command (separate import graph needed); model-judged sorting (not evidence); doing nothing (skipped tests read as covered).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md"
+}

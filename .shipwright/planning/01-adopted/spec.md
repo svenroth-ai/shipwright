@@ -1273,6 +1273,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-u8b-iterate-harness)
 - (E) [AC108] Given an approved change to a frozen file of a converted plugin is added to its list of approved changes, when the change is finalized, then the entry names who decided it and where, a decision that was not made before the work started or that the run wrote about itself is refused, and a change to the guard itself is accepted only with the operator's own explicit words.
   (iterate-2026-12-06-frozen-file-authority)
+- (E) [AC109] Given a plugin conversion campaign and the plugin's tests read without running any of them, when the first unit's results are produced, then every test is sorted into exactly one class (its code no longer exists, bound to a requirement or key scenario, guarding a gate or hook, unsure because it starts the plugin's code indirectly, exercising code that a bound test also reaches, or none of these), the gate document is refused while a requirement in scope has no capability of the product intent or a criterion has no test that is not skipped for good, and a campaign started before this check existed is read unchanged.
+  (iterate-2026-12-06-g11-binding-analysis)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

@@ -14,6 +14,9 @@ Commands:
                                                    the same selection unbroken and drops the tests that already fail there.
   weight [--required-check NAME ...]               the gates, verifiers, checks and hooks, each with its anchor or flagged
                                                    "weight without a promise"; shared ones are never removable
+  binding [--check] [--orphans FILE]               one class per test (orphan, bound, gate_or_hook, uncertain, module_anchored,
+                                                   candidate) and the chain requirement -> capability, criterion -> test; exit 0
+                                                   when the data is written, with --check exit 1 while the chain has a gap
 
 ``--use-pin`` reads the facts at the definition's ``base_commit`` (fixtures). Exit 0 clean, 1 findings (inventory problems,
 uncovered ACs, a pin count that differs from ``--expect-*``), 2 unusable input. Only ``inventory --refresh`` and nothing else writes
@@ -27,13 +30,14 @@ import json
 import os
 import shlex
 import sys
+import time
 from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from lib import conversion_coverage, conversion_inventory, conversion_pins  # noqa: E402
+from lib import conversion_binding, conversion_coverage, conversion_inventory, conversion_pins  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
 from lib.conversion_weight import weight_inventory  # noqa: E402
@@ -100,9 +104,24 @@ def _weight(a, d, view) -> int:
     return 0
 
 
+def _binding(a, d, view) -> int:
+    started = time.monotonic()
+    orphans = json.loads(Path(a.orphans).read_text(encoding="utf-8-sig")).get("orphans", []) if a.orphans else []
+    data = conversion_binding.analyse(d, view, orphans=orphans)
+    print(f"conversion_tools: binding analysed {data['counts']['tests']} tests in {time.monotonic() - started:.1f}s", file=sys.stderr)
+    c, stops = data["counts"], conversion_binding.blocking(data)
+    lines = [f"{data['files']['test_files']} test files, {c['tests']} tests: " + ", ".join(f"{n} {k}" for k, n in c["classes"].items()),
+             f"bound: {c['bound_conditional']} conditional, {c['covered_but_skipped']} covered but skipped; shielded only by dynamic reach: {c['shielded_by_dynamic_reach']}",
+             *[f"BLOCKS: {s}" for s in stops]]
+    _emit(data, a.json, lines)
+    return 1 if (a.check and stops) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["inventory", "coverage", "pins", "weight"])
+    ap.add_argument("command", choices=["inventory", "coverage", "pins", "weight", "binding"])
+    ap.add_argument("--check", action="store_true", help="binding: exit 1 while a requirement has no capability or a criterion has no test that runs")
+    ap.add_argument("--orphans", help="binding: orphans.json (the operator's orphan list), when one exists")
     ap.add_argument("what", nargs="?", choices=["seed", "break"], help="for 'pins'")
     ap.add_argument("--definition", required=True)
     ap.add_argument("--repo-root", default=".")
@@ -123,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         d = load_definition(a.definition, a.repo_root, use_pin=a.use_pin)
         view = open_view(a.repo_root, d.get("base_commit") if a.use_pin else None)
-        return {"inventory": _inventory, "coverage": _coverage, "pins": _pins, "weight": _weight}[a.command](a, d, view)
+        return {"inventory": _inventory, "coverage": _coverage, "pins": _pins, "weight": _weight, "binding": _binding}[a.command](a, d, view)
     except (DefinitionError, ViewError, ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
         print(f"conversion_tools: {exc}", file=sys.stderr)
         return 2

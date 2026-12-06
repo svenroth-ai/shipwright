@@ -1,0 +1,1 @@
+Plugin conversion: a binding check reads a plugin's tests by AST, gives each test one class (orphan, bound, gate or hook, uncertain, module anchored, candidate) and blocks the gate-1 document while a requirement has no capability or a criterion has no test that runs

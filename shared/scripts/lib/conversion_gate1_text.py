@@ -35,6 +35,8 @@ GLOSSARY: dict[str, tuple[str, str]] = {
     "model runs": (r"\bmodel runs?\b", "runs where the real AI model is used instead of a stand-in; they cost money and time and are never part of the automatic checks"),
     "truth table": (r"\btruth table\b", "the list of what the plugin does for each question under each combination of settings"),
     "orphan": (r"\borphans?\b", "a test whose code no longer exists"),
+    "capability": (r"\bcapabilit(?:y|ies)\b", "one of the things the product promises to do, as written in its product intent"),
+    "key scenario": (r"\bkey scenarios?\b", "one of the named user stories of the product intent that a change must not break"),
 }
 
 #: shorthand that stays out of the body. The document says the same in words.

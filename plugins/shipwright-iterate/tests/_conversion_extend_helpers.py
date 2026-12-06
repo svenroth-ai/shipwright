@@ -23,6 +23,14 @@ WEIGHT = {"entries": [
     {"id": "hook:own:h", "kind": "hook", "source": "plugins/shipwright-grade/hooks/hooks.json", "name": "h", "shared": False, "anchors": [], "weight_without_promise": True, "removable": False},
     {"id": "ci_job:.github/workflows/ci.yml:grade-tests", "kind": "ci_job", "source": ".github/workflows/ci.yml", "name": "grade-tests", "shared": True, "anchors": [], "weight_without_promise": True, "removable": False}],
     "counts": {"entries": 3, "anchored": 0, "weight_without_promise": 3, "shared": 1, "removable": 1}}
+# the binding data as the tool writes it, for a plugin whose chain is complete (the tool itself runs on the real grade fixture in shared/tests)
+BINDING = {"version": 1, "plugin": "shipwright-grade", "base_commit": None, "scope_frs": ["FR-01.18"], "files": {"test_files": 1, "with_covers": 1, "with_scenario": 0},
+           "counts": {"tests": 1, "classes": {"orphan": 0, "bound": 1, "gate_or_hook": 0, "uncertain": 0, "module_anchored": 0, "candidate": 0}, "bound_conditional": 0,
+                      "covered_but_skipped": 0, "parametrised": 0, "shielded_by_dynamic_reach": 0}, "timed_out": False, "blocking": [],
+           "tests": [{"id": "t", "file": "f", "class": "bound", "reason": "", "skip": None, "covers": ["FR-01.18/AC01", "FR-01.18/AC02"], "dead_covers": [], "scenarios": [], "parametrised": False}],
+           "chain": {"intent": "none", "caps": [], "frs": {"FR-01.18": {"capability": None}},   # the criteria are the spec's below (gate 1 recomputes the gaps from them)
+                     "acs": {f"FR-01.18/AC0{n}": {"tests": ["t"], "skipped": [], "conditional": [], "scenarios": []} for n in (1, 2)},
+                     "acs_without_scenario": ["FR-01.18/AC01", "FR-01.18/AC02"], "frs_on_a_scenario_path": []}}
 SPEC = "### FR-01.18 - Grade\n\n- (E) [AC01] one\n- (E) [AC02] two\n"
 
 
@@ -34,8 +42,8 @@ def campaign_dir(root: Path) -> Path:
     return root / ".shipwright" / "planning" / "iterate" / "campaigns" / SLUG
 
 
-def write_t0_outputs(root: Path, definition: dict, *, seam: bool = False, blocks: tuple[str, ...] = ("score", "report")) -> None:
-    """T0's four outputs, findings and requirements, committed (as T0's PR would) and pushed."""
+def write_t0_outputs(root: Path, definition: dict, *, seam: bool = False, blocks: tuple[str, ...] = ("score", "report"), binding: bool = True) -> None:
+    """T0's outputs, findings and requirements, committed (as T0's PR would) and pushed."""
     (root / ".shipwright" / "planning" / "01-adopted").mkdir(parents=True, exist_ok=True)
     (root / ".shipwright/planning/01-adopted/spec.md").write_text(SPEC, encoding="utf-8")
     findings = root / definition["findings_file"]
@@ -59,7 +67,7 @@ def write_t0_outputs(root: Path, definition: dict, *, seam: bool = False, blocks
     out = root / T0
     out.mkdir(parents=True, exist_ok=True)
     for name, data in {"inventory": inv, "coverage": conversion_coverage.coverage(definition, view), "weight": WEIGHT,
-                       "pins": {"pinned_files": {}, "files": 0, "tests": 0}}.items():
+                       "pins": {"pinned_files": {}, "files": 0, "tests": 0}, **({"binding": BINDING} if binding else {})}.items():
         (out / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
     git(root, "add", "-f", T0, ".shipwright/planning/01-adopted/spec.md", definition["findings_file"])
     git(root, "commit", "-q", "-m", "T0 outputs")

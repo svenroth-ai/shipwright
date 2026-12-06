@@ -1,0 +1,7 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"findings":[
+{"severity":"low","citation":"brief L57 vs conversion_gate1_binding.py:46 (_SHOWN = 12)","text":"The gate-1 chain section names only the first 12 unreached criteria, then 'and N more'; binding.json holds the full list. Read as met."},
+{"severity":"low","citation":"brief L57 vs conversion_binding_chain.py:33-49","text":"The FR-to-CAP link is rebuilt over shared libraries (read through the pinned view) instead of calling the compliance plugin reader; no parity test pins that the two agree."},
+{"severity":"low","citation":"brief L31 vs conversion_binding.py:161","text":"An unresolved import makes a test uncertain only when its scope has an unreadable sys.path insertion; a third-party name counts as external. Defensible reading."},
+{"severity":"low","citation":"conversion_binding_scan.py:222","text":"A module-level pytest.skip is classed conditional even when unconditional. Rare edge."},
+{"severity":"info","citation":"brief L59","text":"The measured candidate count and analysis time must appear in the PR text."}
+],"summary":"All G11 Done-when items that can be checked in the diff are present and proven by named tests. Stage 2 may run."}
