@@ -55,17 +55,17 @@ def _args(project: Path, *extra: str) -> list[str]:
 
 
 def test_by_default_only_the_requirement_the_code_routes_is_reviewed(project, monkeypatch, capsys):
-    queue = _model(monkeypatch, {"summary": SUMMARY}, DRIFT)
+    queue = _model(monkeypatch, {"summary": SUMMARY}, DRIFT, {"summary": SUMMARY}, DRIFT)
     assert tool.main(_args(project, "--evidence", str(project / "ev.json"))) == 0
     assert capsys.readouterr().out.startswith("FR-01.01: checked drift [other_cap] profile rules (card: would be written)")
-    assert queue == []                                           # exactly two calls: FR-01.01 is the only routed requirement
+    assert queue == []                                           # exactly four calls (two readings): FR-01.01 is the only routed requirement
     evidence = json.loads((project / "ev.json").read_text(encoding="utf-8"))["results"][0]
-    assert evidence["routed_by_code"] is True and len(evidence["flagged"]) >= 6 and len(evidence["trace"]) == 2
+    assert evidence["routed_by_code"] is True and len(evidence["flagged"]) >= 6 and len(evidence["trace"]) == 4 and evidence["agreement"] == "agreed"
     assert not read_all_items(project)                           # without --emit-triage nothing is written to triage
 
 
 def test_emit_triage_writes_one_card_and_a_second_run_adds_none(project, monkeypatch, capsys):
-    _model(monkeypatch, {"summary": SUMMARY}, DRIFT, {"summary": SUMMARY}, DRIFT)
+    _model(monkeypatch, *[{"summary": SUMMARY}, DRIFT] * 4)
     assert tool.main(_args(project, "--emit-triage", "--json")) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["card"].startswith("new:")
@@ -90,8 +90,8 @@ def test_a_model_that_cannot_answer_is_exit_1_with_the_reason_and_no_card(projec
 
 
 def test_a_card_is_not_written_into_a_foreign_tree(tmp_path, monkeypatch, capsys):
-    _model(monkeypatch, {"summary": SUMMARY}, DRIFT)
-    assert tool.main(_args(tmp_path, "--emit-triage")) == 0
+    _model(monkeypatch, {"summary": SUMMARY}, DRIFT, {"summary": SUMMARY}, DRIFT)
+    assert tool.main(_args(tmp_path, "--emit-triage")) == 1          # a card that could not be written is a failure of the run
     assert "card: skipped: not a Shipwright project" in capsys.readouterr().out and not (tmp_path / ".shipwright").exists()
 
 
@@ -112,7 +112,7 @@ def test_the_tool_writes_only_triage_and_the_evidence_file_and_never_touches_the
     intent.parent.mkdir(parents=True)
     intent.write_text("---\nintent_version: 1\nproduct: X\n---\n\n- CAP-01 Name: Sentence. [confirmed]\n", encoding="utf-8")
     before = {p.relative_to(project).as_posix(): p.read_bytes() for p in project.rglob("*") if p.is_file()}
-    _model(monkeypatch, {"summary": SUMMARY}, DRIFT)
+    _model(monkeypatch, {"summary": SUMMARY}, DRIFT, {"summary": SUMMARY}, DRIFT)
     assert tool.main(_args(project, "--emit-triage", "--evidence", str(project / "ev.json"))) == 0
     after = {p.relative_to(project).as_posix(): p.read_bytes() for p in project.rglob("*") if p.is_file()}
     assert all(after[k] == v for k, v in before.items())                       # nothing that existed was changed, the intent included
@@ -126,3 +126,60 @@ def test_the_project_readers_work_for_real_in_a_process_of_their_own():
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     assert done.returncode == 0, done.stderr[-400:]
     assert done.stdout.startswith("MODE: back_translate\n<criteria>\n[AC01]")
+
+def _git_project(tmp_path: Path) -> Path:
+    import subprocess
+    run = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)  # noqa: E731
+    spec = tmp_path / ".shipwright" / "planning" / "01-x" / "spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("### FR-01.01 - Alpha\n\n- [AC01] Alpha one.\n- [AC02] Alpha two.\n\n### FR-01.02 - Beta\n\n- [AC01] Beta one.\n\n### FR-01.03 - Gamma\n\n- [AC01] Gamma one.\n", encoding="utf-8")
+    (tmp_path / "shipwright_run_config.json").write_text("{}", encoding="utf-8")
+    run("init"), run("add", "-A"), run("commit", "-m", "base")
+    return tmp_path
+
+
+def _touch_args(project: Path, *extra: str) -> list[str]:
+    return ["--project-root", str(project), "--changed-since", "HEAD", *extra]
+
+
+def test_a_change_runs_the_reviewer_on_the_requirements_it_touches_and_on_no_other(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    spec = project / ".shipwright" / "planning" / "01-x" / "spec.md"
+    spec.write_text(spec.read_text(encoding="utf-8").replace("- [AC02] Alpha two.", "- [AC02] Alpha two.\n- [AC03] Alpha three."), encoding="utf-8")
+    (project / "test_x.py").write_text("# covers FR-01.02/AC01\n", encoding="utf-8")
+    __import__("subprocess").run(["git", "-C", str(project), "add", "-N", "test_x.py"], check=True)       # a new file is part of the change
+    (project / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.03"]}), encoding="utf-8")
+    fine = {"verdict": "consistent", "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": "On topic."}
+    _model(monkeypatch, *[{"summary": SUMMARY}, fine] * 3)
+    assert tool.main(_touch_args(project, "--event-json", str(project / "event.json"), "--json")) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [(r["fr"], r["touched_by"]) for r in rows] == [("FR-01.01", ["spec"]), ("FR-01.03", ["event"]), ("FR-01.02", ["mention"])]
+
+
+def test_a_change_that_touches_no_requirement_reviews_nothing_and_calls_no_model(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    (project / "readme.txt").write_text("hello", encoding="utf-8")
+    monkeypatch.setattr(rm, "make_runner", lambda *a, **k: pytest.fail("no model call when nothing is touched"))
+    assert tool.main(_touch_args(project)) == 0 and capsys.readouterr().out == ""
+
+
+def test_the_review_is_capped_and_the_rest_is_named(tmp_path, monkeypatch, capsys):
+    project = _git_project(tmp_path)
+    (project / "event.json").write_text(json.dumps({"affected_frs": ["FR-01.01", "FR-01.02", "FR-01.03"]}), encoding="utf-8")
+    fine = {"verdict": "consistent", "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": "On topic."}
+    _model(monkeypatch, *[{"summary": SUMMARY}, fine] * 2)
+    assert tool.main(_touch_args(project, "--event-json", str(project / "event.json"), "--max-frs", "2")) == 0
+    assert "not reviewed" in capsys.readouterr().err
+
+
+def test_a_finding_the_second_reading_does_not_confirm_writes_no_card(project, monkeypatch, capsys):
+    fine = {"verdict": "consistent", "kind": None, "cap": None, "non_goal": None, "theme": "", "reason": "On topic."}
+    _model(monkeypatch, {"summary": SUMMARY}, DRIFT, {"summary": SUMMARY}, fine)
+    assert tool.main(_args(project, "--emit-triage", "--json")) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["verdict"] == "disputed" and out["card"] == "none" and not read_all_items(project)
+
+
+def test_changed_since_with_a_catalog_file_or_a_bad_ref_is_exit_2(project, capsys):
+    assert tool.main(_args(project, "--changed-since", "HEAD")) == 2
+    assert tool.main(["--project-root", str(project), "--changed-since", "no-such-ref"]) == 2

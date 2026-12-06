@@ -32,7 +32,7 @@ __all__ = ["ATTEMPTS", "ModelCallError", "call1_input", "call2_input", "card_fie
 ATTEMPTS = 2  # one retry: a transport hiccup or a malformed answer is common enough; more would hide a prompt that does not work
 KINDS = ("deviation", "scope_creep", "other_cap", "non_goal_violated")
 VERDICTS = ("consistent", "drift")
-SUMMARY_MIN, SUMMARY_MAX, SUMMARY_SENTENCES_MAX = 40, 2500, 12  # the prompt asks for 2-3 short sentences, but 32 criteria in 3 subjects came back at 1400-1600 characters in 7+ sentences (calibration run 1 refused them at 1500/6); these bounds only stop abuse
+SUMMARY_MIN, SUMMARY_MAX, SUMMARY_SENTENCES_MAX = 40, 2000, 8  # the SAME numbers the agent file tells the model (a test holds them equal); the longest summary seen in 235 calls was 1487 characters in 8 sentences
 THEME_MAX, REASON_MAX = 120, 500
 IDS_SHOWN = 12
 _MARKER = re.compile(r"^\s*-?\s*(\(\w+\)\s*)?\[AC\d+\]\s*|\s*\(iterate-[^)]*\)")  # the list marker, tier tag and run-id note around a criterion
@@ -173,6 +173,7 @@ def card_fields(result: dict, title: str, description: str, caps: dict[str, str]
         f"Kind: {result['kind']}" + (f" ({result['non_goal']})" if result["non_goal"] else ""),
         f"Theme the criteria seem to be about: {result['theme']}",
         f"Why: {result['reason']}",
+        *([f"Second, independent reading of the same criteria: {result['second_theme']}"] if result.get("second_theme") else []),
         f"Criteria flagged by the code check: {shown}",
         f"{'Capability they seem to belong to' if result['cap'] else 'Capability of the requirement'}: {cap_line}",
         f"What the criteria say together (written by a model that saw only the criteria): {result['back_translation']}",

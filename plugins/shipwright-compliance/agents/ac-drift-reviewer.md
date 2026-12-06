@@ -15,7 +15,7 @@ You answer one of two questions. The first line of the input says which: `MODE: 
 
 Input: `<criteria>`, a list of `[ACnn] text` lines of one requirement. You know nothing else, on purpose: do not guess what requirement they belong to.
 
-Write 2 or 3 plain sentences, each at most 50 words, saying what these criteria require together, as a reader who has only the criteria. If they cover more than one subject (for example some are about the order of delivery phases and others about technology rules), say each subject in its own sentence, one short sentence per subject (at most 6 sentences in all, at most 1200 characters in all); do not blend them into one general sentence. No ids, no quotes, no line breaks.
+Write 2 or 3 plain sentences, each at most 50 words, saying what these criteria require together, as a reader who has only the criteria. If they cover more than one subject (for example some are about the order of delivery phases and others about technology rules), say each subject in its own sentence, one short sentence per subject (at most 8 sentences in all, at most 2000 characters in all); do not blend them into one general sentence. No ids, no quotes, no line breaks.
 
 Answer exactly: `{"summary": "<2-3 sentences>"}`
 

@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""The drift reviewer: two isolated Sonnet calls per requirement, then a triage card for a finding (intent pyramid U3b).
+"""The drift reviewer: independent readings by two isolated Sonnet calls each, agreement rule, then a low-severity triage card (intent pyramid U3b).
 
-    uv run shared/scripts/tools/ac_drift_review.py --project-root <path> [--fr FR-01.01 ...] [--emit-triage] [--evidence FILE] [--json]
+    uv run shared/scripts/tools/ac_drift_review.py --project-root <path> [--changed-since BASE_REF [--event-json F] [--max-frs N]] [--fr FR-01.01 ...] [--emit-triage] [--evidence FILE] [--json]
 
-Without ``--fr`` it reviews the requirements the code layer (D1, ``ac_drift``) routes. With ``--fr`` it reviews exactly those (a
-calibration or a spot check: a requirement D1 did not route is reviewed too, with no flagged criteria). The model calls, the
-validation of every answer and the fallback are in ``lib/ac_drift_review.py``; the instructions are the body of
-``plugins/shipwright-compliance/agents/ac-drift-reviewer.md``.
+A reading is two isolated model calls (``lib/ac_drift_review.py``). A card is written only when a second, independent reading also says
+``drift`` and names the same theme (``lib/ac_drift_agree.py``); a theme one reading names alone is dropped. Which requirements:
+``--changed-since BASE_REF`` reviews the requirements the change since that ref touches (spec criteria added, reworded or removed,
+the iterate record of ``--event-json``, FR ids in the diff outside ``.shipwright/``; ``lib/ac_drift_touched.py``), at most ``--max-frs``
+(default 12; the rest is named on stderr); ``--fr`` adds named ones; with neither, the requirements the code layer (D1, ``ac_drift``)
+routes. The instructions are the body of ``plugins/shipwright-compliance/agents/ac-drift-reviewer.md``.
 
 ``--dry-run`` prints the exact text of call 1 for each requirement and makes no model call. ``--catalog-file`` reads the criteria from
 one markdown file in the U3a fixture shape instead of the project's specs; ``--intent-json F --intent-key K`` reads the capabilities
-from a fixture entry instead of ``intent.md``. ``--emit-triage`` writes one card (source ``drift``, one per requirement, deduplicated)
-for each ``drift`` answer; without it nothing is written except ``--evidence``.
+from a fixture entry instead of ``intent.md``. ``--emit-triage`` writes one card (source ``drift``, severity ``low``, one per requirement,
+deduplicated) for each agreed ``drift``; without it nothing is written except ``--evidence``.
 
-Exit codes: 0 every selected requirement was checked (a finding is not a failure), 1 at least one was not checked (the reason is in
-the output: model unavailable, invalid answer), 2 bad arguments or no readable criteria. Information only: nothing here edits a spec.
+Exit codes: 0 every selected requirement was checked and every card was written (a finding is not a failure), 1 at least one requirement
+was not checked (model unavailable, invalid answer) or a card could not be written (the reason is in the output), 2 bad arguments or no
+readable criteria. Information only: nothing here edits a spec.
 """
 
 from __future__ import annotations
@@ -45,6 +48,23 @@ def _routes(catalog: dict) -> dict[str, list[str]]:
     from lib import ac_drift  # noqa: PLC0415
     results = ac_drift.analyse_frs(catalog["acs"], catalog["titles"], catalog["fr_text"], ac_drift.load_config())
     return {r["fr"]: list(r["flagged"]) for r in results if r["routed"]}
+
+
+def _touched(root: Path, args, catalog: dict) -> dict:
+    """The requirements the change since ``--changed-since`` touches (``lib.ac_drift_touched``): spec text, the iterate record, FR ids in the diff."""
+    from lib import ac_drift_review_inputs as inputs, ac_drift_touched as touched  # noqa: PLC0415
+    if args.catalog_file:
+        raise ValueError("--changed-since reads the project's own specs, not a --catalog-file")
+    event = json.loads(Path(args.event_json).read_text(encoding="utf-8")) if args.event_json else {}
+    if not isinstance(event, dict):
+        raise ValueError("--event-json must hold a JSON object")
+    try:
+        old = inputs.project_catalog(root, args.changed_since)
+    except ValueError:
+        old = None   # the base has no readable spec: every requirement is new
+    found = touched.select(touched.from_specs(old, catalog), touched.from_event(event), touched.from_diff(inputs.change_diff(root, args.changed_since)),
+                           catalog, args.max_frs or touched.MAX_FRS)
+    return found
 
 
 def _emit(root: Path, card: dict) -> str:
@@ -81,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--emit-triage", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--evidence")
+    ap.add_argument("--changed-since", metavar="BASE_REF")
+    ap.add_argument("--event-json")
+    ap.add_argument("--max-frs", type=int, default=0)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project_root).resolve()
@@ -90,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     plugin = _compliance(_REPO)
     if not (args.catalog_file and args.intent_json) and str(plugin) not in sys.path:  # only the project readers need the plugin's modules
         sys.path.insert(0, str(plugin))
-    from lib import ac_drift_review as review, ac_drift_review_inputs as inputs, ac_drift_review_model as model  # noqa: PLC0415
+    from lib import ac_drift_agree as agree, ac_drift_review as review, ac_drift_review_inputs as inputs, ac_drift_review_model as model  # noqa: PLC0415
     try:
         catalog = inputs.fixture_catalog(Path(args.catalog_file)) if args.catalog_file else inputs.project_catalog(root)
         intent, note = (inputs.fixture_intent(Path(args.intent_json), args.intent_key), "") if args.intent_json else inputs.project_intent(root)
@@ -98,7 +121,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ac_drift_review: cannot read the inputs: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
         return 2
     routes = _routes(catalog)
-    wanted = list(dict.fromkeys(args.fr)) or sorted(routes)
+    touched: dict = {"frs": [], "over_limit": []}
+    if args.changed_since:
+        try:
+            touched = _touched(root, args, catalog)
+        except (ValueError, OSError, RuntimeError, KeyError) as exc:
+            print(f"ac_drift_review: cannot work out what the change touches: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr)
+            return 2
+    why = {e["fr"]: e for e in touched["frs"]}
+    wanted = list(dict.fromkeys([*args.fr, *why])) or ([] if args.changed_since else sorted(routes))
     unknown = [fr for fr in wanted if fr not in catalog["titles"]]
     if unknown:
         print("ac_drift_review: unknown requirement(s): " + ", ".join(unknown), file=sys.stderr)
@@ -115,18 +146,21 @@ def main(argv: list[str] | None = None) -> int:
     out, exit_code = [], 0
     for fr in wanted:
         trace: list = []
-        res = review.review_fr(fr, catalog, intent, _recording(model.make_runner(instructions), trace), routes.get(fr, []))
+        res = agree.review_fr_agreed(fr, catalog, intent, _recording(model.make_runner(instructions), trace), routes.get(fr, []))
         card = review.card_fields(res, catalog["titles"].get(fr, ""), catalog["fr_text"].get(fr, ""), intent["caps"])
         res["routed_by_code"] = fr in routes
+        res["touched_by"] = why.get(fr, {}).get("sources", [])
         res["card"] = _emit(root, card) if (card and args.emit_triage) else ("would be written" if card else "none")
         res["trace"] = trace
-        exit_code = exit_code or int(res["status"] != "checked")
+        exit_code = exit_code or int(res["status"] != "checked" or res["card"].startswith("skipped"))   # a card that could not be written is a failure too
         out.append(res)
-    report = {"intent_note": note, "results": out}
+    if touched["over_limit"]:
+        print("ac_drift_review: not reviewed (over the limit of " + str(len(touched["frs"])) + "): " + ", ".join(touched["over_limit"]), file=sys.stderr)
+    report = {"intent_note": note, "touched": touched, "results": out}
     if args.evidence:
         Path(args.evidence).write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
     for r in out:
-        print(json.dumps({k: v for k, v in r.items() if k not in ("trace", "calls")}, ensure_ascii=True) if args.json else
+        print(json.dumps({k: v for k, v in r.items() if k not in ("trace", "calls", "passes")}, ensure_ascii=True) if args.json else
               f"{r['fr']}: {r['status']} {r['verdict'] or r.get('reason', '')}" + (f" [{r['kind']}] {r['theme']}" if r["verdict"] == "drift" else "") + f" (card: {r['card']})")
     return exit_code
 

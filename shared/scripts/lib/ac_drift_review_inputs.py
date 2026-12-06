@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-__all__ = ["fixture_catalog", "fixture_intent", "project_catalog", "project_intent"]
+__all__ = ["change_diff", "fixture_catalog", "fixture_intent", "project_catalog", "project_intent"]
 
 
 def _libs(*names: str):
@@ -23,13 +23,23 @@ def _libs(*names: str):
     return [load_shared_lib(n) for n in names]
 
 
-def project_catalog(root: Path) -> dict:
-    """``{"acs", "titles", "fr_text"}`` of the project's specs. ``acs`` keeps document order."""
+def project_catalog(root: Path, base_ref: str | None = None) -> dict:
+    """``{"acs", "titles", "fr_text"}`` of the project's specs (as of ``base_ref`` when given). ``acs`` keeps document order."""
     (catalog_lib,) = _libs("ac_catalog")
-    cat = catalog_lib.load_catalog(root)
+    cat = catalog_lib.load_catalog(root, base_ref)
     if cat.get("unparsed"):
         raise ValueError("no spec.md, or a spec.md without a requirement this check can parse")
     return {"acs": cat["acs"], "titles": cat["titles"], "fr_text": cat.get("fr_text") or {}}
+
+
+def change_diff(root: Path, base_ref: str) -> str:
+    """The unified diff from ``base_ref`` to the working tree, without ``.shipwright/`` (the record of the work itself). Raises ``ValueError`` when git cannot answer."""
+    import subprocess  # noqa: PLC0415
+    done = subprocess.run(["git", "-C", str(root), "diff", "--no-color", "--unified=0", base_ref, "--", ".", ":(exclude).shipwright"],
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+    if done.returncode != 0:
+        raise ValueError(f"git diff against {base_ref} failed")
+    return done.stdout
 
 
 def fixture_catalog(path: Path) -> dict:
