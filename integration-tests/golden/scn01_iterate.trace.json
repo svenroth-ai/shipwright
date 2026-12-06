@@ -1,0 +1,383 @@
+{
+  "branch_commits": [
+    {
+      "changes": [
+        "A .shipwright/planning/iterate/<run-id>/ac-mode.json",
+        "A .shipwright/planning/iterate/<run-id>/ac-record.jsonl",
+        "A .shipwright/planning/iterate/<run-id>/plan.md"
+      ],
+      "subject": "docs: freeze the acceptance criterion of the dark mode toggle"
+    },
+    {
+      "changes": [
+        "A src/__init__.py",
+        "A tests/__init__.py",
+        "A tests/test_theme.py"
+      ],
+      "subject": "test: the theme toggle switches between light and dark (red)"
+    },
+    {
+      "changes": [
+        "A src/theme.py",
+        "M .shipwright/planning/01-core/spec.md"
+      ],
+      "subject": "feat: add a dark mode toggle"
+    },
+    {
+      "changes": [
+        "A .shipwright/agent_docs/decision-drops/<run-id>_001.json",
+        "A .shipwright/agent_docs/iterates/<run-id>.json",
+        "A .shipwright/agent_docs/iterates/<run-id>.test-results.json",
+        "A .shipwright/planning/iterate/<run-id>/code_review_reply.json",
+        "A .shipwright/planning/iterate/<run-id>/reviews.json",
+        "A .shipwright/planning/iterate/<run-id>/reviews.json.lock",
+        "A .shipwright/planning/iterate/<run-id>/self-review-payload.json",
+        "A .shipwright/planning/iterate/<run-id>/spec_review_reply.json",
+        "A CHANGELOG-unreleased.d/Added/<run-id>_001.md",
+        "M shipwright_events.jsonl",
+        "M shipwright_run_config.json"
+      ],
+      "subject": "feat: dark mode toggle"
+    }
+  ],
+  "canned": [
+    "request",
+    "plan stub text",
+    "spec and code review replies",
+    "host checks green before the merge"
+  ],
+  "f11_verifier": [
+    [
+      "OK",
+      "iterate_history has run_id"
+    ],
+    [
+      "OK",
+      "immutable per-run test results committed"
+    ],
+    [
+      "SKIP",
+      "immutable test-results backfill committed"
+    ],
+    [
+      "OK",
+      "events.jsonl has commit"
+    ],
+    [
+      "OK",
+      "ADR recorded + present"
+    ],
+    [
+      "OK",
+      "decision-drop committed"
+    ],
+    [
+      "OK",
+      "CHANGELOG.md [Unreleased] has entries"
+    ],
+    [
+      "OK",
+      "session_handoff.md fresh"
+    ],
+    [
+      "OK",
+      "build_dashboard has run_id"
+    ],
+    [
+      "SKIP",
+      "F0.5 surface_verification block valid"
+    ],
+    [
+      "OK",
+      "test completeness ledger"
+    ],
+    [
+      "OK",
+      "spec impact recorded (feature/change/bug)"
+    ],
+    [
+      "SKIP",
+      "architecture documented (arch-impact iterate)"
+    ],
+    [
+      "OK",
+      "integration coverage (cross-component)"
+    ],
+    [
+      "OK",
+      "FR-row hygiene on touched rows (fr-authoring.md I1/I2/I7)"
+    ],
+    [
+      "SKIP",
+      "risk re-check recording integrity"
+    ],
+    [
+      "OK",
+      "review record (every review pass closed)"
+    ],
+    [
+      "SKIP",
+      "external review driver matches Codextender session"
+    ],
+    [
+      "OK",
+      "no direct decision_log.md write (iterate)"
+    ],
+    [
+      "OK",
+      "CI supply-chain acknowledgement"
+    ],
+    [
+      "OK",
+      "removal coverage (removed FR → orphaned tests)"
+    ],
+    [
+      "SKIP",
+      "cross-layer coverage (behaviour change → executed-passing layers)"
+    ],
+    [
+      "SKIP",
+      "binding completeness (behaviour change → binding names the highest observed layer)"
+    ],
+    [
+      "OK",
+      "no silent revert of merged work"
+    ],
+    [
+      "OK",
+      "agent-doc entry budget (one-line pointers)"
+    ],
+    [
+      "OK",
+      "agent-doc entry shape (canonical anchors)"
+    ],
+    [
+      "OK",
+      "no derived snapshots in the iterate commit"
+    ],
+    [
+      "SKIP",
+      "exemption record well-formed"
+    ],
+    [
+      "OK",
+      "test tag binding (added/changed tests name their requirement)"
+    ],
+    [
+      "OK",
+      "code review at small (risk flag or diff > 100 lines)"
+    ],
+    [
+      "OK",
+      "affected_acs declared (runtime-touching iterate)"
+    ],
+    [
+      "OK",
+      "plan stub recorded (iterate)"
+    ],
+    [
+      "OK",
+      "pre-build AC recorded (observable change)"
+    ],
+    [
+      "OK",
+      "post-build AC review (per-AC verdicts)"
+    ],
+    [
+      "OK",
+      "event folders only grow (integrity)"
+    ],
+    [
+      "SKIP",
+      "intent confirmation recorded"
+    ],
+    [
+      "SKIP",
+      "findings closed (advisory)"
+    ],
+    [
+      "SKIP",
+      "F0 evidence is resumed-local (reused results) or diff-selected (skipped units)"
+    ]
+  ],
+  "host": {
+    "gh_argv": [
+      {
+        "argv": [
+          "pr",
+          "create",
+          "--base",
+          "main",
+          "--head",
+          "iterate/dark-mode",
+          "--title",
+          "feat: dark mode toggle",
+          "--body",
+          "<masked:judgement>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "pr",
+          "merge",
+          "1",
+          "--squash",
+          "--match-head-commit",
+          "<sha>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "pr",
+          "view",
+          "1",
+          "--json",
+          "state"
+        ],
+        "exit": 0
+      }
+    ],
+    "prs": [
+      {
+        "base": "main",
+        "body": "<masked:judgement>",
+        "head": "iterate/dark-mode",
+        "number": "1",
+        "state": "merged",
+        "title": "<masked:judgement>"
+      }
+    ],
+    "squash_commit": "feat: dark mode toggle (#1)"
+  },
+  "request": "Add a dark mode toggle",
+  "scenario": "SCN-01",
+  "schema": 1,
+  "steps": [
+    {
+      "exit_code": 0,
+      "fields": {
+        "estimate": "trivial"
+      },
+      "step": "size"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "reason": "iterate/dark-mode",
+        "status": "created"
+      },
+      "step": "worktree"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "ok"
+      },
+      "step": "ac"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "plan stub written"
+      },
+      "step": "ac"
+    },
+    {
+      "exit_code": 2,
+      "fields": {
+        "reason": "test written before the code",
+        "status": "failed first"
+      },
+      "step": "red"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "reason": "implementation after the failing test",
+        "status": "passed"
+      },
+      "step": "green"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "init"
+      },
+      "step": "review"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "self recorded"
+      },
+      "step": "review"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "spec recorded"
+      },
+      "step": "review"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "code recorded"
+      },
+      "step": "review"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "rest closed"
+      },
+      "step": "review"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "ok"
+      },
+      "step": "finalize"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "reason": "explicit paths",
+        "status": "committed"
+      },
+      "step": "commit"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "reason": "0 failed",
+        "status": "green"
+      },
+      "step": "verify"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "opened"
+      },
+      "step": "pr"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "merged"
+      },
+      "step": "merge"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "status": "MERGED"
+      },
+      "step": "merge"
+    }
+  ]
+}

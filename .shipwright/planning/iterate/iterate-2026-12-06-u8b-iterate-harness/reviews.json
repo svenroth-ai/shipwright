@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-06-u8b-iterate-harness",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-06T01:03:29.436965+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case** — **Severity: high** — The golden trace comparison is the crux, but the normaliser's rules are unspecified. Real git runs produce varying SHAs, timestamps, absolute scratch paths, and possibly nondeterministic ordering (e.g., `work_completed` event rows, hook log interleaving). If the normaliser is too aggressive (hashing every commit SHA away), the trace stops catching real regressions; too weak and the test flakes across 3 runs. The plan should state exactly which fields are normalised and assert that normalised raw values are stable across runs (a \"normaliser sanity\" check).\n- **Category: risk** — **Severity: medium** — `--regen` on the golden trace is a one-flag override of the test's entire purpose. Any tool change that alters real behavior can be silently accepted by regenerating the golden file. Require the regen to print a diff of old vs. new trace and note in the workflow that regen needs a recorded reason (ideally referenced in the changelog drop).\n- **Category: approach** — **Severity: medium** — Stubbing `gh` and pre-canvassing \"all checks green\" means the harness validates everything *up to* the merge, then a fake merge. That's an accepted limit per the plan and the real ladder is covered elsewhere — fine, but the golden trace should explicitly mark the canned steps so a reader of the trace knows which rows are real decisions vs. canned replies. Otherwise the trace implies more coverage than exists.\n- **Category: edge-case** — **Severity: medium** — \"< 5 min\" plus \"deterministic over 3 runs\" means the test effectively costs up to 15 min of CI budget (or 3× runtime inside one test). Clarify whether the 3 runs happen inside one test session or across sessions; if inside, the 5-min budget likely breaks. Also confirm the scenario mark excludes SCN-01 from the default fast test run (`scenario_selection.json` move out of `unbound` implies a separate lane) — otherwise every CI run pays the cost.\n- **Category: […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** medium  \n   **Finding.** The plan compares the golden trace with two executions. Three pytest tests do not establish determinism across three fresh runs, and the plan does not define what the five-minute limit covers.  \n   **Suggestion.** Run the scenario three times in independently initialized scratch projects and compare every normalized trace to the golden. Record per-run and total wall time, including scratch setup, and apply the five-minute gate to the intended interval.\n\n2. **Category** dependency · **Severity** high  \n   **Finding.** The plan lists a decision drop and canned review records, but leaves the required ADR, recorded Opus review cascade, and F11 implicit. `verify_iterate_finalization --strict` is sufficient only for the requirements it actually checks.  \n   **Suggestion.** Map each required gate to the production command and observable artifact or state that proves it ran. Explicitly identify and exercise F11, and verify that the recorded cascade captures each required pass and any permitted skip reason. Keep canned replies at the reviewer boundary.\n\n3. **Category** approach · **Severity** medium  \n   **Finding.** Direct `gh` calls and a canned green-check step can produce the expected host records even if the production delivery entry point stops wiring the verified head into the merge. The separate ladder test covers delivery mechanics, while this harness owns the handoff from iterate finalization.  \n   **Suggestion.** Drive the delivery entry point against the stub with an immediate successful check response. Assert that the merge request pins the head that passed strict verification and that the updated bare `origin` base contains the expected squash result.\n\n4. **Category** risk · **Severity** medium  \n   **Finding.** A normalized trace can look stable even if it loses the relationships that make SCN-01 meaningful. For example, stripping commit IDs could conceal a mismatch between the veri […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    }
+  }
+}
