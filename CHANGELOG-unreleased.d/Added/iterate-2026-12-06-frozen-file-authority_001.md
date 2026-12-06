@@ -1,0 +1,1 @@
+A new entry of a frozen plugin's approved-changes list now names who decided the change and where, and F11 refuses an authority that is missing, written by the run itself or not made before the unit; a changed guard file needs the operator's own words (docs/frozen-file-approval.md)

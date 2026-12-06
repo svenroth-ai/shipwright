@@ -198,6 +198,10 @@
       "findings closed (advisory)"
     ],
     [
+      "OK",
+      "frozen-file authority"
+    ],
+    [
       "SKIP",
       "F0 evidence is resumed-local (reused results) or diff-selected (skipped units)"
     ]

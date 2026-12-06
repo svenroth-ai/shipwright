@@ -1,0 +1,5 @@
+Goal: A new entry of the approved-changes list of a frozen plugin names who decided the change and where, checked by code before the run finishes.
+Reason: The freeze check only needed a non-empty approver text, so every campaign touching a converted plugin needed a hand-written approval and the run could write its own.
+Reference: Sven decisions 2026-12-06 (chat): start now in parallel, class 2 automatic, harness code counts as class 2
+AC item: {"confirmed": false, "decided_by": "code", "files": ["shared/scripts/lib/frozen_authority.py", "shared/scripts/tools/verifiers/frozen_authority.py"], "kind": "add", "new_text": "Given an approved change to a frozen file of a converted plugin is added to its list of approved changes, when the change is finalized, then the entry names who decided it and where, a decision that was not made before the work started or that the run wrote about itself is refused, and a change to the guard itself is accepted only with the operator's own explicit words.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

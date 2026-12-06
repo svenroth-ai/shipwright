@@ -22,6 +22,8 @@ A later diff that changes, removes or re-anchors a locked test fails the plugin'
 - at an operator stop;
 - after stop 3, by a recorded ac-at-start `change` or `remove` item for that AC in the same diff. A change that changes the promise authorizes the matching test change.
 
+Every NEW entry also names its authority (`authority = {kind, ref}`), checked by the F11 gate `check_frozen_authority`: see `docs/frozen-file-approval.md` for the four kinds of change and who approves each.
+
 An FR split (atomic-frs U2, `fr_split`) keeps each criterion's number and changes only its FR part (`FR-01.11/AC21` becomes `FR-01.22/AC21`), records the move in the spec's `## AC-Move-Map` and rewrites the binding tags. Without an exception, every split would trip the lock of the plugin whose FR was cut. The exception is narrow, because a hand-added map row would otherwise move a locked test onto a different promise with no approval:
 - The lock stores the AC id separately and leaves the `covers(...)` id out of the body hash, so a re-anchor is visible as an id change, never as a body change.
 - A re-anchor passes only when all of these hold: the move-map row is at the base or is added in the same diff by `fr_split`; it keeps the AC number; the old id is gone from the old FR; the catalog text at the new id equals the text at the base; the body hash is unchanged. Chains of moves are followed to the end.
