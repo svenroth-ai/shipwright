@@ -4,9 +4,9 @@
     "date": "2026-12-06",
     "unit": {
       "status": "passed",
-      "passed": 19087,
-      "skipped": 62,
-      "total": 19149
+      "passed": 19712,
+      "skipped": 47,
+      "total": 19759
     },
     "integration": {
       "status": "not_run"
@@ -68,11 +68,22 @@
           "behavior": "grade fixture pinned at 6202f1b25: 38 files, 370 functions, 11 with covers, 1 with scenario, 9 criteria, 0 candidates",
           "disposition": "tested",
           "evidence": "shared/tests/test_conversion_binding_grade.py PASSED"
+        },
+        {
+          "behavior": "gate 1 and decisions recompute the gaps from the chain (stored blocking list ignored), refuse binding data for other criteria, and refuse a binding.json without the stamp",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_binding_report.py::test_gate1_recomputes_the_gaps_from_the_chain_and_ignores_the_stored_blocking_list and 5 more PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "doubt shield: orphan only when certain, unplaceable and plugin-named imports, reads plugin data, sys.path order, wider dynamic doors, fixture name=, outside helpers, unreadable markers and skips",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_binding_doubt.py PASSED"
         }
       ],
       "counts": {
-        "testable": 8,
-        "tested": 8,
+        "testable": 10,
+        "tested": 10,
         "untestable": 0,
         "untested_testable": 0
       },
@@ -85,9 +96,9 @@
       "surface": "cli",
       "runner": "uv run pytest shared/tests/test_conversion_binding_report.py shared/tests/test_conversion_binding_grade.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "tests_run": 15,
+      "tests_run": 20,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-binding--G11-a1\\.shipwright\\runs\\iterate-2026-12-06-g11-binding-analysis\\surface_verification.log",
-      "timestamp": "2026-12-06T10:20:40.848Z",
+      "timestamp": "2026-12-06T11:04:18.072Z",
       "attempts": 1
     }
   },
