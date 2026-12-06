@@ -32,29 +32,81 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+          "line": 19,
+          "finding": "The exit-2 sentence here and in docs/hooks-and-pipeline.md does not name the third cause, a project root that is not a directory. Disposition: follow-up for unit B4, which edits this loader step when it switches blocking on.",
+          "suggestion": "Add 'or the project root is not a directory' in both places.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/agent_doc_ceiling.py",
+          "line": 92,
+          "finding": "The shared-prefix test is evaluated twice and a missing constitution row does not say where it looked. Disposition: follow-up.",
+          "suggestion": "Compute the shown path once and add it to the row.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-06T21:38:53.300741+00:00",
-      "disposition": "campaign agent-docs C2: the orchestrator runs the spec, code and doubt reviews after the runner returns (ADR-029, campaign mode)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-06T23:01:03.640247+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4d381d13596f80dabcde9ddab26cedbd6f643a64",
+      "reviewer_notes": "All four pass-1 findings are fixed and verified against the installed layout."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/lib/agent_doc_ceiling.py",
+          "line": 66,
+          "finding": "Claim under doubt: Customer projects are never stopped by the ceiling check unless they opted in. — A broken iterate config gives exit 2 in any project. Rebuttal: ac_mode already fails closed on the same unreadable config, so this is precedent and not a regression; failing closed on a broken config is intended. The extra clause in the loader text is a follow-up for B4.",
+          "suggestion": "One clause in the loader step saying exit 2 can occur in any project with a broken iterate config.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+          "line": 19,
+          "finding": "Claim under doubt: The loader instructions agree with the tool's output. — The stderr hint 'pass a mode flag' invites an agent to bypass the loader's stop with --report-only. Disposition: follow-up for B4, which must remove the hint or mark the flag as operator only before blocking is switched on. Harmless while blocking is off everywhere.",
+          "suggestion": "Drop 'or pass a mode flag' from the error texts.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+          "line": 9,
+          "finding": "Claim under doubt: The check runs before every read it guards. — CLAUDE.md and the constitution are read before step 1a. Rebuttal: for these two the check is a size report, not a guard; both are far under the ceiling. B4 must not rely on step 1a to protect them.",
+          "suggestion": "State this in B4's spec.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-06T21:38:53.539484+00:00",
-      "disposition": "campaign agent-docs C2: the orchestrator runs the spec, code and doubt reviews after the runner returns (ADR-029, campaign mode)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-06T23:01:04.057775+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4d381d13596f80dabcde9ddab26cedbd6f643a64"
     },
     "external_code": {
       "review_type": "external_code",
@@ -102,16 +154,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T21:38:53.119919+00:00",
-      "disposition": "campaign agent-docs C2: the orchestrator runs the spec, code and doubt reviews after the runner returns (ADR-029, campaign mode)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-06T23:01:03.403567+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4d381d13596f80dabcde9ddab26cedbd6f643a64",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/agent_doc_ceiling.py:92",
+          "reason": "Each of the five docs is measured against the 80,000-byte ceiling with a note when over; report only by default, a project can make it fail; the constitution resolves in the installation.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
