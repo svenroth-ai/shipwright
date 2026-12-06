@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-c2-size-ceiling",
+  "date": "2026-12-06",
+  "section": "Iterate - feature: size ceiling for always-loaded docs (C2)",
+  "title": "One 80,000-byte ceiling for always-loaded agent docs, report only unless a project turns blocking on",
+  "context": "conventions.md, architecture.md and decision_log_index.md are 143-359 KB, beyond what one Read returns, and nothing reported it.",
+  "decision": "conventions.json (shipped) holds max_bytes 80000, blocking false and the five docs; a stat-only tool reports bytes per doc and 'read about K of N bytes'; iterate's loader step 1a runs it first; a project turns blocking on in its iterate config.",
+  "consequences": "Agents see the shortfall at load time; consumers are never stopped by default; this repo stays report only until B4 has distilled the docs, then B4 sets blocking.",
+  "rationale": "Shipped config cannot block customers; the override lives in the project-owned file. A loader-time report is where the silent truncation happens, unlike an F11 check.",
+  "rejected": "Extending the line-based coverage tool (conflates two checks); an F11 verifier only (silent at read time); passing the loader's paths to the tool (a second list that can drift).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/iterate/2026-12-06-c2-size-ceiling.md"
+}

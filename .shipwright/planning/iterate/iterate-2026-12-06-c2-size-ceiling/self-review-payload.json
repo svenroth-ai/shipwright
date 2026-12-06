@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC111 and the brief's done-when hold: bytes per doc reported, a synthetic oversize doc fails blocking mode, shipped default is report only; the loader step runs before the covered reads"},
+ {"name": "Error Handling", "verdict": "pass", "note": "a missing doc is a row, an unmeasurable one is an unknown that fails blocking, a malformed shipped section or project block is exit 2 and never a silent default"},
+ {"name": "Security Basics", "verdict": "pass", "note": "only stat() on config-listed relative paths and two trusted JSON files; no content read, no shell, no network"},
+ {"name": "Test Quality", "verdict": "pass", "note": "31 tests incl. the 80000/80001 boundary, flag over override, absent config, a subprocess run from another cwd, a drift pin between the shipped list and the loader; findings fixed with a test each"},
+ {"name": "Performance Basics", "verdict": "pass", "note": "five stat calls per iterate start"},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "one lib module and one tool, both far under 300 lines, no baseline entry, no SKILL.md or frozen file touched"},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "producer to consumer round-tripped in tests on real files: the shipped conventions.json section is read by the real CLI, and the iterate config override is read through shipwright_paths from a temp project"}
+]}

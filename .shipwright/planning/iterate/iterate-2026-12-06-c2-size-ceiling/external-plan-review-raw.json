@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  The note \"read K of N bytes\" requires a value for K (how many bytes one Read call returns), but neither the spec nor the plan says where K comes from. The spec itself notes the ~25k-token harness limit is \"harness knowledge, not a repo fact,\" so a tool can't derive K from repo config. Either hardcode an approximate K in the shipped section, have the loader pass it in, or drop the K claim and just report N vs the ceiling. Decide before implementation \u2014 this is the only genuinely underspecified part.\n- **Category: edge-case \u2014 Severity: low**\n  Sizes are checkout-dependent (the spec itself shows CRLF vs LF differences of a few percent). A doc at ~78\u201382 KB could pass on Linux and fail on Windows. Fine for now given all docs are far over or far under, but the tool or docs should state the ceiling is applied to working-copy bytes, so future near-boundary results aren't mysterious.\n- **Category: dependency \u2014 Severity: low**\n  Step 4 has the loader reference call the tool, but nothing states the invocation command (python path, relative path to `shared/scripts/tools/`, which root it's run from). The loader reference should give the exact command line so the check is invoked identically across projects; the test suite can't easily verify prose-only wiring.\n- **Category: risk \u2014 Severity: low**\n  Exit code 2 for \"unreadable project config\" could conflate a project that simply has no `shipwright_iterate_config.json` yet (normal for a new project) with a genuinely malformed one. The plan should state explicitly: absent file/key \u2192 shipped default; present-but-invalid \u2192 exit 2. The tests cover \"bad override\" and \"unreadable config\" but not \"file absent,\" which is the most common case.\n\nNothing here threatens existing functionality: the change is additive, report-only by default, and validation is fail-loud rather than fail-silent. Test coverage list is appropriate, no over-production. The K-source question is the only thing I'd resolve before writing code.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The checker can measure file size, but it cannot know how many bytes the harness actually reads. The 80,000-byte ceiling is a policy threshold, and token density varies by document. A `read K of N bytes` note would present an estimate as an observed result.  \n   **Suggestion** Report `N bytes; exceeds the 80,000-byte ceiling` and label any Read coverage estimate explicitly. Update AC111 to distinguish measured size from estimated coverage.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The CLI defines exit codes, but the loader step only says to call it. If the loader continues after exit `1`, the project override has no practical effect. Exit `2` also needs explicit handling so a configuration error cannot pass as a successful check.  \n   **Suggestion** Specify that step 5a surfaces the report and continues on `0`, stops before reading the docs on `1`, and stops with an actionable diagnostic on `2`. Verify this behavior through the loader entry point.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The plan identifies the project config resolver but leaves the tool, shipped config, and document path resolution unspecified. An installed plugin can be invoked from a project subdirectory, and its assets and the project\u2019s docs can reside under different roots. A wrong root can yield an apparently successful report containing only missing rows.  \n   **Suggestion** Use the existing installed-tool and project-root conventions. Verify step 5a in a consumer project from a subdirectory, including that it measures the consumer\u2019s docs and reads its override. Treat failure to locate the shipped config as exit `2`.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The plan includes an unmeasurable-doc test but leaves its expected behavior open. If a permission or I/O failure is reported as missing, blocking mode can succeed without checking the file.  \n   **Suggestion** Give genuinely absent optional docs a missing row. Surface other measurement failures with the affected path and make them fail the check in blocking mode. Test both outcomes.\n\nA stat-based checker with a report-only default is proportionate, and the plan introduces no material security concern. Before shipping, make the report wording accurate and verify that the installed loader resolves the correct paths and enforces the selected mode.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-06-c2-size-ceiling",
+    "at": "2026-12-06T21:36:09.324758+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

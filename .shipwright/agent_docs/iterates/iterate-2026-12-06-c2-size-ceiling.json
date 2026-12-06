@@ -1,0 +1,96 @@
+{
+  "run_id": "iterate-2026-12-06-c2-size-ceiling",
+  "date": "2026-12-06T22:27:34.648860Z",
+  "event_at": "2026-12-06T22:25:00.268461+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--C2",
+  "spec": ".shipwright/planning/iterate/2026-12-06-c2-size-ceiling.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-06-c2-size-ceiling",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the shipped section is 80,000 bytes, report only by default, over the five always-loaded docs",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_shipped_section_is_80000_bytes_report_only_over_the_five_docs PASSED"
+      },
+      {
+        "behavior": "the report lists bytes per doc and the read about K of N shortfall for an oversized doc",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_report_lists_bytes_per_doc_and_the_read_k_of_n_shortfall PASSED"
+      },
+      {
+        "behavior": "a doc of exactly 80,000 bytes fits, 80,001 does not",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_exactly_at_the_ceiling_fits PASSED"
+      },
+      {
+        "behavior": "a synthetic oversize doc fails the blocking mode (real process, exit 1)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_synthetic_oversize_doc_fails_the_blocking_mode PASSED"
+      },
+      {
+        "behavior": "a project override turns blocking on; an explicit flag wins over it",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_project_override_turns_blocking_on_and_a_fitting_project_passes PASSED"
+      },
+      {
+        "behavior": "without an override an oversize project stays report only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_project_without_override_stays_report_only_even_when_oversize PASSED"
+      },
+      {
+        "behavior": "a non-boolean override, a non-object block, an unreadable or doubled config is exit 2, never a silent default",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_non_boolean_override_is_an_error_not_a_default PASSED"
+      },
+      {
+        "behavior": "a malformed or non-object shipped section is exit 2 with a JSON error, not a traceback",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_non_object_shipped_section_is_a_config_error_not_a_traceback PASSED"
+      },
+      {
+        "behavior": "an unmeasurable doc (stat error, directory) fails blocking and shows in report only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_unmeasurable_doc_fails_blocking_and_only_shows_in_report_only PASSED"
+      },
+      {
+        "behavior": "the tool run from another directory measures the given project and reads its override",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_cli_run_from_another_directory_measures_the_given_project PASSED"
+      },
+      {
+        "behavior": "every shipped doc is named by iterate's loader and the check runs before the first covered read",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_ceiling.py::test_every_shipped_doc_is_one_the_iterate_loader_names_and_step_1a_calls_the_tool PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_agent_doc_ceiling.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 32,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--C2\\.shipwright\\runs\\iterate-2026-12-06-c2-size-ceiling\\surface_verification.log",
+    "timestamp": "2026-12-06T22:24:29.491Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

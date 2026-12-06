@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: edge-case | Severity: low\n  `shared/scripts/lib/agent_doc_ceiling.py` (measure, `if not stat.S_ISREG(info.st_mode)` branch) \u2014 a path that exists but is not a regular file (a directory, a broken-but-stat'able special, a symlink to a directory) is reported as `{\"path\": rel, \"exists\": False}`, identical to \"doc absent\". The docstring promises a doc that cannot be measured carries `error` and `exceeds: null`, but this state is neither missing nor measured \u2014 in blocking mode a doc replaced by a directory silently passes. Suggestion: report the non-regular state as an unmeasurable row (`error`, `exceeds: null`) so blocking mode fails on it, matching the spec's \"a doc that cannot be measured fails blocking mode.\"\n\n- Category: edge-case | Severity: low\n  `shared/scripts/lib/agent_doc_ceiling.py` `resolve_blocking` reads the project config as `utf-8-sig` but `load_ceiling` reads the shipped conventions as plain `utf-8`. A shipped `conventions.json` saved with a BOM (common on Windows editors) would fail with a JSONDecodeError \u2192 exit 2 even though the file is well-formed. Suggestion: use `utf-8-sig` in `load_ceiling` too (it's a superset of `utf-8`).\n\n- Category: test | Severity: low\n  `shared/tests/test_agent_doc_ceiling.py` `test_unmeasurable_doc_fails_blocking_and_only_shows_in_report_only` \u2014 after the `--blocking` run it calls `capsys.readouterr()` and discards both streams without asserting the blocking run's stdout contains the error; only the report-only run's output is asserted. A regression where blocking mode prints nothing (e.g. an exception path that prints to stderr only) would still pass the first assertion's return code check but the report content of the blocking run is unverified. Minor: assert `\"denied\"` appears in the blocking run's output too.\n\n- Category: edge-case | Severity: low\n  `resolve_blocking` distinguishes `FileNotFoundError` from other `OSError`, but if `.shipwright/config/shipwright_iterate_config.json` exists as a directory or with a permission error it exits 2 (\"fix it or pass a mode flag\") even when the operator simply wants the default mode and the config is irrelevant to this check. Arguably intended (\"unreadable config is an error, never a silent default\" per spec), so this is consistent with the spec \u2014 no change needed, just noting the behavior is deliberate and matches spec item 2.\n\nSpec compliance check: AC111 and the brief's done-when are all implemented \u2014 shipped 80,000-byte report-only section over the five docs, `read K of N` note, per-project `blocking` override with strict type checking (exit 2, never silent), forced modes via mutually exclusive flags, exit codes 0/1/2, step 5a wired into the context loader before the reads, docs updates in hooks-and-pipeline.md (paragraph + config-table key). Tests cover happy path, ceiling boundary (80,000/80,001), malformed sections, non-boolean overrides, unreadable configs, missing config file, unmeasurable docs in both modes, and cwd-independence via subprocess. The sync test tying the shipped doc list to the loader text is a good drift guard.\n\nNo security issues: only trusted shipped config and project-owned operator config are read; no content is read, only `stat`; paths are config-relative joins.\n\nOverall: ship-as-is; the findings are refinements, the worst being the non-regular-file classification which B4's blocking rollout should ideally address first.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** medium\n- **File:line** `plugins/shipwright-iterate/skills/iterate/references/context-loading.md:40`\n- **Finding:** The ceiling check appears after the numbered steps that load the docs, including step 5\u2019s architecture read. The instruction to run it before those reads conflicts with the sequence an agent is asked to follow. An agent following the numbered order can read an oversized doc before blocking mode stops the loader.\n- **Suggestion:** Put the check before the first covered read and make a successful exit a prerequisite for those reads. Add a test that checks this ordering, since the current test only checks that the command appears somewhere in the reference.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line** `shared/scripts/lib/agent_doc_ceiling.py:42`\n- **Finding:** A shipped section set to `null`, a list, or a scalar reaches `section.get()` and raises an uncaught `AttributeError`. The CLI emits a traceback and exits 1, which the loader interprets as a blocking measurement failure. The specification requires a configuration error with exit 2.\n- **Suggestion:** Validate that the section is a JSON object before accessing its fields. Add a CLI test for a non-object section that asserts exit 2 and a JSON error on stderr.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line** `shared/scripts/lib/agent_doc_ceiling.py:63`\n- **Finding:** A project config containing `\"agent_doc_ceiling\": true` or `\"agent_doc_ceiling\": \"blocking\"` silently falls back to report-only mode. An operator who mis-shapes the override can therefore get exit 0 on oversized docs.\n- **Suggestion:** Use the default when the section is absent or a valid section omits `blocking`. Reject a present non-object section with `CeilingConfigError` and test that it exits 2.\n\n**Overall assessment:** Ship-with-fixes. The tests cover the byte boundary and mode precedence, but the loader ordering and config error paths need correction before the check can reliably enforce the specification.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-06-c2-size-ceiling",
+    "at": "2026-12-06T21:37:54.820994+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
