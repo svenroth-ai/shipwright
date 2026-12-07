@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Mostly yes, but only the rewritten document and the ledger are permanent; the \"reusable tooling\" framing is where the mechanism threatens to overgrow a one-time job.\n\n2. **The smallest thing that would do** \u2014 Option B for the mechanics (a human cuts the list once), plus the committed ledger, because the ledger is the one thing git history genuinely cannot give cheaply: it records *dispositions* (\"this line became rule X / was dropped because decision 6c\"), not just the old text. That is a static file with no runtime, no scheduled job, no credential \u2014 near-zero standing cost.\n\n3. **What it costs to keep** \u2014 the ledger must stay consistent with the document (a pointer to a \"stubbed decision\" that later gets deleted silently breaks the done-criteria forever after this change lands); the two maintainer scripts, if kept, must be maintained against a document format they were written to destroy.\n\n4. **What it forecloses** \u2014 mostly none; removing the list opens nothing. The ledger slightly discourages ever re-adding a dated-updates section, which is the point.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The brief justifies the scripts partly by reuse for B3/B4 (\"two further lists\"), but those lists are explicitly out of scope here. Building tested, reusable pre-pass machinery now is paying permanent maintenance for a conjecture about the shape of later units.\n- Suggestion: Write the pre-pass as a one-shot, untested script deleted after the run; the only durable artifacts should be the rewritten document and the ledger. Rebuild tooling fresh for B3/B4 only if their lists turn out to actually resemble this one.\n\n- Category: ownership\n- Severity: low\n- Finding: \"Pointers to stubbed decisions still lead somewhere useful\" is a done-criterion with no ongoing owner; it will decay silently as decisions are later edited or deleted.\n- Suggestion: Have the disposition ledger point to decision IDs only (not to prose), so staleness is a lookup failure rather than a wrong-but-plausible reference \u2014 or accept the decay explicitly and drop the criterion after this change closes.\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: Option C (archive file) plus the ledger captures nearly all of D's value at a fraction of the machinery \u2014 the ledger already says what happened to each line, so keeping the raw bullets verbatim is redundant with git and the ledger.\n- Suggestion: Keep D's rewrite-and-ledger outcome, but explicitly rule out any archive file fallback; the ledger is the trace.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose D for the one-time rewrite, with the Rules section and committed ledger as the durable result and the scripts scoped to B2\u2013B4.\n\n**Smallest thing that would do.** Use the deterministic pre-pass and model judgment to produce one disposition per bullet, verify coverage by code, and commit the ledger alongside the current-state rewrite. Retire the scripts after B4.\n\n**What it costs to keep.** Future architecture changes must keep the Rules section current. The ledger is a fixed record of the migration. Keeping the scripts after B4 would require maintaining their assumptions about a retired document format.\n\n**What it forecloses.** Agents lose the inline chronology. Git and the decision log still provide historical context.\n\nCategory: proportionality  \nSeverity: low  \nFinding: The scripts have two identified reuses after B2. Keeping them indefinitely creates a maintenance obligation beyond that known work.  \nSuggestion: Reuse the scripts and their tests through B4, then remove them while retaining the committed ledgers.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b2-distil-architecture",
+    "at": "2026-12-07T15:48:12.078980+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

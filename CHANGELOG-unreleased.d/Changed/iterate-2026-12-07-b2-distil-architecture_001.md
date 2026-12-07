@@ -1,0 +1,1 @@
+This repository's architecture document now states what holds today: 375 dated change lines were distilled into component sections and 17 standing rules, with a ledger that records what happened to each line.
