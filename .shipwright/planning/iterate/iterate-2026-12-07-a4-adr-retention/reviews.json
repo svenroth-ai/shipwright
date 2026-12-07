@@ -78,29 +78,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T07:25:10.717033+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T08:15:41.249508+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002",
+      "reviewer_notes": "The medium (fields the parser reads could be dropped by the stub tool) and both lows of pass 1 are fixed and tested. No open or new findings."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T07:25:10.875511+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T08:15:41.393560+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002"
     },
     "external_code": {
       "review_type": "external_code",
@@ -175,16 +180,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T07:25:10.558787+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T08:15:41.109091+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC116",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/adr_retention.py:3",
+          "reason": "Both decision writers print the revised rule with examples, counter-example and how to record a run that decided nothing.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
