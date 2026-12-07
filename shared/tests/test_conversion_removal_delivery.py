@@ -28,7 +28,7 @@ def _deliver(branch: str, env: dict, *, arm: bool = True):
     return result, host, watch
 
 
-@pytest.mark.parametrize("branch", ["iterate/campaign-dfp-grade--Wt-T-01", "iterate/campaign-dfp-grade--Wt-T-12-a2", "iterate/campaign-dfp-grade-Wt-T-01"])
+@pytest.mark.parametrize("branch", ["iterate/campaign-dfp-grade--Wt-T-01", "iterate/campaign-dfp-grade--Wt-T-12-a2", "iterate/campaign-dfp-grade-Wt-T-01", "iterate/campaign-dfp-grade-Wt-T-01-drop-old-test"])
 @pytest.mark.parametrize("env, arm", [({}, True), ({"SHIPWRIGHT_ITERATE_AUTOMERGE": "1"}, True), ({}, False)])
 def test_a_removal_branch_is_never_armed_or_merged(branch, env, arm):
     result, host, watch = _deliver(branch, env, arm=arm)
