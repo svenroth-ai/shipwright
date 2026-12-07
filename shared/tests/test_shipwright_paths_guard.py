@@ -37,7 +37,6 @@ LOCK_ALLOWED = {
     "shared/scripts/lib/host_resource_lease.py": "host resource lease locks",
     "shared/scripts/lib/iterate_timings.py": "timings file lock",
     "shared/scripts/lib/layer_promotion_ledger.py": "ledger lock",
-    "shared/scripts/tools/aggregate_decisions.py": "decision log lock",
     "shared/scripts/tools/append_changelog_entry.py": "CHANGELOG lock",
     "shared/scripts/tools/brief_project_mode.py": "CONTEXT.md lock",
     "shared/scripts/tools/suite_worktree_diff.py": "diff-index lock",

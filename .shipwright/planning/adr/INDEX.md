@@ -277,3 +277,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Scenario marker and per-change scenario selection](iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md)
 - [Binding analysis, test classes and the requirement-to-test chain (dfp-binding G11)](iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md)
 - [Release suite gate (intent pyramid U8c)](iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md)
+- [A decision can replace earlier ones; the index lists what is in force](iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md)

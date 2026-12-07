@@ -44,12 +44,8 @@ def _truncate_title(text: str, max_len: int = 60) -> str:
     return text[:max_len - 3].rsplit(" ", 1)[0] + "..."
 
 
-# ADR length budget — see shipwright-iterate SKILL.md F3.
-# decision_log.md is always-loaded Layer-1 context, so every verbose ADR field
-# shows up in the context window of every future iterate run. 500 chars is
-# ~1-3 sentences — enough to be self-contained without bloating the budget.
-# Single-user-repo policy (Iterate A.3): NEW ADR fields are hard-rejected at
-# write time; existing bloated entries are left alone (no retroactive rewrite).
+# ADR length budget (shipwright-iterate F3): 500 chars is ~1-3 sentences. NEW
+# fields are hard-rejected at write time (Iterate A.3); old entries are left alone.
 ADR_FIELD_MAX_CHARS = 500
 
 # Canonical ADR-spec folder for long-form details over budget; ``spec_ref``
@@ -148,15 +144,9 @@ def collect_length_warnings(
 
 
 def _format_spec_ref_link(spec_ref: str) -> str:
-    """Render the **Details:** bullet for an ADR with a spec-folder companion.
-
-    ``spec_ref`` is the path provided by the operator (relative to project
-    root). The decision_log.md sits at ``.shipwright/agent_docs/``, so the
-    rendered link is computed relative to that location (``../planning/...``)
-    when the spec lives under ``.shipwright/``. Any other path is rendered
-    verbatim so the operator can opt into a different convention without
-    silent rewrites.
-    """
+    """Render the **Details:** bullet for an ADR with a spec-folder companion:
+    a ``.shipwright/`` path becomes relative to the log's folder, any other path
+    is rendered verbatim."""
     s = spec_ref.strip().replace("\\", "/")
     if not s:
         return ""
@@ -183,6 +173,7 @@ def format_entry(
     entry_date: str | None = None,
     run_id: str = "",
     spec_ref: str = "",
+    supersedes: list[str] | None = None,
 ) -> str:
     """Format a single ADR entry in compact format.
 
@@ -205,6 +196,7 @@ def format_entry(
     ]
     if run_id:
         lines.append(f"- **Run-ID:** {run_id}")
+    lines += [f"- **Supersedes:** {target}" for target in supersedes or []]
     lines += [
         f"- **Context:** {context}",
         f"- **Decision:** {decision}",
@@ -276,8 +268,12 @@ def append_decision(
     entry_date: str | None = None,
     run_id: str = "",
     spec_ref: str = "",
+    supersedes: list[str] | str | None = None,
 ) -> int:
     """Append a decision entry to the decision log. Returns the ADR number.
+
+    ``supersedes`` names replaced ADRs (``lib/adr_supersede``): they are marked,
+    or the call is refused with nothing written.
 
     Hard-rejects new ADRs whose fields exceed ``ADR_FIELD_MAX_CHARS`` (Iterate
     A.3 — single-user repo, no staged rollout). Move long-form prose into the
@@ -294,29 +290,27 @@ def append_decision(
     # Ensure .shipwright/agent_docs/ exists
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Read existing or create header
-    if log_path.exists():
-        content = log_path.read_text(encoding="utf-8")
-    else:
-        content = DECISION_LOG_HEADER
-
-    number = get_next_adr_number(content)
-    entry = format_entry(
-        number, section_ref, commit_hash, context, decision, consequences,
-        rejected, title, rationale, entry_date=entry_date, run_id=run_id,
-        spec_ref=spec_ref,
-    )
-    content += entry
-
-    log_path.write_text(content, encoding="utf-8")
-
     from shared_lib_loader import load_shared_lib  # ADR-045: shadowing-proof
+    number, replaced = load_shared_lib("adr_supersede").append_locked(
+        log_path, DECISION_LOG_HEADER, supersedes, get_next_adr_number,
+        lambda number, targets: format_entry(
+            number, section_ref, commit_hash, context, decision, consequences,
+            rejected, title, rationale, entry_date=entry_date, run_id=run_id,
+            spec_ref=spec_ref, supersedes=targets,
+        ),
+    )
+    if replaced:
+        print(f"ADR-{number:03d} supersedes {', '.join(replaced)} (marked in decision_log.md)")
     warning = load_shared_lib("decision_log_index").refresh_best_effort(project_root)
     if warning: print(f"WARNING: {warning}", file=sys.stderr)
     # Append architecture/convention update if applicable
     if architecture_impact != "none":
         summary = title or _truncate_title(decision)
-        _append_architecture_update(project_root, number, architecture_impact, summary)
+        try:
+            _append_architecture_update(project_root, number, architecture_impact, summary)
+        except (OSError, ValueError):
+            print(f"ERROR: ADR-{number:03d} IS recorded, do not record it again; only its {architecture_impact} note failed.", file=sys.stderr)
+            raise
 
     return number
 
@@ -348,10 +342,14 @@ def main() -> None:
             "field would otherwise exceed the 500-char budget."
         ),
     )
+    parser.add_argument("--supersedes", action="append", help="ADR-NNN[,ADR-NNN] this decision replaces")
     args = parser.parse_args()
 
     project_root = Path(args.project_root) if args.project_root else Path(os.getcwd())
 
+    from shared_lib_loader import load_shared_lib
+
+    refusals = (FieldLengthError, *load_shared_lib("adr_supersede").NOTHING_WRITTEN)
     try:
         number = append_decision(
             project_root,
@@ -365,8 +363,9 @@ def main() -> None:
             rationale=args.rationale,
             architecture_impact=args.architecture_impact,
             spec_ref=args.spec_ref,
+            supersedes=args.supersedes,
         )
-    except FieldLengthError as exc:
+    except refusals as exc:  # field budget, refused --supersedes or lock: nothing written
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
     print(f"ADR-{number:03d} appended to .shipwright/agent_docs/decision_log.md")

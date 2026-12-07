@@ -46,6 +46,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib import architecture_doc, doc_bullets  # noqa: E402
+from lib.adr_supersede import add_entry, drop_targets, log_lock_path, mark_superseded, read_log, write_log  # noqa: E402
 from lib.adr_index import (  # noqa: E402,F401  (re-exports)
     ADR_INDEX_FILENAME,
     ADR_SPEC_FOLDER,
@@ -137,6 +138,7 @@ def aggregate(
         "processed": [],
         "errors": [],
         "legacy_quarantined": [],
+        "kept_drops": [],  # {drop, reason}: supersedes could not be applied
         "dry_run": dry_run,
     }
 
@@ -160,7 +162,7 @@ def aggregate(
         _refresh_index()
         return result
 
-    with file_lock(str(log_path) + ".lock", timeout_seconds=lock_timeout_seconds):
+    with file_lock(log_lock_path(log_path), timeout_seconds=lock_timeout_seconds):
         # Snapshot under the lock so the whole read-render-write-cleanup
         # transaction is atomic against a concurrent aggregation.
         drops = _snapshot_drops(dd)
@@ -175,11 +177,7 @@ def aggregate(
         if not drops:
             _refresh_index()
             return result
-        content = (
-            log_path.read_text(encoding="utf-8")
-            if log_path.exists()
-            else DECISION_LOG_HEADER
-        )
+        content = read_log(log_path, DECISION_LOG_HEADER)
         next_num = get_next_adr_number(content)
 
         valid: list[tuple[Path, dict]] = []
@@ -189,35 +187,32 @@ def aggregate(
             except (json.JSONDecodeError, DecisionAggregatorError, OSError) as exc:
                 result["errors"].append(f"{drop_path.name}: {exc}")
 
-        rendered: list[str] = []
-        for offset, (drop_path, data) in enumerate(valid):
-            number = next_num + offset
+        folded: list[tuple[Path, dict]] = []
+        for drop_path, data in valid:
+            number = next_num + len(folded)
             commit = (data.get("commit") or "").strip() or "(assigned post-merge)"
-            rendered.append(
-                format_entry(
-                    number,
-                    data["section"],
-                    commit,
-                    data.get("context", ""),
-                    data["decision"],
-                    data.get("consequences", ""),
-                    data.get("rejected", ""),
-                    data.get("title", ""),
-                    data.get("rationale", ""),
-                    entry_date=data.get("date"),
-                    run_id=data.get("run_id", ""),
-                    spec_ref=data.get("spec_ref", ""),
-                )
+            try:  # against the log including the drops folded before this one
+                targets = drop_targets(content, data)
+            except ValueError as exc:
+                result["kept_drops"].append({"drop": drop_path.name, "reason": str(exc)})
+                result["errors"].append(f"{drop_path.name}: NOT aggregated; drop kept until its supersedes list is corrected: {exc}")
+                continue
+            entry = format_entry(
+                number, data["section"], commit, data.get("context", ""), data["decision"],
+                data.get("consequences", ""), data.get("rejected", ""), data.get("title", ""),
+                data.get("rationale", ""), entry_date=data.get("date"), run_id=data.get("run_id", ""),
+                spec_ref=data.get("spec_ref", ""), supersedes=targets,
             )
+            content = mark_superseded(add_entry(content, entry), targets, f"ADR-{number:03d}")
+            folded.append((drop_path, data))
             result["adr_numbers"].append(number)
             result["processed"].append(drop_path.name)
 
         try:
-            if rendered and not dry_run:
-                log_path.parent.mkdir(parents=True, exist_ok=True)
-                log_path.write_text(content + "".join(rendered), encoding="utf-8")
+            if folded and not dry_run:
+                write_log(log_path, content)
                 agent_docs = project_root / ".shipwright" / "agent_docs"
-                for offset, (drop_path, data) in enumerate(valid):
+                for offset, (drop_path, data) in enumerate(folded):
                     impact = data.get("architecture_impact", "none")
                     # Canonical anchor = run_id: skip the dup ADR bullet when the F2 run_id bullet already documents this drop (only the rare undocumented drop gets a fallback ADR bullet).
                     documented = architecture_doc.run_id_documented_for_impact(
@@ -239,7 +234,7 @@ def aggregate(
             # this loop could raise, so a mid-loop exception must not skip the
             # refresh and leave the index stale under an already-changed source.
             _refresh_index()
-        result["aggregated"] = len(valid)
+        result["aggregated"] = len(folded)
 
     return result
 
@@ -282,6 +277,8 @@ def main(argv: list[str] | None = None) -> int:
             ),
             file=sys.stderr,
         )
+    if summary["kept_drops"]:  # one machine line the release reads (lib/release_aggregate)
+        print(f"KEPT-DROPS: {json.dumps(summary['kept_drops'])}")
     for err in summary["errors"]:
         print(f"WARNING: {err}", file=sys.stderr)
     return 1 if summary.get("bullets_failed") else 0

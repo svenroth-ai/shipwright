@@ -14,17 +14,29 @@ are ``lib.adr_parser``, ``tools/verifiers/common.py`` and compliance Group G.
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
+
+try:
+    from .adr_entries import id_key, parse_entries  # noqa: F401  (id_key: check F3)
+except ImportError:  # loaded by file path (compliance Group G): no parent package
+    _spec = importlib.util.spec_from_file_location("_shipwright_adr_entries", Path(__file__).with_name("adr_entries.py"))
+    _adr_entries = importlib.util.module_from_spec(_spec)
+    sys.modules[_spec.name] = _adr_entries  # dataclasses look their module up here
+    _spec.loader.exec_module(_adr_entries)
+    id_key, parse_entries = _adr_entries.id_key, _adr_entries.parse_entries
 
 
 # Old verbose format: "## ADR-001 | date | section | Commit <hash>"
 _ADR_OLD_HEADER_RE = re.compile(
     r"^## (?P<id>ADR-\d+) \| (?P<date>.+?) \| (?P<section>.+?) \| Commit (?P<commit>.+)$"
 )
-# Compact format: "### ADR-001: Title"
-_ADR_COMPACT_HEADER_RE = re.compile(r"^### (?P<id>ADR-\d+):\s*(?P<title>.+)$")
+# Compact format: "### ADR-001: Title" (or "### ADR-001 — Title", as lib/adr_entries reads it)
+_ADR_COMPACT_HEADER_RE = re.compile(r"^ {0,3}### (?P<id>ADR-\d+)(?![\w-]):?\s*(?:[—–-]\s+)?(?P<title>.*)$")
 
 # Supersession marker, matching both "**Supersedes:** ADR-NNN" (Shipwright
 # convention, colon inside the asterisks) and "**Supersedes**: ADR-NNN"
@@ -52,6 +64,7 @@ class ADRHeader:
     line_no: int                   # 1-based line number of the header
     status: str | None = None      # parsed lowercase status, None if not stated
     supersedes: tuple[str, ...] = ()  # IDs superseded by this ADR
+    superseded_by: tuple[str, ...] = ()  # its Superseded-by lines (F3 checks they exist)
 
 
 def parse_adr_headers(content: str) -> list[ADRHeader]:
@@ -81,13 +94,14 @@ def parse_adr_headers(content: str) -> list[ADRHeader]:
         if m:
             header_hits.append((idx, m.group("id"), m.group("title").strip()))
 
+    superseded_by = {e.start: e.superseded_by for e in parse_entries(content)}
     out: list[ADRHeader] = []
     for i, (idx, adr_id, title) in enumerate(header_hits):
         body_end = header_hits[i + 1][0] if i + 1 < len(header_hits) else len(lines)
         body = "\n".join(lines[idx:body_end])
 
         status: str | None = None
-        smatch = _ADR_STATUS_RE.search(body)
+        smatch = _ADR_STATUS_RE.search("\n".join(lines[idx + 1:body_end]))  # not the title
         if smatch:
             status = smatch.group("status").strip().lower()
 
@@ -99,6 +113,7 @@ def parse_adr_headers(content: str) -> list[ADRHeader]:
             line_no=idx + 1,
             status=status,
             supersedes=supersedes,
+            superseded_by=superseded_by.get(idx, ()),
         ))
     return out
 

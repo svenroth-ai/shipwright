@@ -35,6 +35,14 @@ def _json(text: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _kept_drops(stdout: str) -> dict[str, Any]:
+    """The decisions ``aggregate_decisions.py`` left on disk (its ``KEPT-DROPS:`` line); no key when none were kept."""
+    for line in stdout.splitlines():
+        if line.startswith("KEPT-DROPS: "):
+            return {"kept_drops": json.loads(line.removeprefix("KEPT-DROPS: "))}
+    return {}
+
+
 def aggregate(rec: Recorder, plugin_root: Path, *, version: str, dry_run: bool = False, release_date: str | None = None,
               fallback_entries: Sequence[tuple[str, str]] = (),
               clock: release_runstate.Clock = release_runstate.utc_now) -> tuple[int, dict[str, Any]]:
@@ -81,13 +89,14 @@ def aggregate(rec: Recorder, plugin_root: Path, *, version: str, dry_run: bool =
         state["consumed_drops"] = sorted({*(state.get("consumed_drops") or []), *consumed})  # a converging re-run consumes nothing new
         release_runstate.save(root, state)
         decisions = rec.run("decisions", uv_script(tools / "aggregate_decisions.py", "--project-root", str(root)))
-        out["decisions"] = {"exit": decisions.exit}
+        out["decisions"] = {"exit": decisions.exit, **_kept_drops(decisions.stdout)}
         if decisions.exit != 0:
             out["status"], out["reason"] = "failed", "decisions_numbering_failed"
             out["commands"] = rec.as_json()
             return decisions.exit, out
     if dry_run and done.exit == 0:  # the preview names the ADR numbers the real run will give (it writes nothing)
-        out["decisions_preview"] = {"summary": rec.run("decisions-dry", uv_script(
-            tools / "aggregate_decisions.py", "--project-root", str(root), "--dry-run")).stdout.strip()}
+        preview = rec.run("decisions-dry", uv_script(
+            tools / "aggregate_decisions.py", "--project-root", str(root), "--dry-run")).stdout.strip()
+        out["decisions_preview"] = {"summary": preview, **_kept_drops(preview)}
     out["commands"] = rec.as_json()
     return done.exit, out
