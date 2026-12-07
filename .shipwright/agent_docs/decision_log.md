@@ -13,6 +13,7 @@ _This log was bootstrapped from existing prior art at `README.md#architecture` â
 - **Status:** superseded
 - **Superseded-by:** ADR-001
 - **Date:** 2026-05-02
+- **Commit**: `87dbf72a8614bcf85ab28c2793517800fa907450`
 
 ---
 

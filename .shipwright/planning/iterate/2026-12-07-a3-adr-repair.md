@@ -126,6 +126,14 @@ would fail an unrelated change); "the docs row contradicts the disposition" (the
 Accepted as a limit, for the PR body: the live-log tests run when `shared/**` is selected or in CI, not when only the
 log changes; the adopt import's stray headings and README copy stay in the log.
 
+## Review dispositions (code review, second round)
+Accepted-and-fixed: stubbing ADR-009 dropped its commit hash (the `commit_at_adoption` of the config files), which
+ADR-001 does not carry. A line only the copy has now refuses the item unless the plan keeps it (ADR-009) or names the
+copy as a paraphrase (ADR-088). The private `_FENCE_RE` import carries a comment tying it to the parser.
+019 to 030 stays marked: ADR-030 restates Shape B verbatim. Follow-up: re-point the ADR-019 comment in
+`test_hooks_json_registration.py` to ADR-030. The pointers to replaced decisions in `conventions.md` (ADR-702) and
+`architecture.md` (ADR-115) are follow-ups for units B2 and B3.
+
 ## Internal Plan Review
 opus-plan-reviewer: severity medium, 8 findings (fence state, live-log test trigger, stub dropping a link, link status,
 index refresh failure, malformed plan, stale text in the log, repeatability claim). Dispositions above.

@@ -10,7 +10,9 @@ replaced entry only while it records the successor; this tool does what is left:
   fence below every line equal to ``line`` (an import cut a code block open, so
   the entries after it were read as code);
 * ``duplicates``: ``[{"stub": "ADR-9", "of": "ADR-1", "evidence": "..."}]`` cuts
-  the second copy down to ``### ADR-9: duplicate of ADR-1``; the number stays;
+  the second copy down to ``### ADR-9: duplicate of ADR-1``; the number stays.
+  A line only the copy has refuses the item, unless ``"keep": [line]`` carries it
+  into the stub or ``"paraphrase": "why"`` names the copy as a rewording;
 * ``links``: ``[{"old": "ADR-1", "new": "ADR-2", "evidence": "..."}]`` marks an
   existing pair on both sides.
 
@@ -31,6 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared" / "scripts"))
 
+# _FENCE_RE is the parser's own fence rule, imported although private: this tool
+# must agree with adr_entries on what is code. A change there applies here too.
 from lib.adr_entries import _FENCE_RE, Entry, id_key, parse_entries  # noqa: E402
 from lib.adr_supersede import (  # noqa: E402
     SupersedeError, log_lock_path, mark_superseded, resolve_targets, write_log,
@@ -61,6 +65,9 @@ def check_plan(plan: object) -> dict:
             missing = [k for k in keys if not isinstance(item, dict) or not str(item.get(k, "")).strip()]
             if missing:
                 raise PlanError(f"{section}: {item!r} has no {', '.join(missing)}")
+            keep = item.get("keep", [])
+            if not isinstance(keep, list) or not all(isinstance(line, str) for line in keep):
+                raise PlanError(f"{section}: keep must be a list of lines, got {keep!r}")
             if "count" in keys and (type(item["count"]) is not int or item["count"] < 1):
                 raise PlanError(f"{section}: count must be a whole number from 1, got {item['count']!r}")
     return plan
@@ -113,10 +120,20 @@ def close_fence(content: str, after: str, count: int) -> str:
     return "".join(lines)
 
 
-def stub_duplicate(content: str, stub: str, original: str) -> str:
+def _text(lines: list[str], entry: Entry) -> list[str]:
+    body = (line.strip() for line in lines[entry.start + 1:entry.end])
+    return [line for line in body if line not in ("", "---")]
+
+
+def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...] = (),
+                   paraphrase: str = "") -> str:
     _, copy = _one(content, stub)
     _, kept = _one(content, original)
     title = f"duplicate of {kept.ref}"
+    lines = content.splitlines(keepends=True)
+    own = _text(lines, copy)
+    if absent := [line for line in keep if line not in own]:
+        raise PlanError(f"duplicates: {copy.ref} has no line to keep: {absent}")
     if copy.title == title and copy.superseded_by == (kept.ref,):
         return content
     if copy.title.casefold() != kept.title.casefold():
@@ -125,7 +142,11 @@ def stub_duplicate(content: str, stub: str, original: str) -> str:
         raise PlanError(f"duplicates: {copy.ref} supersedes decisions {kept.ref} does not; a stub would drop that")
     resolve_targets(content, [copy.ref], kept.ref)
     resolve_targets(content, [kept.ref])
-    lines = content.splitlines(keepends=True)
+    carried = {*_text(lines, kept), *keep}
+    if copy.date:
+        carried |= {line for line in own if line.startswith("- **Date") and copy.date in line}
+    if (lost := [line for line in own if line not in carried]) and not paraphrase.strip():
+        raise PlanError(f"duplicates: {copy.ref} has lines {kept.ref} lacks; keep them or name a paraphrase: {lost}")
     eol = _eol(lines[copy.start])
     end = copy.end
     while end > copy.start + 1 and lines[end - 1].strip() in ("", "---"):
@@ -133,6 +154,7 @@ def stub_duplicate(content: str, stub: str, original: str) -> str:
     block = [f"### {copy.ref}: {title}", "", "- **Status:** superseded", f"- **Superseded-by:** {kept.ref}"]
     if copy.date:
         block.append(f"- **Date:** {copy.date}")
+    block += keep
     return "".join(lines[:copy.start] + [line + eol for line in block] + lines[end:])
 
 
@@ -162,7 +184,8 @@ def apply_plan(content: str, plan: dict) -> tuple[str, list[str]]:
     steps = [(f"close the code block below {f['after']!r}",
               lambda c, f=f: close_fence(c, f["after"], f["count"])) for f in plan.get("close_fences", [])]
     steps += [(f"{d['stub']} becomes a stub of {d['of']}",
-               lambda c, d=d: stub_duplicate(c, d["stub"], d["of"])) for d in plan.get("duplicates", [])]
+               lambda c, d=d: stub_duplicate(c, d["stub"], d["of"], tuple(d.get("keep", ())),
+                                             str(d.get("paraphrase", "")))) for d in plan.get("duplicates", [])]
     steps += [(f"{p['old']} superseded by {p['new']}: {p['evidence']}",
                lambda c, p=p: link(c, p["old"], p["new"])) for p in plan.get("links", [])]
     changes: list[str] = []

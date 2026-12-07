@@ -9,7 +9,10 @@
   {
    "stub": "ADR-009",
    "of": "ADR-001",
-   "evidence": "Same title and body text; only the recorded commit hash differs. Brief 6c-4: the older number stays."
+   "evidence": "Same title and body text; only the recorded commit hash differs. Brief 6c-4: the older number stays.",
+   "keep": [
+    "- **Commit**: `87dbf72a8614bcf85ab28c2793517800fa907450`"
+   ]
   },
   {
    "stub": "ADR-010",
@@ -49,7 +52,8 @@
   {
    "stub": "ADR-088",
    "of": "ADR-077",
-   "evidence": "Same title, date and Run-ID sub_iterate-20260525-211635-B8; 088 is a shortened second record of 077."
+   "evidence": "Same title, date and Run-ID sub_iterate-20260525-211635-B8; 088 is a shortened second record of 077.",
+   "paraphrase": "A shortened rewording of ADR-077: same date, Run-ID, commit field and subject; its Details link is one of the two ADR-077 names."
   },
   {
    "stub": "ADR-311",

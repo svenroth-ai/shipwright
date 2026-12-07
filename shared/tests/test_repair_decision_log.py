@@ -180,6 +180,20 @@ def test_a_stub_never_drops_a_link_only_the_copy_carries():
         repair.stub_duplicate(log, "ADR-009", "ADR-001")
 
 
+def test_a_copy_with_a_line_of_its_own_is_refused_until_the_plan_names_it():
+    extra = "- **Commit**: `abc123`"
+    log = _LOG.replace("- **Date**: 2026-05-02", f"- **Date**: 2026-05-02\n{extra}")
+    log = repair.close_fence(log, _ANCHOR, 2)
+    with pytest.raises(repair.PlanError, match="abc123"):
+        repair.stub_duplicate(log, "ADR-009", "ADR-001")
+    kept = repair.stub_duplicate(log, "ADR-009", "ADR-001", keep=(extra,))
+    assert extra in [t for _, t in _entry(kept, "ADR-009").body]
+    assert repair.stub_duplicate(kept, "ADR-009", "ADR-001", keep=(extra,)) == kept
+    assert "abc123" not in repair.stub_duplicate(log, "ADR-009", "ADR-001", paraphrase="reworded")
+    with pytest.raises(repair.PlanError):
+        repair.stub_duplicate(log, "ADR-009", "ADR-001", keep=("- **Commit**: `other`",))
+
+
 def test_a_successor_keeps_the_link_it_already_had():
     once = repair.link(_LOG.replace("```\n", ""), "ADR-017", "ADR-019")
     twice = repair.link(once, "ADR-018", "ADR-019")
@@ -216,7 +230,8 @@ def test_the_duplicates_of_this_repo_point_at_their_originals():
         assert by_ref[stub].status == "superseded"
         assert by_ref[stub].title == f"duplicate of {original}"
         lines = [t for _, t in by_ref[stub].body if t.strip() not in ("", "---")]
-        assert all(t.startswith(("- **Status", "- **Superseded-by", "- **Date")) for t in lines), stub
+        assert all(t.startswith(("- **Status", "- **Superseded-by", "- **Date", "- **Commit")) for t in lines), stub
+    assert any("87dbf72a8614bcf85ab28c2793517800fa907450" in t for _, t in by_ref["ADR-009"].body)
 
 
 def test_f2_and_f3_pass_on_this_repo():
