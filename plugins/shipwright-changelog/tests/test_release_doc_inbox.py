@@ -94,3 +94,63 @@ def test_a_real_routing_leaves_nothing_outside_the_release_pathspec(tmp_path, mo
     paths = release_commit.commit_pathspec(root, {"routing_paths": out["inbox"]["commit_paths"]})[2]
     dirty = [line[3:] for line in _git(root, "status", "--porcelain", "-uall").splitlines()]
     assert dirty and all(any(d == p or d.startswith(p.rstrip("/") + "/") for p in paths) for d in dirty), (dirty, paths)
+
+
+def _waiting_note(root: Path) -> None:
+    bullets = root / ".shipwright/agent_docs/decision-drops/bullets"
+    bullets.mkdir(parents=True)
+    (bullets / "conventions--x--00000000--00000000.md").write_text("- x\n", encoding="utf-8")
+
+
+def _release_with_reviewers(root: Path, reply: str, *, exit_code: int = 0, dry_run: bool = False, applied=("r.md",)):
+    calls: list[str] = []
+    routing = "ROUTING: " + json.dumps({"applied": [{"file": f, "answer": "rule"} for f in applied], "pending": ["a.md"],
+                                        "commit_paths": [], "dry_run": dry_run})
+
+    def runner(key, argv, cwd, **opts):
+        calls.append(key)
+        if key == "note-panel":
+            assert opts["timeout"] == release_aggregate.PANEL_TIMEOUT and "judge_doc_notes.py" in argv[2]
+            return CmdResult(key, tuple(argv), exit_code, reply)
+        return CmdResult(key, tuple(argv), 0, routing if key.startswith("decisions") else "{}")
+
+    code, out = release_aggregate.aggregate(Recorder(runner, root), _PLUGIN, version="1.3.0", dry_run=dry_run)
+    return code, out, calls
+
+
+@pytest.mark.covers("FR-01.11/AC122")
+def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_the_operator(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", "unit")
+    _waiting_note(tmp_path)
+    reply = json.dumps({"enabled": True, "voices": ["claude", "gpt", "glm"], "ruled": ["r.md"], "removed": [],
+                        "operator": ["a.md"], "undecided": [], "problems": []})
+    code, out, calls = _release_with_reviewers(tmp_path, reply)
+    assert code == 0 and calls.index("note-panel") < calls.index("decisions")
+    assert any("1 doc note(s) need your decision" in n and "--needs-me" in n for n in out["notices"])
+    assert any("1 new rule(s)" in n for n in out["notices"]) and not any("wait in the doc inbox" in n for n in out["notices"])
+
+
+@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.parametrize("reply, exit_code, said", [
+    ("", 124, "did not run (exit 124)"),
+    ("not json", 0, "did not run (exit 0)"),
+    (json.dumps({"enabled": True, "undecided": ["a.md"], "problems": ["reviewer glm: error"]}), 0, "not decided"),
+])
+def test_reviewers_that_fail_never_fail_the_release(tmp_path, reply, exit_code, said):
+    _waiting_note(tmp_path)
+    code, out, _calls = _release_with_reviewers(tmp_path, reply, exit_code=exit_code)
+    assert code == 0 and out["status"] == "ok" and any(said in n for n in out["notices"])
+
+
+def test_the_preview_asks_no_reviewer(tmp_path):
+    _waiting_note(tmp_path)
+    code, out, calls = _release_with_reviewers(tmp_path, "{}", dry_run=True)
+    assert code == 0 and "note-panel" not in calls and any("the real run asks reviewers" in n for n in out["notices"])
+
+
+def test_an_agreed_note_that_routing_did_not_apply_is_not_reported_as_done(tmp_path):
+    _waiting_note(tmp_path)
+    reply = json.dumps({"enabled": True, "voices": ["claude"], "ruled": ["r.md"], "removed": ["d.md"]})
+    _code, out, _calls = _release_with_reviewers(tmp_path, reply, applied=())
+    assert any("2 doc note(s) the reviewers agreed on were not applied" in n for n in out["notices"])
+    assert not any("new rule(s)" in n for n in out["notices"])

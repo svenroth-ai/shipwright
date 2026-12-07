@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Yes. Use the existing release and review panel to decide waiting notes by unanimity. A hundred notes a month already exceed the operator\u2019s review capacity.\n\nThe smallest implementation is one decision step in B1. Reuse the configured review panel, with two independent internal reviewers where no external model is configured. Apply unanimous decisions using the note\u2019s own text for keeps, send disagreements and constitution flags to the operator, and leave missing votes pending.\n\nMaintainers must keep the voting rules aligned with B1 and watch for notes that repeatedly fail to get a complete vote. Releases can succeed while that backlog grows.\n\nAdding a required reviewer to the shared panel can delay automatic folding and deletion, since every required vote must be present and agree.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**1. The question, answered in one sentence.** Yes \u2014 the mechanism should exist, roughly as proposed, because doing nothing is already failing (107 unanswered notes/month) and the owner has explicitly specified the panel shape; but the panel's unanimity design is at the top of the proportional range and one part of it (auto-writing note text into agent-read docs) deserves a second look.\n\n**2. The smallest thing that would do.** What is proposed, minus the auto-keep: a single judge (option 2) could decide delete-only \u2014 deletions are recoverable from version control, and every keep goes to a human. That would remove the constitution flag, the split path, and the retry machinery. However, it contradicts the operator's explicit, twice-confirmed requirement, so the realistic smallest thing is option 3 with the panel code reused as planned \u2014 which is what is proposed.\n\n**3. What it costs to keep.** Three model calls per note (~300/month and growing), a schema-validated transport with fallback to internal reviewers when no external model is configured, retry-on-missing-answer state carried across releases, and the ongoing obligation to keep the \"never delete on a missing answer\" invariant true through every future change to release tooling. The last one is the real cost: any future refactor of the release path must re-prove it.\n\n**4. What it forecloses.** Auto-writing untrusted note text verbatim into documents agents read makes future doc-trust work harder \u2014 every consumer of those docs must now assume the text was never human-reviewed. The Unicode-tag hardening mitigates one instance of exactly this class, which shows the class is real.\n\n**5. Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: Unanimity-of-three triples the per-note cost and the standing transport, while the failure it guards against (a wrong keep/delete) is recoverable from version control and observable at the next operator touchpoint. A single judge with operator fallback would likely do.\n- Suggestion: Ship the panel as the owner requires it, but treat the note volume as the thing to watch: if the panel cost grows with note count, the fix is fewer notes or batched judgement, not more machinery.\n\n- Category: forecloses\n- Severity: medium\n- Finding: Auto-keep writes unreviewed note text into the constitution-adjacent docs agents reason over. The constitution flag catches model-noticed constitution changes but not ordinary bad advice accepted unanimously.\n- Suggestion: Keep the auto-keep path, but log every auto-kept rule line so the operator can cheaply audit the ones three machines agreed on \u2014 an append-only list in the release output, not a new gate.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b1b-note-panel",
+    "at": "2026-12-07T12:27:26.855697+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

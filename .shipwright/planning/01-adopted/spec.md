@@ -1293,10 +1293,18 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1-inbox-routing)
 - (E) [AC118] Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.
   (iterate-2026-12-07-b1-inbox-routing)
-- (E) [AC119] Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release that nobody answers finishes with the notes still waiting.
+- (E) [AC119] Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release finishes with every note still waiting that neither the reviewers nor the operator decided.
   (iterate-2026-12-07-b1-inbox-routing)
 - (E) [AC120] Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.
   (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC121] Given notes are waiting, when a release is made, then independent reviewers judge each note (a Claude reviewer with the GPT model and the GLM model, a second Claude reviewer in place of one of these that is not set up, or two Claude reviewers when neither is), and only a unanimous answer acts: when all say keep, the note's own words become a rule in the project's documents, and when all say delete, the note is removed.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC122] Given the reviewers disagree about a note or one of them says it changes the constitution, when a release is made, then the note stays waiting for the operator, an attended release names only the notes that need the operator, and an unattended release finishes without asking.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC123] Given a reviewer that is set up does not answer or gives an unusable answer, when a release is made, then the note is neither written nor deleted and is judged again at the next release, and the release finishes.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC124] Given an outside model is set up and a note looks like it holds a secret or personal data, when a release is made, then the note is not sent to any reviewer and waits for the operator.
+  (iterate-2026-12-07-b1b-note-panel)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

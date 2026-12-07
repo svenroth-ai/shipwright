@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "All done-when cases tested: all keep, all delete, split, flag, missing voice, no outside model, unattended release, retry applies nothing twice; release instruction says nothing is folded."},
+ {"name": "Error Handling", "verdict": "pass", "note": "A failing, hanging or off-schema voice, an unwritable record or a failing tool leaves the note waiting; the release exit code never depends on the reviewers."},
+ {"name": "Security Basics", "verdict": "pass", "note": "Voices run without tools (probed), note text is escaped data, risky or secret-shaped notes are sent to nobody, no model text is stored or printed, codex gets a scrubbed environment."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Behaviour tests with fake voices on real note files; no test calls a model."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One call per voice per 30 notes, voices in parallel, one 480 s budget."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "New modules under 300 lines; existing external review legs and screen reused; conversion panel files unchanged."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Routing record round-tripped from panel to routing on a copy of the real inbox; real replies of all three voices parsed."}
+]}
