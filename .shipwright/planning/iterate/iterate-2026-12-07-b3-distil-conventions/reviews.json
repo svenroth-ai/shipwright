@@ -96,29 +96,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/agent_docs/conventions.md",
+          "line": 133,
+          "finding": "The size-cap rule allows an ADR-gated raise while the generated profile rule bloat-baseline-discipline says never raised.",
+          "suggestion": "Follow-up: word the profile rule the same way.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T17:39:51.046961+00:00",
-      "disposition": "delegated by the orchestrator's instruction for this unit: 3f-bis runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T18:27:43.179517+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95",
+      "reviewer_notes": "Round 1 found two mediums and three lows; all closed at f9727a7fd."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/iterate/iterate-2026-12-07-b3-distil-conventions/disposition-ledger.jsonl",
+          "line": 15,
+          "finding": "Claim under doubt: ledger rows 15 and 19 name a carrier that states principle D7 — The constitution states only half of D7; the rest is held by the decision log and ADR iterate-2026-09-11-e1-checks-plan-design.",
+          "suggestion": "Name that ADR as carrier in a later unit.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T17:39:51.175631+00:00",
-      "disposition": "delegated by the orchestrator's instruction for this unit: 3f-bis runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T18:27:43.304355+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95"
     },
     "external_code": {
       "review_type": "external_code",
@@ -193,16 +218,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T17:39:50.924179+00:00",
-      "disposition": "delegated by the orchestrator's instruction for this unit: 3f-bis runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T18:27:43.040363+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC117",
+          "verdict": "matches",
+          "diff_location": ".gitattributes:17",
+          "reason": "No finishing-check code changes; the refusal of new dated lines still holds.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
