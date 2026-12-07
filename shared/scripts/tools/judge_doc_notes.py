@@ -28,9 +28,24 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 from lib import note_panel  # noqa: E402
 from lib.doc_bullets import visible  # noqa: E402
 from lib.env import load_shipwright_env  # noqa: E402
-from lib.external_review_config import load_review_config  # noqa: E402
+from lib.external_review_config import _deep_merge, load_review_config  # noqa: E402
 from lib.note_panel_voices import roster  # noqa: E402
+from lib.shipwright_paths import path as project_path  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
+
+
+def project_config(root: Path) -> dict:
+    """The review config, never losing the project's opt-out: the shared loader drops a file with a byte order mark or
+    a typo and answers with the defaults. Here the mark is accepted, and a file nobody can read keeps the notes inside."""
+    config = load_review_config(project_root=root)
+    path = project_path("iterate_config", root)
+    if not path.exists():
+        return config
+    try:
+        own = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        own = None
+    return _deep_merge(config, own if isinstance(own, dict) else {"doc_note_panel": {"external": False}})
 
 
 def switched_off(config: dict) -> bool:
@@ -41,7 +56,7 @@ def switched_off(config: dict) -> bool:
 
 def run(project_root: Path | str, *, budget: float = note_panel.BUDGET_SECONDS) -> dict:
     root = Path(project_root).resolve()
-    config = load_review_config(project_root=root)
+    config = project_config(root)
     if switched_off(config):
         return {"enabled": False}
     load_shipwright_env(root)

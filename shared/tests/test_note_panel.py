@@ -266,6 +266,19 @@ def test_the_panel_can_be_switched_off(repo, monkeypatch, switch):
     assert judge_doc_notes.run(repo) == {"enabled": False}
 
 
+@pytest.mark.covers("FR-01.11/AC125")
+@pytest.mark.parametrize("text, external", [
+    ('\ufeff{"doc_note_panel": {"external": false}}', False),
+    ('{"doc_note_panel": {"external": false},}', False),
+    ('{}', None),
+])
+def test_a_config_the_shared_loader_drops_never_loses_the_opt_out(repo, text, external):
+    config = repo / ".shipwright" / "config" / "shipwright_iterate_config.json"
+    config.parent.mkdir()
+    config.write_text(text, encoding="utf-8")
+    assert (judge_doc_notes.project_config(repo).get("doc_note_panel") or {}).get("external") is external
+
+
 def test_the_tool_prints_one_json_summary_and_never_fails_a_release_on_errors(repo, monkeypatch, capsys):
     name = _note(repo, "iterate-2026-11-06-a")
     monkeypatch.setattr(judge_doc_notes, "load_shipwright_env", lambda root: None)
