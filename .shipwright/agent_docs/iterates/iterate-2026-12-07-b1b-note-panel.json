@@ -1,0 +1,138 @@
+{
+  "run_id": "iterate-2026-12-07-b1b-note-panel",
+  "date": "2026-12-07T14:15:46.880239Z",
+  "event_at": "2026-12-07T14:15:28.731970+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-agent-docs--B1b",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-07-b1b-note-panel/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-b1b-note-panel",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "all keep writes the note's own words as a rule exactly once",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_all_keep_writes_the_notes_own_words_as_a_rule_once PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "all delete removes the note and changes no document",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_all_delete_removes_the_note_and_changes_no_document PASSED"
+      },
+      {
+        "behavior": "a split leaves the note for the operator and is not asked again",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_split_leaves_only_that_note_for_the_operator_and_does_not_ask_again PASSED"
+      },
+      {
+        "behavior": "one constitution flag sends an agreed note to the operator",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_one_constitution_flag_sends_an_agreed_note_to_the_operator PASSED"
+      },
+      {
+        "behavior": "a missing or unusable answer never deletes and is retried",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_missing_or_unusable_answer_never_deletes_and_is_retried PASSED"
+      },
+      {
+        "behavior": "a single voice never decides",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_single_voice_never_decides PASSED"
+      },
+      {
+        "behavior": "an operator answer given meanwhile is kept",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_an_operator_answer_given_while_the_voices_work_is_kept PASSED"
+      },
+      {
+        "behavior": "a note that could steer agents reaches no voice",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_note_that_could_steer_agents_reaches_no_voice PASSED"
+      },
+      {
+        "behavior": "a note with a secret is sent to nobody when a voice is outside",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_note_with_a_secret_is_sent_to_nobody_when_a_voice_is_outside PASSED"
+      },
+      {
+        "behavior": "a request carries only the rules of its own documents",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_request_carries_only_the_rules_of_the_documents_its_notes_go_into PASSED"
+      },
+      {
+        "behavior": "the panel can be switched off",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_the_panel_can_be_switched_off PASSED"
+      },
+      {
+        "behavior": "a config the shared loader drops never loses the opt-out",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel.py::test_a_config_the_shared_loader_drops_never_loses_the_opt_out PASSED"
+      },
+      {
+        "behavior": "the voices follow the configured routes",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel_voices.py::test_the_voices_follow_the_configured_routes PASSED"
+      },
+      {
+        "behavior": "a codex answer showing a tool call is discarded",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel_voices.py::test_a_codex_answer_with_a_tool_call_or_anything_unknown_is_discarded PASSED"
+      },
+      {
+        "behavior": "codex runs without tools, web or ambient secrets",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_note_panel_voices.py::test_codex_runs_without_tools_web_or_ambient_secrets PASSED"
+      },
+      {
+        "behavior": "an unattended release asks reviewers first and names only what needs the operator",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_doc_inbox.py::test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_the_operator PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "the preview asks no reviewer",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_doc_inbox.py::test_the_preview_asks_no_reviewer PASSED"
+      },
+      {
+        "behavior": "an agreed note routing did not apply is not reported as done",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_doc_inbox.py::test_an_agreed_note_that_routing_did_not_apply_is_not_reported_as_done PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 18,
+      "tested": 18,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev pytest shared/tests/test_note_panel.py shared/tests/test_note_panel_voices.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 61,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-b1b-note-panel/surface_verification.log",
+    "timestamp": "2026-12-07T14:13:48.025Z",
+    "attempts": 1,
+    "run_id": "iterate-2026-12-07-b1b-note-panel"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth",
+    "touches_migrations"
+  ]
+}

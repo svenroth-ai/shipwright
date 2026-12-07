@@ -118,6 +118,11 @@
         ],
         "trigger_paths": [
           "shared/scripts/tools/route_bullets.py",
+          "shared/scripts/tools/judge_doc_notes.py",
+          "shared/scripts/lib/note_panel.py",
+          "shared/scripts/lib/note_panel_voices.py",
+          "shared/scripts/lib/note_panel_screen.py",
+          "shared/scripts/lib/doc_inbox_ledger.py",
           "shared/scripts/tools/write_doc_bullet.py",
           "plugins/shipwright-changelog/**",
           "shared/testkit/**",

@@ -105,7 +105,7 @@ The real run then numbers the ADR drops itself (`aggregate_decisions.py`, `decis
 drop per ADR under `.shipwright/agent_docs/decision-drops/`, keyed by run_id, and release time is the ONE serialized point that
 assigns the sequential `ADR-NNN`, so two parallel iterates can never claim the same number. It renders each drop into
 `decision_log.md`, embeds a `Run-ID:` line for run-id ↔ ADR traceability, and deletes only the drops it aggregated; drops written
-after the snapshot survive into the next release. Pending bullet drops fold first: `references/bullet-folding.md`.
+after the snapshot survive into the next release. Waiting doc notes are never folded: reviewers judge them before routing (600000 ms Bash timeout for the real call when notes wait; show the operator only what needs them, attended releases only): `references/bullet-folding.md`.
 
 Fallback for non-iterate commits: if this release includes bullets that weren't produced through iterate F4 (rare — e.g. a
 cherry-pick from an unrelated branch), hand each one to the real run as `--fallback-entry "<Category>:<text>"` (repeatable); it is

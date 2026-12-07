@@ -443,5 +443,47 @@
       "kind": "brief_decision",
       "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "field": "sha256",
+    "before": "56a36b8edc09f7c15a4aecf508d566320860bf3f4bdd69ada6ec8b1b38b27de4",
+    "after": "0d30189543a35936bbff836e8b4bef0ed12792dc51c302c14a3d7cd376e5f84b",
+    "approver": "operator approval 2026-12-07 (chat, answer \"Ja\" to a question naming the files): the release instruction no longer says that notes are folded and describes the reviewers that decide waiting doc notes (agent-docs B1b); no trace, scenario or promise moves",
+    "date": "2026-12-07",
+    "source": "campaign agent-docs unit B1b",
+    "authority": {
+      "kind": "chat",
+      "reason": "Operator approval 2026-12-07 in chat, answer \"Ja\" to a question naming the files (recorded in the unit spec B1b-note-panel.md, \"Approved frozen and instruction files\"): the changelog SKILL.md, references/bullet-folding.md, its prose pin, golden.lock.json and the matching approved_deltas.json entry.",
+      "ref": "chat 2026-12-07, campaign agent-docs unit B1b, run iterate-2026-12-07-b1b-note-panel"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/bullet-folding.md",
+    "field": "sha256",
+    "before": "105e38d51eadcb5bbb00ceca5f6d2f912c01685253c28d8ae422773a890f6345",
+    "after": "4066eeb03dacf751fcf2bbce1d216251f87ef575a5d17b63116e49074ad882cd",
+    "approver": "operator approval 2026-12-07 (chat, answer \"Ja\" to a question naming the files): the release instruction no longer says that notes are folded and describes the reviewers that decide waiting doc notes (agent-docs B1b); no trace, scenario or promise moves",
+    "date": "2026-12-07",
+    "source": "campaign agent-docs unit B1b",
+    "authority": {
+      "kind": "chat",
+      "reason": "Operator approval 2026-12-07 in chat, answer \"Ja\" to a question naming the files (recorded in the unit spec B1b-note-panel.md, \"Approved frozen and instruction files\"): the changelog SKILL.md, references/bullet-folding.md, its prose pin, golden.lock.json and the matching approved_deltas.json entry.",
+      "ref": "chat 2026-12-07, campaign agent-docs unit B1b, run iterate-2026-12-07-b1b-note-panel"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/pinned_prose/references/bullet-folding.md.pin",
+    "field": "sha256",
+    "before": "105e38d51eadcb5bbb00ceca5f6d2f912c01685253c28d8ae422773a890f6345",
+    "after": "4066eeb03dacf751fcf2bbce1d216251f87ef575a5d17b63116e49074ad882cd",
+    "approver": "operator approval 2026-12-07 (chat, answer \"Ja\" to a question naming the files): the release instruction no longer says that notes are folded and describes the reviewers that decide waiting doc notes (agent-docs B1b); no trace, scenario or promise moves",
+    "date": "2026-12-07",
+    "source": "campaign agent-docs unit B1b",
+    "authority": {
+      "kind": "chat",
+      "reason": "Operator approval 2026-12-07 in chat, answer \"Ja\" to a question naming the files (recorded in the unit spec B1b-note-panel.md, \"Approved frozen and instruction files\"): the changelog SKILL.md, references/bullet-folding.md, its prose pin, golden.lock.json and the matching approved_deltas.json entry.",
+      "ref": "chat 2026-12-07, campaign agent-docs unit B1b, run iterate-2026-12-07-b1b-note-panel"
+    }
   }
 ]
