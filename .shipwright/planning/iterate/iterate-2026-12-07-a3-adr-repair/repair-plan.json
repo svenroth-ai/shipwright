@@ -59,11 +59,6 @@
  ],
  "links": [
   {
-   "old": "ADR-397",
-   "new": "ADR-403",
-   "evidence": "403 sets a new default model for the same PR-review gate ('Default swapped to openai/gpt-5.6-luna'); DeepSeek is left as an operator override only."
-  },
-  {
    "old": "ADR-403",
    "new": "ADR-536",
    "evidence": "536: 'DEFAULT_MODEL is now HAIKU_MODEL = anthropic/claude-haiku-5.5'; pr_review_openrouter.py agrees."
@@ -84,11 +79,6 @@
    "evidence": "054 resolves the decision-drop folder to the main repo and rejects tracking it; 346 tracks it and writes into the calling worktree (write_decision_drop.drop_dir)."
   },
   {
-   "old": "ADR-050",
-   "new": "ADR-094",
-   "evidence": "050 redirects the event log to the main repo; 094: resolve_events_path returns the project root's own log (events_log.py agrees)."
-  },
-  {
    "old": "ADR-115",
    "new": "ADR-216",
    "evidence": "115 only chose where the plugin-sync triage item is written; 216 removed that producer."
@@ -97,11 +87,6 @@
    "old": "ADR-149",
    "new": "ADR-160",
    "evidence": "149 is a stopgap that defers the producer-side campaign status fix; 160 ships that fix."
-  },
-  {
-   "old": "ADR-282",
-   "new": "ADR-288",
-   "evidence": "282 keeps the diff-coverage gate warn-only with the hard flip deferred; 288 makes it blocking."
   },
   {
    "old": "ADR-488",

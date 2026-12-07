@@ -3,7 +3,7 @@
   {
    "name": "Spec Compliance",
    "verdict": "pass",
-   "note": "fences, ten stubs, eleven pairs; no extra feature"
+   "note": "fences, ten stubs, eight pairs; no extra feature"
   },
   {
    "name": "Error Handling",

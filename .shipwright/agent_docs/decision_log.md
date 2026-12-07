@@ -665,8 +665,6 @@ shipwright/
 ---
 
 ### ADR-050: Worktree-aware event-log resolution
-- **Status:** superseded
-- **Superseded-by:** ADR-094
 - **Date:** 2026-05-16
 - **Section:** Iterate — bug: events.jsonl worktree-awareness + dashboard run_id WARN
 - **Run-ID:** iterate-2026-05-16-fix-events-worktree-aware
@@ -1254,7 +1252,6 @@ shipwright/
 - **Date:** 2026-05-29
 - **Section:** shared/scripts/lib/events_log.py
 - **Run-ID:** iterate-2026-05-29-events-jsonl-worktree-commit
-- **Supersedes:** ADR-050
 - **Context:** In a worktree iterate, resolve_events_path redirected the work_completed event write to the MAIN repo via git --git-common-dir. F6 staged an explicit per-path list excluding events.jsonl, so the event landed as an uncommitted line in the main tree, never entered the PR, and needed a manual chore(events) backfill (tracked-file drift; PR #70 wipe incident).
 - **Decision:** resolve_events_path (+ compliance parity _resolve_events_path) now return project_root/EVENT_FILE literally. The event is recorded into the worktree's own log at F5b, staged by F6, and ships in the PR. F6.5 SHA-patch + F7/F7b seal are skipped for the worktree flow (event ships commit=''; linkage via Run-ID footer + adr_id). check_events_has_commit asserts a tracked log's event is in the committed HEAD blob (AC4).
 - **Commit:** (assigned post-merge)
@@ -3692,8 +3689,6 @@ shipwright/
 ---
 
 ### ADR-282: Diff-coverage CI gate: warn-only --fail-under=80, hard flip deferred
-- **Status:** superseded
-- **Superseded-by:** ADR-288
 - **Date:** 2026-07-05
 - **Section:** Iterate — change: diff-coverage CI gate (Phase 4, warn-only)
 - **Run-ID:** iterate-2026-07-05-diff-coverage-ci-gate
@@ -3774,7 +3769,6 @@ shipwright/
 - **Date:** 2026-07-06
 - **Section:** Iterate — change: diff-coverage hard flip
 - **Run-ID:** iterate-2026-07-06-diff-coverage-hard-flip
-- **Supersedes:** ADR-282
 - **Context:** The warn-only diff-coverage gate proved its teeth: the tested wrapper (#328) + real-PR replay corpus (#329) showed 4 pass / 1 legitimate fail at 80% on real traffic, with path alignment verified on shared/ and plugin tiers. The settling window is over.
 - **Decision:** Drop continue-on-error from the ci.yml 'Diff coverage (gate)' step and remove its ci_gate_allowlist entry, so a PR with < 80% changed-line coverage BLOCKS merge. The CI-gate guard's reverse-drift + stale-entry checks then enforce the step stays gating.
 - **Commit:** (assigned post-merge)
@@ -5215,8 +5209,6 @@ shipwright/
 ---
 
 ### ADR-397: Tier-3 PR-review gate: DeepSeek model swap with reused ZDR routing
-- **Status:** superseded
-- **Superseded-by:** ADR-403
 - **Date:** 2026-08-31
 - **Section:** Iterate — change: PR-review DeepSeek model swap
 - **Run-ID:** iterate-2026-08-31-pr-review-deepseek-model
@@ -5303,7 +5295,6 @@ shipwright/
 - **Date:** 2026-09-03
 - **Section:** pr_review/model-default
 - **Run-ID:** iterate-2026-09-03-pr-review-sonnet-default
-- **Supersedes:** ADR-397
 - **Context:** GLM 5.3 silently hangs mid-review (no error output, 90-170s then exit 1), reproduced 4x on webui PR #416 while sibling PRs succeeded -- traced to the ZDR routing pool's allow_fallbacks:false, 2-reseller-only constraint. Full detail: see spec-ref ADR.
 - **Decision:** Default swapped to openai/gpt-5.6-luna, not a Sonnet-5 rollback -- empirically near-identical coding-review benchmark scores at ~1/15th the price, plus 3-host provider diversity vs the 2-reseller ZDR pool. Full detail: see spec-ref ADR.
 - **Commit:** (assigned post-merge)

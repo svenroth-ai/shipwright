@@ -45,6 +45,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-047 2026-05-14 Triage producers iterate 2: security + performance + F0.5 + drift wiring
 - ADR-048 2026-05-15 Worktree-aware RTM data collection: 6-column FR tables + git-common-dir event log
 - ADR-049 2026-05-16 Unconditional worktree isolation for /shipwright-iterate
+- ADR-050 2026-05-16 Worktree-aware event-log resolution
 - ADR-051 2026-05-16 Adopt seeds External Review on; drops dead plan-config key
 - ADR-052 2026-05-16 Triage detectors: canonical drift dedup keys + drift/F0.5 auto-resolve
 - ADR-053 2026-05-16 Enforce spec-impact classification on every feature/change iterate
@@ -272,6 +273,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-279 2026-07-04 Plain-language copy layer for the grade report (marketing instrument)
 - ADR-280 2026-07-04 Tier-3 PR review filters generated files from the diff before truncation
 - ADR-281 2026-07-04 Prompt-scan matches executable code, not string/comment token text
+- ADR-282 2026-07-05 Diff-coverage CI gate: warn-only --fail-under=80, hard flip deferred
 - ADR-283 2026-07-05 Mode-dependent honest-ceiling note; drop BP-2 codename from provenance
 - ADR-284 2026-07-05 Import engine_bridge normally in authoritative tests
 - ADR-285 2026-07-07 Guard phase_session_start + self-heal cache/shipwright/plugins/
@@ -385,6 +387,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-394 2026-08-28 Decode captured subprocess stdout as UTF-8 with replacement in the release-notes c…
 - ADR-395 2026-08-29 Compliance-update subprocess calls launch via the compliance plugin's own uv venv
 - ADR-396 2026-08-31 Surface update_compliance.py's stdout diagnostic on caller failure
+- ADR-397 2026-08-31 Tier-3 PR-review gate: DeepSeek model swap with reused ZDR routing
 - ADR-398 2026-09-01 Declare this monorepo's own release manifests and bump multi-occurrence version fi…
 - ADR-399 2026-09-01 Retry-on-empty-reply budgeted by llm_client.max_retries + loud partial degradation
 - ADR-400 2026-09-02 Replace DeepSeek with GLM 5.3 as the plan/code-review cascade's second reviewer

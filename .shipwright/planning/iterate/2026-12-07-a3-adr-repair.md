@@ -30,9 +30,13 @@ then one reading of all in-force titles by subject, then the bodies of every can
 code where the claim is about code. A pair is marked only when the later entry replaces the whole of what the earlier
 one decided. Done by the unit's own model, no fan-out.
 
-### Marked (11 pairs, evidence in the plan)
-397 to 403, 403 to 536, 523 to 731, 019 to 030, 054 to 346, 050 to 094, 115 to 216, 149 to 160, 282 to 288,
-488 to 506, 702 to 744.
+### Marked (8 pairs, evidence in the plan)
+403 to 536, 523 to 731, 019 to 030, 054 to 346, 115 to 216, 149 to 160, 488 to 506, 702 to 744.
+
+Re-checked after the spec review rejected 397 to 403 and 050 to 094 (both left a live part of the older decision).
+The same rule, current code included, also removed 282 to 288. Judgement calls kept: 054 to 346 (the git root helper
+054 extracted lives on elsewhere as a utility; the drop-folder decision itself is reversed) and 523 to 731 (523 also
+noted that the PR-review Luna slug does not move, which is no rule of its own).
 
 ### Deviation from the brief's named chain
 The brief names `397 > 400 > 403 > 507 > 523 > 731`. The entries do not carry it:
@@ -40,12 +44,15 @@ The brief names `397 > 400 > 403 > 507 > 523 > 731`. The entries do not carry it
   model. ADR-397 and ADR-403 are about the PR-review gate. Marking it would hide a decision in force.
 - **ADR-507** renames several models at once. Its Opus 5.5 part and "keep retired ids priced" still hold; only its Sol
   part was moved on by ADR-523.
-So the chain is marked as two lines (397 > 403 > 536 and 523 > 731), and 400 and 507 stay in force.
+So the chain is marked as two lines (403 > 536 and 523 > 731); 397, 400 and 507 stay in force.
 
 ### Unsure or partial, not marked (for the PR body)
 | Pair | Why not marked |
 |---|---|
 | 397 / 400, 400 / 403 | different component; 400 still in force |
+| 397 / 403 | 403 changes only the default model; the zero-data-retention model policy of 397 is live (`pr_review_model_policy.resolve_extra_body`) |
+| 050 / 094 | 094 keeps 050's leak-guard exemption (`worktree_isolation._MAIN_TREE_WRITE_EXEMPT`); the dashboard run_id part is untouched |
+| 282 / 288 | 288 makes the gate blocking; 282 also ties the threshold to the grade's warning threshold, which still holds (`ci.yml` comment, `_DIFF_COV_WARN_THRESHOLD`) |
 | 403 / 507, 507 / 523 | 507 replaces nothing wholly and is only partly replaced |
 | 020 / 030 | 030 retires the installer; 020's rule to quote placeholder paths still holds |
 | 043 / 565 | 565 removes the review workflows; the CI templates of 043 stay |
@@ -127,7 +134,7 @@ index refresh failure, malformed plan, stale text in the log, repeatability clai
 architecture-internal-reviewer: approve. Build it; keep the script with a stated reason; apply only evidenced links.
 
 ## Self-Review
-1. Spec compliance: pass - fences, ten stubs and eleven pairs as listed, no extra feature.
+1. Spec compliance: pass - fences, ten stubs and eight pairs as listed, no extra feature.
 2. Error handling: pass - refusals write nothing (tests).
 3. Security basics: pass - reads a plan and the log, writes the log; no secrets.
 4. Test quality: pass - behaviour on files, error paths included.
