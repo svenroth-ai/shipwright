@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Answer:** Yes \u2014 this is mostly a one-off sweep, and the only permanent additions (a rule constant and help wording) are the minimum that makes the sweep stick; nothing here needs a new standing mechanism.\n\n2. **The smallest thing that would do:** exactly what is proposed: a single applied sweep driven by a committed JSON list, recoverable from git, plus one shared sentence (the `RETENTION_RULE` constant) in the writers' help \u2014 so the log doesn't refill with non-decisions. Extending the *existing* A3 repair script with a `stubs` section is the right home; no new tool.\n\n3. **What it costs to keep:** the retention wording must stay in sync in two writers' help and F3 (one constant mitigates this); the stub format becomes a de-facto schema that `is_stub` readers and the WebUI parser must keep accepting; the index ceiling will be hit again in roughly six weeks, at which point someone must re-run a sweep \u2014 a human has to notice.\n\n4. **What it forecloses:** none identified. Option 4 (automatic retirement) would have foreclosed manual review of what gets cut; not building it is the right call.\n\n5. **Findings:**\n\n- Category: proportionality\n- Severity: low\n- Finding: The brief's own arithmetic (ceiling reached in ~six weeks at current entry rate) means this sweep buys six weeks, not a durable fix, and it must be repeated by hand.\n- Suggestion: Ship as proposed, but treat the ~189-line headroom as the deadline for deciding between a periodic re-sweep and unit A5's mechanism; a decision-log entry recording that deadline would keep the recurrence from being noticed only when the ceiling breaks a gate.\n\n- Category: ownership\n- Severity: low\n- Finding: The stub detection (status-required `is_stub`) is now load-bearing for several readers; if a future writer emits a short entry that matches the stub shape, readers will misclassify it.\n- Suggestion: State in F3/writer help that an in-force entry must carry at least one non-field line (a decision sentence), so the stub shape stays unambiguous.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. Take option 3 and apply the retention rule through the existing repair tool and decision writers.\n\nUse the committed list for a one-time sweep, preserving entry numbers and reader-facing fields, and put the classification rule in the writers\u2019 help and recording instructions.\n\nMaintainers own classification at write time and any future sweep. Stubbing leaves the entry count intact, so the existing index ceiling remains a separate concern.\n\n**What it forecloses** \u2014 Reading retired rationale directly in the current log. Git history retains the original text.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a4-adr-retention",
+    "at": "2026-12-07T07:15:52.296275+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

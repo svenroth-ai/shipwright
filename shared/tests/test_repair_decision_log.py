@@ -214,8 +214,8 @@ def test_no_two_entries_of_this_repo_have_identical_bodies():
     seen: dict[str, list[str]] = {}
     for e in _live():
         lines = [t.strip() for _, t in e.body if t.strip() and t.strip() != "---"]
-        if all(t.startswith(("- **Status", "- **Superseded-by", "- **Date")) for t in lines):
-            continue  # a stub: only fields, so two of them may well read alike
+        if repair.is_stub(e):
+            continue  # only fields, so two of them may well read alike
         seen.setdefault("\n".join(lines), []).append(e.ref)
     assert [refs for refs in seen.values() if len(refs) > 1] == []
 

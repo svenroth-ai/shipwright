@@ -1,0 +1,118 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-a4-adr-retention",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 31128,
+      "skipped": 94,
+      "total": 31222
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 707,
+      "skipped": 1,
+      "total": 708
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [
+      "WebUI browser specs mission-decisions-drops and A16 not run (other repository, own fixtures)"
+    ],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --extra dev python -m pytest shared/tests/test_repair_decision_log_retention.py shared/tests/test_repair_decision_log.py shared/tests/test_decision_tools_state_retention_rule.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-a4-adr-retention/a4-junit.xml",
+      "exit_code": 0,
+      "tests_run": 44,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-07-a4-adr-retention/surface_verification.log",
+      "timestamp": "2026-12-07T07:25:58.165Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a stub keeps the fields its readers use, LF and CRLF, second run changes nothing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_a_stub_keeps_the_fields_its_readers_use PASSED"
+        },
+        {
+          "behavior": "a wrong class, a replacing entry, a code block or an unknown entry is refused and nothing is written",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_a_refused_stub_changes_nothing PASSED"
+        },
+        {
+          "behavior": "a plan design decision keeps its text",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_a_plan_design_decision_keeps_its_text PASSED"
+        },
+        {
+          "behavior": "a bare last heading and a placeholder commit are handled",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_a_bare_last_heading_and_a_placeholder_commit PASSED"
+        },
+        {
+          "behavior": "a stub without evidence is refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_a_stub_without_evidence_is_refused PASSED"
+        },
+        {
+          "behavior": "every listed entry of this repository is a stub and the index stays under the ceiling",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_repair_decision_log_retention.py::test_every_listed_entry_of_this_repo_is_a_stub_of_its_class PASSED"
+        },
+        {
+          "behavior": "both decision writers print the rule in their help",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_tools_state_retention_rule.py::test_the_help_states_what_is_not_a_decision PASSED"
+        },
+        {
+          "behavior": "the rule names the finished work and how to record it",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_tools_state_retention_rule.py::test_the_rule_names_the_finished_work_and_the_way_to_record_it PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 8,
+        "tested": 8,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-07-a4-adr-retention",
+    "commit": "ab2eba4113baaade4aa79d5420539e044fbeaaca",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

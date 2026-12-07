@@ -14,7 +14,13 @@ replaced entry only while it records the successor; this tool does what is left:
   A line only the copy has refuses the item, unless ``"keep": [line]`` carries it
   into the stub or ``"paraphrase": "why"`` names the copy as a rewording;
 * ``links``: ``[{"old": "ADR-1", "new": "ADR-2", "evidence": "..."}]`` marks an
-  existing pair on both sides.
+  existing pair on both sides;
+* ``stubs``: ``[{"entry": "ADR-1", "class": "split", "evidence": "..."}]`` cuts an
+  entry down to its heading and the fields its readers use
+  (``decision_log_stubs``). Class
+  ``superseded`` takes an entry the log already marks as replaced; the classes in
+  ``FINISHED_WORK`` take a record of finished work and mark it ``deprecated``
+  (``lib/adr_retention``). The removed text stays in git history only.
 
 Which entry duplicates or replaces which is a judgement made in the plan; code
 only checks that it can be applied. Without ``--apply`` nothing is written. A
@@ -32,10 +38,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from decision_log_stubs import PlanError, eol_of, is_stub, one, stub_entry  # noqa: E402,F401
 # _FENCE_RE is the parser's own fence rule, imported although private: this tool
 # must agree with adr_entries on what is code. A change there applies here too.
-from lib.adr_entries import _FENCE_RE, Entry, id_key, parse_entries  # noqa: E402
+from lib.adr_entries import _FENCE_RE, Entry, id_key  # noqa: E402
 from lib.adr_supersede import (  # noqa: E402
     SupersedeError, log_lock_path, mark_superseded, resolve_targets, write_log,
 )
@@ -43,14 +51,9 @@ from lib.decision_log_index import DECISION_LOG_PATH, refresh_best_effort  # noq
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 
 _SHAPE = {"close_fences": ("after", "count"), "duplicates": ("stub", "of", "evidence"),
-          "links": ("old", "new", "evidence")}
-
+          "links": ("old", "new", "evidence"), "stubs": ("entry", "class", "evidence")}
 
 _ENTRY_HEAD = re.compile(r"^ {0,3}##+ (?:ADR|DR)-\d")
-
-
-class PlanError(ValueError):
-    """The plan cannot be applied to this log. Nothing was written."""
 
 
 def check_plan(plan: object) -> dict:
@@ -71,17 +74,6 @@ def check_plan(plan: object) -> dict:
             if "count" in keys and (type(item["count"]) is not int or item["count"] < 1):
                 raise PlanError(f"{section}: count must be a whole number from 1, got {item['count']!r}")
     return plan
-
-
-def _one(content: str, ref: str) -> tuple[int, Entry]:
-    found = [(i, e) for i, e in enumerate(parse_entries(content)) if e.key == id_key(ref)]
-    if len(found) != 1:
-        raise PlanError(f"{ref} appears {len(found)} times as an entry of the log, expected once")
-    return found[0]
-
-
-def _eol(line: str) -> str:
-    return "\r\n" if line.endswith("\r\n") else "\n"
 
 
 def _unclosed_fence(lines: list[str], at: int) -> str:
@@ -112,7 +104,7 @@ def close_fence(content: str, after: str, count: int) -> str:
     for hit in hits:  # in file order: closing one block changes what the next line is part of
         i = hit + added
         if fence := _unclosed_fence(lines, i):
-            eol = _eol(lines[i] if lines[i].endswith("\n") else lines[0])
+            eol = eol_of(lines[i] if lines[i].endswith("\n") else lines[0])
             if not lines[i].endswith("\n"):
                 lines[i] += eol
             lines.insert(i + 1, fence + eol)
@@ -127,8 +119,8 @@ def _text(lines: list[str], entry: Entry) -> list[str]:
 
 def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...] = (),
                    paraphrase: str = "") -> str:
-    _, copy = _one(content, stub)
-    _, kept = _one(content, original)
+    _, copy = one(content, stub)
+    _, kept = one(content, original)
     title = f"duplicate of {kept.ref}"
     lines = content.splitlines(keepends=True)
     own = _text(lines, copy)
@@ -147,7 +139,7 @@ def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...]
         carried |= {line for line in own if line.startswith("- **Date") and copy.date in line}
     if (lost := [line for line in own if line not in carried]) and not paraphrase.strip():
         raise PlanError(f"duplicates: {copy.ref} has lines {kept.ref} lacks; keep them or name a paraphrase: {lost}")
-    eol = _eol(lines[copy.start])
+    eol = eol_of(lines[copy.start])
     end = copy.end
     while end > copy.start + 1 and lines[end - 1].strip() in ("", "---"):
         end -= 1
@@ -159,8 +151,8 @@ def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...]
 
 
 def link(content: str, old: str, new: str) -> str:
-    at_old, target = _one(content, old)
-    at_new, successor = _one(content, new)
+    at_old, target = one(content, old)
+    at_new, successor = one(content, new)
     if at_new <= at_old:
         raise PlanError(f"links: {successor.ref} stands above {target.ref}; a successor is recorded later")
     if successor.status in ("rejected", "proposed"):
@@ -170,11 +162,11 @@ def link(content: str, old: str, new: str) -> str:
     resolve_targets(content, [target.ref], successor.ref)
     if target.status != "superseded" or id_key(successor.ref) not in [id_key(r) for r in target.superseded_by]:
         content = mark_superseded(content, [target.ref], successor.ref)
-    _, successor = _one(content, new)
+    _, successor = one(content, new)
     if target.key not in [id_key(r) for r in successor.supersedes]:
         lines = content.splitlines(keepends=True)
         at = next((i for i, text in successor.body if text.startswith("- **Context")), successor.start + 1)
-        lines.insert(at, f"- **Supersedes:** {target.ref}{_eol(lines[successor.start])}")
+        lines.insert(at, f"- **Supersedes:** {target.ref}{eol_of(lines[successor.start])}")
         content = "".join(lines)
     return content
 
@@ -188,6 +180,8 @@ def apply_plan(content: str, plan: dict) -> tuple[str, list[str]]:
                                              str(d.get("paraphrase", "")))) for d in plan.get("duplicates", [])]
     steps += [(f"{p['old']} superseded by {p['new']}: {p['evidence']}",
                lambda c, p=p: link(c, p["old"], p["new"])) for p in plan.get("links", [])]
+    steps += [(f"{s['entry']} becomes a stub ({s['class']}): {s['evidence']}",
+               lambda c, s=s: stub_entry(c, s["entry"], s["class"])) for s in plan.get("stubs", [])]
     changes: list[str] = []
     for label, step in steps:
         after = step(content)

@@ -319,7 +319,8 @@ def main() -> None:
     """CLI entry point."""
     import os
 
-    parser = argparse.ArgumentParser(description="Append a decision to the decision log")
+    from shared_lib_loader import load_shared_lib  # ADR-045: shadowing-proof
+    parser = argparse.ArgumentParser(description="Append a decision to the decision log", epilog=load_shared_lib("adr_retention").RETENTION_RULE)
     parser.add_argument("--project-root", default=None, help="Project root directory (default: CWD)")
     parser.add_argument("--section", required=True, help="Section reference (e.g. 'Build — 01-auth')")
     parser.add_argument("--commit", required=True, help="Commit hash")

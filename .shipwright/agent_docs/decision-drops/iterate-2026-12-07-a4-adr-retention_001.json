@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-a4-adr-retention",
+  "date": "2026-12-07",
+  "section": "agent-docs campaign A4",
+  "title": "A record of finished work is not a decision",
+  "context": "The decision log mixed decisions with records of finished work. Agents read its index before they work.",
+  "decision": "Records of finished work and replaced entries are cut to field-only stubs, number and title kept. Both decision writers print the rule; a rule that still holds is a decision and keeps its text.",
+  "consequences": "66 entries stubbed, 32 unsure ones kept; index 70231 to 64664 bytes. About 175 more lines fit under 80000, roughly five weeks, unless later runs retire entries or a write-time marker is built.",
+  "rationale": "Internal reviews: plan review moved 12 entries back to full text; architecture review (revise) asks for a write-time marker, left to the maintainer. External architecture review: both approve.",
+  "rejected": "Deleting entries; an archive file; automatic retirement at release; a write-time marker in this unit.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/iterate/2026-12-07-a4-adr-retention.md"
+}

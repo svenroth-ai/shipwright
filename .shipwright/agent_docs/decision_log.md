@@ -264,14 +264,9 @@ shipwright/
 ---
 
 ### ADR-017: Repo cleanup post self-adoption: webui drift, legacy plans, FR populate
+- **Status:** deprecated
 - **Date:** 2026-05-02
 - **Section:** Iterate — change: post-adoption framework cleanup
-- **Context:** Audit of the 2026-05-02 self-adoption surfaced 6 follow-up findings: stale webui sibling-directory references in CONTRIBUTING.md harvested into conventions.md, untracked legacy iterate plans, placeholder FR in spec.md, test-fixture noise in known_issues.md.
-- **Decision:** Manual cleanup only (no plugin code changes): rewrite CONTRIBUTING.md to point at separate shipwright-webui repo, re-generate conventions.md from clean source, commit legacy iterate plans in-place under .shipwright/planning/iterate/ with README, populate spec.md FR-01.01..FR-01.13 from enrichment.json, add disclaimer header to known_issues.md, update test_profile_matcher to expect python-plugin-monorepo match.
-- **Commit:** pending
-- **Rationale:** Re-generating adopt artifacts is safer than manual conventions.md edit because preserve_existing.py:22-23 documents that agent_docs are overwritten on re-run; manual edits would be silently overwritten next time anyone re-runs adopt.
-- **Consequences:** Repo state is now drift-free; 13 FRs available for RTM/compliance; 225 adopt tests green. Iterate 2 (adopt plugin durable fixes) is the second half of the post-adoption cleanup epic and addresses the framework-side root causes.
-- **Rejected:** Touch adopt plugin in this iterate (deferred to Iterate 2 with external review); invent a _archive/ directory pattern (no framework backing, kept iterate plans in-place).
 
 ---
 
@@ -292,12 +287,6 @@ shipwright/
 - **Superseded-by:** ADR-030
 - **Date:** 2026-05-02
 - **Section:** Iterate — bug: hook-installer-shape
-- **Context:** /shipwright-adopt installed the UserPromptSubmit hook in the legacy bare-command shape (top-level type/command keys); Claude Code's parser requires the canonical matcher-group shape with an inner hooks array. The shipwright monorepo's self-adopt produced a settings.json that Claude Code rejected with 'Expected array, but received undefined', killing all permissions and hooks for the project.
-- **Decision:** hook_installer.py now appends a matcher-group entry ({hooks:[{type,command}]}) instead of a bare command. The reader keeps both-shape detection for idempotency against settings.json files written by buggy pre-fix releases.
-- **Commit:** PENDING
-- **Rationale:** All plugin hooks.json files already use the canonical shape; the project-level installer was the lone outlier.
-- **Consequences:** Future /shipwright-adopt runs produce parseable settings.json. Existing buggy installs are detected as already_present so re-running install does not double-add. New regression test (test_detects_legacy_shape_a_install) locks in the backward-compat path.
-- **Rejected:** (a) Removing the hook entirely — no plugin hooks.json registers suggest_iterate, so this would silently delete the feature on every adopted project. (b) Switching the writer's command from CLAUDE_PLUGIN_ROOT to CLAUDE_PROJECT_DIR — that is a separate path-resolution bug deferred to its own iterate.
 
 ---
 
@@ -521,14 +510,10 @@ shipwright/
 ---
 
 ### ADR-038: F0.5 empirical-test backfill: drift-schutz + real subprocess probes + CLI audit chain
+- **Status:** deprecated
 - **Date:** 2026-05-06
 - **Section:** Iterate — change: e2e-gate-empirical-tests
-- **Context:** ADR-037 landed F0.5 with strong unit-test coverage but used --tests-run overrides everywhere. parse_tests_run never ran on real subprocess output, the four fail-closed conditions were never exercised through the verifier CLI, and there was no drift-schutz between Phase Matrix / F0.5 prose / design-and-testing.md.
-- **Decision:** Add three test files that close those gaps empirically. test_skill_e2e_gate_consistency.py (14 tests) is the drift canary across the three SSoTs. test_audit_e2e_integration.py (9 tests) spawns verify_iterate_finalization.py as a real subprocess and asserts exit codes for each fail-closed condition. Four real-subprocess tests in test_surface_verification.py exercise parse_tests_run + retry-cap against actual pytest invocations (greedy-filter, happy path, failed-test, slow-failing process).
 - **Commit:** 531171c61fad7a4f52ce8dbbe6ecae3339d5052c
-- **Rationale:** Plan §Verification listed seven items; six are now reduced to deterministic tests. The seventh (real medium+ webui iterate end-to-end) is deferred — no Playwright fixture exists in this monorepo and building one is its own iterate.
-- **Consequences:** F0.5 is now empirically validated end-to-end — parser, orchestrator, and CLI-level audit. The iterate skill's own test suite (226 plugin + 1349 shared) will fail loudly if any future edit drops the rename, the F0.5 section, the four fail-closed keywords, or the file-path-agnostic anchor in hooks-and-pipeline.md. Drift-test caught its own implementation bug (heading scan matching shell comments inside code fences) which is a free reminder that empirical probes find things unit tests can't.
-- **Rejected:** Building a Playwright fixture project just for this iterate (cost too high; defer until first real webui consumer needs it). Substring-only drift checks (anti-pattern from ADR-025; anchored on heading regex with code-fence skipping instead).
 
 ---
 
@@ -723,12 +708,6 @@ shipwright/
 - **Date:** 2026-05-19
 - **Section:** Iterate — bug: write_decision_drop.py not worktree-aware
 - **Run-ID:** iterate-2026-05-19-fix-decision-drop-worktree
-- **Context:** Since unconditional worktree isolation (ADR-049), iterate F3 runs inside an ephemeral git worktree. write_decision_drop.py joined project_root/.shipwright/agent_docs/decision-drops/ directly, so the drop landed in the worktree and was destroyed by 'git worktree remove' before /shipwright-changelog could aggregate it — every iterate ADR since ADR-049 was silently lost from decision_log.md.
-- **Decision:** Extracted resolve_main_repo_root (git-common-dir primitive) into lib/events_log.py; resolve_events_path now derives from it. write_decision_drop.drop_dir, aggregate_decisions.drop_dir, and the F11 verifier iterate_checks.check_adr_in_iterate_history all resolve the decision-drop dir against the MAIN repo via that primitive. A new SSoT meta-test (test_decision_drop_ssot.py) pins every drop-dir join.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Mirrors ADR-050: record_event.py already resolves the repo-scoped event log via resolve_events_path. The decision-drop staging dir is repo-scoped for the same reason; producer, aggregator, and F11 verifier must agree on its location or ADRs vanish.
-- **Consequences:** Iterate ADRs written from a worktree now survive cleanup and aggregate into decision_log.md. decision_log.md and architecture.md stay project_root-relative (tracked, per-checkout). Non-git / broken-git callers fall back to project_root (behavior unchanged). decision-drops/ stays gitignored; drops in the main repo are invisible to the F0/F11 leak-guard.
-- **Rejected:** Un-gitignoring decision-drops/ and committing drops per-branch — rejected: drops are Staging, aggregated then deleted at release; committing creates merge churn (launch-prep plan keeps them gitignored). A single resolve_drop_dir SSoT module — deferred; the two drop_dir copies are pinned identical by a parametrized drift test plus the SSoT meta-test.
 
 ---
 
@@ -1186,26 +1165,18 @@ shipwright/
 ---
 
 ### ADR-089: Guide + README refresh for Campaign A+B (post-v0.22.0)
+- **Status:** deprecated
 - **Date:** 2026-05-27
 - **Section:** docs
 - **Run-ID:** iterate-2026-05-27-guide-readme-refresh
-- **Context:** docs/guide.md last updated at 388fa55 (Iterate C.1); 91 commits + 5 ADRs (060/061/062/089/090) + Campaign A (foundation/review/defense) + Campaign B (SKILL.md splits, shared/contracts, B3 bloat column, B4-B7 module splits) landed since. Compliance section still claimed only Groups C+F shipped.
-- **Decision:** Refresh guide §4.10 (all 8 audit groups + bloat dashboard column), §7.5 (300/400 LOC + anti-ratchet), §8 (F7b sealing + runtime/snapshot split + merge-not-rebase), §9 (bloat hook + suppression syntax + plugin-cache sync), §10 (agent_docs/runtime + ADR spec folder). README: add shared/contracts + glossary + constitution to architecture tree; add bloat anti-ratchet row to hooks table; link glossary + constitution + ADR folder under Other references.
-- **Commit:** (assigned post-merge)
-- **Consequences:** User-facing docs now reflect post-v0.22.0 state. Operators see all 8 audit groups marked shipped, learn the runtime/tracked split, find the install-hooks one-liner, and have a pointer to the bloat exception ADR template. INDEX.md regenerates on next /shipwright-changelog release.
 
 ---
 
 ### ADR-090: Refresh SBOM after syncing dev extras across plugin workspaces
+- **Status:** deprecated
 - **Date:** 2026-05-27
 - **Section:** compliance/sbom
 - **Run-ID:** iterate-2026-05-27-sbom-license-resolve
-- **Context:** Stale SBOM triage cluster (2026-05-23) flagged pytest/pytest-mock as undeclared across 9 plugin workspaces. The Python license resolver reads <manifest>/.venv/<pkg>-*.dist-info METADATA; affected plugins were synced without --extra dev so no dist-info existed. Both packages declare MIT in their installed METADATA.
-- **Decision:** Run uv sync --extra dev across the 10 affected plugin workspaces + root, then regenerate compliance docs. No code change required.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Resolver behavior is correct (ADR-056: pinned to per-manifest .venv METADATA). The triage launchPayload itself prescribes uv sync --extra dev as the remediation. No code defect — purely stale local state.
-- **Consequences:** SBOM: 0 unknown licenses (was 3). Triage inbox: 0 pending sbom items (was 4). All licenses now resolve as MIT or Apache-2.0. .venv directories are gitignored, so only the regenerated compliance docs appear in the diff.
-- **Rejected:** (a) Change resolver to distinguish 'unknown' vs 'not-installed' — overkill for a self-clearing symptom. (b) Hard-code license allowlist — maintenance burden when new dev deps land.
 
 ---
 
@@ -1338,14 +1309,10 @@ shipwright/
 ---
 
 ### ADR-101: Align stale record_event tests to the C.1 FR-gate (gates all iterates)
+- **Status:** deprecated
 - **Date:** 2026-05-30
 - **Section:** testing/record-event-fr-gate-tests
 - **Run-ID:** iterate-2026-05-30-record-event-test-failures
-- **Context:** 7 tests in shared/scripts/tools/tests/test_record_event.py failed locally (rc=1, fr_gate_unclassified) while CI was green. Root cause: the Iterate C.1 FR-gate (decision_log: broader than the spec-impact gate, applies to ALL iterates incl. bug/intentless, requires --affected-frs/--new-frs OR --change-type+--none-reason) was added, but these tests predate it and assert the old exemptions. CI never caught it because ci.yml only runs plugins/*/tests/ + integration-tests/, never shared/.
-- **Decision:** Fix the tests, not the gate (gate behaves as designed per decision_log + F7.md). Cluster A (4 changed-files feature tests): add --change-type tooling --none-reason to classify the iterate event. Cluster B (3 SpecImpactGate exemption tests): invert to assert the FR-gate now rejects unclassified bug/intentless iterates and that spec-impact-justification alone does not satisfy the broader FR-gate. Updated class/section docs to the two-gate model.
-- **Commit:** (assigned post-merge)
-- **Consequences:** test_record_event.py is 51/51 green and now pins the C.1 contract. The CI gap (shared/ tests unrun) + shared collection-layout collisions are tracked as triage trg-f363b1ab for a follow-up iterate. Bumped the ADR-092 bloat exception current 791->810.
-- **Rejected:** Patching the gate to re-exempt bug/intentless (contradicts C.1 intent); wiring shared/ into CI now (blocked by 11 collection errors — separate effort).
 
 ---
 
@@ -1528,24 +1495,14 @@ shipwright/
 - **Date:** 2026-05-31
 - **Section:** Iterate — bug: plugin-sync triage main-repo redirect
 - **Run-ID:** iterate-2026-05-31-plugin-sync-triage-main-repo
-- **Context:** In an iterate-worktree session, _emit_triage in plugin_sync_reminder_on_stop.py wrote its plugin-sync triage item to the worktree-local .shipwright/triage.jsonl, which is gitignored and discarded by git worktree remove after PR merge. The durable follow-up handle the WebUI/RTM read was lost.
-- **Decision:** Resolve the MAIN repo root via lib.events_log.resolve_main_repo_root for the _emit_triage append only (triage_root = resolve_main_repo_root(project_root) or project_root). The reminder banner and once-per-session sentinel still key off the worktree root.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Triage items are an append-only audit trail and must live in the main-repo log; the decision-drop writer already solved the identical worktree problem with git-common-dir.
-- **Consequences:** plugin-sync cache-drift triage items now survive worktree cleanup; non-git/plain-checkout behaviour is unchanged via the or-project_root fallback. Mirrors the decision-drop resolver.
-- **Rejected:** Keeping the worktree path (loses the item); copying on worktree teardown (fragile, no teardown hook).
 
 ---
 
 ### ADR-116: Document the gating ruff lint step in CLAUDE.md
+- **Status:** deprecated
 - **Date:** 2026-06-01
 - **Section:** CLAUDE.md / Development
 - **Run-ID:** iterate-2026-06-01-refresh-claudemd-lint-gate
-- **Context:** The SessionStart timestamp-drift heuristic flagged CLAUDE.md as stale because pyproject.toml changed more recently; the real delta was the 2026-05-31 CI ruff lint gate (uvx ruff@0.15.15 check . in ci.yml, curated ruleset in [tool.ruff.lint]), which CLAUDE.md documented nowhere.
-- **Decision:** Add a 'Lint is a hard CI gate' note to CLAUDE.md's Development section reflecting the actual ci.yml step and the curated, pinned ruleset, rather than a no-op mtime touch.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Drift was a timestamp false-positive for architectural content (structure/stack/commands verified accurate); the one real gap was the undocumented lint gate.
-- **Consequences:** Contributors see the gating lint locally before pushing; the recurring drift false-positive is silenced by genuine content. No code/behavior change.
 
 ---
 
@@ -1812,28 +1769,18 @@ shipwright/
 ---
 
 ### ADR-137: Adopt docs: triage.jsonl is tracked, not gitignored
+- **Status:** deprecated
 - **Date:** 2026-06-06
 - **Section:** Iterate — change: adopt wiring for tracked triage.jsonl (D)
 - **Run-ID:** iterate-2026-06-06-triage-adopt-project-wiring
-- **Context:** Campaign C1 made triage.jsonl tracked; the adopt skill (SKILL.md E.16 + step-e16 reference) still claimed the scaffolder gitignores it.
-- **Decision:** Update adopt skill docs: scaffolder ignores .lock + GC .bak only + self-heals a stale bare triage.jsonl line; triage.jsonl is the tracked SSoT (canonical negation), committed in Step H. Project unchanged (negation + lazy creation + F6 already cover it).
-- **Commit:** (assigned post-merge)
-- **Rationale:** C1 scaffolder fix + gitignore_canon propagation already make it work; D is doc accuracy.
-- **Consequences:** Adopted repos now correctly track + commit triage.jsonl. No code change (C1 fixed the scaffolder). plugin_sync_reminder docstring cleanup deferred to E.
-- **Rejected:** Add scaffold_triage_inbox to project step-7 (YAGNI — project works via negation + lazy creation + F6).
 
 ---
 
 ### ADR-138: Commit canonical tracked triage.jsonl; skip SBOM re-emit step
+- **Status:** deprecated
 - **Date:** 2026-06-07
 - **Section:** Iterate — change: triage docs + monorepo migration (campaign E)
 - **Run-ID:** iterate-2026-06-07-triage-docs-monorepo-migration
-- **Context:** Campaign 2026-06-05-track-triage-jsonl C1/C2 made triage.jsonl trackable but the canonical backlog was never committed; the tracked triage_inbox.md diverged from the WebUI. E (final sub-iterate) migrates the canonical pile and fixes stale 'triage is gitignored' docs.
-- **Decision:** GC'd main's live pile (179->126, dropping 53 pure machine-churn dismissals via triage_gc --apply with .bak), copied the canonical jsonl into E's worktree, regenerated triage_inbox.md, and ship both in this PR (option b). Skipped spec Part-2 step 1 (update_compliance SBOM re-emit).
-- **Commit:** (assigned post-merge)
-- **Rationale:** Step 1 was unnecessary: 0 open SBOM items remained (the re-emit/dismiss cycle already ran in background), and running update_compliance would dirty main's clean compliance MDs and trip the F0 leak-guard. GC verified by diff invariants (0 open/promoted lost, validator clean).
-- **Consequences:** Committed triage.jsonl + triage_inbox.md now match the WebUI (11 open items); the original divergence is closed. Future iterates inherit the canonical pile; producers append per-tree, F6 commits, the churn resolver unions concurrent appends.
-- **Rejected:** Direct branch-first commit on main (option a): rejected — option b keeps it in the normal PR/review flow. Untracking the .md (campaign Option A): rejected earlier — leaves nothing about the backlog in the repo.
 
 ---
 
@@ -1966,12 +1913,6 @@ shipwright/
 - **Date:** 2026-06-07
 - **Section:** iterate
 - **Run-ID:** iterate-2026-06-07-track-campaign-status-backfill
-- **Context:** status.json is the WebUI-authoritative per-sub SSoT (campaign-store.ts / PR #143) but the producer never commits it, so the board is wrong on a fresh clone / deployed WebUI. Two completed campaigns (detective-realign, track-triage-jsonl) had untracked status.json.
-- **Decision:** Commit the two completed campaigns' status.json as a stopgap. Defer the durable producer-side fix (Hybrid B/A: work_completed event self-ID stamp + regenerate-from-events + churn resolver) to the public-launch milestone when a deployed/shared board becomes a live consumer.
-- **Commit:** (assigned post-merge)
-- **Rationale:** P3/low; campaigns are a minority of work and the pain only manifests on cross-machine reads; a one-line manual git-add is a working stopgap; building infra ahead of its live consumer is premature.
-- **Consequences:** Fresh-clone/deployed board now correct for these two campaigns. Future campaigns still need a manual git-add stopgap until the durable fix ships; anchor trg-fda5f7a3 stays open with that trigger.
-- **Rejected:** Build the full Hybrid B/A campaign now (no live deployed consumer yet); promote campaign.md to status SSoT (contradicts the status.json-authoritative contract).
 
 ---
 
@@ -2325,15 +2266,10 @@ shipwright/
 ---
 
 ### ADR-177: End-to-end parallel-merge cascade integration test
+- **Status:** deprecated
 - **Date:** 2026-06-12
 - **Section:** shared/tests/test_parallel_merge_cascade_integration.py
 - **Run-ID:** iterate-2026-06-12-cascade-integration-test
-- **Context:** The auto-merge churn cascade (PRs #199-#211) had three artifact classes that conflict when parallel iterate branches merge serially — curated agent-docs (architecture.md bullets), regenerated churn snapshots (compliance MDs), and append-log JSONL — each fixed by a different mechanism (merge=union / integrate_main regenerate / merge=union) and proven INDIVIDUALLY by unit tests. The COMBINED end-to-end behavior across N serially-drained branches was never proven together.
-- **Decision:** Add shared/tests/test_parallel_merge_cascade_integration.py: real-git, NOT slow (so it gates in CI). Case A = three concurrent non-campaign iterates drained one-by-one via integrate_main; Case B = a campaign of three sub-iterates drained serially (adds the per-tree status.json projection from the union'd event log). Both assert all three artifact classes resolve together — no conflict markers, no stale, the run's own work_completed event survives.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Integration-level test of a cross-component contract; placed in shared/tests (fixtures + machinery live there), unmarked so CI's shared/tests step runs it. Regenerate is mocked (producers have their own tests) — this proves the merge orchestration, not producer internals.
-- **Consequences:** Empirical proof that the union (#213) + serial-integrate (#212) fixes COMPOSE for parallel + campaign. Reuses the git_origin_repo/make_worktree fixtures + integrate_main (the engine behind the F11 ensure_current guard AND the campaign drain). 189 LOC, ~3.6s.
-- **Rejected:** Mark it slow (CI excludes slow -> it would never gate). A real --autonomous campaign as the test (no Task tool / agent in pytest; the serial-drain ENGINE integrate_main IS the testable core). Follow-up: a cross_component risk-flag that requires integration coverage for such changes.
 
 ---
 
@@ -2628,28 +2564,18 @@ shipwright/
 ---
 
 ### ADR-200: Concise README Get-Started + GitHub/auto-merge guide + marketplace parity
+- **Status:** deprecated
 - **Date:** 2026-06-13
 - **Section:** Iterate — change: docs install/Get-Started + marketplace metadata
 - **Run-ID:** iterate-2026-06-13-docs-install-github-automerge
-- **Context:** README led with bash-only install.sh as 'recommended' (broken for Windows non-experts, contradicting guide 2.3), had no Update/GitHub/auto-merge path, and marketplace.json had drifted: 12 plugin-version mismatches plus a stale 'Aikido API' security description.
-- **Decision:** Rewrote the README install area into a concise 5-step Get-Started (marketplace CLI first) that links into the guide; added guide 2.9 Connect GitHub + 2.10 Enable auto-merge; synced marketplace.json plugin versions to plugin.json and corrected the security description to the OSS-default chain; bumped install.sh Node advisory 18 to 20.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Marketplace CLI is the cross-platform recommended path per guide 2.3; plugin versions resolve from plugin.json (marketplace.json fields are cosmetic but sync_check enforces parity).
-- **Consequences:** sync_check now passes 6/6 (was 12 version mismatches). Non-experts get a copy-paste path to a self-merging pipeline. marketplace.json top-level version left at 0.5.0 (no consumer; not release-tracked).
-- **Rejected:** Bumping marketplace top-level version to release v0.25.0 (no convention/consumer); duplicating full install steps into the README instead of linking (chose concise+links per user).
 
 ---
 
 ### ADR-201: guide.md aligned to code/ADRs (21 fixes)
+- **Status:** deprecated
 - **Date:** 2026-06-13
 - **Section:** Iterate — change: guide.md correctness audit
 - **Run-ID:** iterate-2026-06-13-guide-correctness-audit
-- **Context:** Prior install-only iterate #228 verified only guide.md Ch 2/12; the rest was never checked against code. A 7-agent audit found 21 discrepancies (e.g. '7 check groups' vs 8; '8 risk flags' vs 11; '20/16' tier split vs 24/12; stale build-branch form; 'sprint' agent-doc; F5 marker oracle; OSS-default precedence).
-- **Decision:** Corrected all 21 in docs/guide.md (Ch1/4/6/8/9/10/11 + Appendices A/B) plus one glossary branch-form instance. No code changed.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The guide is the public-facing SSoT; drift accreted across 25 releases. Fixed the doc to the verified code.
-- **Consequences:** guide.md now matches PIPELINE_STEPS, the 11-flag risk taxonomy, the 24/12 phase-quality tier split, the 8 compliance groups (A-H), and the real build branch/review/handoff behavior.
-- **Rejected:** Silently editing code to match the doc (masks real code bugs); fixing code+doc in one PR (mixes concerns). 6 code/SKILL.md drift items deferred to a separate follow-up iterate.
 
 ---
 
@@ -2667,15 +2593,10 @@ shipwright/
 ---
 
 ### ADR-203: Split oversize gate modules to ratchet bloat baselines
+- **Status:** deprecated
 - **Date:** 2026-06-13
 - **Section:** Iterate — change: extract risk detectors + integration-coverage verifier
 - **Run-ID:** iterate-2026-06-13-risk-detector-extract
-- **Context:** The cross_component gate (#218) pushed two already-oversize files further past the 300-LOC limit: classify_complexity.py (430, grandfathered) and iterate_checks.py (1244, exception ADR-093). The additions were load-bearing gate logic, so the proportionate fix is relocation, not removal.
-- **Decision:** Move the diff-driven risk detectors to a new risk_detectors.py (re-exported by classify_complexity) and the integration-coverage gate to integration_coverage.py plus a shared git_helpers.py (re-exported by iterate_checks). Verbatim code, no behavior change. Ratchet baselines: classify_complexity 430->330, iterate_checks 1244->1122.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The classify_complexity split mirrors the existing complexity_vocabulary extraction idiom, and the contract docstring explicitly blesses internal module splits. git_helpers is a neutral shared home so the new verifier sub-module and iterate_checks share one git-wrapper copy without a circular import.
-- **Consequences:** Both baselines tightened; the three new modules are <300 LOC (no baseline entries). Every prior import path (the iterate contract, cc.* attribute access, ic.* verifier symbols, the drift-sync test) still resolves via re-exports. No test changes required; full suite green.
-- **Rejected:** Putting git helpers in common.py (would ratchet it 764->~790, an anti-ratchet block); self-contained git-helper copies in integration_coverage.py (a 3rd _run_git copy alongside iterate_checks + spec_checks); rewriting the contract import source (unneeded — the re-export keeps the contract stable).
 
 ---
 
@@ -2706,15 +2627,10 @@ shipwright/
 ---
 
 ### ADR-206: Fix 6 source staleness items (C1–C6) found by the guide audit
+- **Status:** deprecated
 - **Date:** 2026-06-13
 - **Section:** Iterate — change: sync stale SKILL.md/code/config to the corrected guide
 - **Run-ID:** iterate-2026-06-13-skill-doc-staleness-sync
-- **Context:** The guide-correctness audit (#230) surfaced 6 places where the SOURCE was stale and the guide was right: compliance SKILL.md (7 groups, omits H), run+build SKILL.md banners (sprint word, {project-slug}/NN-name branch), group_f.py F5 label, vite-hono.json Node 20-vs-22, glossary.md six-vs-seven phases.
-- **Decision:** Synced all 6 to current behavior: compliance SKILL.md now lists Group H (A–H); run SKILL.md agent-docs list drops 'sprint'; build SKILL.md banner + setup_implementation_session.py docstring use build/{slug}-{session-id}; group_f.py F5 label = 'Arch-impact drops vs architecture.md text'; vite-hono.json notes Node 22.x; glossary Phase = seven PIPELINE_STEPS, security/compliance out-of-band.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Closes the doc-vs-code loop from #230 on the code side; verified no test pins any changed string before editing.
-- **Consequences:** Source-of-truth docs/labels match the code and the guide. group_f.py edit is a same-line string (no LOC ratchet). No behavior change. Plugin/shared edits need update-marketplace.sh cache-sync after merge.
-- **Rejected:** Leaving the source stale (the guide would re-diverge); bundling into the #230 docs PR (mixes doc + code concerns).
 
 ---
 
@@ -2819,15 +2735,10 @@ shipwright/
 ---
 
 ### ADR-215: Tighten bloat baseline to actual LOC after shared-helper consolidation
+- **Status:** deprecated
 - **Date:** 2026-06-13
 - **Section:** Iterate — change: tighten bloat baseline (clear Group H2)
 - **Run-ID:** iterate-2026-06-13-tighten-bloat-baseline
-- **Context:** Group H2 detective audit flagged 12 baseline entries whose recorded current exceeded on-disk LOC after the shared-helper consolidation campaign shrank the files, leaving anti-ratchet slack (surface_verification.py 693 vs 463 = 230 lines of un-gated regrowth headroom).
-- **Decision:** Lowered current to measured LOC for the 9 still-oversize entries and removed the 3 entries now under the 300-line limit (events_log.py, append_changelog_entry.py, test_events_log.py).
-- **Commit:** (assigned post-merge)
-- **Rationale:** The anti-ratchet is a one-way downward ratchet; tightening after a shrink is the intended maintenance step (precedent PR #219). Pure gate-config data — no code or runtime behavior changed.
-- **Consequences:** Consolidation gains are locked in: a future edit regrowing any of these files past its tighter current trips the anti-ratchet. The 3 removed files re-cross as a fresh H1 crossing (ADR-gated) if they exceed 300 again.
-- **Rejected:** Auto-tightening on every iterate (churns the file, masks transient shrink-then-grow within a run); deferring (leaves the 230-line regrowth windows open).
 
 ---
 
@@ -2872,28 +2783,18 @@ shipwright/
 ---
 
 ### ADR-219: Document interleaved-serial as the canonical campaign run-model in the user guide
+- **Status:** deprecated
 - **Date:** 2026-06-14
 - **Section:** Iterate — change: campaign run-model docs
 - **Run-ID:** iterate-2026-06-14-campaign-runmodel-docs
-- **Context:** PR #246 made interleaved-serial the campaign default in code/agent-skill, but docs/guide.md (the primary user-facing doc) never explained how a campaign runs, and still listed the retired 'campaign drain' as a cross_component example.
-- **Decision:** Add a 'Campaign Mode' subsection to guide.md Chapter 8 (serial PR->CI-green->merge->next-from-fresh-main + the merge-theater rationale), sharpen the Appendix B iterate row, and replace the stale 'campaign drain' example with 'campaign orchestration (autonomous_loop)'.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Closes the human-doc gap surfaced when the last stacked-default campaign improvised interleaved-serial by hand; keeps guide.md consistent with references/campaign-mode.md.
-- **Consequences:** Humans and agents read the same canonical campaign run-model; the default is no longer something an orchestrating agent re-derives per run. Docs-only; no code/behavior change.
-- **Rejected:** Also editing the SKILL.md/risk_detectors.py 'campaign drain' comments — deferred (agent-side, escalates to cross_component + needs cache sync); kept out of this docs-only iterate.
 
 ---
 
 ### ADR-220: Tighten bloat baseline for autonomous_loop.py (440 to 436)
+- **Status:** deprecated
 - **Date:** 2026-06-14
 - **Section:** Iterate — change: tighten bloat baseline (autonomous_loop.py)
 - **Run-ID:** iterate-2026-06-14-tighten-bloat-baseline
-- **Context:** Group H2 ratchet-suggestion: shipwright_bloat_baseline.json recorded current=440 for shared/scripts/lib/autonomous_loop.py, but the file is now 436 lines (it shrank since the baseline was last stamped).
-- **Decision:** Lower the recorded current to 436 to match on-disk LOC, re-arming the anti-ratchet watermark at the lower mark.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Tightening to the measured LOC is the documented H2 remedy; anti-ratchet treats measured==current as a pass, only >current blocks.
-- **Consequences:** Future regrowth past 436 is now blocked by the anti-ratchet gate (was 440); the H2 finding clears. No runtime behavior changes.
-- **Rejected:** Leaving current=440, which keeps 4 lines of slack the file no longer uses and perpetuates the H2 finding.
 
 ---
 
@@ -2950,15 +2851,10 @@ shipwright/
 ---
 
 ### ADR-225: Tighten iterate_checks.py bloat-baseline entry to actual LOC
+- **Status:** deprecated
 - **Date:** 2026-06-15
 - **Section:** Iterate — change: tighten bloat baseline
 - **Run-ID:** iterate-2026-06-15-tighten-bloat-baseline
-- **Context:** Group-H2 detective audit flagged shipwright_bloat_baseline.json as over-recording shared/scripts/tools/verifiers/iterate_checks.py at 1122 lines while the file is 1121 — a prior iterate trimmed one line and never re-tightened the baseline.
-- **Decision:** Lower the entry's current from 1122 to 1121 so the recorded ceiling equals the on-disk newline count.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Anti-ratchet ceilings must track real reductions so a trimmed file cannot silently regrow into a stale higher baseline.
-- **Consequences:** H2 clears (0 over-recorded entries); the anti-ratchet ceiling now blocks any regrowth past 1121 (==cap passes, >cap blocks). No source or behavior change.
-- **Rejected:** Leave the baseline at 1122 — keeps a 1-line slack window that defeats the ratchet and re-triggers H2 on every audit.
 
 ---
 
@@ -3222,15 +3118,10 @@ shipwright/
 ---
 
 ### ADR-246: Refresh CI-security summary to the post-#272 clean scan
+- **Status:** deprecated
 - **Date:** 2026-06-28
 - **Section:** Iterate — change: CI-security summary refresh
 - **Run-ID:** iterate-2026-06-28-ci-security-refresh
-- **Context:** AR-10's committed ci-security.json ingested the last security.yml run (2026-06-22, pre-#272), showing 3 open high CVEs; #272 bumped cryptography+ws ~23h later, clearing them, but no main scan had run since.
-- **Decision:** Dispatched a fresh security.yml run on main (28333095923, 2026-06-28) and re-ran refresh_ci_security.py to ingest its 0-finding result.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The highs were already remediated; the grade was stale, not wrong-in-code. A re-scan is the honest correction, not another dep bump.
-- **Consequences:** ci-security.json + dashboard regenerate honestly: Security dimension 3-open-high → 0, Control Grade A 90 → A 100/100. No code/dependency change.
-- **Rejected:** Re-bumping cryptography/ws (redundant — #272 already did it); letting it self-heal on the next scan (user chose to correct the flagship grade now).
 
 ---
 
@@ -3352,15 +3243,10 @@ shipwright/
 ---
 
 ### ADR-256: Tighten bloat baseline current to on-disk LOC (Group H2)
+- **Status:** deprecated
 - **Date:** 2026-06-29
 - **Section:** Iterate — change: tighten bloat baseline
 - **Run-ID:** iterate-2026-06-29-tighten-bloat-baseline
-- **Context:** Group-H detective audit (H2) flagged 12 baseline entries whose recorded current floor exceeded actual on-disk LOC after upstream shrinks; the stale-high floors let those files creep back up un-flagged.
-- **Decision:** Lower each drifted entry's current to its canonical _file_newlines count via a byte-preserving JSON edit, tightening the anti-ratchet floor to match reality.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The anti-ratchet floor must track files downward so improvements cannot silently erode; the H2 display caps at 5 but all 12 drifted entries were tightened.
-- **Consequences:** H2 returns pass; the shrinks are locked in so any regrowth now trips the anti-ratchet gate. No code or behavior change.
-- **Rejected:** Tightening only the 5 displayed entries (re-fires H2 with the remaining 7); rewriting via json.dumps (flips CRLF to LF, churning all 158 entries).
 
 ---
 
@@ -3417,15 +3303,10 @@ shipwright/
 ---
 
 ### ADR-261: Scrub U+200B flagged by the prompt-injection scan
+- **Status:** deprecated
 - **Date:** 2026-06-30
 - **Section:** Iterate — change: strip zero-width spaces from a planning note
 - **Run-ID:** iterate-2026-06-30-strip-zwsp-planning-doc
-- **Context:** The scheduled CI Security Scan flagged 2 zero-width-space (U+200B) chars on line 39 of a planning note as a HIGH prompt-injection finding (UNICODE_ZERO_WIDTH_SPACE).
-- **Decision:** Delete the invisible characters; do NOT weaken the scanner or add a per-file suppression.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Invisible Unicode is correctly flagged as high; here the chars were a benign editor artifact with no purpose inside a backtick code-span.
-- **Consequences:** Clears the recurring high finding (prompt-injection scan now returns 0 findings). No runtime or behavior impact.
-- **Rejected:** Allowlisting the file (would mask future real injections); weakening the detector to ignore zero-width chars.
 
 ---
 
@@ -3469,15 +3350,10 @@ shipwright/
 ---
 
 ### ADR-265: Phased plan for diff/patch coverage (trg-8fdebda3)
+- **Status:** deprecated
 - **Date:** 2026-07-02
 - **Section:** Iterate — change: diff-coverage roadmap (planning)
 - **Run-ID:** iterate-2026-07-01-diff-coverage-plan
-- **Context:** Reviewer comment B (trg-8fdebda3): pass-rate (3618/3618 green) says nothing about whether AI-added code is executed; the Test Completeness Ledger is an author-claimed checklist, not instrumented, and a dormant coverage.total field already awaits diff-coverage.
-- **Decision:** Persist a 4-phase roadmap to instrument diff/patch coverage (changed-lines-tested vs merge-base) and feed it into the Control-Grade Test-Health dimension: (1) measure+INFO on one tier, (2) roll out+combine across plugins, (3) grade input as WARN, (4) CI gate warn to fail. Monorepo-Python first; defer the generic grader.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Phases 1-2 are pure measurement/INFO so the monorepo coverage-combine risk can never touch the grade; teeth added only in 3-4 after the number is calibrated. Mirrors the composition-neutral principle: a real control signal over a gameable pass-rate.
-- **Consequences:** No code or grade change yet — planning only. A future session executes each phase as its own iterate. Anchored to trg-8fdebda3.
-- **Rejected:** Bundle all four into one iterate (too big: CI in every plugin + combine step + schema field + grade wiring). Rely on the Test Completeness Ledger alone (a claim, not a measurement).
 
 ---
 
@@ -3716,14 +3592,10 @@ shipwright/
 ---
 
 ### ADR-284: Import engine_bridge normally in authoritative tests
+- **Status:** deprecated
 - **Date:** 2026-07-05
 - **Section:** plugins/shipwright-grade/tests/test_authoritative.py
 - **Run-ID:** iterate-2026-07-05-grade-test-import-cleanup
-- **Context:** The prompt-injection scanner flagged two `__import__("engine_bridge")` calls in test_authoritative.py (lines 99, 108) as PY_DYNAMIC_IMPORT (medium) — CI run 28719714629. Benign (hardcoded local first-party module, no attacker input) but inconsistent with every other engine_bridge importer in the plugin, which use a normal top-level import.
-- **Decision:** Replace both `__import__("engine_bridge").load_engine()` with a top-level `from engine_bridge import load_engine` + `load_engine()`, matching the sibling tests (test_engine_bridge.py, test_projector_fixtures.py). Root-cause removal of the pattern, not a scanner suppression / allowlist entry.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Fix-not-suppress: no real risk existed, only inconsistent style; removing the __import__ token keeps the scanner rule intact and clears the noise permanently.
-- **Consequences:** Both scanner findings cleared at the source (verified: full prompt-scan now reports 0 findings, down from 2); test file consistent with the rest of the package; no behavior change (8/8 tests green before and after; full plugin suite 265 passed).
 
 ---
 
@@ -4516,14 +4388,10 @@ shipwright/
 ---
 
 ### ADR-345: Replace literal __import__("subprocess") with a normal import in a test file
+- **Status:** deprecated
 - **Date:** 2026-08-08
 - **Section:** Iterate — Simplify: normalize a benign dynamic-import in a test mock
 - **Run-ID:** iterate-2026-08-08-prompt-scan-dynamic-import-fault-test
-- **Context:** shipwright-prompt-scan's PY_DYNAMIC_IMPORT rule fires on ANY literal __import__( token, including a hardcoded, no-attacker-input call. shared/tests/test_sweep_drift_restore_faults.py:231 used `__import__("subprocess").CompletedProcess(...)` inside a monkeypatch lambda, tripping the scanner (medium, triage trg-133f2ca6) even though the same file already uses the clean `import subprocess as _sp` idiom twice elsewhere (lines 137, 247) for the identical purpose.
-- **Decision:** Normalize the import: add `import subprocess as _sp` as a local import inside test_checkout_failure_puts_the_log_back and use `_sp.CompletedProcess(...)`, matching the file's own existing convention. No suppression, no allowlist entry.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Fix-not-suppress at the source, per the established repo pattern for this scanner-rule class: the fix is a style normalization, not a scanner exemption, so it stays correct even if the scanner's own logic changes later.
-- **Consequences:** Zero observable behavior change (verified via behavior_snapshot.py: 9/9 tests green before and after, source LOC unchanged). The scanner finding clears (re-scan: 1 -> 0). This is the third recurrence of this exact benign-PY_DYNAMIC_IMPORT class in this repo (#321, #426), each resolved the same way.
 - **Details:** [trg-133f2ca6](trg-133f2ca6)
 
 ---
@@ -5296,11 +5164,6 @@ shipwright/
 - **Date:** 2026-09-03
 - **Section:** pr_review/model-default
 - **Run-ID:** iterate-2026-09-03-pr-review-sonnet-default
-- **Context:** GLM 5.3 silently hangs mid-review (no error output, 90-170s then exit 1), reproduced 4x on webui PR #416 while sibling PRs succeeded -- traced to the ZDR routing pool's allow_fallbacks:false, 2-reseller-only constraint. Full detail: see spec-ref ADR.
-- **Decision:** Default swapped to openai/gpt-5.6-luna, not a Sonnet-5 rollback -- empirically near-identical coding-review benchmark scores at ~1/15th the price, plus 3-host provider diversity vs the 2-reseller ZDR pool. Full detail: see spec-ref ADR.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Checked live benchmark + pricing data before committing to a same-family rollback, per the user's explicit ask -- changed the plan mid-run.
-- **Consequences:** The required PR-review gate (both repos) no longer depends on the narrow ZDR pool by default; cost per review drops ~15x vs Sonnet. DeepSeek/GLM stay as operator overrides. Full detail: see spec-ref ADR.
 - **Details:** [iterate-2026-09-03-pr-review-sonnet-default-luna-model-swap.md](../planning/adr/iterate-2026-09-03-pr-review-sonnet-default-luna-model-swap.md)
 
 ---
@@ -5347,13 +5210,10 @@ shipwright/
 ---
 
 ### ADR-407: Bump lighthouse in shipwright-test perf runner from 13.1.0 to 13.4.1
+- **Status:** deprecated
 - **Date:** 2026-09-06
 - **Section:** Iterate — bug: bump vulnerable lighthouse perf-runner dependency
 - **Run-ID:** iterate-2026-09-06-lighthouse-perf-lockfile-bump
-- **Context:** The PR-review security scan repeatedly flagged plugins/shipwright-test/scripts/perf/package-lock.json for pinning a transitively vulnerable lighthouse@13.1.0 during iterate-2026-09-06-fr-hygiene-touched-rows. That was out of scope for that iterate (which merged clean on PR #679) and deferred here.
-- **Decision:** Bump the exact-pinned lighthouse dependency to 13.4.1 and regenerate the lockfile from scratch (rm -rf node_modules package-lock.json && npm install) rather than hand-patching, so the committed lockfile is internally consistent. Also raised engines.node from >=22 to >=22.19 to match what lighthouse 13.4.1 itself requires.
-- **Commit:** (assigned post-merge)
-- **Consequences:** npm audit goes from 20 vulnerabilities (16 moderate, 4 high: opentelemetry/core, extract-zip, puppeteer-core, sentry/node) to 0. extract-zip is dropped entirely from the dependency tree. No source code changes; lighthouse-runner.mjs's default-export call shape is unaffected across this minor-version range.
 
 ---
 
@@ -5385,14 +5245,10 @@ shipwright/
 ---
 
 ### ADR-410: Reconcile D1/D3 for FR-01.18 (/shipwright-grade)
+- **Status:** deprecated
 - **Date:** 2026-09-06
 - **Section:** compliance-reconciliation
 - **Run-ID:** iterate-2026-09-06-reconcile-fr-01-18
-- **Context:** FR-01.18 was minted by evt-ea7203ec (2026-07-26) alongside 17 other requirements in one bulk content round. That event recorded no tests block, and no event since named FR-01.18 in affected_frs — so D1 (spec FR coverage) and D3 (promised FRs delivered) both flagged it, even though the shipwright-grade plugin implementing it has been on disk and tested since.
-- **Decision:** Record a new work_completed event naming FR-01.18 in affected_frs, carrying this run's real whole-suite test totals (17317/17376 passed, F0-verified). No source change: the plugin already exists; this closes a recording gap, not a functionality gap.
-- **Commit:** (assigned post-merge)
-- **Rationale:** FR-01.18's traceability-manifest node carries required_layers_source=inferred_legacy, so D1's stricter manifest-link proof does not apply — the event-level tested-mint proof alone satisfies both checks, matching the framework's own recording-integrity design (see _group_d_promise.py docstring).
-- **Consequences:** D1 and D3 both read the new event and report pass. No behavior changes; spec_impact is none.
 
 ---
 
@@ -5740,15 +5596,10 @@ shipwright/
 ---
 
 ### ADR-436: Pin Sec.0/Sec.4/Sec.5's most recent rules against drift
+- **Status:** deprecated
 - **Date:** 2026-09-10
 - **Section:** Iterate — change: pin Sec.0/Sec.4/Sec.5 rules against drift
 - **Run-ID:** iterate-2026-09-10-p4-4-grill-module-recent-rules-drift
-- **Context:** Sec.0, Sec.4's glossary trigger, and Sec.5's minimum-two rule had no drift test; Sec.0 could be deleted whole and nothing would fail.
-- **Decision:** Append Sec.0 heading to REQUIRED_SECTIONS end; add 3 sentence-level pinning tests mirroring the existing load-bearing-rules test.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Matches the file's existing pinning idiom; Sec.4's trigger sentence wraps a markdown line so that one assertion normalizes whitespace.
-- **Consequences:** Deleting/rewording any of the 3 rule sentences now turns exactly its own test red, spot-checked manually.
-- **Rejected:** Inserting the Sec.0 entry at position 0 (card mandates append-at-end); a generic whitespace-normalizer (only 1 of 3 sentences wraps).
 - **Details:** [iterate-2026-09-10-p4-4-grill-module-recent-rules-drift.md](../planning/adr/iterate-2026-09-10-p4-4-grill-module-recent-rules-drift.md)
 
 ---
@@ -5932,14 +5783,10 @@ shipwright/
 ---
 
 ### ADR-450: Seam survey: FR cluster to existing test boundary (t0, req3-05)
+- **Status:** deprecated
 - **Date:** 2026-09-11
 - **Section:** req3-05-test-backfill-mono/t0
 - **Run-ID:** iterate-2026-09-11-t0-seam-survey
-- **Context:** REQ3.05 mono test-backfill campaign needs one repo-wide answer to which existing test seam proves each FR-01.NN AC before t1-t9 run, so units do not each re-decide the same question (259 unbound ACs across 20 FRs).
-- **Decision:** Produced a tracked FR-to-root mapping doc (20 FRs, grep+spot-checked precedent, 2 named no-seam exceptions with AC-by-AC breakdowns) at .shipwright/planning/iterate/2026-09-11-req3-05-seam-survey.md; deliberately NOT in the gitignored campaigns/ dir. External plan+code review findings applied; see spec-ref for the full findings ledger.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A survey unit has no AC cluster of its own to bind (FR cluster: - in its spec) and is read-only across all test roots by its own spec; regenerating the baseline here would be a no-op misrepresented as work.
-- **Consequences:** t1-t9 cite this survey's rows instead of re-deciding a seam; two open items handed to the campaign owner: the missing per-AC baseline reason field (Finding 5) and the t4/t5/t8/t9 root-count deviation from the 2-root guidance (flagged, not resolved by t0).
 - **Details:** [iterate-2026-09-11-t0-seam-survey-findings.md](../planning/adr/iterate-2026-09-11-t0-seam-survey-findings.md)
 
 ---
@@ -5971,15 +5818,10 @@ shipwright/
 ---
 
 ### ADR-453: Clarify format_pending_delivery_notice cannot imply a live flip
+- **Status:** deprecated
 - **Date:** 2026-09-11
 - **Section:** Iterate — change: triage delivery-notice wording
 - **Run-ID:** iterate-2026-09-11-triage-delivery-notice-wording
-- **Context:** The precedence fix (iterate-2026-09-10) added a local-wins rule to read_all_items but the delivery-notice docstring was untouched.
-- **Decision:** Document that the notice never signals a live risk to an already-shown local decision; only a real merge can change it.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Follow-up item from the precedence fix's own plan+external review, filed to prevent stale docs from misleading a future reader.
-- **Consequences:** No behavior change; clearer maintainer-facing docs, avoiding a future misreading of the local-wins asymmetry.
-- **Rejected:** Rewording the user-facing NOTE string too — rejected as unnecessary scope: the ambiguity was in the docstring read by maintainers, not the CLI text, and tests pin exact substrings of that string.
 
 ---
 
@@ -6117,13 +5959,10 @@ shipwright/
 ---
 
 ### ADR-464: Correct Step 8 agent_docs file count from 5 to 3
+- **Status:** deprecated
 - **Date:** 2026-09-12
 - **Section:** shipwright-project Step 8 completion checklist
 - **Run-ID:** iterate-2026-09-12-step8-agentdocs-5files-doc-fix
-- **Context:** step-8-completion.md and SKILL.md item 4 claimed the agent_docs directory has 5 files; project-scaffolding.md's producer contract and the new starting_guidance_present gate (FR-01.02 #11) both write only 3 (architecture.md, decision_log.md, conventions.md), plus CLAUDE.md at project root as item 3.
-- **Decision:** Fixed the prose to say 3 files and named them, and noted session_handoff.md is written later by the Stop hook and does not count toward this check.
-- **Commit:** (assigned post-merge)
-- **Consequences:** The checklist now matches the gate and the producer contract; no behavior or gate logic changed.
 
 ---
 
@@ -6448,11 +6287,6 @@ shipwright/
 - **Date:** 2026-09-20
 - **Section:** campaign-mode
 - **Run-ID:** iterate-2026-09-20-campaign-dag-scheduler
-- **Context:** Campaigns run all sub-iterates serially even when independent. PR #246's stated collision rationale predates PR #480 excluding derived snapshots from iterate branches.
-- **Decision:** Verified the old rationale no longer applies; documented findings and a depends_on/scheduler design sketch (DAG vs. pre-computed waves) for a future implementation iterate. No scheduler code changed this run.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Verified against current code: derived_snapshots.py excludes 12 paths from commits; events.jsonl/triage.jsonl already reconcile via merge=union + resolve_churn_conflicts.py; concurrent campaigns already run today (feedback_one_loop_per_repo_is_false).
-- **Consequences:** Unblocks a follow-up medium+ iterate to add structured depends_on and parallel scheduling once DAG-vs-waves is chosen; no behavior change today.
 - **Details:** [2026-09-20-campaign-dag-scheduler.md](../planning/iterate/2026-09-20-campaign-dag-scheduler.md)
 
 ---
@@ -6525,14 +6359,10 @@ shipwright/
 ---
 
 ### ADR-494: Sweep pre-fix orphaned iterate test-results evidence
+- **Status:** deprecated
 - **Date:** 2026-09-21
 - **Section:** iterate-cleanup
 - **Run-ID:** iterate-2026-09-21-orphan-evidence-cleanup
-- **Context:** PR #752 (2026-09-12) made retention delete an evidence file's entry AND its .test-results.json sibling together, but that fix only stops NEW orphans; retention runs before it had already deleted 129 entry files while leaving their immutable evidence siblings behind under .shipwright/agent_docs/iterates/.
-- **Decision:** Delete the 129 orphaned *.test-results.json files (no corresponding <run_id>.json entry) whose run_id date is older than the 2026-09-01 cutoff, via git rm, with no code change (the producing fix already ships on main).
-- **Commit:** (assigned post-merge)
-- **Rationale:** Cleanup is safe because nothing reads a deleted run's evidence; sequencing it after the sibling-sweep fix landed keeps the rule and the cleanup in a consistent order.
-- **Consequences:** 0 orphaned evidence files remain in .shipwright/agent_docs/iterates/ as of this run; nothing referenced these files functionally (only historical docs/ADRs/test docstrings cite the run_ids, unaffected by the file's removal).
 
 ---
 
@@ -6662,13 +6492,10 @@ shipwright/
 ---
 
 ### ADR-504: Split two test files that crossed the 300-line bloat gate post-merge
+- **Status:** deprecated
 - **Date:** 2026-09-23
 - **Section:** bloat-repair
 - **Run-ID:** iterate-2026-09-23-codextender-part-c-bloat-split
-- **Context:** PR #791 merged before the session bloat-gate Stop-hook could run; two test files exceeded 300 LOC while adding regression tests. CI's own Bloat Check passed (first-time crossings aren't blocked, only ratcheting an exception) so main stayed green, but the crossing is real debt.
-- **Decision:** Split both files along existing concern boundaries, verified byte-identical to origin/main before editing. All 38 tests re-verified passing; code-reviewer PASS with no defects.
-- **Commit:** (assigned post-merge)
-- **Consequences:** Both files back under the 300-line ceiling with headroom. No behavior change.
 - **Details:** [iterate-2026-09-23-codextender-part-c-bloat-split-details.md](../planning/adr/iterate-2026-09-23-codextender-part-c-bloat-split-details.md)
 
 ---
@@ -6742,15 +6569,10 @@ shipwright/
 ---
 
 ### ADR-510: Capstone proof for campaign-dag-scheduler R1-R5b composition
+- **Status:** deprecated
 - **Date:** 2026-09-26
 - **Section:** Iterate -- feature: R6 capstone integration proof
 - **Run-ID:** iterate-2026-09-26-r6-capstone-integration
-- **Context:** R1-R5b (dependency gating, worktrees, review-attribution, state machine, wave concurrency, serial merge lane) each had unit tests but no test proved they compose together end to end.
-- **Decision:** Add one real-git integration test exercising all 6 subsystems' real cmd_* entry points in one continuous 5-unit DAG scenario against a bare-origin fixture; gh pr merge is simulated via a real git merge feeding a real SHA to cmd_mark_merged.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A single continuous scenario keeps the composition proof owned and reviewable on its own, per the sub-iterate spec's explicit rejection of splitting it across other sub-iterates' suites.
-- **Consequences:** campaign-dag-scheduler campaign (R1-R6) is now fully built; no production code changed, only shared/tests/test_campaign_dag_scheduler_integration.py added.
-- **Rejected:** Splitting the proof across R1-R5b's own test files (rejected by spec: would make composition implicit, not owned); mocking gh pr merge with a fake Python wrapper (none exists; real git merge chosen instead).
 
 ---
 
@@ -6783,15 +6605,10 @@ shipwright/
 ---
 
 ### ADR-513: Make the fan-out join test order peers by barrier passes, not wall-clock
+- **Status:** deprecated
 - **Date:** 2026-09-29
 - **Section:** Iterate — bug: flaky fan-out join barrier test
 - **Run-ID:** iterate-2026-09-28-fanout-join-test-determinism
-- **Context:** test_detected_fanout_waits_for_all_installed_hook_participants failed on a Windows main push ('barrier returned before every active peer joined'); it raced a 0.5s ceiling and a thread-side flag against a real-time joiner (fixes #543, #583 were timing bumps).
-- **Decision:** Test-only: patch all three wall-clock exits to 60s, gate the joiner on the barrier's second poll pass, assert the markers directly when the barrier returns, and bound elapsed below 30s. Production barrier unchanged.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Two independent races produced the same message: sub-second ceilings versus a starved joiner, and joined.set() lagging the marker the barrier polls. Verified by forced starvation (old test fails, new passes) and two mutants.
-- **Consequences:** The test no longer depends on scheduling for a false failure, and a no-wait or single-pass barrier fails deterministically. Detection of a barrier that sits out its ceiling relies on the elapsed bound.
-- **Rejected:** Raising the retry or ceiling again (the #543/#583 pattern); a longer joiner sleep; asserting on the thread-side flag.
 
 ---
 
@@ -6920,12 +6737,6 @@ shipwright/
 - **Date:** 2026-09-30
 - **Section:** Iterate â€” change: GPT-6 Sol to GPT-6.1 Sol
 - **Run-ID:** iterate-2026-09-30-gpt-6-1-sol-bump
-- **Context:** OpenAI released GPT-6.1 Sol; GPT-6 Luna was not upgraded. The openai reviewer identity pins the model in three code-owned places that must agree.
-- **Decision:** Bumped gpt-6-sol to gpt-6.1-sol (openai/gpt-6.1-sol on OpenRouter) in external_review.json, routing bindings, llm_review defaults, CODEX_REVIEW_MODEL, docs and tests; replaced stale gpt-5.4 fallbacks in condense_release_notes. Luna stays gpt-6-luna.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Identity lock rejects any differing string, so one lockstep rename is the only safe shape.
-- **Consequences:** All three transports review as GPT-6.1 Sol. Slug live-verified on OpenRouter and Codex CLI 0.159.2 before the change. Direct OpenAI route not pinged (no key locally).
-- **Rejected:** Bumping Luna too: no 6.1 Luna exists.
 
 ---
 
@@ -7184,15 +6995,10 @@ shipwright/
 ---
 
 ### ADR-543: Claims-hardening docs reconciled, each gate described once
+- **Status:** deprecated
 - **Date:** 2026-10-08
 - **Section:** Iterate — change: docs reconcile for the finalization claims hardening
 - **Run-ID:** iterate-2026-10-08-u12-docs-reconcile
-- **Context:** Units documented their own gates, leaving no single index and a few stale sentences (ledger small+, external review unavailable, no write-matrix row for the override log).
-- **Decision:** Add a gate index with ADR pointers to hooks-and-pipeline.md, a write-matrix row for compliance_overrides.log, and guide item 0.7 plus corrected sentences; no code changes.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Index and pointers avoid a second copy of each gate description that would drift.
-- **Consequences:** A reader finds each claim gate in one place; the registry meta-test and path-canon tests still pass.
-- **Rejected:** Re-describing gates in the guide; editing the claim-checks table rows.
 - **Details:** [iterate-2026-10-08-u12-docs-reconcile-docs-reconcile.md](../planning/adr/iterate-2026-10-08-u12-docs-reconcile-docs-reconcile.md)
 
 ---
@@ -7400,15 +7206,10 @@ shipwright/
 ---
 
 ### ADR-559: Four very long SKILL.md paragraphs moved into references
+- **Status:** deprecated
 - **Date:** 2026-10-09
 - **Section:** Iterate — change: slim the iterate SKILL.md
 - **Run-ID:** iterate-2026-10-09-slim-iterate-skill
-- **Context:** SKILL.md carried seven lines of 1.5-4.7 KB each, which dilutes the rules an autonomous run must follow.
-- **Decision:** Keep a summary with every pinned anchor in SKILL.md and move the remaining detail to review-cascade-spawn, complexity-calibration, worktree-setup and campaign-review-briefing references.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Drift tests pin Step 8 permission prose and the risk taxonomy in SKILL.md, so only text without a pin could move.
-- **Consequences:** SKILL.md shrinks from 49.8 KB to 45.8 KB (still 300 lines). Detail now sits one link away; the permission rules of Step 8 stay inline because tests pin them.
-- **Rejected:** Moving the Step 8 permission rules or the risk-taxonomy rows (pinned by tests, and the rows are the normative taxonomy).
 
 ---
 
@@ -7583,15 +7384,10 @@ shipwright/
 ---
 
 ### ADR-573: Bump certifi to 2026.10.23 in three uv.lock files
+- **Status:** deprecated
 - **Date:** 2026-10-23
 - **Section:** Iterate — change: certifi lock bump
 - **Run-ID:** iterate-2026-10-23-fix-certifi-ghsa-6q48
-- **Context:** Trivy reported GHSA-6q48-6c7w-9gw2 (critical, emSign root CAs with compromised intermediate keys) in uv.lock, plugins/shipwright-plan/uv.lock and plugins/shipwright-security/uv.lock, failing the required Shipwright Security Scan on every PR.
-- **Decision:** uv lock --upgrade-package certifi in the three directories: 2026.2.25 -> 2026.10.23 (fix version 2026.10.19).
-- **Commit:** (assigned post-merge)
-- **Rationale:** Fix the vulnerability instead of suppressing it.
-- **Consequences:** Only the certifi entries changed. No other lock pins certifi and no pyproject caps it.
-- **Rejected:** Accepting the risk in the scanner register: a fix version exists.
 
 ---
 
@@ -7622,15 +7418,10 @@ shipwright/
 ---
 
 ### ADR-576: Extract renderer, late validators, phase-task transitions and design gates behind re-exports
+- **Status:** deprecated
 - **Date:** 2026-10-24
 - **Section:** Iterate - change: extraction for headroom (campaign A2)
 - **Run-ID:** iterate-2026-10-24-a2-extraction-for-headroom
-- **Context:** gate_policy (301), design_gate_extras (300), phase_validators (495) and phase_task_lifecycle (725) were at or over the 300-line cap while later campaign units must add code to them.
-- **Decision:** Move cohesive chunks into repo-unique sibling modules (gate_catalog_render, phase_validators_canon/late, phase_task_core/lookup/planning/recovery, design_gate_result/html/feedback); originals re-export every name. Bodies verbatim; one source-text test (test_multi_session_removal_residue) now reads the sibling files.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Planned code motion with zero behaviour change is cheaper than per-unit baseline exceptions. F2: no route/schema/service/write-surface/convention added, so no architecture.md edit.
-- **Consequences:** All four files now 165-258 lines; three baseline entries removed (downward only). Old import paths and monkeypatch targets keep working; new modules rely on the lib dir being on sys.path via their parent module.
-- **Rejected:** Do nothing (later units ratchet the baseline); convert lifecycle into a package (changes every import path); move only renderer and late validators (leaves lifecycle at 725).
 
 ---
 
@@ -7661,15 +7452,10 @@ shipwright/
 ---
 
 ### ADR-579: Brief-driven unattended run planned as three campaigns
+- **Status:** deprecated
 - **Date:** 2026-10-24
 - **Section:** Iterate — change: campaign brief for real gates and unattended runs
 - **Run-ID:** iterate-2026-10-24-campaign-a-brief
-- **Context:** Existing apps should become Shipwright apps via a Brief package, but phase validators never run in driven runs and no unattended mode exists.
-- **Decision:** Split the work into campaign A (real gates, harness), B (brief intake, design, SC profile) and U (unattended mode), with cross-campaign order as operator start conditions.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Two Opus plan reviews showed gates must be fixed before they are enforced and that depends_on cannot cross campaigns.
-- **Consequences:** Campaign A can start now; B waits for A and the stack-profile resolver; U waits for B and a WebUI tolerance card.
-- **Rejected:** One large campaign with cross-campaign edges; enforcing gates before migrating the stub-artifact tests.
 
 ---
 
@@ -7877,15 +7663,10 @@ shipwright/
 ---
 
 ### ADR-595: Bind state before the retry loop in retry_state
+- **Status:** deprecated
 - **Date:** 2026-10-25
 - **Section:** Iterate — bug: CodeQL uninitialized local in phase_gate.retry_state
 - **Run-ID:** iterate-2026-10-25-codeql-uninit-phase-gate-state
-- **Context:** CodeQL alert 1433 (py/uninitialized-local-variable) flagged `state` in phase_gate.retry_state: it was only assigned inside the two-attempt read loop, which always breaks or returns.
-- **Decision:** Initialise `state: Any = None` before the loop. A hypothetical fall-through now yields None through the existing isinstance check, i.e. the documented 'unknown' answer.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Fixing the code keeps the scanner signal honest; a false positive in practice is still a defect for a reader who must prove the loop cannot fall through.
-- **Consequences:** Behavior unchanged; the alert closes at the next CodeQL run on main. No suppression comment or baseline entry was added.
-- **Rejected:** Inline suppression or dismissing the alert as false positive: both hide the pattern instead of removing it.
 
 ---
 
@@ -8054,14 +7835,10 @@ shipwright/
 ---
 
 ### ADR-608: Deterministic-first programme, changelog pilot and baseline-protection briefs on main
+- **Status:** deprecated
 - **Date:** 2026-10-27
 - **Section:** Iterate — change: land the deterministic-first and baseline-protection briefs
 - **Run-ID:** iterate-2026-10-27-dfp-bp-briefs
-- **Context:** Three reviewed campaign briefs existed only untracked in the main checkout, so no campaign worktree could read them (programme brief §2.3).
-- **Decision:** Commit the programme brief (rev 4), the changelog pilot brief (rev 4) and the baseline-protection brief (rev 3) unchanged under .shipwright/planning/campaigns/. No code, spec or gate changes.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Planning documents reach main through an iterate so the commit carries a work_completed event and a Run-ID footer.
-- **Consequences:** The baseline-protection campaign can start from main; the programme and pilot wait for it. The design decisions and review logs live in the briefs themselves.
 
 ---
 
@@ -8212,15 +7989,10 @@ shipwright/
 ---
 
 ### ADR-620: The e2e-run-findings campaign brief and its report live on main
+- **Status:** deprecated
 - **Date:** 2026-10-28
 - **Section:** Iterate - change: land the e2e-run-findings campaign brief
 - **Run-ID:** iterate-2026-10-28-e2e-run-findings-brief
-- **Context:** The follow-up campaign to the first operator end-to-end run needs a brief BP can read: BP reads scope_frs from main, not from a worktree.
-- **Decision:** The campaign brief (units E1-E8, operator stops, scope_frs campaign-wide and per unit) and the findings report it builds on are committed under .shipwright/planning/campaigns/.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A brief that exists only in a checkout cannot be read by BP or by a campaign runner started from a worktree.
-- **Consequences:** BP can read scope_frs from main before the first unit runs; the campaign can start once the operator confirms the list and the admin-merge policy.
-- **Rejected:** Committing by hand outside an iterate (planning docs go through an iterate).
 
 ---
 
@@ -8370,14 +8142,10 @@ shipwright/
 ---
 
 ### ADR-632: Baseline-package campaign brief and measurement reports on main
+- **Status:** deprecated
 - **Date:** 2026-10-31
 - **Section:** Iterate — change: land the baseline-package campaign brief and its evidence
 - **Run-ID:** iterate-2026-10-31-baseline-package-campaign
-- **Context:** The baseline-package campaign (successor of the stopped baseline-protection campaign) was approved as a brief, and its two measurement reports existed only outside the repository, so no campaign worktree could read them.
-- **Decision:** Commit the brief unchanged plus the MEASURE and REPLAY2 reports under .shipwright/planning/campaigns/, each report with one note line marking it as AI-made evidence for the brief. No code, spec or gate changes.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Planning documents reach main through an iterate so the commit carries a work_completed event and a Run-ID footer.
-- **Consequences:** The baseline-package campaign (P1, P2, P3, P5, P4) can be started by the operator from main; its local board under .shipwright/planning/iterate/campaigns/ stays gitignored by design.
 
 ---
 
@@ -8434,15 +8202,10 @@ shipwright/
 ---
 
 ### ADR-637: Bump transitive pyasn1 0.6.4 to 0.6.5 in shipwright-plan lockfile
+- **Status:** deprecated
 - **Date:** 2026-10-31
 - **Section:** Iterate — bug: pyasn1 0.6.5 security bump
 - **Run-ID:** iterate-2026-10-31-pyasn1-0-6-5-bump
-- **Context:** Trivy reported CVE-2026-119194..119197 (code-scanning alerts 1454-1457, high) for pyasn1 0.6.4 in plugins/shipwright-plan/uv.lock. pyasn1 is only transitive: google-genai -> google-auth -> pyasn1-modules -> pyasn1.
-- **Decision:** Run uv lock --upgrade-package pyasn1 to move the lockfile to 0.6.5, the fixed release. No pyproject.toml change and no direct pin; no other uv.lock in the repo pins pyasn1.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Fix the vulnerable version rather than suppress the finding. Lock-only keeps the change minimal and reversible.
-- **Consequences:** The four alerts close once Security Scan runs on main. Only a lock refresh: no runtime code changed, and F0 stayed fully green.
-- **Rejected:** Dismissing the alerts as accepted risk (low exposure but a fix exists); adding a direct pyasn1 pin to pyproject (needless coupling to a transitive dependency).
 
 ---
 
@@ -8500,15 +8263,10 @@ shipwright/
 ---
 
 ### ADR-642: Mockup sample text matches the length of the recorded answers
+- **Status:** deprecated
 - **Date:** 2026-11-01
 - **Section:** Iterate — change: social-engagement-real mockup sample text at recorded length
 - **Run-ID:** iterate-2026-11-01-mockup-text-length-parity
-- **Context:** Run 14's screenshot check failed 02-thread (0.1766) and 03-reply-draft (0.175) because the approved mockups held short sample text while the built page showed long recorded thread text.
-- **Decision:** The five social-engagement-real mockups now carry four Reddit threads with run 14's recorded titles, posts, comments, summary and draft, the same on every screen; tolerance, metric, check and plugins are unchanged; the package hash and the e2e-webui unit data are re-pinned.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The metric counts per-cell text occupancy, so text length moves it; matching the length makes it measure layout without touching a gate calibrated on one run.
-- **Consequences:** The text matches a later build only if it records similar data or copies the mockup text; brief.md does not pin it. Only the next real run shows whether the check passes.
-- **Rejected:** Raising the 0.15 tolerance from two screens of one run; pinning the recordings in brief.md (changes the product brief, left to the operator).
 - **Details:** [iterate-2026-11-01-mockup-text-length-parity.md](../planning/iterate/iterate-2026-11-01-mockup-text-length-parity.md)
 
 ---
@@ -8541,15 +8299,10 @@ shipwright/
 ---
 
 ### ADR-645: Say that merge=union only works in local merges
+- **Status:** deprecated
 - **Date:** 2026-11-02
 - **Section:** Iterate - bug: merge=union is not applied by GitHub's server-side merge
 - **Run-ID:** iterate-2026-11-02-gitattributes-union-comment
-- **Context:** Comments in .gitattributes, its template and several docs claimed GitHub's server-side merge honors merge=union. It does not: GitHub's mergeability check and merge button ignore it, so parallel PRs appending at the same place show CONFLICTING (issue 978, reproduced with plain git 2.55.0).
-- **Decision:** Correct the wording in every live file that repeated the claim: .gitattributes, the template, the union module docstring, the adopt step-E doc, three passages in hooks-and-pipeline.md and one test comment. Historical records stay as written. The driver itself is unchanged.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A wrong comment misled the design of the auto-merge flow; correcting it first is cheap and independent of the larger change.
-- **Consequences:** Readers no longer expect auto-merge to resolve these files. The real fix (per-run drop files for events, F2/F3a bullets and triage) is tracked separately after an architecture review. Already scaffolded managed repos keep the old comment until their block changes.
-- **Rejected:** (1) Rewriting past decision-log entries and iterate specs: they record what was believed then. (2) Dropping merge=union: it still helps local merges via integrate_main. (3) Re-scaffolding the new comment into managed repos: harmless wording, not worth a churn commit.
 
 ---
 
@@ -8817,15 +8570,10 @@ shipwright/
 ---
 
 ### ADR-666: Loosen the no-wait bound of one Windows-flaky claim test
+- **Status:** deprecated
 - **Date:** 2026-11-06
 - **Section:** Iterate — bug: flaky claim timing test
 - **Run-ID:** iterate-2026-11-06-flaky-claim-timing-test
-- **Context:** test_healthy_completed_claim_skips_without_waiting asserted the claim call returned in under 0.2 s. On a loaded Windows CI runner it took 0.297 s and failed, although the code did not wait (a real wait takes the full 1.0 s).
-- **Decision:** Raise the bound to 0.6 s. It still separates returning at once from waiting the full 1.0 s, with a comment saying why.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The failing measurement was far below the wait it guards against, so the logic was right and only the margin was too tight.
-- **Consequences:** The test no longer flakes under runner load; a genuine regression that waits the full second is still caught.
-- **Rejected:** Removing the timing assertion (loses the no-wait guarantee); mocking the clock (changes what the test proves).
 
 ---
 
@@ -9041,15 +8789,10 @@ shipwright/
 ---
 
 ### ADR-683: Deterministic-first briefs record the merged prerequisites
+- **Status:** deprecated
 - **Date:** 2026-11-09
 - **Section:** Iterate — change: deterministic-first briefs status update
 - **Run-ID:** iterate-2026-11-09-dfp-brief-merged-status
-- **Context:** Rev 5 (#1028) named the fork tool, the convention file and the Q1 order-check fix as pending; all merged on 2026-11-09.
-- **Decision:** The briefs name the merged PRs and the convention file's path in docs/.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A brief that lists merged work as pending misleads the pilot's runners.
-- **Consequences:** Pilot start conditions 1 and 7 read as met; the remaining ones are the events flip, budgets, the cross-cutting confirmation and the re-measurement.
-- **Rejected:** Leaving the status to the review log only.
 
 ---
 
@@ -9080,15 +8823,10 @@ shipwright/
 ---
 
 ### ADR-686: Point the user guide at the per-run event layout and drop stale dormant wording
+- **Status:** deprecated
 - **Date:** 2026-11-11
 - **Section:** Iterate - change: events layout follow-up (guide pointer, docstrings)
 - **Run-ID:** iterate-2026-11-10-events-layout-doc-pointers
-- **Context:** After the monorepo switched to per-run event files, the guide did not mention the layout and two test docstrings still called it dormant.
-- **Decision:** Add one paragraph to the Event Log section of the guide linking to the hooks-and-pipeline section, and reword the two docstrings.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A user switching a repo should find the preconditions from the guide.
-- **Consequences:** None for behaviour. Other mentions of 'before the flip' stay: they describe PR history and are still true.
-- **Rejected:** Duplicating the whole procedure in the guide: it would drift from the hooks-and-pipeline section.
 
 ---
 
@@ -9119,15 +8857,10 @@ shipwright/
 ---
 
 ### ADR-689: Make the iterate prose and the verifier hint layout-neutral
+- **Status:** deprecated
 - **Date:** 2026-11-11
 - **Section:** Iterate - change: layout-neutral iterate prose
 - **Run-ID:** iterate-2026-11-11-iterate-prose-layout-neutral
-- **Context:** This repo now records events one file per run, but several iterate references and one verifier message still named only the single event file.
-- **Decision:** Reword F11, F5b, the SKILL.md order note and rows, and F6 to name both layouts, and make the verifier message name git add for the legacy file and stage_event_drops.py for a drop.
-- **Commit:** (assigned post-merge)
-- **Rationale:** An agent on a per-run-layout repo should not be told to stage a file that does not exist.
-- **Consequences:** No behaviour change. One verifier message differs; a test asserts both fix hints.
-- **Rejected:** Leaving the prose and relying on F6.md alone: SKILL.md would contradict itself.
 
 ---
 
@@ -9277,13 +9010,10 @@ shipwright/
 ---
 
 ### ADR-701: The changelog pilot records its start numbers and a per-plugin LEARNINGS report
+- **Status:** deprecated
 - **Date:** 2026-11-14
 - **Section:** Iterate — change: pilot measurements, operator decisions and LEARNINGS template
 - **Run-ID:** iterate-2026-11-14-dfp-pilot-measure-learnings
-- **Context:** The pilot starts from a main after the events flip and the events-folder move, which made the 2026-11-09 measurements stale. The method is meant to become a skill for other repos after two or three migrated plugins.
-- **Decision:** Re-measure on main (440 lines, 13 of 15 ACs, 30 pins in 13 files) as MEASURE section 8, record the overlap check and the operator decisions (budget none, cross-cutting none), and add a fixed LEARNINGS template (steps and effort, code-or-AI decisions, patterns, pitfalls, generic versus Shipwright-specific tools, doable by a stranger) as pilot brief section 8.
-- **Commit:** (assigned post-merge)
-- **Consequences:** Planning documents only; no code or behaviour changes. P0 opens the LEARNINGS file and P7 closes it, so each later plugin campaign can reuse the template.
 
 ---
 
@@ -9293,26 +9023,15 @@ shipwright/
 - **Date:** 2026-11-14
 - **Section:** Iterate - change: DFP pilot P0 inventory data and checker for the changelog skill
 - **Run-ID:** iterate-2026-11-14-p0-changelog-inventory
-- **Context:** The deterministic-first pilot converts /shipwright-changelog 1:1 and needs a checkable list of what its prose contains, who decides each question per mode, and what a release spawns.
-- **Decision:** Three data files in .shipwright/planning/campaigns/2026-10-25-dfp-pilot-changelog-inventory/ (not in the plugin) plus check_skill_inventory.py (out of CI and verify_local, run by pilot units, retired at P7); no plugin behaviour changed.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Brief rev 6 and programme P8/P10 make the inventory and its coverage checks binding and retired per plugin. Architecture review: glm approve, openai reject, overruled by the brief (see the ADR file).
-- **Consequences:** Findings D1-D20 and the FR-01.09 ledger reconcile are reported, not fixed; operator stop 1 decides the open questions; the pilot owns the checker until P7 deletes it.
-- **Rejected:** A report-only inventory with no checker (openai's alternative): rejected by the brief, which names the checker as a P0 deliverable; mitigated by keeping it out of CI.
 - **Details:** [iterate-2026-11-14-p0-changelog-inventory-skill-inventory-checker.md](../planning/adr/iterate-2026-11-14-p0-changelog-inventory-skill-inventory-checker.md)
 
 ---
 
 ### ADR-703: Baseline 29 oversize files and trim CLAUDE.md under the cap
+- **Status:** deprecated
 - **Date:** 2026-11-15
 - **Section:** Iterate — change: clear compliance findings F6 and H1
 - **Run-ID:** iterate-2026-11-15-compliance-f6-h1-cleanup
-- **Context:** Compliance audit flagged CLAUDE.md at 203 lines (F6) and 29 oversize files missing from shipwright_bloat_baseline.json (H1).
-- **Decision:** Added the 29 files as grandfathered entries at their current size, dropped the duplicate test commands from CLAUDE.md and listed shared/testkit.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Same remedy as PR #806; the files are only 1-33 lines over except two large lib/test pairs that need their own split work.
-- **Consequences:** F6 and H1 pass; the anti-ratchet now blocks any of these files from growing further.
-- **Rejected:** Splitting all 29 files in one change: too large and risky for a compliance cleanup.
 
 ---
 
@@ -9601,15 +9320,10 @@ shipwright/
 ---
 
 ### ADR-725: Reclassify the six testkit meta-test files with covers_none
+- **Status:** deprecated
 - **Date:** 2026-11-19
 - **Section:** Iterate - change: reclassify six harness tests as infrastructure
 - **Run-ID:** iterate-2026-11-19-infra-tag-retag-six
-- **Context:** The six files carried a stand-in FR-01.09/AC14 requirement tag that inflated coverage counts. The infrastructure class (#1082) and its catalog (#1083) now exist at the merge-base.
-- **Decision:** Replace the module-level covers stand-in in test_gh_stub, test_golden_driver_freeze, test_golden_trace, test_promise_hash, test_promise_hash_hardening and test_release_scratch with pytest.mark.covers_none('tooling').
-- **Commit:** (assigned post-merge)
-- **Rationale:** A harness test proves no product requirement; the class says so instead of a borrowed tag.
-- **Consequences:** The six files no longer count toward FR-01.09/AC14; FR-01.09/AC14 keeps its other linked tests. The gate reports them as infrastructure-classed.
-- **Rejected:** Retagging in the same PR as the catalog (the gate honours only the merge-base catalog).
 
 ---
 
@@ -9710,15 +9424,10 @@ shipwright/
 ---
 
 ### ADR-733: Catalogue the changelog golden freeze test as an infrastructure test
+- **Status:** deprecated
 - **Date:** 2026-11-22
 - **Section:** Iterate - change: catalogue the changelog golden freeze test
 - **Run-ID:** iterate-2026-11-22-infra-catalog-trace-freeze
-- **Context:** The stop-2 lock freezes the changelog golden traces and harness files. The freeze test still carries a stand-in requirement tag; the test-tag gate honours covers_none only for files in the catalog at the merge-base.
-- **Decision:** Add plugins/shipwright-changelog/tests/golden/test_trace_freeze.py to shared/config/infra_test_paths.json. The retag to covers_none follows in the lock iterate, after this merges.
-- **Commit:** (assigned post-merge)
-- **Rationale:** Two merges are required because the gate reads the catalog at the merge-base.
-- **Consequences:** The file may declare the infrastructure class in the next merge, so the lock hashes its final content.
-- **Rejected:** Catalogue and retag in one PR (the gate would not honour the class).
 
 ---
 
@@ -9736,15 +9445,10 @@ shipwright/
 ---
 
 ### ADR-735: Changelog pilot P8 runs as two units, P8a and P8b
+- **Status:** deprecated
 - **Date:** 2026-11-23
 - **Section:** Iterate - docs: changelog pilot brief P8 split
 - **Run-ID:** iterate-2026-11-23-dfp-pilot-brief-p8-split
-- **Context:** The P3-P8 campaign draft splits P8 because P8 was sized large and a large unit cannot run as a campaign unit; the brief still showed one P8 and called the section 3a decisions open.
-- **Decision:** The brief shows P8a (Q1-Q4, FR-01.09 amendment, F3, F5) and P8b (Q5-Q10, Q6 amendment, F9, F8), P7-op after P8b, section 3a confirmed by the operator, and notes the stop-3 harness lives outside the repo.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The brief is what an autonomous run reads; it must match the campaign it drives.
-- **Consequences:** Brief and campaign draft agree on unit ids and order. P7 must decide where the stop-3 harness lives before stop 3.
-- **Rejected:** Keeping one large P8 (cannot run as a campaign unit).
 
 ---
 
@@ -9816,15 +9520,10 @@ shipwright/
 ---
 
 ### ADR-741: Review-tooling tests join the infrastructure-test catalog
+- **Status:** deprecated
 - **Date:** 2026-11-24
 - **Section:** Iterate — change: infra test catalog entries
 - **Run-ID:** iterate-2026-11-24-infra-test-catalog
-- **Context:** Tests of the external-review model routing prove no product requirement, and the tag gate only accepts covers_none for files already in the catalog at the merge-base.
-- **Decision:** Added 8 external-review tooling test files to shared/config/infra_test_paths.json in their own earlier merge.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The catalog gate demands the entry exist at the merge-base, so it cannot ship in the same PR as the markers.
-- **Consequences:** A follow-up PR can mark them covers_none(tooling); no behavior change.
-- **Rejected:** Tagging them to an unrelated FR; minting a new FR for a model slug.
 
 ---
 
@@ -10376,28 +10075,18 @@ shipwright/
 ---
 
 ### ADR-783: Track the plugin-conversion generator campaign brief (rev 6)
+- **Status:** deprecated
 - **Date:** 2026-12-02
 - **Section:** Iterate - change: add the plugin-conversion generator campaign brief
 - **Run-ID:** iterate-2026-12-02-dfp-generator-brief
-- **Context:** The campaign that converts plugins to deterministic-first from one definition file had its brief only as an untracked working file.
-- **Decision:** Add the reviewed brief rev 6 under .shipwright/planning/campaigns/ unchanged, so the campaign can start from a tracked document.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The brief passed three Opus reviews and one Codex review before it was filed.
-- **Consequences:** No runtime change. The brief is a plan, not a commitment: the campaign still needs the operator's start.
-- **Rejected:** Keeping it untracked: it would be lost with the checkout and could not be reviewed in a PR.
 
 ---
 
 ### ADR-784: Track the agent-docs campaign brief (rev 5)
+- **Status:** deprecated
 - **Date:** 2026-12-02
 - **Section:** Iterate - change: add the agent-docs campaign brief
 - **Run-ID:** iterate-2026-12-02-docs-agent-docs-campaign-brief
-- **Context:** The agent-docs campaign had its brief only as an untracked working file.
-- **Decision:** Add the reviewed brief rev 5 under .shipwright/planning/campaigns/ unchanged, so the campaign can start from a tracked document.
-- **Commit:** (assigned post-merge)
-- **Rationale:** The brief passed three Opus reviews and one Codex review and the operator approved it before it was filed.
-- **Consequences:** No runtime change. The brief is a plan, not a commitment: the campaign still needs the operator's start.
-- **Rejected:** Keeping it untracked: it would be lost with the checkout and could not be reviewed in a PR.
 
 ---
 
@@ -10632,15 +10321,10 @@ shipwright/
 ---
 
 ### ADR-802: Bump lighthouse and ws in the perf runner
+- **Status:** deprecated
 - **Date:** 2026-12-02
 - **Section:** Iterate — bug: perf runner ws/zod advisories
 - **Run-ID:** iterate-2026-12-02-ws-zod-audit-fix
-- **Context:** ws unbounded-pong DoS (CVE-2026-140009) and a zod oversized-collection advisory hit the Lighthouse runner's dependencies.
-- **Decision:** Bump lighthouse to 13.6.0 (pulls puppeteer-core 25.19, chromium-bidi 157, zod 4.6.7) and pin ws ^8.23.1; no overrides.
-- **Commit:** (assigned post-merge)
-- **Rationale:** A ws 7.5.14 override under lighthouse would have downgraded puppeteer-core, which needs ws ^8.23; the lighthouse bump removes the vulnerable zod 3 chain.
-- **Consequences:** npm audit is clean; one deduped ws 8.23.1. Future advisories need a further bump.
-- **Rejected:** Overrides for ws and zod: zod 4 under chromium-bidi 17 (needs zod 3) would break it.
 
 ---
 

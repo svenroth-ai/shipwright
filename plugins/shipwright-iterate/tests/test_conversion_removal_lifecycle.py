@@ -38,7 +38,7 @@ FILES = {
     f"{TESTS}/test_keeper.py": "def test_keeper():\n    import lonely\n    exec(str(lonely.lonely()))\n",   # use unreadable from the code: never a candidate
     **{f"{TESTS}/test_{n}.py": f"def test_{n}():\n    import lonely\n    assert lonely.lonely() == 2\n" for n in ("goes", "changes", "split")},
 }
-pytestmark = pytest.mark.covers("FR-01.11/AC116")
+pytestmark = pytest.mark.covers("FR-01.11/AC117")
 
 
 @pytest.fixture(autouse=True)

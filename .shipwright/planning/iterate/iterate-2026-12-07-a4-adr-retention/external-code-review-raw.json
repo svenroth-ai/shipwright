@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: spec \u2014 Severity: high\n  File: shared/tests/test_repair_decision_log_retention.py:118-133 (`test_every_listed_entry_of_this_repo_is_a_stub_of_its_class`)\n  Finding: The diff contains no changes to `.shipwright/agent_docs/decision_log.md`, `decision_log_index.md`, or a `retention-plan.json` producer commit. The unit's core deliverable \u2014 66 entries cut to stubs, the index regenerated to 64,664 bytes \u2014 is not present. Against this diff alone, the new repo-level test fails (the log entries are not yet stubs and `retention-plan.json` may not exist at the referenced path), and the AC \"index \u2264 80,000 bytes (64,664)\" is unverifiable.\n  Suggestion: Confirm the log/index/plan files ship in the same change set (or that they were deliberately elided from the review payload); if not, this is a partially implemented unit and must be completed before merge.\n\n- Category: bug \u2014 Severity: low\n  File: scripts/repair_decision_log.py:225-231 (`stub_entry`, block assembly)\n  Finding: Only `Superseded-by` lines are hoisted to the front; a `Supersedes` line stays at its original position among the kept fields, so a stub whose original entry listed `Supersedes` late (e.g. after `Details`) violates the spec's declared field order (Status, Superseded-by/Supersedes, Date, Section, Run-ID, Details, Commit).\n  Suggestion: Treat `Supersedes` the same as `Superseded-by` when ordering the block.\n\n- Category: edge-case \u2014 Severity: low\n  File: scripts/repair_decision_log.py:213-216 (`stub_entry` code-block check)\n  Finding: The fence check only tests `_FENCE_RE.match` (opening fences). An entry with a *broken* fence state (a closing fence with no opener, i.e. the residue of a half-repaired log) would pass the check, and the stray fence line would then survive into the stub \u2014 except it wouldn't match `_FIELD_LINE`, so it's dropped silently along with any code content, rather than being refused. That is arguably the desired outcome, but the check's stated purpose (\"holds a code block; read it and keep it\") is not enforced for unbalanced fences.\n  Suggestion: Either match both fence directions or document that a stray closer is silently removed.\n\n**Non-findings (verified):** lambda capture in `apply_plan` uses default args correctly; `_FIELD_LINE` handles CRLF since `.` matches `\\r`; `is_stub` correctly requires a retired status (the probe-fixed behavior); idempotency, LF/CRLF round-trip, refusal paths (unknown class, unmarked supersession, replacing entry, code block, plan-design decision, missing evidence) are all genuinely tested with both happy and error paths; the `--help` test compares whitespace-stripped output, so it survives argparse wrapping and would fail if the epilog were dropped.\n\n**Assessment:** The tooling, rule text, writer help epilogs, F3 text and tests are sound and well-tested, but the actual retention sweep output (log, index, plan JSON) is not in the diff, leaving the unit's headline deliverable unverified \u2014 ship-with-fixes once the log/index changes are confirmed present.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** spec  \n   **Severity:** high  \n   **File:** `shared/tests/test_repair_decision_log_retention.py:122`  \n   **Finding:** The supplied diff omits the retention plan, the rewritten decision log, and the regenerated indexes. Applied as supplied, the change leaves the 66 historical entries untouched, and the new repository test fails when it tries to open the missing `retention-plan.json`. The existing index already meets the byte ceiling, so that check cannot establish that the sweep happened.  \n   **Suggestion:** Include the retention plan and the log and index changes produced by replaying it. Run F2, F3, F4, and G3 and compare the WebUI\u2019s extracted entry identities against the resulting log.\n\n2. **Category:** edge-case  \n   **Severity:** medium  \n   **File:** `scripts/repair_decision_log.py:233`  \n   **Finding:** If the last entry consists of a heading with no trailing newline, the rewrite copies that heading verbatim and appends the status field directly to it. The result is `### ADR-001: Split a file- **Status:** deprecated`, which changes the parsed title, leaves the status unset, and makes a second run change the file again.  \n   **Suggestion:** Insert the detected line ending after an unterminated heading before emitting the status field. Add a fixture that checks the title, status, and byte-for-byte stability on the second run.\n\n3. **Category:** bug  \n   **Severity:** low  \n   **File:** `scripts/repair_decision_log.py:225`  \n   **Finding:** `_HASH.search` keeps a `Commit` line whenever its value contains a hash-shaped token. For example, `- **Commit:** (pending, do not use deadbeef)` survives even though the entry records no commit.  \n   **Suggestion:** Validate the complete stripped value against the supported commit-hash format, and add a test for a placeholder containing a hash-shaped token.\n\n**Overall assessment:** Ship with fixes. Include the historical sweep and fix the rewrite edge cases before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a4-adr-retention",
+    "at": "2026-12-07T07:24:11.148283+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
