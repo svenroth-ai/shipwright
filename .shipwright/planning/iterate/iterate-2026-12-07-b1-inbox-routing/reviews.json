@@ -110,14 +110,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-07T11:17:51.555845+00:00",
+      "completed_at": "2026-12-07T11:52:59.247934+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "ff7ea427f64fa6b1ffbd387bd4420e6b54fcf3cc",
+      "reviewed_commit": "c54501ba0fa3de6d22219f75d6035751b7115a56",
       "reviewer_notes": "Three mediums (subfolder project path in two git base reads, unfiltered control characters) and five lows from the earlier passes are fixed with tests in 296fe1fa6 and ff7ea427f."
     },
     "doubt": {
@@ -126,14 +126,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T11:17:51.889605+00:00",
+      "completed_at": "2026-12-07T11:52:59.404363+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "ff7ea427f64fa6b1ffbd387bd4420e6b54fcf3cc"
+      "reviewed_commit": "c54501ba0fa3de6d22219f75d6035751b7115a56"
     },
     "external_code": {
       "review_type": "external_code",
@@ -203,14 +203,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T11:17:51.275738+00:00",
+      "completed_at": "2026-12-07T11:52:59.103467+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "ff7ea427f64fa6b1ffbd387bd4420e6b54fcf3cc",
+      "reviewed_commit": "c54501ba0fa3de6d22219f75d6035751b7115a56",
       "ac_verdicts": [
         {
           "ac": "FR-01.11.AC117",
