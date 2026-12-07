@@ -196,6 +196,7 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             "removed": removed, "lost_ids": sorted(base_ids - head_ids), "new_ids": sorted(head_ids - base_ids), "lonely": lonely, "edit_problems": problems,
             "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": run_id,
             "worktree_key": f"campaign-{campaign.name}--{a.unit}"[:80],
+            "finalize_logs": {_sp.rel_at(k, head, root) for k in ("events", "test_results")},
             "row_data": parse_json(head_view.read(f"{t0_rel}/removed/{row}.json"), "the removal row at HEAD"), "scope_frs": definition["scope_frs"],
             "ac_items": collect.ac_items(root, head, run_id) if ac_rel in changed else [],
             "bloat": {"before": (parse_json(base_view.read(bloat_base), bloat_base) or {}).get("entries", []),

@@ -27,15 +27,15 @@ __all__ = ["CAUSES", "OUTCOMES", "check", "path_allowed"]
 OUTCOMES = ("removed", "later")
 CAUSES = ("check_failed", "runner_gave_up")
 _SHARED_RECORDS = (".shipwright/agent_docs/architecture.md", ".shipwright/agent_docs/conventions.md", ".shipwright/planning/adr/INDEX.md",
-                   ".shipwright/triage.jsonl", ".shipwright/config/shipwright_test_results.json", "shipwright_events.jsonl", "docs/hooks-and-pipeline.md")
+                   ".shipwright/triage.jsonl", "docs/hooks-and-pipeline.md")
 
 
-def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str, run_id: str, worktree_key: str) -> bool:
+def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str, run_id: str, worktree_key: str, finalize_logs: set[str]) -> bool:
     """True for the paths a removal unit may change besides its own test file: its row, the bloat baseline, the guide that counts tests and the records
     of **its own run** (changelog drop, decision drop, ADR, iterate entry, event drop, run folder) with the few shared logs finalizing appends to."""
     if path in protected:
         return False
-    if path in (row_rel, bloat_rel) or path in _SHARED_RECORDS:
+    if path in (row_rel, bloat_rel) or path in _SHARED_RECORDS or path in finalize_logs:
         return True
     plan = f".shipwright/planning/iterate/{run_id.removeprefix('iterate-')}"
     if path in (f"{plan}.md", f"{plan}-miniplan.md", f".shipwright/planning/iterate/{run_id}.md", f".shipwright/planning/iterate/{run_id}-miniplan.md"):
@@ -98,7 +98,7 @@ def check(facts: dict) -> dict:
         if removed and path == own_file:
             continue
         if not path_allowed(path, row_rel=facts["row_rel"], protected=facts["protected"], bloat_rel=facts["bloat_rel"], run_id=facts["run_id"],
-                            worktree_key=facts["worktree_key"]):
+                            worktree_key=facts["worktree_key"], finalize_logs=facts["finalize_logs"]):
             out.append(f"{path}: a test-removal unit may not change this file")
     lost, new = set(facts["lost_ids"]), set(facts["new_ids"])
     if removed:
