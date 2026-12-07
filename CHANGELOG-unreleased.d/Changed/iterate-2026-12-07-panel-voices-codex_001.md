@@ -1,0 +1,1 @@
+The conversion panel asks GPT through the Codex program on this computer, locked down to no tools and checked before anything is sent; GLM stays on OpenRouter. A Codex home with global instructions is refused: log in to a separate home and name it in SHIPWRIGHT_PANEL_CODEX_HOME.

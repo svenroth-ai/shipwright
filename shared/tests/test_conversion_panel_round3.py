@@ -1,4 +1,4 @@
-"""G12 fix round 1: the GPT voice has no tools, the main ref is the full ref name, a failed panel leaves no trace."""
+"""G12 fix round 1: the main ref is the full ref name, a failed panel leaves no trace."""
 from __future__ import annotations
 
 import json
@@ -14,27 +14,9 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 
 from conversion_panel_helpers import ID, Fake  # noqa: E402
 from lib import conversion_panel_auth as auth  # noqa: E402
-from lib import conversion_panel_voices as voices  # noqa: E402
 from test_conversion_panel_cli import AUTH, T0, git, grant, project, record, run  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC110")
-
-
-def test_an_authorization_that_names_the_codex_route_is_refused_and_nothing_is_sent(tmp_path):
-    root = project(tmp_path, grant(routes={"gpt": ["codex", "openrouter"], "glm": ["openrouter"]}))
-    fake = Fake()
-    assert run(root, "prepare")[0] == 0
-    rc, out, _ = run(root, "external", transport=fake)
-    assert rc == 0 and fake.calls == [] and "Codex route" in out
-
-
-def test_the_codex_leg_is_never_called_by_the_default_transport(monkeypatch):
-    from lib import external_review_default_legs as legs
-    monkeypatch.setattr(legs, "review_codex", lambda *a, **k: pytest.fail("the Codex leg has tools and must never be used"))
-    monkeypatch.setattr(legs, "review_openrouter", lambda *a, **k: {"status": "error", "reason": "x"})
-    assert voices.default_transport({}, {"gpt": ["openrouter"], "glm": ["openrouter"]})("gpt", "s", "u")["route"] == "openrouter"
-    assert voices.default_transport({}, {"gpt": ["codex"], "glm": ["openrouter"]})("gpt", "s", "u")["status"] == "skipped"
-    assert not voices.MODEL_OK["gpt"].match("codex")
 
 
 def test_a_local_branch_or_tag_called_origin_main_never_stands_in_for_the_remote_ref(tmp_path):

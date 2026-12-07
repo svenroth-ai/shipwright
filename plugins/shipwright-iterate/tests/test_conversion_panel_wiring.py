@@ -189,13 +189,16 @@ def test_a_removal_unit_for_a_legacy_loop_is_refused_before_anything_is_written(
     assert sorted(p.name for p in campaign_dir(root).iterdir()) == before   # no copy, no record, no lock
 
 
+@pytest.mark.covers("FR-01.11/AC110")
 def test_the_panel_voice_agent_has_no_tools_and_the_unit_text_hands_it_the_prompt_inline():
     text = (Path(__file__).resolve().parents[1] / "agents" / "panel-voice.md").read_text(encoding="utf-8")
     head = text.split("---")[1]
-    assert "\ntools: TodoWrite\n" in head and "disallowedTools:" in head   # an allow list of one harmless in-memory tool: nothing unlisted (MCP tools included) is inherited
+    # an EMPTY allow list is the documented way to launch with no tools; a list naming only tools the session lacks (TodoWrite was one) is refused at spawn
+    assert "\ntools: []\n" in head and "\nomitClaudeMd: true\n" in head and "\nmodel: inherit\n" in head
     denied = [x.strip() for x in head.split("disallowedTools:")[1].split("\n")[0].split(",")]
-    for tool in ("Read", "Bash", "Glob", "Grep", "WebFetch", "Write", "Edit"):
+    for tool in ("Read", "Write", "Edit", "Bash", "PowerShell", "Monitor", "Glob", "Grep", "WebFetch", "WebSearch", "Agent", "Task", "SendMessage", "Skill",
+                 "ToolSearch", "mcp__*"):   # the backstop should the empty list ever be read as "inherit"
         assert tool in denied
-    assert "TodoWrite" not in denied   # the one allowed tool is not also denied: an empty effective tool set is undocumented (could mean inherit all)
+    assert "SubagentHandback" in text.split("---", 2)[2] and "SubagentHandback" not in denied   # auto mode grants it anyway: the reply goes through it
     scope = json.loads((Path(__file__).resolve().parent / "fixtures" / "conversion_campaign" / "units_grade.json").read_text(encoding="utf-8"))
     assert "pasted inline" in [u for u in scope if u["id"] == "Tq"][0]["scope"]

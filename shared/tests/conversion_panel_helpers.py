@@ -51,7 +51,7 @@ class Fake:
     def __call__(self, voice, system, user):
         self.calls.append((voice, system, user))
         a = self.answers.get(voice, reply())
-        return {"model": {"gpt": "openai/gpt-6.2-sol", "glm": "z-ai/glm-5.3"}[voice], **a}
+        return {"model": {"gpt": "gpt-6.2-sol", "glm": "z-ai/glm-5.3"}[voice], **a}
 
 
 class Ledger(auth.Ledger):

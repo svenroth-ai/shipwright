@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-panel-voices-codex** (2026-12-07): Component — the conversion panel asks GPT through a locked-down Codex CLI (shared/scripts/lib/conversion_panel_codex*.py: local no-tool check before any reservation, event-stream backstop) and GLM through OpenRouter; panel-voice has an empty tool list. → decision_log (ADR via Run-ID: iterate-2026-12-07-panel-voices-codex)

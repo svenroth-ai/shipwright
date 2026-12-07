@@ -1299,6 +1299,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1-inbox-routing)
 - (E) [AC121] Given a plugin conversion campaign whose panel has proposed tests for removal and whose gate is answered, when the fix wave runs, then each proposed test gets its own removal step after the final conversion check, which removes it only if a code check on the current main branch still finds it removable (still placed by no rule, unchanged since the reviewers saw it, not frozen and not on the list of orphaned tests, and every part of the plugin keeps another test) and the step's change removes exactly that test and nothing else, otherwise the test is left for later with the reason written down, such a step may never change a locked promise, and the final report shows the test counts before and after, every removal, every test left for later with its reason and any removal that was undone.
   (iterate-2026-12-07-g13-wave-report)
+- (E) [AC122] Given the conversion panel asks its reviewers, when the permission on the main branch allows it, then GPT is asked through the Codex program on this computer and GLM through OpenRouter, the Codex program gets no way to read files, run commands, search the web or start other agents and gets nothing besides the question, an answer after which any other action shows up is thrown away and the test stays for later with that reason, and when the setup cannot be shown to be safe or ready nothing is sent to either reviewer and the person is told what to fix.
+  (iterate-2026-12-07-panel-voices-codex)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

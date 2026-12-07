@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-panel-voices-codex",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T13:41:29.423674+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "B3 requires the run to abort if Codex \"still offers a tool beyond the inert question tool,\" and the mini-plan pins measurements to codex-cli 0.171.0. Codex updates frequently re-shape its tool surface and config switches (the mini-plan itself shows `--strict-config` fails closed on renamed controls). A routine CLI upgrade will brick the panel with no code change.",
+          "suggestion": "Record the tested codex version in the preflight and fail with a distinct, actionable cause (\"codex version changed, re-measure tool surface\") rather than a generic refusal; document the pinned version in the ADR. Consider logging the actual tool list from `debug prompt-input` in the evidence path so a failure is diagnosable without a re-run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Fresh empty directory\" per `--cd` is specified but the lifecycle isn't: if one directory is reused across rows, one row's outputs/scraps are visible context to the next row's prompt. Conversely, if a new dir per call, cleanup isn't mentioned.",
+          "suggestion": "State explicitly: one fresh temp directory per GPT call, created after preflight, removed after the event stream is consumed (or retained only on failure for the evidence path). Add a test asserting the directory is empty/unique per call.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Environment scrubbing is mentioned but not specified against the known exfiltration channel here: `CODEX_HOME` in the ambient environment. The open limit says the operator must name a separate home via `SHIPWRIGHT_PANEL_CODEX_HOME`; if the scrub doesn't drop an inherited `CODEX_HOME`, Codex could silently read a different home than the preflight verified (with a different `AGENTS.md`).",
+          "suggestion": "In the transport's scrubbed env, set `CODEX_HOME` explicitly to the preflighted home and assert it matches; test that an ambient `CODEX_HOME` is ignored.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Preflight runs \"before the first reservation\" (file 8), but a panel run reserves and sends row-by-row. Between preflight and the last row, the Codex home could gain an `AGENTS.md`, login could expire, or the catalog could drift — the B3 guarantee (\"before anything is reserved or sent\") is only checked once.",
+          "suggestion": "Either re-verify the cheap checks (home contents, login) per row, or record the preflight result with a timestamp and document that per-row drift is accepted. Don't leave it implicit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "B2 says a tool call leaves no item in `--json`, so the event check can't see tool attempts — the tool surface is verified only via preflight `debug prompt-input`. That's a local render of intent, not a runtime guarantee if the model catalog is re-resolved differently at exec time.",
+          "suggestion": "Also pass the restricted catalog on the actual `codex exec` invocation (the boundary table suggests `-c model_catalog_json=` is used — make that explicit in the transport step) so preflight and exec cannot disagree. Add a test that the exec argv includes the same catalog file the preflight rendered.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Unparsable line → no verdict, row stays later\" — but the spec doesn't say whether the process's nonzero exit, partial stdout after a crash, or stderr output are also treated as causes. A1's `SubagentHandback` path (internal voice) also has no stated failure cause if the handback never arrives.",
+          "suggestion": "Enumerate the causes (`parse_error`, `tool_use`, `no_completed_turn`, `nonzero_exit`, `handback_missing`) in the record now; cause `tool_use` is added to two files already, so this is the natural place to fix the vocabulary once.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The open limit pushes an operator setup step (fresh Codex home, login, env var) but no runbook entry or verification command for it.",
+          "suggestion": "Add a short operator note to the ADR/C1 docs: how to create the home, log in, and a preflight command that confirms it before a real run.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T13:35:24.478799+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: risk — Severity: high**\n**Finding:** B3 requires the run to abort if Codex \"still offers a tool beyond the inert question tool,\" and the mini-plan pins measurements to codex-cli 0.171.0. Codex updates frequently re-shape its tool surface and config switches (the mini-plan itself shows `--strict-config` fails closed on renamed controls). A routine CLI upgrade will brick the panel with no code change.\n**Suggestion:** Record the tested codex version in the preflight and fail with a distinct, actionable cause (\"codex version changed, re-measure tool surface\") rather than a generic refusal; document the pinned version in the ADR. Consider logging the actual tool list from `debug prompt-input` in the evidence path so a failure is diagnosable without a re-run.\n\n**Category: edge-case — Severity: medium**\n**Finding:** \"Fresh empty directory\" per `--cd` is specified but the lifecycle isn't: if one directory is reused across rows, one row's outputs/scraps are visible context to the next row's prompt. Conversely, if a new dir per call, cleanup isn't mentioned.\n**Suggestion:** State explicitly: one fresh temp directory per GPT call, created after preflight, removed after the event stream is consumed (or retained only on failure for the evidence path). Add a test asserting the directory is empty/unique per call.\n\n**Category: security — Severity: medium**\n**Finding:** Environment scrubbing is mentioned but not specified against the known exfiltration channel here: `CODEX_HOME` in the ambient environment. The open limit says the operator must name a separate home via `SHIPWRIGHT_PANEL_CODEX_HOME`; if the scrub doesn't drop an inherited `CODEX_HOME`, Codex could silently read a different home than the preflight verified (with a different `AGENTS.md`).\n**Suggestion:** In the transport's scrubbed env, set `CODEX_HOME` explicitly to the preflighted home and assert it matches; test that an ambient `CODEX_HOME` is ignored.\n\n**Category: edge-ca […truncated]\n\n[openai] 1. **Category** security · **Severity** high  \n   **Finding** The tool restriction is verified in a separate debug process. If that process and `codex exec` resolve different arguments, configuration, or catalog entries, the preflight can pass while the live request exposes tools or local context. B2 cannot contain that failure because stdout is checked after the request.  \n   **Suggestion** Build both commands from the same effective invocation settings, including the executable, environment, home, working directory, model, and restricted catalog. Reuse the verified catalog and directory for execution. Add a CLI-level test with a local fake provider that inspects the actual outbound request for unexpected tools and context. Keep the callable-based tests for failure cases.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding** A1 relies on `SubagentHandback` being available with `tools: []` and on the Tq runner converting that handback into the reply file consumed by `ingest_internal`. The proposed frontmatter and unit-text tests do not establish either behavior. A successful spawn could still leave every internal row at `later`.  \n   **Suggestion** Verify the handback contract on the supported Claude Code version with a harmless synthetic row. Confirm that the runner receives the JSON, writes the reply file, and ingests it. If handback is unavailable with an empty tool list, use the runner’s ordinary subagent return channel if it supports one.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** A `turn.completed` event alone does not establish that the subprocess finished successfully or produced one unambiguous verdict. A process can emit completion and then time out, exit nonzero, or emit another terminal event. The plan also leaves multiple `agent_message` items ambiguous.  \n   **Suggestion** Define the success contract for the stream and subprocess together. Require a clean exit and a single completed turn under the suppor […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "performance",
+          "file": "shared/scripts/lib/conversion_panel_codex_preflight.py",
+          "line": 425,
+          "finding": "The preflight and version calls use plain subprocess.run with a timeout; on Windows the .cmd shim's child keeps the pipes open, so a hung call is not bounded.",
+          "suggestion": "Run every Codex call through the tree-killing launcher.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "shared/scripts/lib/conversion_panel_codex_preflight.py",
+          "line": 461,
+          "finding": "The check renders with an empty home while the call uses the panel home, and the exec-only flags are not part of the render.",
+          "suggestion": "Render with the real panel home too, correct the docstring and state the limit.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/conversion_panel_voices.py",
+          "line": 37,
+          "finding": "The GPT model id is checked only after the reservation and the run; the pattern still accepts openai/*.",
+          "suggestion": "Refuse a bad id in the preflight and narrow the pattern.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/conversion_panel.py",
+          "line": 119,
+          "finding": "The preflight runs even when nothing is left to ask, which would stick a fully answered panel.",
+          "suggestion": "Run it only when a call is pending.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_conversion_panel_routes.py",
+          "line": 105,
+          "finding": "A fixture lets load_shipwright_env load real env files into the test process; one duplicate delenv.",
+          "suggestion": "Stub it and drop the duplicate.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T13:45:52.264500+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "No architecture rule violated. Security core found sound: prompt on stdin only, allowlisted environment, fresh directory, closed event parser, one run per reservation."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "reversibility",
+          "file": "shared/scripts/lib/conversion_panel.py",
+          "line": null,
+          "finding": "Claim under doubt: a setup problem spends nothing; the unit can always be finished or cleanly escalated — The per-call re-check runs after the reservation, and a failure partway through (expired login, usage limit, revoked key, changed program) makes the loop reserve and fail for every remaining candidate, then exit 0.",
+          "suggestion": "Re-check before the reservation and stop the loop after a setup-class failure with exit 2.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_panel_codex_preflight.py",
+          "line": null,
+          "finding": "Claim under doubt: the check proves the configuration that runs — Only the settings list is shared; sandbox and reasoning effort are passed to the call alone.",
+          "suggestion": "Put them into the shared list.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_panel_codex_events.py",
+          "line": null,
+          "finding": "Claim under doubt: an answer is discarded as tool use only when the program did more than answer — A non-action error item would be recorded as tool_use.",
+          "suggestion": "Classify it as an error.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "shared/scripts/lib/conversion_panel_auth.py",
+          "line": null,
+          "finding": "Claim under doubt: every refusal writes nothing — A refused ledger commit leaves the reservation in the working tree (existing behaviour); the wait after a tree kill is unbounded.",
+          "suggestion": "Bound the wait; the ledger order is out of scope.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T13:49:33.160242+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "line — `shared/scripts/lib/conversion_panel_codex_preflight.py",
+          "line": 143,
+          "finding": "The tool and context check runs `debug prompt-input` in a synthetic Codex home. The dossier is sent through `exec` in the operator’s authenticated home. The probe therefore cannot detect tools or context introduced only by the live invocation. The event filter can discard a verdict after tool use, but by then the dossier has already been sent. The tests compare the shared settings and explicitly expect the two homes to differ.",
+          "suggestion": "Verify the tool and context surface under the same effective home and runtime configuration used for dispatch. If the CLI cannot expose that surface locally, refuse before reserving a call.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/lib/conversion_panel_codex_preflight.py",
+          "line": 57,
+          "finding": "A relative `SHIPWRIGHT_PANEL_CODEX_HOME`, such as `.panel-codex`, can pass the directory and login checks from the caller’s working directory. The same relative path is then passed as `CODEX_HOME` to `codex exec` from its fresh temporary directory, where it resolves to a different location. The call can fail after consuming a ledger reservation.",
+          "suggestion": "Resolve the selected home to an absolute path before checking it and reuse that path for every subprocess. Add a test that sets the override to a relative path and verifies the dispatch environment.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "line — `shared/scripts/tools/conversion_panel.py",
+          "line": 119,
+          "finding": "A valid authorization triggers provider preflight even when there are no calls left to make. An empty campaign or a resumed campaign whose outside voices have all been recorded can exit 2 if credentials are unavailable, and the generated Tq instructions then prevent it from finishing. The unit explicitly says an empty candidate set should merge.",
+          "suggestion": "Determine whether the command has any pending, dispatchable voices before initializing the providers. Cover empty and fully answered panels with unavailable credentials.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scrip​ts/lib/conversion_panel_auth.py",
+          "line": 64,
+          "finding": "Route validation converts submitted arrays to sets before validating their elements. An authorization containing `\"gpt\": [{}]` raises `TypeError` instead of returning the route refusal required by A2.",
+          "suggestion": "Compare each route array directly to its permitted singleton list and test rejection of non-string elements.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `docs/plugin-conversion-rules.md",
+          "line": 109,
+          "finding": "The supplied diff updates the conversion rules and generated unit text, but contains no G12 ADR or architecture-note update for C1. It also adds test coverage markers without showing the required `ac-record.jsonl` restoration of AC110 and addition of AC122.",
+          "suggestion": "Include the two documentation updates and the pre-build AC record changes.  Overall assessment: Ship-with-fixes. The provider split is in place, but the preflight must validate the invocation that will receive the dossier, and Tq must be able to finish when no outside calls remain.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T13:44:26.280584+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: medium | File: (not present in diff) — The spec's pre-build AC record (\"restore FR-01.11.AC110; add FR-01.11.AC122 (`ac-record.jsonl`)\") and the \"G12 ADR\" text update are not visible anywhere in this diff. The AC110 covers marker was restored on the wiring test and AC122 markers were added to the new tests, but if the AC record file is meant to change in this unit, it doesn't. Verify it lives in a separate change; if not, the pre-build AC record criterion is unmet.\n- Category: bug | Severity: low | shared/scripts/lib/conversion_panel_codex_events.py:52 (`elif kind == \"item.completed\" and item[\"type\"] == \"agent_message\"`) — an `agent_message` whose `text` is the empty string sets `answer = \"\"`, which then fails `not answer` and reports \"the stream holds no message\" (error cause) even though a message event did complete. Harmless in effect (still no verdict) but the cause is misleading for debugging.\n- Category: edge-case | Severity: low | shared/scripts/lib/conversion_panel_voices.py (`default_transport`) — if the review configuration resolves no Codex model (`gpt_model` empty), the whole `external` command exits 2 with \"the review configuration names no Codex model\" even when GLM alone could be asked. That is arguably per-spec (B3 refuses on setup problems), but it means a config that only wants GLM can never run; worth confirming this strictness is intended.\n- Category: edge-case | Severity: low | shared/scripts/lib/conversion_panel_codex.py (`ask`) — the post-preflight re-checks (global instructions, version) return `status: \"skipped\"` / cause `refused` *per candidate after a reservation has been made* (the ledger reservation happens before `transport()` in `ask_external`). A Codex binary updated mid-run then burns budget for each remaining candidate with no verdict. This mirrors the pre-existing skip-after-reservation pattern, so it is not new, but the new skip conditions make it more reachable.\n- Category: t […truncated]\n\n[openai] 1. **Category:** security  \n   **Severity:** high  \n   **File:line** — `shared/scripts/lib/conversion_panel_codex_preflight.py:143`  \n   **Finding:** The tool and context check runs `debug prompt-input` in a synthetic Codex home. The dossier is sent through `exec` in the operator’s authenticated home. The probe therefore cannot detect tools or context introduced only by the live invocation. The event filter can discard a verdict after tool use, but by then the dossier has already been sent. The tests compare the shared settings and explicitly expect the two homes to differ.  \n   **Suggestion:** Verify the tool and context surface under the same effective home and runtime configuration used for dispatch. If the CLI cannot expose that surface locally, refuse before reserving a call.\n\n2. **Category:** bug  \n   **Severity:** medium  \n   **File:line** — `shared/scripts/lib/conversion_panel_codex_preflight.py:57`  \n   **Finding:** A relative `SHIPWRIGHT_PANEL_CODEX_HOME`, such as `.panel-codex`, can pass the directory and login checks from the caller’s working directory. The same relative path is then passed as `CODEX_HOME` to `codex exec` from its fresh temporary directory, where it resolves to a different location. The call can fail after consuming a ledger reservation.  \n   **Suggestion:** Resolve the selected home to an absolute path before checking it and reuse that path for every subprocess. Add a test that sets the override to a relative path and verifies the dispatch environment.\n\n3. **Category:** regression  \n   **Severity:** medium  \n   **File:line** — `shared/scripts/tools/conversion_panel.py:119`  \n   **Finding:** A valid authorization triggers provider preflight even when there are no calls left to make. An empty campaign or a resumed campaign whose outside voices have all been recorded can exit 2 if credentials are unavailable, and the generated Tq instructions then prevent it from finishing. The unit explicitly says an empty candidate set shoul […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T13:42:59.774130+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC110",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_panel_resolve.py:510",
+          "reason": "The three-voice unanimity-or-later resolution, the main-branch permission and the sealed record are all kept. The new tool_use cause also resolves to later.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC122",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_panel_voices.py:565",
+          "reason": "GPT goes through codex.ask with the tool surface removed, GLM through review_openrouter. Any non-text item gives tool_use and the row goes to later. A failed preflight exits 2 before anything is reserved or sent.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T13:35:24.157886+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T13:35:24.319109+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

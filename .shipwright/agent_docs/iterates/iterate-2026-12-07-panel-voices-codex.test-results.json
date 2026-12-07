@@ -1,0 +1,134 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-panel-voices-codex",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 30922,
+      "skipped": 95,
+      "total": 31017
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 709,
+      "skipped": 1,
+      "total": 710
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A1 panel-voice starts with no tools and a deny list",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_panel_wiring.py::test_the_panel_voice_agent_has_no_tools_and_the_unit_text_hands_it_the_prompt_inline PASSED"
+        },
+        {
+          "behavior": "A2 the operator's authorization content is accepted, any other route refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_routes.py PASSED"
+        },
+        {
+          "behavior": "B1 codex exec arguments, stdin prompt, fresh directory, scrubbed environment",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_codex.py PASSED"
+        },
+        {
+          "behavior": "B2 any other item, unknown event or unreadable stream gives no verdict",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_codex.py PASSED"
+        },
+        {
+          "behavior": "B3 setup problem: exit 2, nothing reserved or written; check refuses tools, added context, global instructions",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_codex_preflight.py and test_conversion_panel_routes.py PASSED"
+        },
+        {
+          "behavior": "B3 a voice that stops working stops the run before the rest is reserved",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_routes.py PASSED"
+        },
+        {
+          "behavior": "B4 GPT model id checked, a non-gpt id refused before anything is paid",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_routes.py PASSED"
+        },
+        {
+          "behavior": "C1 unit text says Codex and OpenRouter and the escalation rule",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_campaign_init.py PASSED"
+        },
+        {
+          "behavior": "command line, transport, ledger, record and gate document compose",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_panel_routes.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a real spawn of the new panel-voice definition",
+          "disposition": "untestable",
+          "reason_code": "requires-interactive-tty",
+          "reason": "the new frontmatter takes effect only after a cache sync and a client restart"
+        },
+        {
+          "behavior": "a real GPT answer through the locked-down Codex program",
+          "disposition": "untestable",
+          "reason_code": "requires-prod-credential",
+          "reason": "needs the operator's login in a separate Codex home"
+        }
+      ],
+      "counts": {
+        "testable": 9,
+        "tested": 9,
+        "untestable": 2,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 7,
+        "covered_acs": 7
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --extra dev python -m pytest shared/tests/test_conversion_panel_codex.py shared/tests/test_conversion_panel_codex_preflight.py shared/tests/test_conversion_panel_cli.py shared/tests/test_conversion_panel_routes.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 101,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-07-panel-voices-codex/surface_verification.log",
+      "timestamp": "2026-12-07T14:22:30.162Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-07-panel-voices-codex",
+    "commit": "b91e0c8aad285404f217ea0310d2c2bd2a59caab",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -2,7 +2,7 @@
 
 ``remove`` only when all three voices say ``remove`` **and** the eligibility check passes; ``keep`` only when all three say ``keep``; everything else is
 ``later``, with the cause named: ``not_eligible`` (the evaluator said no, before or at the end), ``authorization_off`` (no committed yes: no external
-voice was asked), ``over_budget``, ``screen`` (the content screen refused the dossier), ``missing_voice`` (a voice is missing, late, refused or off
+voice was asked), ``over_budget``, ``screen`` (the content screen refused the dossier), ``tool_use`` (a voice's program did more than answer, so its answer was thrown away), ``missing_voice`` (a voice is missing, late, refused or off
 schema) or ``split``. A ``keep`` where any voice set ``needs_promise`` also yields a finding for the operator; nothing else does. The code reads only
 the verdict blocks: whatever else a reply said is not used. Pure functions.
 """
@@ -13,13 +13,13 @@ from lib.conversion_panel_record import VOICES
 
 __all__ = ["LATER_CAUSES", "breakdown", "finding_titles", "resolve"]
 
-LATER_CAUSES = ("not_eligible", "authorization_off", "over_budget", "screen", "missing_voice", "split")
+LATER_CAUSES = ("not_eligible", "authorization_off", "over_budget", "screen", "tool_use", "missing_voice", "split")
 
 
 def _cause(answers: dict[str, dict]) -> str | None:
     """Why the panel has no full vote (``None`` when all three voices gave a verdict)."""
     causes = {a["cause"] for a in answers.values() if a["cause"]}
-    for named in ("authorization_off", "over_budget", "screen"):
+    for named in ("authorization_off", "over_budget", "screen", "tool_use"):
         if named in causes:
             return named
     return "missing_voice" if causes or len(answers) < len(VOICES) else None

@@ -101,17 +101,6 @@ def test_a_dossier_already_answered_by_the_internal_voice_is_not_written_again(t
     assert run(root, "dossiers", "--out", str(root / "scratch"))[0] == 0 and not (root / "scratch" / (reply_name(root)[:-5] + ".prompt.txt")).exists()
 
 
-def test_one_reservation_pays_for_one_dispatch_even_when_the_first_gpt_route_fails(monkeypatch):
-    from lib import conversion_panel_voices as voices
-    from lib import external_review_default_legs as legs
-    sent = []
-    monkeypatch.setattr(legs, "review_codex", lambda *a, **k: sent.append("codex") or {"status": "error", "reason": "x"})
-    monkeypatch.setattr(legs, "review_openrouter", lambda *a, **k: sent.append("openrouter") or {"status": "error", "reason": "x"})
-    send = voices.default_transport({}, {"gpt": ["openrouter"], "glm": ["openrouter"]})
-    reply = send("gpt", "s", "u")
-    assert sent == ["openrouter"] and reply["status"] == "error" and reply["route"] == "openrouter"   # one dispatch, and never the Codex leg (it has tools)
-
-
 def test_an_unrefreshable_main_branch_turns_the_outside_voices_off_when_a_remote_exists(tmp_path):
     root = project(tmp_path, grant())
     git(root, "remote", "add", "origin", str(tmp_path / "no-such-remote.git"))

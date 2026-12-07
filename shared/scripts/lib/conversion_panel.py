@@ -22,9 +22,11 @@ from lib.conversion_coverage import spec_ac_texts
 from lib.conversion_eligibility import evaluate
 from lib.findings_disposition import analyse as analyse_findings
 
-__all__ = ["dossiers", "external", "finish", "internal", "load", "now_iso", "prepare", "save"]
+__all__ = ["dossiers", "external", "finish", "internal", "load", "now_iso", "pending", "prepare", "save"]
 
 NO_RULE = "no class rule places this test"
+#: this many answers of one voice in a row that never happened (a login that ran out, a usage limit, a revoked key) stop the run
+MAX_FAILURES = 3
 
 
 def now_iso() -> str:
@@ -104,11 +106,16 @@ def _asked(rec: dict, voice: str, tid: str) -> bool:
     return any(a["voice"] == voice and a["test"] == tid for a in rec["answers"])
 
 
+def pending(rec: dict) -> bool:
+    """Whether an outside voice still has a candidate to be asked about (nothing to ask needs no working setup)."""
+    return any(c["eligible"] and not c["screen"] and not (_asked(rec, "gpt", t) and _asked(rec, "glm", t)) for t, c in rec["candidates"].items())
+
+
 def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, authorized: dict | None, why: str, now=now_iso, raw_dir: Path | None = None, save_to: Path | None = None) -> int:
     """Ask the gpt and glm voices for every eligible, unscreened candidate; returns the number of answers added. Without ``authorized``: no call, cause ``authorization_off``."""
     rec["authorization"] = {"on": authorized is not None, "why": "" if authorized else why, "confirmed_by": (authorized or {}).get("confirmed_by"),
                             "call_budget": (authorized or {}).get("call_budget"), "commit": getattr(ledger, "meta", {}).get("authorization_commit", "")}
-    added = 0
+    added, failures = 0, {"gpt": 0, "glm": 0}
     for tid, cand in sorted(rec["candidates"].items()):
         if not cand["eligible"] or cand["screen"]:
             continue
@@ -119,11 +126,14 @@ def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, aut
                 prec.add_answer(rec, voice=v, test=tid, dossier=cand["dossier"], at=now(), cause="authorization_off")
             else:
                 entry = voices.ask_external(rec, ledger, voice=v, test=tid, dossier=doss_by_test[tid], transport=transport, now=now)
+                failures[v] = failures[v] + 1 if entry["cause"] in ("error", "refused") else 0
                 if raw_dir is not None:
                     voices.keep_raw(raw_dir, entry, cand["id"])
             if save_to is not None:   # every answer is on disk before the next call: a crash loses nothing that was paid for
                 save(save_to, rec)
             added += 1
+            if authorized is not None and failures[v] >= MAX_FAILURES:
+                raise voices.PanelStopped(f"the {v} voice failed {MAX_FAILURES} times in a row ({entry.get('why') or entry['cause']})")
     return added
 
 

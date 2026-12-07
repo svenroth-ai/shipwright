@@ -1,0 +1,12 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (a one-shot, committed reservation per voice and test) and an agentic external CLI",
+  "doubts": [
+    {"severity": "high", "lens": "reversibility", "claim_under_doubt": "a setup problem spends nothing; the unit can always be finished or cleanly escalated", "disproof_attempt": "The per-call re-check runs after the reservation, and a failure partway through (expired login, usage limit, revoked key, changed program) makes the loop reserve and fail for every remaining candidate, then exit 0.", "file": "shared/scripts/lib/conversion_panel.py", "what_would_resolve_it": "Re-check before the reservation and stop the loop after a setup-class failure with exit 2."},
+    {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "the check proves the configuration that runs", "disproof_attempt": "Only the settings list is shared; sandbox and reasoning effort are passed to the call alone.", "file": "shared/scripts/lib/conversion_panel_codex_preflight.py", "what_would_resolve_it": "Put them into the shared list."},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "an answer is discarded as tool use only when the program did more than answer", "disproof_attempt": "A non-action error item would be recorded as tool_use.", "file": "shared/scripts/lib/conversion_panel_codex_events.py", "what_would_resolve_it": "Classify it as an error."},
+    {"severity": "low", "lens": "reversibility", "claim_under_doubt": "every refusal writes nothing", "disproof_attempt": "A refused ledger commit leaves the reservation in the working tree (existing behaviour); the wait after a tree kill is unbounded.", "file": "shared/scripts/lib/conversion_panel_auth.py", "what_would_resolve_it": "Bound the wait; the ledger order is out of scope."}
+  ],
+  "summary": "No tool offered, nothing but the question and later-removes-nothing held. One high, one medium, two low."
+}

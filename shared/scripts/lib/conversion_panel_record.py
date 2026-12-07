@@ -24,7 +24,7 @@ PANEL_FILE = "panel.json"
 VERSION = 1
 VOICES = ("internal", "gpt", "glm")
 #: why a voice has no verdict (the ``later`` rows are broken down by these in the gate-1 document)
-CAUSES = ("missing", "late", "refused", "off_schema", "over_budget", "authorization_off", "screen", "error")
+CAUSES = ("missing", "late", "refused", "off_schema", "over_budget", "authorization_off", "screen", "error", "tool_use")
 _ENTRY_KEYS = {"voice", "test", "route", "model", "at", "dossier", "verdict", "cause"}
 _VERDICT_KEYS = {"disposition", "reason", "needs_promise"}
 

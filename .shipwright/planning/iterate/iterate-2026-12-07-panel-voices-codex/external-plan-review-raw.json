@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** security \u00b7 **Severity** high  \n   **Finding** The tool restriction is verified in a separate debug process. If that process and `codex exec` resolve different arguments, configuration, or catalog entries, the preflight can pass while the live request exposes tools or local context. B2 cannot contain that failure because stdout is checked after the request.  \n   **Suggestion** Build both commands from the same effective invocation settings, including the executable, environment, home, working directory, model, and restricted catalog. Reuse the verified catalog and directory for execution. Add a CLI-level test with a local fake provider that inspects the actual outbound request for unexpected tools and context. Keep the callable-based tests for failure cases.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** A1 relies on `SubagentHandback` being available with `tools: []` and on the Tq runner converting that handback into the reply file consumed by `ingest_internal`. The proposed frontmatter and unit-text tests do not establish either behavior. A successful spawn could still leave every internal row at `later`.  \n   **Suggestion** Verify the handback contract on the supported Claude Code version with a harmless synthetic row. Confirm that the runner receives the JSON, writes the reply file, and ingests it. If handback is unavailable with an empty tool list, use the runner\u2019s ordinary subagent return channel if it supports one.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** A `turn.completed` event alone does not establish that the subprocess finished successfully or produced one unambiguous verdict. A process can emit completion and then time out, exit nonzero, or emit another terminal event. The plan also leaves multiple `agent_message` items ambiguous.  \n   **Suggestion** Define the success contract for the stream and subprocess together. Require a clean exit and a single completed turn under the supported event schema. Define how the final verdict message is selected, reject conflicting candidates, and cover failures after a completion event.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** A2 verifies that the current authorization is accepted, and B3 verifies refusal before writes. The plan does not cover resuming a run with ledger entries from the previous GPT transport. If such entries exist, a transport change could bypass idempotency or make prior calls disappear from budget accounting.  \n   **Suggestion** Exercise resume with a pre-change ledger fixture if existing ledgers can contain GPT entries. Preserve their budget accounting and make reuse behavior explicit. If the campaign cannot have such entries, verify that invariant and keep the route change narrow.\n\nThe Codex routing and fail-closed preflight are appropriate for this change. Before the first panel run, verify the tool and context restrictions on the actual outbound request, confirm the internal handback path, and tighten subprocess success handling.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Review Findings\n\n**Category: risk \u2014 Severity: high**\n**Finding:** B3 requires the run to abort if Codex \"still offers a tool beyond the inert question tool,\" and the mini-plan pins measurements to codex-cli 0.171.0. Codex updates frequently re-shape its tool surface and config switches (the mini-plan itself shows `--strict-config` fails closed on renamed controls). A routine CLI upgrade will brick the panel with no code change.\n**Suggestion:** Record the tested codex version in the preflight and fail with a distinct, actionable cause (\"codex version changed, re-measure tool surface\") rather than a generic refusal; document the pinned version in the ADR. Consider logging the actual tool list from `debug prompt-input` in the evidence path so a failure is diagnosable without a re-run.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** \"Fresh empty directory\" per `--cd` is specified but the lifecycle isn't: if one directory is reused across rows, one row's outputs/scraps are visible context to the next row's prompt. Conversely, if a new dir per call, cleanup isn't mentioned.\n**Suggestion:** State explicitly: one fresh temp directory per GPT call, created after preflight, removed after the event stream is consumed (or retained only on failure for the evidence path). Add a test asserting the directory is empty/unique per call.\n\n**Category: security \u2014 Severity: medium**\n**Finding:** Environment scrubbing is mentioned but not specified against the known exfiltration channel here: `CODEX_HOME` in the ambient environment. The open limit says the operator must name a separate home via `SHIPWRIGHT_PANEL_CODEX_HOME`; if the scrub doesn't drop an inherited `CODEX_HOME`, Codex could silently read a different home than the preflight verified (with a different `AGENTS.md`).\n**Suggestion:** In the transport's scrubbed env, set `CODEX_HOME` explicitly to the preflighted home and assert it matches; test that an ambient `CODEX_HOME` is ignored.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** Preflight runs \"before the first reservation\" (file 8), but a panel run reserves and sends row-by-row. Between preflight and the last row, the Codex home could gain an `AGENTS.md`, login could expire, or the catalog could drift \u2014 the B3 guarantee (\"before anything is reserved or sent\") is only checked once.\n**Suggestion:** Either re-verify the cheap checks (home contents, login) per row, or record the preflight result with a timestamp and document that per-row drift is accepted. Don't leave it implicit.\n\n**Category: approach \u2014 Severity: low**\n**Finding:** B2 says a tool call leaves no item in `--json`, so the event check can't see tool *attempts* \u2014 the tool surface is verified only via preflight `debug prompt-input`. That's a local render of intent, not a runtime guarantee if the model catalog is re-resolved differently at exec time.\n**Suggestion:** Also pass the restricted catalog on the actual `codex exec` invocation (the boundary table suggests `-c model_catalog_json=` is used \u2014 make that explicit in the transport step) so preflight and exec cannot disagree. Add a test that the exec argv includes the same catalog file the preflight rendered.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** \"Unparsable line \u2192 no verdict, row stays later\" \u2014 but the spec doesn't say whether the process's nonzero exit, partial stdout after a crash, or stderr output are also treated as causes. A1's `SubagentHandback` path (internal voice) also has no stated failure cause if the handback never arrives.\n**Suggestion:** Enumerate the causes (`parse_error`, `tool_use`, `no_completed_turn`, `nonzero_exit`, `handback_missing`) in the record now; cause `tool_use` is added to two files already, so this is the natural place to fix the vocabulary once.\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** The open limit pushes an operator setup step (fresh Codex home, login, env var) but no runbook entry or verification command for it.\n**Suggestion:** Add a short operator note to the ADR/C1 docs: how to create the home, log in, and a preflight command that confirms it before a real run.\n\n## Overall assessment\n\nThe approach is sound and unusually well-measured \u2014 the empirical verification of the tool surface and fail-closed config behavior is exactly the right rigor for piping untrusted content into an external CLI. The main gaps are lifecycle details (per-call directory, home consistency between preflight and exec, drift during a run) that should be pinned down in the spec before implementation.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-panel-voices-codex",
+    "at": "2026-12-07T13:27:30.361405+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

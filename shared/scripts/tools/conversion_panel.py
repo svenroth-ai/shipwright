@@ -4,7 +4,7 @@
     conversion_panel.py prepare  --definition F [--repo-root .] [--t0-dir D] [--use-pin] [--json]
     conversion_panel.py dossiers --definition F --out DIR                       write one dossier and prompt per candidate for the internal voice
     conversion_panel.py internal --definition F --replies DIR                   take the replies of the ``panel-voice`` agent (``<T-nn>.<digest>.json`` each, named like its prompt)
-    conversion_panel.py external --definition F                               ask the GPT and GLM voices (needs the committed authorization)
+    conversion_panel.py external --definition F                               ask the GPT (Codex) and GLM (OpenRouter) voices (needs the committed authorization)
     conversion_panel.py finish   --definition F                                  eligibility again, resolve by unanimity, findings, seal
     conversion_panel.py check    --definition F                                  the branch did not edit the authorization; the record is sound
 
@@ -31,6 +31,7 @@ from lib import conversion_panel_dossier as doss  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
+from lib.conversion_panel_voices import PanelStopped  # noqa: E402
 
 
 def _t0(d: dict, repo_root: Path, given: str | None) -> Path:
@@ -116,7 +117,14 @@ def _run(a, d: dict, repo_root: Path, t0: Path, view, transport) -> int:
             from lib.external_review_config import load_review_config
             from lib.conversion_panel_voices import default_transport
             transport = default_transport(load_review_config(), granted["routes"])
-        added = panel.external(rec, by, ledger=ledger, transport=transport, authorized=granted, why=why, raw_dir=raw_dir, save_to=pp)
+        if granted is not None and panel.pending(rec) and (problem := getattr(transport, "preflight", lambda: "")()):   # before any reservation: a setup problem costs nothing
+            print(f"conversion_panel: nothing was sent or reserved: {problem}", file=sys.stderr)
+            return 2
+        try:
+            added = panel.external(rec, by, ledger=ledger, transport=transport, authorized=granted, why=why, raw_dir=raw_dir, save_to=pp)
+        except PanelStopped as exc:
+            print(f"conversion_panel: stopped before the next call, the rest is not reserved: {exc}", file=sys.stderr)
+            return 2
         panel.save(pp, rec)
         print(f"{added} external answer(s) recorded" + ("" if granted else f" (external voices off: {why})"))
         return 0
