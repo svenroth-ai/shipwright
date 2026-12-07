@@ -1,0 +1,94 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "ac": "AC114",
+      "files": [
+        "shared/scripts/lib/adr_supersede.py",
+        "shared/scripts/tools/write_decision_log.py",
+        "shared/scripts/tools/write_decision_drop.py",
+        "shared/scripts/tools/aggregate_decisions.py"
+      ],
+      "new_text": "Given a project that records its architecture decisions with Shipwright, when a new decision is recorded as replacing earlier ones, then the new entry names what it replaces and each replaced entry is marked superseded and names its successor, and recording is refused, with nothing changed, when a named earlier decision does not exist or has already been replaced.",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "ac": "AC115",
+      "files": [
+        "shared/scripts/lib/decision_log_index.py"
+      ],
+      "new_text": "Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "AC114",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "AC115",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "auto": 2,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+  "bind_id": "agent-docs--A2@2026-12-05T21:35:42.193822+00:00",
+  "exemption_check": "tested against the current diff (56 file(s), 38 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-build/skills/build/references/first-actions.md",
+      "plugins/shipwright-changelog/scripts/lib/release_commit.py",
+      "plugins/shipwright-iterate/skills/iterate/references/F3.md",
+      "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+      "plugins/shipwright-plan/skills/plan/references/first-actions.md",
+      "plugins/shipwright-project/skills/project/references/step-1-interview.md",
+      "shared/scripts/lib/adr_entries.py",
+      "shared/scripts/lib/adr_headers.py",
+      "shared/scripts/lib/adr_parser.py",
+      "shared/scripts/lib/adr_supersede.py",
+      "shared/scripts/lib/artifact_migrations.py",
+      "shared/scripts/lib/churn_merge.py",
+      "shared/scripts/lib/decision_log_index.py",
+      "shared/scripts/tools/aggregate_decisions.py",
+      "shared/scripts/tools/integrate_regenerate.py",
+      "shared/scripts/tools/verifiers/common.py",
+      "shared/scripts/tools/write_decision_drop.py",
+      "shared/scripts/tools/write_decision_log.py"
+    ],
+    "ignored": 38
+  }
+}

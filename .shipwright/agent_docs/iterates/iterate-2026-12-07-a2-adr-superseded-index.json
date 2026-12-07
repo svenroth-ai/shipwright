@@ -1,0 +1,119 @@
+{
+  "run_id": "iterate-2026-12-07-a2-adr-superseded-index",
+  "date": "2026-12-07T01:37:27.530759Z",
+  "event_at": "2026-12-07T00:40:10.471287+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--A2",
+  "spec": ".shipwright/planning/iterate/2026-12-07-a2-adr-superseded-index.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-a2-adr-superseded-index",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "recording a replacement marks each target superseded with its successor and names it on the new entry",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede.py PASSED in F0"
+      },
+      {
+        "behavior": "a missing, malformed, ambiguous or already replaced target refuses the write and leaves the log unchanged",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede.py PASSED in F0"
+      },
+      {
+        "behavior": "every older status spelling ends as exactly one superseded status; prose that starts like a field is untouched",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede.py PASSED in F0"
+      },
+      {
+        "behavior": "a release keeps and reports a drop it cannot apply, numbers stay gapless",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede.py PASSED in F0"
+      },
+      {
+        "behavior": "check F3 fails on a Superseded-by that names no existing decision",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede.py PASSED in F0"
+      },
+      {
+        "behavior": "the index lists only decisions in force as short rows, the rest go to the second file",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_log_index.py PASSED in F0"
+      },
+      {
+        "behavior": "the committed indexes of this repository match a rebuild and ADR-042 is out of the in-force one",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_log_index_producers.py PASSED in F0"
+      },
+      {
+        "behavior": "the release commit names the second index only once it exists",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_commit_superseded_index.py PASSED in F0"
+      },
+      {
+        "behavior": "an append and a release keep the log's line ending and write it byte for byte",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede_log_safety.py PASSED in F0"
+      },
+      {
+        "behavior": "a failure after the write says the decision is recorded, never that nothing was written",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede_log_safety.py PASSED in F0"
+      },
+      {
+        "behavior": "a rejected or proposed entry replaces nothing and a placeholder Superseded-by is no field",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede_log_safety.py PASSED in F0"
+      },
+      {
+        "behavior": "the writer and check F3 read the same headings and compare ids by number",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede_log_safety.py PASSED in F0"
+      },
+      {
+        "behavior": "a written drop validates against its schema and a drop the release cannot apply is never deleted",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_adr_supersede_log_safety.py PASSED in F0"
+      },
+      {
+        "behavior": "the release aggregate result names the decisions left on disk",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_commit_superseded_index.py PASSED in F0"
+      },
+      {
+        "behavior": "a real diverged merge after a supersede commits both indexes",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_decision_log_index_churn_integration.py::test_both_indexes_refresh_through_a_real_merge_after_a_supersede PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 15,
+      "tested": 15,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_adr_supersede.py shared/tests/test_adr_supersede_log_safety.py shared/tests/test_decision_log_index_producers.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 65,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A2\\.shipwright\\runs\\iterate-2026-12-07-a2-adr-superseded-index\\surface_verification.log",
+    "timestamp": "2026-12-07T01:37:27.192Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ]
+}

@@ -1,0 +1,1 @@
+- (2026-12-07) iterate - a Markdown field reader that also rewrites must tell a field from a sentence that starts like one: require bold, or a value that is nothing but the expected vocabulary. -> iterate-2026-12-07-a2-adr-superseded-index

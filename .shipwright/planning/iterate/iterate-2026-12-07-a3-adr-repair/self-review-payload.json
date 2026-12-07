@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "fences, ten stubs, eight pairs; no extra feature"
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "refusals write nothing (tests)"
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "reads a plan and the log, writes the log; no secrets"
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "behaviour on files, error paths included"
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "hand-run, linear passes over a 1.3 MB file"
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "both files under 300 lines"
+  },
+  {
+   "name": "Affected Boundaries",
+   "verdict": "pass",
+   "note": "plan replayed on main's real log equals the committed log"
+  },
+  {
+   "name": "Test Hygiene Probe",
+   "verdict": "pass",
+   "note": "no finding"
+  }
+ ]
+}

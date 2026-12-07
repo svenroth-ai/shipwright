@@ -92,6 +92,7 @@ ADR_INDEX = ".shipwright/planning/adr/INDEX.md"
 #: uniquely-named new file per run, so two branches adding different ones
 #: merges cleanly without a conflict to resolve.
 DECISION_LOG_INDEX = ".shipwright/agent_docs/decision_log_index.md"
+DECISION_LOG_SUPERSEDED_INDEX = ".shipwright/agent_docs/decision_log_index_superseded.md"
 
 #: Derived iterate-throughput report, regenerated every F5b run — own constant like :data:`CI_SECURITY_SUMMARY`.
 THROUGHPUT_REPORT = ".shipwright/compliance/performance/iterate-throughput.md"
@@ -101,7 +102,7 @@ THROUGHPUT_REPORT = ".shipwright/compliance/performance/iterate-throughput.md"
 #: (curated prose — must reach a human; folds external-review G4/O1).
 CHURN_ALLOWLIST: frozenset[str] = DERIVED_MDS | {
     EVENTS_LOG, *TEST_RESULTS_RELS, TRIAGE_LOG, CI_SECURITY_SUMMARY, TEST_TRACEABILITY,
-    ADR_INDEX, DECISION_LOG_INDEX, THROUGHPUT_REPORT,
+    ADR_INDEX, DECISION_LOG_INDEX, DECISION_LOG_SUPERSEDED_INDEX, THROUGHPUT_REPORT,
 }
 
 #: Per-campaign status boards (campaign 2026-06-07-tracked-campaign-status, S3)

@@ -18,6 +18,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -209,3 +211,40 @@ def test_a_failed_index_refresh_is_reported_not_swallowed(
         f"a failed index refresh must reach the caller's result, not just stderr: {result}"
     )
     assert "decision-log-index-refreshed" not in steps
+
+
+@pytest.mark.covers("FR-01.11/AC115")
+def test_both_indexes_refresh_through_a_real_merge_after_a_supersede(
+    git_origin_repo, make_worktree, monkeypatch,
+):
+    """The writer's ``--supersedes`` on a branch, then a real diverged merge:
+    both derived files are committed and match the merged log."""
+    from tools.write_decision_log import append_decision
+
+    work, _origin = git_origin_repo
+    _set_repo_identity(work)
+    monkeypatch.setenv("SHIPWRIGHT_SESSION_ID", "decision-log-superseded-index-merge")
+    _add_decision(work, "100", "Baseline decision")
+    _write(work, ".gitattributes", gu.merge_into(None)[0])
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "seed")
+    _git(work, "push", "origin", "main")
+
+    wt = make_worktree(work, "dli-supersede")
+    append_decision(
+        wt, section_ref="Build — x", commit_hash="abc", context="c", decision="d",
+        consequences="q", title="Replacement", supersedes="ADR-100",
+    )
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-m", "feat: ADR-101 replaces ADR-100")
+    _write(work, "unrelated.txt", "main moved on\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "chore: unrelated")
+    _git(work, "push", "origin", "main")
+
+    result = integrate_main.integrate(wt, run_id="iterate-2026-12-07-a2", reason="diverged merge")
+    assert result.get("status") == "ok", result
+    assert "decision-log-superseded-index-refreshed" in (result.get("steps") or []), result
+    superseded = _INDEX.replace("_index.md", "_index_superseded.md")
+    assert "ADR-100" in _show_utf8(wt, f"HEAD:{superseded}")
+    assert "- ADR-100 " not in _show_utf8(wt, f"HEAD:{_INDEX}")

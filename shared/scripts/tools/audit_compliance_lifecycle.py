@@ -56,7 +56,11 @@ def run(scope: str, audit_root: Path, backlog_root: Path, *, commit: str,
     register, run_all, mirror = _audit_api()
     register()
     only = sorted(MERGE_GROUPS if scope == "merge" else ALL_GROUPS)
-    report = run_all(audit_root, only=only, run_gate=True)
+    config = None
+    if scope == "candidate":   # Group E compares the working tree with the index: nothing is committed yet
+        from scripts.audit.audit_detector import load_audit_config
+        config = {**load_audit_config(audit_root), "candidate": True}
+    report = run_all(audit_root, config=config, only=only, run_gate=True)
     coverage = coverage_for(report, scope)
     result = {"coverage": coverage.to_dict(), "findings": report.to_dict()}
     if may_mirror(coverage):
@@ -172,7 +176,7 @@ def _merge_sha(pr: str, repo: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--scope", choices=("branch_feedback", "merge", "release"), required=True)
+    p.add_argument("--scope", choices=("branch_feedback", "merge", "release", "candidate"), required=True)
     p.add_argument("--project-root", required=True)
     p.add_argument("--run-id", default=None)
     p.add_argument("--commit", default="")
@@ -180,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repo", default="")
     p.add_argument("--summary-out", default="",
                    help="write a small {failing, mirrored, triage} record here for the caller (best effort; never changes the exit code)")
+    p.add_argument("--release-path", action="append", default=[],
+                   help="candidate scope: a path the release commit will carry (repeatable); a dirty path outside them refuses")
     a = p.parse_args(argv)
     root = Path(a.project_root).resolve()
     main_root = resolve_main_repo_root(root) or root
@@ -229,7 +235,12 @@ def main(argv: list[str] | None = None) -> int:
                     shutil.rmtree(tmp, ignore_errors=True)
         else:
             sha = a.commit or _head(root)
-            if not sha or _head(root) != sha:
+            if a.scope == "candidate":   # no verified commit exists yet; the tree must hold nothing but the release
+                from lib.candidate_scope import refusal
+                why = refusal(root, a.release_path)
+                if why:
+                    raise RuntimeError(why)
+            elif not sha or _head(root) != sha:
                 raise RuntimeError("audit target is not the verified commit")
             if a.scope == "release":
                 if not _release_commit_verified(root, sha):
@@ -247,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.summary_out:
             write_summary(a.summary_out, result)
         print(json.dumps(result, indent=2))
-        if a.scope in {"merge", "release"} and not result["coverage"]["complete"]:
+        if a.scope in {"merge", "release", "candidate"} and not result["coverage"]["complete"]:
             return 1
         return 0
     except Exception as exc:

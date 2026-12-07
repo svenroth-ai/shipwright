@@ -58,6 +58,15 @@ def _json(text: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _release_paths(root: Path, version: str, manifests: list[str]) -> list[str]:
+    """What the release commit will carry as far as Step 5.5 can know it: the audit before the commit refuses a dirty path outside
+    these. The evidence documents and the audit record are added by the tool itself; the event homes are named here, because the evidence run writes an event into them; the audit's own report is
+    stamped by the evidence run and put back below."""
+    from .release_commit import commit_pathspec  # noqa: PLC0415 - release_commit imports this module
+    state = {"manifest_pathspec": manifests, "consumed_drops": (release_runstate.stored(root, version) or {}).get("consumed_drops", [])}
+    return [*commit_pathspec(root, state)[2], AUDIT_REPORT, *release_event.record_paths()]
+
+
 def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[str, Any]]:
     shared, root = release_paths.shared_root(plugin_root), rec.cwd
     tools = shared / "scripts/tools"
@@ -70,11 +79,12 @@ def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[s
     if manifests.exit != 0 or info.get("status") != "ok":
         return manifests.exit or 1, {**out, "status": "failed", "reason": "manifest_sync_failed", "commands": rec.as_json()}
     events_before = event_files(root)
+    mine = _release_paths(root, version, out["manifests"]["pathspec"])
     audit_path = root / AUDIT_REPORT
     audit_before = audit_path.read_bytes() if audit_path.is_file() else None  # U11: the audit's own report, which the evidence run stamps
     try:
         evidence = rec.run("evidence", uv_script(tools / "refresh_compliance_docs.py", "--project-root", str(root), "--stage",
-                                                 "--release", f"v{version}"))
+                                                 "--release", f"v{version}", *[a for p in mine for a in ("--release-path", p)]))
     finally:
         _put_back(audit_path, audit_before)  # whatever the call did, the audit's file is as it was
     written = written_events(events_before, event_files(root))

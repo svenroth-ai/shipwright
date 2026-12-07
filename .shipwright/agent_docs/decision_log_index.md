@@ -1,821 +1,807 @@
 # Decision Log — INDEX
 
-_Auto-generated — do not edit by hand. Each row's title comes from
-that decision's own `### ADR-NNN` (or design's `### DR-NNN`) heading
-in `decision_log.md`, so change the heading, not this file.
-`superseded by ADR-NNN` is derived from a `(supersedes ADR-NNN)`
-marker in a LATER entry's title, never from the `**Status**` field
-(present on a minority of entries)._
+_Auto-generated, do not edit. Only decisions in force. Read an entry by
+searching `decision_log.md` for its `### ADR-NNN` heading._
+_Superseded and retired decisions: `decision_log_index_superseded.md`._
 
 _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py --project-root .`
 
-- [ADR-009 — Adopt this repository into the Shipwright SDLC](decision_log.md#adr-009-adopt-this-repository-into-the-shipwright-sdlc)
-- [ADR-010 — Plugin-per-phase architecture](decision_log.md#adr-010-plugin-per-phase-architecture)
-- [ADR-011 — Hooks as single source of truth for between-phase actions](decision_log.md#adr-011-hooks-as-single-source-of-truth-for-between-phase-actions)
-- [ADR-012 — External LLM review at SDLC gates (plan/iterate/code)](decision_log.md#adr-012-external-llm-review-at-sdlc-gates-planiteratecode)
-- [ADR-013 — Per-scanner exclude lists for security tools](decision_log.md#adr-013-per-scanner-exclude-lists-for-security-tools)
-- [ADR-014 — Artifact relocation under .shipwright/](decision_log.md#adr-014-artifact-relocation-under-shipwright)
-- [ADR-015 — /shipwright-iterate as primary post-adoption interface](decision_log.md#adr-015-shipwright-iterate-as-primary-post-adoption-interface)
-- [ADR-016 — Public-ready git history rewrite](decision_log.md#adr-016-public-ready-git-history-rewrite)
-- [ADR-017 — Repo cleanup post self-adoption: webui drift, legacy plans, FR populate](decision_log.md#adr-017-repo-cleanup-post-self-adoption-webui-drift-legacy-plans-fr-populate)
-- [ADR-018 — Adopt plugin: drift detection, test-fixture filter, compliance fallback fix](decision_log.md#adr-018-adopt-plugin-drift-detection-test-fixture-filter-compliance-fallback-fix)
-- [ADR-019 — Hook installer writes canonical matcher-group shape](decision_log.md#adr-019-hook-installer-writes-canonical-matcher-group-shape)
-- [ADR-020 — Quote uv-run path placeholders + upgrade legacy hook entries (Shape + command) in place](decision_log.md#adr-020-quote-uv-run-path-placeholders--upgrade-legacy-hook-entries-shape--command-in-place)
-- [ADR-021 — Adopt scaffolds .env.local with profile + framework keys (Layer-3 SSoT)](decision_log.md#adr-021-adopt-scaffolds-envlocal-with-profile--framework-keys-layer-3-ssot)
-- [ADR-022 — Quote ${CLAUDE_PLUGIN_ROOT} in plugins/*/hooks/hooks.json](decision_log.md#adr-022-quote-claude_plugin_root-in-pluginshookshooksjson)
-- [ADR-023 — Detect Git-Bash MSYS path-mangling in changelog drop bullets](decision_log.md#adr-023-detect-git-bash-msys-path-mangling-in-changelog-drop-bullets)
-- [ADR-024 — Boundary Tests Foundation](decision_log.md#adr-024-boundary-tests-foundation)
-- [ADR-025 — Confidence Calibration phase added to iterate skill (ADR-025)](decision_log.md#adr-025-confidence-calibration-phase-added-to-iterate-skill-adr-025)
-- [ADR-026 — Multi-Session Discipline (ADR-026)](decision_log.md#adr-026-multi-session-discipline-adr-026)
-- [ADR-027 — Boundary Coverage Report](decision_log.md#adr-027-boundary-coverage-report)
-- [ADR-028 — Review-Driven Hardening (campaign iterate-skill-hardening Sub-Iterate E)](decision_log.md#adr-028-review-driven-hardening-campaign-iterate-skill-hardening-sub-iterate-e)
-- [ADR-029 — ADR-029: sub-iterate-runner contract mandates Step 3.5 (External Plan Review) and Step 3.7 (Code Review Cascade)](decision_log.md#adr-029-adr-029-sub-iterate-runner-contract-mandates-step-35-external-plan-review-and-step-37-code-review-cascade)
-- [ADR-030 — suggest_iterate hook is plugin-registered, not project-installed (retire hook_installer)](decision_log.md#adr-030-suggest_iterate-hook-is-plugin-registered-not-project-installed-retire-hook_installer)
-- [ADR-031 — FR-table parser accepts 5-col adopt format + drift protection](decision_log.md#adr-031-fr-table-parser-accepts-5-col-adopt-format--drift-protection)
-- [ADR-032 — Adopt writes shipwright_iterate_config.json with documented opt-out schema](decision_log.md#adr-032-adopt-writes-shipwright_iterate_configjson-with-documented-opt-out-schema)
-- [ADR-033 — Verifier accepts CHANGELOG-unreleased.d entries and dashboard short-SHAs](decision_log.md#adr-033-verifier-accepts-changelog-unreleasedd-entries-and-dashboard-short-shas)
-- [ADR-034 — load_review_config deep-merges per-project override; cascade helper added](decision_log.md#adr-034-load_review_config-deep-merges-per-project-override-cascade-helper-added)
-- [ADR-035 — Drift-canon cleanup: ALLOWLIST self-adopted records, gitignore proximity, .shipwright/ self-adopt exception](decision_log.md#adr-035-drift-canon-cleanup-allowlist-self-adopted-records-gitignore-proximity-shipwright-self-adopt-exception)
-- [ADR-036 — _hook_commands uses shlex.split to handle quoted-path commands](decision_log.md#adr-036-_hook_commands-uses-shlexsplit-to-handle-quoted-path-commands)
-- [ADR-037 — F0.5 End-to-End Verification Gate (surface taxonomy + schema-enforced evidence)](decision_log.md#adr-037-f05-end-to-end-verification-gate-surface-taxonomy--schema-enforced-evidence)
-- [ADR-038 — F0.5 empirical-test backfill: drift-schutz + real subprocess probes + CLI audit chain](decision_log.md#adr-038-f05-empirical-test-backfill-drift-schutz--real-subprocess-probes--cli-audit-chain)
-- [ADR-039 — Wrap plugins/*/hooks/hooks.json under top-level `hooks` key for Claude Code 2.1.132+](decision_log.md#adr-039-wrap-pluginshookshooksjson-under-top-level-hooks-key-for-claude-code-21132)
-- [ADR-040 — PreToolUse / PostToolUse matcher must be a string under Claude Code 2.1.132+](decision_log.md#adr-040-pretooluse--posttooluse-matcher-must-be-a-string-under-claude-code-21132)
-- [ADR-041 — known-issues scanner requires comment-context; remove dead save_session_config](decision_log.md#adr-041-known-issues-scanner-requires-comment-context-remove-dead-save_session_config)
-- [ADR-042 — Stop and SubagentStop hooks emit schema-compliant stdout](decision_log.md#adr-042-stop-and-subagentstop-hooks-emit-schema-compliant-stdout) — **superseded by ADR-307**
-- [ADR-043 — Adopt scaffolds profile-aware CI + Claude-Review workflows with cross-platform matrix default](decision_log.md#adr-043-adopt-scaffolds-profile-aware-ci--claude-review-workflows-with-cross-platform-matrix-default)
-- [ADR-044 — Silent skips loud-fail in CI + Step 6 governance rules](decision_log.md#adr-044-silent-skips-loud-fail-in-ci--step-6-governance-rules)
-- [ADR-045 — Centralize CI-discipline helpers + Self-Review § 8 static probe](decision_log.md#adr-045-centralize-ci-discipline-helpers--self-review--8-static-probe)
-- [ADR-046 — Triage Inbox Pattern (Iterate 1a): pre-backlog JSONL intake + 2 producers + promote bridge](decision_log.md#adr-046-triage-inbox-pattern-iterate-1a-pre-backlog-jsonl-intake--2-producers--promote-bridge)
-- [ADR-047 — Triage producers iterate 2: security + performance + F0.5 + drift wiring](decision_log.md#adr-047-triage-producers-iterate-2-security--performance--f05--drift-wiring)
-- [ADR-048 — Worktree-aware RTM data collection: 6-column FR tables + git-common-dir event log](decision_log.md#adr-048-worktree-aware-rtm-data-collection-6-column-fr-tables--git-common-dir-event-log)
-- [ADR-049 — Unconditional worktree isolation for /shipwright-iterate](decision_log.md#adr-049-unconditional-worktree-isolation-for-shipwright-iterate)
-- [ADR-050 — Worktree-aware event-log resolution](decision_log.md#adr-050-worktree-aware-event-log-resolution)
-- [ADR-051 — Adopt seeds External Review on; drops dead plan-config key](decision_log.md#adr-051-adopt-seeds-external-review-on-drops-dead-plan-config-key)
-- [ADR-052 — Triage detectors: canonical drift dedup keys + drift/F0.5 auto-resolve](decision_log.md#adr-052-triage-detectors-canonical-drift-dedup-keys--driftf05-auto-resolve)
-- [ADR-053 — Enforce spec-impact classification on every feature/change iterate](decision_log.md#adr-053-enforce-spec-impact-classification-on-every-featurechange-iterate)
-- [ADR-054 — Worktree-aware decision-drop directory resolution](decision_log.md#adr-054-worktree-aware-decision-drop-directory-resolution)
-- [ADR-055 — GitHub findings triage producer (un-defers the CI producer)](decision_log.md#adr-055-github-findings-triage-producer-un-defers-the-ci-producer)
-- [ADR-056 — Markdown table cell escaping helper](decision_log.md#adr-056-markdown-table-cell-escaping-helper)
-- [ADR-057 — Triage Inbox redesigned as a launch-surface: action-units + launchPayload + CLI](decision_log.md#adr-057-triage-inbox-redesigned-as-a-launch-surface-action-units--launchpayload--cli)
-- [ADR-058 — Mode-aware dashboard + Why-warn column + Triage open indicator](decision_log.md#adr-058-mode-aware-dashboard--why-warn-column--triage-open-indicator)
-- [ADR-059 — SBOM undeclared-license triage (per workspace)](decision_log.md#adr-059-sbom-undeclared-license-triage-per-workspace)
-- [ADR-060 — Per-layer FAIL triage + Layer column + record_event layers schema](decision_log.md#adr-060-per-layer-fail-triage--layer-column--record_event-layers-schema)
-- [ADR-061 — RTM consumes frId cross-link + actionable Coverage subsections](decision_log.md#adr-061-rtm-consumes-frid-cross-link--actionable-coverage-subsections)
-- [ADR-062 — Hard-enforce FR-or-change-type at iterate finalize (forward-only)](decision_log.md#adr-062-hard-enforce-fr-or-change-type-at-iterate-finalize-forward-only)
-- [ADR-063 — F4-F7 detective-only documentation hygiene checks](decision_log.md#adr-063-f4-f7-detective-only-documentation-hygiene-checks)
-- [ADR-064 — Detective-only plugin-cache vs repo drift check](decision_log.md#adr-064-detective-only-plugin-cache-vs-repo-drift-check)
-- [ADR-065 — Close B.4 producer gap, B.3 Full Suite Runs synthesis, and path-canon ALLOWLIST drift](decision_log.md#adr-065-close-b4-producer-gap-b3-full-suite-runs-synthesis-and-path-canon-allowlist-drift)
-- [ADR-066 — Stub artifact-path fetchers in action-units _patch_api](decision_log.md#adr-066-stub-artifact-path-fetchers-in-action-units-_patch_api)
-- [ADR-067 — Drift-test for markdown_table.escape_cell wraps + shipwright_test_results.json canon-lint allowlist](decision_log.md#adr-067-drift-test-for-markdown_tableescape_cell-wraps--shipwright_test_resultsjson-canon-lint-allowlist)
-- [ADR-068 — Artifact-based GitHub security producer for Triage Inbox](decision_log.md#adr-068-artifact-based-github-security-producer-for-triage-inbox)
-- [ADR-069 — Triage producer contract: schema + RTM-link fields + inbox polish](decision_log.md#adr-069-triage-producer-contract-schema--rtm-link-fields--inbox-polish)
-- [ADR-070 — Deterministic render timestamps via events.jsonl max-ts](decision_log.md#adr-070-deterministic-render-timestamps-via-eventsjsonl-max-ts)
-- [ADR-071 — Multi-FR work_completed event closes D1 watermark gap](decision_log.md#adr-071-multi-fr-work_completed-event-closes-d1-watermark-gap)
-- [ADR-072 — Compliance MDs: single-producer + snapshot-provenance audit](decision_log.md#adr-072-compliance-mds-single-producer--snapshot-provenance-audit)
-- [ADR-073 — F7b seals F7 appends in self-tracking repos](decision_log.md#adr-073-f7b-seals-f7-appends-in-self-tracking-repos)
-- [ADR-074 — Extend snapshot producers: adopt Step H + security Step 7.5](decision_log.md#adr-074-extend-snapshot-producers-adopt-step-h--security-step-75)
-- [ADR-075 — Test enforces architecture.md ↔ decision-drop coupling; 11 historical drift entries backfilled](decision_log.md#adr-075-test-enforces-architecturemd--decision-drop-coupling-11-historical-drift-entries-backfilled)
-- [ADR-076 — F11 verifier resolves F7 event by run_id, not HEAD commit](decision_log.md#adr-076-f11-verifier-resolves-f7-event-by-run_id-not-head-commit)
-- [ADR-077 — shared/contracts/* — cross-plugin contract surface introduced for compliance + iterate](decision_log.md#adr-077-sharedcontracts--cross-plugin-contract-surface-introduced-for-compliance--iterate)
-- [ADR-078 — Split dev_server.py 997 LOC into 10-file package; preserve shim for uv run callers](decision_log.md#adr-078-split-dev_serverpy-997-loc-into-10-file-package-preserve-shim-for-uv-run-callers)
-- [ADR-079 — C1 design verifier skips scope=library](decision_log.md#adr-079-c1-design-verifier-skips-scopelibrary)
-- [ADR-080 — Resolve merge-conflict + path-canon allowlist for security helper](decision_log.md#adr-080-resolve-merge-conflict--path-canon-allowlist-for-security-helper)
-- [ADR-081 — Pin SBOM Python-license resolver to per-manifest dist-info](decision_log.md#adr-081-pin-sbom-python-license-resolver-to-per-manifest-dist-info)
-- [ADR-082 — SBOM producer collapses N workspaces with same undeclared-signature into one cluster](decision_log.md#adr-082-sbom-producer-collapses-n-workspaces-with-same-undeclared-signature-into-one-cluster)
-- [ADR-083 — Pre-commit + CI anti-ratchet gate + bloat-exception ADR template + glossary](decision_log.md#adr-083-pre-commit--ci-anti-ratchet-gate--bloat-exception-adr-template--glossary)
-- [ADR-084 — Two-hook structural prevention against file-size regrowth](decision_log.md#adr-084-two-hook-structural-prevention-against-file-size-regrowth)
-- [ADR-085 — Bloat-policy detective audit lands as Group H (G collision-avoidance)](decision_log.md#adr-085-bloat-policy-detective-audit-lands-as-group-h-g-collision-avoidance)
-- [ADR-086 — Drop hookSpecificOutput wrapper from Stop-hook stdout](decision_log.md#adr-086-drop-hookspecificoutput-wrapper-from-stop-hook-stdout)
-- [ADR-087 — Karpathy 4 principles in constitution; Superpowers anti-slop in PR template](decision_log.md#adr-087-karpathy-4-principles-in-constitution-superpowers-anti-slop-in-pr-template)
-- [ADR-088 — shared/contracts/* — cross-plugin contract surface introduced for compliance + iterate](decision_log.md#adr-088-sharedcontracts--cross-plugin-contract-surface-introduced-for-compliance--iterate)
-- [ADR-089 — Guide + README refresh for Campaign A+B (post-v0.22.0)](decision_log.md#adr-089-guide--readme-refresh-for-campaign-ab-post-v0220)
-- [ADR-090 — Refresh SBOM after syncing dev extras across plugin workspaces](decision_log.md#adr-090-refresh-sbom-after-syncing-dev-extras-across-plugin-workspaces)
-- [ADR-091 — Runtime/snapshot split for agent-doc trio + hard-gated finalize repair pass](decision_log.md#adr-091-runtimesnapshot-split-for-agent-doc-trio--hard-gated-finalize-repair-pass)
-- [ADR-092 — Bloat marker keyed off stdin-payload session_id, not env](decision_log.md#adr-092-bloat-marker-keyed-off-stdin-payload-session_id-not-env)
-- [ADR-093 — Anti-ratchet clears at baseline current, not the raw limit](decision_log.md#adr-093-anti-ratchet-clears-at-baseline-current-not-the-raw-limit)
-- [ADR-094 — events.jsonl is a per-tree, PR-committed artifact](decision_log.md#adr-094-eventsjsonl-is-a-per-tree-pr-committed-artifact)
-- [ADR-095 — Refresh artifact-path-canon ALLOWLIST for Campaign A/B aftermath](decision_log.md#adr-095-refresh-artifact-path-canon-allowlist-for-campaign-ab-aftermath)
-- [ADR-096 — UserPromptSubmit hookSpecificOutput must carry hookEventName](decision_log.md#adr-096-userpromptsubmit-hookspecificoutput-must-carry-hookeventname)
-- [ADR-097 — SessionStart bootstrap + plugin-cache Stop reminder; Python hooks keyed off payload session_id](decision_log.md#adr-097-sessionstart-bootstrap--plugin-cache-stop-reminder-python-hooks-keyed-off-payload-session_id)
-- [ADR-098 — SP3 + OS2 reintegrated as standalone iterate after Campaign B](decision_log.md#adr-098-sp3--os2-reintegrated-as-standalone-iterate-after-campaign-b)
-- [ADR-099 — Compliance audit triage emit/dismiss runs on Stop with a full-coverage gate](decision_log.md#adr-099-compliance-audit-triage-emitdismiss-runs-on-stop-with-a-full-coverage-gate)
-- [ADR-100 — Canonical .shipwright gitignore block propagates to consuming projects](decision_log.md#adr-100-canonical-shipwright-gitignore-block-propagates-to-consuming-projects)
-- [ADR-101 — Align stale record_event tests to the C.1 FR-gate (gates all iterates)](decision_log.md#adr-101-align-stale-record_event-tests-to-the-c1-fr-gate-gates-all-iterates)
-- [ADR-102 — Three-stage build reviewer cascade: spec-reviewer (HARD-GATE) -> code-reviewer -> conditional doubt-reviewer](decision_log.md#adr-102-three-stage-build-reviewer-cascade-spec-reviewer-hard-gate---code-reviewer---conditional-doubt-reviewer)
-- [ADR-103 — RTM status reflects latest tested event; untested 0/0 events are neutral](decision_log.md#adr-103-rtm-status-reflects-latest-tested-event-untested-00-events-are-neutral)
-- [ADR-104 — Test Completeness Ledger replaces the Confidence-Calibration escape hatch](decision_log.md#adr-104-test-completeness-ledger-replaces-the-confidence-calibration-escape-hatch)
-- [ADR-105 — Fix two pre-existing artifact-path-canon failures on main](decision_log.md#adr-105-fix-two-pre-existing-artifact-path-canon-failures-on-main)
-- [ADR-106 — Churn-artifact merge reconciliation: events=union + regenerate-on-conflict resolver](decision_log.md#adr-106-churn-artifact-merge-reconciliation-eventsunion--regenerate-on-conflict-resolver)
-- [ADR-107 — Integration-test CI step gates on failure; clear F821 in events-log test](decision_log.md#adr-107-integration-test-ci-step-gates-on-failure-clear-f821-in-events-log-test)
-- [ADR-108 — CI gate-coverage guard + workflow hardening](decision_log.md#adr-108-ci-gate-coverage-guard--workflow-hardening)
-- [ADR-109 — CI lint gate: curated bug-focused ruff ruleset + de-neuter](decision_log.md#adr-109-ci-lint-gate-curated-bug-focused-ruff-ruleset--de-neuter)
-- [ADR-110 — Run shared/ test suites in CI via separate per-dir invocations](decision_log.md#adr-110-run-shared-test-suites-in-ci-via-separate-per-dir-invocations)
-- [ADR-111 — Per-project disabled_checks applicability gate + D5 change_type exemption](decision_log.md#adr-111-per-project-disabled_checks-applicability-gate--d5-change_type-exemption)
-- [ADR-112 — Compliance triage emits one rolling backlog action-unit, not one item per check](decision_log.md#adr-112-compliance-triage-emits-one-rolling-backlog-action-unit-not-one-item-per-check)
-- [ADR-113 — Phase-quality dashboard renders unengaged phases as SKIP, not FAIL](decision_log.md#adr-113-phase-quality-dashboard-renders-unengaged-phases-as-skip-not-fail)
-- [ADR-114 — Phase-quality triage emits one rolling backlog action-unit, not one item per FAIL](decision_log.md#adr-114-phase-quality-triage-emits-one-rolling-backlog-action-unit-not-one-item-per-fail)
-- [ADR-115 — plugin-sync Stop-hook triage item targets the durable main-repo log](decision_log.md#adr-115-plugin-sync-stop-hook-triage-item-targets-the-durable-main-repo-log)
-- [ADR-116 — Document the gating ruff lint step in CLAUDE.md](decision_log.md#adr-116-document-the-gating-ruff-lint-step-in-claudemd)
-- [ADR-117 — Detective audit honors event_amended (+ D4 disabled as gating-CI stale-noise)](decision_log.md#adr-117-detective-audit-honors-event_amended--d4-disabled-as-gating-ci-stale-noise)
-- [ADR-118 — Pin third-party GitHub Actions to SHA + verify Gitleaks download](decision_log.md#adr-118-pin-third-party-github-actions-to-sha--verify-gitleaks-download)
-- [ADR-119 — Assert upload-sarif on the real uses: line, not a comment substring](decision_log.md#adr-119-assert-upload-sarif-on-the-real-uses-line-not-a-comment-substring)
-- [ADR-120 — Dedup SessionStart Phase-Quality injection to once-per-event](decision_log.md#adr-120-dedup-sessionstart-phase-quality-injection-to-once-per-event)
-- [ADR-121 — Producer-owned campaign lifecycle status (draft -> active -> complete)](decision_log.md#adr-121-producer-owned-campaign-lifecycle-status-draft---active---complete)
-- [ADR-122 — Bloat recorder scopes marker entries to the project root (no cross-repo leak)](decision_log.md#adr-122-bloat-recorder-scopes-marker-entries-to-the-project-root-no-cross-repo-leak)
-- [ADR-123 — Adopt security-gate: rule-level severity + secret-block + fail-closed](decision_log.md#adr-123-adopt-security-gate-rule-level-severity--secret-block--fail-closed)
-- [ADR-124 — A5.8 behaviorally probes the deployed critical-gate](decision_log.md#adr-124-a58-behaviorally-probes-the-deployed-critical-gate)
-- [ADR-125 — B7 excludes non-functional Conventional-Commit types (supersedes narrow Rule D)](decision_log.md#adr-125-b7-excludes-non-functional-conventional-commit-types-supersedes-narrow-rule-d)
-- [ADR-126 — Bloat marker + Stop-gate resolve the worktree path to the baseline key](decision_log.md#adr-126-bloat-marker--stop-gate-resolve-the-worktree-path-to-the-baseline-key)
-- [ADR-127 — Close C1/C2 doc + ledger via trivial iterate, not direct main commit](decision_log.md#adr-127-close-c1c2-doc--ledger-via-trivial-iterate-not-direct-main-commit)
-- [ADR-128 — Enforce the FR-gate on the finalize write-path; D3 accepts same-event delivery](decision_log.md#adr-128-enforce-the-fr-gate-on-the-finalize-write-path-d3-accepts-same-event-delivery)
-- [ADR-129 — Gitleaks report → temp file, not --report-path -](decision_log.md#adr-129-gitleaks-report--temp-file-not---report-path--)
-- [ADR-130 — SBOM cluster dedup-key = signature + manifest_type only](decision_log.md#adr-130-sbom-cluster-dedup-key--signature--manifest_type-only)
-- [ADR-131 — Degraded scanner legs propagate via a scan_errors side-channel, not synthetic findings](decision_log.md#adr-131-degraded-scanner-legs-propagate-via-a-scan_errors-side-channel-not-synthetic-findings)
-- [ADR-132 — Drop security-template checkout to fetch-depth: 1](decision_log.md#adr-132-drop-security-template-checkout-to-fetch-depth-1)
-- [ADR-133 — Machine-churn-only triage GC tool](decision_log.md#adr-133-machine-churn-only-triage-gc-tool)
-- [ADR-134 — git-track triage.jsonl via gitignore negation + scaffolder self-heal](decision_log.md#adr-134-git-track-triagejsonl-via-gitignore-negation--scaffolder-self-heal)
-- [ADR-135 — triage.jsonl churn-resolver + leak-guard exemption (like events)](decision_log.md#adr-135-triagejsonl-churn-resolver--leak-guard-exemption-like-events)
-- [ADR-136 — Architecture-drift detection is content reconciliation, enforced by a canon F11 gate](decision_log.md#adr-136-architecture-drift-detection-is-content-reconciliation-enforced-by-a-canon-f11-gate)
-- [ADR-137 — Adopt docs: triage.jsonl is tracked, not gitignored](decision_log.md#adr-137-adopt-docs-triagejsonl-is-tracked-not-gitignored)
-- [ADR-138 — Commit canonical tracked triage.jsonl; skip SBOM re-emit step](decision_log.md#adr-138-commit-canonical-tracked-triagejsonl-skip-sbom-re-emit-step)
-- [ADR-139 — Gitignored per-tree triage outbox + union reader](decision_log.md#adr-139-gitignored-per-tree-triage-outbox--union-reader)
-- [ADR-140 — Sweep triage outbox into PR branch; GC only origin-delivered lines](decision_log.md#adr-140-sweep-triage-outbox-into-pr-branch-gc-only-origin-delivered-lines)
-- [ADR-141 — Empirical verification gate for the D2 outbox sweep/GC](decision_log.md#adr-141-empirical-verification-gate-for-the-d2-outbox-sweepgc)
-- [ADR-142 — Extract drift_anchor.py; resolve_project_root() in 5 hooks](decision_log.md#adr-142-extract-drift_anchorpy-resolve_project_root-in-5-hooks)
-- [ADR-143 — Adopt scaffolds .gitleaks.toml + hardens security.yml.template](decision_log.md#adr-143-adopt-scaffolds-gitleakstoml--hardens-securityymltemplate)
-- [ADR-144 — campaign_init --expands-triage promotes a triage item to a campaign anchor](decision_log.md#adr-144-campaign_init---expands-triage-promotes-a-triage-item-to-a-campaign-anchor)
-- [ADR-145 — Harden iterate finalization/verification tooling — 3 fixes from the prior run](decision_log.md#adr-145-harden-iterate-finalizationverification-tooling--3-fixes-from-the-prior-run)
-- [ADR-146 — Allowlist cafebabe:deadbeef in the generated gitleaks config (GAP-3)](decision_log.md#adr-146-allowlist-cafebabedeadbeef-in-the-generated-gitleaks-config-gap-3)
-- [ADR-147 — SBOM splits 'not installed' from 'no declared license'](decision_log.md#adr-147-sbom-splits-not-installed-from-no-declared-license)
-- [ADR-148 — Scaffold append-log union merge driver into managed repos](decision_log.md#adr-148-scaffold-append-log-union-merge-driver-into-managed-repos)
-- [ADR-149 — Stopgap: commit completed-campaign status.json; defer durable producer fix](decision_log.md#adr-149-stopgap-commit-completed-campaign-statusjson-defer-durable-producer-fix)
-- [ADR-150 — GC compliance backlog complianceRefreshed machine-churn](decision_log.md#adr-150-gc-compliance-backlog-compliancerefreshed-machine-churn)
-- [ADR-151 — Reconcile-and-commit main-tree triage.jsonl drift in tooling](decision_log.md#adr-151-reconcile-and-commit-main-tree-triagejsonl-drift-in-tooling)
-- [ADR-152 — Explicit outbox gitignore propagation + iterate self-heal](decision_log.md#adr-152-explicit-outbox-gitignore-propagation--iterate-self-heal)
-- [ADR-153 — Relocate detective-audit JSON under .shipwright/compliance/ so the gitignore canon covers it](decision_log.md#adr-153-relocate-detective-audit-json-under-shipwrightcompliance-so-the-gitignore-canon-covers-it)
-- [ADR-154 — Iterate-scoped external-review markers are gitignored (not blanket)](decision_log.md#adr-154-iterate-scoped-external-review-markers-are-gitignored-not-blanket)
-- [ADR-155 — Idle-main producers resolve main_repo_root + write transient state only to gitignored paths](decision_log.md#adr-155-idle-main-producers-resolve-main_repo_root--write-transient-state-only-to-gitignored-paths)
-- [ADR-156 — Generated agent-doc cache trio fully exempt from artifact-path-canon (finalize trg-6ed063ae)](decision_log.md#adr-156-generated-agent-doc-cache-trio-fully-exempt-from-artifact-path-canon-finalize-trg-6ed063ae)
-- [ADR-157 — History-calibrated complexity prior + cross-domain scope vocabulary](decision_log.md#adr-157-history-calibrated-complexity-prior--cross-domain-scope-vocabulary)
-- [ADR-158 — D2V evidence artifact write is opt-in (SHIPWRIGHT_D2V_WRITE_EVIDENCE)](decision_log.md#adr-158-d2v-evidence-artifact-write-is-opt-in-shipwright_d2v_write_evidence)
-- [ADR-159 — Campaign sub-iterates self-identify via event extras stamp](decision_log.md#adr-159-campaign-sub-iterates-self-identify-via-event-extras-stamp)
-- [ADR-160 — Per-tree campaign status.json: finalize wiring + scoped churn resolver](decision_log.md#adr-160-per-tree-campaign-statusjson-finalize-wiring--scoped-churn-resolver)
-- [ADR-161 — Project campaign status from the event log (never-downgrade)](decision_log.md#adr-161-project-campaign-status-from-the-event-log-never-downgrade)
-- [ADR-162 — triage_cli list pins stdout to UTF-8 (machine contract over console codepage)](decision_log.md#adr-162-triage_cli-list-pins-stdout-to-utf-8-machine-contract-over-console-codepage)
-- [ADR-163 — Triage dedup collapses same-id appends keep-last (reader parity)](decision_log.md#adr-163-triage-dedup-collapses-same-id-appends-keep-last-reader-parity)
-- [ADR-164 — triage_cli.py list --json: machine-readable contract for the WebUI live-view](decision_log.md#adr-164-triage_clipy-list---json-machine-readable-contract-for-the-webui-live-view)
-- [ADR-165 — F11 arms GitHub-native auto-merge for iterate/* PRs](decision_log.md#adr-165-f11-arms-github-native-auto-merge-for-iterate-prs)
-- [ADR-166 — gh-pr-ci producer: failed hard-gates on open PRs -> triage](decision_log.md#adr-166-gh-pr-ci-producer-failed-hard-gates-on-open-prs---triage)
-- [ADR-167 — Tier-3 PR review via OpenRouter custom-script](decision_log.md#adr-167-tier-3-pr-review-via-openrouter-custom-script)
-- [ADR-168 — Campaign skeleton tolerates markdown emphasis; backfill drift-guard](decision_log.md#adr-168-campaign-skeleton-tolerates-markdown-emphasis-backfill-drift-guard)
-- [ADR-169 — Bloat Stop-gate resolves a file's ceiling from the worktree baseline it measures, not main](decision_log.md#adr-169-bloat-stop-gate-resolves-a-files-ceiling-from-the-worktree-baseline-it-measures-not-main)
-- [ADR-170 — Security-scan gate matcher strips quoted spans (no false-block on prose)](decision_log.md#adr-170-security-scan-gate-matcher-strips-quoted-spans-no-false-block-on-prose)
-- [ADR-171 — Campaign sub-iterate spec_path is repo-relative POSIX](decision_log.md#adr-171-campaign-sub-iterate-spec_path-is-repo-relative-posix)
-- [ADR-172 — Compact agent-doc entries + impact-aware routing SSoT](decision_log.md#adr-172-compact-agent-doc-entries--impact-aware-routing-ssot)
-- [ADR-173 — Event-ownership scoping for whole-set arch-drift checkers](decision_log.md#adr-173-event-ownership-scoping-for-whole-set-arch-drift-checkers)
-- [ADR-174 — Serial integrate_main merge for campaign/parallel iterates (auto-merge churn fix, Option A)](decision_log.md#adr-174-serial-integrate_main-merge-for-campaignparallel-iterates-auto-merge-churn-fix-option-a)
-- [ADR-175 — Clear H1/H2 via reducibility-catalog dogfood: tighten 51, grandfather 8](decision_log.md#adr-175-clear-h1h2-via-reducibility-catalog-dogfood-tighten-51-grandfather-8)
-- [ADR-176 — Single canonical Shipwright-project predicate](decision_log.md#adr-176-single-canonical-shipwright-project-predicate)
-- [ADR-177 — End-to-end parallel-merge cascade integration test](decision_log.md#adr-177-end-to-end-parallel-merge-cascade-integration-test)
-- [ADR-178 — Two structurally-inert compliance gates fixed: Group H default + S4 join](decision_log.md#adr-178-two-structurally-inert-compliance-gates-fixed-group-h-default--s4-join)
-- [ADR-179 — Compact agent-doc backlog + retire convention-routing fallback](decision_log.md#adr-179-compact-agent-doc-backlog--retire-convention-routing-fallback)
-- [ADR-180 — Complete config-reader BOM tolerance; cover integrate_main commit-failure branches](decision_log.md#adr-180-complete-config-reader-bom-tolerance-cover-integrate_main-commit-failure-branches)
-- [ADR-181 — cross_component risk flag forces integration coverage (non-dodgeable)](decision_log.md#adr-181-cross_component-risk-flag-forces-integration-coverage-non-dodgeable)
-- [ADR-182 — Delivery-Watch: delivered = merged + green (no shoot-and-forget)](decision_log.md#adr-182-delivery-watch-delivered--merged--green-no-shoot-and-forget)
-- [ADR-183 — Canonical project-root/worktree resolvers in 5 hooks + drift project guard](decision_log.md#adr-183-canonical-project-rootworktree-resolvers-in-5-hooks--drift-project-guard)
-- [ADR-184 — Installer/shell POSIX fixes (deep-audit WP10 F33-F38)](decision_log.md#adr-184-installershell-posix-fixes-deep-audit-wp10-f33-f38)
-- [ADR-185 — Probe Python interpreters by test-running --version, not command -v](decision_log.md#adr-185-probe-python-interpreters-by-test-running---version-not-command--v)
-- [ADR-186 — LOC becomes a router, not the bloat verdict](decision_log.md#adr-186-loc-becomes-a-router-not-the-bloat-verdict)
-- [ADR-187 — Relocate resolve_main_repo_root to lib/repo_root.py (reverses 2026-05-29 keep-in-place)](decision_log.md#adr-187-relocate-resolve_main_repo_root-to-librepo_rootpy-reverses-2026-05-29-keep-in-place)
-- [ADR-188 — triage_gc under-lock recompute is union-residence aware](decision_log.md#adr-188-triage_gc-under-lock-recompute-is-union-residence-aware)
-- [ADR-189 — mark_status routes idle-main status flips to the outbox (completes D1)](decision_log.md#adr-189-mark_status-routes-idle-main-status-flips-to-the-outbox-completes-d1)
-- [ADR-190 — Triage tooling hardening: GC token SSoT, GC TOCTOU, control-char sanitizer, outbox CLI](decision_log.md#adr-190-triage-tooling-hardening-gc-token-ssot-gc-toctou-control-char-sanitizer-outbox-cli)
-- [ADR-191 — merge=union for curated agent-docs (close the structural gap)](decision_log.md#adr-191-mergeunion-for-curated-agent-docs-close-the-structural-gap)
-- [ADR-192 — UTF-8-strict churn _git + structured commit-failure handling](decision_log.md#adr-192-utf-8-strict-churn-_git--structured-commit-failure-handling)
-- [ADR-193 — UTF-8 in config + F0.5 runner readers (utf-8-sig + errors=replace)](decision_log.md#adr-193-utf-8-in-config--f05-runner-readers-utf-8-sig--errorsreplace)
-- [ADR-194 — Pin UTF-8 on git-reading subprocess decodes (F23/F26/F27)](decision_log.md#adr-194-pin-utf-8-on-git-reading-subprocess-decodes-f23f26f27)
-- [ADR-195 — W2 SKIPs on unresolvable run_id, mirroring the S2/S3 guard](decision_log.md#adr-195-w2-skips-on-unresolvable-run_id-mirroring-the-s2s3-guard)
-- [ADR-196 — Coerce explicit-null list/dict fields in WorkEvent.from_dict](decision_log.md#adr-196-coerce-explicit-null-listdict-fields-in-workeventfrom_dict)
-- [ADR-197 — Phase hooks resolve identity from stdin payload; atomic event dedup; failure event types](decision_log.md#adr-197-phase-hooks-resolve-identity-from-stdin-payload-atomic-event-dedup-failure-event-types)
-- [ADR-198 — Adopt scaffolds CodeQL + AUTOMERGE_SETUP; bloat-check deferred](decision_log.md#adr-198-adopt-scaffolds-codeql--automerge_setup-bloat-check-deferred)
-- [ADR-199 — Shared durable_atomic_write primitive for all atomic writers](decision_log.md#adr-199-shared-durable_atomic_write-primitive-for-all-atomic-writers)
-- [ADR-200 — Concise README Get-Started + GitHub/auto-merge guide + marketplace parity](decision_log.md#adr-200-concise-readme-get-started--githubauto-merge-guide--marketplace-parity)
-- [ADR-201 — guide.md aligned to code/ADRs (21 fixes)](decision_log.md#adr-201-guidemd-aligned-to-codeadrs-21-fixes)
-- [ADR-202 — Route hook block reason to the channel the event reads; drift gate is honest warn-only](decision_log.md#adr-202-route-hook-block-reason-to-the-channel-the-event-reads-drift-gate-is-honest-warn-only)
-- [ADR-203 — Split oversize gate modules to ratchet bloat baselines](decision_log.md#adr-203-split-oversize-gate-modules-to-ratchet-bloat-baselines)
-- [ADR-204 — Atomic + path-coordinated run_config writes](decision_log.md#adr-204-atomic--path-coordinated-run_config-writes)
-- [ADR-205 — Read run-config standalone flag without triggering the unlocked legacy migration](decision_log.md#adr-205-read-run-config-standalone-flag-without-triggering-the-unlocked-legacy-migration)
-- [ADR-206 — Fix 6 source staleness items (C1–C6) found by the guide audit](decision_log.md#adr-206-fix-6-source-staleness-items-c1c6-found-by-the-guide-audit)
-- [ADR-207 — Extract _FileLock into shared lib/file_lock.py](decision_log.md#adr-207-extract-_filelock-into-shared-libfile_lockpy)
-- [ADR-208 — Single SSOT for read_events; verifier reader kept separate (G5)](decision_log.md#adr-208-single-ssot-for-read_events-verifier-reader-kept-separate-g5)
-- [ADR-209 — Fold spec_checks git wrappers onto verifiers/git_helpers.py](decision_log.md#adr-209-fold-spec_checks-git-wrappers-onto-verifiersgit_helperspy)
-- [ADR-210 — Bloat marker writer keys delta off the worktree baseline (SSoT with the Stop reader)](decision_log.md#adr-210-bloat-marker-writer-keys-delta-off-the-worktree-baseline-ssot-with-the-stop-reader)
-- [ADR-211 — Interleaved-serial as the single campaign default](decision_log.md#adr-211-interleaved-serial-as-the-single-campaign-default)
-- [ADR-212 — Behavior-preserving SIMPLIFY sub-mode + snapshot/verify gate](decision_log.md#adr-212-behavior-preserving-simplify-sub-mode--snapshotverify-gate)
-- [ADR-213 — F9: correct the matrix, do not re-wire the emitters](decision_log.md#adr-213-f9-correct-the-matrix-do-not-re-wire-the-emitters)
-- [ADR-214 — Audit-3 WP11b: low-risk hardening (F18/F32/F39/F40/F41)](decision_log.md#adr-214-audit-3-wp11b-low-risk-hardening-f18f32f39f40f41)
-- [ADR-215 — Tighten bloat baseline to actual LOC after shared-helper consolidation](decision_log.md#adr-215-tighten-bloat-baseline-to-actual-loc-after-shared-helper-consolidation)
-- [ADR-216 — Triage logs deferred follow-ups, not current-run work — drop the plugin-sync + F0.5 triage producers](decision_log.md#adr-216-triage-logs-deferred-follow-ups-not-current-run-work--drop-the-plugin-sync--f05-triage-producers)
-- [ADR-217 — Unify simplify <-> reducibility around one shared tool + one catalog](decision_log.md#adr-217-unify-simplify---reducibility-around-one-shared-tool--one-catalog)
-- [ADR-218 — Pin verifier CLI stdout to UTF-8 — fix Windows cp1252 UnicodeEncodeError](decision_log.md#adr-218-pin-verifier-cli-stdout-to-utf-8--fix-windows-cp1252-unicodeencodeerror)
-- [ADR-219 — Document interleaved-serial as the canonical campaign run-model in the user guide](decision_log.md#adr-219-document-interleaved-serial-as-the-canonical-campaign-run-model-in-the-user-guide)
-- [ADR-220 — Tighten bloat baseline for autonomous_loop.py (440 to 436)](decision_log.md#adr-220-tighten-bloat-baseline-for-autonomous_looppy-440-to-436)
-- [ADR-221 — Repo-agnostic agent-doc entry-budget gate + cleanup](decision_log.md#adr-221-repo-agnostic-agent-doc-entry-budget-gate--cleanup)
-- [ADR-222 — Hook fan-out deduped via once-per-event guard + session-state phase resolver](decision_log.md#adr-222-hook-fan-out-deduped-via-once-per-event-guard--session-state-phase-resolver)
-- [ADR-223 — Phase-quality rollups exclude degenerate sentinel-run snapshots](decision_log.md#adr-223-phase-quality-rollups-exclude-degenerate-sentinel-run-snapshots)
-- [ADR-224 — Sentinel-run filter at the SessionStart Phase-Quality read path](decision_log.md#adr-224-sentinel-run-filter-at-the-sessionstart-phase-quality-read-path)
-- [ADR-225 — Tighten iterate_checks.py bloat-baseline entry to actual LOC](decision_log.md#adr-225-tighten-iterate_checkspy-bloat-baseline-entry-to-actual-loc)
-- [ADR-226 — Brand tagline + agentic-engineering framing in doc openings](decision_log.md#adr-226-brand-tagline--agentic-engineering-framing-in-doc-openings)
-- [ADR-227 — Skip-aware compliance rendering + centralized intent normalization](decision_log.md#adr-227-skip-aware-compliance-rendering--centralized-intent-normalization)
-- [ADR-228 — Guide documents current behavior, not its provenance](decision_log.md#adr-228-guide-documents-current-behavior-not-its-provenance)
-- [ADR-229 — Scrub machine-local path and PII strings from tracked files](decision_log.md#adr-229-scrub-machine-local-path-and-pii-strings-from-tracked-files)
-- [ADR-230 — Unify all plugin/marketplace versions to 0.29.0; relabel Early Access Beta to Beta](decision_log.md#adr-230-unify-all-pluginmarketplace-versions-to-0290-relabel-early-access-beta-to-beta)
-- [ADR-231 — Corrupt bloat baseline fails the gate closed](decision_log.md#adr-231-corrupt-bloat-baseline-fails-the-gate-closed)
-- [ADR-232 — Root pyproject.toml to 0.29.0; generalize OneDrive folder example in a source comment](decision_log.md#adr-232-root-pyprojecttoml-to-0290-generalize-onedrive-folder-example-in-a-source-comment)
-- [ADR-233 — Truncated Tier-3 review fails closed](decision_log.md#adr-233-truncated-tier-3-review-fails-closed)
-- [ADR-234 — Dedup the aggregate_triage Stop regen across the plugin fan-out](decision_log.md#adr-234-dedup-the-aggregate_triage-stop-regen-across-the-plugin-fan-out)
-- [ADR-235 — Dedup the bloat-gate Stop block across the plugin fan-out](decision_log.md#adr-235-dedup-the-bloat-gate-stop-block-across-the-plugin-fan-out)
-- [ADR-236 — Split CVE remediation: 3 HIGH dep bumps now, OTel medium to a risk-accept follow-up](decision_log.md#adr-236-split-cve-remediation-3-high-dep-bumps-now-otel-medium-to-a-risk-accept-follow-up)
-- [ADR-237 — Trivy accepted-risk register (.trivyignore.yaml via --ignorefile) + accept the OTel medium](decision_log.md#adr-237-trivy-accepted-risk-register-trivyignoreyaml-via---ignorefile--accept-the-otel-medium)
-- [ADR-238 — Mechanical accept-discipline: a CI guardrail for the .trivyignore.yaml register](decision_log.md#adr-238-mechanical-accept-discipline-a-ci-guardrail-for-the-trivyignoreyaml-register)
-- [ADR-239 — Tailor CodeQL to this repo; root-fix genuine findings, don't blanket-suppress](decision_log.md#adr-239-tailor-codeql-to-this-repo-root-fix-genuine-findings-dont-blanket-suppress)
-- [ADR-240 — Control Grade scorer + latest-full-suite + inline audit (AR-01/02/03)](decision_log.md#adr-240-control-grade-scorer--latest-full-suite--inline-audit-ar-010203)
-- [ADR-241 — AR-10 SARIF-ingestion fallback so adopted repos light the Security dimension](decision_log.md#adr-241-ar-10-sarif-ingestion-fallback-so-adopted-repos-light-the-security-dimension)
-- [ADR-242 — Control-Grade traceability credits satisfied no-FR; behavior-affecting changes must link an FR](decision_log.md#adr-242-control-grade-traceability-credits-satisfied-no-fr-behavior-affecting-changes-must-link-an-fr)
-- [ADR-243 — BP-2: per-FR fr_impact map lights the Control-Grade reconciliation dimension](decision_log.md#adr-243-bp-2-per-fr-fr_impact-map-lights-the-control-grade-reconciliation-dimension)
-- [ADR-244 — RTM reconciliation column reuses the BP-2 grade helper](decision_log.md#adr-244-rtm-reconciliation-column-reuses-the-bp-2-grade-helper)
-- [ADR-245 — Ingest CI security.yml findings into the compliance dashboard + grader](decision_log.md#adr-245-ingest-ci-securityyml-findings-into-the-compliance-dashboard--grader)
-- [ADR-246 — Refresh CI-security summary to the post-#272 clean scan](decision_log.md#adr-246-refresh-ci-security-summary-to-the-post-272-clean-scan)
-- [ADR-247 — Exclude test fixtures from CodeQL; make intentional string-concat explicit](decision_log.md#adr-247-exclude-test-fixtures-from-codeql-make-intentional-string-concat-explicit)
-- [ADR-248 — Extract shared symbols to neutral leaf modules to break py/cyclic-import](decision_log.md#adr-248-extract-shared-symbols-to-neutral-leaf-modules-to-break-pycyclic-import)
-- [ADR-249 — Remove mtime timestamp-drift detector from check_drift.py](decision_log.md#adr-249-remove-mtime-timestamp-drift-detector-from-check_driftpy)
-- [ADR-250 — Keep events_log.resolve_main_repo_root import lazy even after the cycle was removed](decision_log.md#adr-250-keep-events_logresolve_main_repo_root-import-lazy-even-after-the-cycle-was-removed)
-- [ADR-251 — Grade anchors cite open standards in plain language (no vendor trademark)](decision_log.md#adr-251-grade-anchors-cite-open-standards-in-plain-language-no-vendor-trademark)
-- [ADR-252 — Maintainability grade anchor describes the check, not the label](decision_log.md#adr-252-maintainability-grade-anchor-describes-the-check-not-the-label)
-- [ADR-253 — SBOM dedup by installed version + honest verdict](decision_log.md#adr-253-sbom-dedup-by-installed-version--honest-verdict)
-- [ADR-254 — Fail-open compliance Bash gates + uv run --no-project](decision_log.md#adr-254-fail-open-compliance-bash-gates--uv-run---no-project)
-- [ADR-255 — Compliance producers credit exempt items out of deficit signals](decision_log.md#adr-255-compliance-producers-credit-exempt-items-out-of-deficit-signals)
-- [ADR-256 — Tighten bloat baseline current to on-disk LOC (Group H2)](decision_log.md#adr-256-tighten-bloat-baseline-current-to-on-disk-loc-group-h2)
-- [ADR-257 — Navigable compliance artifacts + plain-language Event labels](decision_log.md#adr-257-navigable-compliance-artifacts--plain-language-event-labels)
-- [ADR-258 — Goodhart-resistant Control-Grade verdict gate + anchor pivot](decision_log.md#adr-258-goodhart-resistant-control-grade-verdict-gate--anchor-pivot)
-- [ADR-259 — Re-tag mis-filed compliance/security features to their FRs (honesty-gate fix)](decision_log.md#adr-259-re-tag-mis-filed-compliancesecurity-features-to-their-frs-honesty-gate-fix)
-- [ADR-260 — Drop inline-suppressed SARIF results at the ingest layer](decision_log.md#adr-260-drop-inline-suppressed-sarif-results-at-the-ingest-layer)
-- [ADR-261 — Scrub U+200B flagged by the prompt-injection scan](decision_log.md#adr-261-scrub-u200b-flagged-by-the-prompt-injection-scan)
-- [ADR-262 — Quarantine orphan-status instead of hard-blocking the outbox sweep](decision_log.md#adr-262-quarantine-orphan-status-instead-of-hard-blocking-the-outbox-sweep)
-- [ADR-263 — Render Verification Timeline date in UTC to match the sort](decision_log.md#adr-263-render-verification-timeline-date-in-utc-to-match-the-sort)
-- [ADR-264 — Least-privilege top-level workflow token permissions](decision_log.md#adr-264-least-privilege-top-level-workflow-token-permissions)
-- [ADR-265 — Phased plan for diff/patch coverage (trg-8fdebda3)](decision_log.md#adr-265-phased-plan-for-diffpatch-coverage-trg-8fdebda3)
-- [ADR-266 — Control Grade composition-neutral (drop the FR-tag-decline gate)](decision_log.md#adr-266-control-grade-composition-neutral-drop-the-fr-tag-decline-gate)
-- [ADR-267 — Decouple the prompt-injection triage source from Code Scanning availability](decision_log.md#adr-267-decouple-the-prompt-injection-triage-source-from-code-scanning-availability)
-- [ADR-268 — Diff-coverage Phase 1: measure, do not commit per-diff state or gate](decision_log.md#adr-268-diff-coverage-phase-1-measure-do-not-commit-per-diff-state-or-gate)
-- [ADR-269 — Route GitHub-triage appends to the outbox on idle main](decision_log.md#adr-269-route-github-triage-appends-to-the-outbox-on-idle-main)
-- [ADR-270 — shipwright-grade: cold-repo signal projector (G1)](decision_log.md#adr-270-shipwright-grade-cold-repo-signal-projector-g1)
-- [ADR-271 — Producer-side accepted-risk Semgrep rule tailoring](decision_log.md#adr-271-producer-side-accepted-risk-semgrep-rule-tailoring)
-- [ADR-272 — Diff-coverage feeds Control-Grade Test-Health as a threshold-gated WARN](decision_log.md#adr-272-diff-coverage-feeds-control-grade-test-health-as-a-threshold-gated-warn)
-- [ADR-273 — Monorepo coverage combine via per-plugin \[paths\] remap; light W4](decision_log.md#adr-273-monorepo-coverage-combine-via-per-plugin-paths-remap-light-w4)
-- [ADR-274 — One static, allowlisted CTA link in the grade HTML report](decision_log.md#adr-274-one-static-allowlisted-cta-link-in-the-grade-html-report)
-- [ADR-275 — Close G2 external-review findings: tighter test-check regex, URL-encoded ref, stronger golden](decision_log.md#adr-275-close-g2-external-review-findings-tighter-test-check-regex-url-encoded-ref-stronger-golden)
-- [ADR-276 — Cold-repo grade signals via reused collectors + additive engine field + network-gated test-health](decision_log.md#adr-276-cold-repo-grade-signals-via-reused-collectors--additive-engine-field--network-gated-test-health)
-- [ADR-277 — Escape-by-default HTML report renderer (shipwright-grade G3)](decision_log.md#adr-277-escape-by-default-html-report-renderer-shipwright-grade-g3)
-- [ADR-278 — shipwright-grade G4: authoritative wiring + URL clone-and-grade + plugin registration](decision_log.md#adr-278-shipwright-grade-g4-authoritative-wiring--url-clone-and-grade--plugin-registration)
-- [ADR-279 — Plain-language copy layer for the grade report (marketing instrument)](decision_log.md#adr-279-plain-language-copy-layer-for-the-grade-report-marketing-instrument)
-- [ADR-280 — Tier-3 PR review filters generated files from the diff before truncation](decision_log.md#adr-280-tier-3-pr-review-filters-generated-files-from-the-diff-before-truncation)
-- [ADR-281 — Prompt-scan matches executable code, not string/comment token text](decision_log.md#adr-281-prompt-scan-matches-executable-code-not-stringcomment-token-text)
-- [ADR-282 — Diff-coverage CI gate: warn-only --fail-under=80, hard flip deferred](decision_log.md#adr-282-diff-coverage-ci-gate-warn-only---fail-under80-hard-flip-deferred)
-- [ADR-283 — Mode-dependent honest-ceiling note; drop BP-2 codename from provenance](decision_log.md#adr-283-mode-dependent-honest-ceiling-note-drop-bp-2-codename-from-provenance)
-- [ADR-284 — Import engine_bridge normally in authoritative tests](decision_log.md#adr-284-import-engine_bridge-normally-in-authoritative-tests)
-- [ADR-285 — Guard phase_session_start + self-heal cache/shipwright/plugins/](decision_log.md#adr-285-guard-phase_session_start--self-heal-cacheshipwrightplugins)
-- [ADR-286 — Compliance dashboard: diff-coverage is a graded/gated control, not 'informational'](decision_log.md#adr-286-compliance-dashboard-diff-coverage-is-a-gradedgated-control-not-informational)
-- [ADR-287 — Prove the diff-coverage gate bites before the hard-flip](decision_log.md#adr-287-prove-the-diff-coverage-gate-bites-before-the-hard-flip)
-- [ADR-288 — Diff-coverage gate flipped to hard-block (< 80% changed-line coverage blocks merge)](decision_log.md#adr-288-diff-coverage-gate-flipped-to-hard-block--80-changed-line-coverage-blocks-merge)
-- [ADR-289 — Empirical flip-justification via a pinned real-PR replay corpus](decision_log.md#adr-289-empirical-flip-justification-via-a-pinned-real-pr-replay-corpus)
-- [ADR-290 — Surrounding-quote stripping at path/URL input seams](decision_log.md#adr-290-surrounding-quote-stripping-at-pathurl-input-seams)
-- [ADR-291 — Cold-repo Control Grade caps at B — A is authoritative-only](decision_log.md#adr-291-cold-repo-control-grade-caps-at-b--a-is-authoritative-only)
-- [ADR-292 — Empirical calibration suite: SHA-pinned real-OSS record/replay launch gate](decision_log.md#adr-292-empirical-calibration-suite-sha-pinned-real-oss-recordreplay-launch-gate)
-- [ADR-293 — Cold-repo projector calibrated to well-run > deprecated (G6)](decision_log.md#adr-293-cold-repo-projector-calibrated-to-well-run--deprecated-g6)
-- [ADR-294 — Surface-aware /shipwright-run hand-off (CLAUDE_CODE_ENTRYPOINT)](decision_log.md#adr-294-surface-aware-shipwright-run-hand-off-claude_code_entrypoint)
-- [ADR-295 — Accepted-risk GH-owned action-tag drop reaches the artifact-ingest path, not just the plugin scan](decision_log.md#adr-295-accepted-risk-gh-owned-action-tag-drop-reaches-the-artifact-ingest-path-not-just-the-plugin-scan)
-- [ADR-296 — Self-heal the shared/ cache on marketplace installs (vendored SessionStart hook)](decision_log.md#adr-296-self-heal-the-shared-cache-on-marketplace-installs-vendored-sessionstart-hook)
-- [ADR-297 — Adopted vitest repos ship a warn-only diff-coverage gate](decision_log.md#adr-297-adopted-vitest-repos-ship-a-warn-only-diff-coverage-gate)
-- [ADR-298 — Diff-coverage gate as a consumed composite action](decision_log.md#adr-298-diff-coverage-gate-as-a-consumed-composite-action)
-- [ADR-299 — Monorepo self-consumes the diff-coverage gate action](decision_log.md#adr-299-monorepo-self-consumes-the-diff-coverage-gate-action)
-- [ADR-300 — Route both GH-owned action-tag call-sites through the shared combined predicate](decision_log.md#adr-300-route-both-gh-owned-action-tag-call-sites-through-the-shared-combined-predicate)
-- [ADR-301 — change_traceability is n/a in local-only grade mode](decision_log.md#adr-301-change_traceability-is-na-in-local-only-grade-mode)
-- [ADR-302 — public URL grade defaults to network-on; local path stays local-only](decision_log.md#adr-302-public-url-grade-defaults-to-network-on-local-path-stays-local-only)
-- [ADR-303 — Single-session phase-gate mode (per-gate policy)](decision_log.md#adr-303-single-session-phase-gate-mode-per-gate-policy)
-- [ADR-304 — Single-session pipeline mode scaffold + phase-runner contracts](decision_log.md#adr-304-single-session-pipeline-mode-scaffold--phase-runner-contracts)
-- [ADR-305 — Single-session orchestrator loop (in-conversation pipeline driver)](decision_log.md#adr-305-single-session-orchestrator-loop-in-conversation-pipeline-driver)
-- [ADR-306 — Subagents own artifact persistence; the orchestrator guards it on disk](decision_log.md#adr-306-subagents-own-artifact-persistence-the-orchestrator-guards-it-on-disk)
-- [ADR-307 — SubagentStop write-section hook is a non-blocking fallback (supersedes ADR-042 block-on-failure)](decision_log.md#adr-307-subagentstop-write-section-hook-is-a-non-blocking-fallback-supersedes-adr-042-block-on-failure)
-- [ADR-308 — update-marketplace.sh auto-installs registered-but-missing plugins](decision_log.md#adr-308-update-marketplacesh-auto-installs-registered-but-missing-plugins)
-- [ADR-309 — Single-session pipeline resumability, recovery & observability (SS5)](decision_log.md#adr-309-single-session-pipeline-resumability-recovery--observability-ss5)
-- [ADR-310 — Remove hardcoded version from iterate intro banner](decision_log.md#adr-310-remove-hardcoded-version-from-iterate-intro-banner)
-- [ADR-311 — Single-session pipeline resumability, recovery & observability (SS5)](decision_log.md#adr-311-single-session-pipeline-resumability-recovery--observability-ss5)
-- [ADR-312 — External-review gate fails loud on degradation](decision_log.md#adr-312-external-review-gate-fails-loud-on-degradation)
-- [ADR-313 — SS7 ships CLI E2E capstone; WebUI Playwright half split to SS8](decision_log.md#adr-313-ss7-ships-cli-e2e-capstone-webui-playwright-half-split-to-ss8)
-- [ADR-314 — single-session is the default + sole supported pipeline mode; multi-session deprecated](decision_log.md#adr-314-single-session-is-the-default--sole-supported-pipeline-mode-multi-session-deprecated)
-- [ADR-315 — Plain-language rule for questions to the user](decision_log.md#adr-315-plain-language-rule-for-questions-to-the-user)
-- [ADR-316 — Adopt accepts a WebUI brief; brief_intake promoted to shared](decision_log.md#adr-316-adopt-accepts-a-webui-brief-brief_intake-promoted-to-shared)
-- [ADR-317 — Run + iterate banners surface the shared plain-language index (copy-parity)](decision_log.md#adr-317-run--iterate-banners-surface-the-shared-plain-language-index-copy-parity)
-- [ADR-318 — CLAUDE.md invariant-index rule + 30-line net-growth gate](decision_log.md#adr-318-claudemd-invariant-index-rule--30-line-net-growth-gate)
-- [ADR-319 — Single-session design gate: WebUI hosts the emitted review viewer; feedback rounds are gitignored scratch](decision_log.md#adr-319-single-session-design-gate-webui-hosts-the-emitted-review-viewer-feedback-rounds-are-gitignored-scratch)
-- [ADR-320 — Emit phase_started at the two phase-entry call sites](decision_log.md#adr-320-emit-phase_started-at-the-two-phase-entry-call-sites)
-- [ADR-321 — Scope phase_started emission to pipeline phases; defer the iterate F-phase half](decision_log.md#adr-321-scope-phase_started-emission-to-pipeline-phases-defer-the-iterate-f-phase-half)
-- [ADR-322 — grade_snapshot event per compliance regen](decision_log.md#adr-322-grade_snapshot-event-per-compliance-regen)
-- [ADR-323 — Persist iterate session plan as gitignored <run_id>.plan.json sibling](decision_log.md#adr-323-persist-iterate-session-plan-as-gitignored-run_idplanjson-sibling)
-- [ADR-324 — Brief-intake: /shipwright-run accepts a pre-filled wizard brief](decision_log.md#adr-324-brief-intake-shipwright-run-accepts-a-pre-filled-wizard-brief)
-- [ADR-325 — Iterate-Rail per-phase durations via boundary-mark sidecar](decision_log.md#adr-325-iterate-rail-per-phase-durations-via-boundary-mark-sidecar)
-- [ADR-326 — Per-split phase_completed: dedup on (phase, splitId)](decision_log.md#adr-326-per-split-phase_completed-dedup-on-phase-splitid)
-- [ADR-327 — Per-test execution-evidence reader as the R1 coverage source](decision_log.md#adr-327-per-test-execution-evidence-reader-as-the-r1-coverage-source)
-- [ADR-328 — Change history as a query over the event log, measured against what it replaced](decision_log.md#adr-328-change-history-as-a-query-over-the-event-log-measured-against-what-it-replaced)
-- [ADR-329 — Per-role model tiers for spawned subagents, resolved by flag > project config > unset](decision_log.md#adr-329-per-role-model-tiers-for-spawned-subagents-resolved-by-flag--project-config--unset)
-- [ADR-330 — Backfill events-context-index keys from git history (Run-ID trailer only)](decision_log.md#adr-330-backfill-events-context-index-keys-from-git-history-run-id-trailer-only)
-- [ADR-331 — Route gate_policy's config read through durable_read_text](decision_log.md#adr-331-route-gate_policys-config-read-through-durable_read_text)
-- [ADR-332 — Retry byte-range-locked reads; delegate _PhaseTasksLock to shared FileLock](decision_log.md#adr-332-retry-byte-range-locked-reads-delegate-_phasetaskslock-to-shared-filelock)
-- [ADR-333 — Wire opus-plan-reviewer into /shipwright-plan Step 5](decision_log.md#adr-333-wire-opus-plan-reviewer-into-shipwright-plan-step-5)
-- [ADR-334 — Retire pointers by run_id; re-audit stale provisional verdicts](decision_log.md#adr-334-retire-pointers-by-run_id-re-audit-stale-provisional-verdicts)
-- [ADR-335 — Merge sweep_outbox's duplicate git-state predicates into main_tree_guards](decision_log.md#adr-335-merge-sweep_outboxs-duplicate-git-state-predicates-into-main_tree_guards)
-- [ADR-336 — Recognise, never adopt, a glued drift line](decision_log.md#adr-336-recognise-never-adopt-a-glued-drift-line)
-- [ADR-337 — Widen best-effort JSON parse boundaries to catch RecursionError (and TypeError)](decision_log.md#adr-337-widen-best-effort-json-parse-boundaries-to-catch-recursionerror-and-typeerror)
-- [ADR-338 — Windows CI: single provisioning + shared/tests xdist, plus Administrators-owner ACL fix](decision_log.md#adr-338-windows-ci-single-provisioning--sharedtests-xdist-plus-administrators-owner-acl-fix)
-- [ADR-339 — Verify marketplace clone reaches origin/main's tip unconditionally](decision_log.md#adr-339-verify-marketplace-clone-reaches-originmains-tip-unconditionally)
-- [ADR-340 — Split coverage.fields.<key>.unavailable into not_applicable / missing](decision_log.md#adr-340-split-coveragefieldskeyunavailable-into-not_applicable--missing)
-- [ADR-341 — ADR spec-folder files named by run_id; decision_log.md readers go index-first](decision_log.md#adr-341-adr-spec-folder-files-named-by-run_id-decision_logmd-readers-go-index-first)
-- [ADR-342 — Coverage-declaration check for the spec.md mandated-load read (TC3.2)](decision_log.md#adr-342-coverage-declaration-check-for-the-specmd-mandated-load-read-tc32)
-- [ADR-343 — Pin the review role to opus (not the sonnet PR #606 shipped)](decision_log.md#adr-343-pin-the-review-role-to-opus-not-the-sonnet-pr-606-shipped)
-- [ADR-344 — Configurable plan-reviewer model tier (plan_review role)](decision_log.md#adr-344-configurable-plan-reviewer-model-tier-plan_review-role)
-- [ADR-345 — Replace literal __import__("subprocess") with a normal import in a test file](decision_log.md#adr-345-replace-literal-__import__subprocess-with-a-normal-import-in-a-test-file)
-- [ADR-346 — Track decision-drops in git; redirect the write path into the calling worktree](decision_log.md#adr-346-track-decision-drops-in-git-redirect-the-write-path-into-the-calling-worktree)
-- [ADR-347 — A third append-only event kind for the triage store](decision_log.md#adr-347-a-third-append-only-event-kind-for-the-triage-store)
-- [ADR-348 — Track Codex operating contract](decision_log.md#adr-348-track-codex-operating-contract)
-- [ADR-349 — Fail closed on incomplete coordination signals](decision_log.md#adr-349-fail-closed-on-incomplete-coordination-signals)
-- [ADR-350 — Protect permanently pinned F5c summaries](decision_log.md#adr-350-protect-permanently-pinned-f5c-summaries)
-- [ADR-351 — Harden plan review and best-effort readers](decision_log.md#adr-351-harden-plan-review-and-best-effort-readers)
-- [ADR-352 — Making an interrupted iterate resumable from disk alone](decision_log.md#adr-352-making-an-interrupted-iterate-resumable-from-disk-alone)
-- [ADR-353 — Preserve recurring triage decisions](decision_log.md#adr-353-preserve-recurring-triage-decisions)
-- [ADR-354 — Keep amend delivery independent and additive](decision_log.md#adr-354-keep-amend-delivery-independent-and-additive)
-- [ADR-355 — Separate branch feedback from merge and release authority](decision_log.md#adr-355-separate-branch-feedback-from-merge-and-release-authority)
-- [ADR-356 — Bind PR-review waivers to reviewed evidence](decision_log.md#adr-356-bind-pr-review-waivers-to-reviewed-evidence)
-- [ADR-357 — Source-State is the W3 freshness identity](decision_log.md#adr-357-source-state-is-the-w3-freshness-identity)
-- [ADR-358 — Report iterate coverage against scope-to-F5b wall time](decision_log.md#adr-358-report-iterate-coverage-against-scope-to-f5b-wall-time)
-- [ADR-359 — Threshold-based token-cost guide, organized by trigger not narrative](decision_log.md#adr-359-threshold-based-token-cost-guide-organized-by-trigger-not-narrative)
-- [ADR-360 — Replace I2 mtime freshness with phase provenance](decision_log.md#adr-360-replace-i2-mtime-freshness-with-phase-provenance)
-- [ADR-361 — Verify the integrated F11 tree before every push](decision_log.md#adr-361-verify-the-integrated-f11-tree-before-every-push)
-- [ADR-362 — Fail closed on stale or impersonated PR-review contexts](decision_log.md#adr-362-fail-closed-on-stale-or-impersonated-pr-review-contexts)
-- [ADR-363 — Write and fail-closed-verify published manifest versions at release, not just gate on them](decision_log.md#adr-363-write-and-fail-closed-verify-published-manifest-versions-at-release-not-just-gate-on-them)
-- [ADR-364 — Deterministic scope mark + hook-backstopped implementation span](decision_log.md#adr-364-deterministic-scope-mark--hook-backstopped-implementation-span)
-- [ADR-365 — Shared detail cap across all triage write paths](decision_log.md#adr-365-shared-detail-cap-across-all-triage-write-paths)
-- [ADR-366 — Self-cap detail at the 4 remaining unbounded triage-producer call sites](decision_log.md#adr-366-self-cap-detail-at-the-4-remaining-unbounded-triage-producer-call-sites)
-- [ADR-367 — Adopt seeds its own canonical ADR folder; hollow retroactive ADRs fail closed](decision_log.md#adr-367-adopt-seeds-its-own-canonical-adr-folder-hollow-retroactive-adrs-fail-closed)
-- [ADR-368 — Fold adopt QR items into FR-table rows instead of an unparseable prose list](decision_log.md#adr-368-fold-adopt-qr-items-into-fr-table-rows-instead-of-an-unparseable-prose-list)
-- [ADR-369 — Retire QR-/C- requirement id spaces (greenfield)](decision_log.md#adr-369-retire-qr-c--requirement-id-spaces-greenfield)
-- [ADR-370 — Fix 4 fail-open defects in install-hooks.ps1, ported from leadwright](decision_log.md#adr-370-fix-4-fail-open-defects-in-install-hooksps1-ported-from-leadwright)
-- [ADR-371 — Gitignore retraction reaches rules that predate the managed block](decision_log.md#adr-371-gitignore-retraction-reaches-rules-that-predate-the-managed-block)
-- [ADR-372 — Document retention as approximate rather than merge-time re-checking](decision_log.md#adr-372-document-retention-as-approximate-rather-than-merge-time-re-checking)
-- [ADR-373 — Behaviour-affecting FR-declaring events must carry test evidence or a stated reason](decision_log.md#adr-373-behaviour-affecting-fr-declaring-events-must-carry-test-evidence-or-a-stated-reason)
-- [ADR-374 — Keeping shipped profile security floors honest over time](decision_log.md#adr-374-keeping-shipped-profile-security-floors-honest-over-time)
-- [ADR-375 — Thread uv's --project into every external_review.py call site](decision_log.md#adr-375-thread-uvs---project-into-every-external_reviewpy-call-site)
-- [ADR-376 — Fix B5 phaseTaskId field mismatch and C1 column-brittle Screens parser](decision_log.md#adr-376-fix-b5-phasetaskid-field-mismatch-and-c1-column-brittle-screens-parser)
-- [ADR-377 — Null-tolerant event-field rendering in update_build_dashboard.py](decision_log.md#adr-377-null-tolerant-event-field-rendering-in-update_build_dashboardpy)
-- [ADR-378 — screen_registry round-trips the hand-authored Non-UI FRs section](decision_log.md#adr-378-screen_registry-round-trips-the-hand-authored-non-ui-frs-section)
-- [ADR-379 — review_runner walk extracted+registered; recursive guard/require now raise](decision_log.md#adr-379-review_runner-walk-extractedregistered-recursive-guardrequire-now-raise)
-- [ADR-380 — Fail fast on a non-canonical campaign sub-iterate run_id](decision_log.md#adr-380-fail-fast-on-a-non-canonical-campaign-sub-iterate-run_id)
-- [ADR-381 — Pin four unpinned fr_criteria.py parsing widenings from PR #648; fix table description exemption](decision_log.md#adr-381-pin-four-unpinned-fr_criteriapy-parsing-widenings-from-pr-648-fix-table-description-exemption)
-- [ADR-382 — One shared FR-criteria reader, replacing three independent walks](decision_log.md#adr-382-one-shared-fr-criteria-reader-replacing-three-independent-walks)
-- [ADR-383 — Repeatable multi-root JUnit staging for execution evidence](decision_log.md#adr-383-repeatable-multi-root-junit-staging-for-execution-evidence)
-- [ADR-384 — Fix 3 real bugs found by orchestrator Stage-2 code review before merge](decision_log.md#adr-384-fix-3-real-bugs-found-by-orchestrator-stage-2-code-review-before-merge)
-- [ADR-385 — Fix 3 real bugs + rebut 2 bounded doubts from Stage-3 doubt-review](decision_log.md#adr-385-fix-3-real-bugs--rebut-2-bounded-doubts-from-stage-3-doubt-review)
-- [ADR-386 — S2b pass B — pure hardening of planning-discovery call sites](decision_log.md#adr-386-s2b-pass-b--pure-hardening-of-planning-discovery-call-sites)
-- [ADR-387 — Campaign session lock + worktree identity check, hardened by two adversarial doubt-review rounds](decision_log.md#adr-387-campaign-session-lock--worktree-identity-check-hardened-by-two-adversarial-doubt-review-rounds)
-- [ADR-388 — Campaign-slug-keyed shared worktree + spawn/self isolation guard](decision_log.md#adr-388-campaign-slug-keyed-shared-worktree--spawnself-isolation-guard)
-- [ADR-389 — Condensed, mechanically-gated GitHub Release notes](decision_log.md#adr-389-condensed-mechanically-gated-github-release-notes)
-- [ADR-390 — text_from_named_col replaces a value-equality check in compute_fr_coherence's FR-table description exemption](decision_log.md#adr-390-text_from_named_col-replaces-a-value-equality-check-in-compute_fr_coherences-fr-table-description-exemption)
-- [ADR-391 — Advisory CI drift check for test-traceability.json](decision_log.md#adr-391-advisory-ci-drift-check-for-test-traceabilityjson)
-- [ADR-392 — title_cell() tries genuine title columns before the Name fallback](decision_log.md#adr-392-title_cell-tries-genuine-title-columns-before-the-name-fallback)
-- [ADR-393 — Explicit finding, include_iterate convergence, posix separators](decision_log.md#adr-393-explicit-finding-include_iterate-convergence-posix-separators)
-- [ADR-394 — Decode captured subprocess stdout as UTF-8 with replacement in the release-notes chain](decision_log.md#adr-394-decode-captured-subprocess-stdout-as-utf-8-with-replacement-in-the-release-notes-chain)
-- [ADR-395 — Compliance-update subprocess calls launch via the compliance plugin's own uv venv](decision_log.md#adr-395-compliance-update-subprocess-calls-launch-via-the-compliance-plugins-own-uv-venv)
-- [ADR-396 — Surface update_compliance.py's stdout diagnostic on caller failure](decision_log.md#adr-396-surface-update_compliancepys-stdout-diagnostic-on-caller-failure)
-- [ADR-397 — Tier-3 PR-review gate: DeepSeek model swap with reused ZDR routing](decision_log.md#adr-397-tier-3-pr-review-gate-deepseek-model-swap-with-reused-zdr-routing)
-- [ADR-398 — Declare this monorepo's own release manifests and bump multi-occurrence version fields together](decision_log.md#adr-398-declare-this-monorepos-own-release-manifests-and-bump-multi-occurrence-version-fields-together)
-- [ADR-399 — Retry-on-empty-reply budgeted by llm_client.max_retries + loud partial degradation](decision_log.md#adr-399-retry-on-empty-reply-budgeted-by-llm_clientmax_retries--loud-partial-degradation)
-- [ADR-400 — Replace DeepSeek with GLM 5.3 as the plan/code-review cascade's second reviewer](decision_log.md#adr-400-replace-deepseek-with-glm-53-as-the-plancode-review-cascades-second-reviewer)
-- [ADR-401 — Codex CLI as a second GPT review leg](decision_log.md#adr-401-codex-cli-as-a-second-gpt-review-leg)
-- [ADR-402 — Log every PR-review decision, not just unknown ones](decision_log.md#adr-402-log-every-pr-review-decision-not-just-unknown-ones)
-- [ADR-403 — Swap PR-review gate default model from GLM 5.3 to GPT-5.6 Luna](decision_log.md#adr-403-swap-pr-review-gate-default-model-from-glm-53-to-gpt-56-luna)
-- [ADR-404 — Resolve the bash/Python temp-file boundary instead of a bare /tmp/ path](decision_log.md#adr-404-resolve-the-bashpython-temp-file-boundary-instead-of-a-bare-tmp-path)
-- [ADR-405 — Stop sending codex-exec-only flags to `codex login status`](decision_log.md#adr-405-stop-sending-codex-exec-only-flags-to-codex-login-status)
-- [ADR-406 — Diff-scoped FR-hygiene gate for touched rows, plus I7/I8](decision_log.md#adr-406-diff-scoped-fr-hygiene-gate-for-touched-rows-plus-i7i8)
-- [ADR-407 — Bump lighthouse in shipwright-test perf runner from 13.1.0 to 13.4.1](decision_log.md#adr-407-bump-lighthouse-in-shipwright-test-perf-runner-from-1310-to-1341)
-- [ADR-408 — AC-id minting + reader for the shipped FR heading+bullet shape](decision_log.md#adr-408-ac-id-minting--reader-for-the-shipped-fr-headingbullet-shape)
-- [ADR-409 — Bloat baseline sync, CLAUDE.md trim, FR-01.19 evidence recovery](decision_log.md#adr-409-bloat-baseline-sync-claudemd-trim-fr-0119-evidence-recovery)
-- [ADR-410 — Reconcile D1/D3 for FR-01.18 (/shipwright-grade)](decision_log.md#adr-410-reconcile-d1d3-for-fr-0118-shipwright-grade)
-- [ADR-411 — Fold sibling-worktree triage decisions into a main tree's own read](decision_log.md#adr-411-fold-sibling-worktree-triage-decisions-into-a-main-trees-own-read)
-- [ADR-412 — JS/TS-aware test-weakening detector for the main-repair safety gate](decision_log.md#adr-412-jsts-aware-test-weakening-detector-for-the-main-repair-safety-gate)
-- [ADR-413 — Per-(session, agent) bloat marker keying](decision_log.md#adr-413-per-session-agent-bloat-marker-keying)
-- [ADR-414 — AC-scoped @covers tag grammar + test-traceability manifest v4](decision_log.md#adr-414-ac-scoped-covers-tag-grammar--test-traceability-manifest-v4)
-- [ADR-415 — Binding-completeness F11 gate + ledger/(E)-bullet reconciliation](decision_log.md#adr-415-binding-completeness-f11-gate--ledgere-bullet-reconciliation)
-- [ADR-416 — Mechanical AC-provenance backfill, conservative by construction](decision_log.md#adr-416-mechanical-ac-provenance-backfill-conservative-by-construction)
-- [ADR-417 — CI-provenance predicate for traceability-manifest verification (P3.4c)](decision_log.md#adr-417-ci-provenance-predicate-for-traceability-manifest-verification-p34c)
-- [ADR-418 — Strip the minted \[ACnn\] marker in lib.fr_criteria, not in each of its nine readers](decision_log.md#adr-418-strip-the-minted-acnn-marker-in-libfr_criteria-not-in-each-of-its-nine-readers)
-- [ADR-419 — CI-artifact-bound execution evidence for per-FR Layers promotion (P3.5 restart)](decision_log.md#adr-419-ci-artifact-bound-execution-evidence-for-per-fr-layers-promotion-p35-restart)
-- [ADR-420 — Keystone AC gate: a changed acceptance criterion must have re-run its tests green, in THIS run](decision_log.md#adr-420-keystone-ac-gate-a-changed-acceptance-criterion-must-have-re-run-its-tests-green-in-this-run)
-- [ADR-421 — CONTEXT.md producer wired into the interview protocol](decision_log.md#adr-421-contextmd-producer-wired-into-the-interview-protocol)
-- [ADR-422 — Normalize object-shaped PR-review findings before rendering](decision_log.md#adr-422-normalize-object-shaped-pr-review-findings-before-rendering)
-- [ADR-423 — Non-converging PR-review halt (exit 8)](decision_log.md#adr-423-non-converging-pr-review-halt-exit-8)
-- [ADR-424 — Dashboard phase strip reads phase_tasks\[\] instead of write-once fields](decision_log.md#adr-424-dashboard-phase-strip-reads-phase_tasks-instead-of-write-once-fields)
-- [ADR-425 — Adopt seeds phase_tasks\[\] entries marked established-at-adoption](decision_log.md#adr-425-adopt-seeds-phase_tasks-entries-marked-established-at-adoption)
-- [ADR-426 — Backfill phase_tasks\[\] into already-adopted configs](decision_log.md#adr-426-backfill-phase_tasks-into-already-adopted-configs)
-- [ADR-427 — The keystone AC gate's post-merge detective arm](decision_log.md#adr-427-the-keystone-ac-gates-post-merge-detective-arm)
-- [ADR-428 — Keystone gate verifier logic added to SENSITIVE_PATH_RE](decision_log.md#adr-428-keystone-gate-verifier-logic-added-to-sensitive_path_re)
-- [ADR-429 — Two P3.7 feeder AC-binding gates, deliberately asymmetric](decision_log.md#adr-429-two-p37-feeder-ac-binding-gates-deliberately-asymmetric)
-- [ADR-430 — Advisory FR-rationale-link check via a run_id proxy, never a hard gate](decision_log.md#adr-430-advisory-fr-rationale-link-check-via-a-run_id-proxy-never-a-hard-gate)
-- [ADR-431 — Bundle P3.7's deferred test-body-suspects advisory check into p3.8, advisory only](decision_log.md#adr-431-bundle-p37s-deferred-test-body-suspects-advisory-check-into-p38-advisory-only)
-- [ADR-432 — Grandfather promote_required_layers.py + its test file as a bloat exception](decision_log.md#adr-432-grandfather-promote_required_layerspy--its-test-file-as-a-bloat-exception)
-- [ADR-433 — Anchor Layers-promotion to the newest verified ancestor](decision_log.md#adr-433-anchor-layers-promotion-to-the-newest-verified-ancestor)
-- [ADR-434 — Grill-trace evidence record + completeness gate](decision_log.md#adr-434-grill-trace-evidence-record--completeness-gate)
-- [ADR-435 — Dynamic discovery of requirement-elicitation citing docs](decision_log.md#adr-435-dynamic-discovery-of-requirement-elicitation-citing-docs)
-- [ADR-436 — Pin Sec.0/Sec.4/Sec.5's most recent rules against drift](decision_log.md#adr-436-pin-sec0sec4sec5s-most-recent-rules-against-drift)
-- [ADR-437 — Nothing-to-review carve-out for the PR-review gate](decision_log.md#adr-437-nothing-to-review-carve-out-for-the-pr-review-gate)
-- [ADR-438 — Migrate 4 write-once current_step/completed_steps readers to phase_tasks\[\] (P4.04 s3)](decision_log.md#adr-438-migrate-4-write-once-current_stepcompleted_steps-readers-to-phase_tasks-p404-s3)
-- [ADR-439 — design_checks/compliance_compliance/convert_configs_to_events move to phase_tasks\[\]](decision_log.md#adr-439-design_checkscompliance_complianceconvert_configs_to_events-move-to-phase_tasks)
-- [ADR-440 — Retarget v1 update_step onto phase_tasks\[\], then drop current_step/completed_steps](decision_log.md#adr-440-retarget-v1-update_step-onto-phase_tasks-then-drop-current_stepcompleted_steps)
-- [ADR-441 — Local status always outranks a foreign status](decision_log.md#adr-441-local-status-always-outranks-a-foreign-status)
-- [ADR-442 — Run the AC coverage ratchet gate on push to main as well as pull_request](decision_log.md#adr-442-run-the-ac-coverage-ratchet-gate-on-push-to-main-as-well-as-pull_request)
-- [ADR-443 — One-time rollout transition grace for check_binding_completeness](decision_log.md#adr-443-one-time-rollout-transition-grace-for-check_binding_completeness)
-- [ADR-444 — Operator-only guard for record_ci_supplychain_ack.py](decision_log.md#adr-444-operator-only-guard-for-record_ci_supplychain_ackpy)
-- [ADR-445 — Re-measure the AC-evidence ledger by flat text count, not a per-row parser](decision_log.md#adr-445-re-measure-the-ac-evidence-ledger-by-flat-text-count-not-a-per-row-parser)
-- [ADR-446 — Mechanisable checks for the 18 flagged plan/design ledger lines](decision_log.md#adr-446-mechanisable-checks-for-the-18-flagged-plandesign-ledger-lines)
-- [ADR-447 — Mechanised checks for /shipwright-project (FR-01.02) and elicitation (FR-01.16)](decision_log.md#adr-447-mechanised-checks-for-shipwright-project-fr-0102-and-elicitation-fr-0116)
-- [ADR-448 — Fix 5 deferred PR #699 findings on the CONTEXT.md glossary producer](decision_log.md#adr-448-fix-5-deferred-pr-699-findings-on-the-contextmd-glossary-producer)
-- [ADR-449 — Split hide-vs-skip review-evidence matching, closed and case-sensitive](decision_log.md#adr-449-split-hide-vs-skip-review-evidence-matching-closed-and-case-sensitive)
-- [ADR-450 — Seam survey: FR cluster to existing test boundary (t0, req3-05)](decision_log.md#adr-450-seam-survey-fr-cluster-to-existing-test-boundary-t0-req3-05)
-- [ADR-451 — Bind FR-01.11's 27 unbound ACs to existing tests; fix AC-coverage manifest scan gap](decision_log.md#adr-451-bind-fr-0111s-27-unbound-acs-to-existing-tests-fix-ac-coverage-manifest-scan-gap)
-- [ADR-452 — Backfill AC-proving tests for FR-01.14's 29 unbound ACs](decision_log.md#adr-452-backfill-ac-proving-tests-for-fr-0114s-29-unbound-acs)
-- [ADR-453 — Clarify format_pending_delivery_notice cannot imply a live flip](decision_log.md#adr-453-clarify-format_pending_delivery_notice-cannot-imply-a-live-flip)
-- [ADR-454 — Opportunistic FR Layers promotion at iterate worktree setup](decision_log.md#adr-454-opportunistic-fr-layers-promotion-at-iterate-worktree-setup)
-- [ADR-455 — entry_anchor() requires a leading run_id/ADR-NNN bold anchor](decision_log.md#adr-455-entry_anchor-requires-a-leading-run_idadr-nnn-bold-anchor)
-- [ADR-456 — Mechanise or downgrade FR-01.06/FR-01.07's 7 AC lines](decision_log.md#adr-456-mechanise-or-downgrade-fr-0106fr-0107s-7-ac-lines)
-- [ADR-457 — is_safe_to_skip_review: anchor or remove each _GENERATED_PREFIXES entry](decision_log.md#adr-457-is_safe_to_skip_review-anchor-or-remove-each-_generated_prefixes-entry)
-- [ADR-458 — Name keystone-carrying layer-coverage helpers individually in SENSITIVE_PATH_RE](decision_log.md#adr-458-name-keystone-carrying-layer-coverage-helpers-individually-in-sensitive_path_re)
-- [ADR-459 — Local PR-review preflight (--base/--diff-file)](decision_log.md#adr-459-local-pr-review-preflight---base--diff-file)
-- [ADR-460 — One-time rollout transition grace for FR-01.02 #5/#10](decision_log.md#adr-460-one-time-rollout-transition-grace-for-fr-0102-510)
-- [ADR-461 — Raise ITERATE_RETENTION to 200 for branch-concurrency headroom](decision_log.md#adr-461-raise-iterate_retention-to-200-for-branch-concurrency-headroom)
-- [ADR-462 — Retention sweeps the entry file's evidence sibling too](decision_log.md#adr-462-retention-sweeps-the-entry-files-evidence-sibling-too)
-- [ADR-463 — One canonical basename per review-evidence kind](decision_log.md#adr-463-one-canonical-basename-per-review-evidence-kind)
-- [ADR-464 — Correct Step 8 agent_docs file count from 5 to 3](decision_log.md#adr-464-correct-step-8-agent_docs-file-count-from-5-to-3)
-- [ADR-465 — Backfill AC-proving tests for FR-01.03's 21 and FR-01.04's 12 unbound ACs](decision_log.md#adr-465-backfill-ac-proving-tests-for-fr-0103s-21-and-fr-0104s-12-unbound-acs)
-- [ADR-466 — Bind FR-01.06/FR-01.07 AC coverage to existing test seams, leave 7 unprovable ACs unbound](decision_log.md#adr-466-bind-fr-0106fr-0107-ac-coverage-to-existing-test-seams-leave-7-unprovable-acs-unbound)
-- [ADR-467 — Bind AC-proving tests at genuine seams; except with reasons where none exists](decision_log.md#adr-467-bind-ac-proving-tests-at-genuine-seams-except-with-reasons-where-none-exists)
-- [ADR-468 — Bind AC-proving tests to the real check function + its wiring; flag out-of-root seams](decision_log.md#adr-468-bind-ac-proving-tests-to-the-real-check-function--its-wiring-flag-out-of-root-seams)
-- [ADR-469 — Bind AC-proving tests to the real audit/engine seams; flag out-of-root seams; triage a real spec-vs-implementation gap](decision_log.md#adr-469-bind-ac-proving-tests-to-the-real-auditengine-seams-flag-out-of-root-seams-triage-a-real-spec-vs-implementation-gap)
-- [ADR-470 — Record the deferred test-results orphan defect instead of fixing or cleaning it now](decision_log.md#adr-470-record-the-deferred-test-results-orphan-defect-instead-of-fixing-or-cleaning-it-now)
-- [ADR-471 — mark_status reports its outbox-vs-tracked write target](decision_log.md#adr-471-mark_status-reports-its-outbox-vs-tracked-write-target)
-- [ADR-472 — Codex CLI as a fallback transport for the internal review cascade](decision_log.md#adr-472-codex-cli-as-a-fallback-transport-for-the-internal-review-cascade)
-- [ADR-473 — Add a read-only, run-scoped completion oracle for Codex Light](decision_log.md#adr-473-add-a-read-only-run-scoped-completion-oracle-for-codex-light)
-- [ADR-474 — Mechanise FR-01.08/FR-01.09 prompt-only-mechanisable ledger lines](decision_log.md#adr-474-mechanise-fr-0108fr-0109-prompt-only-mechanisable-ledger-lines)
-- [ADR-475 — Bind 16 of 30 unbound ACs to real enforcing tests across /shipwright-run, /shipwright-build, /shipwright-preview, /shipwright-adopt](decision_log.md#adr-475-bind-16-of-30-unbound-acs-to-real-enforcing-tests-across-shipwright-run-shipwright-build-shipwright-preview-shipwright-adopt)
-- [ADR-476 — Bind 24 of 31 unbound ACs to real enforcing tests across cross-repo contract, CI re-check, main-repair, and context-cost meter](decision_log.md#adr-476-bind-24-of-31-unbound-acs-to-real-enforcing-tests-across-cross-repo-contract-ci-re-check-main-repair-and-context-cost-meter)
-- [ADR-477 — Row-scoped status counting for the AC-evidence ledger](decision_log.md#adr-477-row-scoped-status-counting-for-the-ac-evidence-ledger)
-- [ADR-478 — Producer-side hygiene filtering for mined acceptance criteria](decision_log.md#adr-478-producer-side-hygiene-filtering-for-mined-acceptance-criteria)
-- [ADR-479 — Coded release entry point for FR-01.08 AC02/AC05](decision_log.md#adr-479-coded-release-entry-point-for-fr-0108-ac02ac05)
-- [ADR-480 — AST meta-test gate for the plain append_triage_item producer contract](decision_log.md#adr-480-ast-meta-test-gate-for-the-plain-append_triage_item-producer-contract)
-- [ADR-481 — Judgement-line drift tests close the 19/25 discrepancy, no gate built](decision_log.md#adr-481-judgement-line-drift-tests-close-the-1925-discrepancy-no-gate-built)
-- [ADR-482 — Stop normalizing whitespace in is_generated_path](decision_log.md#adr-482-stop-normalizing-whitespace-in-is_generated_path)
-- [ADR-483 — Corroborated-trunk-ancestry check for check_binding_completeness rollout grace](decision_log.md#adr-483-corroborated-trunk-ancestry-check-for-check_binding_completeness-rollout-grace)
-- [ADR-484 — A third, cross-vendor external-reviewer identity (opus), gated by a required --driver flag](decision_log.md#adr-484-a-third-cross-vendor-external-reviewer-identity-opus-gated-by-a-required---driver-flag)
-- [ADR-485 — Configurable Codex reviewer identity axis; fable added to Claude TIERS](decision_log.md#adr-485-configurable-codex-reviewer-identity-axis-fable-added-to-claude-tiers)
-- [ADR-486 — Session-scoped Codex reviewer model override](decision_log.md#adr-486-session-scoped-codex-reviewer-model-override)
-- [ADR-487 — Shared per-journey E2E coverage oracle](decision_log.md#adr-487-shared-per-journey-e2e-coverage-oracle)
-- [ADR-488 — Campaign scheduling: interleaved-serial rationale is stale; scheduler design deferred](decision_log.md#adr-488-campaign-scheduling-interleaved-serial-rationale-is-stale-scheduler-design-deferred)
-- [ADR-489 — Canonical plugin-root resolver + deterministic Codex bundle builder](decision_log.md#adr-489-canonical-plugin-root-resolver--deterministic-codex-bundle-builder)
-- [ADR-490 — Codex review dispatch: codex_review_roles.py stays the sole config source](decision_log.md#adr-490-codex-review-dispatch-codex_review_rolespy-stays-the-sole-config-source)
-- [ADR-491 — Codex activation-envelope delivery: prompt-borne, minted reactively by UserPromptSubmit](decision_log.md#adr-491-codex-activation-envelope-delivery-prompt-borne-minted-reactively-by-userpromptsubmit)
-- [ADR-492 — Codex first-eligible-call gate](decision_log.md#adr-492-codex-first-eligible-call-gate)
-- [ADR-493 — Shared commit-resolution primitive for rollout-transition gates](decision_log.md#adr-493-shared-commit-resolution-primitive-for-rollout-transition-gates)
-- [ADR-494 — Sweep pre-fix orphaned iterate test-results evidence](decision_log.md#adr-494-sweep-pre-fix-orphaned-iterate-test-results-evidence)
-- [ADR-495 — depends_on schema, campaign_graph.py, resume-safe readiness guard](decision_log.md#adr-495-depends_on-schema-campaign_graphpy-resume-safe-readiness-guard)
-- [ADR-496 — campaign_init.py raised to 358-LOC](decision_log.md#adr-496-campaign_initpy-raised-to-358-loc)
-- [ADR-497 — campaign_status.py raised to 357-LOC](decision_log.md#adr-497-campaign_statuspy-raised-to-357-loc)
-- [ADR-498 — campaign_graph.py raised to 322-LOC](decision_log.md#adr-498-campaign_graphpy-raised-to-322-loc)
-- [ADR-499 — Codex hooks: launcher-script quoting, platform-split](decision_log.md#adr-499-codex-hooks-launcher-script-quoting-platform-split)
-- [ADR-500 — Per-unit worktree identity, path-safety, and lease heartbeat (capability, R2)](decision_log.md#adr-500-per-unit-worktree-identity-path-safety-and-lease-heartbeat-capability-r2)
-- [ADR-501 — Unit-scoped review-attribution pin](decision_log.md#adr-501-unit-scoped-review-attribution-pin)
-- [ADR-502 — 9-state unit machine, single-writer fencing, atomic batch claim (R4)](decision_log.md#adr-502-9-state-unit-machine-single-writer-fencing-atomic-batch-claim-r4)
-- [ADR-503 — Conditional external-review driver on CODEXTENDER_ACTIVE + opus-leg env-scrub fix](decision_log.md#adr-503-conditional-external-review-driver-on-codextender_active--opus-leg-env-scrub-fix)
-- [ADR-504 — Split two test files that crossed the 300-line bloat gate post-merge](decision_log.md#adr-504-split-two-test-files-that-crossed-the-300-line-bloat-gate-post-merge)
-- [ADR-505 — AGENTS.md generation, single-sourced with CLAUDE.md](decision_log.md#adr-505-agentsmd-generation-single-sourced-with-claudemd)
-- [ADR-506 — Flip the campaign loop to wave-based concurrent sub-iterate build](decision_log.md#adr-506-flip-the-campaign-loop-to-wave-based-concurrent-sub-iterate-build)
-- [ADR-507 — Rename retired/bumped model identifiers](decision_log.md#adr-507-rename-retiredbumped-model-identifiers)
-- [ADR-508 — Serial merge lane: review pinning, staleness cascade, STRICT-STOP](decision_log.md#adr-508-serial-merge-lane-review-pinning-staleness-cascade-strict-stop)
-- [ADR-509 — Exclude node_modules from every Codex bundle copy](decision_log.md#adr-509-exclude-node_modules-from-every-codex-bundle-copy)
-- [ADR-510 — Capstone proof for campaign-dag-scheduler R1-R5b composition](decision_log.md#adr-510-capstone-proof-for-campaign-dag-scheduler-r1-r5b-composition)
-- [ADR-511 — Internal architecture-review arm for plan and iterate](decision_log.md#adr-511-internal-architecture-review-arm-for-plan-and-iterate)
-- [ADR-512 — Trim CLAUDE.md under the 200-line cap; sync bloat baseline with 26 of 28 drifted files](decision_log.md#adr-512-trim-claudemd-under-the-200-line-cap-sync-bloat-baseline-with-26-of-28-drifted-files)
-- [ADR-513 — Make the fan-out join test order peers by barrier passes, not wall-clock](decision_log.md#adr-513-make-the-fan-out-join-test-order-peers-by-barrier-passes-not-wall-clock)
-- [ADR-514 — Required-check presence and PR execution](decision_log.md#adr-514-required-check-presence-and-pr-execution)
-- [ADR-515 — Pin every hooks.json uv run invocation with --no-project](decision_log.md#adr-515-pin-every-hooksjson-uv-run-invocation-with---no-project)
-- [ADR-516 — PEP 723 inline metadata as the version-independent hook isolation layer](decision_log.md#adr-516-pep-723-inline-metadata-as-the-version-independent-hook-isolation-layer)
-- [ADR-517 — Banner reports only the newest run per phase](decision_log.md#adr-517-banner-reports-only-the-newest-run-per-phase)
-- [ADR-518 — Campaign sub-iterate-runner runs the external architecture review; a reject halts the unit](decision_log.md#adr-518-campaign-sub-iterate-runner-runs-the-external-architecture-review-a-reject-halts-the-unit)
-- [ADR-519 — Group D D5 is advisory, not a hard fail](decision_log.md#adr-519-group-d-d5-is-advisory-not-a-hard-fail)
-- [ADR-520 — llm_review.run_review takes driver and swaps openai for opus under codex](decision_log.md#adr-520-llm_reviewrun_review-takes-driver-and-swaps-openai-for-opus-under-codex)
-- [ADR-521 — Read-only readiness command sharing one verdict function with next-batch](decision_log.md#adr-521-read-only-readiness-command-sharing-one-verdict-function-with-next-batch)
-- [ADR-522 — Repo-declared advisory checks silence 'unenforced' drift](decision_log.md#adr-522-repo-declared-advisory-checks-silence-unenforced-drift)
-- [ADR-523 — Review cascade and Codex transport move to GPT-6.1 Sol](decision_log.md#adr-523-review-cascade-and-codex-transport-move-to-gpt-61-sol)
-- [ADR-524 — Stateful worktree gate for Claude Code iterates](decision_log.md#adr-524-stateful-worktree-gate-for-claude-code-iterates)
-- [ADR-525 — Reviewer dispatch keys on the harness, not on CODEXTENDER_ACTIVE](decision_log.md#adr-525-reviewer-dispatch-keys-on-the-harness-not-on-codextender_active)
-- [ADR-526 — External review driver is enforced, not trusted](decision_log.md#adr-526-external-review-driver-is-enforced-not-trusted)
-- [ADR-527 — F0 pins a short pytest --basetemp per unit](decision_log.md#adr-527-f0-pins-a-short-pytest---basetemp-per-unit)
-- [ADR-528 — architecture_internal is its own Codex review role](decision_log.md#adr-528-architecture_internal-is-its-own-codex-review-role)
-- [ADR-529 — F0 runs the AC coverage ratchet against a scratch-regenerated manifest](decision_log.md#adr-529-f0-runs-the-ac-coverage-ratchet-against-a-scratch-regenerated-manifest)
-- [ADR-530 — F0 resumes a red unit across invocations](decision_log.md#adr-530-f0-resumes-a-red-unit-across-invocations)
-- [ADR-531 — F0 retries only the red tests of a unit that failed in parallel](decision_log.md#adr-531-f0-retries-only-the-red-tests-of-a-unit-that-failed-in-parallel)
-- [ADR-532 — Resumed F0 evidence is distinguished downstream](decision_log.md#adr-532-resumed-f0-evidence-is-distinguished-downstream)
-- [ADR-533 — Campaign brief to make finalization enforce what the documentation claims](decision_log.md#adr-533-campaign-brief-to-make-finalization-enforce-what-the-documentation-claims)
-- [ADR-534 — Close the accepted limits of U5/U6 in the finalization claims gates](decision_log.md#adr-534-close-the-accepted-limits-of-u5u6-in-the-finalization-claims-gates)
-- [ADR-535 — Dependabot version updates go live for github-actions only](decision_log.md#adr-535-dependabot-version-updates-go-live-for-github-actions-only)
-- [ADR-536 — Tier-3 PR review gate moves to Claude Haiku 5.5](decision_log.md#adr-536-tier-3-pr-review-gate-moves-to-claude-haiku-55)
-- [ADR-537 — Campaign runner spawns its own internal reviews](decision_log.md#adr-537-campaign-runner-spawns-its-own-internal-reviews)
-- [ADR-538 — Close accepted limits (a)-(d) of the U1 test-tag gate](decision_log.md#adr-538-close-accepted-limits-a-d-of-the-u1-test-tag-gate)
-- [ADR-539 — One F11 extension point and one closed reason-code vocabulary](decision_log.md#adr-539-one-f11-extension-point-and-one-closed-reason-code-vocabulary)
-- [ADR-540 — Finalization stops on an added or edited test that names no requirement](decision_log.md#adr-540-finalization-stops-on-an-added-or-edited-test-that-names-no-requirement)
-- [ADR-541 — An external review closed unavailable must show the adapter's captured error and is announced](decision_log.md#adr-541-an-external-review-closed-unavailable-must-show-the-adapters-captured-error-and-is-announced)
-- [ADR-542 — One runtime-built scenario proves the finalization-claims gates stay independent](decision_log.md#adr-542-one-runtime-built-scenario-proves-the-finalization-claims-gates-stay-independent)
-- [ADR-543 — Claims-hardening docs reconciled, each gate described once](decision_log.md#adr-543-claims-hardening-docs-reconciled-each-gate-described-once)
-- [ADR-544 — Hook reads more command shapes; one override per hook run](decision_log.md#adr-544-hook-reads-more-command-shapes-one-override-per-hook-run)
-- [ADR-545 — A logged override is honoured once within 30 minutes; the coverage gate measures the commit's repo](decision_log.md#adr-545-a-logged-override-is-honoured-once-within-30-minutes-the-coverage-gate-measures-the-commits-repo)
-- [ADR-546 — Delta backfill writes no tags; the 1,440 untagged tests become one triage card](decision_log.md#adr-546-delta-backfill-writes-no-tags-the-1440-untagged-tests-become-one-triage-card)
-- [ADR-547 — Review record and ledger answer at every complexity, trivial included](decision_log.md#adr-547-review-record-and-ledger-answer-at-every-complexity-trivial-included)
-- [ADR-548 — A small iterate with a risk flag or a diff over 100 lines must answer for its code review](decision_log.md#adr-548-a-small-iterate-with-a-risk-flag-or-a-diff-over-100-lines-must-answer-for-its-code-review)
-- [ADR-549 — F11 re-derives the F0.5 surface claim from the diff and staged evidence](decision_log.md#adr-549-f11-re-derives-the-f05-surface-claim-from-the-diff-and-staged-evidence)
-- [ADR-550 — Requirement gates: fixes answer, none-reasons are coded, no-FR labels are checked against the diff](decision_log.md#adr-550-requirement-gates-fixes-answer-none-reasons-are-coded-no-fr-labels-are-checked-against-the-diff)
-- [ADR-551 — Commit hook gates on requirement coverage from the committed manifest](decision_log.md#adr-551-commit-hook-gates-on-requirement-coverage-from-the-committed-manifest)
-- [ADR-552 — Version-pinning CI tests accept a newer action major](decision_log.md#adr-552-version-pinning-ci-tests-accept-a-newer-action-major)
-- [ADR-553 — Force-push guard inspects only the push segment](decision_log.md#adr-553-force-push-guard-inspects-only-the-push-segment)
-- [ADR-554 — Git pre-commit step runs the requirement-coverage gate at the real commit](decision_log.md#adr-554-git-pre-commit-step-runs-the-requirement-coverage-gate-at-the-real-commit)
-- [ADR-555 — Gateway roster gets its own marker schema](decision_log.md#adr-555-gateway-roster-gets-its-own-marker-schema)
-- [ADR-556 — A Stop hook keeps an --autonomous iterate running until its PR is merged](decision_log.md#adr-556-a-stop-hook-keeps-an---autonomous-iterate-running-until-its-pr-is-merged)
-- [ADR-557 — 3f-bis skips re-review only on a git-verified runner attestation](decision_log.md#adr-557-3f-bis-skips-re-review-only-on-a-git-verified-runner-attestation)
-- [ADR-558 — Reports-older-than-code guard skips gitignored scratch trees](decision_log.md#adr-558-reports-older-than-code-guard-skips-gitignored-scratch-trees)
-- [ADR-559 — Four very long SKILL.md paragraphs moved into references](decision_log.md#adr-559-four-very-long-skillmd-paragraphs-moved-into-references)
-- [ADR-560 — Recorder warns on unread replies; F0.5 counts cases](decision_log.md#adr-560-recorder-warns-on-unread-replies-f05-counts-cases)
-- [ADR-561 — Collector shares the gate's TS lexer; trees are materialised without git archive](decision_log.md#adr-561-collector-shares-the-gates-ts-lexer-trees-are-materialised-without-git-archive)
-- [ADR-562 — Close the U0/U3/U4/U10 review-record follow-ups](decision_log.md#adr-562-close-the-u0u3u4u10-review-record-follow-ups)
-- [ADR-563 — Harden JUnit parse without a new dependency; bump urllib3 to 2.8.0](decision_log.md#adr-563-harden-junit-parse-without-a-new-dependency-bump-urllib3-to-280)
-- [ADR-564 — The Stop guard releases a run whose PR is already MERGED](decision_log.md#adr-564-the-stop-guard-releases-a-run-whose-pr-is-already-merged)
-- [ADR-565 — Adopted repos no longer get the Claude-Code-Review workflows](decision_log.md#adr-565-adopted-repos-no-longer-get-the-claude-code-review-workflows)
-- [ADR-566 — Build Step 6c external code review is default-on (opt-out), matching iterate](decision_log.md#adr-566-build-step-6c-external-code-review-is-default-on-opt-out-matching-iterate)
-- [ADR-567 — Layer promotion never touches the advisory adopted spec](decision_log.md#adr-567-layer-promotion-never-touches-the-advisory-adopted-spec)
-- [ADR-568 — Phases honor the project's profile and deploy_target none](decision_log.md#adr-568-phases-honor-the-projects-profile-and-deploy_target-none)
-- [ADR-569 — Per-finding security cards that can be re-raised](decision_log.md#adr-569-per-finding-security-cards-that-can-be-re-raised)
-- [ADR-570 — The Stop guard stays silent while a launched background task is unfinished](decision_log.md#adr-570-the-stop-guard-stays-silent-while-a-launched-background-task-is-unfinished)
-- [ADR-571 — Changelog phase_completed event ships in the release PR](decision_log.md#adr-571-changelog-phase_completed-event-ships-in-the-release-pr)
-- [ADR-572 — Ignore a cancelled check run once a later same-named run exists](decision_log.md#adr-572-ignore-a-cancelled-check-run-once-a-later-same-named-run-exists)
-- [ADR-573 — Bump certifi to 2026.10.23 in three uv.lock files](decision_log.md#adr-573-bump-certifi-to-20261023-in-three-uvlock-files)
-- [ADR-574 — Worktree gate also arms for adopted projects](decision_log.md#adr-574-worktree-gate-also-arms-for-adopted-projects)
-- [ADR-575 — Brief package manifest hash lives in one shared library](decision_log.md#adr-575-brief-package-manifest-hash-lives-in-one-shared-library)
-- [ADR-576 — Extract renderer, late validators, phase-task transitions and design gates behind re-exports](decision_log.md#adr-576-extract-renderer-late-validators-phase-task-transitions-and-design-gates-behind-re-exports)
-- [ADR-577 — Phase validators share the freeze_splits split authority and never pass a canon check that did not run](decision_log.md#adr-577-phase-validators-share-the-freeze_splits-split-authority-and-never-pass-a-canon-check-that-did-not-run)
-- [ADR-578 — Driven single-session apply gains an off-by-default phase gate and a human-only override](decision_log.md#adr-578-driven-single-session-apply-gains-an-off-by-default-phase-gate-and-a-human-only-override)
-- [ADR-579 — Brief-driven unattended run planned as three campaigns](decision_log.md#adr-579-brief-driven-unattended-run-planned-as-three-campaigns)
-- [ADR-580 — Driven phase-runner can spawn reviewers and reports review_status](decision_log.md#adr-580-driven-phase-runner-can-spawn-reviewers-and-reports-review_status)
-- [ADR-581 — One resolver for stack profiles: project, user, bundled](decision_log.md#adr-581-one-resolver-for-stack-profiles-project-user-bundled)
-- [ADR-582 — Loaders resolve profiles through the resolver, no silent fallback](decision_log.md#adr-582-loaders-resolve-profiles-through-the-resolver-no-silent-fallback)
-- [ADR-583 — Adopt and the project writers resolve profiles through the resolver](decision_log.md#adr-583-adopt-and-the-project-writers-resolve-profiles-through-the-resolver)
-- [ADR-584 — Skill prose uses the stack-profile resolver](decision_log.md#adr-584-skill-prose-uses-the-stack-profile-resolver)
-- [ADR-585 — Custom stack profiles reach the interview, docs and an end-to-end proof](decision_log.md#adr-585-custom-stack-profiles-reach-the-interview-docs-and-an-end-to-end-proof)
-- [ADR-586 — Custom stack profiles: resolver with project, user, bundled lookup and no silent fallback](decision_log.md#adr-586-custom-stack-profiles-resolver-with-project-user-bundled-lookup-and-no-silent-fallback)
-- [ADR-587 — Driven single-session apply enforces the phase gate by default](decision_log.md#adr-587-driven-single-session-apply-enforces-the-phase-gate-by-default)
-- [ADR-588 — ux_shape and ui_host are optional plain strings in the profile schema](decision_log.md#adr-588-ux_shape-and-ui_host-are-optional-plain-strings-in-the-profile-schema)
-- [ADR-589 — Brief package intake lives in sibling modules; hash anchored in run_config; brief content checked in the project gate](decision_log.md#adr-589-brief-package-intake-lives-in-sibling-modules-hash-anchored-in-run_config-brief-content-checked-in-the-project-gate)
-- [ADR-590 — A profile named in the brief wins over inference and is resolver-checked](decision_log.md#adr-590-a-profile-named-in-the-brief-wins-over-inference-and-is-resolver-checked)
-- [ADR-591 — Design copies package mockups to screens/ and links FRs by slug](decision_log.md#adr-591-design-copies-package-mockups-to-screens-and-links-frs-by-slug)
-- [ADR-592 — Bundle a data-only chat-first-json stack profile](decision_log.md#adr-592-bundle-a-data-only-chat-first-json-stack-profile)
-- [ADR-593 — Resolve npx per platform and pass the profile URL to Browser Verify](decision_log.md#adr-593-resolve-npx-per-platform-and-pass-the-profile-url-to-browser-verify)
-- [ADR-594 — Campaign B gets a real end-to-end run through the WebUI instead of the optional Supabase profile](decision_log.md#adr-594-campaign-b-gets-a-real-end-to-end-run-through-the-webui-instead-of-the-optional-supabase-profile)
-- [ADR-595 — Bind state before the retry loop in retry_state](decision_log.md#adr-595-bind-state-before-the-retry-loop-in-retry_state)
-- [ADR-596 — Driven-run gate leftovers: cap held in code, archived splits judged, one version default](decision_log.md#adr-596-driven-run-gate-leftovers-cap-held-in-code-archived-splits-judged-one-version-default)
-- [ADR-597 — Skip reason, gate pass record and re-dispatch fencing for driven runs](decision_log.md#adr-597-skip-reason-gate-pass-record-and-re-dispatch-fencing-for-driven-runs)
-- [ADR-598 — Fold a JUnit parametrization suffix from the first bracket](decision_log.md#adr-598-fold-a-junit-parametrization-suffix-from-the-first-bracket)
-- [ADR-599 — Decide the advisory-spec skip before evidence-based escalation](decision_log.md#adr-599-decide-the-advisory-spec-skip-before-evidence-based-escalation)
-- [ADR-600 — Derive the project root above .shipwright when only --planning-dir is passed](decision_log.md#adr-600-derive-the-project-root-above-shipwright-when-only---planning-dir-is-passed)
-- [ADR-601 — A skip that clears the last open task completes a blocked driven run](decision_log.md#adr-601-a-skip-that-clears-the-last-open-task-completes-a-blocked-driven-run)
-- [ADR-602 — Harden the S5 Python guard and settle the S5 hand-offs](decision_log.md#adr-602-harden-the-s5-python-guard-and-settle-the-s5-hand-offs)
-- [ADR-603 — Stop-guard counts a resumed agent as pending work](decision_log.md#adr-603-stop-guard-counts-a-resumed-agent-as-pending-work)
-- [ADR-604 — Chat-first Brief packages: chat-map.json, generated flows, Layout D, chip rule](decision_log.md#adr-604-chat-first-brief-packages-chat-mapjson-generated-flows-layout-d-chip-rule)
-- [ADR-605 — Blocking screenshot check, Brief-package projects only](decision_log.md#adr-605-blocking-screenshot-check-brief-package-projects-only)
-- [ADR-606 — Opt-in unattended_answer per gate; unattended behaves as autonomous](decision_log.md#adr-606-opt-in-unattended_answer-per-gate-unattended-behaves-as-autonomous)
-- [ADR-607 — Operator-run Playwright spec project beside a hashed package](decision_log.md#adr-607-operator-run-playwright-spec-project-beside-a-hashed-package)
-- [ADR-608 — Deterministic-first programme, changelog pilot and baseline-protection briefs on main](decision_log.md#adr-608-deterministic-first-programme-changelog-pilot-and-baseline-protection-briefs-on-main)
-- [ADR-609 — Q2 reads archived split sections; F4 bounds an ADR at the next heading](decision_log.md#adr-609-q2-reads-archived-split-sections-f4-bounds-an-adr-at-the-next-heading)
-- [ADR-610 — The on-main changelog event block never pushes, and both blocks are run by tests](decision_log.md#adr-610-the-on-main-changelog-event-block-never-pushes-and-both-blocks-are-run-by-tests)
-- [ADR-611 — Sibling plugins are resolved for the repo AND the plugin cache layout](decision_log.md#adr-611-sibling-plugins-are-resolved-for-the-repo-and-the-plugin-cache-layout)
-- [ADR-612 — Untitled UI is a token-only CSS kit; a look is a token set](decision_log.md#adr-612-untitled-ui-is-a-token-only-css-kit-a-look-is-a-token-set)
-- [ADR-613 — Baseline touched-set: measure first](decision_log.md#adr-613-baseline-touched-set-measure-first)
-- [ADR-614 — Measure BP on independent labels before it goes further](decision_log.md#adr-614-measure-bp-on-independent-labels-before-it-goes-further)
-- [ADR-615 — Changelog version bump comes from suggest_version_bump, not the model](decision_log.md#adr-615-changelog-version-bump-comes-from-suggest_version_bump-not-the-model)
-- [ADR-616 — Keep deliver_pr importable without PyYAML; carry the skipped count into events](decision_log.md#adr-616-keep-deliver_pr-importable-without-pyyaml-carry-the-skipped-count-into-events)
-- [ADR-617 — A brand comes from the user's claude.ai Design System, not from a token file in the plugin](decision_log.md#adr-617-a-brand-comes-from-the-users-claudeai-design-system-not-from-a-token-file-in-the-plugin)
-- [ADR-618 — Design boundary gate judges the session, not the whole dirty tree](decision_log.md#adr-618-design-boundary-gate-judges-the-session-not-the-whole-dirty-tree)
-- [ADR-619 — Bundled profile skill-companion-app, no new schema keys](decision_log.md#adr-619-bundled-profile-skill-companion-app-no-new-schema-keys)
-- [ADR-620 — The e2e-run-findings campaign brief and its report live on main](decision_log.md#adr-620-the-e2e-run-findings-campaign-brief-and-its-report-live-on-main)
-- [ADR-621 — Brief-package Design recomposes from the kit, prose only (Option B)](decision_log.md#adr-621-brief-package-design-recomposes-from-the-kit-prose-only-option-b)
-- [ADR-622 — Harden junit_failures XML parse without a new dependency](decision_log.md#adr-622-harden-junit_failures-xml-parse-without-a-new-dependency)
-- [ADR-623 — Reply-board parts go into kit.css, derived from Untitled UI](decision_log.md#adr-623-reply-board-parts-go-into-kitcss-derived-from-untitled-ui)
-- [ADR-624 — Boundary baseline: carry forward on HEAD move, key to the run, fail closed off the repo root](decision_log.md#adr-624-boundary-baseline-carry-forward-on-head-move-key-to-the-run-fail-closed-off-the-repo-root)
-- [ADR-625 — Second E2E fixture shaped like the real social-engagement skill, selected by environment variable](decision_log.md#adr-625-second-e2e-fixture-shaped-like-the-real-social-engagement-skill-selected-by-environment-variable)
-- [ADR-626 — Screenshot capture injects nothing; board states via steps](decision_log.md#adr-626-screenshot-capture-injects-nothing-board-states-via-steps)
-- [ADR-627 — Guard bare python - in Bash; carry mockup initial state through Plan; clarify build attribution repair](decision_log.md#adr-627-guard-bare-python---in-bash-carry-mockup-initial-state-through-plan-clarify-build-attribution-repair)
-- [ADR-628 — Package intake runs the Project content check and an advisory kit-token check](decision_log.md#adr-628-package-intake-runs-the-project-content-check-and-an-advisory-kit-token-check)
-- [ADR-629 — End-to-end run builds the skill-backed board app; S01-S08 except S03 become hard checks](decision_log.md#adr-629-end-to-end-run-builds-the-skill-backed-board-app-s01-s08-except-s03-become-hard-checks)
-- [ADR-630 — E2E harness resume identity, lock and stricter checks](decision_log.md#adr-630-e2e-harness-resume-identity-lock-and-stricter-checks)
-- [ADR-631 — Grill-trace gate requires a recorded interview or signed-off equivalent for every entry channel](decision_log.md#adr-631-grill-trace-gate-requires-a-recorded-interview-or-signed-off-equivalent-for-every-entry-channel)
-- [ADR-632 — Baseline-package campaign brief and measurement reports on main](decision_log.md#adr-632-baseline-package-campaign-brief-and-measurement-reports-on-main)
-- [ADR-633 — affected_acs declaration, presence-only F11 check](decision_log.md#adr-633-affected_acs-declaration-presence-only-f11-check)
-- [ADR-634 — A declared catalog gap is closed by an AC or one allowed reason; 13 ACs added](decision_log.md#adr-634-a-declared-catalog-gap-is-closed-by-an-ac-or-one-allowed-reason-13-acs-added)
-- [ADR-635 — plan_path on the event, plan stubs, AC lookup](decision_log.md#adr-635-plan_path-on-the-event-plan-stubs-ac-lookup)
-- [ADR-636 — ACs state the promise, FR titles name a capability](decision_log.md#adr-636-acs-state-the-promise-fr-titles-name-a-capability)
-- [ADR-637 — Bump transitive pyasn1 0.6.4 to 0.6.5 in shipwright-plan lockfile](decision_log.md#adr-637-bump-transitive-pyasn1-064-to-065-in-shipwright-plan-lockfile)
-- [ADR-638 — Harness does not reload the task page after the modal launched it](decision_log.md#adr-638-harness-does-not-reload-the-task-page-after-the-modal-launched-it)
-- [ADR-639 — S05 compares seed/recorded/ with the package, byte for byte](decision_log.md#adr-639-s05-compares-seedrecorded-with-the-package-byte-for-byte)
-- [ADR-640 — E2E harness: S02 click on a visible row, S05 scope, fixture from env file, launch retry](decision_log.md#adr-640-e2e-harness-s02-click-on-a-visible-row-s05-scope-fixture-from-env-file-launch-retry)
-- [ADR-641 — The social-engagement-real package ships its recorded answers and states the summary rule and reply template](decision_log.md#adr-641-the-social-engagement-real-package-ships-its-recorded-answers-and-states-the-summary-rule-and-reply-template)
-- [ADR-642 — Mockup sample text matches the length of the recorded answers](decision_log.md#adr-642-mockup-sample-text-matches-the-length-of-the-recorded-answers)
-- [ADR-643 — Plan copies design-defined detail; contradictions stay with a person](decision_log.md#adr-643-plan-copies-design-defined-detail-contradictions-stay-with-a-person)
-- [ADR-644 — Harness reads the modal's launch command inside a route](decision_log.md#adr-644-harness-reads-the-modals-launch-command-inside-a-route)
-- [ADR-645 — Say that merge=union only works in local merges](decision_log.md#adr-645-say-that-mergeunion-only-works-in-local-merges)
-- [ADR-646 — Plan validation reads plan-side sections when the build config is unseeded](decision_log.md#adr-646-plan-validation-reads-plan-side-sections-when-the-build-config-is-unseeded)
-- [ADR-647 — read_playwright derives its path base from the report's own config.rootDir](decision_log.md#adr-647-read_playwright-derives-its-path-base-from-the-reports-own-configrootdir)
-- [ADR-648 — Let a stack profile name the folders that hold its tests](decision_log.md#adr-648-let-a-stack-profile-name-the-folders-that-hold-its-tests)
-- [ADR-649 — Warn on empty test roots and let the cross-layer gate name the real cause](decision_log.md#adr-649-warn-on-empty-test-roots-and-let-the-cross-layer-gate-name-the-real-cause)
-- [ADR-650 — Baseline harness checks corrected after run 20; re-check command](decision_log.md#adr-650-baseline-harness-checks-corrected-after-run-20-re-check-command)
-- [ADR-651 — Third e2e fixture social-engagement-baseline with brief-derived checklist](decision_log.md#adr-651-third-e2e-fixture-social-engagement-baseline-with-brief-derived-checklist)
-- [ADR-652 — surface=native accepts Jest results of a provably native package](decision_log.md#adr-652-surfacenative-accepts-jest-results-of-a-provably-native-package)
-- [ADR-653 — OSS scan ignores only its own reports folder](decision_log.md#adr-653-oss-scan-ignores-only-its-own-reports-folder)
-- [ADR-654 — W3 SKIPs when the audited id is a session id, not an iterate run](decision_log.md#adr-654-w3-skips-when-the-audited-id-is-a-session-id-not-an-iterate-run)
-- [ADR-655 — Autonomous runs resolve screen-vs-section contradictions by rule](decision_log.md#adr-655-autonomous-runs-resolve-screen-vs-section-contradictions-by-rule)
-- [ADR-656 — Autonomous runs decide the remaining Test/Design/Build gates by rule](decision_log.md#adr-656-autonomous-runs-decide-the-remaining-testdesignbuild-gates-by-rule)
-- [ADR-657 — Deny python - fed by a closed but empty heredoc](decision_log.md#adr-657-deny-python---fed-by-a-closed-but-empty-heredoc)
-- [ADR-658 — Release manifest sync gains a package_lock_json format](decision_log.md#adr-658-release-manifest-sync-gains-a-package_lock_json-format)
-- [ADR-659 — Dormant per-run event drops layout with a ratcheted replay gate](decision_log.md#adr-659-dormant-per-run-event-drops-layout-with-a-ratcheted-replay-gate)
-- [ADR-660 — Run the CI test tiers as two parallel jobs behind one fail-closed required check](decision_log.md#adr-660-run-the-ci-test-tiers-as-two-parallel-jobs-behind-one-fail-closed-required-check)
-- [ADR-661 — One assembling event reader with per-file status](decision_log.md#adr-661-one-assembling-event-reader-with-per-file-status)
-- [ADR-662 — Readers, classifiers and the event-log reference guard](decision_log.md#adr-662-readers-classifiers-and-the-event-log-reference-guard)
-- [ADR-663 — One event writer, drops stay dormant](decision_log.md#adr-663-one-event-writer-drops-stay-dormant)
-- [ADR-664 — Architecture/convention bullets as per-run drop files](decision_log.md#adr-664-architectureconvention-bullets-as-per-run-drop-files)
-- [ADR-665 — Fold, quarantine and integrity check for event drop files](decision_log.md#adr-665-fold-quarantine-and-integrity-check-for-event-drop-files)
-- [ADR-666 — Loosen the no-wait bound of one Windows-flaky claim test](decision_log.md#adr-666-loosen-the-no-wait-bound-of-one-windows-flaky-claim-test)
-- [ADR-667 — Windows Tests runs on a PR only when it touches what it tests](decision_log.md#adr-667-windows-tests-runs-on-a-pr-only-when-it-touches-what-it-tests)
-- [ADR-668 — Layout sentinel, evidence refusal and merge-base CI check for mixed plugin versions](decision_log.md#adr-668-layout-sentinel-evidence-refusal-and-merge-base-ci-check-for-mixed-plugin-versions)
-- [ADR-669 — Whole-system proof, benchmark and rollback rehearsals before the flip](decision_log.md#adr-669-whole-system-proof-benchmark-and-rollback-rehearsals-before-the-flip)
-- [ADR-670 — Event drop folds report a stuck file; F11 checks drop ownership and fails closed](decision_log.md#adr-670-event-drop-folds-report-a-stuck-file-f11-checks-drop-ownership-and-fails-closed)
-- [ADR-671 — A release states what existing projects must do, and the CI checks stay optional](decision_log.md#adr-671-a-release-states-what-existing-projects-must-do-and-the-ci-checks-stay-optional)
-- [ADR-672 — Pre-build AC decision is code, not prose; the operator confirms, or Shipwright decides and lists it](decision_log.md#adr-672-pre-build-ac-decision-is-code-not-prose-the-operator-confirms-or-shipwright-decides-and-lists-it)
-- [ADR-673 — Deterministic-first programme rev 5 and the re-cut changelog pilot](decision_log.md#adr-673-deterministic-first-programme-rev-5-and-the-re-cut-changelog-pilot)
-- [ADR-674 — Check the built code against the recorded promise, warning only](decision_log.md#adr-674-check-the-built-code-against-the-recorded-promise-warning-only)
-- [ADR-675 — A plugin from before the drops campaign does not fail on a drops repo](decision_log.md#adr-675-a-plugin-from-before-the-drops-campaign-does-not-fail-on-a-drops-repo)
-- [ADR-676 — Three writer fixes before the per-run event files are switched on](decision_log.md#adr-676-three-writer-fixes-before-the-per-run-event-files-are-switched-on)
-- [ADR-677 — Pass the AC claims file on the campaign and Codex review paths](decision_log.md#adr-677-pass-the-ac-claims-file-on-the-campaign-and-codex-review-paths)
-- [ADR-678 — FR scope is 'can it still be split', not a count](decision_log.md#adr-678-fr-scope-is-can-it-still-be-split-not-a-count)
-- [ADR-679 — fr_split moves criteria with their numbers, records every move in an AC-Move-Map, and refuses anything it cannot prove](decision_log.md#adr-679-fr_split-moves-criteria-with-their-numbers-records-every-move-in-an-ac-move-map-and-refuses-anything-it-cannot-prove)
-- [ADR-680 — Correct FR-01.05 AC09 to match the guard's fallback](decision_log.md#adr-680-correct-fr-0105-ac09-to-match-the-guards-fallback)
-- [ADR-681 — One shared real_moves rule lets a cut criterion read as the same criterion in every catalog comparison](decision_log.md#adr-681-one-shared-real_moves-rule-lets-a-cut-criterion-read-as-the-same-criterion-in-every-catalog-comparison)
-- [ADR-682 — Convention: checks in code, interpretation by the AI, code validates every AI output](decision_log.md#adr-682-convention-checks-in-code-interpretation-by-the-ai-code-validates-every-ai-output)
-- [ADR-683 — Deterministic-first briefs record the merged prerequisites](decision_log.md#adr-683-deterministic-first-briefs-record-the-merged-prerequisites)
-- [ADR-684 — The AC record's order check ignores git's empty separator line, merged-in commits and records already at the base](decision_log.md#adr-684-the-ac-records-order-check-ignores-gits-empty-separator-line-merged-in-commits-and-records-already-at-the-base)
-- [ADR-685 — The Shipwright monorepo switches its event log to per-run drop files](decision_log.md#adr-685-the-shipwright-monorepo-switches-its-event-log-to-per-run-drop-files)
-- [ADR-686 — Point the user guide at the per-run event layout and drop stale dormant wording](decision_log.md#adr-686-point-the-user-guide-at-the-per-run-event-layout-and-drop-stale-dormant-wording)
-- [ADR-687 — The release folds old per-run event files by itself, in its own commit, and never blocks](decision_log.md#adr-687-the-release-folds-old-per-run-event-files-by-itself-in-its-own-commit-and-never-blocks)
-- [ADR-688 — One drop-file name rule, order across a rotation, no append to a torn file](decision_log.md#adr-688-one-drop-file-name-rule-order-across-a-rotation-no-append-to-a-torn-file)
-- [ADR-689 — Make the iterate prose and the verifier hint layout-neutral](decision_log.md#adr-689-make-the-iterate-prose-and-the-verifier-hint-layout-neutral)
-- [ADR-690 — External review: opt-in require-all-reviewers signal](decision_log.md#adr-690-external-review-opt-in-require-all-reviewers-signal)
-- [ADR-691 — Ordered fall-through routes for the GPT reviewer leg](decision_log.md#adr-691-ordered-fall-through-routes-for-the-gpt-reviewer-leg)
-- [ADR-692 — Advisory WARN at 150 open event drop files](decision_log.md#adr-692-advisory-warn-at-150-open-event-drop-files)
-- [ADR-693 — Suite depth from the shared lexer; unbound covers comment is a warning](decision_log.md#adr-693-suite-depth-from-the-shared-lexer-unbound-covers-comment-is-a-warning)
-- [ADR-694 — Verifier and release-notes scripts carry PEP 723 dependency headers](decision_log.md#adr-694-verifier-and-release-notes-scripts-carry-pep-723-dependency-headers)
-- [ADR-695 — Leadwright follow-ups: G2/G4 audit polish, honest tags, lexer one-line describe](decision_log.md#adr-695-leadwright-follow-ups-g2g4-audit-polish-honest-tags-lexer-one-line-describe)
-- [ADR-696 — Report-only G4 closing-token audit; tolerant status-less append; project-root either side](decision_log.md#adr-696-report-only-g4-closing-token-audit-tolerant-status-less-append-project-root-either-side)
-- [ADR-697 — G2 judges each comma part; no automatic skip](decision_log.md#adr-697-g2-judges-each-comma-part-no-automatic-skip)
-- [ADR-698 — Decode git/gh subprocess output as UTF-8 bytes](decision_log.md#adr-698-decode-gitgh-subprocess-output-as-utf-8-bytes)
-- [ADR-699 — Event folders move under .shipwright/events/](decision_log.md#adr-699-event-folders-move-under-shipwrightevents)
-- [ADR-700 — Dedup the GitHub finding sync against origin too; collect curried it.skipIf declarations](decision_log.md#adr-700-dedup-the-github-finding-sync-against-origin-too-collect-curried-itskipif-declarations)
-- [ADR-701 — The changelog pilot records its start numbers and a per-plugin LEARNINGS report](decision_log.md#adr-701-the-changelog-pilot-records-its-start-numbers-and-a-per-plugin-learnings-report)
-- [ADR-702 — Skill inventory data and checker for the pilot](decision_log.md#adr-702-skill-inventory-data-and-checker-for-the-pilot)
-- [ADR-703 — Baseline 29 oversize files and trim CLAUDE.md under the cap](decision_log.md#adr-703-baseline-29-oversize-files-and-trim-claudemd-under-the-cap)
-- [ADR-704 — Every rule of the constitution has a declared enforcement class, kept in conventions.json and checked by a drift test](decision_log.md#adr-704-every-rule-of-the-constitution-has-a-declared-enforcement-class-kept-in-conventionsjson-and-checked-by-a-drift-test)
-- [ADR-705 — The skill-building rule is linked from the agent entry points and its numbers live in conventions.json](decision_log.md#adr-705-the-skill-building-rule-is-linked-from-the-agent-entry-points-and-its-numbers-live-in-conventionsjson)
-- [ADR-706 — Machine-readable architecture rules in stack profiles](decision_log.md#adr-706-machine-readable-architecture-rules-in-stack-profiles)
-- [ADR-707 — Rendered rules say what is true; reviewer notes are recorded; runners never bypass hooks](decision_log.md#adr-707-rendered-rules-say-what-is-true-reviewer-notes-are-recorded-runners-never-bypass-hooks)
-- [ADR-708 — A campaign unit declared complexity is a floor](decision_log.md#adr-708-a-campaign-unit-declared-complexity-is-a-floor)
-- [ADR-709 — Architecture-rule lint blocks survive the build phase](decision_log.md#adr-709-architecture-rule-lint-blocks-survive-the-build-phase)
-- [ADR-710 — Architecture rules rendered into conventions.md by one tool](decision_log.md#adr-710-architecture-rules-rendered-into-conventionsmd-by-one-tool)
-- [ADR-711 — supabase-nextjs rules: two lint fragments, four instruction-only, examples fixed](decision_log.md#adr-711-supabase-nextjs-rules-two-lint-fragments-four-instruction-only-examples-fixed)
-- [ADR-712 — ESLint config template for supabase-nextjs scaffolds](decision_log.md#adr-712-eslint-config-template-for-supabase-nextjs-scaffolds)
-- [ADR-713 — Bundled claude-plugin profile with plugin-project architecture rules](decision_log.md#adr-713-bundled-claude-plugin-profile-with-plugin-project-architecture-rules)
-- [ADR-714 — Shipwright monorepo project profile with repo-only architecture rules](decision_log.md#adr-714-shipwright-monorepo-project-profile-with-repo-only-architecture-rules)
-- [ADR-715 — Code reviewer checks the diff against the architecture rules block](decision_log.md#adr-715-code-reviewer-checks-the-diff-against-the-architecture-rules-block)
-- [ADR-716 — Reviewer-notes and hook-bypass criteria belong to FR-01.11, now AC53 and AC54](decision_log.md#adr-716-reviewer-notes-and-hook-bypass-criteria-belong-to-fr-0111-now-ac53-and-ac54)
-- [ADR-717 — Env-var seams for gh and the condensation model](decision_log.md#adr-717-env-var-seams-for-gh-and-the-condensation-model)
-- [ADR-718 — Scratch project, gh stub and trace recorder as stdlib testkit](decision_log.md#adr-718-scratch-project-gh-stub-and-trace-recorder-as-stdlib-testkit)
-- [ADR-719 — Replay driver records today's changelog prose, refusals included](decision_log.md#adr-719-replay-driver-records-todays-changelog-prose-refusals-included)
-- [ADR-720 — Record the rest of today's changelog behaviour, check coverage, seed three regressions](decision_log.md#adr-720-record-the-rest-of-todays-changelog-behaviour-check-coverage-seed-three-regressions)
-- [ADR-721 — Lock the promises, not only the traces, and hash tests by normalized AST](decision_log.md#adr-721-lock-the-promises-not-only-the-traces-and-hash-tests-by-normalized-ast)
-- [ADR-722 — Harden the promise-lock fingerprint before the lock is written](decision_log.md#adr-722-harden-the-promise-lock-fingerprint-before-the-lock-is-written)
-- [ADR-723 — Infrastructure class for harness tests in the test-tag gate](decision_log.md#adr-723-infrastructure-class-for-harness-tests-in-the-test-tag-gate)
-- [ADR-724 — Seed the infrastructure-test catalog and surface real compliance failures](decision_log.md#adr-724-seed-the-infrastructure-test-catalog-and-surface-real-compliance-failures)
-- [ADR-725 — Reclassify the six testkit meta-test files with covers_none](decision_log.md#adr-725-reclassify-the-six-testkit-meta-test-files-with-covers_none)
-- [ADR-726 — The security critical-gate fails closed on the prompt-injection report](decision_log.md#adr-726-the-security-critical-gate-fails-closed-on-the-prompt-injection-report)
-- [ADR-727 — Root-file pointer is a text stub, not JSON](decision_log.md#adr-727-root-file-pointer-is-a-text-stub-not-json)
-- [ADR-728 — Advisory skill-surface checks, re-implemented from SkillSpector categories](decision_log.md#adr-728-advisory-skill-surface-checks-re-implemented-from-skillspector-categories)
-- [ADR-729 — Reminders: separate local append-only store with one CLI writer](decision_log.md#adr-729-reminders-separate-local-append-only-store-with-one-cli-writer)
-- [ADR-730 — Reminders: one read-only due answer merging reminders and expired triage parks](decision_log.md#adr-730-reminders-one-read-only-due-answer-merging-reminders-and-expired-triage-parks)
-- [ADR-731 — Review cascade and Codex transport move to GPT-6.2 Sol](decision_log.md#adr-731-review-cascade-and-codex-transport-move-to-gpt-62-sol)
-- [ADR-732 — One resolver owns the names of the root shipwright_* files](decision_log.md#adr-732-one-resolver-owns-the-names-of-the-root-shipwright_-files)
-- [ADR-733 — Catalogue the changelog golden freeze test as an infrastructure test](decision_log.md#adr-733-catalogue-the-changelog-golden-freeze-test-as-an-infrastructure-test)
-- [ADR-734 — Campaign finalize projects status.json into the main tree for gitignored campaigns](decision_log.md#adr-734-campaign-finalize-projects-statusjson-into-the-main-tree-for-gitignored-campaigns)
-- [ADR-735 — Changelog pilot P8 runs as two units, P8a and P8b](decision_log.md#adr-735-changelog-pilot-p8-runs-as-two-units-p8a-and-p8b)
-- [ADR-736 — Freeze the changelog pytest config and live prose; record stop-2 decisions F1b, F7, F10](decision_log.md#adr-736-freeze-the-changelog-pytest-config-and-live-prose-record-stop-2-decisions-f1b-f7-f10)
-- [ADR-737 — Freeze the changelog pilot at stop 2 with a reusable lock writer](decision_log.md#adr-737-freeze-the-changelog-pilot-at-stop-2-with-a-reusable-lock-writer)
-- [ADR-738 — Deterministic-first skills: the changelog release CLI (prepare, aggregate)](decision_log.md#adr-738-deterministic-first-skills-the-changelog-release-cli-prepare-aggregate)
-- [ADR-739 — Deterministic-first skills: the changelog release CLI part 2 (sync, commit-and-tag, record-event, close-phase)](decision_log.md#adr-739-deterministic-first-skills-the-changelog-release-cli-part-2-sync-commit-and-tag-record-event-close-phase)
-- [ADR-740 — Release guard hook before push, merge and release page](decision_log.md#adr-740-release-guard-hook-before-push-merge-and-release-page)
-- [ADR-741 — Review-tooling tests join the infrastructure-test catalog](decision_log.md#adr-741-review-tooling-tests-join-the-infrastructure-test-catalog)
-- [ADR-742 — release.py push-tag decides the tag push and never runs it](decision_log.md#adr-742-releasepy-push-tag-decides-the-tag-push-and-never-runs-it)
-- [ADR-743 — Registry-held ratchet for converted skills](decision_log.md#adr-743-registry-held-ratchet-for-converted-skills)
-- [ADR-744 — Operator-run conversion check plus JUnit reader; inventory and coverage checks retired](decision_log.md#adr-744-operator-run-conversion-check-plus-junit-reader-inventory-and-coverage-checks-retired)
-- [ADR-745 — Flaky-test NEVER rule plus property and differential test guidance](decision_log.md#adr-745-flaky-test-never-rule-plus-property-and-differential-test-guidance)
-- [ADR-746 — Release preview before write, branch push before PR, default branch from the remote](decision_log.md#adr-746-release-preview-before-write-branch-push-before-pr-default-branch-from-the-remote)
-- [ADR-747 — Changelog release: hand-written entries released, SemVer boundary, PR body from a file, clean index after a refused refresh](decision_log.md#adr-747-changelog-release-hand-written-entries-released-semver-boundary-pr-body-from-a-file-clean-index-after-a-refused-refresh)
-- [ADR-748 — Stop-3 release fixes: tag-only pushes judged by the tag, Step 6 commits what the release wrote and refuses unrelated changes first](decision_log.md#adr-748-stop-3-release-fixes-tag-only-pushes-judged-by-the-tag-step-6-commits-what-the-release-wrote-and-refuses-unrelated-changes-first)
-- [ADR-749 — One resolver object, one pointer-stub recogniser, known-location helpers (R1a)](decision_log.md#adr-749-one-resolver-object-one-pointer-stub-recogniser-known-location-helpers-r1a)
-- [ADR-750 — Root-file paths are joined only by the resolver's path() (R1b)](decision_log.md#adr-750-root-file-paths-are-joined-only-by-the-resolvers-path-r1b)
-- [ADR-751 — Count AI-assisted commits via co-author trailers](decision_log.md#adr-751-count-ai-assisted-commits-via-co-author-trailers)
-- [ADR-752 — path() looks in .shipwright/config/ first and refuses a broken layout (R1c-1)](decision_log.md#adr-752-path-looks-in-shipwrightconfig-first-and-refuses-a-broken-layout-r1c-1)
-- [ADR-753 — Every reader and writer of a moving root file resolves it through path() (R1c-2)](decision_log.md#adr-753-every-reader-and-writer-of-a-moving-root-file-resolves-it-through-path-r1c-2)
-- [ADR-754 — Every recogniser of a moving root file sees it in both places; labels use name() (R1c-3)](decision_log.md#adr-754-every-recogniser-of-a-moving-root-file-sees-it-in-both-places-labels-use-name-r1c-3)
-- [ADR-755 — Historical readers resolve a moving file per commit; the bloat gate fails closed in this repo (R1d-1)](decision_log.md#adr-755-historical-readers-resolve-a-moving-file-per-commit-the-bloat-gate-fails-closed-in-this-repo-r1d-1)
-- [ADR-756 — The canonical ignore block re-includes .shipwright/config/ by name pattern; the self-heal asks git about rules after it (R1d-2)](decision_log.md#adr-756-the-canonical-ignore-block-re-includes-shipwrightconfig-by-name-pattern-the-self-heal-asks-git-about-rules-after-it-r1d-2)
-- [ADR-757 — Ratchet delta wording follows the sign](decision_log.md#adr-757-ratchet-delta-wording-follows-the-sign)
-- [ADR-758 — SBOM render owns the unresolved-license count](decision_log.md#adr-758-sbom-render-owns-the-unresolved-license-count)
-- [ADR-759 — One minted run instant feeds audit md, json and dashboard](decision_log.md#adr-759-one-minted-run-instant-feeds-audit-md-json-and-dashboard)
-- [ADR-760 — Capability column next to D7; intent.md as second human-owned file](decision_log.md#adr-760-capability-column-next-to-d7-intentmd-as-second-human-owned-file)
-- [ADR-761 — TOML release manifests by table-scoped line edit with a re-parse check](decision_log.md#adr-761-toml-release-manifests-by-table-scoped-line-edit-with-a-re-parse-check)
-- [ADR-762 — Optional Capability column after Area; every FR-table reader tolerant](decision_log.md#adr-762-optional-capability-column-after-area-every-fr-table-reader-tolerant)
-- [ADR-763 — intent.md parser, Scenario paths parser and advisory audit group P](decision_log.md#adr-763-intentmd-parser-scenario-paths-parser-and-advisory-audit-group-p)
-- [ADR-764 — Mint FR-01.23 (install) and FR-01.24 (marketplace update) for CAP-07](decision_log.md#adr-764-mint-fr-0123-install-and-fr-0124-marketplace-update-for-cap-07)
-- [ADR-765 — Release guard and closing verify accept a proven squash or rebase merge commit (U2, D110 part 1, D113(1))](decision_log.md#adr-765-release-guard-and-closing-verify-accept-a-proven-squash-or-rebase-merge-commit-u2-d110-part-1-d1131)
-- [ADR-766 — push-tag proves a squash or rebase merge commit, retags, stops on foreign commits](decision_log.md#adr-766-push-tag-proves-a-squash-or-rebase-merge-commit-retags-stops-on-foreign-commits)
-- [ADR-767 — merge-ready picks the autonomous merge method, pins the head, stops when the base moved](decision_log.md#adr-767-merge-ready-picks-the-autonomous-merge-method-pins-the-head-stops-when-the-base-moved)
-- [ADR-768 — The pipeline holds a phase that waits for a merge, and resumes it by re-dispatching](decision_log.md#adr-768-the-pipeline-holds-a-phase-that-waits-for-a-merge-and-resumes-it-by-re-dispatching)
-- [ADR-769 — A driven release waits for its PR merge; close-phase runs twice](decision_log.md#adr-769-a-driven-release-waits-for-its-pr-merge-close-phase-runs-twice)
-- [ADR-770 — CI runs every test root in parallel groups from one map](decision_log.md#adr-770-ci-runs-every-test-root-in-parallel-groups-from-one-map)
-- [ADR-771 — Config-driven diff gate for slow test groups in local F0](decision_log.md#adr-771-config-driven-diff-gate-for-slow-test-groups-in-local-f0)
-- [ADR-772 — Every registered hook runs against the R3 layout in a test; old versions run through a probe tool that R3's pre-flight calls (R1e-1)](decision_log.md#adr-772-every-registered-hook-runs-against-the-r3-layout-in-a-test-old-versions-run-through-a-probe-tool-that-r3s-pre-flight-calls-r1e-1)
-- [ADR-773 — Recorded human confirmation via an AskUserQuestion hook](decision_log.md#adr-773-recorded-human-confirmation-via-an-askuserquestion-hook)
-- [ADR-774 — Release guard reads its trunk from the run state and judges what a push sends](decision_log.md#adr-774-release-guard-reads-its-trunk-from-the-run-state-and-judges-what-a-push-sends)
-- [ADR-775 — Changelog golden tests copy a per-process template scratch project](decision_log.md#adr-775-changelog-golden-tests-copy-a-per-process-template-scratch-project)
-- [ADR-776 — Split oversize files and move CLAUDE.md detail into linked docs instead of baselining](decision_log.md#adr-776-split-oversize-files-and-move-claudemd-detail-into-linked-docs-instead-of-baselining)
-- [ADR-777 — Diff-driven unit selection for local F0; heavy local runs share F0's host pool](decision_log.md#adr-777-diff-driven-unit-selection-for-local-f0-heavy-local-runs-share-f0s-host-pool)
-- [ADR-778 — F0 runs the units holding the run's acceptance-criteria tests; lease sized to the selection](decision_log.md#adr-778-f0-runs-the-units-holding-the-runs-acceptance-criteria-tests-lease-sized-to-the-selection)
-- [ADR-779 — A failing test is fixed, never listed: known_broken retired, lane ratchet kept](decision_log.md#adr-779-a-failing-test-is-fixed-never-listed-known_broken-retired-lane-ratchet-kept)
-- [ADR-780 — Windows CI legs from the CI group map; cheaper slow shared tests](decision_log.md#adr-780-windows-ci-legs-from-the-ci-group-map-cheaper-slow-shared-tests)
-- [ADR-781 — Admit local test blocks instead of reserving capacity for entire runs](decision_log.md#adr-781-admit-local-test-blocks-instead-of-reserving-capacity-for-entire-runs)
-- [ADR-782 — Intent question builder, read page and capability map](decision_log.md#adr-782-intent-question-builder-read-page-and-capability-map)
-- [ADR-783 — Track the plugin-conversion generator campaign brief (rev 6)](decision_log.md#adr-783-track-the-plugin-conversion-generator-campaign-brief-rev-6)
-- [ADR-784 — Track the agent-docs campaign brief (rev 5)](decision_log.md#adr-784-track-the-agent-docs-campaign-brief-rev-5)
-- [ADR-785 — F0 test step can run in WSL2 through a maintainer tool outside the shipped tree](decision_log.md#adr-785-f0-test-step-can-run-in-wsl2-through-a-maintainer-tool-outside-the-shipped-tree)
-- [ADR-786 — F0 in WSL cleans up after itself, brings reports back with Windows paths and has one entry point](decision_log.md#adr-786-f0-in-wsl-cleans-up-after-itself-brings-reports-back-with-windows-paths-and-has-one-entry-point)
-- [ADR-787 — Conversion rules in two normative documents](decision_log.md#adr-787-conversion-rules-in-two-normative-documents)
-- [ADR-788 — Each module answers LayoutError by its role: gates fail closed, hooks fail open and say so, event appends are refused, foreign-root probes count it as a project (R1e-2)](decision_log.md#adr-788-each-module-answers-layouterror-by-its-role-gates-fail-closed-hooks-fail-open-and-say-so-event-appends-are-refused-foreign-root-probes-count-it-as-a-project-r1e-2)
-- [ADR-789 — The hook matrix runs the project states (active iterate, armed gate, slash command, review transcript) and the probe scope names what ran (R1e-2b)](decision_log.md#adr-789-the-hook-matrix-runs-the-project-states-active-iterate-armed-gate-slash-command-review-transcript-and-the-probe-scope-names-what-ran-r1e-2b)
-- [ADR-790 — Close the LayoutError gaps before R3: adopt seeder, orchestrator events, audit --only, SessionStart sweep, teardown, and an AST caller inventory (R1e-2c)](decision_log.md#adr-790-close-the-layouterror-gaps-before-r3-adopt-seeder-orchestrator-events-audit---only-sessionstart-sweep-teardown-and-an-ast-caller-inventory-r1e-2c)
-- [ADR-791 — rel_at follows path for the working tree, the pre-commit bloat check reads the index, and two baseline copies are a fix text (R1e-3)](decision_log.md#adr-791-rel_at-follows-path-for-the-working-tree-the-pre-commit-bloat-check-reads-the-index-and-two-baseline-copies-are-a-fix-text-r1e-3)
-- [ADR-792 — migrate_root_files moves the root files into .shipwright/config/ behind a gated, re-runnable tool; real runs wait for R3 (R2)](decision_log.md#adr-792-migrate_root_files-moves-the-root-files-into-shipwrightconfig-behind-a-gated-re-runnable-tool-real-runs-wait-for-r3-r2)
-- [ADR-793 — A pending note can be marked breaking](decision_log.md#adr-793-a-pending-note-can-be-marked-breaking)
-- [ADR-794 — A detached checkout never owns a release run state; autonomy_source says default](decision_log.md#adr-794-a-detached-checkout-never-owns-a-release-run-state-autonomy_source-says-default)
-- [ADR-795 — Stale trunk stops the release; audit report left alone; merge switch per call](decision_log.md#adr-795-stale-trunk-stops-the-release-audit-report-left-alone-merge-switch-per-call)
-- [ADR-796 — Intent drafted all-assumption; confirmation moves to visible text; records move to U2b-2](decision_log.md#adr-796-intent-drafted-all-assumption-confirmation-moves-to-visible-text-records-move-to-u2b-2)
-- [ADR-797 — Change level and the closing summary are decided by code; F11 guards changed confirmed elements](decision_log.md#adr-797-change-level-and-the-closing-summary-are-decided-by-code-f11-guards-changed-confirmed-elements)
-- [ADR-798 — Drift of criteria is found by wording in code: D1 term burst + order-free centroid, advisory I11](decision_log.md#adr-798-drift-of-criteria-is-found-by-wording-in-code-d1-term-burst--order-free-centroid-advisory-i11)
-- [ADR-799 — Derived decision indexes are minted only when they have something to list](decision_log.md#adr-799-derived-decision-indexes-are-minted-only-when-they-have-something-to-list)
-- [ADR-800 — The golden replay runs the live merge line (D116)](decision_log.md#adr-800-the-golden-replay-runs-the-live-merge-line-d116)
-- [ADR-801 — A hand release does not start over a running automatic release](decision_log.md#adr-801-a-hand-release-does-not-start-over-a-running-automatic-release)
-- [ADR-802 — Bump lighthouse and ws in the perf runner](decision_log.md#adr-802-bump-lighthouse-and-ws-in-the-perf-runner)
-- [ADR-803 — Merge readiness tool: a verdict, never a merge](decision_log.md#adr-803-merge-readiness-tool-a-verdict-never-a-merge)
-- [ADR-804 — Per-review attestation state and a report-only refresh tool](decision_log.md#adr-804-per-review-attestation-state-and-a-report-only-refresh-tool)
-- [ADR-805 — One Disposition line per finding and a read-only closure check](decision_log.md#adr-805-one-disposition-line-per-finding-and-a-read-only-closure-check)
-- [ADR-806 — One checked definition file per plugin for generated conversions](decision_log.md#adr-806-one-checked-definition-file-per-plugin-for-generated-conversions)
-- [ADR-807 — Restored conversion tooling driven by the plugin definition](decision_log.md#adr-807-restored-conversion-tooling-driven-by-the-plugin-definition)
-- [ADR-808 — Generator init writes T0 only and a durable gate hold keeps the loop open](decision_log.md#adr-808-generator-init-writes-t0-only-and-a-durable-gate-hold-keeps-the-loop-open)
-- [ADR-809 — Gate-1 document and the decisions file](decision_log.md#adr-809-gate-1-document-and-the-decisions-file)
-- [ADR-810 — Appending units to a running campaign loop, and the generator extend](decision_log.md#adr-810-appending-units-to-a-running-campaign-loop-and-the-generator-extend)
-- [ADR-811 — Conversion stop rules, fix-wave checker, closure and final report](decision_log.md#adr-811-conversion-stop-rules-fix-wave-checker-closure-and-final-report)
-- [ADR-812 — R3-0: the path resolver gets an off-by-default writer switch and the root_after_flip abort](decision_log.md#adr-812-r3-0-the-path-resolver-gets-an-off-by-default-writer-switch-and-the-root_after_flip-abort)
-- [ADR-813 — R3-3: close and harden the new place](decision_log.md#adr-813-r3-3-close-and-harden-the-new-place)
-- [ADR-814 — R3-2: the writers of the moving files create their new folder](decision_log.md#adr-814-r3-2-the-writers-of-the-moving-files-create-their-new-folder)
-- [ADR-815 — The release audit reports its failing findings without blocking the release](decision_log.md#adr-815-the-release-audit-reports-its-failing-findings-without-blocking-the-release)
-- [ADR-816 — Recompute-equality gate for intent confirmation records](decision_log.md#adr-816-recompute-equality-gate-for-intent-confirmation-records)
-- [ADR-817 — Changelog run harness build, collect and report in shared/testkit](decision_log.md#adr-817-changelog-run-harness-build-collect-and-report-in-sharedtestkit)
-- [ADR-818 — Flip the root files into .shipwright/config in release 0.38.0](decision_log.md#adr-818-flip-the-root-files-into-shipwrightconfig-in-release-0380)
+- ADR-001 2026-05-02 Adopt this repository into the Shipwright SDLC
+- ADR-002 undated Plugin-per-phase architecture
+- ADR-003 undated Hooks as single source of truth for between-phase actions
+- ADR-004 undated External LLM review at SDLC gates (plan/iterate/code)
+- ADR-005 undated Per-scanner exclude lists for security tools
+- ADR-006 undated Artifact relocation under .shipwright/
+- ADR-007 undated /shipwright-iterate as primary post-adoption interface
+- ADR-008 undated Public-ready git history rewrite
+- ADR-017 2026-05-02 Repo cleanup post self-adoption: webui drift, legacy plans, FR populate
+- ADR-018 2026-05-02 Adopt plugin: drift detection, test-fixture filter, compliance fallback fix
+- ADR-020 2026-05-03 Quote uv-run path placeholders + upgrade legacy hook entries (Shape + command) in…
+- ADR-021 2026-05-03 Adopt scaffolds .env.local with profile + framework keys (Layer-3 SSoT)
+- ADR-022 2026-05-03 Quote ${CLAUDE_PLUGIN_ROOT} in plugins/*/hooks/hooks.json
+- ADR-023 2026-05-03 Detect Git-Bash MSYS path-mangling in changelog drop bullets
+- ADR-024 2026-05-03 Boundary Tests Foundation
+- ADR-025 2026-05-03 Confidence Calibration phase added to iterate skill (ADR-025)
+- ADR-026 2026-05-03 Multi-Session Discipline (ADR-026)
+- ADR-027 2026-05-03 Boundary Coverage Report
+- ADR-028 2026-05-03 Review-Driven Hardening (campaign iterate-skill-hardening Sub-Iterate E)
+- ADR-029 2026-05-04 ADR-029: sub-iterate-runner contract mandates Step 3.5 (External Plan Review) and…
+- ADR-030 2026-05-05 suggest_iterate hook is plugin-registered, not project-installed (retire hook_inst…
+- ADR-031 2026-05-05 FR-table parser accepts 5-col adopt format + drift protection
+- ADR-032 2026-05-05 Adopt writes shipwright_iterate_config.json with documented opt-out schema
+- ADR-033 2026-05-05 Verifier accepts CHANGELOG-unreleased.d entries and dashboard short-SHAs
+- ADR-034 2026-05-06 load_review_config deep-merges per-project override; cascade helper added
+- ADR-035 2026-05-06 Drift-canon cleanup: ALLOWLIST self-adopted records, gitignore proximity, .shipwri…
+- ADR-036 2026-05-06 _hook_commands uses shlex.split to handle quoted-path commands
+- ADR-037 2026-05-06 F0.5 End-to-End Verification Gate (surface taxonomy + schema-enforced evidence)
+- ADR-038 2026-05-06 F0.5 empirical-test backfill: drift-schutz + real subprocess probes + CLI audit chain
+- ADR-039 2026-05-07 Wrap plugins/*/hooks/hooks.json under top-level `hooks` key for Claude Code 2.1.132+
+- ADR-040 2026-05-07 PreToolUse / PostToolUse matcher must be a string under Claude Code 2.1.132+
+- ADR-041 2026-05-09 known-issues scanner requires comment-context; remove dead save_session_config
+- ADR-043 2026-05-11 Adopt scaffolds profile-aware CI + Claude-Review workflows with cross-platform mat…
+- ADR-044 2026-05-11 Silent skips loud-fail in CI + Step 6 governance rules
+- ADR-045 2026-05-11 Centralize CI-discipline helpers + Self-Review § 8 static probe
+- ADR-046 2026-05-11 Triage Inbox Pattern (Iterate 1a): pre-backlog JSONL intake + 2 producers + promot…
+- ADR-047 2026-05-14 Triage producers iterate 2: security + performance + F0.5 + drift wiring
+- ADR-048 2026-05-15 Worktree-aware RTM data collection: 6-column FR tables + git-common-dir event log
+- ADR-049 2026-05-16 Unconditional worktree isolation for /shipwright-iterate
+- ADR-050 2026-05-16 Worktree-aware event-log resolution
+- ADR-051 2026-05-16 Adopt seeds External Review on; drops dead plan-config key
+- ADR-052 2026-05-16 Triage detectors: canonical drift dedup keys + drift/F0.5 auto-resolve
+- ADR-053 2026-05-16 Enforce spec-impact classification on every feature/change iterate
+- ADR-055 2026-05-19 GitHub findings triage producer (un-defers the CI producer)
+- ADR-056 2026-05-21 Markdown table cell escaping helper
+- ADR-057 2026-05-20 Triage Inbox redesigned as a launch-surface: action-units + launchPayload + CLI
+- ADR-058 2026-05-21 Mode-aware dashboard + Why-warn column + Triage open indicator
+- ADR-059 2026-05-21 SBOM undeclared-license triage (per workspace)
+- ADR-060 2026-05-21 Per-layer FAIL triage + Layer column + record_event layers schema
+- ADR-061 2026-05-21 RTM consumes frId cross-link + actionable Coverage subsections
+- ADR-062 2026-05-21 Hard-enforce FR-or-change-type at iterate finalize (forward-only)
+- ADR-063 2026-05-21 F4-F7 detective-only documentation hygiene checks
+- ADR-064 2026-05-21 Detective-only plugin-cache vs repo drift check
+- ADR-065 2026-05-21 Close B.4 producer gap, B.3 Full Suite Runs synthesis, and path-canon ALLOWLIST drift
+- ADR-066 2026-05-21 Stub artifact-path fetchers in action-units _patch_api
+- ADR-067 2026-05-21 Drift-test for markdown_table.escape_cell wraps + shipwright_test_results.json can…
+- ADR-068 2026-05-21 Artifact-based GitHub security producer for Triage Inbox
+- ADR-069 2026-05-21 Triage producer contract: schema + RTM-link fields + inbox polish
+- ADR-070 2026-05-21 Deterministic render timestamps via events.jsonl max-ts
+- ADR-071 2026-05-22 Multi-FR work_completed event closes D1 watermark gap
+- ADR-072 2026-05-23 Compliance MDs: single-producer + snapshot-provenance audit
+- ADR-073 2026-05-23 F7b seals F7 appends in self-tracking repos
+- ADR-074 2026-05-23 Extend snapshot producers: adopt Step H + security Step 7.5
+- ADR-075 2026-05-23 Test enforces architecture.md ↔ decision-drop coupling; 11 historical drift entr…
+- ADR-076 2026-05-23 F11 verifier resolves F7 event by run_id, not HEAD commit
+- ADR-077 2026-05-26 shared/contracts/* — cross-plugin contract surface introduced for compliance + i…
+- ADR-078 2026-05-26 Split dev_server.py 997 LOC into 10-file package; preserve shim for uv run callers
+- ADR-079 2026-05-23 C1 design verifier skips scope=library
+- ADR-080 2026-05-23 Resolve merge-conflict + path-canon allowlist for security helper
+- ADR-081 2026-05-23 Pin SBOM Python-license resolver to per-manifest dist-info
+- ADR-082 2026-05-24 SBOM producer collapses N workspaces with same undeclared-signature into one cluster
+- ADR-083 2026-05-25 Pre-commit + CI anti-ratchet gate + bloat-exception ADR template + glossary
+- ADR-084 2026-05-25 Two-hook structural prevention against file-size regrowth
+- ADR-085 2026-05-25 Bloat-policy detective audit lands as Group H (G collision-avoidance)
+- ADR-086 2026-05-25 Drop hookSpecificOutput wrapper from Stop-hook stdout
+- ADR-087 2026-05-26 Karpathy 4 principles in constitution; Superpowers anti-slop in PR template
+- ADR-089 2026-05-27 Guide + README refresh for Campaign A+B (post-v0.22.0)
+- ADR-090 2026-05-27 Refresh SBOM after syncing dev extras across plugin workspaces
+- ADR-091 2026-05-27 Runtime/snapshot split for agent-doc trio + hard-gated finalize repair pass
+- ADR-092 2026-05-29 Bloat marker keyed off stdin-payload session_id, not env
+- ADR-093 2026-05-29 Anti-ratchet clears at baseline current, not the raw limit
+- ADR-094 2026-05-29 events.jsonl is a per-tree, PR-committed artifact
+- ADR-095 2026-05-29 Refresh artifact-path-canon ALLOWLIST for Campaign A/B aftermath
+- ADR-096 2026-05-29 UserPromptSubmit hookSpecificOutput must carry hookEventName
+- ADR-097 2026-05-29 SessionStart bootstrap + plugin-cache Stop reminder; Python hooks keyed off payloa…
+- ADR-098 2026-05-29 SP3 + OS2 reintegrated as standalone iterate after Campaign B
+- ADR-099 2026-05-30 Compliance audit triage emit/dismiss runs on Stop with a full-coverage gate
+- ADR-100 2026-05-30 Canonical .shipwright gitignore block propagates to consuming projects
+- ADR-101 2026-05-30 Align stale record_event tests to the C.1 FR-gate (gates all iterates)
+- ADR-102 2026-05-30 Three-stage build reviewer cascade: spec-reviewer (HARD-GATE) -> code-reviewer ->…
+- ADR-103 2026-05-30 RTM status reflects latest tested event; untested 0/0 events are neutral
+- ADR-104 2026-05-31 Test Completeness Ledger replaces the Confidence-Calibration escape hatch
+- ADR-105 2026-05-31 Fix two pre-existing artifact-path-canon failures on main
+- ADR-106 2026-06-01 Churn-artifact merge reconciliation: events=union + regenerate-on-conflict resolver
+- ADR-107 2026-05-31 Integration-test CI step gates on failure; clear F821 in events-log test
+- ADR-108 2026-05-31 CI gate-coverage guard + workflow hardening
+- ADR-109 2026-05-31 CI lint gate: curated bug-focused ruff ruleset + de-neuter
+- ADR-110 2026-05-31 Run shared/ test suites in CI via separate per-dir invocations
+- ADR-111 2026-06-01 Per-project disabled_checks applicability gate + D5 change_type exemption
+- ADR-112 2026-05-31 Compliance triage emits one rolling backlog action-unit, not one item per check
+- ADR-113 2026-05-31 Phase-quality dashboard renders unengaged phases as SKIP, not FAIL
+- ADR-114 2026-05-31 Phase-quality triage emits one rolling backlog action-unit, not one item per FAIL
+- ADR-116 2026-06-01 Document the gating ruff lint step in CLAUDE.md
+- ADR-117 2026-06-01 Detective audit honors event_amended (+ D4 disabled as gating-CI stale-noise)
+- ADR-118 2026-06-01 Pin third-party GitHub Actions to SHA + verify Gitleaks download
+- ADR-119 2026-06-01 Assert upload-sarif on the real uses: line, not a comment substring
+- ADR-120 2026-06-02 Dedup SessionStart Phase-Quality injection to once-per-event
+- ADR-121 2026-06-03 Producer-owned campaign lifecycle status (draft -> active -> complete)
+- ADR-122 2026-06-04 Bloat recorder scopes marker entries to the project root (no cross-repo leak)
+- ADR-123 2026-06-04 Adopt security-gate: rule-level severity + secret-block + fail-closed
+- ADR-124 2026-06-05 A5.8 behaviorally probes the deployed critical-gate
+- ADR-125 2026-06-05 B7 excludes non-functional Conventional-Commit types (supersedes narrow Rule D)
+- ADR-126 2026-06-05 Bloat marker + Stop-gate resolve the worktree path to the baseline key
+- ADR-127 2026-06-05 Close C1/C2 doc + ledger via trivial iterate, not direct main commit
+- ADR-128 2026-06-05 Enforce the FR-gate on the finalize write-path; D3 accepts same-event delivery
+- ADR-129 2026-06-05 Gitleaks report → temp file, not --report-path -
+- ADR-130 2026-06-05 SBOM cluster dedup-key = signature + manifest_type only
+- ADR-131 2026-06-05 Degraded scanner legs propagate via a scan_errors side-channel, not synthetic find…
+- ADR-132 2026-06-05 Drop security-template checkout to fetch-depth: 1
+- ADR-133 2026-06-05 Machine-churn-only triage GC tool
+- ADR-134 2026-06-05 git-track triage.jsonl via gitignore negation + scaffolder self-heal
+- ADR-135 2026-06-05 triage.jsonl churn-resolver + leak-guard exemption (like events)
+- ADR-136 2026-06-06 Architecture-drift detection is content reconciliation, enforced by a canon F11 gate
+- ADR-137 2026-06-06 Adopt docs: triage.jsonl is tracked, not gitignored
+- ADR-138 2026-06-07 Commit canonical tracked triage.jsonl; skip SBOM re-emit step
+- ADR-139 2026-06-08 Gitignored per-tree triage outbox + union reader
+- ADR-140 2026-06-08 Sweep triage outbox into PR branch; GC only origin-delivered lines
+- ADR-141 2026-06-08 Empirical verification gate for the D2 outbox sweep/GC
+- ADR-142 2026-06-12 Extract drift_anchor.py; resolve_project_root() in 5 hooks
+- ADR-143 2026-06-07 Adopt scaffolds .gitleaks.toml + hardens security.yml.template
+- ADR-144 2026-06-07 campaign_init --expands-triage promotes a triage item to a campaign anchor
+- ADR-145 2026-06-07 Harden iterate finalization/verification tooling — 3 fixes from the prior run
+- ADR-146 2026-06-07 Allowlist cafebabe:deadbeef in the generated gitleaks config (GAP-3)
+- ADR-147 2026-06-07 SBOM splits 'not installed' from 'no declared license'
+- ADR-148 2026-06-08 Scaffold append-log union merge driver into managed repos
+- ADR-150 2026-06-07 GC compliance backlog complianceRefreshed machine-churn
+- ADR-151 2026-06-07 Reconcile-and-commit main-tree triage.jsonl drift in tooling
+- ADR-152 2026-06-08 Explicit outbox gitignore propagation + iterate self-heal
+- ADR-153 2026-06-09 Relocate detective-audit JSON under .shipwright/compliance/ so the gitignore canon…
+- ADR-154 2026-06-09 Iterate-scoped external-review markers are gitignored (not blanket)
+- ADR-155 2026-06-09 Idle-main producers resolve main_repo_root + write transient state only to gitigno…
+- ADR-156 2026-06-10 Generated agent-doc cache trio fully exempt from artifact-path-canon (finalize trg…
+- ADR-157 2026-06-10 History-calibrated complexity prior + cross-domain scope vocabulary
+- ADR-158 2026-06-10 D2V evidence artifact write is opt-in (SHIPWRIGHT_D2V_WRITE_EVIDENCE)
+- ADR-159 2026-06-10 Campaign sub-iterates self-identify via event extras stamp
+- ADR-160 2026-06-10 Per-tree campaign status.json: finalize wiring + scoped churn resolver
+- ADR-161 2026-06-10 Project campaign status from the event log (never-downgrade)
+- ADR-162 2026-06-10 triage_cli list pins stdout to UTF-8 (machine contract over console codepage)
+- ADR-163 2026-06-10 Triage dedup collapses same-id appends keep-last (reader parity)
+- ADR-164 2026-06-10 triage_cli.py list --json: machine-readable contract for the WebUI live-view
+- ADR-165 2026-06-11 F11 arms GitHub-native auto-merge for iterate/* PRs
+- ADR-166 2026-06-11 gh-pr-ci producer: failed hard-gates on open PRs -> triage
+- ADR-167 2026-06-11 Tier-3 PR review via OpenRouter custom-script
+- ADR-168 2026-06-11 Campaign skeleton tolerates markdown emphasis; backfill drift-guard
+- ADR-169 2026-06-11 Bloat Stop-gate resolves a file's ceiling from the worktree baseline it measures,…
+- ADR-170 2026-06-11 Security-scan gate matcher strips quoted spans (no false-block on prose)
+- ADR-171 2026-06-11 Campaign sub-iterate spec_path is repo-relative POSIX
+- ADR-172 2026-06-12 Compact agent-doc entries + impact-aware routing SSoT
+- ADR-173 2026-06-12 Event-ownership scoping for whole-set arch-drift checkers
+- ADR-174 2026-06-12 Serial integrate_main merge for campaign/parallel iterates (auto-merge churn fix,…
+- ADR-175 2026-06-12 Clear H1/H2 via reducibility-catalog dogfood: tighten 51, grandfather 8
+- ADR-176 2026-06-12 Single canonical Shipwright-project predicate
+- ADR-177 2026-06-12 End-to-end parallel-merge cascade integration test
+- ADR-178 2026-06-12 Two structurally-inert compliance gates fixed: Group H default + S4 join
+- ADR-179 2026-06-12 Compact agent-doc backlog + retire convention-routing fallback
+- ADR-180 2026-06-12 Complete config-reader BOM tolerance; cover integrate_main commit-failure branches
+- ADR-181 2026-06-12 cross_component risk flag forces integration coverage (non-dodgeable)
+- ADR-182 2026-06-12 Delivery-Watch: delivered = merged + green (no shoot-and-forget)
+- ADR-183 2026-06-12 Canonical project-root/worktree resolvers in 5 hooks + drift project guard
+- ADR-184 2026-06-12 Installer/shell POSIX fixes (deep-audit WP10 F33-F38)
+- ADR-185 2026-06-12 Probe Python interpreters by test-running --version, not command -v
+- ADR-186 2026-06-12 LOC becomes a router, not the bloat verdict
+- ADR-187 2026-06-12 Relocate resolve_main_repo_root to lib/repo_root.py (reverses 2026-05-29 keep-in-p…
+- ADR-188 2026-06-12 triage_gc under-lock recompute is union-residence aware
+- ADR-189 2026-06-12 mark_status routes idle-main status flips to the outbox (completes D1)
+- ADR-190 2026-06-12 Triage tooling hardening: GC token SSoT, GC TOCTOU, control-char sanitizer, outbox…
+- ADR-191 2026-06-12 merge=union for curated agent-docs (close the structural gap)
+- ADR-192 2026-06-12 UTF-8-strict churn _git + structured commit-failure handling
+- ADR-193 2026-06-12 UTF-8 in config + F0.5 runner readers (utf-8-sig + errors=replace)
+- ADR-194 2026-06-12 Pin UTF-8 on git-reading subprocess decodes (F23/F26/F27)
+- ADR-195 2026-06-12 W2 SKIPs on unresolvable run_id, mirroring the S2/S3 guard
+- ADR-196 2026-06-12 Coerce explicit-null list/dict fields in WorkEvent.from_dict
+- ADR-197 2026-06-13 Phase hooks resolve identity from stdin payload; atomic event dedup; failure event…
+- ADR-198 2026-06-13 Adopt scaffolds CodeQL + AUTOMERGE_SETUP; bloat-check deferred
+- ADR-199 2026-06-13 Shared durable_atomic_write primitive for all atomic writers
+- ADR-200 2026-06-13 Concise README Get-Started + GitHub/auto-merge guide + marketplace parity
+- ADR-201 2026-06-13 guide.md aligned to code/ADRs (21 fixes)
+- ADR-202 2026-06-13 Route hook block reason to the channel the event reads; drift gate is honest warn-…
+- ADR-203 2026-06-13 Split oversize gate modules to ratchet bloat baselines
+- ADR-204 2026-06-13 Atomic + path-coordinated run_config writes
+- ADR-205 2026-06-13 Read run-config standalone flag without triggering the unlocked legacy migration
+- ADR-206 2026-06-13 Fix 6 source staleness items (C1–C6) found by the guide audit
+- ADR-207 2026-06-13 Extract _FileLock into shared lib/file_lock.py
+- ADR-208 2026-06-13 Single SSOT for read_events; verifier reader kept separate (G5)
+- ADR-209 2026-06-13 Fold spec_checks git wrappers onto verifiers/git_helpers.py
+- ADR-210 2026-06-13 Bloat marker writer keys delta off the worktree baseline (SSoT with the Stop reader)
+- ADR-211 2026-06-14 Interleaved-serial as the single campaign default
+- ADR-212 2026-06-13 Behavior-preserving SIMPLIFY sub-mode + snapshot/verify gate
+- ADR-213 2026-06-13 F9: correct the matrix, do not re-wire the emitters
+- ADR-214 2026-06-13 Audit-3 WP11b: low-risk hardening (F18/F32/F39/F40/F41)
+- ADR-215 2026-06-13 Tighten bloat baseline to actual LOC after shared-helper consolidation
+- ADR-216 2026-06-13 Triage logs deferred follow-ups, not current-run work — drop the plugin-sync + F…
+- ADR-217 2026-06-13 Unify simplify <-> reducibility around one shared tool + one catalog
+- ADR-218 2026-06-13 Pin verifier CLI stdout to UTF-8 — fix Windows cp1252 UnicodeEncodeError
+- ADR-219 2026-06-14 Document interleaved-serial as the canonical campaign run-model in the user guide
+- ADR-220 2026-06-14 Tighten bloat baseline for autonomous_loop.py (440 to 436)
+- ADR-221 2026-06-14 Repo-agnostic agent-doc entry-budget gate + cleanup
+- ADR-222 2026-06-14 Hook fan-out deduped via once-per-event guard + session-state phase resolver
+- ADR-223 2026-06-14 Phase-quality rollups exclude degenerate sentinel-run snapshots
+- ADR-224 2026-06-15 Sentinel-run filter at the SessionStart Phase-Quality read path
+- ADR-225 2026-06-15 Tighten iterate_checks.py bloat-baseline entry to actual LOC
+- ADR-226 2026-06-16 Brand tagline + agentic-engineering framing in doc openings
+- ADR-227 2026-06-16 Skip-aware compliance rendering + centralized intent normalization
+- ADR-228 2026-06-16 Guide documents current behavior, not its provenance
+- ADR-229 2026-06-17 Scrub machine-local path and PII strings from tracked files
+- ADR-230 2026-06-17 Unify all plugin/marketplace versions to 0.29.0; relabel Early Access Beta to Beta
+- ADR-231 2026-06-17 Corrupt bloat baseline fails the gate closed
+- ADR-232 2026-06-17 Root pyproject.toml to 0.29.0; generalize OneDrive folder example in a source comment
+- ADR-233 2026-06-17 Truncated Tier-3 review fails closed
+- ADR-234 2026-06-20 Dedup the aggregate_triage Stop regen across the plugin fan-out
+- ADR-235 2026-06-20 Dedup the bloat-gate Stop block across the plugin fan-out
+- ADR-236 2026-06-22 Split CVE remediation: 3 HIGH dep bumps now, OTel medium to a risk-accept follow-up
+- ADR-237 2026-06-22 Trivy accepted-risk register (.trivyignore.yaml via --ignorefile) + accept the OTe…
+- ADR-238 2026-06-22 Mechanical accept-discipline: a CI guardrail for the .trivyignore.yaml register
+- ADR-239 2026-06-27 Tailor CodeQL to this repo; root-fix genuine findings, don't blanket-suppress
+- ADR-240 2026-06-27 Control Grade scorer + latest-full-suite + inline audit (AR-01/02/03)
+- ADR-241 2026-06-28 AR-10 SARIF-ingestion fallback so adopted repos light the Security dimension
+- ADR-242 2026-06-28 Control-Grade traceability credits satisfied no-FR; behavior-affecting changes mus…
+- ADR-243 2026-06-28 BP-2: per-FR fr_impact map lights the Control-Grade reconciliation dimension
+- ADR-244 2026-06-28 RTM reconciliation column reuses the BP-2 grade helper
+- ADR-245 2026-06-28 Ingest CI security.yml findings into the compliance dashboard + grader
+- ADR-246 2026-06-28 Refresh CI-security summary to the post-#272 clean scan
+- ADR-247 2026-06-28 Exclude test fixtures from CodeQL; make intentional string-concat explicit
+- ADR-248 2026-06-28 Extract shared symbols to neutral leaf modules to break py/cyclic-import
+- ADR-249 2026-06-28 Remove mtime timestamp-drift detector from check_drift.py
+- ADR-250 2026-06-28 Keep events_log.resolve_main_repo_root import lazy even after the cycle was removed
+- ADR-251 2026-06-28 Grade anchors cite open standards in plain language (no vendor trademark)
+- ADR-252 2026-06-28 Maintainability grade anchor describes the check, not the label
+- ADR-253 2026-06-28 SBOM dedup by installed version + honest verdict
+- ADR-254 2026-06-28 Fail-open compliance Bash gates + uv run --no-project
+- ADR-255 2026-06-29 Compliance producers credit exempt items out of deficit signals
+- ADR-256 2026-06-29 Tighten bloat baseline current to on-disk LOC (Group H2)
+- ADR-257 2026-06-30 Navigable compliance artifacts + plain-language Event labels
+- ADR-258 2026-06-30 Goodhart-resistant Control-Grade verdict gate + anchor pivot
+- ADR-259 2026-06-30 Re-tag mis-filed compliance/security features to their FRs (honesty-gate fix)
+- ADR-260 2026-06-30 Drop inline-suppressed SARIF results at the ingest layer
+- ADR-261 2026-06-30 Scrub U+200B flagged by the prompt-injection scan
+- ADR-262 2026-06-30 Quarantine orphan-status instead of hard-blocking the outbox sweep
+- ADR-263 2026-06-30 Render Verification Timeline date in UTC to match the sort
+- ADR-264 2026-06-30 Least-privilege top-level workflow token permissions
+- ADR-265 2026-07-02 Phased plan for diff/patch coverage (trg-8fdebda3)
+- ADR-266 2026-07-01 Control Grade composition-neutral (drop the FR-tag-decline gate)
+- ADR-267 2026-07-02 Decouple the prompt-injection triage source from Code Scanning availability
+- ADR-268 2026-07-03 Diff-coverage Phase 1: measure, do not commit per-diff state or gate
+- ADR-269 2026-07-03 Route GitHub-triage appends to the outbox on idle main
+- ADR-270 2026-07-04 shipwright-grade: cold-repo signal projector (G1)
+- ADR-271 2026-07-03 Producer-side accepted-risk Semgrep rule tailoring
+- ADR-272 2026-07-05 Diff-coverage feeds Control-Grade Test-Health as a threshold-gated WARN
+- ADR-273 2026-07-04 Monorepo coverage combine via per-plugin [paths] remap; light W4
+- ADR-274 2026-07-04 One static, allowlisted CTA link in the grade HTML report
+- ADR-275 2026-07-04 Close G2 external-review findings: tighter test-check regex, URL-encoded ref, stro…
+- ADR-276 2026-07-04 Cold-repo grade signals via reused collectors + additive engine field + network-ga…
+- ADR-277 2026-07-04 Escape-by-default HTML report renderer (shipwright-grade G3)
+- ADR-278 2026-07-04 shipwright-grade G4: authoritative wiring + URL clone-and-grade + plugin registration
+- ADR-279 2026-07-04 Plain-language copy layer for the grade report (marketing instrument)
+- ADR-280 2026-07-04 Tier-3 PR review filters generated files from the diff before truncation
+- ADR-281 2026-07-04 Prompt-scan matches executable code, not string/comment token text
+- ADR-282 2026-07-05 Diff-coverage CI gate: warn-only --fail-under=80, hard flip deferred
+- ADR-283 2026-07-05 Mode-dependent honest-ceiling note; drop BP-2 codename from provenance
+- ADR-284 2026-07-05 Import engine_bridge normally in authoritative tests
+- ADR-285 2026-07-07 Guard phase_session_start + self-heal cache/shipwright/plugins/
+- ADR-286 2026-07-06 Compliance dashboard: diff-coverage is a graded/gated control, not 'informational'
+- ADR-287 2026-07-06 Prove the diff-coverage gate bites before the hard-flip
+- ADR-288 2026-07-06 Diff-coverage gate flipped to hard-block (< 80% changed-line coverage blocks merge)
+- ADR-289 2026-07-06 Empirical flip-justification via a pinned real-PR replay corpus
+- ADR-290 2026-07-06 Surrounding-quote stripping at path/URL input seams
+- ADR-291 2026-07-06 Cold-repo Control Grade caps at B — A is authoritative-only
+- ADR-292 2026-07-06 Empirical calibration suite: SHA-pinned real-OSS record/replay launch gate
+- ADR-293 2026-07-06 Cold-repo projector calibrated to well-run > deprecated (G6)
+- ADR-294 2026-07-06 Surface-aware /shipwright-run hand-off (CLAUDE_CODE_ENTRYPOINT)
+- ADR-295 2026-07-07 Accepted-risk GH-owned action-tag drop reaches the artifact-ingest path, not just…
+- ADR-296 2026-07-06 Self-heal the shared/ cache on marketplace installs (vendored SessionStart hook)
+- ADR-297 2026-07-07 Adopted vitest repos ship a warn-only diff-coverage gate
+- ADR-298 2026-07-07 Diff-coverage gate as a consumed composite action
+- ADR-299 2026-07-07 Monorepo self-consumes the diff-coverage gate action
+- ADR-300 2026-07-07 Route both GH-owned action-tag call-sites through the shared combined predicate
+- ADR-301 2026-07-07 change_traceability is n/a in local-only grade mode
+- ADR-302 2026-07-07 public URL grade defaults to network-on; local path stays local-only
+- ADR-303 2026-07-07 Single-session phase-gate mode (per-gate policy)
+- ADR-304 2026-07-07 Single-session pipeline mode scaffold + phase-runner contracts
+- ADR-305 2026-07-07 Single-session orchestrator loop (in-conversation pipeline driver)
+- ADR-306 2026-07-07 Subagents own artifact persistence; the orchestrator guards it on disk
+- ADR-307 2026-07-07 SubagentStop write-section hook is a non-blocking fallback (supersedes ADR-042 blo…
+- ADR-308 2026-07-08 update-marketplace.sh auto-installs registered-but-missing plugins
+- ADR-309 2026-07-08 Single-session pipeline resumability, recovery & observability (SS5)
+- ADR-310 2026-07-08 Remove hardcoded version from iterate intro banner
+- ADR-312 2026-07-08 External-review gate fails loud on degradation
+- ADR-313 2026-07-08 SS7 ships CLI E2E capstone; WebUI Playwright half split to SS8
+- ADR-314 2026-07-08 single-session is the default + sole supported pipeline mode; multi-session deprec…
+- ADR-315 2026-07-09 Plain-language rule for questions to the user
+- ADR-316 2026-07-11 Adopt accepts a WebUI brief; brief_intake promoted to shared
+- ADR-317 2026-07-11 Run + iterate banners surface the shared plain-language index (copy-parity)
+- ADR-318 2026-07-10 CLAUDE.md invariant-index rule + 30-line net-growth gate
+- ADR-319 2026-07-10 Single-session design gate: WebUI hosts the emitted review viewer; feedback rounds…
+- ADR-320 2026-07-11 Emit phase_started at the two phase-entry call sites
+- ADR-321 2026-07-11 Scope phase_started emission to pipeline phases; defer the iterate F-phase half
+- ADR-322 2026-07-11 grade_snapshot event per compliance regen
+- ADR-323 2026-07-11 Persist iterate session plan as gitignored <run_id>.plan.json sibling
+- ADR-324 2026-07-11 Brief-intake: /shipwright-run accepts a pre-filled wizard brief
+- ADR-325 2026-07-11 Iterate-Rail per-phase durations via boundary-mark sidecar
+- ADR-326 2026-07-11 Per-split phase_completed: dedup on (phase, splitId)
+- ADR-327 2026-07-16 Per-test execution-evidence reader as the R1 coverage source
+- ADR-328 2026-07-20 Change history as a query over the event log, measured against what it replaced
+- ADR-329 2026-08-08 Per-role model tiers for spawned subagents, resolved by flag > project config > unset
+- ADR-330 2026-08-08 Backfill events-context-index keys from git history (Run-ID trailer only)
+- ADR-331 2026-08-08 Route gate_policy's config read through durable_read_text
+- ADR-332 2026-08-08 Retry byte-range-locked reads; delegate _PhaseTasksLock to shared FileLock
+- ADR-333 2026-08-08 Wire opus-plan-reviewer into /shipwright-plan Step 5
+- ADR-334 2026-08-08 Retire pointers by run_id; re-audit stale provisional verdicts
+- ADR-335 2026-08-08 Merge sweep_outbox's duplicate git-state predicates into main_tree_guards
+- ADR-336 2026-08-08 Recognise, never adopt, a glued drift line
+- ADR-337 2026-08-08 Widen best-effort JSON parse boundaries to catch RecursionError (and TypeError)
+- ADR-338 2026-08-08 Windows CI: single provisioning + shared/tests xdist, plus Administrators-owner AC…
+- ADR-339 2026-08-08 Verify marketplace clone reaches origin/main's tip unconditionally
+- ADR-340 2026-08-08 Split coverage.fields.<key>.unavailable into not_applicable / missing
+- ADR-341 2026-08-08 ADR spec-folder files named by run_id; decision_log.md readers go index-first
+- ADR-342 2026-08-08 Coverage-declaration check for the spec.md mandated-load read (TC3.2)
+- ADR-343 2026-08-08 Pin the review role to opus (not the sonnet PR #606 shipped)
+- ADR-344 2026-08-08 Configurable plan-reviewer model tier (plan_review role)
+- ADR-345 2026-08-08 Replace literal __import__("subprocess") with a normal import in a test file
+- ADR-346 2026-08-08 Track decision-drops in git; redirect the write path into the calling worktree
+- ADR-347 2026-08-08 A third append-only event kind for the triage store
+- ADR-348 2026-08-08 Track Codex operating contract
+- ADR-349 2026-08-09 Fail closed on incomplete coordination signals
+- ADR-350 2026-08-09 Protect permanently pinned F5c summaries
+- ADR-351 2026-08-09 Harden plan review and best-effort readers
+- ADR-352 2026-08-09 Making an interrupted iterate resumable from disk alone
+- ADR-353 2026-08-09 Preserve recurring triage decisions
+- ADR-354 2026-08-09 Keep amend delivery independent and additive
+- ADR-355 2026-08-10 Separate branch feedback from merge and release authority
+- ADR-356 2026-08-09 Bind PR-review waivers to reviewed evidence
+- ADR-357 2026-08-09 Source-State is the W3 freshness identity
+- ADR-358 2026-08-09 Report iterate coverage against scope-to-F5b wall time
+- ADR-359 2026-08-09 Threshold-based token-cost guide, organized by trigger not narrative
+- ADR-360 2026-08-10 Replace I2 mtime freshness with phase provenance
+- ADR-361 2026-08-10 Verify the integrated F11 tree before every push
+- ADR-362 2026-08-10 Fail closed on stale or impersonated PR-review contexts
+- ADR-363 2026-08-12 Write and fail-closed-verify published manifest versions at release, not just gate…
+- ADR-364 2026-08-12 Deterministic scope mark + hook-backstopped implementation span
+- ADR-365 2026-08-13 Shared detail cap across all triage write paths
+- ADR-366 2026-08-13 Self-cap detail at the 4 remaining unbounded triage-producer call sites
+- ADR-367 2026-08-14 Adopt seeds its own canonical ADR folder; hollow retroactive ADRs fail closed
+- ADR-368 2026-08-14 Fold adopt QR items into FR-table rows instead of an unparseable prose list
+- ADR-369 2026-08-14 Retire QR-/C- requirement id spaces (greenfield)
+- ADR-370 2026-08-14 Fix 4 fail-open defects in install-hooks.ps1, ported from leadwright
+- ADR-371 2026-08-16 Gitignore retraction reaches rules that predate the managed block
+- ADR-372 2026-08-15 Document retention as approximate rather than merge-time re-checking
+- ADR-373 2026-08-17 Behaviour-affecting FR-declaring events must carry test evidence or a stated reason
+- ADR-374 2026-08-17 Keeping shipped profile security floors honest over time
+- ADR-375 2026-08-18 Thread uv's --project into every external_review.py call site
+- ADR-376 2026-08-21 Fix B5 phaseTaskId field mismatch and C1 column-brittle Screens parser
+- ADR-377 2026-08-23 Null-tolerant event-field rendering in update_build_dashboard.py
+- ADR-378 2026-08-23 screen_registry round-trips the hand-authored Non-UI FRs section
+- ADR-379 2026-08-26 review_runner walk extracted+registered; recursive guard/require now raise
+- ADR-380 2026-08-26 Fail fast on a non-canonical campaign sub-iterate run_id
+- ADR-381 2026-08-26 Pin four unpinned fr_criteria.py parsing widenings from PR #648; fix table descrip…
+- ADR-382 2026-08-25 One shared FR-criteria reader, replacing three independent walks
+- ADR-383 2026-08-25 Repeatable multi-root JUnit staging for execution evidence
+- ADR-384 2026-08-25 Fix 3 real bugs found by orchestrator Stage-2 code review before merge
+- ADR-385 2026-08-25 Fix 3 real bugs + rebut 2 bounded doubts from Stage-3 doubt-review
+- ADR-386 2026-08-26 S2b pass B — pure hardening of planning-discovery call sites
+- ADR-387 2026-08-27 Campaign session lock + worktree identity check, hardened by two adversarial doubt…
+- ADR-388 2026-08-26 Campaign-slug-keyed shared worktree + spawn/self isolation guard
+- ADR-389 2026-08-26 Condensed, mechanically-gated GitHub Release notes
+- ADR-390 2026-08-26 text_from_named_col replaces a value-equality check in compute_fr_coherence's FR-t…
+- ADR-391 2026-08-26 Advisory CI drift check for test-traceability.json
+- ADR-392 2026-08-27 title_cell() tries genuine title columns before the Name fallback
+- ADR-393 2026-08-27 Explicit finding, include_iterate convergence, posix separators
+- ADR-394 2026-08-28 Decode captured subprocess stdout as UTF-8 with replacement in the release-notes c…
+- ADR-395 2026-08-29 Compliance-update subprocess calls launch via the compliance plugin's own uv venv
+- ADR-396 2026-08-31 Surface update_compliance.py's stdout diagnostic on caller failure
+- ADR-397 2026-08-31 Tier-3 PR-review gate: DeepSeek model swap with reused ZDR routing
+- ADR-398 2026-09-01 Declare this monorepo's own release manifests and bump multi-occurrence version fi…
+- ADR-399 2026-09-01 Retry-on-empty-reply budgeted by llm_client.max_retries + loud partial degradation
+- ADR-400 2026-09-02 Replace DeepSeek with GLM 5.3 as the plan/code-review cascade's second reviewer
+- ADR-401 2026-09-03 Codex CLI as a second GPT review leg
+- ADR-402 2026-09-03 Log every PR-review decision, not just unknown ones
+- ADR-404 2026-09-04 Resolve the bash/Python temp-file boundary instead of a bare /tmp/ path
+- ADR-405 2026-09-05 Stop sending codex-exec-only flags to `codex login status`
+- ADR-406 2026-09-06 Diff-scoped FR-hygiene gate for touched rows, plus I7/I8
+- ADR-407 2026-09-06 Bump lighthouse in shipwright-test perf runner from 13.1.0 to 13.4.1
+- ADR-408 2026-09-07 AC-id minting + reader for the shipped FR heading+bullet shape
+- ADR-409 2026-09-06 Bloat baseline sync, CLAUDE.md trim, FR-01.19 evidence recovery
+- ADR-410 2026-09-06 Reconcile D1/D3 for FR-01.18 (/shipwright-grade)
+- ADR-411 2026-09-07 Fold sibling-worktree triage decisions into a main tree's own read
+- ADR-412 2026-09-07 JS/TS-aware test-weakening detector for the main-repair safety gate
+- ADR-413 2026-09-07 Per-(session, agent) bloat marker keying
+- ADR-414 2026-09-07 AC-scoped @covers tag grammar + test-traceability manifest v4
+- ADR-415 2026-09-07 Binding-completeness F11 gate + ledger/(E)-bullet reconciliation
+- ADR-416 2026-09-07 Mechanical AC-provenance backfill, conservative by construction
+- ADR-417 2026-09-09 CI-provenance predicate for traceability-manifest verification (P3.4c)
+- ADR-418 2026-09-09 Strip the minted [ACnn] marker in lib.fr_criteria, not in each of its nine readers
+- ADR-419 2026-09-09 CI-artifact-bound execution evidence for per-FR Layers promotion (P3.5 restart)
+- ADR-420 2026-09-10 Keystone AC gate: a changed acceptance criterion must have re-run its tests green,…
+- ADR-421 2026-09-09 CONTEXT.md producer wired into the interview protocol
+- ADR-422 2026-09-09 Normalize object-shaped PR-review findings before rendering
+- ADR-423 2026-09-09 Non-converging PR-review halt (exit 8)
+- ADR-424 2026-09-09 Dashboard phase strip reads phase_tasks[] instead of write-once fields
+- ADR-425 2026-09-09 Adopt seeds phase_tasks[] entries marked established-at-adoption
+- ADR-426 2026-09-09 Backfill phase_tasks[] into already-adopted configs
+- ADR-427 2026-09-10 The keystone AC gate's post-merge detective arm
+- ADR-428 2026-09-10 Keystone gate verifier logic added to SENSITIVE_PATH_RE
+- ADR-429 2026-09-10 Two P3.7 feeder AC-binding gates, deliberately asymmetric
+- ADR-430 2026-09-11 Advisory FR-rationale-link check via a run_id proxy, never a hard gate
+- ADR-431 2026-09-11 Bundle P3.7's deferred test-body-suspects advisory check into p3.8, advisory only
+- ADR-432 2026-09-10 Grandfather promote_required_layers.py + its test file as a bloat exception
+- ADR-433 2026-09-10 Anchor Layers-promotion to the newest verified ancestor
+- ADR-434 2026-09-10 Grill-trace evidence record + completeness gate
+- ADR-435 2026-09-10 Dynamic discovery of requirement-elicitation citing docs
+- ADR-436 2026-09-10 Pin Sec.0/Sec.4/Sec.5's most recent rules against drift
+- ADR-437 2026-09-10 Nothing-to-review carve-out for the PR-review gate
+- ADR-438 2026-09-10 Migrate 4 write-once current_step/completed_steps readers to phase_tasks[] (P4.04 s3)
+- ADR-439 2026-09-10 design_checks/compliance_compliance/convert_configs_to_events move to phase_tasks[]
+- ADR-440 2026-09-10 Retarget v1 update_step onto phase_tasks[], then drop current_step/completed_steps
+- ADR-441 2026-09-11 Local status always outranks a foreign status
+- ADR-442 2026-09-11 Run the AC coverage ratchet gate on push to main as well as pull_request
+- ADR-443 2026-09-11 One-time rollout transition grace for check_binding_completeness
+- ADR-444 2026-09-11 Operator-only guard for record_ci_supplychain_ack.py
+- ADR-445 2026-09-11 Re-measure the AC-evidence ledger by flat text count, not a per-row parser
+- ADR-446 2026-09-11 Mechanisable checks for the 18 flagged plan/design ledger lines
+- ADR-447 2026-09-11 Mechanised checks for /shipwright-project (FR-01.02) and elicitation (FR-01.16)
+- ADR-448 2026-09-11 Fix 5 deferred PR #699 findings on the CONTEXT.md glossary producer
+- ADR-449 2026-09-11 Split hide-vs-skip review-evidence matching, closed and case-sensitive
+- ADR-450 2026-09-11 Seam survey: FR cluster to existing test boundary (t0, req3-05)
+- ADR-451 2026-09-11 Bind FR-01.11's 27 unbound ACs to existing tests; fix AC-coverage manifest scan gap
+- ADR-452 2026-09-11 Backfill AC-proving tests for FR-01.14's 29 unbound ACs
+- ADR-453 2026-09-11 Clarify format_pending_delivery_notice cannot imply a live flip
+- ADR-454 2026-09-11 Opportunistic FR Layers promotion at iterate worktree setup
+- ADR-455 2026-09-12 entry_anchor() requires a leading run_id/ADR-NNN bold anchor
+- ADR-456 2026-09-12 Mechanise or downgrade FR-01.06/FR-01.07's 7 AC lines
+- ADR-457 2026-09-12 is_safe_to_skip_review: anchor or remove each _GENERATED_PREFIXES entry
+- ADR-458 2026-09-12 Name keystone-carrying layer-coverage helpers individually in SENSITIVE_PATH_RE
+- ADR-459 2026-09-12 Local PR-review preflight (--base/--diff-file)
+- ADR-460 2026-09-12 One-time rollout transition grace for FR-01.02 #5/#10
+- ADR-461 2026-09-12 Raise ITERATE_RETENTION to 200 for branch-concurrency headroom
+- ADR-462 2026-09-12 Retention sweeps the entry file's evidence sibling too
+- ADR-463 2026-09-12 One canonical basename per review-evidence kind
+- ADR-464 2026-09-12 Correct Step 8 agent_docs file count from 5 to 3
+- ADR-465 2026-09-12 Backfill AC-proving tests for FR-01.03's 21 and FR-01.04's 12 unbound ACs
+- ADR-466 2026-09-12 Bind FR-01.06/FR-01.07 AC coverage to existing test seams, leave 7 unprovable ACs…
+- ADR-467 2026-09-12 Bind AC-proving tests at genuine seams; except with reasons where none exists
+- ADR-468 2026-09-12 Bind AC-proving tests to the real check function + its wiring; flag out-of-root seams
+- ADR-469 2026-09-12 Bind AC-proving tests to the real audit/engine seams; flag out-of-root seams; tria…
+- ADR-470 2026-09-12 Record the deferred test-results orphan defect instead of fixing or cleaning it now
+- ADR-471 2026-09-12 mark_status reports its outbox-vs-tracked write target
+- ADR-472 2026-09-17 Codex CLI as a fallback transport for the internal review cascade
+- ADR-473 2026-09-15 Add a read-only, run-scoped completion oracle for Codex Light
+- ADR-474 2026-09-15 Mechanise FR-01.08/FR-01.09 prompt-only-mechanisable ledger lines
+- ADR-475 2026-09-15 Bind 16 of 30 unbound ACs to real enforcing tests across /shipwright-run, /shipwri…
+- ADR-476 2026-09-15 Bind 24 of 31 unbound ACs to real enforcing tests across cross-repo contract, CI r…
+- ADR-477 2026-09-16 Row-scoped status counting for the AC-evidence ledger
+- ADR-478 2026-09-16 Producer-side hygiene filtering for mined acceptance criteria
+- ADR-479 2026-09-16 Coded release entry point for FR-01.08 AC02/AC05
+- ADR-480 2026-09-16 AST meta-test gate for the plain append_triage_item producer contract
+- ADR-481 2026-09-16 Judgement-line drift tests close the 19/25 discrepancy, no gate built
+- ADR-482 2026-09-16 Stop normalizing whitespace in is_generated_path
+- ADR-483 2026-09-16 Corroborated-trunk-ancestry check for check_binding_completeness rollout grace
+- ADR-484 2026-09-17 A third, cross-vendor external-reviewer identity (opus), gated by a required --dri…
+- ADR-485 2026-09-18 Configurable Codex reviewer identity axis; fable added to Claude TIERS
+- ADR-486 2026-09-19 Session-scoped Codex reviewer model override
+- ADR-487 2026-09-20 Shared per-journey E2E coverage oracle
+- ADR-489 2026-09-21 Canonical plugin-root resolver + deterministic Codex bundle builder
+- ADR-490 2026-09-20 Codex review dispatch: codex_review_roles.py stays the sole config source
+- ADR-491 2026-09-20 Codex activation-envelope delivery: prompt-borne, minted reactively by UserPromptS…
+- ADR-492 2026-09-23 Codex first-eligible-call gate
+- ADR-493 2026-09-20 Shared commit-resolution primitive for rollout-transition gates
+- ADR-494 2026-09-21 Sweep pre-fix orphaned iterate test-results evidence
+- ADR-495 2026-09-22 depends_on schema, campaign_graph.py, resume-safe readiness guard
+- ADR-496 2026-09-22 campaign_init.py raised to 358-LOC
+- ADR-497 2026-09-22 campaign_status.py raised to 357-LOC
+- ADR-498 2026-09-22 campaign_graph.py raised to 322-LOC
+- ADR-499 2026-09-22 Codex hooks: launcher-script quoting, platform-split
+- ADR-500 2026-09-22 Per-unit worktree identity, path-safety, and lease heartbeat (capability, R2)
+- ADR-501 2026-09-22 Unit-scoped review-attribution pin
+- ADR-502 2026-09-23 9-state unit machine, single-writer fencing, atomic batch claim (R4)
+- ADR-503 2026-09-23 Conditional external-review driver on CODEXTENDER_ACTIVE + opus-leg env-scrub fix
+- ADR-504 2026-09-23 Split two test files that crossed the 300-line bloat gate post-merge
+- ADR-505 2026-09-24 AGENTS.md generation, single-sourced with CLAUDE.md
+- ADR-506 2026-09-23 Flip the campaign loop to wave-based concurrent sub-iterate build
+- ADR-507 2026-09-24 Rename retired/bumped model identifiers
+- ADR-508 2026-09-24 Serial merge lane: review pinning, staleness cascade, STRICT-STOP
+- ADR-509 2026-09-25 Exclude node_modules from every Codex bundle copy
+- ADR-510 2026-09-26 Capstone proof for campaign-dag-scheduler R1-R5b composition
+- ADR-511 2026-09-28 Internal architecture-review arm for plan and iterate
+- ADR-512 2026-09-28 Trim CLAUDE.md under the 200-line cap; sync bloat baseline with 26 of 28 drifted f…
+- ADR-513 2026-09-29 Make the fan-out join test order peers by barrier passes, not wall-clock
+- ADR-514 2026-09-29 Required-check presence and PR execution
+- ADR-515 2026-09-28 Pin every hooks.json uv run invocation with --no-project
+- ADR-516 2026-09-28 PEP 723 inline metadata as the version-independent hook isolation layer
+- ADR-517 2026-09-28 Banner reports only the newest run per phase
+- ADR-518 2026-09-29 Campaign sub-iterate-runner runs the external architecture review; a reject halts…
+- ADR-519 2026-09-29 Group D D5 is advisory, not a hard fail
+- ADR-520 2026-09-29 llm_review.run_review takes driver and swaps openai for opus under codex
+- ADR-521 2026-09-29 Read-only readiness command sharing one verdict function with next-batch
+- ADR-522 2026-09-29 Repo-declared advisory checks silence 'unenforced' drift
+- ADR-524 2026-10-01 Stateful worktree gate for Claude Code iterates
+- ADR-525 2026-10-01 Reviewer dispatch keys on the harness, not on CODEXTENDER_ACTIVE
+- ADR-526 2026-10-01 External review driver is enforced, not trusted
+- ADR-527 2026-10-01 F0 pins a short pytest --basetemp per unit
+- ADR-528 2026-10-02 architecture_internal is its own Codex review role
+- ADR-529 2026-10-02 F0 runs the AC coverage ratchet against a scratch-regenerated manifest
+- ADR-530 2026-10-02 F0 resumes a red unit across invocations
+- ADR-531 2026-10-02 F0 retries only the red tests of a unit that failed in parallel
+- ADR-532 2026-10-03 Resumed F0 evidence is distinguished downstream
+- ADR-533 2026-10-07 Campaign brief to make finalization enforce what the documentation claims
+- ADR-534 2026-10-09 Close the accepted limits of U5/U6 in the finalization claims gates
+- ADR-535 2026-10-08 Dependabot version updates go live for github-actions only
+- ADR-536 2026-10-08 Tier-3 PR review gate moves to Claude Haiku 5.5
+- ADR-537 2026-10-09 Campaign runner spawns its own internal reviews
+- ADR-538 2026-10-09 Close accepted limits (a)-(d) of the U1 test-tag gate
+- ADR-539 2026-10-08 One F11 extension point and one closed reason-code vocabulary
+- ADR-540 2026-10-08 Finalization stops on an added or edited test that names no requirement
+- ADR-541 2026-10-08 An external review closed unavailable must show the adapter's captured error and i…
+- ADR-542 2026-10-08 One runtime-built scenario proves the finalization-claims gates stay independent
+- ADR-543 2026-10-08 Claims-hardening docs reconciled, each gate described once
+- ADR-544 2026-10-09 Hook reads more command shapes; one override per hook run
+- ADR-545 2026-10-08 A logged override is honoured once within 30 minutes; the coverage gate measures t…
+- ADR-546 2026-10-08 Delta backfill writes no tags; the 1,440 untagged tests become one triage card
+- ADR-547 2026-10-08 Review record and ledger answer at every complexity, trivial included
+- ADR-548 2026-10-08 A small iterate with a risk flag or a diff over 100 lines must answer for its code…
+- ADR-549 2026-10-08 F11 re-derives the F0.5 surface claim from the diff and staged evidence
+- ADR-550 2026-10-08 Requirement gates: fixes answer, none-reasons are coded, no-FR labels are checked…
+- ADR-551 2026-10-08 Commit hook gates on requirement coverage from the committed manifest
+- ADR-552 2026-10-08 Version-pinning CI tests accept a newer action major
+- ADR-553 2026-10-09 Force-push guard inspects only the push segment
+- ADR-554 2026-10-09 Git pre-commit step runs the requirement-coverage gate at the real commit
+- ADR-555 2026-10-09 Gateway roster gets its own marker schema
+- ADR-556 2026-10-09 A Stop hook keeps an --autonomous iterate running until its PR is merged
+- ADR-557 2026-10-09 3f-bis skips re-review only on a git-verified runner attestation
+- ADR-558 2026-10-09 Reports-older-than-code guard skips gitignored scratch trees
+- ADR-559 2026-10-09 Four very long SKILL.md paragraphs moved into references
+- ADR-560 2026-10-09 Recorder warns on unread replies; F0.5 counts cases
+- ADR-561 2026-10-09 Collector shares the gate's TS lexer; trees are materialised without git archive
+- ADR-562 2026-10-09 Close the U0/U3/U4/U10 review-record follow-ups
+- ADR-563 2026-10-10 Harden JUnit parse without a new dependency; bump urllib3 to 2.8.0
+- ADR-564 2026-10-10 The Stop guard releases a run whose PR is already MERGED
+- ADR-565 2026-10-10 Adopted repos no longer get the Claude-Code-Review workflows
+- ADR-566 2026-10-10 Build Step 6c external code review is default-on (opt-out), matching iterate
+- ADR-567 2026-10-10 Layer promotion never touches the advisory adopted spec
+- ADR-568 2026-10-10 Phases honor the project's profile and deploy_target none
+- ADR-569 2026-10-10 Per-finding security cards that can be re-raised
+- ADR-570 2026-10-10 The Stop guard stays silent while a launched background task is unfinished
+- ADR-571 2026-10-18 Changelog phase_completed event ships in the release PR
+- ADR-572 2026-10-18 Ignore a cancelled check run once a later same-named run exists
+- ADR-573 2026-10-23 Bump certifi to 2026.10.23 in three uv.lock files
+- ADR-574 2026-10-23 Worktree gate also arms for adopted projects
+- ADR-575 2026-10-24 Brief package manifest hash lives in one shared library
+- ADR-576 2026-10-24 Extract renderer, late validators, phase-task transitions and design gates behind…
+- ADR-577 2026-10-24 Phase validators share the freeze_splits split authority and never pass a canon ch…
+- ADR-578 2026-10-24 Driven single-session apply gains an off-by-default phase gate and a human-only ov…
+- ADR-579 2026-10-24 Brief-driven unattended run planned as three campaigns
+- ADR-580 2026-10-24 Driven phase-runner can spawn reviewers and reports review_status
+- ADR-581 2026-10-24 One resolver for stack profiles: project, user, bundled
+- ADR-582 2026-10-24 Loaders resolve profiles through the resolver, no silent fallback
+- ADR-583 2026-10-24 Adopt and the project writers resolve profiles through the resolver
+- ADR-584 2026-10-24 Skill prose uses the stack-profile resolver
+- ADR-585 2026-10-24 Custom stack profiles reach the interview, docs and an end-to-end proof
+- ADR-586 2026-10-24 Custom stack profiles: resolver with project, user, bundled lookup and no silent f…
+- ADR-587 2026-10-25 Driven single-session apply enforces the phase gate by default
+- ADR-588 2026-10-25 ux_shape and ui_host are optional plain strings in the profile schema
+- ADR-589 2026-10-25 Brief package intake lives in sibling modules; hash anchored in run_config; brief…
+- ADR-590 2026-10-25 A profile named in the brief wins over inference and is resolver-checked
+- ADR-591 2026-10-25 Design copies package mockups to screens/ and links FRs by slug
+- ADR-592 2026-10-25 Bundle a data-only chat-first-json stack profile
+- ADR-593 2026-10-25 Resolve npx per platform and pass the profile URL to Browser Verify
+- ADR-594 2026-10-25 Campaign B gets a real end-to-end run through the WebUI instead of the optional Su…
+- ADR-595 2026-10-25 Bind state before the retry loop in retry_state
+- ADR-596 2026-10-25 Driven-run gate leftovers: cap held in code, archived splits judged, one version d…
+- ADR-597 2026-10-25 Skip reason, gate pass record and re-dispatch fencing for driven runs
+- ADR-598 2026-10-25 Fold a JUnit parametrization suffix from the first bracket
+- ADR-599 2026-10-25 Decide the advisory-spec skip before evidence-based escalation
+- ADR-600 2026-10-25 Derive the project root above .shipwright when only --planning-dir is passed
+- ADR-601 2026-10-25 A skip that clears the last open task completes a blocked driven run
+- ADR-602 2026-10-25 Harden the S5 Python guard and settle the S5 hand-offs
+- ADR-603 2026-10-25 Stop-guard counts a resumed agent as pending work
+- ADR-604 2026-10-26 Chat-first Brief packages: chat-map.json, generated flows, Layout D, chip rule
+- ADR-605 2026-10-26 Blocking screenshot check, Brief-package projects only
+- ADR-606 2026-10-26 Opt-in unattended_answer per gate; unattended behaves as autonomous
+- ADR-607 2026-10-26 Operator-run Playwright spec project beside a hashed package
+- ADR-608 2026-10-27 Deterministic-first programme, changelog pilot and baseline-protection briefs on main
+- ADR-609 2026-10-27 Q2 reads archived split sections; F4 bounds an ADR at the next heading
+- ADR-610 2026-10-27 The on-main changelog event block never pushes, and both blocks are run by tests
+- ADR-611 2026-10-27 Sibling plugins are resolved for the repo AND the plugin cache layout
+- ADR-612 2026-10-27 Untitled UI is a token-only CSS kit; a look is a token set
+- ADR-613 2026-10-28 Baseline touched-set: measure first
+- ADR-614 2026-10-29 Measure BP on independent labels before it goes further
+- ADR-615 2026-10-28 Changelog version bump comes from suggest_version_bump, not the model
+- ADR-616 2026-10-28 Keep deliver_pr importable without PyYAML; carry the skipped count into events
+- ADR-617 2026-10-28 A brand comes from the user's claude.ai Design System, not from a token file in th…
+- ADR-618 2026-10-28 Design boundary gate judges the session, not the whole dirty tree
+- ADR-619 2026-10-28 Bundled profile skill-companion-app, no new schema keys
+- ADR-620 2026-10-28 The e2e-run-findings campaign brief and its report live on main
+- ADR-621 2026-10-29 Brief-package Design recomposes from the kit, prose only (Option B)
+- ADR-622 2026-10-29 Harden junit_failures XML parse without a new dependency
+- ADR-623 2026-10-29 Reply-board parts go into kit.css, derived from Untitled UI
+- ADR-624 2026-10-29 Boundary baseline: carry forward on HEAD move, key to the run, fail closed off the…
+- ADR-625 2026-10-29 Second E2E fixture shaped like the real social-engagement skill, selected by envir…
+- ADR-626 2026-10-29 Screenshot capture injects nothing; board states via steps
+- ADR-627 2026-10-29 Guard bare python - in Bash; carry mockup initial state through Plan; clarify buil…
+- ADR-628 2026-10-29 Package intake runs the Project content check and an advisory kit-token check
+- ADR-629 2026-10-29 End-to-end run builds the skill-backed board app; S01-S08 except S03 become hard c…
+- ADR-630 2026-10-29 E2E harness resume identity, lock and stricter checks
+- ADR-631 2026-10-29 Grill-trace gate requires a recorded interview or signed-off equivalent for every…
+- ADR-632 2026-10-31 Baseline-package campaign brief and measurement reports on main
+- ADR-633 2026-10-31 affected_acs declaration, presence-only F11 check
+- ADR-634 2026-10-31 A declared catalog gap is closed by an AC or one allowed reason; 13 ACs added
+- ADR-635 2026-10-31 plan_path on the event, plan stubs, AC lookup
+- ADR-636 2026-10-31 ACs state the promise, FR titles name a capability
+- ADR-637 2026-10-31 Bump transitive pyasn1 0.6.4 to 0.6.5 in shipwright-plan lockfile
+- ADR-638 2026-11-01 Harness does not reload the task page after the modal launched it
+- ADR-639 2026-11-01 S05 compares seed/recorded/ with the package, byte for byte
+- ADR-640 2026-11-01 E2E harness: S02 click on a visible row, S05 scope, fixture from env file, launch…
+- ADR-641 2026-11-01 The social-engagement-real package ships its recorded answers and states the summa…
+- ADR-642 2026-11-01 Mockup sample text matches the length of the recorded answers
+- ADR-643 2026-11-01 Plan copies design-defined detail; contradictions stay with a person
+- ADR-644 2026-11-02 Harness reads the modal's launch command inside a route
+- ADR-645 2026-11-02 Say that merge=union only works in local merges
+- ADR-646 2026-11-02 Plan validation reads plan-side sections when the build config is unseeded
+- ADR-647 2026-11-02 read_playwright derives its path base from the report's own config.rootDir
+- ADR-648 2026-11-02 Let a stack profile name the folders that hold its tests
+- ADR-649 2026-11-02 Warn on empty test roots and let the cross-layer gate name the real cause
+- ADR-650 2026-11-03 Baseline harness checks corrected after run 20; re-check command
+- ADR-651 2026-11-03 Third e2e fixture social-engagement-baseline with brief-derived checklist
+- ADR-652 2026-11-03 surface=native accepts Jest results of a provably native package
+- ADR-653 2026-11-03 OSS scan ignores only its own reports folder
+- ADR-654 2026-11-03 W3 SKIPs when the audited id is a session id, not an iterate run
+- ADR-655 2026-11-04 Autonomous runs resolve screen-vs-section contradictions by rule
+- ADR-656 2026-11-04 Autonomous runs decide the remaining Test/Design/Build gates by rule
+- ADR-657 2026-11-04 Deny python - fed by a closed but empty heredoc
+- ADR-658 2026-11-05 Release manifest sync gains a package_lock_json format
+- ADR-659 2026-11-05 Dormant per-run event drops layout with a ratcheted replay gate
+- ADR-660 2026-11-06 Run the CI test tiers as two parallel jobs behind one fail-closed required check
+- ADR-661 2026-11-06 One assembling event reader with per-file status
+- ADR-662 2026-11-06 Readers, classifiers and the event-log reference guard
+- ADR-663 2026-11-06 One event writer, drops stay dormant
+- ADR-664 2026-11-06 Architecture/convention bullets as per-run drop files
+- ADR-665 2026-11-06 Fold, quarantine and integrity check for event drop files
+- ADR-666 2026-11-06 Loosen the no-wait bound of one Windows-flaky claim test
+- ADR-667 2026-11-06 Windows Tests runs on a PR only when it touches what it tests
+- ADR-668 2026-11-07 Layout sentinel, evidence refusal and merge-base CI check for mixed plugin versions
+- ADR-669 2026-11-07 Whole-system proof, benchmark and rollback rehearsals before the flip
+- ADR-670 2026-11-07 Event drop folds report a stuck file; F11 checks drop ownership and fails closed
+- ADR-671 2026-11-07 A release states what existing projects must do, and the CI checks stay optional
+- ADR-672 2026-11-01 Pre-build AC decision is code, not prose; the operator confirms, or Shipwright dec…
+- ADR-673 2026-11-09 Deterministic-first programme rev 5 and the re-cut changelog pilot
+- ADR-674 2026-11-08 Check the built code against the recorded promise, warning only
+- ADR-675 2026-11-07 A plugin from before the drops campaign does not fail on a drops repo
+- ADR-676 2026-11-07 Three writer fixes before the per-run event files are switched on
+- ADR-677 2026-11-08 Pass the AC claims file on the campaign and Codex review paths
+- ADR-678 2026-11-08 FR scope is 'can it still be split', not a count
+- ADR-679 2026-11-09 fr_split moves criteria with their numbers, records every move in an AC-Move-Map,…
+- ADR-680 2026-11-08 Correct FR-01.05 AC09 to match the guard's fallback
+- ADR-681 2026-11-09 One shared real_moves rule lets a cut criterion read as the same criterion in ever…
+- ADR-682 2026-11-09 Convention: checks in code, interpretation by the AI, code validates every AI output
+- ADR-683 2026-11-09 Deterministic-first briefs record the merged prerequisites
+- ADR-684 2026-11-09 The AC record's order check ignores git's empty separator line, merged-in commits…
+- ADR-685 2026-11-10 The Shipwright monorepo switches its event log to per-run drop files
+- ADR-686 2026-11-11 Point the user guide at the per-run event layout and drop stale dormant wording
+- ADR-687 2026-11-11 The release folds old per-run event files by itself, in its own commit, and never…
+- ADR-688 2026-11-11 One drop-file name rule, order across a rotation, no append to a torn file
+- ADR-689 2026-11-11 Make the iterate prose and the verifier hint layout-neutral
+- ADR-690 2026-11-11 External review: opt-in require-all-reviewers signal
+- ADR-691 2026-11-11 Ordered fall-through routes for the GPT reviewer leg
+- ADR-692 2026-11-11 Advisory WARN at 150 open event drop files
+- ADR-693 2026-11-11 Suite depth from the shared lexer; unbound covers comment is a warning
+- ADR-694 2026-11-12 Verifier and release-notes scripts carry PEP 723 dependency headers
+- ADR-695 2026-11-12 Leadwright follow-ups: G2/G4 audit polish, honest tags, lexer one-line describe
+- ADR-696 2026-11-12 Report-only G4 closing-token audit; tolerant status-less append; project-root eith…
+- ADR-697 2026-11-12 G2 judges each comma part; no automatic skip
+- ADR-698 2026-11-12 Decode git/gh subprocess output as UTF-8 bytes
+- ADR-699 2026-11-13 Event folders move under .shipwright/events/
+- ADR-700 2026-11-13 Dedup the GitHub finding sync against origin too; collect curried it.skipIf declar…
+- ADR-701 2026-11-14 The changelog pilot records its start numbers and a per-plugin LEARNINGS report
+- ADR-703 2026-11-15 Baseline 29 oversize files and trim CLAUDE.md under the cap
+- ADR-704 2026-11-15 Every rule of the constitution has a declared enforcement class, kept in conventio…
+- ADR-705 2026-11-15 The skill-building rule is linked from the agent entry points and its numbers live…
+- ADR-706 2026-11-15 Machine-readable architecture rules in stack profiles
+- ADR-707 2026-11-16 Rendered rules say what is true; reviewer notes are recorded; runners never bypass…
+- ADR-708 2026-11-16 A campaign unit declared complexity is a floor
+- ADR-709 2026-11-16 Architecture-rule lint blocks survive the build phase
+- ADR-710 2026-11-16 Architecture rules rendered into conventions.md by one tool
+- ADR-711 2026-11-16 supabase-nextjs rules: two lint fragments, four instruction-only, examples fixed
+- ADR-712 2026-11-16 ESLint config template for supabase-nextjs scaffolds
+- ADR-713 2026-11-16 Bundled claude-plugin profile with plugin-project architecture rules
+- ADR-714 2026-11-16 Shipwright monorepo project profile with repo-only architecture rules
+- ADR-715 2026-11-16 Code reviewer checks the diff against the architecture rules block
+- ADR-716 2026-11-17 Reviewer-notes and hook-bypass criteria belong to FR-01.11, now AC53 and AC54
+- ADR-717 2026-11-17 Env-var seams for gh and the condensation model
+- ADR-718 2026-11-17 Scratch project, gh stub and trace recorder as stdlib testkit
+- ADR-719 2026-11-17 Replay driver records today's changelog prose, refusals included
+- ADR-720 2026-11-17 Record the rest of today's changelog behaviour, check coverage, seed three regress…
+- ADR-721 2026-11-17 Lock the promises, not only the traces, and hash tests by normalized AST
+- ADR-722 2026-11-18 Harden the promise-lock fingerprint before the lock is written
+- ADR-723 2026-11-19 Infrastructure class for harness tests in the test-tag gate
+- ADR-724 2026-11-19 Seed the infrastructure-test catalog and surface real compliance failures
+- ADR-725 2026-11-19 Reclassify the six testkit meta-test files with covers_none
+- ADR-726 2026-11-20 The security critical-gate fails closed on the prompt-injection report
+- ADR-727 2026-11-20 Root-file pointer is a text stub, not JSON
+- ADR-728 2026-11-20 Advisory skill-surface checks, re-implemented from SkillSpector categories
+- ADR-729 2026-11-21 Reminders: separate local append-only store with one CLI writer
+- ADR-730 2026-11-21 Reminders: one read-only due answer merging reminders and expired triage parks
+- ADR-731 2026-11-21 Review cascade and Codex transport move to GPT-6.2 Sol
+- ADR-732 2026-11-21 One resolver owns the names of the root shipwright_* files
+- ADR-733 2026-11-22 Catalogue the changelog golden freeze test as an infrastructure test
+- ADR-734 2026-11-23 Campaign finalize projects status.json into the main tree for gitignored campaigns
+- ADR-735 2026-11-23 Changelog pilot P8 runs as two units, P8a and P8b
+- ADR-736 2026-11-23 Freeze the changelog pytest config and live prose; record stop-2 decisions F1b, F7…
+- ADR-737 2026-11-23 Freeze the changelog pilot at stop 2 with a reusable lock writer
+- ADR-738 2026-11-23 Deterministic-first skills: the changelog release CLI (prepare, aggregate)
+- ADR-739 2026-11-23 Deterministic-first skills: the changelog release CLI part 2 (sync, commit-and-tag…
+- ADR-740 2026-11-24 Release guard hook before push, merge and release page
+- ADR-741 2026-11-24 Review-tooling tests join the infrastructure-test catalog
+- ADR-742 2026-11-24 release.py push-tag decides the tag push and never runs it
+- ADR-743 2026-11-24 Registry-held ratchet for converted skills
+- ADR-744 2026-11-24 Operator-run conversion check plus JUnit reader; inventory and coverage checks ret…
+- ADR-745 2026-11-24 Flaky-test NEVER rule plus property and differential test guidance
+- ADR-746 2026-11-25 Release preview before write, branch push before PR, default branch from the remote
+- ADR-747 2026-11-26 Changelog release: hand-written entries released, SemVer boundary, PR body from a…
+- ADR-748 2026-11-26 Stop-3 release fixes: tag-only pushes judged by the tag, Step 6 commits what the r…
+- ADR-749 2026-11-27 One resolver object, one pointer-stub recogniser, known-location helpers (R1a)
+- ADR-750 2026-11-27 Root-file paths are joined only by the resolver's path() (R1b)
+- ADR-751 2026-11-28 Count AI-assisted commits via co-author trailers
+- ADR-752 2026-11-28 path() looks in .shipwright/config/ first and refuses a broken layout (R1c-1)
+- ADR-753 2026-11-28 Every reader and writer of a moving root file resolves it through path() (R1c-2)
+- ADR-754 2026-11-28 Every recogniser of a moving root file sees it in both places; labels use name() (…
+- ADR-755 2026-11-28 Historical readers resolve a moving file per commit; the bloat gate fails closed i…
+- ADR-756 2026-11-29 The canonical ignore block re-includes .shipwright/config/ by name pattern; the se…
+- ADR-757 2026-11-28 Ratchet delta wording follows the sign
+- ADR-758 2026-11-28 SBOM render owns the unresolved-license count
+- ADR-759 2026-11-28 One minted run instant feeds audit md, json and dashboard
+- ADR-760 2026-11-28 Capability column next to D7; intent.md as second human-owned file
+- ADR-761 2026-11-28 TOML release manifests by table-scoped line edit with a re-parse check
+- ADR-762 2026-11-28 Optional Capability column after Area; every FR-table reader tolerant
+- ADR-763 2026-11-28 intent.md parser, Scenario paths parser and advisory audit group P
+- ADR-764 2026-11-29 Mint FR-01.23 (install) and FR-01.24 (marketplace update) for CAP-07
+- ADR-765 2026-11-28 Release guard and closing verify accept a proven squash or rebase merge commit (U2…
+- ADR-766 2026-11-28 push-tag proves a squash or rebase merge commit, retags, stops on foreign commits
+- ADR-767 2026-11-28 merge-ready picks the autonomous merge method, pins the head, stops when the base…
+- ADR-768 2026-11-28 The pipeline holds a phase that waits for a merge, and resumes it by re-dispatching
+- ADR-769 2026-11-28 A driven release waits for its PR merge; close-phase runs twice
+- ADR-770 2026-11-30 CI runs every test root in parallel groups from one map
+- ADR-771 2026-11-29 Config-driven diff gate for slow test groups in local F0
+- ADR-772 2026-12-02 Every registered hook runs against the R3 layout in a test; old versions run throu…
+- ADR-773 2026-11-29 Recorded human confirmation via an AskUserQuestion hook
+- ADR-774 2026-11-29 Release guard reads its trunk from the run state and judges what a push sends
+- ADR-775 2026-11-30 Changelog golden tests copy a per-process template scratch project
+- ADR-776 2026-12-02 Split oversize files and move CLAUDE.md detail into linked docs instead of baselining
+- ADR-777 2026-11-30 Diff-driven unit selection for local F0; heavy local runs share F0's host pool
+- ADR-778 2026-11-30 F0 runs the units holding the run's acceptance-criteria tests; lease sized to the…
+- ADR-779 2026-11-30 A failing test is fixed, never listed: known_broken retired, lane ratchet kept
+- ADR-780 2026-11-30 Windows CI legs from the CI group map; cheaper slow shared tests
+- ADR-781 2026-12-01 Admit local test blocks instead of reserving capacity for entire runs
+- ADR-782 2026-12-01 Intent question builder, read page and capability map
+- ADR-783 2026-12-02 Track the plugin-conversion generator campaign brief (rev 6)
+- ADR-784 2026-12-02 Track the agent-docs campaign brief (rev 5)
+- ADR-785 2026-12-02 F0 test step can run in WSL2 through a maintainer tool outside the shipped tree
+- ADR-786 2026-12-02 F0 in WSL cleans up after itself, brings reports back with Windows paths and has o…
+- ADR-787 2026-12-02 Conversion rules in two normative documents
+- ADR-788 2026-12-02 Each module answers LayoutError by its role: gates fail closed, hooks fail open an…
+- ADR-789 2026-12-02 The hook matrix runs the project states (active iterate, armed gate, slash command…
+- ADR-790 2026-12-02 Close the LayoutError gaps before R3: adopt seeder, orchestrator events, audit --o…
+- ADR-791 2026-12-02 rel_at follows path for the working tree, the pre-commit bloat check reads the ind…
+- ADR-792 2026-12-03 migrate_root_files moves the root files into .shipwright/config/ behind a gated, r…
+- ADR-793 2026-12-02 A pending note can be marked breaking
+- ADR-794 2026-12-02 A detached checkout never owns a release run state; autonomy_source says default
+- ADR-795 2026-12-02 Stale trunk stops the release; audit report left alone; merge switch per call
+- ADR-796 2026-12-02 Intent drafted all-assumption; confirmation moves to visible text; records move to…
+- ADR-797 2026-12-02 Change level and the closing summary are decided by code; F11 guards changed confi…
+- ADR-798 2026-12-02 Drift of criteria is found by wording in code: D1 term burst + order-free centroid…
+- ADR-799 2026-12-02 Derived decision indexes are minted only when they have something to list
+- ADR-800 2026-12-02 The golden replay runs the live merge line (D116)
+- ADR-801 2026-12-02 A hand release does not start over a running automatic release
+- ADR-802 2026-12-02 Bump lighthouse and ws in the perf runner
+- ADR-803 2026-12-03 Merge readiness tool: a verdict, never a merge
+- ADR-804 2026-12-03 Per-review attestation state and a report-only refresh tool
+- ADR-805 2026-12-03 One Disposition line per finding and a read-only closure check
+- ADR-806 2026-12-03 One checked definition file per plugin for generated conversions
+- ADR-807 2026-12-03 Restored conversion tooling driven by the plugin definition
+- ADR-808 2026-12-03 Generator init writes T0 only and a durable gate hold keeps the loop open
+- ADR-809 2026-12-03 Gate-1 document and the decisions file
+- ADR-810 2026-12-03 Appending units to a running campaign loop, and the generator extend
+- ADR-811 2026-12-03 Conversion stop rules, fix-wave checker, closure and final report
+- ADR-812 2026-12-03 R3-0: the path resolver gets an off-by-default writer switch and the root_after_fl…
+- ADR-813 2026-12-03 R3-3: close and harden the new place
+- ADR-814 2026-12-03 R3-2: the writers of the moving files create their new folder
+- ADR-815 2026-12-03 The release audit reports its failing findings without blocking the release
+- ADR-816 2026-12-03 Recompute-equality gate for intent confirmation records
+- ADR-817 2026-12-04 Changelog run harness build, collect and report in shared/testkit
+- ADR-818 2026-12-04 Flip the root files into .shipwright/config in release 0.38.0

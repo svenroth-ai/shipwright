@@ -1,0 +1,10 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "FR-01.11 AC112 and AC113 are present, faithful and in scope. _split_answer accepts a label in its JSON-quoted form only when the label holds ', ' or a quote and that form is in the answer; typed comments stay free text. The accept-or-reject non-goal wording follows the final multi flag in both builders; the pick-list wording is unchanged. No German sidecar, golden or frozen file touched; nothing else in the hook or gate changed. A label named inside a typed comment can still be matched as ticked: that predates this change and the answer is still recorded as an edit.",
+  "ac_verdicts": [
+    {"ac": "AC112", "verdict": "matches", "diff_location": "shared/scripts/lib/intent_confirmation.py:172", "reason": "A ticked label sent as a JSON string is matched in that form and removed with its own quotes; typed text remains as other_text with action edit.", "weakens": false},
+    {"ac": "AC113", "verdict": "matches", "diff_location": "shared/scripts/lib/intent_question_visible.py:83", "reason": "Both builders pick the accept-or-reject wording from the final multi flag; it mentions neither ticking nor dropping.", "weakens": false}
+  ]
+}

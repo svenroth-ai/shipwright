@@ -24,6 +24,8 @@ from lib.decision_log_index import (
     render_decision_log_index,
 )
 
+pytestmark = pytest.mark.covers("FR-01.11/AC115")
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -94,7 +96,7 @@ def test_cli_regenerates_the_index(tmp_path):
     )
     assert proc.returncode == 0, proc.stderr
     index = (tmp_path / DECISION_LOG_PATH).parent / DECISION_LOG_INDEX_FILENAME
-    assert "- [ADR-090 — X]" in index.read_text(encoding="utf-8")
+    assert "- ADR-090 undated X" in index.read_text(encoding="utf-8")
 
 
 def test_cli_on_a_repo_without_a_decision_log_creates_nothing(tmp_path):

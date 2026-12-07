@@ -37,7 +37,9 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.adr_index import ADR_SPEC_FOLDER, refresh_best_effort, regen_command_resolved  # noqa: E402
-from lib.churn_merge import ADR_INDEX, DECISION_LOG_INDEX, is_campaign_status  # noqa: E402
+from lib.churn_merge import (  # noqa: E402
+    ADR_INDEX, DECISION_LOG_INDEX, DECISION_LOG_SUPERSEDED_INDEX, is_campaign_status,
+)
 from lib.decision_log_index import (  # noqa: E402
     DECISION_LOG_PATH,
     refresh_best_effort as dli_refresh_best_effort,
@@ -230,6 +232,11 @@ def regenerate_after_merge(
         project_root, git, steps, label="decision-log-index", path=DECISION_LOG_INDEX,
         source=DECISION_LOG_PATH, refresh=dli_refresh_best_effort,
         regen_hint=dli_regen_command_resolved(),
+    )
+    _refresh_and_stage_index(
+        project_root, git, steps, label="decision-log-superseded-index",
+        path=DECISION_LOG_SUPERSEDED_INDEX, source=DECISION_LOG_PATH,
+        refresh=dli_refresh_best_effort, regen_hint=dli_regen_command_resolved(),
     )
 
     # `git diff --cached --quiet` exits 1 when there ARE staged changes.

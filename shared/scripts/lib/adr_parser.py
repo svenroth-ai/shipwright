@@ -69,6 +69,8 @@ _LABEL_ALIASES: dict[str, str] = {
     "rejected": "rejected",
     "alternatives": "rejected",
     "status": "status",
+    "supersedes": "supersedes",
+    "superseded by": "superseded_by",
     "date": "date",
     "section": "section",
     "commit": "commit",

@@ -93,6 +93,21 @@ def _recording(run, trace: list):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the tool; an in-process caller (a test) gets ``sys.path`` and the modules the plugin imports back as they were."""
+    path_before, modules_before = list(sys.path), set(sys.modules)
+    try:
+        return _main(argv)
+    finally:
+        sys.path[:] = path_before
+        plugin = str(_compliance(_REPO))
+        for name in set(sys.modules) - modules_before:
+            mod = sys.modules.get(name)
+            where = [str(getattr(mod, "__file__", "") or "")] + [str(p) for p in getattr(mod, "__path__", [])]
+            if name.split(".")[0] in ("scripts", "lib") and any(w.startswith(plugin) for w in where):  # only what the plugin brought in; shared/scripts/lib stays
+                del sys.modules[name]
+
+
+def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--project-root", required=True)
     ap.add_argument("--fr", action="append", default=[])

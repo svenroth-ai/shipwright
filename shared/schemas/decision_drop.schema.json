@@ -70,6 +70,12 @@
       "default": "none",
       "description": "Drives the architecture.md / conventions.md follow-up append in aggregate_decisions.py."
     },
+    "supersedes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^ADR-[0-9]+$" },
+      "description": "Optional ids of released decisions this one replaces. The aggregator marks each superseded, or keeps the drop and reports it."
+    },
     "spec_ref": {
       "type": "string",
       "description": "Optional path (relative to project root) to a long-form ADR spec under `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` (named by run_id, never a hand-guessed number). Aggregator renders the link as `**Details:** [filename](../planning/adr/...)` underneath the ADR's body bullets."

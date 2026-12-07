@@ -6,15 +6,28 @@ context-loading discipline.
 ## Pre-Scout Layer 1 — Always Load (read in Step B2)
 
 1. `.shipwright/config/shipwright_run_config.json` — project metadata, profile, completed sections
+1a. Size ceiling of the always-loaded docs (agent-docs C2) — run it BEFORE reading any of steps 2-5; a successful exit (0) is the prerequisite for those reads:
+    ```bash
+    uv run "{shared_root}/scripts/tools/check_agent_doc_ceiling.py" --project-root "{project_root}"
+    ```
+    Each row is one always-loaded doc with its bytes against the ceiling. A row with `exceeds: true`
+    carries a `note` ("read about K of N bytes of {path} - not fully read"; K is the ceiling, an
+    estimate of one `Read`, not a measurement): one `Read` does not cover that doc, so read it via
+    `offset`/`limit` or say that note instead of proceeding as if it was seen whole. Sizes are working-copy
+    bytes. **Exit 0:** show the report and continue (report only is the default for every project). **Exit 1:**
+    the project set `agent_doc_ceiling.blocking: true` in its iterate config (the file the report names as `blocking_source`) and a doc is over
+    the ceiling or could not be measured: stop before reading the docs and trim or fix them first. **Exit 2:** the
+    shipped section or the project override is unreadable (`error` on stderr): stop and fix the config; never read
+    on as if the check passed.
 2. `CLAUDE.md` — project conventions, stack, commands
 3. `.shipwright/agent_docs/conventions.md` — coding standards, naming, patterns
-4. `.shipwright/agent_docs/decision_log_index.md` — a compact index of every
-   architectural decision (title + one-line summary + heading anchor),
-   ~13x smaller than the log itself. Read this by default, not the full
+4. `.shipwright/agent_docs/decision_log_index.md` — the architectural decisions
+   in force, one `ADR-NNN date title` row each (replaced and retired ones are
+   in `decision_log_index_superseded.md`: history, not rules). Read this by default, not the full
    `decision_log.md` — a single `Read` call caps at 2,000 lines and the log
    already exceeds it. Read a full entry from
-   `.shipwright/agent_docs/decision_log.md` only when the index title or
-   supersession note matches this run's scope, or an `ADR-NNN` is already
+   `.shipwright/agent_docs/decision_log.md` only when the index title
+   matches this run's scope, or an `ADR-NNN` is already
    cited in loaded context — grep the `### ADR-NNN` heading, or an
    offset/limit `Read`, never the whole file. If the index has no matching
    entry, grep `decision_log.md` directly for the relevant heading before

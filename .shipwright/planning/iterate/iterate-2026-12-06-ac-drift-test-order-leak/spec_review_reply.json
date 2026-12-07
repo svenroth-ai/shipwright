@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Each requirement in the brief and plan.md maps to the diff: fix at the tool source (main wraps _main, restores sys.path and removes newly imported scripts/lib modules), CLI unchanged, regression test runs the two files in order in a subprocess. No out-of-scope behaviour."}

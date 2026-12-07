@@ -51,7 +51,7 @@ def coverage_for(report: Any, scope: str) -> Coverage:
     """Classify complete coverage for a named lifecycle authority scope."""
     if scope == "merge":
         expected, not_applicable = MERGE_GROUPS, frozenset({"E"})
-    elif scope in {"branch_feedback", "release"}:
+    elif scope in {"branch_feedback", "release", "candidate"}:
         expected, not_applicable = ALL_GROUPS, frozenset()
     else:
         raise ValueError(f"unknown compliance lifecycle scope: {scope!r}")
@@ -67,5 +67,8 @@ def coverage_for(report: Any, scope: str) -> Coverage:
 
 
 def may_mirror(coverage: Coverage) -> bool:
-    """Only an authoritative, fully-covered merge/release may change triage."""
+    """Only an authoritative, fully-covered merge/release may change triage.
+
+    ``candidate`` (the release audit run on the working tree before the release commit) and ``branch_feedback`` report
+    and never mirror or dismiss."""
     return coverage.scope in {"merge", "release"} and coverage.complete

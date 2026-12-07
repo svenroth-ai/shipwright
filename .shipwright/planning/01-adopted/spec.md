@@ -792,17 +792,17 @@ _Where the work detail lives_ at the end of this document.
   failing the audit.
 - (E) [AC07] Given the cross-check can be run on demand and every release also checks
   itself, when any evidence document is read, then that document names the check
-  recorded for the latest release that has one (which release, which commit the check
-  ran on, and how many findings were open; a release records its check after it is made,
-  so the documents shipped with a release carry the previous release's check until the
-  next release) and says so when that check could not be confirmed, while a check
-  someone ran on demand is shown beside it and never replaces it; a release goes out
-  whatever the check found, and a check that failed or did not finish is recorded and
-  raised as a card instead of stopping it. Where no release check exists yet, the
-  document states when the cross-check last happened, or states that it never has, so a
-  reader can judge how much the evidence is worth instead of assuming it was checked. A
-  cross-check restricted to part of the project says so, and the answer survives a fresh
-  copy of the project.
+  recorded for the release it ships with (which release, which commit the check ran on,
+  and how many findings were open; a release runs its check before it is made, so the
+  documents shipped with a release carry that release's own check) and says so when that
+  check could not be confirmed, or when the check of the release before it could not,
+  while a check someone ran on demand is shown beside it and never replaces it; a
+  release goes out whatever the check found, and a check that failed or did not finish
+  is recorded and raised as a card instead of stopping it. Where no release check exists
+  yet, the document states when the cross-check last happened, or states that it never
+  has, so a reader can judge how much the evidence is worth instead of assuming it was
+  checked. A cross-check restricted to part of the project says so, and the answer
+  survives a fresh copy of the project.
 - (E) [AC08] Given the evidence is read as a record of the project, when it is relied
   on, then it covers only what the project actually recorded — a change that
   recorded nothing about the requirement it touched does not appear, so the
@@ -1277,6 +1277,16 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-06-g11-binding-analysis)
 - (E) [AC110] Given a plugin conversion campaign whose first unit has sorted the tests, when the panel unit runs, then every test no rule places (a candidate) goes once to three reviewers (an internal one, GPT and GLM) each answering only in a fixed form, a test is proposed for removal only when all three say remove and the shared eligibility check still agrees on the merge tree, any split, missing, late or off-form answer, refusal, unclear source or exhausted budget leaves the test for later, outside reviewers are asked only under a permission committed on the main branch (otherwise none is called), and the sealed record of the panel is part of the gate document's check code so an edit after the merge fails the decisions; a campaign started before the panel is read unchanged and never extended with a test removal.
   (iterate-2026-12-06-g12-panel)
+- (E) [AC111] Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.
+  (iterate-2026-12-06-c2-size-ceiling)
+- (E) [AC112] Given a person ticks several non-goals in a confirmation question about the product intent, when the wording of a ticked item holds a comma or quotation marks and the answer therefore arrives with that item in quotation marks, then every ticked item is recorded as ticked and the answer is not mistaken for a typed comment, while a comment the person typed is still recorded as a comment.
+  (iterate-2026-12-06-intent-multiselect-quotes)
+- (E) [AC113] Given non-goals are asked as one accept or reject question instead of a list to tick, when the question is shown in English or German, then its wording asks for that one decision and says nothing about ticking or about unticked items being dropped.
+  (iterate-2026-12-06-intent-multiselect-quotes)
+- (E) [AC114] Given a project that records its architecture decisions with Shipwright, when a new decision is recorded as replacing earlier ones, then the new entry names what it replaces and each replaced entry is marked superseded and names its successor, and recording is refused, with nothing changed, when a named earlier decision does not exist or has already been replaced.
+  (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
+  (iterate-2026-12-07-a2-adr-superseded-index)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

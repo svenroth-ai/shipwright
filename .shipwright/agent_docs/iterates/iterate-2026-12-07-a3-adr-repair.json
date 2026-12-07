@@ -1,0 +1,97 @@
+{
+  "run_id": "iterate-2026-12-07-a3-adr-repair",
+  "date": "2026-12-07T05:59:40.329837Z",
+  "event_at": "2026-12-07T05:59:21.707038+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-agent-docs--A3",
+  "spec": ".shipwright/planning/iterate/2026-12-07-a3-adr-repair.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-a3-adr-repair",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "entries hidden by an unclosed code block become readable, line endings kept, repeatable",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_apply_repairs_the_log_keeps_line_endings_and_is_repeatable PASSED"
+      },
+      {
+        "behavior": "an already closed block gets no second fence",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_a_block_that_is_already_closed_gets_no_second_fence PASSED"
+      },
+      {
+        "behavior": "closing after an unterminated last line",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_closing_after_a_last_line_without_newline_is_repeatable PASSED"
+      },
+      {
+        "behavior": "a dry run writes nothing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_dry_run_writes_nothing PASSED"
+      },
+      {
+        "behavior": "a malformed plan is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_a_malformed_plan_is_refused_not_crashed PASSED"
+      },
+      {
+        "behavior": "a link with an entry not in force is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_a_link_with_an_entry_that_is_not_in_force_is_refused PASSED"
+      },
+      {
+        "behavior": "a stub never drops a link",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_a_stub_never_drops_a_link_only_the_copy_carries PASSED"
+      },
+      {
+        "behavior": "a successor keeps its earlier link",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_a_successor_keeps_the_link_it_already_had PASSED"
+      },
+      {
+        "behavior": "this repo's copies are stubs pointing at originals",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_the_duplicates_of_this_repo_point_at_their_originals PASSED"
+      },
+      {
+        "behavior": "no two entries of this repo have identical bodies",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_no_two_entries_of_this_repo_have_identical_bodies PASSED"
+      },
+      {
+        "behavior": "status and supersession audits pass on this repo",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_repair_decision_log.py::test_f2_and_f3_pass_on_this_repo PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev python -m pytest shared/tests/test_repair_decision_log.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-a3-adr-repair/a3-junit.xml",
+    "exit_code": 0,
+    "tests_run": 28,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-a3-adr-repair/surface_verification.log",
+    "timestamp": "2026-12-07T05:58:57.233Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
