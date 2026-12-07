@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from conversion_removal_helpers import A, ONE, T, T0, Camp, git, write  # noqa: E402
+from conversion_removal_helpers import A, B, ONE, T, T0, TWO, Camp, git, without_a, without_b, write  # noqa: E402
 from lib import conversion_decisions  # noqa: E402
 from lib.conversion_removal_basis import deletion_problems, edit_problems  # noqa: E402
 from lib.conversion_closure import MEASURES  # noqa: E402
@@ -132,3 +132,39 @@ def test_another_t0_folder_is_not_taken(tmp_path):
     camp = Camp(tmp_path)
     uid = camp.branch(A, {FILE: None})
     assert camp.check(uid, "--t0-dir", "docs")[0] == 2
+
+
+def _at_merge(camp: Camp, uid: str, sha: str | None = None):
+    """The check step 3g runs: from the unit's head, without --run-id, on the tree the merge would produce."""
+    git(camp.root, "switch", "-q", f"wt-{uid[3:]}")
+    done = camp.wave("check", "--unit", uid, "--merge-tree", sha or git(camp.root, "rev-parse", "HEAD"))
+    return done.returncode, json.loads(done.stdout) if done.stdout.startswith("{") else {"error": done.stderr}
+
+
+def test_the_check_at_merge_time_judges_the_merged_tree_without_moving_the_head(tmp_path):
+    camp = Camp(tmp_path)
+    uid = camp.branch(A, {FILE: None})
+    camp.on_main({"notes.txt": "unrelated\n"})
+    assert camp.check(uid)[0] == 1   # the branch is behind main, which only the merge-tree check accepts
+    code, out = _at_merge(camp, uid)
+    assert (code, out["refusals"]) == (0, [])
+    assert _at_merge(camp, uid, "0" * 40)[0] == 2
+
+
+def test_two_removals_of_the_last_two_tests_of_a_module_cannot_both_merge(tmp_path):
+    camp = Camp(tmp_path, {"test_cand_a.py": TWO})
+    first = camp.branch(A, {FILE: without_a()})
+    second = camp.branch(B, {FILE: without_b()})
+    camp.merge(first)
+    code, out = _at_merge(camp, second)
+    assert code != 0, out
+
+
+def test_an_event_drop_keyed_by_the_units_worktree_and_the_runs_spec_may_come_along(tmp_path):
+    camp = Camp(tmp_path)
+    row = camp.rows[A]
+    uid = camp.branch(A, {FILE: None, f".shipwright/events/drops/campaign-dfp-acme--Wt-{row}--ab--cd.jsonl": "{}\n",
+                          f".shipwright/planning/iterate/2026-12-07-run-{row}.md": "# spec\n"})
+    assert camp.check(uid)[0] == 0
+    other = camp.branch(A, {FILE: None, ".shipwright/events/drops/campaign-dfp-acme--Wt-T-99--ab--cd.jsonl": "{}\n"})
+    assert camp.check(other)[0] == 1

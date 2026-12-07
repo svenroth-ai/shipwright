@@ -75,6 +75,9 @@ def test_a_row_that_contradicts_the_tree_is_a_problem():
            "absent_at_merge": False, "recorded": {"outcome": "removed", "test": A, "note": "n"}}
     _lines, problems = section({"ran": True, "removals": [row], "kept": [], "lonely": ["plugins/acme/scripts/lib/lonely.py"]})
     assert any("still there after the merge" in p for p in problems) and any("no running test exercises" in p for p in problems)
+    gone_before = {**row, "present_now": False, "absent_at_merge": True, "absent_before": True}
+    lines, problems = section({"ran": True, "removals": [gone_before], "kept": []})
+    assert any("already gone before" in p for p in problems) and "Removed: 0. Left for later: 0. Undone after removal: 0." in lines
 
 
 def test_a_panel_that_did_not_run_is_said_and_a_campaign_without_one_says_nothing():

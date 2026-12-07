@@ -126,7 +126,7 @@ class Camp:
         write(self.root, f"{T0}/removed/{row}.json", json.dumps(data))
         items = [{"ac": "FR-09.01/AC01", "kind": "unchanged"}] if ac is None else ac
         write(self.root, f".shipwright/planning/iterate/{RUN}{row}/ac-record.jsonl", json.dumps({"seq": 1, "items": items}) + "\n")
-        self._commit(f"remove {row}")
+        self._commit(f"remove {row}\n\nRun-ID: {RUN}{row}")
         return f"Wt-{row}"
 
     def wave(self, *args: str) -> subprocess.CompletedProcess:

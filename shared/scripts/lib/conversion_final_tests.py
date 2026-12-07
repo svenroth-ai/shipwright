@@ -39,6 +39,9 @@ def _outcome(row: dict, problems: list[str]) -> str:
     if not row["absent_at_merge"]:
         problems.append(f"{where}: recorded as removed, but the test was still there after the merge")
         return "recorded as removed, still there"
+    if row.get("absent_before"):
+        problems.append(f"{where}: recorded as removed, but the test was already gone before this unit's merge")
+        return "not removed by this unit: it was already gone"
     return "undone: the test is back" if row["present_now"] else "removed"
 
 

@@ -1425,10 +1425,10 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            unit_status_at_merge=$(jq -r --arg id "{id}" '.units[] | select(.id == $id) | .status' \
              "{project_root}/.shipwright/loop_state.json") || STRICT-STOP
            [ "$unit_status_at_merge" = "merging" ] || STRICT-STOP
+           [[ "{id}" != Wt-T-* ]] || (cd "$unit_wt" && <the check command in this unit's spec, without its --run-id> --unit "{id}" --merge-tree "$head_sha") || STRICT-STOP   # test removal: judged again on the tree this merge produces (campaign-step-gate-hold.md)
            gh pr merge "$pr_url" --squash --delete-branch $head_pin || STRICT-STOP
-           #   a merge refusal (e.g. $head_pin no longer matches the remote tip)
-           #   must STOP, not fall through to an unbounded wait for a state that
-           #   will never arrive (R3 doubt-round, round 2, low).
+           #   a merge refusal (e.g. $head_pin no longer matches the remote tip) must STOP, not fall
+           #   through to an unbounded wait for a state that never arrives (R3 doubt-round, round 2, low).
            for i in $(seq 1 60); do
              [ "$(gh pr view "$pr_url" --json state -q .state)" = "MERGED" ] && break
              sleep 5

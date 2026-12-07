@@ -15,6 +15,7 @@ from pathlib import Path
 
 from conversion_report import Unusable
 from conversion_wave_inputs import parse_json, rel_in, same_as_head
+from conversion_wave_merge_tree import merged_commit, run_id_of
 from lib import conversion_panel as panel_flow
 from lib import conversion_panel_auth as auth
 from lib import conversion_panel_dossier as doss
@@ -128,8 +129,6 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     """The facts ``lib.conversion_wave_removal.check`` reads, plus ``inputs`` (what the verdict was checked with)."""
     if a.change or a.removals or a.use_pin or a.golden_dir or a.base not in _BASES:
         raise Unusable("a test-removal unit is checked from git against origin/main only: --change, --removals, --golden-dir, --use-pin and another --base are refused")
-    if not (a.run_id and _RUN_ID.match(a.run_id)):
-        raise Unusable("a test-removal unit is checked with its own --run-id: only that run's records may come with the removal")
     rec = record.get("panel")
     if rec is None:
         raise Unusable("decisions.resolved.json holds no panel record: this campaign removes no test (Tq did not merge, or extend ran before the panel)")
@@ -145,9 +144,18 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     if t0_rel != f".shipwright/planning/campaigns/{campaign.name}-t0":
         raise Unusable(f"--t0-dir {t0} is not the T0 folder of the campaign {campaign.name} inside {root}: a removal reads its lists from that folder only")
     base, head = _base_commit(root), collect.head_commit(root)
-    base_view, head_view = open_view(root, base), open_view(root, head)
+    if a.merge_tree and a.merge_tree != head:
+        raise Unusable(f"--merge-tree names {a.merge_tree[:12]}, but {root} is at {head[:12]}: check out the pinned head first")
+    run_id = a.run_id or (run_id_of(root, base, head) if a.merge_tree else None)
+    if not (run_id and _RUN_ID.match(run_id)):
+        raise Unusable("a test-removal unit is checked with its own --run-id: only that run's records may come with the removal")
+    head_view = open_view(root, head)
     for path, what in ((Path(a.definition), "the definition"), (root / definition["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list")):
         same_as_head(root, head_view, path.resolve(), what)
+    if a.merge_tree:   # from here on HEAD is what the squash would put on main
+        head = merged_commit(root, base, head)
+        head_view = open_view(root, head)
+    base_view = open_view(root, base)
     blocked = _panel_problems(root, state, rec, base, base_view, t0_rel, test)
     listed = parse_json(base_view.read(f"{t0_rel}/orphans.json"), "orphans.json on the base")
     if listed is None:
@@ -176,7 +184,7 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             problems = [f"{rel} is deleted although it holds other tests"]
         else:
             problems = deletion_problems(base_view.read(rel) or "", test)
-    ac_rel = f".shipwright/planning/iterate/{a.run_id}/ac-record.jsonl"
+    ac_rel = f".shipwright/planning/iterate/{run_id}/ac-record.jsonl"
     bloat_head, bloat_base = _sp.rel_at("bloat_baseline", head, root), _sp.rel_at("bloat_baseline", base, root)
     protected = {rel_in(root, a.definition) or "", definition["findings_file"]}
     for view in (base_view, head_view):
@@ -186,10 +194,11 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             "closure_ok": closure_ok, "head_contains_base": _ancestor(root, base, head),
             "later": _later_reasons(definition, root, rec, test, base, base_view, idx, orphans, pinned),
             "removed": removed, "lost_ids": sorted(base_ids - head_ids), "new_ids": sorted(head_ids - base_ids), "lonely": lonely, "edit_problems": problems,
-            "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": a.run_id,
+            "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": run_id,
+            "worktree_key": f"campaign-{campaign.name}--{a.unit}"[:80],
             "row_data": parse_json(head_view.read(f"{t0_rel}/removed/{row}.json"), "the removal row at HEAD"), "scope_frs": definition["scope_frs"],
-            "ac_items": collect.ac_items(root, head, a.run_id) if ac_rel in changed else [],
+            "ac_items": collect.ac_items(root, head, run_id) if ac_rel in changed else [],
             "bloat": {"before": (parse_json(base_view.read(bloat_base), bloat_base) or {}).get("entries", []),
                       "after": (parse_json(head_view.read(bloat_head), bloat_head) or {}).get("entries", [])},
             "file_lines": {p: len((head_view.read(p) or "").splitlines()) for p, s in changed.items() if s != "D" and p.endswith(".py")},
-            "inputs": {"base": base, "head": head, "t0_dir": t0_rel, "campaign_dir": str(campaign), "definition": a.definition, "run_id": a.run_id}}
+            "inputs": {"base": base, "head": head, "t0_dir": t0_rel, "campaign_dir": str(campaign), "definition": a.definition, "run_id": run_id}}

@@ -235,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--unit", help="check: the wave unit id, Wf-F-nn, Ww-W-nn or Wt-T-nn")
     ap.add_argument("--base", help="check: the ref the change is read against (default origin/main)")
     ap.add_argument("--run-id")
+    ap.add_argument("--merge-tree", help="check, Wt units only: the pinned head; judge the tree its merge into origin/main would produce")
     ap.add_argument("--removals", help="check: a JSON list [{row, promise_test?}] naming the row a deletion belongs to")
     ap.add_argument("--change", help="check: a ready change JSON instead of reading git")
     ap.add_argument("--golden-dir")
