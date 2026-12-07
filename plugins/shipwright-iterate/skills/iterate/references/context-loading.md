@@ -17,8 +17,10 @@ context-loading discipline.
     bytes. **Exit 0:** show the report and continue (report only is the default for every project). **Exit 1:**
     the project set `agent_doc_ceiling.blocking: true` in its iterate config (the file the report names as `blocking_source`) and a doc is over
     the ceiling or could not be measured: stop before reading the docs and trim or fix them first. **Exit 2:** the
-    shipped section or the project override is unreadable (`error` on stderr): stop and fix the config; never read
-    on as if the check passed.
+    shipped section or the project's iterate config is unreadable, or the project root is not a directory (`error`
+    on stderr; a broken iterate config does this in any project): stop and fix the cause; never read on as if the
+    check passed. The `--blocking` / `--report-only` flags are for the operator: never add one to get past a stop.
+    `CLAUDE.md` and the constitution are already in context when this runs, so for them the row is a size report.
 2. `CLAUDE.md` — project conventions, stack, commands
 3. `.shipwright/agent_docs/conventions.md` — coding standards, naming, patterns
 4. `.shipwright/agent_docs/decision_log_index.md` — the architectural decisions

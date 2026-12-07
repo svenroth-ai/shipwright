@@ -112,12 +112,6 @@ def parse_bullet(name: str, content: str, path: Path | None = None) -> Bullet | 
     return Bullet(m.group(1), m.group(2), text, path or Path(name))
 
 
-def fold_named(text: str, filename: str, items: list[tuple[str, str]]) -> str:
-    """``text`` with bullets given as ``(file name, content)`` pairs added (e.g. read at a git base)."""
-    parsed = [b for b in (parse_bullet(n, c) for n, c in items) if b]
-    return _fold_text(text, filename, sorted(parsed, key=_sort_key))
-
-
 def pending(project_root: Path | str, target: str | None = None) -> tuple[list[Bullet], list[str]]:
     """``(bullets, skipped_names)`` -- valid pending bullets oldest first, and the names ignored.
 

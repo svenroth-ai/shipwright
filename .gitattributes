@@ -37,8 +37,8 @@ shipwright_events.jsonl merge=union
 .shipwright/agent_docs/architecture.md merge=union
 .shipwright/agent_docs/conventions.md merge=union
 
-# This repository only (agent-docs B2, B3): both documents are edited prose now and nothing appends dated lines to
-# them (notes go to the doc inbox; the remaining Learnings list is closed and only shrinks), so two parallel edits
+# This repository only (agent-docs B2-B4): both documents are edited prose now and nothing appends dated lines to
+# them (notes go to the doc inbox and neither holds a dated list), so two parallel edits
 # of one sentence, or an edit next to a removal, must conflict. The lines above stay on purpose: the iterate
 # self-heal (lib/gitattributes_selfheal) re-appends `merge=union` when no line declares it. The later line wins.
 .shipwright/agent_docs/architecture.md merge=text

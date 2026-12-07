@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** spec \u00b7 **Severity** high  \n   **File:line** `shared/tests/test_agent_docs_this_repo.py:33`  \n   **Finding** The diff adds a test requiring the history lists to be gone, but it contains no changes to either agent document and no disposition ledger. It also contains no deletion of `scripts/distil_agent_doc.py` or the one-time distillation tests. The supplied changes therefore leave the core distillation work undelivered.  \n   **Suggestion** Commit the ledger with exactly one disposition per learning, update both documents, and remove the one-time tooling and its tests. Verify the generated block and both document sizes with the repository\u2019s blocking configuration.\n\n2. **Category** spec \u00b7 **Severity** medium  \n   **File:line** `shared/scripts/tools/check_agent_doc_shape.py:80`  \n   **Finding** AC128 says a project must never fail for an entry it already had. In `--all` mode, `base` is `None` and the closed-list check uses the bullet\u2019s date as a proxy for when it was added. An unchanged, committed entry dated after the closure cutoff still fails. The new compatibility test uses July 2026 entries, so it misses this case.  \n   **Suggestion** Compare closed lists against a git baseline when one is available, including in `--all` mode. When no baseline is available, report that the closed-list comparison was skipped and continue checking waiting notes. Add a test with a committed, unchanged entry dated after the cutoff.\n\n3. **Category** bug \u00b7 **Severity** medium  \n   **File:line** `shared/scripts/tools/check_agent_doc_shape.py:76`  \n   **Finding** The standalone shape CLI swallows `GitReadError` from `waiting_notes` and relies on the separate budget gate to report it. If the base inbox read fails but the closed-list reads succeed, the CLI can return exit 0 without validating any waiting notes.  \n   **Suggestion** Report the inbox read failure from the shape CLI and return a nonzero status. Add a test that makes the base inbox read fail while leaving the closed-list reads intact.\n\n**Overall assessment: ship-with-fixes.** The note-only validation approach fits the specification. The supplied diff still needs the distillation artifacts and the two shape-check fixes. This review was limited to the supplied diff because workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec | Severity: medium | File: diff (whole)\n  Finding: The diff contains no change to this repository's own `.shipwright/agent_docs/architecture.md` / `conventions.md` (the actual distillation of the 601 learnings), no committed disposition ledger, and no deletion of the one-time distillation tool (`scripts/distil_agent_doc.py`) or its tests. Three acceptance criteria (\"every bullet has exactly one disposition in the committed ledger\", \"both documents hold no dated bullet\", \"the one-time distillation tools and their tests are removed\") are only indirectly witnessed by the new `test_agent_docs_this_repo.py` asserts. If the doc edits / ledger / tool deletion live in a different commit, that must be stated; as presented, the ACs are not implemented here.\n  Suggestion: Include the doc distillation, the ledger file, and the removal of `distil_agent_doc.py` + its tests in this change set (or point to the commits that carry them).\n\n- Category: bug | Severity: medium | File: shared/scripts/tools/check_agent_doc_shape.py (find_violations, `except GitReadError: notes = []  # reported by the budget gate`)\n  Finding: When the git base cannot be read, the shape gate silently drops all waiting notes and passes with zero violations. That is correct when the budget gate runs alongside (it reports the read failure), but the shape CLI is a standalone tool (\"gives you the same check by hand\") \u2014 run alone, an unreadable base yields a clean exit 0 with no indication, a fail-open path the old code explicitly avoided (\"reported once, by the closed-list check below\").\n  Suggestion: Emit the read-failure as a violation (or at least a stderr warning) in the shape tool itself instead of relying on the sibling gate to surface it.\n\n- Category: regression | Severity: low | File: shared/scripts/lib/agent_doc_budget.py, agent_doc_shape.py, doc_bullets.py, check_agent_doc_budget.py\n  Finding: Several public exports were removed in one step: `over_budget`, `new_over_budget`, `non_canonical`, `new_non_canonical`, `ENFORCED_FROM`, `SHAPE_SECTIONS`, `fold_named`, `_read`, `_base_text`, and the `--since` CLI flags on both tools. Any consumer not visible in the diff (adopted-repo scripts, docs snippets, wrapper tooling pinned to the plugin cache) that imports these breaks at import time. The diff shows the in-repo callers updated, but nothing proves the set of callers is closed.\n  Suggestion: Confirm via a repo-wide (and shipped-plugin) grep that no remaining importer exists; if the removal is intentional, a short removal note in the docs that still referenced `--since` (none seen, but the F2.md command block was rewritten) suffices.\n\n- Category: edge-case | Severity: low | File: shared/scripts/tools/check_agent_doc_budget.py (`waiting_notes`)\n  Finding: Base-vs-new identity is now exact `(filename, exact text)`. A pending note that is *shortened* (a legitimate compaction edit of an already-committed inbox note) becomes \"new\" and is length-judged \u2014 harmless \u2014 but the reverse also holds: a base note whose text was truncated differently or that was renamed while keeping identical text is treated as old regardless of content. This is a behavior change from the previous anchor-based diff; it matches the new tests, so this is acceptable, but worth noting that a reworded note at the same key is now always re-judged, which is stricter than the old forward-only contract (\"a compacting edit that keeps the anchor is not flagged\").\n  Suggestion: Confirm this stricter semantics is intended; the docs still describe forward-only as \"not already at the git base\", which matches.\n\n## Positive checks\n\n- AC128 is well tested: `test_agent_doc_gates_old_lists.py` covers both modes, both F11 verifiers, byte-identical docs after the checks, and the \"reworded old entry\" case.\n- AC117 coverage is preserved and extended (stale-branch re-add test).\n- The rules-block placement regex correctly adds `## Rules` before the fixed heading, and the `_HEADING_RE` path is not confused (HEADING is `## Architecture Rules`, not `## Rules`).\n- The blocking ceiling is set in this repo's iterate config and pinned by `test_the_size_ceiling_is_required_here_and_every_doc_fits`, while the shipped default stays report-only.\n- No security issues: no untrusted-input sinks, no secrets; the new `waiting_notes` git reads go through the existing `blob_*` helpers.\n\nOverall: the gate rewrite, tests, and doc updates are coherent and the acceptance criteria for the checks themselves are solidly covered, but the diff as presented omits the actual distillation artifacts (ledger, doc edits, tool deletion) that the unit exists to produce, and the shape CLI has a fail-open path on an unreadable git base.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b4-distil-learnings",
+    "at": "2026-12-07T19:43:16.075947+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

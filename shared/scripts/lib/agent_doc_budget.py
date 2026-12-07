@@ -1,22 +1,12 @@
-"""Budget + parsing helpers for the always-loaded agent docs.
+"""Limits and parsing helpers for the always-loaded agent docs.
 
-Single source of truth for the "one-line pointer" rule on the three append
-sections — ``## Architecture Updates`` / ``## Convention Updates``
-(architecture.md / conventions.md) and ``## Learnings`` (conventions.md).
+Single source of truth for the "one-line pointer" limit of a doc note, the CLAUDE.md growth cap,
+and the parser of the three dated lists (``## Architecture Updates`` / ``## Convention Updates`` /
+``## Learnings``). The lists are closed (agent-docs B1) and their content is no longer judged (B4):
+the budget gate applies the limit to the notes waiting in the doc inbox.
 
-These docs are always-loaded Layer-1 context: every line costs tokens on every
-future iterate, so each entry must be a one-line "what + pointer", not a
-paragraph. The rule used to be enforced only by a monorepo pytest with a
-date-regex hole (the bold ``- **rule** (iterate-…-slug)`` Learnings form carried
-its date only inside the run-id slug, so it parsed as "undated" and was exempt).
-This module makes the rule a repo-agnostic, hole-free SSoT consumed by:
-
-- ``plugins/shipwright-iterate/tests/test_agent_doc_entry_rules.py`` — monorepo
-  full-corpus, date-cutoff check;
-- ``shared/scripts/tools/check_agent_doc_budget.py`` — repo-agnostic CLI
-  (forward-only vs a git base, or full-corpus);
-- ``verify_iterate_finalization.check_agent_doc_budget`` — the F11 gate, which
-  ships to adopted repos via the plugin cache and so enforces in webui too.
+Consumed by ``tools/check_agent_doc_budget.py`` (and through it the F11 gate), the closed-list
+check of ``tools/check_agent_doc_shape.py``, ``lib/doc_bullets.py`` and ``write_doc_bullet.py``.
 
 All functions are pure (no I/O); the CLI / verifier own the git + file reads.
 """
@@ -38,7 +28,7 @@ ENTRY_MAX_CHARS = 600
 # inline-rationale dumps that bloated adopted repos' CLAUDE.md files.
 CLAUDE_MD_MAX_NEW_LINES = 30
 
-# (filename, section header) for the three always-loaded append sections.
+# (filename, section header) of the three closed dated lists a project may still hold.
 SECTIONS: tuple[tuple[str, str], ...] = (
     ("architecture.md", "## Architecture Updates"),
     ("conventions.md", "## Convention Updates"),
@@ -53,15 +43,9 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 # false-trigger enforcement on an otherwise-undated entry.
 _PAREN_DATE_RE = re.compile(r"\([^)]*?(\d{4})-(\d{2})-(\d{2})[^)]*?\)")
 
-# Leading bold anchor (``- **run_id**`` / ``- **ADR-NNN**``) used to identify an
-# entry across a base→current diff so a re-worded-but-same-entry edit is not
-# seen as "new". Anchored to the START of the entry and shape-restricted to a
-# run_id or ADR-NNN — a bold span ANYWHERE ELSE in the entry (e.g. a date-lead
-# Learnings entry quoting another entry's own ``**Run-ID:**``-style anchor in
-# its prose while describing it) must never qualify: matching an incidental
-# quote lets an unrelated base entry that happens to share the same quote
-# collide with it, and new_over_budget() then reads the collision as "this is
-# an edit of that", skipping the length check entirely
+# Leading bold anchor (``- **run_id**`` / ``- **ADR-NNN**``) used to tell whether two
+# bullets are the same entry. Anchored to the START and shape-restricted: a bold span
+# elsewhere may be prose quoting another entry's anchor
 # (iterate-2026-09-12-agent-doc-budget-anchor-falsematch).
 _LEADING_BOLD_ANCHOR_RE = re.compile(
     r"^- \*\*(iterate-\d{4}-\d{2}-\d{2}-[a-z0-9-]+|ADR-\d{3,4})\*\*"
@@ -103,8 +87,7 @@ def iter_entries(text: str, section_header: str) -> list[str]:
 def entry_date(entry: str) -> date | None:
     """First paren-enclosed ``YYYY-MM-DD`` in ``entry`` (bare OR run-id slug).
 
-    Returns ``None`` for a genuinely undated entry (no parenthesised date),
-    which the budget gate treats as grandfathered legacy.
+    Returns ``None`` for a genuinely undated entry (no parenthesised date).
     """
     for m in _PAREN_DATE_RE.finditer(entry):
         try:
@@ -115,7 +98,7 @@ def entry_date(entry: str) -> date | None:
 
 
 def entry_anchor(entry: str) -> str:
-    """A stable identity for an entry, for a base→current diff.
+    """A stable identity for an entry.
 
     Prefers a LEADING run_id/ADR-NNN bold anchor (``- **run_id**`` /
     ``- **ADR-NNN**``) — a bold span anywhere else in the entry never
@@ -129,33 +112,6 @@ def entry_anchor(entry: str) -> str:
         return m.group(1)
     body = entry[2:].strip() if entry.startswith("- ") else entry.strip()
     return body[:60]
-
-
-def _fmt(entry: str, max_chars: int) -> str:
-    head = entry.splitlines()[0][:80] if entry else ""
-    return f"{len(entry)} chars (> {max_chars}): {head}…"
-
-
-def over_budget(
-    entries: list[str],
-    max_chars: int = ENTRY_MAX_CHARS,
-    enforced_from: date | None = None,
-) -> list[str]:
-    """Dated entries exceeding ``max_chars`` (and ``>= enforced_from`` if set).
-
-    Undated entries (no parenthesised date) are exempt — their authoring date is
-    unknown, so they are treated as grandfathered legacy.
-    """
-    bad: list[str] = []
-    for e in entries:
-        d = entry_date(e)
-        if d is None:
-            continue
-        if enforced_from is not None and d < enforced_from:
-            continue
-        if len(e) > max_chars:
-            bad.append(_fmt(e, max_chars))
-    return bad
 
 
 def claude_md_over_growth(
@@ -178,27 +134,3 @@ def claude_md_over_growth(
         f"always-loaded orientation; state each invariant as one line + an ADR "
         f"pointer and move the rationale into the ADR it cites"
     ]
-
-
-def new_over_budget(
-    current_text: str,
-    base_text: str,
-    section_header: str,
-    max_chars: int = ENTRY_MAX_CHARS,
-) -> list[str]:
-    """Forward-only budget check: entries present in ``current_text`` but not in
-    ``base_text`` (by anchor) that exceed ``max_chars``.
-
-    Repo-agnostic — no date cutoff, so a legacy over-budget entry the author did
-    not touch is never flagged; only a NEW or anchor-changed over-budget entry
-    blocks. (Compacting an existing entry keeps its anchor, so a cleanup edit
-    that shrinks an entry is not flagged.)
-    """
-    base_anchors = {entry_anchor(e) for e in iter_entries(base_text, section_header)}
-    bad: list[str] = []
-    for e in iter_entries(current_text, section_header):
-        if entry_anchor(e) in base_anchors:
-            continue
-        if len(e) > max_chars:
-            bad.append(_fmt(e, max_chars))
-    return bad

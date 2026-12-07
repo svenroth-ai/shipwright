@@ -1,0 +1,71 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "ac": "FR-01.11.AC128",
+      "new_text": "Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.",
+      "files": [
+        "shared/scripts/tools/check_agent_doc_budget.py",
+        "shared/scripts/tools/check_agent_doc_shape.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "unchanged",
+      "ac": "FR-01.11.AC117",
+      "files": [
+        "shared/scripts/tools/check_agent_doc_shape.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC128",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC117",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "unchanged",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 1,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-07-b4-distil-learnings",
+  "bind_id": "agent-docs--B4@2026-12-05T21:42:18.044282+00:00",
+  "exemption_check": "tested against the current diff (6 file(s), 6 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 6
+  }
+}

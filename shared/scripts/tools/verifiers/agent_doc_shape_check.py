@@ -2,10 +2,8 @@
 
 Companion to ``agent_doc_budget_check`` (length). Reuses the shared SSoT
 (``lib.agent_doc_shape``) + the forward-only git-base diff in
-``tools.check_agent_doc_shape`` so "every dated changelog bullet is
-``- **<run_id|ADR-NNN>** (date): <Impact> — <sentence>. → <pointer>``" enforces
-at finalize in EVERY repo (adopted repos via the plugin cache). Only
-NEW/anchor-changed entries block (forward-only vs the git base).
+``tools.check_agent_doc_shape``, so the note shape and the closed dated lists are
+enforced at finalize in EVERY repo (adopted repos via the plugin cache).
 Origin: iterate-2026-07-17-arch-doc-refresh-harden.
 """
 
@@ -19,15 +17,10 @@ from .common import CheckResult, Severity
 def check_agent_doc_shape(
     project_root: Path, run_id: str = "", commit_hash: str = "",
 ) -> CheckResult:
-    """No NEW/anchor-changed dated bullet under ``## Architecture Updates`` /
-    ``## Convention Updates`` may deviate from the canonical
-    ``- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → <pointer>``
-    form (Campaign / sub_iterate / free-text anchors and a missing Impact
-    separator / arrow pointer are rejected). Forward-only vs the git base, so a
-    legacy non-canonical entry the author didn't touch never fails a later
-    iterate. ``## Learnings`` (date-first grammar) is out of scope for the shape,
-    but like the two others it takes no new dated bullet in the doc file at all
-    (agent-docs B1: notes go to the doc inbox). Fail-soft
+    """A NEW architecture / convention note in the doc inbox must read
+    ``- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → <pointer>``,
+    and no new dated bullet may appear in the closed lists of a doc file
+    (agent-docs B1). What those lists already hold is not judged. Fail-soft
     SKIP when no git base is resolvable (clone without a remote, detached state).
     """
     name = "agent-doc entry shape (canonical anchors)"
@@ -44,7 +37,7 @@ def check_agent_doc_shape(
             name, True, "skipped (no git base resolvable)", severity=Severity.SKIPPED.value,
         )
     if not violations:
-        return CheckResult(name, True, "all new changelog bullets canonical")
+        return CheckResult(name, True, "new notes canonical, no new line in a closed list")
 
     shown = "; ".join(f"{f} '{h}': {m}" for f, h, m in violations[:5])
     more = "" if len(violations) <= 5 else f" (+{len(violations) - 5} more)"

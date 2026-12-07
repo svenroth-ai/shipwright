@@ -307,8 +307,8 @@ def write_run_pointer(
 ) -> Path:
     """Write a per-session pointer so the Stop hook can finalize the worktree.
 
-    Keyed by session id (one file per concurrent session) so two parallel
-    iterate setups never race on a single pointer file.
+    Keyed by session id, so two sessions never race. Campaign units share ONE
+    session id: the last writer wins, so prefer the worktree's own identity.
     """
     key = session_id or run_id
     pointer = {

@@ -1,23 +1,21 @@
-"""Repo-agnostic budget gate for the always-loaded agent docs.
+"""Repo-agnostic budget gate for the notes of the doc inbox and for CLAUDE.md.
 
-Flags an over-budget entry under ``## Architecture Updates`` /
-``## Convention Updates`` / ``## Learnings`` (architecture.md / conventions.md),
-plus CLAUDE.md net growth above ``CLAUDE_MD_MAX_NEW_LINES`` (forward-only mode
-only; checked only when CLAUDE.md exists both at the git base and in the
-worktree — creation/deletion is not accretion; escape hatch
-``SHIPWRIGHT_CLAUDE_MD_GROWTH_OK=1`` skips only the growth rule, with a visible
-note). Runs in ANY project — the monorepo AND every adopted repo (it ships via
-the plugin cache) — giving the "one-line pointer" rule the programmatic
-enforcement the prose-only instruction never had.
+Flags a waiting inbox note longer than ``ENTRY_MAX_CHARS`` (one line, "what + pointer"), plus
+CLAUDE.md net growth above ``CLAUDE_MD_MAX_NEW_LINES`` (forward-only mode only; checked only when
+CLAUDE.md exists both at the git base and in the worktree: creation/deletion is not accretion;
+escape hatch ``SHIPWRIGHT_CLAUDE_MD_GROWTH_OK=1`` skips only the growth rule, with a visible note).
+Runs in ANY project, the monorepo AND every adopted repo (it ships via the plugin cache).
+
+It does NOT read what ``architecture.md`` / ``conventions.md`` already hold: their dated lists are
+closed (agent-docs B1, ``check_agent_doc_shape`` refuses a new line there) and a project that still
+has them is never failed for an old entry (agent-docs B4).
 
 Modes:
-- forward-only (default): only entries NEW/changed vs the git base are checked,
-  so a legacy over-budget entry you did not touch never blocks. The base is the
-  ``merge-base`` of HEAD with ``--base`` (or, unset, the first resolvable of
-  origin/HEAD, origin/main, origin/master, main, master). When no base is
-  resolvable (no git / no remote) the check is a no-op success — use ``--all``
-  to force a full scan.
-- full-corpus (``--all``): every dated entry is checked (optionally ``>= --since``).
+- forward-only (default): only notes that are not already at the git base. The base is the
+  ``merge-base`` of HEAD with ``--base`` (or, unset, the first resolvable of origin/HEAD,
+  origin/main, origin/master, main, master). When no base is resolvable (no git / no remote) the
+  check is a no-op success: use ``--all`` to force a full scan.
+- full-corpus (``--all``): every waiting note.
 
 Exit 0 = clean (or skipped), 1 = violations, 2 = usage error.
 
@@ -30,28 +28,23 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import date
 from pathlib import Path
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.doc_bullets import TARGETS, effective_text, fold_named, pending  # noqa: E402
+from lib.doc_bullets import TARGETS, Bullet, parse_bullet, pending  # noqa: E402
 from lib.git_blob import GitReadError, blob_at, blob_text, files_at  # noqa: E402
 from lib.agent_doc_budget import (  # noqa: E402
     CLAUDE_MD_MAX_NEW_LINES,
     ENTRY_MAX_CHARS,
-    SECTIONS,
     claude_md_over_growth,
-    iter_entries,
-    new_over_budget,
-    over_budget,
 )
 from tools.verifiers.git_helpers import _run_git  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
-_AGENT_DOCS_REL = ".shipwright/agent_docs"
+_BULLETS_REL = ".shipwright/agent_docs/decision-drops/bullets/"
 _BASE_CANDIDATES = ("origin/HEAD", "origin/main", "origin/master", "main", "master")
 
 # Escape hatch for a rare DELIBERATE large CLAUDE.md addition (e.g. a new
@@ -66,23 +59,6 @@ def claude_md_growth_overridden() -> bool:
     return os.environ.get(GROWTH_OK_ENV, "") == "1"
 
 
-def _read(project_root: Path, filename: str) -> str | None:
-    p = project_root / _AGENT_DOCS_REL / filename
-    if not p.exists() and not any(TARGETS[b.target][0] == filename for b in pending(project_root)[0]):
-        return None
-    return effective_text(project_root / _AGENT_DOCS_REL, filename)  # folded + pending bullet drops
-
-
-def _base_text(project_root: Path, base: str, filename: str) -> str:
-    """The agent-doc file as it was at ``base`` ("" if absent), with the bullet drops that were still
-    pending AT ``base`` folded in -- the same view ``_read`` gives the branch. Paths are the project's,
-    which may be a subfolder. Raises :class:`GitReadError` when git cannot answer."""
-    text = blob_at(project_root, base, f"{_AGENT_DOCS_REL}/{filename}") or ""
-    items = [(path.rsplit("/", 1)[-1], blob_text(project_root, base, path))
-             for path in files_at(project_root, base, f"{_AGENT_DOCS_REL}/decision-drops/bullets/")]
-    return fold_named(text, filename, items) if items else text
-
-
 def resolve_base(project_root: Path, ref: str = "") -> str | None:
     """The merge-base commit of HEAD with ``ref`` (or the first resolvable
     default-branch candidate). None when no base can be resolved."""
@@ -94,12 +70,22 @@ def resolve_base(project_root: Path, ref: str = "") -> str | None:
     return None
 
 
+def waiting_notes(project_root: Path, base: str | None) -> list[Bullet]:
+    """The inbox notes ``base`` does not already hold (every waiting one when ``base`` is None).
+    Paths are the project's, which may be a subfolder. Raises :class:`GitReadError`."""
+    notes = pending(project_root)[0]
+    if base is None or not notes:
+        return notes
+    old = {(note.path.name, note.text) for path in files_at(project_root, base, _BULLETS_REL)
+           if (note := parse_bullet(path.rsplit("/", 1)[-1], blob_text(project_root, base, path)))}
+    return [n for n in notes if (n.path.name, n.text) not in old]
+
+
 def find_violations(
     project_root: Path,
     *,
     full_corpus: bool = False,
     base_ref: str = "",
-    since: date | None = None,
     max_chars: int = ENTRY_MAX_CHARS,
     check_claude_md: bool = True,
 ) -> tuple[list[tuple[str, str, str]], str | None]:
@@ -107,29 +93,21 @@ def find_violations(
     ``(filename, header, message)``. ``base`` is the resolved git base (None in
     full-corpus mode or when unresolvable)."""
     violations: list[tuple[str, str, str]] = []
-    if full_corpus:
-        for filename, header in SECTIONS:
-            text = _read(project_root, filename)
-            if text is None:
-                continue
-            for v in over_budget(iter_entries(text, header), max_chars, since):
-                violations.append((filename, header, v))
-        return violations, None
-
-    base = resolve_base(project_root, base_ref)
-    if base is None:
+    base = None if full_corpus else resolve_base(project_root, base_ref)
+    if base is None and not full_corpus:
         return [], None
-    for filename, header in SECTIONS:
-        text = _read(project_root, filename)
-        if text is None:
-            continue
-        try:
-            base_text = _base_text(project_root, base, filename)
-        except GitReadError as exc:
-            violations.append((filename, header, f"the base copy could not be read, so nothing was compared: {exc}"))
-            continue
-        for v in new_over_budget(text, base_text, header, max_chars):
-            violations.append((filename, header, v))
+    try:
+        notes = waiting_notes(project_root, base)
+    except GitReadError as exc:
+        notes = []
+        violations.append(("decision-drops/bullets", "(waiting notes)",
+                           f"the base copy could not be read, so nothing was compared: {exc}"))
+    for note in notes:
+        if len(note.text) > max_chars:
+            violations.append((*TARGETS[note.target],
+                               f"{len(note.text)} chars (> {max_chars}) in {note.path.name}: {note.text[:80]}…"))
+    if full_corpus:
+        return violations, None
 
     # CLAUDE.md net-growth rule (forward-only ONLY — growth is a diff concept).
     # Checked only when the file exists BOTH at base and in the worktree:
@@ -158,26 +136,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--project-root", default=".", help="Project directory")
     parser.add_argument("--base", default="", help="Git ref to diff against (default: auto)")
-    parser.add_argument("--all", action="store_true", help="Full-corpus scan (every dated entry)")
-    parser.add_argument("--since", default="", help="Full-corpus cutoff ISO date (with --all)")
+    parser.add_argument("--all", action="store_true", help="Judge every waiting note, not only the new ones")
     parser.add_argument("--max-chars", type=int, default=ENTRY_MAX_CHARS)
     args = parser.parse_args()
 
     project_root = Path(args.project_root).resolve()
-    since = None
-    if args.since:
-        try:
-            since = date.fromisoformat(args.since)
-        except ValueError:
-            print(f"check_agent_doc_budget: invalid --since '{args.since}' (want YYYY-MM-DD)")
-            return 2
-
     growth_overridden = claude_md_growth_overridden()
     violations, base = find_violations(
         project_root,
         full_corpus=args.all,
         base_ref=args.base,
-        since=since,
         max_chars=args.max_chars,
         check_claude_md=not growth_overridden,
     )
@@ -195,14 +163,14 @@ def main() -> int:
     if violations:
         n = len(violations)
         print(f"agent-doc budget: {n} violation{'' if n == 1 else 's'}. "
-              f"Keep each entry a one-line 'what + ADR pointer' (<= {args.max_chars} chars) "
+              f"Keep each note a one-line 'what + ADR pointer' (<= {args.max_chars} chars) "
               "and CLAUDE.md a terse invariant index; move detail to the ADR / "
               ".shipwright/planning/adr/ (see references/F2.md, references/reflection.md):")
         for filename, header, msg in violations:
             print(f"  - {filename} '{header}': {msg}")
         return 1
 
-    print("agent-doc entry budget: OK")
+    print("agent-doc note budget: OK")
     return 0
 
 

@@ -1,22 +1,18 @@
 """Unit tests for the canonical-shape gate (``lib.agent_doc_shape``).
 
-Shape only: a dated changelog bullet on/after the cutoff must be
+Shape only: an architecture / convention note reads
 ``- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → <pointer>``.
-Campaign / sub_iterate / free-text anchors and missing Impact/arrow are rejected;
-undated + pre-cutoff entries are grandfathered; ``## Learnings`` is out of scope.
+Campaign / sub_iterate / free-text anchors and a missing Impact/arrow are rejected;
+learnings notes have a date-first grammar and no shape rule.
 """
 
 from __future__ import annotations
 
-from datetime import date
+import pytest
 
-from lib.agent_doc_shape import (
-    ENFORCED_FROM,
-    SHAPE_SECTIONS,
-    is_canonical,
-    new_non_canonical,
-    non_canonical,
-)
+from lib.agent_doc_shape import SHAPE_TARGETS, is_canonical
+
+pytestmark = pytest.mark.covers("FR-01.11")
 
 _RUNID = (
     "- **iterate-2026-07-15-foo-bar** (2026-07-16): "
@@ -77,35 +73,5 @@ def test_archive_pointer_accepted():
     )
 
 
-def test_undated_and_precutoff_are_grandfathered():
-    undated = "- **Campaign X** modular refactor, no parenthesised date"
-    precut = "- **Campaign B1 — x** (2026-05-26): Component — legacy. → decision_log (Run-ID)"
-    # Both are non-canonical in shape but exempt by the date filter.
-    assert non_canonical([undated, precut], enforced_from=ENFORCED_FROM) == []
-
-
-def test_dated_ge_cutoff_noncanonical_is_flagged():
-    bad = "- **Campaign X** (2026-07-01): did a thing. → decision_log (Run-ID)"
-    good = _RUNID
-    flagged = non_canonical([bad, good], enforced_from=ENFORCED_FROM)
-    assert len(flagged) == 1
-    assert "Campaign X" in flagged[0]
-
-
-def test_new_non_canonical_is_forward_only():
-    header = "## Architecture Updates"
-    legacy_bad = "- **iterate-2026-07-01-old** (2026-07-01): bad old format no arrow"
-    base = f"# a\n\n{header}\n{legacy_bad}\n"
-    new_bad = "- **Campaign New** (2026-07-02): still bad. → decision_log (Run-ID)"
-    current = f"# a\n\n{header}\n{legacy_bad}\n{new_bad}\n"
-    flagged = new_non_canonical(current, base, header)
-    # The untouched legacy non-canonical entry is NOT flagged; only the new one.
-    assert len(flagged) == 1
-    assert "Campaign New" in flagged[0]
-
-
-def test_learnings_section_is_out_of_shape_scope():
-    assert ("conventions.md", "## Learnings") not in SHAPE_SECTIONS
-    assert ("architecture.md", "## Architecture Updates") in SHAPE_SECTIONS
-    assert ("conventions.md", "## Convention Updates") in SHAPE_SECTIONS
-    assert ENFORCED_FROM == date(2026, 6, 28)
+def test_learnings_notes_are_out_of_shape_scope():
+    assert SHAPE_TARGETS == ("architecture", "conventions")

@@ -3,7 +3,7 @@
 Extracted from ``iterate_checks.py`` (kept under its bloat baseline) — mirrors
 the ``integration_coverage.py`` split. The check reuses the shared SSoT
 (``lib.agent_doc_budget``) and the forward-only git-base diff in
-``tools.check_agent_doc_budget`` so the "one line per entry, <= 600 chars" rule
+``tools.check_agent_doc_budget`` so the "one line per note, <= 600 chars" rule
 enforces at finalize in EVERY repo, including adopted repos via the plugin
 cache. Origin: iterate-2026-06-14-agent-doc-entry-budget-gate.
 """
@@ -18,16 +18,12 @@ from .common import CheckResult, Severity
 def check_agent_doc_budget(
     project_root: Path, run_id: str = "", commit_hash: str = "",
 ) -> CheckResult:
-    """No NEW/changed entry under the three always-loaded agent-doc append
-    sections (``## Architecture Updates`` / ``## Convention Updates`` /
-    ``## Learnings``) may exceed ``ENTRY_MAX_CHARS``, and CLAUDE.md may not
+    """No NEW note in the doc inbox may exceed ``ENTRY_MAX_CHARS``, and CLAUDE.md may not
     net-grow by more than ``CLAUDE_MD_MAX_NEW_LINES`` (only when it exists both
     at base and worktree; ``SHIPWRIGHT_CLAUDE_MD_GROWTH_OK=1`` skips just the
-    growth rule, surfaced as a note on the SUCCESS message — never a
-    violation). Only NEW/anchor-changed entries block (forward-only vs the git
-    base), so a legacy over-budget entry the author didn't touch never fails a
-    later iterate. Fail-soft SKIP when no git base is resolvable (clone without
-    a remote, detached state).
+    growth rule, surfaced as a note on the SUCCESS message, never a
+    violation). What the agent docs already hold is not judged. Fail-soft SKIP
+    when no git base is resolvable (clone without a remote, detached state).
     """
     name = "agent-doc entry budget (one-line pointers)"
     try:
@@ -54,7 +50,7 @@ def check_agent_doc_budget(
             if growth_overridden else "CLAUDE.md growth ok"
         )
         return CheckResult(
-            name, True, f"all new entries <= {ENTRY_MAX_CHARS} chars; {growth_part}",
+            name, True, f"all new notes <= {ENTRY_MAX_CHARS} chars; {growth_part}",
         )
 
     shown = "; ".join(f"{f} '{h}': {m}" for f, h, m in violations[:5])

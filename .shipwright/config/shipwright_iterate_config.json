@@ -8,6 +8,9 @@
   "external_code_review": {
     "enabled": true
   },
+  "agent_doc_ceiling": {
+    "blocking": true
+  },
   "seeded_by_adopt": true,
   "updated_at": "2026-05-16T09:40:41.973701+00:00"
 }

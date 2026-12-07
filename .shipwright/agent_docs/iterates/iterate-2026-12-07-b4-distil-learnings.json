@@ -1,0 +1,105 @@
+{
+  "run_id": "iterate-2026-12-07-b4-distil-learnings",
+  "date": "2026-12-07T20:40:58.098716Z",
+  "event_at": "2026-12-07T20:40:40.864026+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--B4",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-07-b4-distil-learnings/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-b4-distil-learnings",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "every Learnings bullet has exactly one disposition",
+        "disposition": "tested",
+        "evidence": "distil_agent_doc.py check --section Learnings --base 4471588b1 exit 0: 601 bullets, rule 148, delete 429, constitution 24"
+      },
+      {
+        "behavior": "the agent docs hold no dated history list and no dated bullet",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_docs_this_repo.py::test_the_history_lists_are_gone PASSED; ::test_no_dated_bullet_is_left PASSED"
+      },
+      {
+        "behavior": "the size ceiling is blocking in this repository and every agent doc fits",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_docs_this_repo.py::test_the_size_ceiling_is_required_here_and_every_doc_fits PASSED"
+      },
+      {
+        "behavior": "entries in a project's old dated lists fail neither gate and stay byte identical",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_gates_old_lists.py::test_old_entries_fail_neither_check_and_stay_byte_identical PASSED; ::test_rewording_an_old_entry_from_its_first_word_fails_neither_check PASSED"
+      },
+      {
+        "behavior": "a waiting inbox note is still held to length and form",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_gates_old_lists.py::test_a_waiting_note_is_still_held_to_length_and_form PASSED; ::test_two_waiting_notes_under_one_anchor_are_both_judged PASSED"
+      },
+      {
+        "behavior": "the rules block is added to a project doc without losing an old entry",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_doc_gates_old_lists.py::test_the_rules_block_is_added_without_losing_an_old_entry PASSED; shared/tests/test_render_architecture_rules.py::test_new_section_goes_before_the_rules_heading PASSED"
+      },
+      {
+        "behavior": "the agent docs merge normally and two parallel edits of one sentence conflict",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_agent_docs_this_repo.py::test_the_agent_doc_merges_normally_and_the_self_heal_leaves_it_so PASSED; ::test_two_parallel_edits_of_one_agent_doc_sentence_conflict PASSED"
+      },
+      {
+        "behavior": "the iterate instructions and conventions.md keep the pinned gate command and end-to-end rule",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate tests (F0 unit shipwright-iterate PASS), incl. test_f2_requires_running_the_agent_doc_budget_lint_before_push and test_conventions_md_carries_e2e_learning"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev python -m pytest shared/tests/test_agent_doc_gates_old_lists.py shared/tests/test_agent_docs_this_repo.py shared/tests/test_check_agent_doc_budget.py shared/tests/test_check_agent_doc_shape.py -q",
+    "exit_code": 0,
+    "tests_run": 43,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-b4-distil-learnings/surface_verification.log",
+    "timestamp": "2026-12-07T20:40:07.471Z",
+    "attempts": 1
+  },
+  "declared_removals": [
+    {
+      "path": "scripts/distil_agent_doc.py",
+      "reason": "one-off distillation tool; all three history lists are distilled"
+    },
+    {
+      "path": "scripts/distil_bullets.py",
+      "reason": "helper of the one-off distillation tool"
+    },
+    {
+      "path": "scripts/distil_refs.py",
+      "reason": "helper of the one-off distillation tool"
+    },
+    {
+      "path": "shared/tests/test_distil_agent_doc.py",
+      "reason": "tests of the removed one-off tool"
+    },
+    {
+      "path": "shared/tests/test_distil_agent_doc_reuse.py",
+      "reason": "tests of the removed one-off tool; the repository assertions moved to test_agent_docs_this_repo.py"
+    }
+  ],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_io_boundary"
+  ]
+}

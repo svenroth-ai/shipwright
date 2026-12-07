@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case / Severity: medium** \u2014 Grandfathering by \"new against the merge base by text\" is fragile. A line that exists in the base, gets deleted by a distillation commit, and is then reintroduced by a union merge or cherry-pick will look *new* by text but was \"already there\" historically. Conversely, an old line reworded to dodge the text-match defeats the grandfather intent.\n  **Suggestion:** Define grandfathering by line identity within the closed-list sections at the merge base (e.g., normalize whitespace/prefix before comparing), and document the union-merge reintroduction case in the triage card.\n\n- **Category: risk / Severity: medium** \u2014 Deleting `--since` and the dead functions assumes no external caller. If any managed project's iterate config or a customer's wrapper invokes these checks with `--since`, removal breaks them at upgrade.\n  **Suggestion:** Grep managed-project configs and any published plugin interface docs for the flag names before deletion; if they appear, keep a deprecated no-op shim for one release or note the breaking change explicitly.\n\n- **Category: approach / Severity: medium** \u2014 The 15-batch runner distillation (601 bullets \u2192 dispositions) has no stated review step. 40 runs \"opened and compared\" is good, but the 144\u219270 rule folds and 433 deletions are judgment calls riding on runner output alone. A silent bad deletion loses a real convention; a bad fold can mangle a rule's meaning.\n  **Suggestion:** Have a human (or a second independent pass) sample-review deletions and spot-check rule folds against the acceptance-criteria ledger before commit; note the sampling in the ledger.\n\n- **Category: risk / Severity: low** \u2014 Writing the 3 constitution proposals \"marked pending in the document\" while constitution editing is declared out of scope blurs the boundary. If the shipped doc includes pending proposals, customers see speculative text in a document the unit is supposed to be cleaning.\n  **Suggestion:** Keep the proposals in the ledger/triage card only, or clearly fence them as non-normative until the operator decides.\n\n- **Category: edge-case / Severity: low** \u2014 Rules-block placement: \"before `## Rules` or an old list heading\" is ambiguous when a project has multiple old lists (three headings existed). Which one wins, and what if lists appear before and after `## Rules`?\n  **Suggestion:** Specify a deterministic order: first old-list heading in document order, else before `## Rules`; cover it in `test_agent_doc_gates_old_lists.py`.\n\n- **Category: dependency / Severity: low** \u2014 Making the ceiling blocking depends on `shared/tests/test_agent_docs_this_repo.py` actually running the tool with the blocking config in CI. If that test currently asserts report-only behavior or isn't in the CI path, the blocking flip silently does nothing.\n  **Suggestion:** Confirm the test is wired into CI and update its expectations for blocking mode in the same commit.\n\n**Overall assessment:** The approach is sound and the AC128/AC117 tension is handled thoughtfully; the main gaps are the fragility of text-based grandfathering and the lack of a stated human review step over 601 runner-made dispositions. Revise before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** high  \n   **Finding** The plan uses merge-base comparison for pending notes and retains `new_dated`, but it does not specify how full mode handles a missing merge base. Treating every dated line as new would fail legacy projects under AC128. Skipping the comparison could let a new dated line through under AC117.  \n   **Suggestion** Define the baseline for both modes and the behavior when it is unavailable. Test the same legacy document with and without an added dated bullet through the F11 wrappers, including the missing-baseline case.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** Removing `--since` changes the shipped CLI. A wrapper, hook, or CI job that still passes it would fail at argument parsing before either gate runs.  \n   **Suggestion** Search both commands\u2019 call sites across the repository and shipped plugin templates. Update callers that ship together and retain compatibility if supported callers can upgrade independently.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** Comparing inbox notes by text leaves the identity of a pending note ambiguous. A newly added file that copies the text of a baseline note can be skipped, even when the copied text is over budget or malformed.  \n   **Suggestion** Determine whether a note is pending from its path and content relative to the baseline, unless the inbox explicitly treats identical text as the same note. Add a regression case for a new file containing the same invalid text as a baseline file.\n\n4. **Category** edge-case \u00b7 **Severity** low  \n   **Finding** First placement is ambiguous when a document contains both an old list heading and `## Rules`. If the renderer always prefers `## Rules`, an earlier legacy list can still precede the generated block.  \n   **Suggestion** Insert before the earliest recognized top-level anchor and test a document containing both headings. Preserve the current replacement behavior for an existing generated block.\n\nThe approach is sound for a lightweight change. Before shipping, pin down the baseline and note-identity behavior, and verify that removing `--since` will not break supported callers.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b4-distil-learnings",
+    "at": "2026-12-07T19:35:57.991580+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

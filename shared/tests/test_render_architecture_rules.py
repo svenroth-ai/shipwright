@@ -228,6 +228,15 @@ def test_new_section_goes_before_the_sections_that_receive_bullets(project, caps
     assert _run(project, capsys, "--profile", "demo-stack")[0] == 0 and path.read_text(encoding="utf-8") == first
 
 
+def test_new_section_goes_before_the_rules_heading(project, capsys):
+    write_profile(proj_dir(project), "demo-stack", architecture_rules=RULES[1:2])
+    path = _conv(project, "# C\n\n## Files\n\nx\n\n## Rules\n\n- keep me\n")
+    assert _run(project, capsys, "--profile", "demo-stack")[0] == 0
+    text = path.read_text(encoding="utf-8")
+    assert text.index("## Files") < text.index("## Architecture Rules") < text.index(rar.END) < text.index("## Rules")
+    assert text.endswith("## Rules\n\n- keep me\n")
+
+
 def test_template_anchor_the_block_directly_follows_the_heading(project, capsys):
     assert "## Architecture Rules\n\n{ARCHITECTURE_RULES}" in TEMPLATE.read_text(encoding="utf-8")
     write_profile(proj_dir(project), "demo-stack", architecture_rules=RULES[1:2])

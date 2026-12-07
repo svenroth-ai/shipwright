@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 this change mostly removes them, and every lasting piece rides on machinery that already exists (the finishing checks, the ceiling resolver, the block generator).\n\n2. **The smallest thing that would do.** Exactly what is proposed: retarget the existing length/form checks to the inbox notes, keep the one closed-list refusal rule, set the blocking flag in this repository's iterate config, and delete the one-time distillation tools and their tests after the ledger is committed. Nothing new is created; the only additions are a config value and a placement rule inside the existing generator.\n\n3. **What it costs to keep.** The obligation already carried by the checks continues, now on a smaller surface (inbox notes only). The blocking ceiling in this repo's own config is a standing gate the maintainers of this repository must keep true \u2014 but it exists to keep their own documents readable, which is the point of the product, and the shipped default stays report-only so customers inherit no new obligation.\n\n4. **What it forecloses.** None identified. Closing the lists and moving growth to the inbox keeps the future open; a project that still holds old lists is explicitly never failed for them.\n\n5. **Findings.** Two small cautions, neither a change of shape:\n\n- Category: proportionality\n- Severity: low\n- Finding: The generated architecture-rules block becomes content the agents rely on that only the generator can correctly maintain; if the generator drifts from the document, the block silently stops matching reality.\n- Suggestion: The 80,000-byte ceiling in this repo already bounds this; no further mechanism warranted.\n\n- Category: ownership\n- Severity: low\n- Finding: The \"delete the one-time tooling after the ledger is committed\" step depends on a human remembering it; leftover distillation tools would become permanent unexplained machinery.\n- Suggestion: Make the tool removal an acceptance criterion in the same change (it already is \u2014 hold the unit closed until it is done), and do not let the tools land on a branch where the ledger commit can be reverted without the tools coming back.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Decision.** Use the existing finishing checks and make the existing 80,000-byte ceiling blocking in this repository.\n\n**Smallest change.** Distil and remove the local lists once, then retire the distillation tooling. Check length and form only for inbox notes, keep the existing check that refuses new dated entries in closed lists, and place the generated rules block before the established heading or retained list. Exercise the local ceiling through the existing test suite and keep the shipped default report-only.\n\n**Ongoing cost.** Maintainers must keep each always-read document within budget and preserve the closed-list check for customer projects that still carry those lists.\n\n**What it forecloses.** This repository cannot grow either document past the ceiling without trimming it or explicitly changing the budget.\n\n**Findings.** No findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b4-distil-learnings",
+    "at": "2026-12-07T19:36:12.915091+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

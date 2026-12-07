@@ -10,7 +10,7 @@ Two values, two homes:
 * the ceiling, the doc list and the default mode live in ``shared/config/conventions.json`` (section
   ``agent_doc_ceiling``), which ships to every project: the default there is **report only**;
 * *blocking* is a per-project override, ``agent_doc_ceiling.blocking`` in the project's ``shipwright_iterate_config.json``
-  (resolved through ``shipwright_paths``), which is project-owned and never shipped. A caller may also force a mode.
+  (resolved through ``shipwright_paths``), which is project-owned and never shipped. The operator may force a mode.
 
 Stdlib only; reads sizes from disk (``stat``), never file content.
 """
@@ -64,9 +64,9 @@ def resolve_blocking(project_root: str | Path, default: bool, forced: bool | Non
     except FileNotFoundError:
         return default, "default"
     except (OSError, ValueError, _sp.LayoutError) as exc:  # a layout fault (two copies, an unfinished move) fails closed with its own text
-        raise CeilingConfigError(f"{CONFIG_FILE} is unreadable ({exc}); fix it or pass a mode flag") from exc
+        raise CeilingConfigError(f"{CONFIG_FILE} is unreadable ({exc}); fix the file") from exc
     if not isinstance(data, dict):
-        raise CeilingConfigError(f"{CONFIG_FILE} must hold a JSON object, not {type(data).__name__}; fix it or pass a mode flag")
+        raise CeilingConfigError(f"{CONFIG_FILE} must hold a JSON object, not {type(data).__name__}; fix the file")
     block = data.get(SECTION)
     if block is None:
         return default, "default"

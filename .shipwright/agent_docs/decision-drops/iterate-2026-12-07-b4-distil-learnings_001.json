@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-b4-distil-learnings",
+  "date": "2026-12-07",
+  "section": "Iterate — change: dated lists removed, size ceiling required",
+  "title": "Doc checks judge waiting notes, not documents; the 80,000-byte ceiling is required here",
+  "context": "The agents' always-read documents outgrew one read. The learnings list was the last history list, and two finishing checks still judged list content in every project.",
+  "decision": "The length and form checks read only the notes waiting in the doc inbox; a new dated line in a closed list is still refused. This repository removed its lists and sets the size ceiling to blocking; a repository test runs it.",
+  "consequences": "A customer project with old lists is never failed for them and keeps its long documents. An undated line added by hand to a closed list is no longer judged. The --since flag of both checks is gone.",
+  "rationale": "The lists are closed, so judging their content only fails projects for text nobody will rewrite.",
+  "rejected": "Deleting both checks; judging list content forward-only; changing the merge driver of managed projects in this unit.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4-distil-learnings.md"
+}
