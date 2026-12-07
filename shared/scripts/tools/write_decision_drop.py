@@ -44,6 +44,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.adr_index import refresh_best_effort  # noqa: E402
+from lib.adr_retention import RETENTION_RULE  # noqa: E402
 from lib.adr_supersede import check_against_project  # noqa: E402
 from lib.decision_drops_index import refresh_best_effort as refresh_drops_index  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
@@ -219,9 +220,7 @@ def write_decision_drop(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Write one ADR decision-drop for iterate F3.",
-    )
+    parser = argparse.ArgumentParser(description="Write one ADR decision-drop for iterate F3.", epilog=RETENTION_RULE)
     parser.add_argument("--project-root", default=".")
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--section", required=True, help="Section reference")

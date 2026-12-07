@@ -1,0 +1,334 @@
+{
+ "stubs": [
+  {
+   "entry": "ADR-019",
+   "class": "superseded",
+   "evidence": "ADR-030 retired the hook installer and restates the hook shape"
+  },
+  {
+   "entry": "ADR-054",
+   "class": "superseded",
+   "evidence": "ADR-346 reversed the drop-folder location; the root helper's rationale is in ADR-187"
+  },
+  {
+   "entry": "ADR-115",
+   "class": "superseded",
+   "evidence": "ADR-216 removed the triage producer this routed"
+  },
+  {
+   "entry": "ADR-149",
+   "class": "superseded",
+   "evidence": "ADR-160 shipped the producer fix this stopgap waited for"
+  },
+  {
+   "entry": "ADR-403",
+   "class": "superseded",
+   "evidence": "ADR-536 replaced the PR-review default model"
+  },
+  {
+   "entry": "ADR-488",
+   "class": "superseded",
+   "evidence": "ADR-506 built the scheduler this deferred"
+  },
+  {
+   "entry": "ADR-523",
+   "class": "superseded",
+   "evidence": "ADR-731 replaced the model version"
+  },
+  {
+   "entry": "ADR-702",
+   "class": "superseded",
+   "evidence": "ADR-744 retired the inventory checker"
+  },
+  {
+   "entry": "ADR-203",
+   "class": "split",
+   "evidence": "moved detectors and one gate into new modules, no behaviour change"
+  },
+  {
+   "entry": "ADR-504",
+   "class": "split",
+   "evidence": "split two test files that crossed the size limit"
+  },
+  {
+   "entry": "ADR-559",
+   "class": "split",
+   "evidence": "moved SKILL.md paragraphs into reference files"
+  },
+  {
+   "entry": "ADR-576",
+   "class": "split",
+   "evidence": "moved chunks of four modules into siblings behind re-exports"
+  },
+  {
+   "entry": "ADR-215",
+   "class": "baseline",
+   "evidence": "lowered baseline numbers to the measured sizes"
+  },
+  {
+   "entry": "ADR-220",
+   "class": "baseline",
+   "evidence": "lowered one baseline number"
+  },
+  {
+   "entry": "ADR-225",
+   "class": "baseline",
+   "evidence": "lowered one baseline number"
+  },
+  {
+   "entry": "ADR-256",
+   "class": "baseline",
+   "evidence": "lowered baseline numbers to the measured sizes"
+  },
+  {
+   "entry": "ADR-703",
+   "class": "baseline",
+   "evidence": "added oversize files to the baseline and trimmed CLAUDE.md"
+  },
+  {
+   "entry": "ADR-265",
+   "class": "wrap-up",
+   "evidence": "roadmap only; its phases are recorded by later decisions"
+  },
+  {
+   "entry": "ADR-450",
+   "class": "wrap-up",
+   "evidence": "test-seam survey of a finished campaign; the survey file stays"
+  },
+  {
+   "entry": "ADR-579",
+   "class": "wrap-up",
+   "evidence": "planned three campaigns that have run"
+  },
+  {
+   "entry": "ADR-608",
+   "class": "wrap-up",
+   "evidence": "committed three campaign briefs"
+  },
+  {
+   "entry": "ADR-620",
+   "class": "wrap-up",
+   "evidence": "committed a campaign brief and report"
+  },
+  {
+   "entry": "ADR-632",
+   "class": "wrap-up",
+   "evidence": "committed a campaign brief and reports"
+  },
+  {
+   "entry": "ADR-683",
+   "class": "wrap-up",
+   "evidence": "updated briefs with merged prerequisites"
+  },
+  {
+   "entry": "ADR-701",
+   "class": "wrap-up",
+   "evidence": "recorded pilot start numbers and a report template"
+  },
+  {
+   "entry": "ADR-735",
+   "class": "wrap-up",
+   "evidence": "updated a brief to two units"
+  },
+  {
+   "entry": "ADR-783",
+   "class": "wrap-up",
+   "evidence": "committed a campaign brief"
+  },
+  {
+   "entry": "ADR-784",
+   "class": "wrap-up",
+   "evidence": "committed a campaign brief"
+  },
+  {
+   "entry": "ADR-089",
+   "class": "clarify",
+   "evidence": "refreshed guide and README"
+  },
+  {
+   "entry": "ADR-116",
+   "class": "clarify",
+   "evidence": "documented the existing lint gate in CLAUDE.md"
+  },
+  {
+   "entry": "ADR-137",
+   "class": "clarify",
+   "evidence": "corrected the adopt docs"
+  },
+  {
+   "entry": "ADR-200",
+   "class": "clarify",
+   "evidence": "rewrote the README install area"
+  },
+  {
+   "entry": "ADR-201",
+   "class": "clarify",
+   "evidence": "corrected 21 statements in the guide"
+  },
+  {
+   "entry": "ADR-206",
+   "class": "clarify",
+   "evidence": "corrected six stale statements in sources"
+  },
+  {
+   "entry": "ADR-219",
+   "class": "clarify",
+   "evidence": "documented the existing campaign run model"
+  },
+  {
+   "entry": "ADR-453",
+   "class": "clarify",
+   "evidence": "clarified one docstring"
+  },
+  {
+   "entry": "ADR-464",
+   "class": "clarify",
+   "evidence": "corrected a file count in the project skill"
+  },
+  {
+   "entry": "ADR-543",
+   "class": "clarify",
+   "evidence": "added a gate index and corrected sentences in docs"
+  },
+  {
+   "entry": "ADR-645",
+   "class": "clarify",
+   "evidence": "corrected wording about merge=union"
+  },
+  {
+   "entry": "ADR-686",
+   "class": "clarify",
+   "evidence": "added a guide paragraph and reworded two docstrings"
+  },
+  {
+   "entry": "ADR-689",
+   "class": "clarify",
+   "evidence": "made prose and one verifier hint name both event layouts"
+  },
+  {
+   "entry": "ADR-017",
+   "class": "upkeep",
+   "evidence": "one-time cleanup after self-adoption"
+  },
+  {
+   "entry": "ADR-038",
+   "class": "upkeep",
+   "evidence": "added tests for an existing gate"
+  },
+  {
+   "entry": "ADR-090",
+   "class": "upkeep",
+   "evidence": "synced local environments and regenerated the SBOM"
+  },
+  {
+   "entry": "ADR-101",
+   "class": "upkeep",
+   "evidence": "aligned stale tests with an existing gate"
+  },
+  {
+   "entry": "ADR-138",
+   "class": "upkeep",
+   "evidence": "one-time triage log cleanup and commit"
+  },
+  {
+   "entry": "ADR-177",
+   "class": "upkeep",
+   "evidence": "added an integration test for existing behaviour"
+  },
+  {
+   "entry": "ADR-246",
+   "class": "upkeep",
+   "evidence": "re-ran a scan to refresh a summary"
+  },
+  {
+   "entry": "ADR-261",
+   "class": "upkeep",
+   "evidence": "deleted two invisible characters (policy: ADR-239)"
+  },
+  {
+   "entry": "ADR-284",
+   "class": "upkeep",
+   "evidence": "replaced a dynamic import in a test (policy: ADR-239)"
+  },
+  {
+   "entry": "ADR-345",
+   "class": "upkeep",
+   "evidence": "replaced a dynamic import in a test (policy: ADR-239)"
+  },
+  {
+   "entry": "ADR-407",
+   "class": "upkeep",
+   "evidence": "bumped lighthouse"
+  },
+  {
+   "entry": "ADR-410",
+   "class": "upkeep",
+   "evidence": "recorded one event for an untested requirement"
+  },
+  {
+   "entry": "ADR-436",
+   "class": "upkeep",
+   "evidence": "added three drift tests"
+  },
+  {
+   "entry": "ADR-494",
+   "class": "upkeep",
+   "evidence": "deleted orphaned evidence files"
+  },
+  {
+   "entry": "ADR-510",
+   "class": "upkeep",
+   "evidence": "added one integration test for a finished campaign"
+  },
+  {
+   "entry": "ADR-513",
+   "class": "upkeep",
+   "evidence": "fixed one flaky test"
+  },
+  {
+   "entry": "ADR-573",
+   "class": "upkeep",
+   "evidence": "bumped certifi"
+  },
+  {
+   "entry": "ADR-595",
+   "class": "upkeep",
+   "evidence": "initialised one variable for a scanner finding"
+  },
+  {
+   "entry": "ADR-637",
+   "class": "upkeep",
+   "evidence": "bumped pyasn1"
+  },
+  {
+   "entry": "ADR-642",
+   "class": "upkeep",
+   "evidence": "changed sample text in test mockups"
+  },
+  {
+   "entry": "ADR-666",
+   "class": "upkeep",
+   "evidence": "loosened one timing bound in a test"
+  },
+  {
+   "entry": "ADR-725",
+   "class": "upkeep",
+   "evidence": "re-marked six test files"
+  },
+  {
+   "entry": "ADR-733",
+   "class": "upkeep",
+   "evidence": "added one file to the infrastructure-test catalog"
+  },
+  {
+   "entry": "ADR-741",
+   "class": "upkeep",
+   "evidence": "added eight files to the infrastructure-test catalog"
+  },
+  {
+   "entry": "ADR-802",
+   "class": "upkeep",
+   "evidence": "bumped lighthouse and ws"
+  }
+ ]
+}

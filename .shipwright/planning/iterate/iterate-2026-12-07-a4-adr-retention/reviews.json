@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-a4-adr-retention",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T07:25:10.288113+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The stub's `Commit` line carries \"a real hash,\" but the plan JSON (which drives the replay) records entry, class, and evidence — not which hash goes into each stub. If the replay is ever re-run on a different base (rebase, re-run after new entries), hash selection is unspecified and could vary.",
+          "suggestion": "Pin the intended commit hash per stubbed entry in `retention-plan.json` (ideally the commit that introduced the full body, so it doubles as the recovery pointer), and assert in the replay probe that the emitted stubs match the pinned hashes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The brief names four stub classes; the plan adds `upkeep` (33 entries — the largest class) and `clarify`/`wrap-up` boundaries are model-judged with \"keep when unsure.\" A misclassified entry (e.g., a `clarify` entry that actually restates a live rule) silently deletes still-current reasoning from the only always-readable surface, and the recovery path (`git show bca3503f0:...`) is a one-off snapshot that a later squash/filter would break.",
+          "suggestion": "Keep the per-entry evidence JSON as the review artifact (it is), but also record the snapshot commit in a durable place (e.g., the stub's `Details` line or a note in the log header) rather than only in this iterate's text, and consider a lightweight maintainer sign-off step over the `clarify`/`wrap-up` lists before the replay lands.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Adopt's hollow-entry detection reads `Commit` and flags an empty value. Stubs carry a real hash, so a stub will never be flagged as hollow — presumably intended, but worth confirming the A3 repair tool's other checks (e.g., its refusal of \"a superseded stub for an entry the log does not mark replaced\") and the adopt writer's expectations don't diverge now that intentionally field-only entries are legal.",
+          "suggestion": "Add one test asserting an in-force stub passes (or is explicitly skipped by) every A3/adopt check, mirroring the `is_stub` probe you already did.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Index capacity math shows the 80,000-byte ceiling is hit again in roughly six weeks (286 entries/60 days vs. ~189 lines of headroom). This is acknowledged and deferred to A5, but if A5 doesn't land first, the index gate goes red on an unrelated iterate.",
+          "suggestion": "Note the projected red-date in the A5 unit (or wherever the follow-up mechanism is tracked) so the deadline is visible to whoever schedules units, not just buried in this spec's Out of Scope.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The F11 gate exception (direct `decision_log.md` write) is scoped to \"A3 and A4 only\" via maintainer approval. That's fine, but the plan relies on \"every other F11 check is green\" — make sure the F11 run in this iterate explicitly prints the expected single error rather than the exception being silent, so a second, unintended F11 failure isn't masked.",
+          "suggestion": "Assert in the iterate's probe log that F11 reports exactly one error with the known text.  Overall assessment: This is a careful, well-probed change: boundaries enumerated, replay verified idempotent, reader compatibility empirically checked, and a sensible fallback (keep the body when unsure). The findings above are refinements — mainly pinning the stub commit hashes in the plan JSON and making the recovery snapshot durable — not changes to the approach itself.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T07:16:06.717809+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The stub's `Commit` line carries \"a real hash,\" but the plan JSON (which drives the replay) records entry, class, and evidence — not which hash goes into each stub. If the replay is ever re-run on a different base (rebase, re-run after new entries), hash selection is unspecified and could vary.\n  **Suggestion:** Pin the intended commit hash per stubbed entry in `retention-plan.json` (ideally the commit that introduced the full body, so it doubles as the recovery pointer), and assert in the replay probe that the emitted stubs match the pinned hashes.\n\n- **Category: risk — Severity: medium**\n  **Finding:** The brief names four stub classes; the plan adds `upkeep` (33 entries — the largest class) and `clarify`/`wrap-up` boundaries are model-judged with \"keep when unsure.\" A misclassified entry (e.g., a `clarify` entry that actually restates a live rule) silently deletes still-current reasoning from the only always-readable surface, and the recovery path (`git show bca3503f0:...`) is a one-off snapshot that a later squash/filter would break.\n  **Suggestion:** Keep the per-entry evidence JSON as the review artifact (it is), but also record the snapshot commit in a durable place (e.g., the stub's `Details` line or a note in the log header) rather than only in this iterate's text, and consider a lightweight maintainer sign-off step over the `clarify`/`wrap-up` lists before the replay lands.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** Adopt's hollow-entry detection reads `Commit` and flags an empty value. Stubs carry a real hash, so a stub will never be flagged as hollow — presumably intended, but worth confirming the A3 repair tool's other checks (e.g., its refusal of \"a superseded stub for an entry the log does not mark replaced\") and the adopt writer's expectations don't diverge now that intentionally field-only entries are legal.\n  **Suggestion:** Add one test asse […truncated]\n\n[openai] 1. **Category:** approach · **Severity:** high  \n   **Finding.** The 33 `upkeep` entries extend the sweep beyond the brief’s named cases, even though the original index already met the size ceiling. Maintenance and clarification entries can contain lasting decisions. The retained examples 066 and 466–469 show that this distinction matters in this log.  \n   **Suggestion.** Get explicit maintainer approval for the additional class or leave those bodies in place. For each `clarify` candidate, record where any continuing rule or rationale is already documented. Keep the body when the log is its only source.\n\n2. **Category:** risk · **Severity:** medium  \n   **Finding.** A plan keyed by entry number can still pass the class and status checks after someone adds new rationale to a candidate. Replaying that plan on a newer `main` could remove text the classification never considered. The idempotence probe covers repeat application to the same content.  \n   **Suggestion.** Before writing, compare each candidate’s current body with the version reviewed during classification. Accept an exact match or the expected finished stub, and abort the sweep before writing if any other candidate has changed.\n\n3. **Category:** edge-case · **Severity:** medium  \n   **Finding.** The stub contract requires a real commit hash, but the plan leaves the behavior for missing, blank, or placeholder `Commit` values unspecified. A blank value would trigger adopt’s hollow-entry detection, and an invented value would compromise provenance.  \n   **Suggestion.** Preserve the recorded hash when it satisfies the stub contract. If an entry lacks one, keep its body and report the entry unless a source commit can be verified. Test that case against the repair tool’s normal entry point.\n\nThe replay and reader probes support the stub format. Before shipping, settle the scope of the historical sweep and ensure replay only removes reviewed content with verified provenance.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:15:41.249508+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002",
+      "reviewer_notes": "The medium (fields the parser reads could be dropped by the stub tool) and both lows of pass 1 are fixed and tested. No open or new findings."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:15:41.393560+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_repair_decision_log_retention.py:118-133 (`test_every_listed_entry_of_this_repo_is_a_stub_of_its_class`)",
+          "line": null,
+          "finding": "The diff contains no changes to `.shipwright/agent_docs/decision_log.md`, `decision_log_index.md`, or a `retention-plan.json` producer commit. The unit's core deliverable — 66 entries cut to stubs, the index regenerated to 64,664 bytes — is not present. Against this diff alone, the new repo-level test fails (the log entries are not yet stubs and `retention-plan.json` may not exist at the referenced path), and the AC \"index ≤ 80,000 bytes (64,664)\" is unverifiable.",
+          "suggestion": "Confirm the log/index/plan files ship in the same change set (or that they were deliberately elided from the review payload); if not, this is a partially implemented unit and must be completed before merge.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "scripts/repair_decision_log.py:225-231 (`stub_entry`, block assembly)",
+          "line": null,
+          "finding": "Only `Superseded-by` lines are hoisted to the front; a `Supersedes` line stays at its original position among the kept fields, so a stub whose original entry listed `Supersedes` late (e.g. after `Details`) violates the spec's declared field order (Status, Superseded-by/Supersedes, Date, Section, Run-ID, Details, Commit).",
+          "suggestion": "Treat `Supersedes` the same as `Superseded-by` when ordering the block.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "scripts/repair_decision_log.py:213-216 (`stub_entry` code-block check)",
+          "line": null,
+          "finding": "The fence check only tests `_FENCE_RE.match` (opening fences). An entry with a broken fence state (a closing fence with no opener, i.e. the residue of a half-repaired log) would pass the check, and the stray fence line would then survive into the stub — except it wouldn't match `_FIELD_LINE`, so it's dropped silently along with any code content, rather than being refused. That is arguably the desired outcome, but the check's stated purpose (\"holds a code block; read it and keep it\") is not enforced for unbalanced fences.",
+          "suggestion": "Either match both fence directions or document that a stray closer is silently removed.  Non-findings (verified): lambda capture in `apply_plan` uses default args correctly; `_FIELD_LINE` handles CRLF since `.` matches `\\r`; `is_stub` correctly requires a retired status (the probe-fixed behavior); idempotency, LF/CRLF round-trip, refusal paths (unknown class, unmarked supersession, replacing entry, code block, plan-design decision, missing evidence) are all genuinely tested with both happy and error paths; the `--help` test compares whitespace-stripped output, so it survives argparse wrapping and would fail if the epilog were dropped.  Assessment: The tooling, rule text, writer help epilogs, F3 text and tests are sound and well-tested, but the actual retention sweep output (log, index, plan JSON) is not in the diff, leaving the unit's headline deliverable unverified — ship-with-fixes once the log/index changes are confirmed present.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_repair_decision_log_retention.py",
+          "line": 122,
+          "finding": "The supplied diff omits the retention plan, the rewritten decision log, and the regenerated indexes. Applied as supplied, the change leaves the 66 historical entries untouched, and the new repository test fails when it tries to open the missing `retention-plan.json`. The existing index already meets the byte ceiling, so that check cannot establish that the sweep happened.",
+          "suggestion": "Include the retention plan and the log and index changes produced by replaying it. Run F2, F3, F4, and G3 and compare the WebUI’s extracted entry identities against the resulting log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "scripts/repair_decision_log.py",
+          "line": 233,
+          "finding": "If the last entry consists of a heading with no trailing newline, the rewrite copies that heading verbatim and appends the status field directly to it. The result is `### ADR-001: Split a file- Status: deprecated`, which changes the parsed title, leaves the status unset, and makes a second run change the file again.",
+          "suggestion": "Insert the detected line ending after an unterminated heading before emitting the status field. Add a fixture that checks the title, status, and byte-for-byte stability on the second run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "scripts/repair_decision_log.py",
+          "line": 225,
+          "finding": "_HASH.search` keeps a `Commit` line whenever its value contains a hash-shaped token. For example, `- Commit: (pending, do not use deadbeef)` survives even though the entry records no commit.",
+          "suggestion": "Validate the complete stripped value against the supported commit-hash format, and add a test for a placeholder containing a hash-shaped token.  Overall assessment: Ship with fixes. Include the historical sweep and fix the rewrite edge cases before merging.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T07:25:10.416296+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: spec — Severity: high\n  File: shared/tests/test_repair_decision_log_retention.py:118-133 (`test_every_listed_entry_of_this_repo_is_a_stub_of_its_class`)\n  Finding: The diff contains no changes to `.shipwright/agent_docs/decision_log.md`, `decision_log_index.md`, or a `retention-plan.json` producer commit. The unit's core deliverable — 66 entries cut to stubs, the index regenerated to 64,664 bytes — is not present. Against this diff alone, the new repo-level test fails (the log entries are not yet stubs and `retention-plan.json` may not exist at the referenced path), and the AC \"index ≤ 80,000 bytes (64,664)\" is unverifiable.\n  Suggestion: Confirm the log/index/plan files ship in the same change set (or that they were deliberately elided from the review payload); if not, this is a partially implemented unit and must be completed before merge.\n\n- Category: bug — Severity: low\n  File: scripts/repair_decision_log.py:225-231 (`stub_entry`, block assembly)\n  Finding: Only `Superseded-by` lines are hoisted to the front; a `Supersedes` line stays at its original position among the kept fields, so a stub whose original entry listed `Supersedes` late (e.g. after `Details`) violates the spec's declared field order (Status, Superseded-by/Supersedes, Date, Section, Run-ID, Details, Commit).\n  Suggestion: Treat `Supersedes` the same as `Superseded-by` when ordering the block.\n\n- Category: edge-case — Severity: low\n  File: scripts/repair_decision_log.py:213-216 (`stub_entry` code-block check)\n  Finding: The fence check only tests `_FENCE_RE.match` (opening fences). An entry with a *broken* fence state (a closing fence with no opener, i.e. the residue of a half-repaired log) would pass the check, and the stray fence line would then survive into the stub — except it wouldn't match `_FIELD_LINE`, so it's dropped silently along with any code content, rather than being refused. That is arguably the desired outcome, but the check's stated purpose ( […truncated]\n\n[openai] 1. **Category:** spec  \n   **Severity:** high  \n   **File:** `shared/tests/test_repair_decision_log_retention.py:122`  \n   **Finding:** The supplied diff omits the retention plan, the rewritten decision log, and the regenerated indexes. Applied as supplied, the change leaves the 66 historical entries untouched, and the new repository test fails when it tries to open the missing `retention-plan.json`. The existing index already meets the byte ceiling, so that check cannot establish that the sweep happened.  \n   **Suggestion:** Include the retention plan and the log and index changes produced by replaying it. Run F2, F3, F4, and G3 and compare the WebUI’s extracted entry identities against the resulting log.\n\n2. **Category:** edge-case  \n   **Severity:** medium  \n   **File:** `scripts/repair_decision_log.py:233`  \n   **Finding:** If the last entry consists of a heading with no trailing newline, the rewrite copies that heading verbatim and appends the status field directly to it. The result is `### ADR-001: Split a file- **Status:** deprecated`, which changes the parsed title, leaves the status unset, and makes a second run change the file again.  \n   **Suggestion:** Insert the detected line ending after an unterminated heading before emitting the status field. Add a fixture that checks the title, status, and byte-for-byte stability on the second run.\n\n3. **Category:** bug  \n   **Severity:** low  \n   **File:** `scripts/repair_decision_log.py:225`  \n   **Finding:** `_HASH.search` keeps a `Commit` line whenever its value contains a hash-shaped token. For example, `- **Commit:** (pending, do not use deadbeef)` survives even though the entry records no commit.  \n   **Suggestion:** Validate the complete stripped value against the supported commit-hash format, and add a test for a placeholder containing a hash-shaped token.\n\n**Overall assessment:** Ship with fixes. Include the historical sweep and fix the rewrite edge cases before merging.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:15:41.109091+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6c2d45e6aac38dd8d48f2f243737fc9bfa888002",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC116",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/adr_retention.py:3",
+          "reason": "Both decision writers print the revised rule with examples, counter-example and how to record a run that decided nothing.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T07:24:02.804831+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T07:16:31.170655+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
