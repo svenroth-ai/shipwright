@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-grade-conversion-definition",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:23:18.417084+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:23:18.618052+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/conversion_definition.json",
+          "line": 62,
+          "finding": "No scenario covers the private-repository path of FR-01.18 AC08: enrichment stays off for a private or unverifiable remote unless --allow-network-private is also passed.",
+          "suggestion": "Add a visibility axis or at least one scenario for it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/conversion_definition.json",
+          "line": 62,
+          "finding": "Judgement call: SKILL.md lets the interactive mode ask at most two questions; the truth table has no mode axis and model_for_real_runs is none.",
+          "suggestion": "Add an invocation axis or record that the questions are out of scope.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/conversion_definition.json",
+          "line": 21,
+          "finding": "enforcement_sources leaves out the events-reference guard, which registers the grade SKILL.md.",
+          "suggestion": "Add shared/scripts/lib/events_references.py as a guard.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/conversion_definition.json",
+          "line": 1,
+          "finding": "No test validates this live definition, so a later rename stays unnoticed until campaign init.",
+          "suggestion": "Add a one-assertion test in shared/tests.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T20:27:53.297979+00:00",
+      "disposition": "1 accepted and fixed (scenario S5). 2 rejected: the T0 inventory classifies every prose section, so the interactive questions cannot drop silently; left to the conversion's first operator stop. 3 accepted and fixed. 4 rejected: outside this run's scope of one data file; campaign check and init validate the file before it is used.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:27:53.431363+00:00",
+      "disposition": "one data file; no migration, concurrency, cross-plugin import or irreversible operation",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/conversion_definition.json:84 (`findings_file`)",
+          "line": null,
+          "finding": "The spec pins every fact to the current tree and states the campaign is generated from this file. `findings_file` points at `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`, which is not part of this diff and may not exist yet. If the conversion process validates that `findings_file` exists (or resolves relative to the repo), this is a dangling reference.",
+          "suggestion": "Confirm the file exists in the tree or is expected to be created by the campaign step; if the latter, verify the definition schema permits forward references.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/conversion_definition.json:20-29 (`enforcement_sources`)",
+          "line": null,
+          "finding": "The spec requires \"every fact checked against the current tree,\" but two entries cannot be verified from the diff alone: whether `scripts/verify_contract_surface.py` actually matches on the string `shipwright-grade`, and whether `.github/CODEOWNERS` covers `plugins/shipwright-grade/` (that entry has no `match`, so coverage is asserted but unchecked by anything in the diff).",
+          "suggestion": "Add a lightweight validation (or confirm one exists in the campaign tooling) that each enforcement source's path exists and, where `match` is omitted, that a sensible default check applies.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/conversion_definition.json:64-88 (`truth_table_axes` / `scenarios`)",
+          "line": null,
+          "finding": "The four scenarios cover all 2×2 axis combinations, which is good. However, scenario S2 (\"local path with enrichment on\") and S3 both imply network egress via `gh`, while the outward_commands list qualifies `gh repo view` as default-on \"for a github.com target given as a URL or owner/repo\" — a local path with enrichment is not clearly covered by any listed command. If the campaign generates tests per scenario, S2's expected outward-command set is ambiguous.",
+          "suggestion": "Either note in S2 which outward command applies, or extend `outward_commands` with the enrichment-enabled command set for local targets.  No security issues: the file is static config with no secrets or executable content. No regression risk: it's a new file with no existing callers removed. No tests accompany it, but the spec's AC (`kind: \"unchanged\"`, decided by code) doesn't require them for this artifact.  Overall: the definition is structurally sound and internally consistent (valid JSON, complete 2×2 scenario coverage); the open questions are factual verification against the tree, which cannot be fully done from the diff alone. Ship-with-fixes pending confirmation of the `findings_file` reference and enforcement-source facts.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T20:26:30.291085+00:00",
+      "disposition": "Round 1: both legs asked to separate the clone from enrichment in the second axis: accepted and fixed (github_enrichment off/on). Round 2: findings_file is an output by the format rules; enforcement paths and match patterns are checked by the loader and the weight tool; gh repo view covers a local path through --allow-network; the openai revise only states it could not read the tree, which the internal reviews did.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] This diff adds a new declarative JSON definition file; there is no executable logic, so the review centers on spec compliance and internal consistency.\n\n- Category: spec\n- Severity: medium\n- File: plugins/shipwright-grade/conversion_definition.json:84 (`findings_file`)\n- Finding: The spec pins every fact to the current tree and states the campaign is generated *from* this file. `findings_file` points at `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`, which is not part of this diff and may not exist yet. If the conversion process validates that `findings_file` exists (or resolves relative to the repo), this is a dangling reference.\n- Suggestion: Confirm the file exists in the tree or is expected to be created by the campaign step; if the latter, verify the definition schema permits forward references.\n\n- Category: spec\n- Severity: low\n- File: plugins/shipwright-grade/conversion_definition.json:20-29 (`enforcement_sources`)\n- Finding: The spec requires \"every fact checked against the current tree,\" but two entries cannot be verified from the diff alone: whether `scripts/verify_contract_surface.py` actually matches on the string `shipwright-grade`, and whether `.github/CODEOWNERS` covers `plugins/shipwright-grade/**` (that entry has no `match`, so coverage is asserted but unchecked by anything in the diff).\n- Suggestion: Add a lightweight validation (or confirm one exists in the campaign tooling) that each enforcement source's path exists and, where `match` is omitted, that a sensible default check applies.\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-grade/conversion_definition.json:64-88 (`truth_table_axes` / `scenarios`)\n- Finding: The four scenarios cover all 2×2 axis combinations, which is good. However, scenario S2 (\"local path with enrichment on\") and S3 both imply network egress via `gh`, while the outward_commands list qualifies `gh repo view` as default-on \"for a github.com target given as a URL or owner/repo\" — a loc […truncated]\n\n[openai] I found no confirmed defects in the supplied diff. The change adds a conversion definition, and its four scenarios cover every combination of the two declared axes.\n\nOverall assessment — block pending verification. Workspace access was blocked, so I could not check the referenced conversion rules, paths, commands, or enforcement sources against the current tree as FR-01.18.AC01 requires.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:25:28.044223+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/conversion_definition.json:1",
+          "reason": "The diff adds only a descriptive data file and touches no grade code, so AC01 holds exactly as before.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:23:18.822273+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T20:23:19.028353+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-grade-conversion-definition",
+  "date": "2026-12-07",
+  "section": "Iterate - change: grade conversion definition",
+  "title": "Grade conversion definition is checked against the tree, not copied from the fixture",
+  "context": "The grade plugin conversion needs a definition file; the worked fixture is pinned to an older commit and held facts that did not hold: clone depth, gh commands, a CI match found only in a YAML comment, and one uncovered truth-table cell.",
+  "decision": "plugins/shipwright-grade/conversion_definition.json corrects those facts, adds scenarios S4 (non-github.com host) and S5 (private repository), two guards that pin the SKILL.md text, and names the second axis github_enrichment because cloning a remote uses the network either way.",
+  "consequences": "A generated grade conversion campaign sees the CI job that runs the contract check and must keep the pinned SKILL.md contract section. The fixture stays as it is.",
+  "rationale": "The loader checks a match against file text while the weight inventory reads parsed YAML, so a comment-only match validated and listed nothing.",
+  "rejected": "Copying the fixture unchanged; adding a repository-visibility axis, since the private-repository criterion already has its own test.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

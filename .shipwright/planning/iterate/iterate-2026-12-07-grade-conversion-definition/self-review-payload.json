@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "Based on the worked fixture without base_commit; every path, the CI group, the requirement id and the registry link validate against the working tree."},
+  {"name": "Error Handling", "verdict": "n/a", "note": "Data file only."},
+  {"name": "Security Basics", "verdict": "pass", "note": "No secrets or machine paths; outward_commands is descriptive text that is never executed."},
+  {"name": "Test Quality", "verdict": "n/a", "note": "No test added; the loader and campaign check validate the file and were run."},
+  {"name": "Performance Basics", "verdict": "n/a", "note": "Data file only."},
+  {"name": "Naming and Structure", "verdict": "pass", "note": "Default location plugins/<name>/conversion_definition.json, key order of the fixture."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "Read by the conversion definition loader, the campaign check and the weight, coverage and binding tools; all run against the file."},
+  {"name": "Test Hygiene Probe", "verdict": "n/a", "note": "No test files in the diff."}
+]}

@@ -1,0 +1,9 @@
+{
+  "section": "iterate-2026-12-07-grade-conversion-definition",
+  "review": [
+    {"severity": "medium", "category": "correctness", "file": "plugins/shipwright-grade/conversion_definition.json", "line": 62, "finding": "No scenario covers the private-repository path of FR-01.18 AC08: enrichment stays off for a private or unverifiable remote unless --allow-network-private is also passed.", "suggestion": "Add a visibility axis or at least one scenario for it."},
+    {"severity": "medium", "category": "correctness", "file": "plugins/shipwright-grade/conversion_definition.json", "line": 62, "finding": "Judgement call: SKILL.md lets the interactive mode ask at most two questions; the truth table has no mode axis and model_for_real_runs is none.", "suggestion": "Add an invocation axis or record that the questions are out of scope."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-grade/conversion_definition.json", "line": 21, "finding": "enforcement_sources leaves out the events-reference guard, which registers the grade SKILL.md.", "suggestion": "Add shared/scripts/lib/events_references.py as a guard."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-grade/conversion_definition.json", "line": 1, "finding": "No test validates this live definition, so a later rename stays unnoticed until campaign init.", "suggestion": "Add a one-assertion test in shared/tests."}
+  ]
+}

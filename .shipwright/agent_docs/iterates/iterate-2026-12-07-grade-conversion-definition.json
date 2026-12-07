@@ -1,0 +1,43 @@
+{
+  "run_id": "iterate-2026-12-07-grade-conversion-definition",
+  "date": "2026-12-07T20:43:01.622318Z",
+  "event_at": "2026-12-07T20:42:39.428792+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/grade-conversion-definition",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-grade-conversion-definition",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the grade definition validates against the current tree (shape, paths, requirement id, test group, match patterns)",
+        "disposition": "tested",
+        "evidence": "conversion_campaign.py check shipwright-grade: 'ok' before the file was tracked; conversion_tools.py weight loads the final file and lists 5 entries, including the ci.yml job python-checks"
+      },
+      {
+        "behavior": "adding the file changes no behaviour of the grade plugin",
+        "disposition": "tested",
+        "evidence": "F0 unit shipwright-grade PASS on commit a37af92943e3"
+      }
+    ],
+    "counts": {
+      "testable": 2,
+      "tested": 2,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
