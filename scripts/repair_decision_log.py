@@ -16,7 +16,8 @@ replaced entry only while it records the successor; this tool does what is left:
 * ``links``: ``[{"old": "ADR-1", "new": "ADR-2", "evidence": "..."}]`` marks an
   existing pair on both sides;
 * ``stubs``: ``[{"entry": "ADR-1", "class": "split", "evidence": "..."}]`` cuts an
-  entry down to its heading and the fields in ``STUB_FIELDS``. Class
+  entry down to its heading and the fields its readers use
+  (``decision_log_stubs``). Class
   ``superseded`` takes an entry the log already marks as replaced; the classes in
   ``FINISHED_WORK`` take a record of finished work and mark it ``deprecated``
   (``lib/adr_retention``). The removed text stays in git history only.
@@ -37,10 +38,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from decision_log_stubs import PlanError, eol_of, is_stub, one, stub_entry  # noqa: E402,F401
 # _FENCE_RE is the parser's own fence rule, imported although private: this tool
 # must agree with adr_entries on what is code. A change there applies here too.
-from lib.adr_entries import _FENCE_RE, Entry, id_key, parse_entries, successors  # noqa: E402
+from lib.adr_entries import _FENCE_RE, Entry, id_key  # noqa: E402
 from lib.adr_supersede import (  # noqa: E402
     SupersedeError, log_lock_path, mark_superseded, resolve_targets, write_log,
 )
@@ -50,20 +53,7 @@ from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 _SHAPE = {"close_fences": ("after", "count"), "duplicates": ("stub", "of", "evidence"),
           "links": ("old", "new", "evidence"), "stubs": ("entry", "class", "evidence")}
 
-FINISHED_WORK = ("split", "baseline", "wrap-up", "clarify", "upkeep")
-#: What readers still need from a stub: the index (status, date), supersession,
-#: the plan and build gates (Section), F11 and the WebUI (Run-ID), the long-form
-#: record (Details) and a recorded commit hash.
-STUB_FIELDS = ("Status", "Superseded-by", "Supersedes", "Date", "Section", "Run-ID", "Details", "Commit")
-_FIELD_LINE = re.compile(rf"^\s*- \*\*(?P<name>{'|'.join(STUB_FIELDS)}):?\*\*:?(?P<value>.*)$")
-_HASH = re.compile(r"[\s`]*[0-9a-f]{7,40}[\s`]*")
-
-
 _ENTRY_HEAD = re.compile(r"^ {0,3}##+ (?:ADR|DR)-\d")
-
-
-class PlanError(ValueError):
-    """The plan cannot be applied to this log. Nothing was written."""
 
 
 def check_plan(plan: object) -> dict:
@@ -84,17 +74,6 @@ def check_plan(plan: object) -> dict:
             if "count" in keys and (type(item["count"]) is not int or item["count"] < 1):
                 raise PlanError(f"{section}: count must be a whole number from 1, got {item['count']!r}")
     return plan
-
-
-def _one(content: str, ref: str) -> tuple[int, Entry]:
-    found = [(i, e) for i, e in enumerate(parse_entries(content)) if e.key == id_key(ref)]
-    if len(found) != 1:
-        raise PlanError(f"{ref} appears {len(found)} times as an entry of the log, expected once")
-    return found[0]
-
-
-def _eol(line: str) -> str:
-    return "\r\n" if line.endswith("\r\n") else "\n"
 
 
 def _unclosed_fence(lines: list[str], at: int) -> str:
@@ -125,7 +104,7 @@ def close_fence(content: str, after: str, count: int) -> str:
     for hit in hits:  # in file order: closing one block changes what the next line is part of
         i = hit + added
         if fence := _unclosed_fence(lines, i):
-            eol = _eol(lines[i] if lines[i].endswith("\n") else lines[0])
+            eol = eol_of(lines[i] if lines[i].endswith("\n") else lines[0])
             if not lines[i].endswith("\n"):
                 lines[i] += eol
             lines.insert(i + 1, fence + eol)
@@ -140,8 +119,8 @@ def _text(lines: list[str], entry: Entry) -> list[str]:
 
 def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...] = (),
                    paraphrase: str = "") -> str:
-    _, copy = _one(content, stub)
-    _, kept = _one(content, original)
+    _, copy = one(content, stub)
+    _, kept = one(content, original)
     title = f"duplicate of {kept.ref}"
     lines = content.splitlines(keepends=True)
     own = _text(lines, copy)
@@ -160,7 +139,7 @@ def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...]
         carried |= {line for line in own if line.startswith("- **Date") and copy.date in line}
     if (lost := [line for line in own if line not in carried]) and not paraphrase.strip():
         raise PlanError(f"duplicates: {copy.ref} has lines {kept.ref} lacks; keep them or name a paraphrase: {lost}")
-    eol = _eol(lines[copy.start])
+    eol = eol_of(lines[copy.start])
     end = copy.end
     while end > copy.start + 1 and lines[end - 1].strip() in ("", "---"):
         end -= 1
@@ -172,8 +151,8 @@ def stub_duplicate(content: str, stub: str, original: str, keep: tuple[str, ...]
 
 
 def link(content: str, old: str, new: str) -> str:
-    at_old, target = _one(content, old)
-    at_new, successor = _one(content, new)
+    at_old, target = one(content, old)
+    at_new, successor = one(content, new)
     if at_new <= at_old:
         raise PlanError(f"links: {successor.ref} stands above {target.ref}; a successor is recorded later")
     if successor.status in ("rejected", "proposed"):
@@ -183,54 +162,13 @@ def link(content: str, old: str, new: str) -> str:
     resolve_targets(content, [target.ref], successor.ref)
     if target.status != "superseded" or id_key(successor.ref) not in [id_key(r) for r in target.superseded_by]:
         content = mark_superseded(content, [target.ref], successor.ref)
-    _, successor = _one(content, new)
+    _, successor = one(content, new)
     if target.key not in [id_key(r) for r in successor.supersedes]:
         lines = content.splitlines(keepends=True)
         at = next((i for i, text in successor.body if text.startswith("- **Context")), successor.start + 1)
-        lines.insert(at, f"- **Supersedes:** {target.ref}{_eol(lines[successor.start])}")
+        lines.insert(at, f"- **Supersedes:** {target.ref}{eol_of(lines[successor.start])}")
         content = "".join(lines)
     return content
-
-
-def is_stub(entry: Entry) -> bool:
-    """Retired and only fields are left, so two stubs may well read alike."""
-    return entry.status in ("superseded", "deprecated") and all(
-        _FIELD_LINE.match(t) for _, t in entry.body if t.strip() not in ("", "---"))
-
-
-def stub_entry(content: str, ref: str, klass: str) -> str:
-    _, entry = _one(content, ref)
-    lines = content.splitlines(keepends=True)
-    if any(_FENCE_RE.match(line) for line in lines[entry.start:entry.end]):
-        raise PlanError(f"stubs: {entry.ref} holds a code block; read it and keep it")
-    if any("Plan Design Decision" in t for _, t in entry.body):
-        raise PlanError(f"stubs: {entry.ref} is a plan design decision; its text de-duplicates the next recording")
-    replaced = successors(parse_entries(content)).get(entry.key)
-    if klass == "superseded":
-        if entry.status != "superseded" or not entry.superseded_by:
-            raise PlanError(f"stubs: the log does not mark {entry.ref} superseded; link it first or keep its body")
-        status = "superseded"
-    elif klass in FINISHED_WORK:
-        if replaced or entry.status not in ("", "accepted", "deprecated"):
-            raise PlanError(f"stubs: {entry.ref} is not in force; class {klass} is for a record of finished work")
-        if entry.supersedes:
-            raise PlanError(f"stubs: {entry.ref} replaces an earlier decision, so it is a decision")
-        status = "deprecated"
-    else:
-        raise PlanError(f"stubs: unknown class {klass!r}, expected superseded or one of {FINISHED_WORK}")
-    kept = []
-    for _, text in entry.body:
-        field = _FIELD_LINE.match(text)
-        if field and field["name"] != "Status" and (field["name"] != "Commit" or _HASH.fullmatch(field["value"])):
-            kept.append(text)
-    end = entry.end
-    while end > entry.start + 1 and lines[end - 1].strip() in ("", "---"):
-        end -= 1
-    eol = _eol(lines[entry.start] if lines[entry.start].endswith("\n") else lines[0])
-    first = [t for t in kept if t.lstrip().startswith(("- **Superseded-by", "- **Supersedes"))]
-    block = [f"- **Status:** {status}", *first, *(t for t in kept if t not in first)]
-    heading = lines[entry.start].rstrip("\r\n") + eol
-    return "".join(lines[:entry.start] + [heading] + [line + eol for line in block] + lines[end:])
 
 
 def apply_plan(content: str, plan: dict) -> tuple[str, list[str]]:

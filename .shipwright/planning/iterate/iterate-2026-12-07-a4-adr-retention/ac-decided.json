@@ -5,7 +5,7 @@
       "kind": "add",
       "ac": "FR-01.11.AC116",
       "owner_fr": "FR-01.11",
-      "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered size limit, a campaign wrap-up or a wording fix, is not a decision and how to record a run that decided nothing.",
+      "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered number in a size-check baseline, a campaign wrap-up or a wording fix, is not a decision, that changing a limit users feel or choosing a dependency is one, and how to record a run that decided nothing.",
       "files": [
         "shared/scripts/tools/write_decision_log.py",
         "shared/scripts/tools/write_decision_drop.py"
@@ -44,10 +44,17 @@
   },
   "run_id": "iterate-2026-12-07-a4-adr-retention",
   "bind_id": "agent-docs--A4@2026-12-05T21:42:18.044282+00:00",
-  "exemption_check": "tested against the current diff (2 file(s), 2 not observable)",
+  "exemption_check": "tested against the current diff (49 file(s), 43 not observable)",
   "surface": {
-    "observable": false,
-    "files": [],
-    "ignored": 2
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/skills/iterate/references/F3.md",
+      "scripts/decision_log_stubs.py",
+      "scripts/repair_decision_log.py",
+      "shared/scripts/lib/adr_retention.py",
+      "shared/scripts/tools/write_decision_drop.py",
+      "shared/scripts/tools/write_decision_log.py"
+    ],
+    "ignored": 43
   }
 }

@@ -160,3 +160,17 @@ the review payload on purpose, they ship in the same commit); the fence check al
 6. Naming & Structure: pass - one rule wording, tool stays under 300 lines.
 7. Affected Boundaries: pass - producer and readers listed; the WebUI parser functions were run on both logs.
 8. Test Hygiene Probe: pass - no finding.
+
+## Fix round (code and doubt review on fea4f0937)
+- The rule's examples were ambiguous for a customer project; they now name a size-check baseline number and a routine
+  version bump, with the counter-example that a limit users feel or a chosen or pinned dependency is a decision. The
+  promise of a later stub is gone (nothing does that for a customer). F3, the changelog drop and AC116 match.
+- The tool now reads fields with the parser's own patterns (`scripts/decision_log_stubs.py`), refuses a kept field that
+  wraps, refuses a finished-work stub another entry names as its successor, and keeps a commit line that starts with a
+  hash. Replayed from `origin/main`: the log is byte-identical to the one reviewed.
+
+## Follow-ups for units B2 and B3 (agent-doc pointers to stubbed entries, not edited here)
+- `conventions.md`: line 454 (ADR-019, whose upgrade-in-place rule is in ADR-020), 737 (ADR-017), 739 (ADR-019),
+  748 (ADR-038), 776 (ADR-089), 961 (ADR-702).
+- `architecture.md`: line 490 (ADR-115).
+- Other mentions of 089 and 116 in both files name files under `.shipwright/planning/adr/`, not log entries.

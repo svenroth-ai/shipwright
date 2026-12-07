@@ -123,6 +123,35 @@ def test_a_bare_last_heading_and_a_placeholder_commit():
     assert "Commit" in repair.stub_entry("### ADR-001: x\n- **Commit:** `1a2b3c4`\n", "ADR-001", "split")
 
 
+@pytest.mark.parametrize("line", [
+    "- **Superseded by:** ADR-2", "* **Superseded-by**: ADR-2", "Superseded by: ADR-2",
+])
+def test_every_spelling_the_parser_reads_survives_the_stub(line):
+    log = f"### ADR-001: Old\n- **Status:** superseded\n{line}\n- **Context:** a\n\n### ADR-002: New\n"
+    out = repair.stub_entry(log, "ADR-001", "superseded")
+    assert line in out and "Context" not in out
+    assert parse_entries(out)[0].superseded_by == ("ADR-2",)
+    assert repair.is_stub(parse_entries(out)[0])
+
+
+def test_a_kept_field_that_wraps_is_refused():
+    log = "### ADR-001: x\n- **Section:** a long section\n  that goes on\n- **Context:** a\n"
+    with pytest.raises(repair.PlanError, match="wraps"):
+        repair.stub_entry(log, "ADR-001", "split")
+
+
+def test_an_entry_another_one_names_as_successor_is_a_decision():
+    log = ("### ADR-002: New\n- **Context:** b\n\n"
+           "### ADR-001: Old\n- **Status:** superseded\n- **Superseded-by:** ADR-002\n")
+    with pytest.raises(repair.PlanError, match="decision|not in force"):
+        repair.stub_entry(log, "ADR-002", "upkeep")
+
+
+def test_a_commit_line_that_starts_with_a_hash_is_kept():
+    log = "### ADR-001: x\n- **Commit:** 1a2b3c4d (PR #5)\n- **Context:** a\n"
+    assert "- **Commit:** 1a2b3c4d (PR #5)" in repair.stub_entry(log, "ADR-001", "split")
+
+
 def test_a_stub_without_evidence_is_refused(tmp_path, capsys):
     log_path, argv = _project(tmp_path, [{"entry": "ADR-003", "class": "split", "evidence": " "}])
     assert repair.main(argv) == 1

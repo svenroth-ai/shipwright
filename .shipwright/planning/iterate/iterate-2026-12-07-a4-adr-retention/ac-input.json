@@ -1,5 +1,5 @@
 {"items": [
   {"kind": "add", "ac": "FR-01.11.AC116", "owner_fr": "FR-01.11",
-   "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered size limit, a campaign wrap-up or a wording fix, is not a decision and how to record a run that decided nothing.",
+   "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered number in a size-check baseline, a campaign wrap-up or a wording fix, is not a decision, that changing a limit users feel or choosing a dependency is one, and how to record a run that decided nothing.",
    "files": ["shared/scripts/tools/write_decision_log.py", "shared/scripts/tools/write_decision_drop.py"]}
 ]}

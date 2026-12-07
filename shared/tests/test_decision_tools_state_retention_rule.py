@@ -28,8 +28,8 @@ def test_the_help_states_what_is_not_a_decision(tool, tmp_path):
 
 
 def test_the_rule_names_the_finished_work_and_the_way_to_record_it():
-    for phrase in ("file split", "size limit", "campaign wrap-up", "wording", "is not a decision",
-                   "one sentence per field"):
+    for phrase in ("file split", "size-check baseline", "campaign wrap-up", "wording", "is not a decision",
+                   "users or callers feel", "pinning a dependency, IS a decision", "one sentence per field"):
         assert phrase in RETENTION_RULE
 
 
