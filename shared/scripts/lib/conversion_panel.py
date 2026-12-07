@@ -25,7 +25,7 @@ from lib.findings_disposition import analyse as analyse_findings
 __all__ = ["dossiers", "external", "finish", "internal", "load", "now_iso", "pending", "prepare", "save"]
 
 NO_RULE = "no class rule places this test"
-#: this many answers of one voice in a row that never happened (a login that ran out, a usage limit, a revoked key) stop the run
+#: this many answers of one voice in a row that never happened or were thrown away (a login that ran out, a usage limit, a revoked key, a program that uses tools) stop the run
 MAX_FAILURES = 3
 
 
@@ -126,7 +126,7 @@ def external(rec: dict, doss_by_test: dict[str, dict], *, ledger, transport, aut
                 prec.add_answer(rec, voice=v, test=tid, dossier=cand["dossier"], at=now(), cause="authorization_off")
             else:
                 entry = voices.ask_external(rec, ledger, voice=v, test=tid, dossier=doss_by_test[tid], transport=transport, now=now)
-                failures[v] = failures[v] + 1 if entry["cause"] in ("error", "refused") else 0
+                failures[v] = failures[v] + 1 if entry["cause"] in ("error", "refused", "tool_use") else 0
                 if raw_dir is not None:
                     voices.keep_raw(raw_dir, entry, cand["id"])
             if save_to is not None:   # every answer is on disk before the next call: a crash loses nothing that was paid for

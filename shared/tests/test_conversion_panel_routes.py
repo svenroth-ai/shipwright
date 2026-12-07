@@ -109,6 +109,14 @@ def test_a_voice_that_stops_working_stops_the_run_before_the_rest_is_spent(tmp_p
     assert len(json.loads((tmp_path / "l.json").read_text(encoding="utf-8"))) == 5
 
 
+def test_a_program_that_keeps_using_tools_stops_the_run_before_the_rest_is_spent(tmp_path):
+    rec, by, ledger = many(tmp_path)
+    fake = Fake(gpt={"status": "violation", "cause": "tool_use", "reason": "item web_search", "route": "codex"})
+    with pytest.raises(voices.PanelStopped, match="web_search"):
+        panel.external(rec, by, ledger=ledger, transport=fake, authorized={"call_budget": 100}, why="")
+    assert [c[0] for c in fake.calls] == ["gpt", "glm", "gpt", "glm", "gpt"]
+
+
 def test_a_program_that_changed_stops_the_run_before_the_reservation(tmp_path):
     rec, by, ledger = many(tmp_path)
     fake = Fake()
