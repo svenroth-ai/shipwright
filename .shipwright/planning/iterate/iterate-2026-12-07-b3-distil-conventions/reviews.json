@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-b3-distil-conventions",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T17:39:50.421498+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 reuses the B2 maintainer tool, but B2 was built for `architecture.md`; its \"union merge\" gitattributes rationale and section structure may not match conventions.md's semantics (e.g., the generated architecture-rules block rendering \"in place and unchanged\" is a B3 done-criterion, so the tool must not touch or reflow that block).",
+          "suggestion": "Verify the tool's section-slicing is block-aware (knows the generated profile block is generated content, not judgeable bullets) before relying on `--section \"Convention Updates\"`; add a test that the rendered block is byte-identical pre/post.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"A bullet survives only as a rule… not already stated by CLAUDE.md / generated block / skill / check\" — this dedup judgment is done by a model in batches of 40, but the done-criterion requires \"every rule written is borne out by the code.\" A model claiming \"already stated by a check\" can silently delete a real convention whose check doesn't actually exist or doesn't cover the case.",
+          "suggestion": "For every disposition of `delete`/`check`/`constitution`, require the ledger entry to name the exact carrier (file + line/check name), and have the deterministic pre-pass verify the named carrier exists in code before the delete is allowed. This partially exists (\"checked by code\") but the plan should state the delete gate is machine-verified, not model-asserted.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Batch judging (40 bullets per call) invites cross-bullet conflation — \"several bullets share one rule line\" means one bad batch output can merge unrelated bullets or lose one. The done-criterion \"exactly one disposition per bullet, checked by code\" catches loss but not wrong merges.",
+          "suggestion": "Check not only that each bullet has a disposition, but that each ledger entry's rule/merge grouping is validated against the bullet set (e.g., deterministic verification that every bullet id appears in exactly one ledger group).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"No bullet that was the only written trace of an earlier delete is removed without another checked carrier\" — this is a manual/historical-knowledge criterion. Nothing in the plan mechanizes identifying such bullets.",
+          "suggestion": "At minimum, require the reviewer sample (already planned) to specifically include bullets whose ledger disposition is delete-without-replacement; consider a `delete-preserved` disposition category so these are visibly not lost.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 6 changes `.gitattributes` for conventions.md to normal merge, justified by \"nothing appends dated lines to it any more.\" But step 3 says rules are appended under `## Rules` \"where a release appends answered notes\" — i.e., conventions.md still receives appended content at releases after this change.",
+          "suggestion": "Reconcile: either releases append under `## Rules` in a way that needs union (keep the union line), or confirm releases rewrite rather than append (drop the line). As written, the two statements conflict.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"Constitution changes are only collected, never applied\" — the plan doesn't say where they're collected or who consumes them next. A collected-but-orphaned list is a silent loss.",
+          "suggestion": "Name the destination (e.g., the ledger plus a dated entry in the constitution document's inbox) and confirm B4 or the release flow picks it up.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan is otherwise well-proportioned — reusing B2's tool, a committed ledger, and deterministic pre-pass are all the right reductions. No over-production concerns.  Overall: sound approach with a sound ledger safety net; the two must-fix items are machine-verifying the delete-carriers (not trusting the model's \"already stated\" claims) and resolving the gitattributes/appends-to-Rules contradiction.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T17:39:50.543853+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: risk — Severity: medium**\n  Finding: Step 1 reuses the B2 maintainer tool, but B2 was built for `architecture.md`; its \"union merge\" gitattributes rationale and section structure may not match conventions.md's semantics (e.g., the generated architecture-rules block rendering \"in place and unchanged\" is a B3 done-criterion, so the tool must not touch or reflow that block).\n  Suggestion: Verify the tool's section-slicing is block-aware (knows the generated profile block is generated content, not judgeable bullets) before relying on `--section \"Convention Updates\"`; add a test that the rendered block is byte-identical pre/post.\n\n- **Category: edge-case — Severity: medium**\n  Finding: \"A bullet survives only as a rule… not already stated by CLAUDE.md / generated block / skill / check\" — this dedup judgment is done by a model in batches of 40, but the done-criterion requires \"every rule written is borne out by the code.\" A model claiming \"already stated by a check\" can silently delete a real convention whose check doesn't actually exist or doesn't cover the case.\n  Suggestion: For every disposition of `delete`/`check`/`constitution`, require the ledger entry to name the exact carrier (file + line/check name), and have the deterministic pre-pass verify the named carrier exists in code before the delete is allowed. This partially exists (\"checked by code\") but the plan should state the delete gate is machine-verified, not model-asserted.\n\n- **Category: edge-case — Severity: medium**\n  Finding: Batch judging (40 bullets per call) invites cross-bullet conflation — \"several bullets share one rule line\" means one bad batch output can merge unrelated bullets or lose one. The done-criterion \"exactly one disposition per bullet, checked by code\" catches loss but not wrong merges.\n  Suggestion: Check not only that each bullet has a disposition, but that each ledger entry's rule/merge grouping is validated against the bullet set (e.g.,  […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** A reason in the ledger does not guarantee that a prior delete or an unaggregated decision drop with convention impact remains discoverable after the list is stripped. A bullet can duplicate an active rule and still be the only record of an earlier decision.  \n   **Suggestion** Before stripping the list, require each affected ledger entry to identify a surviving carrier and verify that it records the decision and its convention impact. Keep the decision in an explicit ledger entry if no other carrier exists and the ledger is intended to serve that role.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding** The justification for changing `.gitattributes` conflicts with the plan’s statement that releases still append answered notes to `## Rules`. The section gates also remain until B4, so any gate or release path that expects the old heading could fail or recreate it.  \n   **Suggestion** Exercise the current release append path and section gates against the proposed document. Change the merge attribute only if normal merges are appropriate for the remaining writers. Otherwise, leave that change for B4.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** Checking the ledger against the base document needs to catch duplicate bullet text, missing or repeated model results, and references to rules that disappear when proposals from different batches are consolidated. A count check alone can pass despite those failures.  \n   **Suggestion** Use a stable per-occurrence identifier from the base document and require exactly one valid disposition for each identifier before rewriting. Validate rule and check references against their final targets, and record constitution proposals in the ledger without applying them.\n\n4. **Category** approach · **Severity** medium  \n   **Finding** The plan calls for extending the B2 tool tests, but does not specify checks for the two document regions […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/agent_docs/conventions.md",
+          "line": 133,
+          "finding": "The size-cap rule allows an ADR-gated raise while the generated profile rule bloat-baseline-discipline says never raised.",
+          "suggestion": "Follow-up: word the profile rule the same way.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T18:27:43.179517+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95",
+      "reviewer_notes": "Round 1 found two mediums and three lows; all closed at f9727a7fd."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/iterate/iterate-2026-12-07-b3-distil-conventions/disposition-ledger.jsonl",
+          "line": 15,
+          "finding": "Claim under doubt: ledger rows 15 and 19 name a carrier that states principle D7 — The constitution states only half of D7; the rest is held by the decision log and ADR iterate-2026-09-11-e1-checks-plan-design.",
+          "suggestion": "Name that ADR as carrier in a later unit.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T18:27:43.304355+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "The \"Done when\" criterion \"Every bullet of the list has exactly one disposition, checked by code\" is not verified anywhere in the diff. `test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list` checks that the `Convention Updates` list is empty and that dead ADR pointers are gone, but nothing in the diff asserts the existence or completeness of the committed disposition ledger in the iterate folder, nor that each former bullet maps to exactly one disposition (rule/check/delete/constitution).",
+          "suggestion": "Add a test (or point to the existing one) that reads the iterate ledger and asserts a one-to-one mapping from the pre-change bullet list to dispositions; otherwise the criterion is satisfied only by prose in the commit message, not by code.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": null,
+          "line": null,
+          "finding": "The \"generated architecture-rules block renders in place and is unchanged\" criterion is validated only indirectly: `doc.index(\"shipwright:architecture-rules:end\") < doc.index(\"## Rules\")` checks ordering, not that the generated block's content is unchanged. A regenerated or subtly modified block would still pass.",
+          "suggestion": "Compare the block content between `shipwright:architecture-rules:start` and `:end` against a checked-in expected rendering, or against the generator's output for the same inputs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "The comment claims \"the remaining Learnings list is closed and only shrinks\", but Learnings are explicitly unit B4 and out of scope here. The statement is a factual claim about repository state made by a B3 change that cannot verify it; if the Learnings list is not actually closed yet, the comment misdescribes the merge-attr rationale.",
+          "suggestion": "Either verify the claim in this unit or soften the comment to what B3 establishes (no appends to conventions.md from the distilled sections).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The new test uses `doc.index(...)` and `headings(...)`; if `## Rules` appears anywhere else (e.g., inside the generated block or a nested heading in a future edit), `index` picks the first occurrence and the ordering assertion can pass spuriously. Low risk today, but the assertion is order-sensitive to unrelated edits.",
+          "suggestion": "Scope the search for `## Rules` to top-level headings from `headings(doc)` rather than raw `index`.  The merge-attribute flip for `conventions.md` (union → text) is consistent with the architecture.md precedent and the self-heal test covers both documents; the parametrized tests are a genuine behavioral check (they drive real `git merge` and assert a conflict), so the test-quality concern there is minimal.  Overall assessment: the core distillation and merge-attribute change look sound and tested, but the \"exactly one disposition per bullet, checked by code\" acceptance criterion has no visible mechanical check — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/tests/test_distil_agent_doc_reuse.py",
+          "line": 201,
+          "finding": "The supplied change does not demonstrate the required one-to-one accounting of the original Convention Updates bullets. This assertion checks the edited document for remaining history. It would still pass if a bullet vanished without a disposition or if two ledger rows covered the same bullet. The supplied diff contains no ledger or validation result, so preservation of earlier delete decisions and unaggregated decision drops is also unverified.",
+          "suggestion": "Include the committed ledger and the result of a code check that compares it with the original bullets, rejects missing or duplicate dispositions, and verifies the required surviving carriers.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_distil_agent_doc_reuse.py",
+          "line": 202,
+          "finding": "The assertion checks only that the architecture-rules end marker precedes `## Rules`. It would pass if the generated rules were deleted while the end marker remained, or if the block's contents changed. The test also has no comparison for the Learnings list, so an unrelated edit or deletion there would pass.",
+          "suggestion": "Compare the full marked block and the Learnings list with the pre-change document. Allow only the specified pointer update in Learnings.  Ship-with-fixes. Verify the ledger and preservation requirements before merging. The omitted history and blocked workspace reads prevented an independent comparison with the original document.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T17:40:31.039988+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec | Severity: medium | shared/tests/test_distil_agent_doc_reuse.py:198 (new test)\n  Finding: The \"Done when\" criterion \"Every bullet of the list has exactly one disposition, checked by code\" is not verified anywhere in the diff. `test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list` checks that the `Convention Updates` list is empty and that dead ADR pointers are gone, but nothing in the diff asserts the existence or completeness of the committed disposition ledger in the iterate folder, nor that each former bullet maps to exactly one disposition (rule/check/delete/constitution).\n  Suggestion: Add a test (or point to the existing one) that reads the iterate ledger and asserts a one-to-one mapping from the pre-change bullet list to dispositions; otherwise the criterion is satisfied only by prose in the commit message, not by code.\n\n- Category: test | Severity: low | shared/tests/test_distil_agent_doc_reuse.py:200\n  Finding: The \"generated architecture-rules block renders in place and is unchanged\" criterion is validated only indirectly: `doc.index(\"shipwright:architecture-rules:end\") < doc.index(\"## Rules\")` checks ordering, not that the generated block's content is unchanged. A regenerated or subtly modified block would still pass.\n  Suggestion: Compare the block content between `shipwright:architecture-rules:start` and `:end` against a checked-in expected rendering, or against the generator's output for the same inputs.\n\n- Category: spec | Severity: low | .gitattributes (comment, added lines)\n  Finding: The comment claims \"the remaining Learnings list is closed and only shrinks\", but Learnings are explicitly unit B4 and out of scope here. The statement is a factual claim about repository state made by a B3 change that cannot verify it; if the Learnings list is not actually closed yet, the comment misdescribes the merge-attr rationale.\n  Suggestion: Either verify the claim in this unit or soften the comment  […truncated]\n\n[openai] - Category: spec  \n  Severity: high  \n  File: `shared/tests/test_distil_agent_doc_reuse.py:201`  \n  Finding: The supplied change does not demonstrate the required one-to-one accounting of the original Convention Updates bullets. This assertion checks the edited document for remaining history. It would still pass if a bullet vanished without a disposition or if two ledger rows covered the same bullet. The supplied diff contains no ledger or validation result, so preservation of earlier delete decisions and unaggregated decision drops is also unverified.  \n  Suggestion: Include the committed ledger and the result of a code check that compares it with the original bullets, rejects missing or duplicate dispositions, and verifies the required surviving carriers.\n\n- Category: test  \n  Severity: medium  \n  File: `shared/tests/test_distil_agent_doc_reuse.py:202`  \n  Finding: The assertion checks only that the architecture-rules end marker precedes `## Rules`. It would pass if the generated rules were deleted while the end marker remained, or if the block's contents changed. The test also has no comparison for the Learnings list, so an unrelated edit or deletion there would pass.  \n  Suggestion: Compare the full marked block and the Learnings list with the pre-change document. Allow only the specified pointer update in Learnings.\n\n**Ship-with-fixes.** Verify the ledger and preservation requirements before merging. The omitted history and blocked workspace reads prevented an independent comparison with the original document.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T18:27:43.040363+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f9727a7fda3dbb4b9f07705f7bbf7044fbf47a95",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC117",
+          "verdict": "matches",
+          "diff_location": ".gitattributes:17",
+          "reason": "No finishing-check code changes; the refusal of new dated lines still holds.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T17:39:50.800398+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T17:39:50.672401+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

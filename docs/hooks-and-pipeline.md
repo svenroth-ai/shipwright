@@ -1050,9 +1050,9 @@ escalate these sections to per-run drop-files (the CHANGELOG-unreleased.d /
 decision-drops pattern). The curated docs stay **out** of `CHURN_ALLOWLIST` — they
 are union-merged, not regenerated, so the "architecture.md is deliberately NOT a
 churn artifact" rule above still holds. **This repository's own exception:** its
-`architecture.md` is current-state prose, so a later `merge=text` line in
-`.gitattributes` overrides the union line (which stays, or the iterate self-heal
-would append it again). Managed repositories are unchanged.
+`architecture.md` and `conventions.md` are edited prose that nothing appends dated
+lines to, so later `merge=text` lines in `.gitattributes` override the union lines
+(which stay, or the iterate self-heal would append them again). Managed repositories are unchanged.
 
 ### Main-tree triage drift reconcile (iterate-2026-06-07-triage-main-tree-reconcile)
 

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: risk \u2014 Severity: medium**\n  Finding: Step 1 reuses the B2 maintainer tool, but B2 was built for `architecture.md`; its \"union merge\" gitattributes rationale and section structure may not match conventions.md's semantics (e.g., the generated architecture-rules block rendering \"in place and unchanged\" is a B3 done-criterion, so the tool must not touch or reflow that block).\n  Suggestion: Verify the tool's section-slicing is block-aware (knows the generated profile block is generated content, not judgeable bullets) before relying on `--section \"Convention Updates\"`; add a test that the rendered block is byte-identical pre/post.\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: \"A bullet survives only as a rule\u2026 not already stated by CLAUDE.md / generated block / skill / check\" \u2014 this dedup judgment is done by a model in batches of 40, but the done-criterion requires \"every rule written is borne out by the code.\" A model claiming \"already stated by a check\" can silently delete a real convention whose check doesn't actually exist or doesn't cover the case.\n  Suggestion: For every disposition of `delete`/`check`/`constitution`, require the ledger entry to name the exact carrier (file + line/check name), and have the deterministic pre-pass verify the named carrier exists in code before the delete is allowed. This partially exists (\"checked by code\") but the plan should state the delete gate is machine-verified, not model-asserted.\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: Batch judging (40 bullets per call) invites cross-bullet conflation \u2014 \"several bullets share one rule line\" means one bad batch output can merge unrelated bullets or lose one. The done-criterion \"exactly one disposition per bullet, checked by code\" catches loss but not wrong merges.\n  Suggestion: Check not only that each bullet has a disposition, but that each ledger entry's rule/merge grouping is validated against the bullet set (e.g., deterministic verification that every bullet id appears in exactly one ledger group).\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: \"No bullet that was the only written trace of an earlier delete is removed without another checked carrier\" \u2014 this is a manual/historical-knowledge criterion. Nothing in the plan mechanizes identifying such bullets.\n  Suggestion: At minimum, require the reviewer sample (already planned) to specifically include bullets whose ledger disposition is delete-without-replacement; consider a `delete-preserved` disposition category so these are visibly not lost.\n\n- **Category: risk \u2014 Severity: low**\n  Finding: Step 6 changes `.gitattributes` for conventions.md to normal merge, justified by \"nothing appends dated lines to it any more.\" But step 3 says rules are appended under `## Rules` \"where a release appends answered notes\" \u2014 i.e., conventions.md still receives appended content at releases after this change.\n  Suggestion: Reconcile: either releases append under `## Rules` in a way that needs union (keep the union line), or confirm releases rewrite rather than append (drop the line). As written, the two statements conflict.\n\n- **Category: dependency \u2014 Severity: low**\n  Finding: \"Constitution changes are only collected, never applied\" \u2014 the plan doesn't say where they're collected or who consumes them next. A collected-but-orphaned list is a silent loss.\n  Suggestion: Name the destination (e.g., the ledger plus a dated entry in the constitution document's inbox) and confirm B4 or the release flow picks it up.\n\n- **Category: approach \u2014 Severity: low**\n  Finding: The plan is otherwise well-proportioned \u2014 reusing B2's tool, a committed ledger, and deterministic pre-pass are all the right reductions. No over-production concerns.\n\nOverall: sound approach with a sound ledger safety net; the two must-fix items are machine-verifying the delete-carriers (not trusting the model's \"already stated\" claims) and resolving the gitattributes/appends-to-Rules contradiction.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding** A reason in the ledger does not guarantee that a prior delete or an unaggregated decision drop with convention impact remains discoverable after the list is stripped. A bullet can duplicate an active rule and still be the only record of an earlier decision.  \n   **Suggestion** Before stripping the list, require each affected ledger entry to identify a surviving carrier and verify that it records the decision and its convention impact. Keep the decision in an explicit ledger entry if no other carrier exists and the ledger is intended to serve that role.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The justification for changing `.gitattributes` conflicts with the plan\u2019s statement that releases still append answered notes to `## Rules`. The section gates also remain until B4, so any gate or release path that expects the old heading could fail or recreate it.  \n   **Suggestion** Exercise the current release append path and section gates against the proposed document. Change the merge attribute only if normal merges are appropriate for the remaining writers. Otherwise, leave that change for B4.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** Checking the ledger against the base document needs to catch duplicate bullet text, missing or repeated model results, and references to rules that disappear when proposals from different batches are consolidated. A count check alone can pass despite those failures.  \n   **Suggestion** Use a stable per-occurrence identifier from the base document and require exactly one valid disposition for each identifier before rewriting. Validate rule and check references against their final targets, and record constitution proposals in the ledger without applying them.\n\n4. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The plan calls for extending the B2 tool tests, but does not specify checks for the two document regions B3 must preserve. A valid ledger can accompany an unintended change to the generated block or Learnings.  \n   **Suggestion** Extend the existing tests to compare the generated block in place and assert that Learnings differs only by the named pointer edit. Also verify that the old section is gone and the final deduplicated rule wording has code evidence.\n\nReusing the B2 tool is proportionate. The plan needs enforceable checks for decision retention and document preservation, plus verification that the existing release path supports the heading removal and merge change.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b3-distil-conventions",
+    "at": "2026-12-07T17:33:16.131154+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

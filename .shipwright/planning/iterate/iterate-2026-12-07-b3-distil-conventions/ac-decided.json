@@ -1,0 +1,52 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "unchanged",
+      "ac": "FR-01.11.AC117",
+      "files": [
+        ".gitattributes"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC117",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "unchanged",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 0,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 1,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-07-b3-distil-conventions",
+  "bind_id": "agent-docs--B3@2026-12-05T21:42:18.044282+00:00",
+  "exemption_check": "tested against the current diff (7 file(s), 6 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      ".gitattributes"
+    ],
+    "ignored": 6
+  }
+}

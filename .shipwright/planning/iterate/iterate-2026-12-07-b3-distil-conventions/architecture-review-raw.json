@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 this is a one-shot distillation, not a standing mechanism: nothing here needs to keep running after the change lands, and the two permanent artifacts it leaves behind (the rules section, the ledger) are cheap and proportionate to removing ~110 KB from a document every agent loads on every task.\n\n2. **The smallest thing that would do.** Option D roughly as proposed is close to minimal: per-line disposition (rule / check / delete / constitution) with code proving exactly one disposition per line, surviving lines merged into rules, list removed. Option C (delete, rely on git) would be smaller but loses the operator's stated requirement that lessons become rules and that unaggregated decision drops stay documented \u2014 so C is too small, not simpler. The genuinely smaller piece to watch is the ledger: it should be a write-once record, not a place that future work keeps appending to.\n\n3. **What it costs to keep.** The `## Rules` section must stay true to the code (an existing obligation, now explicit); the disposition ledger is static history that only needs to not be contradicted; the merge attribute needs no attention. Nothing here requires a human to notice it is broken.\n\n4. **What it forecloses.** None identified. Removing the updates list forecloses nothing \u2014 history remains in git \u2014 and the merge attribute makes conflicting rule edits *visible* rather than silently combined, which is the safe direction.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The ledger is described as a new committed data artifact; its permanent cost is fine only if it is write-once.\n- Suggestion: State explicitly that the disposition ledger is closed after this unit \u2014 nothing appends to it later; later convention changes go to rules directly. If any future unit plans to keep writing dispositions there, that would be a standing mechanism worth a second look.\n\n- Category: existence\n- Severity: low\n- Finding: The model-judge step is the one piece that could quietly become standing practice (\"we'll distil again next time\").\n- Suggestion: Keep the deterministic code pass and the model pass clearly one-shot; if recurring distillation is wanted later, that is a new unit and a new mechanism review, not an extension of this one.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose D with a smaller permanent footprint: keep the Rules section and the one-time disposition record, and drop the repository-specific merge attribute.\n\n**Smallest thing that would do**\n\nUse the deterministic pre-pass, model judgment for unresolved bullets, and a one-time completeness check. Commit the dispositions as a migration record and use ordinary Git merges for later edits.\n\n**What it costs to keep**\n\nRule authors must keep the Rules section aligned with the code. The ledger records the completed migration and needs no ongoing updates. The merge attribute would make future editors account for a document-specific merge policy.\n\n**What it forecloses**\n\nThe proposed attribute would make parallel edits that Git could otherwise combine require manual reconciliation.\n\n**Findings**\n\nCategory: proportionality  \nSeverity: medium  \nFinding: The brief establishes a recurring cost from loading 110 KB of history, but gives no evidence that ordinary merges cause recurring or costly rule errors.  \nSuggestion: Use ordinary Git merges and add a document-specific policy only if actual merge incidents justify it.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b3-distil-conventions",
+    "at": "2026-12-07T17:33:32.027493+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

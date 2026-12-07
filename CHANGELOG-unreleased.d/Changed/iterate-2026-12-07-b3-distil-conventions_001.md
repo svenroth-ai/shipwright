@@ -1,0 +1,1 @@
+This repository's conventions document now states rules instead of history: 319 dated change lines were distilled into 65 rules and 2 proposals for the constitution, with a ledger that records what happened to each line.

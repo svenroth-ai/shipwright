@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec | Severity: medium | shared/tests/test_distil_agent_doc_reuse.py:198 (new test)\n  Finding: The \"Done when\" criterion \"Every bullet of the list has exactly one disposition, checked by code\" is not verified anywhere in the diff. `test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list` checks that the `Convention Updates` list is empty and that dead ADR pointers are gone, but nothing in the diff asserts the existence or completeness of the committed disposition ledger in the iterate folder, nor that each former bullet maps to exactly one disposition (rule/check/delete/constitution).\n  Suggestion: Add a test (or point to the existing one) that reads the iterate ledger and asserts a one-to-one mapping from the pre-change bullet list to dispositions; otherwise the criterion is satisfied only by prose in the commit message, not by code.\n\n- Category: test | Severity: low | shared/tests/test_distil_agent_doc_reuse.py:200\n  Finding: The \"generated architecture-rules block renders in place and is unchanged\" criterion is validated only indirectly: `doc.index(\"shipwright:architecture-rules:end\") < doc.index(\"## Rules\")` checks ordering, not that the generated block's content is unchanged. A regenerated or subtly modified block would still pass.\n  Suggestion: Compare the block content between `shipwright:architecture-rules:start` and `:end` against a checked-in expected rendering, or against the generator's output for the same inputs.\n\n- Category: spec | Severity: low | .gitattributes (comment, added lines)\n  Finding: The comment claims \"the remaining Learnings list is closed and only shrinks\", but Learnings are explicitly unit B4 and out of scope here. The statement is a factual claim about repository state made by a B3 change that cannot verify it; if the Learnings list is not actually closed yet, the comment misdescribes the merge-attr rationale.\n  Suggestion: Either verify the claim in this unit or soften the comment to what B3 establishes (no appends to conventions.md from the distilled sections).\n\n- Category: edge-case | Severity: low | shared/tests/test_distil_agent_doc_reuse.py:196\u2013201\n  Finding: The new test uses `doc.index(...)` and `headings(...)`; if `## Rules` appears anywhere else (e.g., inside the generated block or a nested heading in a future edit), `index` picks the first occurrence and the ordering assertion can pass spuriously. Low risk today, but the assertion is order-sensitive to unrelated edits.\n  Suggestion: Scope the search for `## Rules` to top-level headings from `headings(doc)` rather than raw `index`.\n\nThe merge-attribute flip for `conventions.md` (union \u2192 text) is consistent with the architecture.md precedent and the self-heal test covers both documents; the parametrized tests are a genuine behavioral check (they drive real `git merge` and assert a conflict), so the test-quality concern there is minimal.\n\nOverall assessment: the core distillation and merge-attribute change look sound and tested, but the \"exactly one disposition per bullet, checked by code\" acceptance criterion has no visible mechanical check \u2014 ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec  \n  Severity: high  \n  File: `shared/tests/test_distil_agent_doc_reuse.py:201`  \n  Finding: The supplied change does not demonstrate the required one-to-one accounting of the original Convention Updates bullets. This assertion checks the edited document for remaining history. It would still pass if a bullet vanished without a disposition or if two ledger rows covered the same bullet. The supplied diff contains no ledger or validation result, so preservation of earlier delete decisions and unaggregated decision drops is also unverified.  \n  Suggestion: Include the committed ledger and the result of a code check that compares it with the original bullets, rejects missing or duplicate dispositions, and verifies the required surviving carriers.\n\n- Category: test  \n  Severity: medium  \n  File: `shared/tests/test_distil_agent_doc_reuse.py:202`  \n  Finding: The assertion checks only that the architecture-rules end marker precedes `## Rules`. It would pass if the generated rules were deleted while the end marker remained, or if the block's contents changed. The test also has no comparison for the Learnings list, so an unrelated edit or deletion there would pass.  \n  Suggestion: Compare the full marked block and the Learnings list with the pre-change document. Allow only the specified pointer update in Learnings.\n\n**Ship-with-fixes.** Verify the ledger and preservation requirements before merging. The omitted history and blocked workspace reads prevented an independent comparison with the original document.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b3-distil-conventions",
+    "at": "2026-12-07T17:39:55.673722+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
