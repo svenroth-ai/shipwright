@@ -24,10 +24,10 @@ from lib.conversion_binding import analyse
 from lib.conversion_binding_modules import Index
 from lib.conversion_eligibility_source import frozen_files, locked_tests, named_by, naming_texts, source_doubts
 
-__all__ = ["evaluate"]
+__all__ = ["evaluate", "reaching"]
 
 
-def _reaching(rows: list[dict], idx: Index) -> dict[str, set[str]]:
+def reaching(rows: list[dict], idx: Index) -> dict[str, set[str]]:
     """``{plugin module: ids of the tests that exercise it and still run}``: a test that is skipped (for good, on some hosts, or in a way the scan cannot read) is not counted as exercising the module, an orphan is no test."""
     by_module: dict[str, set[str]] = {}
     reach_of: dict[str, set[str]] = {}
@@ -42,18 +42,19 @@ def _reaching(rows: list[dict], idx: Index) -> dict[str, set[str]]:
     return by_module
 
 
-def evaluate(definition: dict, view, orphans=(), time_bound: float = 120.0, pinned=(), **kw) -> dict:
-    """The eligibility of every candidate of ``definition``'s plugin in ``view`` (see the module text). ``pinned``: the test files T0's ``pins.json`` records as pinning the skill prose."""
+def evaluate(definition: dict, view, orphans=(), time_bound: float = 120.0, pinned=(), only: str | None = None, **kw) -> dict:
+    """The eligibility of every candidate of ``definition``'s plugin in ``view`` (see the module text). ``pinned``: the test files T0's ``pins.json`` records as pinning the skill prose.
+    ``only`` (G13, the merge tree): judge that one test alone, with no other candidate assumed gone, so two removal units merged in either order each see the tree as it is."""
     idx = Index(view, definition["plugin_root"], definition["test_roots"])
     data = analyse(definition, view, orphans=orphans, time_bound=time_bound, index=idx, **kw)
     rows = data["tests"]
     files = sorted(idx.files)
     frozen, locked, texts = frozen_files(view, files), locked_tests(view, files), naming_texts(view, files)
-    by_module = _reaching(rows, idx)
+    by_module = reaching(rows, idx)
     pinned_set = set(pinned)
     gone: set[str] = set()   # candidates accepted so far in this pass: they count as removed for the later ones
     out: dict[str, dict] = {}
-    for row in sorted((r for r in rows if r["class"] == "candidate"), key=lambda r: r["id"]):
+    for row in sorted((r for r in rows if r["class"] == "candidate" and only in (None, r["id"])), key=lambda r: r["id"]):
         tid, f = row["id"], row["file"]
         reasons: list[str] = []
         if data["timed_out"]:
@@ -77,4 +78,4 @@ def evaluate(definition: dict, view, orphans=(), time_bound: float = 120.0, pinn
         if not reasons:
             gone.add(tid)
     return {"candidates": out, "counts": {"candidates": len(out), "eligible": sum(v["eligible"] for v in out.values())},
-            "timed_out": data["timed_out"], "binding_counts": data["counts"], "version": data["version"]}
+            "timed_out": data["timed_out"], "binding_counts": data["counts"], "version": data["version"], "tests": rows}

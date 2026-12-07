@@ -32,7 +32,7 @@ def _names(config: dict, env: dict) -> tuple[list[str], bool]:
     return [name for name, _send in voices], external
 
 
-@pytest.mark.covers("FR-01.11/AC121")
+@pytest.mark.covers("FR-01.11/AC122")
 @pytest.mark.parametrize("config, env, expected", [
     (_config(), KEY, ["claude", "gpt", "glm"]),
     (_config(gpt_leg={"provider": "codex"}), KEY, ["claude", "gpt", "glm"]),

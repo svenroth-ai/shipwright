@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-g13-wave-report",
+  "date": "2026-12-07",
+  "section": "iterate -- conversion campaigns",
+  "title": "Test-removal units are judged by code on the main branch, never by the unit that removes",
+  "context": "The conversion panel proposes tests for removal. A deletion is hard to notice afterwards, and the unit doing it writes its own records.",
+  "decision": "One Wt-T-nn unit per proposed test. The checker reads git only: the test must still qualify on origin/main, the change removes exactly it, and step 3g judges the merged tree again on the pinned head. Anything else is recorded as later.",
+  "consequences": "Removals merge one at a time and a refused one stops the campaign. Analysis is static; an outside pull request landing between check and merge is not seen.",
+  "rationale": "Nothing the unit says about itself is a fact, so a wrong or careless runner cannot widen a removal.",
+  "rejected": "Trusting the panel record alone; letting the unit merge main into its branch before the merge, which moves the reviewed head.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-g13-wave-report-test-removal-units.md"
+}

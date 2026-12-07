@@ -118,7 +118,7 @@ def _release_with_reviewers(root: Path, reply: str, *, exit_code: int = 0, dry_r
     return code, out, calls
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+@pytest.mark.covers("FR-01.11/AC123")
 def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_the_operator(tmp_path, monkeypatch):
     monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", "unit")
     _waiting_note(tmp_path)
@@ -130,7 +130,7 @@ def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_th
     assert any("1 new rule(s)" in n for n in out["notices"]) and not any("wait in the doc inbox" in n for n in out["notices"])
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.11/AC124")
 @pytest.mark.parametrize("reply, exit_code, said", [
     ("", 124, "did not run (exit 124)"),
     ("not json", 0, "did not run (exit 0)"),

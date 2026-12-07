@@ -32,7 +32,7 @@ from lib import shipwright_paths as _sp
 from lib.conversion_baseline import required_paths
 from lib.conversion_weight_sources import entries_for
 
-__all__ = ["collect"]
+__all__ = ["ac_items", "changes", "collect", "head_commit"]
 
 _DOCS = "docs/hooks-and-pipeline.md"
 
@@ -61,7 +61,7 @@ def head_commit(root: Path | str) -> str:
     return _git(Path(root), "rev-parse", "--verify", "HEAD").strip()
 
 
-def _changes(root: Path, base: str, head: str) -> dict[str, str]:
+def changes(root: Path, base: str, head: str) -> dict[str, str]:
     """``{path: A|M|D}`` of commit ``head`` against ``base`` (nothing uncommitted, no untracked file)."""
     out: dict[str, str] = {}
     parts = [p for p in _git(root, "diff", "--name-status", "--no-renames", "-z", base, head).split("\0") if p]
@@ -80,7 +80,7 @@ def _lock_entries(root: Path, base: str, head: str, rel: str) -> tuple[dict, dic
     return _json(_show(root, base, rel), f"{rel} at {base}") or {}, _json(_show(root, head, rel), f"{rel} at {head}") or {}
 
 
-def _ac_items(root: Path, head: str, run_id: str | None) -> list[dict]:
+def ac_items(root: Path, head: str, run_id: str | None) -> list[dict]:
     text = _show(root, head, f".shipwright/planning/iterate/{run_id}/ac-record.jsonl") if run_id else None
     if not text:
         return []
@@ -121,7 +121,7 @@ def collect(root: Path | str, base: str, head: str, unit: str, golden_dir: str, 
 
     ``definition`` with the two views (at ``base`` and now) enables ``gone``; without them ``gone`` is empty (a caller that omits them says so)."""
     root = Path(root)
-    changed = _changes(root, base, head)
+    changed = changes(root, base, head)
     old_g, new_g = (x.get("files", {}) for x in _lock_entries(root, base, head, f"{golden_dir}/golden.lock.json"))   # {"files": {path: sha256}, "version": 1}
     old_p, new_p = (x.get("promises", {}) for x in _lock_entries(root, base, head, f"{golden_dir}/promise.lock.json"))   # {"promises": {"path::test": ...}, ...}
     frozen_paths = {p for p in changed if p in old_g} | {k for k in set(old_g) | set(new_g) if old_g.get(k) != new_g.get(k)}
@@ -144,6 +144,6 @@ def collect(root: Path | str, base: str, head: str, unit: str, golden_dir: str, 
     lines = {p: _line_count(root, head, p) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py")}
     # the unit's AC record only counts when it is part of this diff
     return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped,
-            "ac_items": _ac_items(root, head, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
+            "ac_items": ac_items(root, head, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
             "bloat": {"before": (_json(_show(root, base, bloat_then), bloat_then) or {}).get("entries", []), "after": (_json(_show(root, head, bloat_now), bloat_now) or {}).get("entries", [])},
             "file_lines": lines, "findings_lines": _findings_lines(root, base, head, (definition or {}).get("findings_file")), "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}

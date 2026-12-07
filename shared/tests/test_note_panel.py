@@ -66,7 +66,7 @@ def _conventions(root: Path) -> str:
     return (root / ".shipwright" / "agent_docs" / "conventions.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.covers("FR-01.11/AC121")
+@pytest.mark.covers("FR-01.11/AC122")
 def test_all_keep_writes_the_notes_own_words_as_a_rule_once(repo):
     name = _note(repo, "iterate-2026-11-06-a")
     summary = _judge(repo, Voice(), Voice(), Voice())
@@ -79,7 +79,7 @@ def test_all_keep_writes_the_notes_own_words_as_a_rule_once(repo):
     assert _conventions(repo).count("- keep ids stable") == 1
 
 
-@pytest.mark.covers("FR-01.11/AC121")
+@pytest.mark.covers("FR-01.11/AC122")
 def test_all_delete_removes_the_note_and_changes_no_document(repo):
     name = _note(repo, "iterate-2026-11-06-a")
     summary = _judge(repo, Voice("delete"), Voice("delete"), Voice("delete"))
@@ -88,7 +88,7 @@ def test_all_delete_removes_the_note_and_changes_no_document(repo):
     assert _conventions(repo) == CONV
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+@pytest.mark.covers("FR-01.11/AC123")
 def test_a_split_leaves_only_that_note_for_the_operator_and_does_not_ask_again(repo, capsys):
     split = _note(repo, "iterate-2026-11-06-a", "split words")
     agreed = _note(repo, "iterate-2026-11-06-b", "agreed words")
@@ -104,7 +104,7 @@ def test_a_split_leaves_only_that_note_for_the_operator_and_does_not_ask_again(r
     assert "1 waiting note(s)" in shown and split in shown and "v2: delete" in shown and "not yet judged" not in shown
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+@pytest.mark.covers("FR-01.11/AC123")
 @pytest.mark.parametrize("verdict", ["keep", "delete"])
 def test_one_constitution_flag_sends_an_agreed_note_to_the_operator(repo, verdict):
     name = _note(repo, "iterate-2026-11-06-a")
@@ -114,7 +114,7 @@ def test_one_constitution_flag_sends_an_agreed_note_to_the_operator(repo, verdic
     assert doc_bullets.pending(repo)[0] and _conventions(repo) == CONV
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.11/AC124")
 @pytest.mark.parametrize("reply", [
     {"status": "error", "reason": "timed out"},
     {"status": "success", "feedback": "I would keep it."},
@@ -132,7 +132,7 @@ def test_a_missing_or_unusable_answer_never_deletes_and_is_retried(repo, reply):
     assert _record(repo, name)["panel"]["attempts"] == 2
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.11/AC124")
 def test_a_voice_that_raises_or_hangs_is_a_missing_answer(repo, monkeypatch):
     name = _note(repo, "iterate-2026-11-06-a")
 
@@ -163,7 +163,7 @@ def test_an_operator_answer_given_while_the_voices_work_is_kept(repo):
     assert record["answer"] == "rule" and record["answered_by"] == "operator" and summary["removed"] == []
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.11/AC124")
 def test_an_edited_note_is_not_bound_to_the_old_verdict(repo):
     name = _note(repo, "iterate-2026-11-06-a")
     _judge(repo, Voice("delete"), Voice("delete"))
@@ -186,7 +186,7 @@ def test_a_note_that_could_steer_agents_reaches_no_voice(repo, words):
     assert voice.requests == [] and _conventions(repo) == CONV
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.11/AC125")
 def test_a_note_with_a_secret_is_sent_to_nobody_when_a_voice_is_outside(repo):
     name = _note(repo, "iterate-2026-11-06-a", "write to jane.doe@example.com when it fails")
     plain = _note(repo, "iterate-2026-11-06-b")
@@ -196,7 +196,7 @@ def test_a_note_with_a_secret_is_sent_to_nobody_when_a_voice_is_outside(repo):
     assert voice.requests and "jane.doe" not in "".join(voice.requests)
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.11/AC125")
 @pytest.mark.parametrize("secret", [
     "sk-proj-" + "alpha-bravo-delta-gamma-omega-sigma-kappa-zulu",
     "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6",
@@ -220,7 +220,7 @@ def test_the_request_frames_the_notes_as_data_and_shows_the_rules(repo):
     assert "iterate-2026-11-06-a" not in sent
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.11/AC125")
 def test_a_request_carries_only_the_rules_of_the_documents_its_notes_go_into(repo, monkeypatch):
     monkeypatch.setattr(note_panel, "BATCH_SIZE", 1)
     (repo / ".shipwright" / "agent_docs" / "architecture.md").write_text("# A\n\n## Rules\n\n- one writer per table\n",

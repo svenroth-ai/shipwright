@@ -137,6 +137,7 @@ REGISTRY: dict[str, tuple[str, ...]] = {
         "shared/scripts/lib/event_context_query.py",
         "shared/scripts/tools/events_replay_selection.py",
         "shared/scripts/tools/measure_baseline.py",
+        "shared/scripts/tools/conversion_wave_test_removal.py",  # names the log in a diff: a removal unit may only append to it
     ),
     "P": (
         "docs/guide.md", "docs/hooks-and-pipeline.md", "docs/migrations/requirements-catalog-merge.md",

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "### Findings\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Item 4 (\"fix found on the way\": evaluator misread promise-lock keys) is a semantic change to the eligibility evaluator, which is the same machinery used by Tz/wave decisions and now the Wt merge-tree check. Bundling it here means earlier units' recorded outcomes were computed under the old (buggy) behavior, and the new strict Wt check (`AC record holds 'unchanged' only`) could suddenly disagree with previously merged decisions.\n  **Suggestion:** Land the promise-lock fix as its own unit before G13, or at minimum add a test asserting a promise-locked test now evaluates as locked in *both* the Tz-era checks and the Wt check, and confirm no fixture's recorded outcomes depend on the old behavior.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The Wt check's base is \"the remote main ref (refreshed first),\" but tests are fixtures-only with no provider call. A real fetch makes the check nondeterministic and untestable as specified; a stubbed remote isn't mentioned.\n  **Suggestion:** State explicitly how the remote ref is resolved in tests (fixture repo with a stubbed remote, or an injected \"base ref resolver\"), and that the production path still requires HEAD \u2287 base after a real fetch.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** Two Wt units removing the last two tests of one module: unit A's check requires \"every plugin module it reached keeps a running test on HEAD,\" but unit B may still be unmerged. Whichever merges second sees HEAD where the other test is already gone \u2014 the per-test dossier comparison (\"unchanged apart from other tests\") must tolerate the sibling removal, and the allowlisted path set must include paths touched by the sibling Wt merge.\n  **Suggestion:** Confirm the dossier/allowlist comparison is keyed to *this test's* removal only and that sibling Wt merges are in the allowed baseline; the \"either order\" lifecycle test should assert both orders pass, not just run.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Reverted removals are read \"from the unit's merge commit\" and reported distinct. Unhandled: a removal that is reverted and then the same test re-deleted by a later unit, or a revert chain (revert of the revert) \u2014 \"distinct\" counting could double- or under-count outcomes.\n  **Suggestion:** Define distinctness (by test id + outcome, latest state wins) in the report spec and add a fixture for revert-then-re-remove.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** The final report recomputes \"classes at T0's merge\" from git. If T0's merge commit is rebased or otherwise unreachable at report time, the before-counts are unrecoverable.\n  **Suggestion:** Bind T0's merge commit hash in campaign state (the same hashing used for Tq's record) so the report can name it and fail loudly rather than silently skipping the \"before\" side.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Wt ids deliberately sit outside `_WAVE_UNIT` and `ID_RE`, but Wt ids flow through several shared consumers (builder, checker, stop function, report, wave command). A consumer that validates via `ID_RE` will reject Wt units; one that assumes wave-unit membership may misbehave.\n  **Suggestion:** The planned \"one id of every kind through every consumer\" test is the right guard \u2014 make sure it includes the negative case (Wt must *not* match lock-exempt patterns) as an assertion, not just \"doesn't crash.\"\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** Nothing significant. Reading only from git and requiring an allowlisted path set for removals is a good constraint. One nit: the check should refuse if the base ref cannot be resolved/refreshed rather than falling back to a stale local ref.\n  **Suggestion:** Fail-closed on unresolved base.\n\n### Overall assessment\n\nThe plan is well-shaped and the strict-check philosophy (\"any doubt leaves the test\") is sound, but the bundled evaluator fix and the unspecified test-time resolution of the remote base ref need to be resolved before this lands.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** high  \n   **Finding** Refreshing `main` and checking that `HEAD` contains it validates one snapshot. Two Wt pull requests can each pass against the same base while removing the last two tests for a module. An orchestrator recheck still leaves a race if `main` advances before the merge lands.  \n   **Suggestion** Require a passing check on the exact candidate merge tree against the base used to land it. If that base changes, rebuild the candidate and rerun the check. Test both merge orders with both units initially passing against the same base.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The plan requires the dossier to stay unchanged while allowing other tests in the same file to disappear. If the dossier hashes the whole file or includes line numbers, the first valid removal can make a second, independent removal fall to `later`. The last-two-tests fixture could then pass without exercising the module coverage guard.  \n   **Suggestion** Define which dossier fields must remain stable after sibling deletions. Add a case where two same-file removals both succeed because a third test preserves coverage, and assert the specific coverage refusal in the last-two-tests case.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding** A Wt merge commit proves that a removal was recorded, while the current tree shows whether the test is present. Those facts alone cannot distinguish a revert from a later re-addition or a revert followed by another removal. The plan also leaves the after-count snapshot open to changes on `main` after closure.  \n   **Suggestion** Pin the after counts to the closure commit and define what evidence qualifies as a revert. If the available history establishes only that the test is present again, report it as restored. Test that a later commit on `main` leaves the closure report reproducible.\n\nThe per-test removal approach is sound once the merge workflow enforces the validated tree and the report uses a fixed snapshot. Shell access was blocked, so I reviewed the supplied mini-plan and could not verify the full brief or its G13 \u201cDone when\u201d items.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-g13-wave-report",
+    "at": "2026-12-07T08:13:28.924273+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

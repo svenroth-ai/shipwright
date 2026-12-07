@@ -1,0 +1,98 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-g13-wave-report",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 31466,
+      "skipped": 95,
+      "total": 31561
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "extend builds one Wt unit per test the merged panel record resolved remove, after Tz, and an interrupted append recovers from the hashed copy",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_removal_lifecycle.py PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a removal is refused or falls to later for each way the test stopped qualifying or the change goes beyond it",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_wave_removal.py, test_conversion_wave_removal_bounds.py PASSED"
+        },
+        {
+          "behavior": "the check at merge time judges the merged tree on the pinned head; two removals of a module's last two tests cannot both merge",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_wave_removal_bounds.py::test_two_removals_of_the_last_two_tests_of_a_module_cannot_both_merge PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "unit id shapes are read the same by every consumer and a lock trip in a Wt unit always stops",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_final_tests_section.py PASSED"
+        },
+        {
+          "behavior": "the final report shows counts before and after, removals, tests left for later and an undone removal as undone",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_conversion_final_tests_section.py PASSED"
+        },
+        {
+          "behavior": "the lifecycle runs T0, Tq, gate 1, wave, Wt and closure end to end on the fixture",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_conversion_removal_lifecycle.py PASSED",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 6,
+        "tested": 6,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 5,
+        "covered_acs": 5
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --extra dev python -m pytest shared/tests/test_conversion_wave_removal.py shared/tests/test_conversion_wave_removal_bounds.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 74,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-binding--G13\\.shipwright\\runs\\iterate-2026-12-07-g13-wave-report\\surface_verification.log",
+      "timestamp": "2026-12-07T10:42:28.507Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

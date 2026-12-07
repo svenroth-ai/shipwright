@@ -3,6 +3,8 @@
 
     uv run shared/scripts/tools/conversion_wave.py stop    --observation FILE --definition FILE [--campaign-slug SLUG]
     uv run shared/scripts/tools/conversion_wave.py check   --unit Ww-W-02 --definition FILE --base REF --campaign-dir DIR --state FILE [--run-id ID] [--removals FILE] [--change FILE]
+    uv run shared/scripts/tools/conversion_wave.py check   --unit Wt-T-01 --definition FILE --campaign-dir DIR --state FILE --run-id ID   (always against origin/main; exit 1 with fallback_later: write the row as later)
+    uv run shared/scripts/tools/conversion_wave.py check   --unit Wt-T-01 --merge-tree HEAD_SHA --run-id ID --campaign-dir DIR --state FILE [--definition FILE]   (the orchestrator, step 3g; default: the definition extend recorded)
     uv run shared/scripts/tools/conversion_wave.py closure --definition FILE
     uv run shared/scripts/tools/conversion_wave.py final   --definition FILE [--out FILE] [--prs FILE]
 
@@ -13,7 +15,7 @@ Both of those are gitignored and live only in the campaign worktree: a unit runs
 ``stop`` prints the stops an observation raises (``lib.conversion_stops``); ``check`` reads one wave unit's change from git (``--base``) or from
 ``--change`` and prints the refusals (``lib.conversion_wave``); ``closure`` says whether every finding has an answer and every gate a decision;
 ``final`` renders the report (``lib.conversion_final``) and refuses to call the campaign closed while closure or a record is open. Files read beside
-the decisions file (``--t0-dir``): ``weight.json``, ``probe_records.json``, ``savings.json`` (Tz writes ``tz``; the orchestrator measures ``after_wave`` after the last wave unit has merged, then runs ``final``), ``removed/W-nn.json`` (one row per removing wave unit, written by that unit), ``orphans.json`` (``{"orphans": [...]}``, written by Tz, empty when there are none; a missing file is an open point). From the
+the decisions file (``--t0-dir``): ``removed/T-nn.json`` (a test-removal row, read from each unit's merge), ``weight.json``, ``probe_records.json``, ``savings.json`` (Tz writes ``tz``; the orchestrator measures ``after_wave`` after the last wave unit has merged, then runs ``final``), ``removed/W-nn.json`` (one row per removing wave unit, written by that unit), ``orphans.json`` (``{"orphans": [...]}``, written by Tz, empty when there are none; a missing file is an open point). From the
 campaign folder: ``decisions.resolved.json`` (what the operator approved, written by ``extend``) and ``decisions.recorded.json``. ``check`` reads the
 change as commit ``HEAD`` against the branch point: commit first, an uncommitted edit is not read. Exit 0 = clean / closed, 1 = a stop, refusal or open point, 2 = unusable input. Writes only ``--out``.
 """
@@ -34,12 +36,17 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
 
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
 from conversion_wave_inputs import entries_with_aliases, opt, orphans, parse_json, rel_in, same_as_head, savings  # noqa: E402
+from conversion_wave_final_tests import tests_section  # noqa: E402
+from conversion_wave_merge_tree import recorded_definition  # noqa: E402
+from conversion_wave_test_removal import facts_for as removal_facts  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
-from lib import conversion_decisions  # noqa: E402
+from lib import conversion_decisions, conversion_wave_removal  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.conversion_decisions import weight_rows  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
+from lib.conversion_ids import is_removal_unit  # noqa: E402
+from lib.conversion_removal_record import load_copy  # noqa: E402
 from lib.conversion_weight_sources import entries_for  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
 from lib.findings_disposition import titles  # noqa: E402
@@ -96,6 +103,8 @@ def _answers(campaign: Path) -> dict | None:
         raise Unusable("decisions.resolved.json without decisions.recorded.json: the answers were not recorded by extend")
     if resolved.get("resolved") != conversion_decisions.resolve(recorded):
         raise Unusable("decisions.resolved.json does not match what decisions.recorded.json resolves to: one of the two answers files was edited alone")
+    if resolved.get("panel_sha256") is not None:   # the panel record the Wt units were built from: the hashed copy or nothing
+        resolved = {**resolved, "panel": load_copy(campaign, resolved["panel_sha256"])}
     return resolved
 
 
@@ -116,12 +125,21 @@ def cmd_stop(a) -> int:
 
 
 def cmd_check(a) -> int:
+    if a.merge_tree and not is_removal_unit(a.unit):
+        raise Unusable("--merge-tree belongs to a test-removal unit (Wt-T-nn) only: any other unit is checked from its own commit")
+    if a.merge_tree and not a.definition:
+        a.definition = recorded_definition(Path(a.campaign_dir).resolve(), Path(a.repo_root).resolve())
     d, repo_root, view, t0, campaign = _load(a)
     record = _answers(campaign)
     if record is None:
         raise Unusable(f"{campaign / 'decisions.resolved.json'} is missing: the operator's answers are not recorded")
     _text, _rec, closed = _closure(d, repo_root, t0, campaign)
     state = _state(a, repo_root)
+    if is_removal_unit(a.unit):   # a test-removal unit has its own rules: it may change nothing a fix may, and no lock change is ever exempt for it
+        facts = removal_facts(a, d, repo_root, campaign, t0, state, record, closed["ok"])
+        out = {**conversion_wave_removal.check(facts), "inputs": facts["inputs"]}
+        print(json.dumps(out, indent=2))
+        return 0 if out["ok"] else 1
     base = a.base or "origin/main"
     head = None if a.change else conversion_wave_collect.head_commit(repo_root)   # resolved once: the pull request carries this commit, not the working tree
     head_view = view if a.change else open_view(a.repo_root, head)
@@ -198,7 +216,8 @@ def cmd_final(a) -> int:
     orphan_list = orphans(t0)
     doc, problems = conversion_final.render(plugin=d["plugin"], units=state["units"], prs=prs, results=results, findings_text=text, titles=titles(text), closure=closed,
                                             resolved=record.get("resolved") or {"findings": {}, "weight": {}}, rows=weight_rows(weight, known),
-                                            savings=measured, orphans=orphan_list, probes=opt(t0 / "probe_records.json"))
+                                            savings=measured, orphans=orphan_list, probes=opt(t0 / "probe_records.json"),
+                                            tests=tests_section(d, repo_root, t0, state["units"], prs, record))
     for problem in plain_language_problems(doc):
         print(f"conversion_wave: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
@@ -219,9 +238,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--state", help="loop_state.json of the campaign worktree (gitignored: a unit worktree does not hold it; default <repo-root>/.shipwright/loop_state.json)")
     ap.add_argument("--campaign-dir", help="the campaign folder with decisions.recorded.json, decisions.resolved.json and status.json (default: under --repo-root)")
     ap.add_argument("--observation", help="stop: the observation JSON")
-    ap.add_argument("--unit", help="check: the wave unit id, Wf-F-nn or Ww-W-nn")
+    ap.add_argument("--unit", help="check: the wave unit id, Wf-F-nn, Ww-W-nn or Wt-T-nn")
     ap.add_argument("--base", help="check: the ref the change is read against (default origin/main)")
     ap.add_argument("--run-id")
+    ap.add_argument("--merge-tree", help="check, Wt units only: the pinned head; judge the tree its merge into origin/main would produce")
     ap.add_argument("--removals", help="check: a JSON list [{row, promise_test?}] naming the row a deletion belongs to")
     ap.add_argument("--change", help="check: a ready change JSON instead of reading git")
     ap.add_argument("--golden-dir")
@@ -229,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="final: write the report here")
     ap.add_argument("--prs", help="final: JSON {unit id: PR number text}; default is read from the merge commit subject")
     a = ap.parse_args(argv)
-    need = {"stop": a.observation and a.definition, "check": a.unit and a.definition, "closure": a.definition, "final": a.definition}
+    need = {"stop": a.observation and a.definition, "check": a.unit and (a.definition or (a.merge_tree and a.campaign_dir)), "closure": a.definition, "final": a.definition}
     if not need[a.command]:
         ap.error(f"{a.command} needs " + {"stop": "--observation and --definition", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
     try:

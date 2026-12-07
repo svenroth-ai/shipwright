@@ -15,7 +15,7 @@
     },
     {
       "kind": "add",
-      "ac": "FR-01.11.AC121",
+      "ac": "FR-01.11.AC122",
       "owner_fr": "FR-01.11",
       "new_text": "Given notes are waiting, when a release is made, then independent reviewers judge each note (a Claude reviewer with the GPT model and the GLM model, a second Claude reviewer in place of one of these that is not set up, or two Claude reviewers when neither is), and only a unanimous answer acts: when all say keep, the note's own words become a rule in the project's documents, and when all say delete, the note is removed.",
       "files": [
@@ -27,7 +27,7 @@
     },
     {
       "kind": "add",
-      "ac": "FR-01.11.AC122",
+      "ac": "FR-01.11.AC123",
       "owner_fr": "FR-01.11",
       "new_text": "Given the reviewers disagree about a note or one of them says it changes the constitution, when a release is made, then the note stays waiting for the operator, an attended release names only the notes that need the operator, and an unattended release finishes without asking.",
       "files": [
@@ -39,7 +39,7 @@
     },
     {
       "kind": "add",
-      "ac": "FR-01.11.AC123",
+      "ac": "FR-01.11.AC124",
       "owner_fr": "FR-01.11",
       "new_text": "Given a reviewer that is set up does not answer or gives an unusable answer, when a release is made, then the note is neither written nor deleted and is judged again at the next release, and the release finishes.",
       "files": [
@@ -51,7 +51,7 @@
     },
     {
       "kind": "add",
-      "ac": "FR-01.11.AC124",
+      "ac": "FR-01.11.AC125",
       "owner_fr": "FR-01.11",
       "new_text": "Given an outside model is set up and a note looks like it holds a secret or personal data, when a release is made, then the note is not sent to any reviewer and waits for the operator.",
       "files": [
@@ -75,15 +75,6 @@
       "confirmed": false
     },
     {
-      "ac": "FR-01.11.AC121",
-      "mode": "auto",
-      "answer": "auto",
-      "kind": "add",
-      "answered_via": "none",
-      "decided_by": "code",
-      "confirmed": false
-    },
-    {
       "ac": "FR-01.11.AC122",
       "mode": "auto",
       "answer": "auto",
@@ -103,6 +94,15 @@
     },
     {
       "ac": "FR-01.11.AC124",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC125",
       "mode": "auto",
       "answer": "auto",
       "kind": "add",
@@ -134,20 +134,47 @@
   },
   "run_id": "iterate-2026-12-07-b1b-note-panel",
   "bind_id": "agent-docs--B1b@2026-12-05T21:42:18.044282+00:00",
-  "exemption_check": "tested against the current diff (30 file(s), 21 not observable)",
+  "exemption_check": "tested against the current diff (94 file(s), 58 not observable)",
   "surface": {
     "observable": true,
     "files": [
       "plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
       "plugins/shipwright-changelog/skills/changelog/SKILL.md",
       "plugins/shipwright-changelog/skills/changelog/references/bullet-folding.md",
+      "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
+      "plugins/shipwright-iterate/scripts/lib/conversion_extend_panel.py",
+      "plugins/shipwright-iterate/scripts/lib/conversion_extend_removal.py",
+      "plugins/shipwright-iterate/scripts/lib/conversion_extend_units.py",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-step-gate-hold.md",
+      "shared/prompts/plugin-conversion-rules.md",
+      "shared/scripts/lib/conversion_eligibility.py",
+      "shared/scripts/lib/conversion_eligibility_source.py",
+      "shared/scripts/lib/conversion_final.py",
+      "shared/scripts/lib/conversion_final_tests.py",
+      "shared/scripts/lib/conversion_ids.py",
+      "shared/scripts/lib/conversion_removal_basis.py",
+      "shared/scripts/lib/conversion_removal_finalize.py",
+      "shared/scripts/lib/conversion_removal_record.py",
+      "shared/scripts/lib/conversion_stops.py",
+      "shared/scripts/lib/conversion_wave.py",
+      "shared/scripts/lib/conversion_wave_collect.py",
+      "shared/scripts/lib/conversion_wave_removal.py",
       "shared/scripts/lib/doc_bullets.py",
       "shared/scripts/lib/doc_inbox.py",
+      "shared/scripts/lib/events_references.py",
+      "shared/scripts/lib/held_merge_reconciliation.py",
       "shared/scripts/lib/note_panel.py",
       "shared/scripts/lib/note_panel_voices.py",
+      "shared/scripts/tools/conversion_wave.py",
+      "shared/scripts/tools/conversion_wave_final_tests.py",
+      "shared/scripts/tools/conversion_wave_inputs.py",
+      "shared/scripts/tools/conversion_wave_merge_tree.py",
+      "shared/scripts/tools/conversion_wave_test_removal.py",
+      "shared/scripts/tools/deliver_pr.py",
       "shared/scripts/tools/judge_doc_notes.py",
       "shared/scripts/tools/route_bullets.py"
     ],
-    "ignored": 21
+    "ignored": 58
   }
 }

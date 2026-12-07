@@ -718,7 +718,9 @@ is **exit 6**, deliberately: the protection expresses requirements an operator-t
 merge may bypass, and the remedy is one repository setting. Anything else — an unreadable fact, a draft, a conflict — stays transient
 and keeps watching, so the change only adds outcomes. Self-merge is on by default,
 `SHIPWRIGHT_ITERATE_SELF_MERGE=0` disables it (unparseable values fail closed), and a
-campaign's `SHIPWRIGHT_ITERATE_AUTOMERGE=0` suppresses both arming and self-merge.
+campaign's `SHIPWRIGHT_ITERATE_AUTOMERGE=0` suppresses both arming and self-merge. A test-removal unit branch
+(`iterate/campaign-*-Wt-T-nn[-aN]`) is never armed or self-merged whatever that variable says (exit 7 when it is
+not `0`): only campaign step 3g merges it, after checking the removal again on the tree the merge would produce.
 Two invariants the ladder must keep: **what merges is what was verified** (F11 runs
 the verifier before the watch, so a mid-wait refresh is re-verified and the merge is
 pinned) and **checks do not vanish** (a freshly pushed head's empty rollup must not

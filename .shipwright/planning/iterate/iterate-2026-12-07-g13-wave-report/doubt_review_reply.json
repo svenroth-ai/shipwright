@@ -1,0 +1,23 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (test removal merged to main) and merge-time ordering",
+  "verdict": "pass",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "an event drop keyed by the unit's worktree is accepted",
+      "disproof_attempt": "A retried unit's worktree ends in -a<N>, so its drop was refused (fails closed).",
+      "disposition": "fixed after the review: the drop prefix accepts -a<N>, tested"
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "after a merge-time fallback the documented redo can pass the check",
+      "disproof_attempt": "A redo under a new run id leaves two Run-ID trailers, which is unusable.",
+      "disposition": "fixed after the review: the orchestrator reference says the redo keeps the original Run-ID"
+    }
+  ],
+  "earlier_round": "2 high (worktree-keyed event drops refused; merge-time check not wired into step 3g) and 2 low, fixed in c655dcc2a."
+}
