@@ -110,14 +110,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-07T15:08:52.133257+00:00",
+      "completed_at": "2026-12-07T15:09:44.495184+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994",
+      "reviewed_commit": "ca274471d3acfcec97e8d3cf4c3adac374f842ee",
       "reviewer_notes": "Round 1 found four mediums (invisible characters, command net, cross-note steering, timeout headroom) and lows; all closed at 444bb9c3d. Left open on purpose: process-tree kill on voice timeout, underscore imports, duplicate _no_duplicates."
     },
     "doubt": {
@@ -145,14 +145,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-07T15:09:16.658447+00:00",
+      "completed_at": "2026-12-07T15:09:44.613795+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994"
+      "reviewed_commit": "ca274471d3acfcec97e8d3cf4c3adac374f842ee"
     },
     "external_code": {
       "review_type": "external_code",
@@ -258,14 +258,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T15:08:51.986683+00:00",
+      "completed_at": "2026-12-07T15:09:44.380265+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994",
+      "reviewed_commit": "ca274471d3acfcec97e8d3cf4c3adac374f842ee",
       "ac_verdicts": [
         {
           "ac": "FR-01.11.AC119",
