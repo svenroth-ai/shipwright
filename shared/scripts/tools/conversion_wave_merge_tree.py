@@ -19,8 +19,6 @@ __all__ = ["cross_check_run_id", "merged_commit", "recorded_definition"]
 _IDENTITY = {"GIT_AUTHOR_NAME": "merge-tree-check", "GIT_AUTHOR_EMAIL": "check@invalid", "GIT_COMMITTER_NAME": "merge-tree-check",
              "GIT_COMMITTER_EMAIL": "check@invalid"}
 _SHA = re.compile(r"^[0-9a-f]{40}\Z")
-# per line over the whole message: git's trailer parser misses a Run-ID that a blank line separates from Co-Authored-By
-_RUN_ID_LINE = re.compile(r"(?im)^Run-ID:[ \t]*(\S+)[ \t\r]*$")
 
 
 def _git(root: Path, *args: str) -> tuple[int, str]:
@@ -42,9 +40,9 @@ def merged_commit(root: Path, base: str, head: str) -> str:
 
 
 def cross_check_run_id(root: Path, base: str, head: str, run_id: str) -> None:
-    """Refuse a run id the unit's own commits contradict; commits without any ``Run-ID`` line say nothing."""
-    code, out = _git(root, "log", f"{base}..{head}", "--format=%B")
-    found = sorted(set(_RUN_ID_LINE.findall(out)))
+    """Refuse a run id the unit's own commits contradict; commits without any ``Run-ID`` trailer say nothing."""
+    code, out = _git(root, "log", f"{base}..{head}", "--format=%(trailers:key=Run-ID,valueonly)")
+    found = sorted({line.strip() for line in out.splitlines() if line.strip()})
     if code != 0 or (found and run_id not in found):
         raise Unusable(f"the unit's commits name other run ids in their Run-ID trailers ({', '.join(found) or 'unreadable'}) than {run_id}")
 

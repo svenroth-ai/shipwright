@@ -75,8 +75,9 @@ report-only ceiling row at each iterate is the signal it gets.
 
 ## Also
 
-- `conversion_wave_merge_tree.cross_check_run_id` read `Run-ID` with git's trailer parser, which sees nothing when
-  a blank line separates it from `Co-Authored-By`, as in real commits. It now reads each line of the message.
+- Not changed here: the run-id cross-check before a test-removal merge reads `Run-ID` with git's trailer parser and
+  so compares nothing on real commits. It is outside this unit, and making it fire can stop a running campaign, so
+  it needs a replay over real unit branches first. Card trg-a639f4be.
 - B3 ledger rows 15 and 19 name the ADR that states principle D7.
 - C2 follow-ups: the loader names the third exit-2 cause and says the mode flags are the operator's; the error text
   no longer suggests a flag. Duplicated document list and shell quoting: checked, a test pins the list and both

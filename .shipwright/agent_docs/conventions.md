@@ -69,7 +69,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A figure or date shown in two places comes from one helper and one run instant, never from two computations or the wall clock.
 - `shipwright_test_results.json` has two shapes: the test phase writes its keys at the top level, an iterate under `iterate_latest`; a reader handles both.
 - A producer that closes triage items by itself tells a failed fetch from an empty one, needs the same sources to close as to open, and closes only dedup keys it owns.
-- Close a card whose fix has shipped by hand, with `triage_cli.py dismiss <id> --reason` naming the fix: no verb means "closed because fixed". (pending triage verb, trg-71bbdb84)
+- Close a card whose fix has shipped by hand, with `triage_cli.py dismiss <id> --reason` naming the fix: no verb means "closed because fixed". (pending check: card trg-71bbdb84)
 
 ### Paths, configuration and profiles
 
