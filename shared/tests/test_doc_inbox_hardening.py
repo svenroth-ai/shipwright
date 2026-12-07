@@ -122,6 +122,41 @@ def test_control_characters_are_refused_and_never_printed(repo: Path, capsys: py
     assert any("control characters" in w for w in res["warnings"]) and not any(ESC in w for w in res["warnings"])
 
 
+def test_a_tab_or_a_soft_hyphen_does_not_cost_the_note(repo: Path) -> None:
+    soft, joiner = chr(0xAD), chr(0x200D)
+    note = _note(repo, summary=f"co{soft}operate with{joiner}care")
+    note.write_text(note.read_text(encoding="utf-8").replace("with", chr(9) + "with"), encoding="utf-8")
+    assert [b.path for b in doc_bullets.pending(repo)[0]] == [note]
+    doc_inbox.answer_note(repo, note.name, "rule", text=f"keep{chr(9)}it{soft}")
+    res = doc_inbox.route(repo)
+    assert not res["warnings"] and f"- keep it{soft}" in _conv(repo).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("answer", ["rule", "delete"])
+def test_a_failed_record_write_is_reported_as_it_is_and_finished_later(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, answer: str,
+) -> None:
+    note = _note(repo)
+    doc_inbox.answer_note(repo, note.name, answer)
+    real = doc_inbox._write
+
+    def full_disk(*_a, **_k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(doc_inbox, "_write", full_disk)
+    res = doc_inbox.route(repo)
+    assert note.exists()
+    [warning] = res["warnings"]
+    if answer == "delete":  # nothing was done, and that is what it says
+        assert "not applied, still waiting" in warning and res["applied"] == []
+    else:
+        assert "applied, record not updated; the next release finishes it" in warning
+        assert [e["file"] for e in res["applied"]] == [note.name] and res["pending"] == []
+    monkeypatch.setattr(doc_inbox, "_write", real)
+    assert not doc_inbox.route(repo)["warnings"] and not note.exists()
+    assert _conv(repo).read_text(encoding="utf-8").count("keep ids stable") == (answer == "rule")
+
+
 def test_a_reworded_dated_line_is_not_new_and_an_added_one_is_refused(repo: Path) -> None:
     conv = _conv(repo)
     conv.write_bytes(CONV.replace("old lesson", "the same lesson, said better").encode())

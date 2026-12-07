@@ -83,9 +83,14 @@ def bullets_dir(project_root: Path | str) -> Path:
     return Path(project_root) / ".shipwright" / "agent_docs" / DROP_DIRNAME / BULLETS_DIRNAME
 
 
+# bidi marks, embeddings, overrides and isolates, and the BOM
+_REORDERING = frozenset(map(chr, (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xFEFF)))
+
+
 def has_control(text: str) -> bool:
-    """A control or format character (Unicode Cc / Cf): terminal escapes, bidi overrides, BOM."""
-    return any(unicodedata.category(c) in ("Cc", "Cf") for c in text)
+    """A C0 / C1 control (ESC included), a bidi control or a BOM. Harmless invisibles such as the soft
+    hyphen or the zero-width joiner pass; a TAB is a control here, so callers turn it into a space first."""
+    return any(unicodedata.category(c) == "Cc" or c in _REORDERING for c in text)
 
 
 def visible(text: str) -> str:
@@ -100,7 +105,7 @@ def _sort_key(b: Bullet) -> tuple:
 def parse_bullet(name: str, content: str, path: Path | None = None) -> Bullet | None:
     """The bullet in file ``name`` with ``content``, or ``None`` when it is not the bullet grammar."""
     m = _NAME.match(name)
-    text = content.replace("\r\n", "\n").strip("\n")
+    text = content.replace("\r\n", "\n").replace("\t", " ").strip("\n")
     if not m or not text.startswith("- ") or len(text.splitlines()) != 1 or has_control(text):
         return None
     return Bullet(m.group(1), m.group(2), text, path or Path(name))

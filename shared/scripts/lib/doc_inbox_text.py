@@ -48,6 +48,7 @@ def propose(project_root: Path, bullet: Bullet) -> tuple[str, str]:
 def check_rule_text(text: str) -> str:
     """One line, within budget, no control characters, no HTML comment delimiters (they could open or
     close a generated block)."""
+    text = text.replace("\t", " ")
     if has_control(text.strip()) or len(text.strip()) > ENTRY_MAX_CHARS or "<!--" in text or "-->" in text:
         raise InboxError(f"the rule text is one line of at most {ENTRY_MAX_CHARS} chars without control "
                          "characters or HTML comment marks")

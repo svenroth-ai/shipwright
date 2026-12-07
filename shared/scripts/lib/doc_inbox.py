@@ -115,7 +115,7 @@ def _card(root: Path, bullet: Bullet, answer: str, text: str) -> str:
     return str(found["id"])
 
 
-def _apply(root: Path, bullet: Bullet, record: dict) -> dict:
+def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dict:
     """Doc, then the record, then the note file: a re-run after a crash finds the line and finishes."""
     answer = record["answer"]
     entry: dict = {"file": bullet.path.name, "answer": answer}
@@ -133,7 +133,13 @@ def _apply(root: Path, bullet: Bullet, record: dict) -> dict:
         if new != old or not doc.exists():
             durable_atomic_write(doc, new.encode("utf-8"))
         entry["doc"] = filename
-    _write(record_path(root, bullet.path.name), {**record, "applied": True})
+    try:
+        _write(record_path(root, bullet.path.name), {**record, "applied": True})
+    except OSError as exc:
+        if answer == "delete":
+            raise  # nothing happened yet
+        warnings.append(f"bullets/{bullet.path.name}: applied, record not updated; the next release finishes it: {exc}")
+        return entry  # the note stays, so that release finds the line and only completes the rest
     bullet.path.unlink()
     return entry
 
@@ -187,7 +193,7 @@ def _route_one(root: Path, bullet: Bullet, result: dict, dry_run: bool) -> None:
             if dry_run:
                 result["applied"].append({"file": name, "answer": answer})
                 return
-            result["applied"].append(_apply(root, bullet, record))
+            result["applied"].append(_apply(root, bullet, record, result["warnings"]))
             return
         if may_store and not dry_run:
             _write(record_path(root, name), record)

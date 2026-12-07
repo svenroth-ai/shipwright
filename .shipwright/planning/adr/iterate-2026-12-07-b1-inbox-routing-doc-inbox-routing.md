@@ -39,6 +39,7 @@ notes add no total).
   decision drops and fails.
 - A card routed to the local outbox is named in the committed doc line before it is delivered.
 - A triage append between aggregate and commit is carried into the release commit.
+- Invisible characters outside the refused set (zero-width space, Unicode tag characters) can sit in a note.
 - The shape check counts dated lines per section and date: removing one old line and adding another with the same
   date passes.
 
@@ -110,7 +111,13 @@ glm revise, openai revise.
 
 Fixed, each with a test (`shared/tests/test_doc_inbox_hardening.py`, `test_release_doc_inbox.py`): base reads
 resolve from the project folder and tell an absent file from a failing git (`lib/git_blob.py`, used by the routing
-and both doc gates); control and format characters are refused in notes and rule text and written out when printed;
+and both doc gates); C0/C1 controls, bidi controls and the BOM are refused in notes and rule text and written out
+when printed (a TAB becomes a space; soft hyphen and zero-width characters pass);
 a reworded dated line is not new; the record says applied before the note is removed, an answered record is not
 overwritten by a release, routing warnings appear as release notices; no card before the doc was read; a rule
-cannot be aimed at an imported or update section; the full-corpus cutoff is 2026-12-14.
+cannot be aimed at an imported or update section; the full-corpus cutoff is 2026-12-14; a record write that fails
+after the doc was written is reported as applied and finished by the next release.
+
+The reflection step in the build, test and deploy SKILL.md now names `write_doc_bullet.py` (operator approval of
+2026-12-07, relayed by the campaign orchestrator). The changelog SKILL.md is unchanged. Who decides about waiting
+notes at a release is separate work.

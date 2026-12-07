@@ -264,7 +264,7 @@ Commands + carve-out: [requirement-writeback](references/requirement-writeback.m
 
 ## Step 10a: Reflection — Capture Learnings
 
-Apply the reflection protocol ([reflection](references/reflection.md)): decisions -> ADR; observations -> `conventions.md`; cross-project insights -> Memory.
+Apply the reflection protocol ([reflection](references/reflection.md)): decisions -> ADR; observations -> the doc inbox via `write_doc_bullet.py`, never appended to `conventions.md`; cross-project insights -> Memory.
 
 ---
 

@@ -69,10 +69,11 @@ def compose(target: str, run_id: str, *, text: str = "", impact: str = "", summa
             run_id, entry_date or date.today().isoformat(), impact, summary,
             pointer or f"decision_log (ADR via Run-ID: {run_id})",
         )
+    bullet = bullet.replace("\t", " ")
     if len(bullet.splitlines()) != 1 or not bullet.startswith("- "):
         raise DocBulletError("a bullet is exactly one line starting with '- '")
     if has_control(bullet):
-        raise DocBulletError("a bullet holds no control or format characters (terminal escapes, tabs, BOM)")
+        raise DocBulletError("a bullet holds no control characters (terminal escapes), bidi controls or BOM")
     if len(bullet) > ENTRY_MAX_CHARS:
         raise DocBulletError(f"bullet is {len(bullet)} chars (> {ENTRY_MAX_CHARS}); point, don't paste")
     for mig in ARTIFACT_MIGRATIONS:
