@@ -15,7 +15,7 @@ writes and emits `.shipwright/compliance/test-traceability.json`.
 ## Command
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_traceability_baseline.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_traceability_baseline.py" \
   --project-root <cwd> \
   [--split-name 01-adopted] \
   [--decisions <predeclared-fixture.json>] \

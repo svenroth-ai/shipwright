@@ -31,7 +31,7 @@ non-adopted config (no `adoption` key) is out of scope — the tool reports
 ## Running it
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/backfill_phase_tasks.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/backfill_phase_tasks.py" \
   --project-root <path-to-project> [--dry-run]
 ```
 

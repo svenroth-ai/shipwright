@@ -2,7 +2,7 @@
 """CLI: run all Layer-1 detectors against a project root and emit snapshot.json.
 
 Usage:
-    uv run analyze_codebase.py --project-root /path [--exclude-path webui ...] \\
+    uv run --project <plugin-root> analyze_codebase.py --project-root /path [--exclude-path webui ...] \\
         [--output /tmp/snapshot.json] [--profile-hint supabase-nextjs]
 
 ⚠️ **CROSS-REPO CONTRACT — an external consumer renders this snapshot.** The Command

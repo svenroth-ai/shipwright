@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: bug\n  Severity: high\n  File: plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91-95\n  Finding: The incompleteness check reads `primary[\"failed\"]` and the fallback's `skipped` list, but never reads fallback failures. If the lib-fallback pass runs and a generator inside it fails (as opposed to being skipped), the seeder still exits 0 \u2014 exactly the AC10 violation the spec was written to fix, just moved one layer down. Nothing in the diff shows `run_lib_fallback` cannot produce per-generator failures.\n  Suggestion: Also fold `results.get(\"fallback\", {}).get(\"failed\", [])` (whatever the fallback's failure key is) into `problems`, or compare the set of expected evidence files against what actually exists on disk before returning 0.\n\n- Category: spec\n  Severity: medium\n  File: plugins/shipwright-adopt/skills/adopt/references/step-f-compliance-seeding.md:11-13\n  Finding: The rewritten description says the seeder runs the generators for each phase \"`then once more as a direct-lib pass`\", i.e. unconditionally. The old text (and, per the diff, the code) describes the lib pass as a *fallback* only when the script cannot be located. The doc now documents behavior that the changed script does not implement, which will mislead the agent and the tests' readers.\n  Suggestion: Either restore \"falls back to direct-lib imports when the script cannot be located\" in the doc, or make the code run the lib pass unconditionally.\n\n- Category: test\n  Severity: medium\n  File: plugins/shipwright-adopt/tests/test_adopt_script_environment.py:66-69\n  Finding: `test_seeding_exits_zero_when_all_evidence_is_produced` cannot detect a regression of the very bug being fixed: if `main()` were reverted to always `return 0`, this test still passes. Only the two exit-3 tests guard R2, and neither covers the fallback-failure path from finding 1 \u2014 so the concrete AC10 hole (fallback generator fails, exit 0) has no test.\n  Suggestion: Add a test that blocks a module only the fallback path uses (forcing the lib pass) and asserts exit 3; optionally assert the fallback's failure list is surfaced on stderr.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-adopt/tests/test_adopt_script_environment.py:88-90\n  Finding: `test_seeding_fails_for_a_phase_it_cannot_run` relies on an `--phases` flag. Nothing in the diff shows the seeder accepts `--phases`; if it doesn't, argparse exits 2 and the test fails (or, if the flag silently ignores unknown phases, the test may pass for the wrong reason). Also `assert \"no-such-phase\" in proc.stderr` would pass even if stderr only echoes the argv on a usage error.\n  Suggestion: Confirm `--phases` exists and that a bogus phase lands in `primary[\"failed\"]` (assert on the JSON `failed` list rather than raw stderr).\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-adopt/tests/test_adopt_script_environment.py:31-37\n  Finding: The `_PYTHON_CALL` regex only inspects the single line containing `uv run`. A documented command wrapped with `\\` that puts `--project` on a continuation line would be flagged as a violation (false positive), and conversely a call whose `.py` appears only on a continuation line escapes detection entirely (false negative). No such case exists today, so this is latent.\n  Suggestion: Join continuation lines (strip trailing `\\`) before running the regex, so multi-line commands are checked as one unit.\n\nNo security issues: the change adds env-selection flags to documented commands and an exit-code contract; no new input reaches a sensitive sink.\n\nThe R1 sweep looks thorough (all `uv run` sites updated, `dev_server.py` correctly excluded and regression-tested), and the R2 exit-code change works for the primary path \u2014 but the fallback-failure gap is precisely the class of silent failure AC10 targets.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91`  \n  **Finding:** The exit decision treats every primary phase failure as incomplete seeding, even when the direct-lib pass successfully produces all required evidence. A recovered failure can therefore return 3 and trigger Step F\u2019s hard stop with a complete evidence set.  \n  **Suggestion:** Determine the exit status from which required outputs were produced after both passes. Keep recovered primary errors in the diagnostics.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:96`  \n  **Finding:** A primary failure is reported using the phase and its error. If a phase fails with a generic import error, that message names the missing dependency but does not identify the evidence the phase failed to produce, as AC10 requires.  \n  **Suggestion:** Report the missing evidence by artifact name or path and include the underlying error alongside it.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/tests/test_adopt_script_environment.py:75`  \n  **Finding:** The success test checks the exit code and the primary failure list without checking any generated artifact. A seeder that reports success while writing no evidence would pass. The failure tests likewise check diagnostic fragments without establishing which required output is missing.  \n  **Suggestion:** Assert that successful seeding creates the required evidence files. Add a case that leaves a specific required artifact missing and checks that stderr names it, plus a case where fallback recovers a primary failure.\n\n**Overall assessment: ship-with-fixes.** The shown command changes address the dependency-resolution bug. Step F should base its hard stop on the final evidence set, and the tests should verify that set. This review was limited to the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-adopt-script-env",
+    "at": "2026-12-07T22:57:06.331375+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

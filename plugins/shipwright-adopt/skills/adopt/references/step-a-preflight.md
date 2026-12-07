@@ -9,7 +9,7 @@ the gate falls back to "pass silently" (AC-7) and offers no protection
 for the rest of Adopt's onboarding writes.
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/lib/baseline_generator.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/lib/baseline_generator.py" \
   --project-root <cwd>
 ```
 
@@ -22,7 +22,7 @@ overwrite atomically.
 Run:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/checks/setup_adopt.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/checks/setup_adopt.py" \
   --project-root <cwd> \
   [--exclude-path <p>]...
 ```

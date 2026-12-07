@@ -5,7 +5,7 @@ skip inventory) and **before Step F** (so the first compliance seeding already
 sees the register).
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/record_inherited_baseline.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/record_inherited_baseline.py" \
   --project-root <cwd> [--failures-json <path>] [--dry-run]
 ```
 
