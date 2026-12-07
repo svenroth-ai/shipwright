@@ -87,29 +87,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/adr/iterate-2026-12-07-b4-distil-learnings.md",
+          "line": 24,
+          "finding": "The deferred run-id check misses the id only when a blank line precedes Co-Authored-By, not on all real commits.",
+          "suggestion": "Correct the wording on card trg-a639f4be.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T19:44:50.893611+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T21:49:25.751926+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bb01941e46ced3b25f3a0dbcfa5ac6917b4e76c2",
+      "reviewer_notes": "Earlier rounds: one medium (profile rule reasoning) and lows, closed. The out-of-scope run-id fix was removed and carded."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/triage.jsonl",
+          "line": 1,
+          "finding": "Claim under doubt: the card trg-71bbdb84 is filed only through the normal path — A copy was swept into another campaign unit's tracked triage file; dedup by id should absorb it.",
+          "suggestion": "Nothing in B4.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T19:44:51.015228+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T21:49:25.903606+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bb01941e46ced3b25f3a0dbcfa5ac6917b4e76c2"
     },
     "external_code": {
       "review_type": "external_code",
@@ -166,16 +191,34 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T19:44:50.764412+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T21:49:25.605169+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bb01941e46ced3b25f3a0dbcfa5ac6917b4e76c2",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC128",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/check_agent_doc_budget.py",
+          "reason": "Only waiting notes and newly added dated lines are judged; old lists are untouched.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC117",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/check_agent_doc_shape.py",
+          "reason": "A new dated line in a closed list is still refused.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
