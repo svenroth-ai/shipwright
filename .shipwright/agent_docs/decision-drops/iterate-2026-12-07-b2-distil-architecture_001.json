@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-b2-distil-architecture",
+  "date": "2026-12-07",
+  "section": "Iterate — change: distil the architecture update list",
+  "title": "The architecture document states current state, not history",
+  "context": "The document every agent loads was mostly a list of 375 dated change lines (180 KB), far over what one read returns (agent-docs B2).",
+  "decision": "Code decides what it can per line, a model judges the rest, code proves one disposition per line; the structure sections are rewritten once with a Rules section, and a committed ledger records every removed line.",
+  "consequences": "A change that alters structure edits the section it touches; release-routed rules land under Rules. B4 retires the section gates and removes the two maintainer scripts.",
+  "rationale": "History is already in git and the decision log; a ledger lets a reviewer sample the deletions.",
+  "rejected": "Keeping the closed list; cutting it by hand without a per-line trace; moving it to an archive file.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b2-distil-architecture.md"
+}

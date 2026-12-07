@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "375 bullets with one disposition each (checked against the base document), no dated bullet left, document 24 KB, stubbed pointer ADR-088 re-pointed to ADR-077, pending drops stay documented."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Verdicts merge all or nothing, strip refuses an incomplete ledger and writes the records before the document, a failed write leaves the document unchanged (tested)."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No network, no secrets; git is called with argument lists; maintainer tool that is not shipped."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Behaviour tests on a small document and a git project, including the release routing that keeps and later removes the records."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One pass over tracked files, about 25 seconds, run once."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Two files under 300 lines beside the other maintainer tools; no new bloat-baseline entry."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Ledger written and read back; routing records round-tripped through the release routing on a copy of the real inbox; WebUI reader run read-only against the new document."}
+]}

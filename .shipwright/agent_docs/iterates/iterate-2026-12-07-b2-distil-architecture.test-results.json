@@ -1,0 +1,140 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-b2-distil-architecture",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 29901,
+      "skipped": 93,
+      "total": 29994
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 709,
+      "skipped": 1,
+      "total": 710
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "every history bullet is found and current lists are not",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_every_history_bullet_is_found_and_current_lists_are_not PASSED"
+        },
+        {
+          "behavior": "code decides duplicates, gone references and retired decisions",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_prepass_decides_what_code_can_decide PASSED"
+        },
+        {
+          "behavior": "a live change is left to the model",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_prepass_leaves_a_live_change_to_the_model PASSED"
+        },
+        {
+          "behavior": "run artifacts, templates and git refs never count as missing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_artifacts_templates_and_git_refs_are_not_treated_as_missing PASSED"
+        },
+        {
+          "behavior": "a qualified path is not kept alive by a same-named file",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_a_qualified_path_is_not_kept_alive_by_a_same_named_file_elsewhere PASSED"
+        },
+        {
+          "behavior": "records are no proof of life, project settings are",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_records_are_no_proof_of_life_but_project_settings_are PASSED"
+        },
+        {
+          "behavior": "exactly one disposition per bullet",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_check_passes_only_with_exactly_one_disposition_per_bullet PASSED"
+        },
+        {
+          "behavior": "verdicts merge all or nothing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_verdicts_are_all_or_nothing PASSED"
+        },
+        {
+          "behavior": "strip keeps current text and drops every history line",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_strip_keeps_current_text_and_drops_every_history_line PASSED"
+        },
+        {
+          "behavior": "strip refuses an unjudged ledger, keeps pending drops documented, is retryable",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_strip_refuses_an_unjudged_ledger_and_keeps_pending_drops_documented PASSED"
+        },
+        {
+          "behavior": "kept rules must stand in the new document",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_check_against_the_old_doc_demands_the_rules_in_the_new_one PASSED"
+        },
+        {
+          "behavior": "a pointer to a stubbed or unknown decision is reported",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_a_pointer_to_a_stubbed_or_unknown_decision_is_reported PASSED"
+        },
+        {
+          "behavior": "a kept rule is recognised in the release form",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_a_kept_rule_is_recognised_in_the_form_the_release_writes PASSED"
+        },
+        {
+          "behavior": "a drop of the other document gets no record",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_stripping_one_doc_never_records_a_drop_that_belongs_to_the_other PASSED"
+        },
+        {
+          "behavior": "this repository document holds no history bullet, stays within 80000 bytes",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc.py::test_this_repos_architecture_doc_holds_no_history_bullet PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 15,
+        "tested": 15,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --extra dev python -m pytest shared/tests/test_distil_agent_doc.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-b2-distil-architecture/b2-junit.xml",
+      "exit_code": 0,
+      "tests_run": 22,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--B2\\.shipwright\\runs\\iterate-2026-12-07-b2-distil-architecture\\surface_verification.log",
+      "timestamp": "2026-12-07T16:25:42.364Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

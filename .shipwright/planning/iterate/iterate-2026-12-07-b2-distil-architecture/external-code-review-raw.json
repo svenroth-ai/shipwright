@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec | Severity: medium\n  File: `scripts/distil_agent_doc.py` (whole diff)\n  Finding: The acceptance criterion \"The WebUI's doc-update reader shows folded history as absent without an error\" has no code or test in this diff. The docs table row asserts it in prose, but nothing demonstrates the reader handles a doc with no `## Architecture Updates` section. If the reader currently indexes that heading unconditionally (e.g., section offset or split on the heading), stripping the section would error or mis-render.\n  Suggestion: Add a test (or point to the existing reader behavior) that feeds a doc without the Updates section to the reader and asserts absence without error.\n\n- Category: edge-case | Severity: medium\n  File: `scripts/distil_agent_doc.py:88-96` (`keep_drops_documented`)\n  Finding: The applied inbox record sets `\"file\": name` pointing at a `.md` file that is never created anywhere, and the record body (`file`, `target`, `run_key`, `answer`, `answered_by`, `applied`) is asserted against `lib.doc_inbox`'s expectations only indirectly through `route`/`noted_runs` in the test. If the inbox schema expects additional fields (e.g., a real notes file, a date, a source), consumers reading the record later could fail or the `.md` link dangles. The test does exercise `route` + `noted_runs`, which mitigates this \u2014 but only for the two fields those functions read.\n  Suggestion: Verify every consumer of the routing record schema handles the synthetic record, or create the referenced `.md` stub alongside the `.json`.\n\n- Category: bug | Severity: low\n  File: `scripts/distil_agent_doc.py:130-133` (`check` with `--base`)\n  Finding: Rule presence is checked by exact whole-line membership `f\"- {r.get('rule_text')}\" in lines`. If the model's `rule_text` was legitimately absorbed into an existing bullet with different formatting (markdown emphasis, wrapping), the check reports \"rule missing\" \u2014 a false positive. Only dispositions of type `rule` need this; `check`/`constitution` rows also require it, though the spec's rules live in the doc body. Acceptable for a one-time tool, but worth noting as a known limitation.\n  Suggestion: Document that `rule_text` must be a literal markdown list item, or normalize whitespace before comparing.\n\n- Category: bug | Severity: low\n  File: `scripts/distil_bullets.py:32-34` (`dead_adr_pointers` in distil_agent_doc.py uses `ADR-\\d{3,4}`)\n  Finding: The ADR-id regex only matches 3\u20134 digit ADR ids; `ADR-42` or `ADR-12345` in the doc would silently escape the \"pointers to stubbed decisions still lead somewhere useful\" check.\n  Suggestion: Use `ADR-\\d+` (the `adr_index` parser already accepts `ADR-\\d+`).\n\n- Category: edge-case | Severity: low\n  File: `scripts/distil_agent_doc.py:141-146` (`strip` command)\n  Finding: The doc is rewritten on disk *before* `keep_drops_documented` runs; if the inbox-record step raises, the doc is already stripped with no compensating record written for pending drops \u2014 the \"unaggregated decision drop stays documented\" AC is violated mid-failure. Since this is a one-time maintainer tool with git, severity is low, but writing the inbox records first would make the operation order-safe.\n  Suggestion: Compute/write inbox records before overwriting the doc, or wrap both in one failure path.\n\n- Category: edge-case | Severity: low\n  File: `scripts/distil_bullets.py:88-95` (`RepoIndex.build`)\n  Finding: `idx.names.update(...)` is populated from *all* tracked paths including `.shipwright/` history artifacts, while `words` excludes them. So a bullet referencing a symbol whose only remaining trace is a filename under `.shipwright/` (e.g. a removed function that lives on in `.shipwright/planning/...` records) passes `has_symbol` via `names`, defeating the stated intent \"history and generated records must not keep a removed symbol alive.\"\n  Suggestion: Only add path/name parts to `idx.names` for the same filtered set used for `words` (plus genuine source paths).\n\nOverall the implementation is solid, well-tested behaviorally (the tests would fail on a broken implementation, and refusal paths are covered); the main gaps are the unverified WebUI reader AC and small robustness edges in a one-time tool.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: high\n- File: `docs/hooks-and-pipeline.md:4815`\n- Finding: The diff says the distillation is complete, but it contains neither the rewritten `.shipwright/agent_docs/architecture.md` nor the committed disposition ledger. The test at the end of `shared/tests/test_distil_agent_doc.py` checks the current document in isolation, so it cannot establish that every historical bullet received exactly one disposition.\n- Suggestion: Include the rewritten document and the ledger in the iterate folder. Add a test that reconciles the committed ledger against the pre-distillation document.\n\n- Category: bug\n- Severity: medium\n- File: `scripts/distil_bullets.py:81`\n- Finding: `has_path()` accepts a qualified path as present whenever its basename exists anywhere in the repository. If `lib/removed/worker.py` was deleted and `lib/other/worker.py` still exists, the pre-pass reports the deleted path as live.\n- Suggestion: Match the full path or a path-component suffix for qualified references. Reserve basename matching for unqualified references and add a test with two directories that share a filename.\n\n- Category: bug\n- Severity: medium\n- File: `scripts/distil_agent_doc.py:149`\n- Finding: `strip` writes the stripped document before it creates the records that preserve pending architecture-impact drops. If record creation fails, the drops can lose their only documentation. Retrying `strip` with the same ledger then fails because the historical bullets have already been removed.\n- Suggestion: Prepare and persist the required records before replacing the document, and make the record writes safe to retry. Test an interrupted strip and verify that rerunning it completes the migration.\n\n- Category: test\n- Severity: medium\n- File: `shared/tests/test_distil_agent_doc.py:228`\n- Finding: The tests cover the Python parser and release routing, but none invokes the WebUI doc-update reader with a folded architecture document. The suite can pass even if the reader treats the missing heading as an error or still displays folded history.\n- Suggestion: Exercise the WebUI reader with a folded document and assert that it reports no architecture updates without raising an error.\n\nOverall assessment: **ship-with-fixes**. The supplied diff needs the migration artifacts and the failure-path fixes before it can satisfy B2. Workspace access was blocked, so this assessment is based on the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b2-distil-architecture",
+    "at": "2026-12-07T15:49:27.108296+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
