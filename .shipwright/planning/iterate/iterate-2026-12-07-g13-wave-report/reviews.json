@@ -97,70 +97,34 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_wave_removal.py",
-          "line": 40,
-          "finding": "Inside .shipwright/planning/adr/ a run id still matches the ADR of a run whose id starts with this one plus a hyphen. It cannot touch a test, fixture or code.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/conversion_removal_basis.py",
-          "line": 249,
-          "finding": "A 'from pkg import name' the removed test reads as a plain name may still go with the test; its import side effects then no longer happen.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T08:48:52.072704+00:00",
-      "disposition": null,
-      "recorded_by": "code-reviewer",
+      "completed_at": "2026-12-07T12:52:33.384086+00:00",
+      "disposition": "Round 1 FAIL (3 medium) fixed; re-review PASS; its medium (branch suffix) fixed in d79a9fa40; two lows accepted (3g closes the PR on any non-zero exit; loose orphan name match).",
+      "recorded_by": "campaign-mode:3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
       "verdict": "pass",
-      "reviewed_commit": "6072af062dd7a62db08a6abb2ff3cccd4d351b80"
+      "reviewed_commit": "d79a9fa409d1cebb23b8a8a34224f7c02e6f5aa8"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: an event drop keyed by the unit's worktree is accepted — A retried unit's worktree ends in -a<N>, so its drop was refused (fails closed).",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "concurrency & ordering",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: after a merge-time fallback the documented redo can pass the check — A redo under a new run id leaves two Run-ID trailers, which is unusable.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T09:02:29.903677+00:00",
-      "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "completed_at": "2026-12-07T12:52:33.529887+00:00",
+      "disposition": "PASS with 2 medium and 3 low doubts; mediums fixed in the fix round (auto-merge refusal, refused unit closed and held), checked by the re-review.",
+      "recorded_by": "campaign-mode:3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
       "verdict": "pass",
-      "reviewed_commit": "c655dcc2a8e3649c601d8ff6c61512d8cd569762"
+      "reviewed_commit": "d79a9fa409d1cebb23b8a8a34224f7c02e6f5aa8"
     },
     "external_code": {
       "review_type": "external_code",
