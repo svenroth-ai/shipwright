@@ -14,11 +14,13 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from distil_refs import RepoIndex, is_record, references  # noqa: E402,F401
 from lib.agent_doc_budget import entry_date  # noqa: E402
 
 DISPOSITIONS = ("rule", "check", "delete", "constitution")
@@ -26,17 +28,8 @@ UPDATES_RE = re.compile(r"^#{1,2} .*(?:Updates|Learnings)\s*$")
 _HEADING_RE = re.compile(r"^#{1,6} ")
 _HISTORY_HEAD_RE = re.compile(r"^- (?:\*\*|`)(?:iterate-\d|ADR-\d|Campaign |sub_iterate-)")
 _ANCHOR_RE = re.compile(r"^- (?:\*\*(.+?)\*\*|`([^`]+)`)")
-_BACKTICK_RE = re.compile(r"`([^`\n]+)`")
-_PATH_EXT = (".py", ".md", ".json", ".sh", ".ps1", ".ts", ".tsx", ".yml", ".yaml", ".toml", ".jsonl")
-_SOURCE_EXT = (".py", ".sh", ".ps1", ".ts", ".tsx", ".yml", ".yaml", ".md")
-_SYMBOL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*(?:\(\))?$")
 _RETIRED = ("superseded", "deprecated")
-
-
-def is_record(path: str) -> bool:
-    """Shipwright's own records and run files; ``config/`` holds live settings and is not one."""
-    parts = path.split("/")
-    return parts[0] == ".shipwright" and parts[1:2] != ["config"]
+_BREAK_RE = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})\s*$")
 
 
 @dataclass
@@ -56,49 +49,11 @@ class Bullet:
         return d.isoformat()
 
 
-@dataclass
-class RepoIndex:
-    """What exists now: tracked file paths and the identifiers found in tracked source text."""
+def parse_history(text: str, sections: tuple[str, ...] = ()) -> list[Bullet]:
+    """Every history bullet of ``text`` in file order, with its indented continuation lines.
 
-    paths: set[str] = field(default_factory=set)
-    names: set[str] = field(default_factory=set)
-    words: set[str] = field(default_factory=set)
-
-    @classmethod
-    def build(cls, root: Path, tracked: list[str]) -> "RepoIndex":
-        idx = cls()
-        for rel in tracked:
-            idx.paths.add(rel)
-            # history and generated records must not keep a removed symbol alive
-            if is_record(rel) or rel.startswith("CHANGELOG"):
-                continue
-            parts = rel.split("/")
-            idx.names.update(parts)
-            idx.names.update(p.rsplit(".", 1)[0] for p in parts)
-            if not rel.endswith(_PATH_EXT):
-                continue
-            try:
-                body = (root / rel).read_text(encoding="utf-8", errors="ignore")
-            except OSError:
-                continue
-            idx.words.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", body))
-        return idx
-
-    def has_path(self, token: str) -> bool:
-        """A bare file name matches anywhere; a qualified path only as a whole-component suffix."""
-        token = token.removeprefix("./").rstrip("/")
-        if "/" not in token:
-            return token in self.names or token in self.paths
-        return token in self.paths or any(
-            p.endswith("/" + token) or p.startswith(token + "/") or f"/{token}/" in p for p in self.paths)
-
-    def has_symbol(self, token: str) -> bool:
-        parts = [p for p in token.removesuffix("()").split(".") if p]
-        return bool(parts) and (parts[-1] in self.words or parts[-1] in self.names)
-
-
-def parse_history(text: str) -> list[Bullet]:
-    """Every history bullet of ``text`` in file order, with its indented continuation lines."""
+    ``sections`` limits the result to bullets whose nearest heading is exactly one of them.
+    """
     lines = text.splitlines()
     out: list[Bullet] = []
     section, in_updates, seen = "", False, {}
@@ -121,35 +76,11 @@ def parse_history(text: str) -> list[Bullet]:
             i = end
             continue
         i += 1
-    return out
+    return [b for b in out if b.section in sections] if sections else out
 
 
-def references(text: str) -> tuple[list[str], list[str]]:
-    """``(paths, symbols)`` named in backticks that a checkout can confirm or deny.
-
-    Not checkable, so left out: templates (``{x}``, ``<x>``, ``*``), generated project artifacts
-    (``.shipwright/``, JSON files), git refs, and anything that is neither a source file nor a name.
-    """
-    paths: list[str] = []
-    symbols: list[str] = []
-    for raw in _BACKTICK_RE.findall(text):
-        token = raw.strip().split("::")[0].split(":")[0]
-        if not token or any(c in token for c in "{}<>*$ …=|\"'"):
-            continue
-        if is_record(token) or token.startswith(("~", "/", "-", "#", "origin/")) or re.match(r"^iterate-\d", token):
-            continue
-        last = token.rstrip("/").rsplit("/", 1)[-1]
-        if token.endswith(_SOURCE_EXT) or (token.endswith("/") and "/" in token):
-            paths.append(token)
-        elif last.endswith(_PATH_EXT):
-            continue
-        elif "/" in token:  # ``lib/module.function``: the function is what can be confirmed
-            if "." in last:
-                symbols.append(last)
-        elif _SYMBOL_RE.match(token) and ("_" in token or "." in token or token.endswith("()")
-                                           or re.search(r"[a-z][A-Z]", token)):
-            symbols.append(token)
-    return paths, symbols
+def headings(text: str) -> set[str]:
+    return {line.lstrip("# ").strip() for line in text.splitlines() if _HEADING_RE.match(line)}
 
 
 def adr_index(decision_log: str) -> tuple[dict[str, str], dict[str, list[str]]]:
@@ -166,6 +97,17 @@ def adr_index(decision_log: str) -> tuple[dict[str, str], dict[str, list[str]]]:
         for run in re.findall(r"\*\*Run-ID:?\*\*:?\s*`?([A-Za-z0-9._-]+)", chunk):
             runs.setdefault(run, []).append(adr)
     return status, runs
+
+
+def replaced_by_a_live_decision(adr: str, status: dict[str, str], decision_log: str) -> bool:
+    """True when following ``Superseded-by`` from ``adr`` ends at a decision still in force."""
+    successor = dict(re.findall(r"(?ms)^### (ADR-\d+)(?:(?!^### ).)*?\*\*Superseded-by:?\*\*:?\s*(ADR-\d+)",
+                                decision_log))
+    seen = set()
+    while adr in successor and adr not in seen:
+        seen.add(adr)
+        adr = successor[adr]
+    return bool(seen) and adr in status and status[adr] not in _RETIRED
 
 
 def covering_adrs(bullet: Bullet, status: dict[str, str], runs: dict[str, list[str]]) -> list[str]:
@@ -190,7 +132,9 @@ def prepass(bullets: list[Bullet], index: RepoIndex, decision_log: str) -> list[
     rows = []
     for b in bullets:
         paths, symbols = references(b.text)
-        missing = [p for p in paths if not index.has_path(p)] + [s for s in symbols if not index.has_symbol(s)]
+        paths = [p for p in paths if not index.foreign(p)]
+        missing = [p for p in paths if not index.has_path(p) and not index.moved(p)]
+        missing += [s for s in symbols if not index.has_symbol(s)]
         adrs = covering_adrs(b, status, runs)
         row = {"id": b.id, "line": b.line, "anchor": b.anchor, "date": b.date, "excerpt": b.text[:200],
                "refs": len(paths) + len(symbols), "missing": missing, "adr": adrs,
@@ -205,7 +149,8 @@ def prepass(bullets: list[Bullet], index: RepoIndex, decision_log: str) -> list[
             _decide(row, "same change as " + twin)
         elif row["refs"] and len(missing) == row["refs"]:
             _decide(row, "every file and symbol it names is gone")
-        elif adrs and all(status.get(a) in _RETIRED for a in adrs):
+        elif adrs and all(status.get(a) in _RETIRED for a in adrs) and not any(
+                replaced_by_a_live_decision(a, status, decision_log) for a in adrs):
             _decide(row, "its ADR is retired: " + ", ".join(f"{a} {status[a]}" for a in adrs))
         bodies.setdefault(key, b.id)
         rows.append(row)
@@ -235,7 +180,7 @@ def merge_verdicts(rows: list[dict], verdicts: list[dict]) -> list[str]:
         for v in verdicts:
             row = by_id[v["id"]]
             row.update(disposition=v["disposition"], reason=v["reason"].strip(), by=v.get("by", "model"))
-            for key in ("absorbed_in", "rule_text"):
+            for key in ("absorbed_in", "rule_text", "carrier"):
                 if v.get(key):
                     row[key] = v[key]
     return problems
@@ -263,20 +208,31 @@ def check_ledger(bullets: list[Bullet], rows: list[dict]) -> list[str]:
     return problems
 
 
-def strip_history(text: str) -> str:
-    """``text`` without any history bullet and without the ``…Updates`` headings and their preamble."""
+def strip_history(text: str, sections: tuple[str, ...] = ()) -> str:
+    """``text`` without its history bullets, the ``…Updates`` headings, their preamble and breaks.
+
+    With ``sections``, only the parts under exactly those headings change; every other byte stays.
+    """
     drop: set[int] = set()
-    for b in parse_history(text):
+    for b in parse_history(text, sections):
         drop.update(range(b.line - 1, b.line - 1 + len(b.text.splitlines())))
-    kept: list[str] = []
-    in_updates = False
-    for i, line in enumerate(text.splitlines()):
+    parts: list[list[tuple[int, str]]] = [[]]
+    for i, line in enumerate(text.splitlines(keepends=True)):
         if _HEADING_RE.match(line):
-            in_updates = bool(UPDATES_RE.match(line))
-        # a list heading and the format note under it go; any other prose in the list stays
-        if i in drop or (in_updates and (_HEADING_RE.match(line) or line.startswith(">"))):
+            parts.append([])
+        parts[-1].append((i, line))
+    out: list[str] = []
+    for part in parts:
+        head = part[0][1].rstrip("\r\n") if part else ""
+        updates = bool(UPDATES_RE.match(head))
+        if sections and head.lstrip("# ").strip() not in sections:
+            out += [line for _, line in part]
             continue
-        if not line.strip() and (not kept or not kept[-1].strip()):
-            continue
-        kept.append(line)
-    return "\n".join(kept).rstrip() + "\n"
+        for i, line in part:
+            # a list heading, the format note and the breaks under it go; any other prose stays
+            if i in drop or (updates and (_HEADING_RE.match(line) or line.startswith(">") or _BREAK_RE.match(line))):
+                continue
+            if not line.strip() and out and not out[-1].strip():
+                continue
+            out.append(line)
+    return "".join(out) if sections else "".join(out).rstrip() + "\n"

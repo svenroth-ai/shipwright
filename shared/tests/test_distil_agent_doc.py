@@ -261,8 +261,9 @@ def test_stripping_one_doc_never_records_a_drop_that_belongs_to_the_other(tmp_pa
     drop = root / ".shipwright" / "agent_docs" / "decision-drops" / "iterate-2026-01-03-kept_001.json"
     drop.write_text(json.dumps({"run_id": "iterate-2026-01-03-kept", "architecture_impact": "convention"}),
                     encoding="utf-8")
-    rows = [{"anchor": "iterate-2026-01-03-kept", "disposition": "delete"}]
-    assert distil_agent_doc.keep_drops_documented(root, "architecture.md", rows, strip_history(DOC)) == []
+    rows = [{"id": b.id, "disposition": "delete"} for b in parse_history(DOC)]
+    kept = distil_agent_doc.keep_drops_documented(root, "architecture.md", rows, DOC, strip_history(DOC))
+    assert kept == ["iterate-2026-01-04-gone"]  # the architecture drop only, never the convention one
 
 
 def test_this_repos_architecture_doc_holds_no_history_bullet():

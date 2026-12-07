@@ -52,8 +52,8 @@ operate on a **target project** (this monorepo grades itself, so it is also its
 own target). Work is never ad-hoc: each phase is a skill, and the phases
 coordinate through four shared channels described below. This document states
 what holds now. Why it is so lives in `decision_log.md` (index first, then the
-entry), what it was before lives in git. A change that adds structure records a
-note in the doc inbox (`write_doc_bullet.py`); it never appends a dated line here.
+entry), what it was before lives in git. How it changes: see *Agent docs and
+decisions*.
 
 ### Plugins
 
@@ -106,47 +106,30 @@ escapes the worktree.
 drift. (End users consuming the published plugins do not need this step.)
 
 The cache carries three trees and the check gates **all three**: the versioned
-plugin dirs, `shared/` (reached as `{plugin_root}/../../shared`, home of the
-F11 verifier every iterate runs), and the cross-plugin mirror
-`cache/plugins/<name>/` (behind `{plugin_root}/../../plugins/shipwright-X`,
-joined last — P2.29, superseding trg-5005bf57).
+plugin dirs, `shared/` (reached as `{plugin_root}/../../shared`, home of the F11
+verifier every iterate runs), and the cross-plugin mirror `cache/plugins/<name>/`
+(behind `{plugin_root}/../../plugins/shipwright-X`, joined last).
 
-**Which version dir the `plugins` tree compares is the sync's answer, not a
-second opinion:** both sides read `~/.claude/plugins/installed_plugins.json`,
-so a surviving stale dir cannot make the sync report "up to date" while the
-check reports drift (P2.06). The check falls back to the highest cached
-version when that manifest is unreadable and records which rule it used as
-`version_basis`. **The `plugins`/`shared` sides are established differently by
-design:** the repo side is `git ls-files`, because the cache is copied from a
-`git reset --hard origin/main` clone that holds exactly the tracked files; the
-cache side is a filesystem walk minus build artefacts, because the cache is
-not a git tree. `scripts/cache_tree_compare.py` holds the primitives and
-`scripts/cache_sync_report.py` the rendering.
+For the `plugins` tree, sync and check both read
+`~/.claude/plugins/installed_plugins.json` to pick the version dir, so a leftover
+stale dir cannot make them disagree. When that file is unreadable the check takes
+the highest cached version and records which rule it used as `version_basis`. For
+`plugins` and `shared` the repo side is `git ls-files` (the cache is copied from a
+clean clone holding exactly the tracked files) and the cache side is a filesystem
+walk without build artefacts. `scripts/cache_tree_compare.py` holds the
+primitives, `scripts/cache_sync_report.py` the rendering.
 
-**The mirror tree has its own basis and verdict semantics** (`scripts/cache_mirror_compare.py`), not a
-variant of the `plugins`/`shared` one. It once could not be gated at all:
-`ensure_shared_cache` judged the whole mirror from one sentinel file, so a
-gate built on it would have inherited that weakness (trg-7d1d8437). Since
-`iterate-2026-08-01-cache-heal-per-plugin` the healer compares each mirror's
-**file set** against its own repair source — the plugin's newest cached
-version dir, never `installed_plugins.json` (the healer doesn't consult it) —
-so the check judges the mirror by that same rule, independently of the
-`plugins` tree's own version choice. Its `basis` is therefore always the
-literal string `"cache"`, never `"git"` nor a `walk (...)` fallback: neither
-side was ever a git tree, so unlike the other two trees there is no
-git-vs-clone line-ending seam and nothing "degraded" to flag. The healer does
-not make the check redundant: the healer detects **absence** (a file-set
-diff, no hashing, so a repo checkout's line endings can never enter into it),
-the check detects **staleness** (CRLF-normalized content hashes) — the same
-hash function as the other two trees, reused for the drift-detection
-contract, not because a mismatch between two cache-side copies is expected.
+The mirror tree has its own comparison (`scripts/cache_mirror_compare.py`): its
+source is each plugin's newest cached version dir, never `installed_plugins.json`,
+and its `basis` is always `"cache"`. The session-start healer
+(`ensure_shared_cache`) uses the same source and detects **absent** files (a
+file-set comparison, no hashing); the check detects **stale** ones
+(line-ending-normalized content hashes).
 
-A zero is never read as agreement, on any of the three trees — neither an
-empty `ls-files` listing nor a listing none of whose files can be read, nor an
-empty/absent mirror source — and the verdict names which trees it covers
-(`verified`), which it does not (`ungated` — empty now that all three are
-gated, kept in the schema for stability), and how each was established
-(`basis`).
+A zero is never read as agreement on any tree: not an empty `ls-files` listing,
+not a listing with no readable file, not an empty or absent mirror source. The
+verdict names the trees it covers (`verified`), those it does not (`ungated`,
+empty today) and how each was established (`basis`).
 
 **Secrets.** Secrets live exclusively in `<project_root>/.env.local`, scaffolded
 by `/shipwright-adopt` (ADR-021) and read by
@@ -351,9 +334,12 @@ decision index. Each iterate writes its decision as a drop under
 `decision_log_index_superseded.md`. Notes about structure, conventions and
 lessons wait in `decision-drops/bullets/`; a release applies only answered notes
 (`lib/doc_inbox.py`, answered by a person or a reviewer panel); an answered rule
-lands under `## Rules`. A change that alters this structure edits the section it
-touches in the same diff. Architecture
-impact of a drop must be noted (compliance Group F and F11).
+lands under `## Rules`.
+
+**Changing this document.** A change with architecture impact files a note in the
+doc inbox (`write_doc_bullet.py`; compliance Group F and F11 check it) and, where
+it makes a sentence here wrong, corrects that sentence in the same diff. It never
+adds a dated line.
 
 ### Phase plugins
 
@@ -410,6 +396,7 @@ Standing rules for changes to this structure.
 - Read requirement tables only through shared/scripts/lib/fr_table_reader.py.
 - An F11 gate that asks what the branch changed reads git_helpers._iterate_changed_paths (merge-base to HEAD), never one commit.
 - Resolve a project file through shared/scripts/lib/shipwright_paths (path, path_for_write, rel_at, known_rels); never join its file name by hand.
+- Write .shipwright/reminders.jsonl only through shared/scripts/tools/reminder_cli.py; no other code, and not the WebUI, appends to it.
 
 ## See also
 

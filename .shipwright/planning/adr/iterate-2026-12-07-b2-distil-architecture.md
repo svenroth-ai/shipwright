@@ -7,14 +7,15 @@ Run: iterate-2026-12-07-b2-distil-architecture. Ledger (one line per removed bul
 
 | Decided by | Disposition | Count |
 |---|---|---|
-| code (pre-pass) | delete | 30 |
-| model | delete | 325 |
-| model | rule (16 distinct rules) | 20 |
+| code (pre-pass) | delete | 28 |
+| model | delete | 326 |
+| model | rule (17 distinct rules) | 21 |
 | model | check, constitution | 0 |
 
 The brief counted 328; the list had grown to 360 entries, plus 7 in a stray list at the top of the file and 8
-between current-state sections. Of the 30 code deletes, 27 are a numbered bullet repeating a run's own bullet
-and 3 have a superseded or deprecated decision; all 30 were read once by the author. A `delete` row with
+between current-state sections. Of the 28 code deletes, 27 are a numbered bullet repeating a run's own bullet
+and 1 has a deprecated decision. Two bullets whose decision was replaced by one still in force are judged by
+the model since the review round. A `delete` row with
 `absorbed_in` means the fact is still true and now lives in the named section.
 
 Check, from the repository root:
@@ -37,7 +38,21 @@ was sent outside for it.
 ## Not done here
 
 Convention Updates and Learnings (B3, B4). The 27 waiting inbox notes (11 for architecture) stay for a release to answer.
-The two `scripts/distil_*.py` files are for B2-B4; B4 should remove them together with their test.
+The three `scripts/distil_*.py` files are for B2-B4; B4 should remove them together with their two tests.
+
+## Review round after the cascade
+
+- `.gitattributes` of this repository merges `architecture.md` normally (`merge=text`). The `merge=union`
+  line above it stays, because the iterate self-heal (`lib/gitattributes_selfheal`) appends it again whenever
+  no line declares it, and the later line wins. No test tied the two; the self-heal is the tie.
+- **Work for B3/B4:** `conventions.md` is still `merge=union` and needs the same change once its lists are
+  distilled. The consumer template (`shared/templates/gitattributes-union.template`,
+  `lib/gitattributes_union.py`) still gives every managed repository `merge=union` for both documents; whether
+  it should is open, together with a way for the self-heal to respect a repository's own `merge=` line.
+- **B3 must not lose the last written trace:** `conventions-only-carriers.jsonl` in the iterate folder lists the
+  B2 deletes that have no decision, drop or section here and whose run only `conventions.md` still writes about.
+  `distil_agent_doc.py` refuses to delete such a bullet without a `carrier` file in the verdict.
+- B3 distils with `--section "Convention Updates"`, B4 with `--section "Learnings"`.
 
 ## Architecture Review
 
@@ -72,6 +87,6 @@ All seven items pass; record: `self-review-payload.json` in the iterate folder.
 |---|---|
 | Ledger against the base document (`check --base`) | none, 375 rows, one disposition each |
 | Release routing on a copy of the real inbox | none, the three records stay while the drops are open |
-| Tightened pre-pass re-run on the base commit | none, the same 30 code deletes |
+| Tightened pre-pass re-run on the base commit | 2 code deletes became judged ones, no other change |
 
 Not probed: WebUI end-to-end tests; whether each of the 325 judged deletes is right (sampled by the plan reviewer).

@@ -4,9 +4,9 @@
     "date": "2026-12-07",
     "unit": {
       "status": "passed",
-      "passed": 29901,
+      "passed": 30520,
       "skipped": 93,
-      "total": 29994
+      "total": 30613
     },
     "integration": {
       "status": "passed",
@@ -33,37 +33,37 @@
           "evidence": "shared/tests/test_distil_agent_doc.py::test_every_history_bullet_is_found_and_current_lists_are_not PASSED"
         },
         {
-          "behavior": "code decides duplicates, gone references and retired decisions",
+          "behavior": "prepass decides what code can decide",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_prepass_decides_what_code_can_decide PASSED"
         },
         {
-          "behavior": "a live change is left to the model",
+          "behavior": "prepass leaves a live change to the model",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_prepass_leaves_a_live_change_to_the_model PASSED"
         },
         {
-          "behavior": "run artifacts, templates and git refs never count as missing",
+          "behavior": "artifacts templates and git refs are not treated as missing",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_artifacts_templates_and_git_refs_are_not_treated_as_missing PASSED"
         },
         {
-          "behavior": "a qualified path is not kept alive by a same-named file",
+          "behavior": "a qualified path is not kept alive by a same named file elsewhere",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_a_qualified_path_is_not_kept_alive_by_a_same_named_file_elsewhere PASSED"
         },
         {
-          "behavior": "records are no proof of life, project settings are",
+          "behavior": "records are no proof of life but project settings are",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_records_are_no_proof_of_life_but_project_settings_are PASSED"
         },
         {
-          "behavior": "exactly one disposition per bullet",
+          "behavior": "check passes only with exactly one disposition per bullet",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_check_passes_only_with_exactly_one_disposition_per_bullet PASSED"
         },
         {
-          "behavior": "verdicts merge all or nothing",
+          "behavior": "verdicts are all or nothing",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_verdicts_are_all_or_nothing PASSED"
         },
@@ -73,12 +73,12 @@
           "evidence": "shared/tests/test_distil_agent_doc.py::test_strip_keeps_current_text_and_drops_every_history_line PASSED"
         },
         {
-          "behavior": "strip refuses an unjudged ledger, keeps pending drops documented, is retryable",
+          "behavior": "strip refuses an unjudged ledger and keeps pending drops documented",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_strip_refuses_an_unjudged_ledger_and_keeps_pending_drops_documented PASSED"
         },
         {
-          "behavior": "kept rules must stand in the new document",
+          "behavior": "check against the old doc demands the rules in the new one",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_check_against_the_old_doc_demands_the_rules_in_the_new_one PASSED"
         },
@@ -88,24 +88,74 @@
           "evidence": "shared/tests/test_distil_agent_doc.py::test_a_pointer_to_a_stubbed_or_unknown_decision_is_reported PASSED"
         },
         {
-          "behavior": "a kept rule is recognised in the release form",
+          "behavior": "a kept rule is recognised in the form the release writes",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_a_kept_rule_is_recognised_in_the_form_the_release_writes PASSED"
         },
         {
-          "behavior": "a drop of the other document gets no record",
+          "behavior": "stripping one doc never records a drop that belongs to the other",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_stripping_one_doc_never_records_a_drop_that_belongs_to_the_other PASSED"
         },
         {
-          "behavior": "this repository document holds no history bullet, stays within 80000 bytes",
+          "behavior": "this repos architecture doc holds no history bullet",
           "disposition": "tested",
           "evidence": "shared/tests/test_distil_agent_doc.py::test_this_repos_architecture_doc_holds_no_history_bullet PASSED"
+        },
+        {
+          "behavior": "stripping one section leaves the other byte identical",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_stripping_one_section_leaves_the_other_byte_identical PASSED"
+        },
+        {
+          "behavior": "an unknown section is refused not silently empty",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_an_unknown_section_is_refused_not_silently_empty PASSED"
+        },
+        {
+          "behavior": "a run named only after the arrow stays documented",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_a_run_named_only_after_the_arrow_stays_documented PASSED"
+        },
+        {
+          "behavior": "strip refuses to undocument a drop that no bullet accounts for",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_strip_refuses_to_undocument_a_drop_that_no_bullet_accounts_for PASSED"
+        },
+        {
+          "behavior": "prepass does not overwrite judged verdicts without force",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_prepass_does_not_overwrite_judged_verdicts_without_force PASSED"
+        },
+        {
+          "behavior": "a held record cannot be deleted without another carrier",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_a_held_record_cannot_be_deleted_without_another_carrier PASSED"
+        },
+        {
+          "behavior": "what is not a gone file of this repo never gets a bullet deleted",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_what_is_not_a_gone_file_of_this_repo_never_gets_a_bullet_deleted PASSED"
+        },
+        {
+          "behavior": "a replaced decision is judged by the model while its successor holds",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_a_replaced_decision_is_judged_by_the_model_while_its_successor_holds PASSED"
+        },
+        {
+          "behavior": "this repo merges the architecture doc normally and the self heal leaves it so",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_this_repo_merges_the_architecture_doc_normally_and_the_self_heal_leaves_it_so PASSED"
+        },
+        {
+          "behavior": "two parallel edits of one architecture sentence conflict",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_two_parallel_edits_of_one_architecture_sentence_conflict PASSED"
         }
       ],
       "counts": {
-        "testable": 15,
-        "tested": 15,
+        "testable": 25,
+        "tested": 25,
         "untestable": 0,
         "untested_testable": 0
       },
@@ -116,11 +166,11 @@
     },
     "surface_verification": {
       "surface": "cli",
-      "runner": "uv run --extra dev python -m pytest shared/tests/test_distil_agent_doc.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-b2-distil-architecture/b2-junit.xml",
+      "runner": "uv run --extra dev python -m pytest shared/tests/test_distil_agent_doc.py shared/tests/test_distil_agent_doc_reuse.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-b2-distil-architecture/b2-junit.xml",
       "exit_code": 0,
-      "tests_run": 22,
+      "tests_run": 44,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--B2\\.shipwright\\runs\\iterate-2026-12-07-b2-distil-architecture\\surface_verification.log",
-      "timestamp": "2026-12-07T16:25:42.364Z",
+      "timestamp": "2026-12-07T16:53:03.650Z",
       "attempts": 1
     }
   },
