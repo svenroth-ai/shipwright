@@ -3,20 +3,26 @@ the panel library with fake voices, ``T0``, ``Tq`` and ``Tz`` merged, and the re
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conversion_binding_helpers import DEFINITION, ROOT, T, pytest_file  # noqa: E402,F401
+
+sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
+
+import conversion_wave as cli  # noqa: E402
 from conversion_panel_helpers import BASE, NOW, Fake, panel, repo, verdict, view  # noqa: E402
 from lib import conversion_decisions, conversion_panel_auth as auth, conversion_removal_record as crr  # noqa: E402
 
-WAVE = ROOT / "shared" / "scripts" / "tools" / "conversion_wave.py"
 ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.test",
        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 T0 = ".shipwright/planning/campaigns/dfp-acme-t0"
@@ -132,8 +138,11 @@ class Camp:
     def wave(self, *args: str) -> subprocess.CompletedProcess:
         common = ["--definition", str(self.root / DEF_FILE), "--repo-root", str(self.root), "--campaign-dir", str(self.campaign),
                   "--campaign-slug", "dfp-acme", "--t0-dir", T0, "--state", str(self.root / ".shipwright/loop_state.json")]
-        return subprocess.run([sys.executable, str(WAVE), args[0], *common, *args[1:]], capture_output=True, text=True, encoding="utf-8",
-                              env={**os.environ, **ENV}, timeout=300)
+        argv = [args[0], *common, *args[1:]]   # a later option wins: a test may override a common one
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, ENV), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(argv)   # in process, so the diff-coverage gate sees the checker run
+        return subprocess.CompletedProcess(argv, code, out.getvalue(), err.getvalue())
 
     def check(self, uid: str, *extra: str) -> tuple[int, dict]:
         done = self.wave("check", "--unit", uid, "--run-id", f"{RUN}{uid[3:]}", *extra)
