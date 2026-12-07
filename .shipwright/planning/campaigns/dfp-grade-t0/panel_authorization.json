@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "repo": "61d268d302a23a60",
+  "external": "yes",
+  "routes": {"gpt": ["openrouter"], "glm": ["openrouter"]},
+  "payload_class": "candidate-source-and-acceptance-criteria",
+  "call_budget": 200,
+  "expires": "2027-01-06T23:59:59+00:00",
+  "confirmed_by": "svroch"
+}
