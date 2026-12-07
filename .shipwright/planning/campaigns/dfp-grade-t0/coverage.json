@@ -1,0 +1,51 @@
+{
+  "acs": {
+    "FR-01.18/AC01": [
+      "plugins/shipwright-grade/tests/test_authoritative.py",
+      "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "plugins/shipwright-grade/tests/test_report_model.py",
+      "plugins/shipwright-grade/tests/test_reused_collector_audit.py"
+    ],
+    "FR-01.18/AC02": [
+      "plugins/shipwright-grade/tests/test_projector_fixtures.py"
+    ],
+    "FR-01.18/AC03": [
+      "plugins/shipwright-grade/tests/test_engine_bridge.py"
+    ],
+    "FR-01.18/AC04": [
+      "plugins/shipwright-grade/tests/test_report_model.py"
+    ],
+    "FR-01.18/AC05": [
+      "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "plugins/shipwright-grade/tests/test_negative_fixtures.py"
+    ],
+    "FR-01.18/AC06": [
+      "plugins/shipwright-grade/tests/test_projector_fixtures.py"
+    ],
+    "FR-01.18/AC07": [
+      "plugins/shipwright-grade/tests/test_projector_fixtures.py"
+    ],
+    "FR-01.18/AC08": [
+      "plugins/shipwright-grade/tests/test_network_policy.py"
+    ],
+    "FR-01.18/AC09": [
+      "plugins/shipwright-grade/tests/test_intent_note.py"
+    ]
+  },
+  "no_acs_found": [],
+  "scenarios": {
+    "S1": [],
+    "S2": [],
+    "S3": [],
+    "S4": [],
+    "S5": []
+  },
+  "uncovered_acs": [],
+  "uncovered_scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ]
+}

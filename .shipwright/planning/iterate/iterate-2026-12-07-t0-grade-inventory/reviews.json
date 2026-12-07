@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-t0-grade-inventory",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T21:22:05.302937+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "State the retry/queue behavior explicitly, or run pins last so the other four artifacts exist even if the slot wait fails.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Specify a loop: refresh → classify → refresh, until a refresh produces zero new sections. Note that in the plan so the AC is verifiable.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Add an explicit \"create branch, generate, `git add` the five JSON files, commit\" step.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Verify each JSON file parses and is non-empty before moving on; a failed tool run is a finding/STRICT-STOP, not a hand-edited fix.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Confirm the campaign brief file is present as a pre-step; if missing, that's an immediate STRICT-STOP per the stated rules.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Classify each finding individually; use STRICT-STOP where the rules require it, not a uniform `later`.  No security concerns — the change reads plugin files and writes only to the planning directory, touches no auth paths, and explicitly excludes `panel_authorization.json`.  Overall assessment: This is a well-bounded, read-only inventory task with the right non-negotiables (no plugin edits, no hand-edited tool output). The findings are procedural refinements — mainly around refresh convergence, staging, and failure handling — not flaws in the approach.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T21:22:05.451190+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case — Severity: medium** — The `pins break` tool is flagged as heavy (takes a host-pool slot), but the mini-plan doesn't schedule it or say what happens if the host pool has no free slot. If the pool is contended, T0 stalls with no stated fallback.\n  **Suggestion:** State the retry/queue behavior explicitly, or run pins last so the other four artifacts exist even if the slot wait fails.\n\n- **Category: edge-case — Severity: medium** — Step 2 classifies the inventory sections and then re-runs `inventory --refresh` to \"re-pin and verify.\" A refresh may append new `unclassified` sections (e.g., newly detected prose) after classification, leaving the file in a mixed classified/unclassified state that the AC \"classify each one\" doesn't cover.\n  **Suggestion:** Specify a loop: refresh → classify → refresh, until a refresh produces zero new sections. Note that in the plan so the AC is verifiable.\n\n- **Category: risk — Severity: low** — Acceptance criterion requires `git ls-files` to list all five outputs *on T0's branch*. Nothing in the plan names the branch or an explicit `git add`; running tools that write files doesn't stage them.\n  **Suggestion:** Add an explicit \"create branch, generate, `git add` the five JSON files, commit\" step.\n\n- **Category: edge-case — Severity: low** — Two of the five commands redirect stdout to a file (`coverage`, `pins`, `weight`, `binding` use `>`). If a tool fails, the redirect still creates an empty/partial file, which could be mistaken for a valid artifact.\n  **Suggestion:** Verify each JSON file parses and is non-empty before moving on; a failed tool run is a finding/STRICT-STOP, not a hand-edited fix.\n\n- **Category: dependency — Severity: low** — The plan assumes the findings file path (`.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`) and campaign briefs already exist or are creatable. If the campaign doc referenced in the scope doesn't exist yet, T0's \"read FIRST\" prerequisite fails  […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding.** Step 2 groups manual classification with the truth table and subprocess map, which the inventory command is expected to generate. A second refresh alone does not establish that it preserved the classifications or that every section is classified.  \n   **Suggestion.** Use the inventory workflow to record the required classifications and retain the tool-generated truth table and subprocess map. After refreshing, check that no section is `unclassified` and that the final diff contains only the intended classification changes to the generated inventory.\n\n2. **Category** approach · **Severity** medium  \n   **Finding.** Assigning every finding `later` in advance could hide a condition that requires a STRICT-STOP. T0 leaves fixes to later units, but it still needs to record which findings block progress.  \n   **Suggestion.** Apply the conversion rules to each finding individually. Record open binding gaps as gate 1 blockers while allowing T0 to complete, as specified. Use STRICT-STOP where the rules require it.\n\n3. **Category** risk · **Severity** medium  \n   **Finding.** Redirecting output can leave an empty or partial artifact if a command fails. The heavy pin baseline also needs a host-pool slot. A file’s presence in Git proves neither successful execution nor a complete baseline.  \n   **Suggestion.** Account for the host-pool slot before running pins. Check each command’s exit status and parse all five JSON files before staging them. Then verify that `git ls-files` lists all five outputs and that the base diff excludes the plugin root and `panel_authorization.json`.\n\n4. **Category** dependency · **Severity** low  \n   **Finding.** The mini-plan omits the required opening review of the campaign brief and both conversion-rule documents. It also names the P24 measurement without identifying how it will be captured for comparison after conversion.  \n   **Suggestion.** Read the required sources fir […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+          "line": 187,
+          "finding": "The program-call list misses three local git calls of resolve_target.py: rev-parse --is-bare-repository, rev-parse --git-dir and remote.",
+          "suggestion": "Add the three calls with plan 'offline' and re-pin with the inventory command.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 106,
+          "finding": "F-14 overstates the local-path-only problem: only the opening sentence of SKILL.md is out of date.",
+          "suggestion": "Say that the opening sentence and the help text are out of date.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 18,
+          "finding": "The F-02 headline does not say that it only happens with the network flag.",
+          "suggestion": "Name the flag in the headline.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 152,
+          "finding": "The binding summary hides the 14 uncertain tests.",
+          "suggestion": "State the class counts and why uncertain tests do not go to the panel.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+          "line": 79,
+          "finding": "The truth table says 'asks' for questions that are optional and conditional.",
+          "suggestion": "Use a conditional value if the vocabulary allows it, else note it in the findings.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 41,
+          "finding": "F-05 cites a truncated decision record and not the seam survey.",
+          "suggestion": "Cite both full paths.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 7,
+          "finding": "Several cited paths break the stated path rule.",
+          "suggestion": "Add docs/ to the exceptions and write the T0 output paths in full.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T21:27:53.537527+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7ee3443e54ea42ccdec3436f4ab6de71ef80c1ad"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T21:27:53.680720+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/` (whole diff)",
+          "line": null,
+          "finding": "The scope requires five tool outputs under `dfp-grade-t0/`, including `binding.json` from the `binding` command. The diff adds only four: `inventory.json`, `coverage.json`, `pins.json`, `weight.json`. `binding.json` is referenced by the findings file (\"`dfp-grade-t0/binding.json` places every test; there is no candidate for the panel unit\") and by the \"Orphan tests / panel candidates | 0 / 0\" measurement, but the file itself is not in the diff — so `git ls-files .shipwright/planning/campaigns/dfp-grade-t0` will not list all five, failing the first acceptance criterion verbatim.",
+          "suggestion": "Run the binding command as specified and commit `.shipwright/planning/campaigns/dfp-grade-t0/binding.json` (un-edited), or document why it could not be produced.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/pins.json` (`\"files\": 0`, `\"tests\": 0`)",
+          "line": null,
+          "finding": "The pins output reports zero pinned files because the definition's test root is the plugin folder only. The spec says keep the tool output as-is, and F-11 records the gap as a finding, so this is compliant — but the gate document will show \"0 tests pin the prose\" while ten shared tests do read `SKILL.md`. This is correctly handled as F-11; no change needed, noted only for the operator.",
+          "suggestion": "None; the finding disposition covers it.  Everything else in the diff is data files plus a findings document; no plugin file changed, no `panel_authorization.json` in the diff, every finding carries a `Disposition:` line, the promise list is one line per criterion in scope (FR-01.18 AC01–AC09), and the AC record marks all nine `unchanged`. No code is changed, so no correctness, security, or regression issues apply.  Overall assessment: ship-with-fixes — the work is thorough and the findings are well evidenced, but the missing `binding.json` fails an explicit acceptance criterion and must be added before merge.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 152,
+          "finding": "The diff adds four of the five required tool outputs. `binding.json` is absent even though the findings cite it as evidence that every test is placed and no test needs panel review. The diff therefore provides no per-test classifications or requirement-to-test chains to support that conclusion.",
+          "suggestion": "Run the specified `binding` command, add its generated `binding.json` to the branch, and verify that `git ls-files` lists all five outputs. Update the panel note if the generated results differ.  Overall assessment: ship-with-fixes. The inventory approach fits T0, but the missing binding artifact leaves an explicit acceptance criterion unmet. The review workspace could not be inspected, so this assessment is based on the supplied specification and diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T21:22:05.952662+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec\n  Severity: high\n  File: `.shipwright/planning/campaigns/dfp-grade-t0/` (whole diff)\n  Finding: The scope requires five tool outputs under `dfp-grade-t0/`, including `binding.json` from the `binding` command. The diff adds only four: `inventory.json`, `coverage.json`, `pins.json`, `weight.json`. `binding.json` is referenced by the findings file (\"`dfp-grade-t0/binding.json` places every test; there is no candidate for the panel unit\") and by the \"Orphan tests / panel candidates | 0 / 0\" measurement, but the file itself is not in the diff — so `git ls-files .shipwright/planning/campaigns/dfp-grade-t0` will not list all five, failing the first acceptance criterion verbatim.\n  Suggestion: Run the binding command as specified and commit `.shipwright/planning/campaigns/dfp-grade-t0/binding.json` (un-edited), or document why it could not be produced.\n\n- Category: spec\n  Severity: low\n  File: `.shipwright/planning/campaigns/dfp-grade-t0/pins.json` (`\"files\": 0`, `\"tests\": 0`)\n  Finding: The pins output reports zero pinned files because the definition's test root is the plugin folder only. The spec says keep the tool output as-is, and F-11 records the gap as a finding, so this is compliant — but the gate document will show \"0 tests pin the prose\" while ten shared tests do read `SKILL.md`. This is correctly handled as F-11; no change needed, noted only for the operator.\n  Suggestion: None; the finding disposition covers it.\n\nEverything else in the diff is data files plus a findings document; no plugin file changed, no `panel_authorization.json` in the diff, every finding carries a `Disposition:` line, the promise list is one line per criterion in scope (FR-01.18 AC01–AC09), and the AC record marks all nine `unchanged`. No code is changed, so no correctness, security, or regression issues apply.\n\nOverall assessment: ship-with-fixes — the work is thorough and the findings are well evidenced, but the missing `binding.json` fails an expli […truncated]\n\n[openai] - Category: spec\n- Severity: high\n- File:line — `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:152`\n- Finding: The diff adds four of the five required tool outputs. `binding.json` is absent even though the findings cite it as evidence that every test is placed and no test needs panel review. The diff therefore provides no per-test classifications or requirement-to-test chains to support that conclusion.\n- Suggestion: Run the specified `binding` command, add its generated `binding.json` to the branch, and verify that `git ls-files` lists all five outputs. Update the panel note if the generated results differ.\n\n**Overall assessment: ship-with-fixes.** The inventory approach fits T0, but the missing binding artifact leaves an explicit acceptance criterion unmet. The review workspace could not be inspected, so this assessment is based on the supplied specification and diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T21:22:38.356512+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7ee3443e54ea42ccdec3436f4ab6de71ef80c1ad",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "Only planning data added; F-10 records a test gap while the behaviour was observed to hold.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed. Doubt: F-06, F-07 and F-08 say current code already breaks reproducibility.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC03",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed; rubric and engine untouched.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC04",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC05",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC06",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC07",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed. Doubt: F-01, F-02 and F-03 record existing breaks of the double-consent promise.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC09",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "No plugin code changed.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T21:22:05.651627+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T21:22:05.798871+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

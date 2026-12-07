@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "verdict": "pass",
+      "note": "Five tool outputs by the named commands, findings with one disposition line each, nine-line promise list, nine unchanged AC items, no plugin file changed.",
+      "name": "Spec Compliance"
+    },
+    {
+      "verdict": "pass",
+      "note": "Non-zero tool exits examined: coverage exit 1 is the five unnamed scenarios, recorded; all five outputs parse.",
+      "name": "Error Handling"
+    },
+    {
+      "verdict": "pass",
+      "note": "No secrets, personal data or machine paths in the committed data; panel authorization untouched.",
+      "name": "Security Basics"
+    },
+    {
+      "verdict": "n/a",
+      "note": "No test added or changed; data and one document only.",
+      "name": "Test Quality"
+    },
+    {
+      "verdict": "n/a",
+      "note": "No code changed.",
+      "name": "Performance Basics"
+    },
+    {
+      "verdict": "pass",
+      "note": "Files sit at the paths the unit spec names.",
+      "name": "Naming & Structure"
+    },
+    {
+      "verdict": "pass",
+      "note": "The producing tools' formats are unchanged; the findings file was read back by check_findings_closed (14 of 14).",
+      "name": "Affected Boundaries"
+    },
+    {
+      "verdict": "n/a",
+      "note": "No test file in the diff.",
+      "name": "Test Hygiene Probe"
+    }
+  ]
+}

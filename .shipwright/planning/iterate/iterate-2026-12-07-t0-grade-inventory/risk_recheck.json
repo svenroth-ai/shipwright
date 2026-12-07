@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-t0-grade-inventory",
+  "risk_recheck": {
+    "changed_file_count": 10,
+    "diff_loc": 0,
+    "risk_flags": [
+      "touches_auth"
+    ],
+    "diff_risk_flags": [],
+    "complexity_floor": "trivial",
+    "stage1_complexity": "small",
+    "declared_complexity": "small",
+    "effective_complexity": "small",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": false,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": []
+    }
+  }
+}
