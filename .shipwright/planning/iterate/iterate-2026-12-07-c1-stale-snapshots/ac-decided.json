@@ -1,0 +1,119 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC132",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a release is made, when its release commit is written, then that commit carries the project's activity dashboard rebuilt for this release, naming the release version where a working session would name its run and listing at most the twenty newest changes, and nothing rewrites the dashboard after the commit.",
+      "files": [
+        "shared/scripts/tools/release_dashboard.py",
+        "plugins/shipwright-changelog/scripts/lib/release_close.py",
+        "shared/scripts/tools/refresh_compliance_docs.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC130",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a project that still keeps the handover note or the triage inbox view in version control, when an iterate starts and the project's ignore rules already cover them, then Shipwright stages their removal from version control, tells the operator, keeps both files on disk with their content, puts a spare copy aside for the moment another copy of the project pulls the removal, and makes no commit of its own for it.",
+      "files": [
+        "shared/scripts/lib/local_views.py",
+        "shared/scripts/lib/worktree_setup_sweeps.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC131",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.",
+      "files": [
+        "shared/scripts/tools/verifiers/derived_snapshot_gate.py",
+        "shared/scripts/lib/derived_snapshots.py",
+        "shared/scripts/lib/run_written_ledger.py",
+        "shared/scripts/tools/integrate_main.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC132",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC130",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC131",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "auto": 3,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+  "bind_id": "agent-docs--C1",
+  "exemption_check": "tested against the current diff (50 file(s), 30 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      ".gitignore",
+      "plugins/shipwright-changelog/scripts/lib/release_close.py",
+      "plugins/shipwright-compliance/scripts/audit/audit_staleness.py",
+      "plugins/shipwright-compliance/scripts/lib/_rtm_status.py",
+      "plugins/shipwright-compliance/scripts/lib/compliance_report.py",
+      "shared/scripts/lib/compliance_refresh.py",
+      "shared/scripts/lib/dashboard_recent_changes.py",
+      "shared/scripts/lib/derived_snapshots.py",
+      "shared/scripts/lib/local_views.py",
+      "shared/scripts/lib/release_dashboard_header.py",
+      "shared/scripts/lib/run_written_ledger.py",
+      "shared/scripts/lib/worktree_setup_sweeps.py",
+      "shared/scripts/tools/integrate_main.py",
+      "shared/scripts/tools/refresh_compliance_docs.py",
+      "shared/scripts/tools/release_audit_candidate.py",
+      "shared/scripts/tools/release_dashboard.py",
+      "shared/scripts/tools/resolve_churn_conflicts.py",
+      "shared/scripts/tools/update_build_dashboard.py",
+      "shared/scripts/tools/verifiers/derived_snapshot_gate.py",
+      "shared/templates/shipwright-gitignore.template"
+    ],
+    "ignored": 30
+  }
+}

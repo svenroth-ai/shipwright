@@ -56,9 +56,9 @@ def test_close_phase_fails_when_a_hand_invoked_release_leaves_the_tree_dirty(tmp
 
 def test_a_failing_canon_writer_stops_the_later_ones(tmp_path, plugin_root):
     seed(tmp_path, mode="pipeline", branch="main", on_trunk=True)
-    fake = Fake(**GOOD, dashboard={"exit": 1})
+    fake = Fake(**GOOD, handoff={"exit": 1})
     code, out = close(tmp_path, plugin_root, fake)
-    assert code == 1 and out["reason"] == "dashboard_failed" and out["written"] == [] and "handoff" not in fake.keys()
+    assert code == 1 and out["reason"] == "handoff_failed" and out["written"] == [] and "phase-history" not in fake.keys()
 
 
 def test_a_failing_restore_fails_the_close(tmp_path, plugin_root):

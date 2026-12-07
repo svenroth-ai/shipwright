@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-c1-stale-snapshots** (2026-12-08): Convention — session_handoff.md and triage_inbox.md are gitignored local views; build_dashboard.md is committed only by the release (tools/release_dashboard.py); link tracked documents to .shipwright/triage.jsonl, never to the inbox view. → decision_log (ADR via Run-ID: iterate-2026-12-07-c1-stale-snapshots)

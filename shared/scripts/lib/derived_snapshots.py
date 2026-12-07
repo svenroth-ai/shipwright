@@ -55,6 +55,7 @@ from lib.churn_merge import (
     THROUGHPUT_REPORT,
     norm,
 )
+from lib.local_views import is_staged_untrack
 
 __all__ = [
     "DERIVED_SNAPSHOTS",
@@ -256,8 +257,8 @@ def restore_derived_to_head(project_root: Path) -> list[str]:
         if len(line) <= 3 or not line[3:].strip() or line.startswith("??"):
             continue
         rel = norm(line[3:].strip().strip('"'))
-        if rel not in DERIVED_SNAPSHOTS:
-            continue
+        if rel not in DERIVED_SNAPSHOTS or is_staged_untrack(project_root, rel, line[:2]):
+            continue  # a deliberate `git rm --cached` of an ignored view stays staged (agent-docs C1)
         # A run-written path is restored ONLY when its content is GONE: restoring a
         # deletion loses nothing, restoring anything else discards the run's ledger.
         # The pair is necessary but NOT sufficient — `D ` is also what `git rm --cached`

@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:33:06.023848+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "either move the call to where the spec pins it, or justify the deviation explicitly and add `build_dashboard.md` to `commit_pathspec` regardless so the closed pathspec stays the single source of truth.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "add a line item: audit the docs-reader for the two untracked paths and run A16/A16b as part of done-when; state what the reader does when the file is missing in a fresh worktree.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "pin the mechanism in the plan (name-status diff, check-ignore against HEAD post-commit state) and name the spec-required test: \"C1's own untrack commit passes F11\" as a concrete test in the Tests section — currently the Tests section is generic and this test is a done-when item.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "verify `triage.jsonl` tracking status before committing to this; if untracked, drop the deep links instead. State the U6 coordination explicitly.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "add an explicit sequencing line: local_views runs only where the managed gitignore block already contains the two entries; otherwise it warns and defers.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "name both tests concretely, including the case where the incoming main-merge touched the same paths (should be impossible after C1 lands on main, but assert it).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "note idempotency of `release_dashboard.py` on re-run, and add the ac-at-start change item to the plan.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "reducibility |",
+          "file": null,
+          "line": null,
+          "finding": "one writer with two modes beats two writers; justify keeping both.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T23:10:49.700114+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach | Severity: medium**\n  The spec binds the dashboard producer to be moved \"into `release.py` sync or `commit-and-tag`\" and explicitly says C1 \"adds the dashboard to `commit_pathspec`\". The mini-plan instead writes it from `refresh_compliance_docs.py --stage --release` and claims \"no new pathspec rule is needed\" because the evidence pathspec is used. This is a real divergence: `commit_pathspec` is closed and pinned by D25/A1b's dirty-path refusal, so any path that the release commit should carry belongs there explicitly; relying on the evidence pathspec as the vehicle means the release commit's provenance for the dashboard depends on how `--stage` composes the pathspec, not on a named rule. Also verify `refresh_compliance_docs --release` runs in **both** hand-invoked and dispatched modes *and before* the version/tag is final — if the version can change between evidence and commit, the header is stale.\n  **Suggestion:** either move the call to where the spec pins it, or justify the deviation explicitly and add `build_dashboard.md` to `commit_pathspec` regardless so the closed pathspec stays the single source of truth.\n\n- **Category: dependency | Severity: medium**\n  The done-when requires WebUI e2e A16/A16b green and the inventory lists `shipslog-docs-reader.ts:43` and `A16-ships-log.spec.ts:157` as readers of these files. The mini-plan contains no WebUI work at all — no confirmation the reader handles absent `session_handoff.md`/`triage_inbox.md` gracefully (warn vs. crash, 404 link rendering).\n  **Suggestion:** add a line item: audit the docs-reader for the two untracked paths and run A16/A16b as part of done-when; state what the reader does when the file is missing in a fresh worktree.\n\n- **Category: edge-case | Severity: high**\n  The F11 gate change is underspecified against the spec's own implementation note: `_iterate_changed_paths` is `git diff --name-only` and does **not** mark deletions, and `git check-ignore` r […truncated]\n\n[openai] 1. **Category** dependency · **Severity** high  \n   **Finding.** The mini-plan appends the dashboard to the evidence pathspec, but the specification identifies a separate closed `release_commit.py` pathspec and an A1b candidate-scope check. Updating the pre-commit audit allowlist alone leaves a release at risk of rejecting the staged dashboard or omitting it from the commit.  \n   **Suggestion.** Trace the dashboard through evidence staging, candidate validation, and the final commit. Update the release pathspec wherever it is fixed, and test that both standalone and dispatched releases include the versioned dashboard in the tagged commit.\n\n2. **Category** risk · **Severity** high  \n   **Finding.** Staging the customer migration in an iterate worktree leaves ownership of the staged deletions unclear. The iterate may consume them in a feature commit, reject them as unrelated changes, or remove the worktree before the operator can act. Copying bytes from the main checkout does not stage anything in its index.  \n   **Suggestion.** Name the checkout that owns the pending migration and make the operator handoff happen there. Prefer running the narrow untrack operation in the persistent checkout after its ignore rules land, outside normal iterate staging. Test the full customer workflow through iterate cleanup and verify that the operator can still inspect and commit the pending migration.\n\n3. **Category** risk · **Severity** high  \n   **Finding.** The merge workaround temporarily reverses the staged untrack, but the plan only describes re-staging it after the merge. A conflicted or aborted merge, or a failure to re-stage one path, can leave a view tracked again or leave the operator with a partially restored migration.  \n   **Suggestion.** Define the expected index and worktree state after success, conflict, and abort. Preserve each checkout’s view bytes independently and keep recovery retryable. Use real Git tests to verify both staged deletions and on-disk  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:32:50.569773+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:32:50.794188+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 13,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "shared/scripts/tools/release_commit.py` (absent from the diff) / `shared/scripts/tools/refresh_compliance_docs.py:264-270` The spec explicitly requires \"C1 adds the dashboard to `commit_pathspec`\" (`release_commit.py:74-84`, the closed release-commit pathspec). The diff never touches `release_commit.py`; it only appends `REL` to `evidence_pathspec` in `refresh_compliance_docs` and to  […truncated]",
+          "line": null,
+          "finding": "add `REL` to the release commit's pathspec (or make `commit_pathspec` derive from `evidence_pathspec`), and add a test that the release commit's tree actually contains the dashboard.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug |",
+          "file": "shared/scripts/tools/integrate_main.py:135` + `:202-203`, `shared/scripts/lib/local_views.py:118-160` `hold_staged_untracks` re-tracks the views (`git checkout HEAD -- <path>`, overwriting the on-disk bytes with HEAD's) before the merge, but `restage_untracks` is only invoked on the post-merge success path (where `writeback_failed` is computed). If the merge raises or conflicts and in […truncated]",
+          "line": null,
+          "finding": "move the `restage_untracks` call into a `finally` (it is idempotent when `held` is empty), and add a test where the merge conflicts and integrate reports failure, asserting the removal is still staged and the bytes are back.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/worktree_setup_sweeps.py:80-91` Spec: \"The untrack commits at once.\" The implementation only stages the removal (in the iterate worktree) and relies on the iterate's own commit to carry it; between the sweep and that commit, the staged state is exposed to `restore_derived_to_head`/`stash_run_written` (guarded, but see previous finding) and to the merge hold/restage  […truncated]",
+          "line": null,
+          "finding": "either commit the staged removal immediately in the worktree (small `chore: stop tracking local views` commit), or record in the PR that the spec's \"commits at once\" was consciously replaced by stage-plus-restage, with the failure-path fix above.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/tests/test_local_views.py` (`test_the_finishing_check_still_refuses_an_edit_a_local_only_rule_and_an_unignored_removal`) The final assertion (\"committed rule → gate ok\") re-checks `_branch_commit(root)`, but by then HEAD is the ignore-rule commit, not the removal commit — the check passes trivially because that commit touches no snapshot. The interesting claim (a removal commit […truncated]",
+          "line": null,
+          "finding": "capture the removal commit's hash before committing the rule and re-run the gate against that hash.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": "shared/scripts/tools/update_build_dashboard.py:577-579` The skip guard keys on `--phase changelog` alone: any changelog-phase invocation is silently skipped whenever the on-disk dashboard happens to be a release dashboard — including a legitimate regeneration after new events, until some other phase rewrites the header. It also returns `{\"success\": true, \"skipped\": ...}` even for a ca […truncated]",
+          "line": null,
+          "finding": "narrow the skip (e.g., only when no `--run-id`/`--session-id` was supplied, or only when the caller is the release close path), or at least surface it in the F11/golden-trace evidence.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "shared/scripts/lib/release_dashboard_header.py:20-24` / `update_build_dashboard.py:_dashboard_header` The release header (`| Release: vX.Y.Z (changelog)`) drops both the `Session:` and `Run:` tokens that the docstring itself says `check_build_dashboard_has_run_id` keys on. Nothing in the diff updates that verifier (or its golden traces), so a committed release dashboard may fail the F […truncated]",
+          "line": null,
+          "finding": "verify/update `check_build_dashboard_has_run_id` (and S13/golden traces) to accept the release header, and add a test.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "plugins/shipwright-security/tests/test_pr_review_filter.py:57` region The spec's \"Independently: delete `test_status_overrides.md` … and `known_issues.md`\" is only half-done: the filter list drops `test_status_overrides.md`, but no file deletions appear in the diff, and `known_issues.md` remains in the list with no visible producer change. If the files still exist committed, the churn […truncated]",
+          "line": null,
+          "finding": "confirm the two file deletions (and the `known_issues.md` producer behavior) are in the same PR; if not, add them.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/local_views.py:90-92` (`untrack_local_views`) The whole-migration guard `git diff --cached --quiet` skips untracking whenever anything is staged. Any prior sweep that stages a change (outbox, self-heal) permanently defers the migration for that iterate; combined with the `ci_active()` bypass in `worktree_setup_sweeps.py:81`, CI-driven iterates in a consumer repo nev […truncated]",
+          "line": null,
+          "finding": "scope the guard to the two view paths (`git diff --cached --quiet -- <views>`), and document/decide the CI bypass.  Overall: the core mechanics (untrack staging, F11 exemption, restore/carry guards, merge hold/restage, capped rows, release header) are well built and unusually well tested against real git, but the release-commit pathspec omission and the integrate failure path can each silently undo the unit's headline promise — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": ".gitignore",
+          "line": 238,
+          "finding": "The diff adds ignore rules but leaves `session_handoff.md` and `triage_inbox.md` tracked in Shipwright itself. Git ignore rules do not remove existing index entries. The diff also leaves the required `test_status_overrides.md` and `known_issues.md` deletions out and does not update the checked-in compliance documents that already reference the inbox.",
+          "suggestion": "Include all four removals and regenerate the committed compliance documents. Verify the two local views are absent from `git ls-files` and the resulting migration commit passes F11.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/tools/release_dashboard.py",
+          "line": 52,
+          "finding": "A dashboard render or staging failure can still produce a successful release with the previous dashboard. The failure test explicitly requires that outcome, even though C1 requires the release commit to carry a dashboard naming its own version.",
+          "suggestion": "Propagate dashboard failure as a failed release sync and restore the pre-sync index. Add a release-entry-point test that inspects the actual commit in both standalone and dispatched modes, plus a failure test that verifies the release cannot commit or tag.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "shared/scripts/tools/integrate_main.py",
+          "line": 135,
+          "finding": "hold_staged_untracks` replaces the local files with their `HEAD` versions before the cleanup `try` starts. If `stash_run_written` raises, the staged removals are undone and the original local bytes held in memory are lost when the call unwinds. The abort test only calls the hold and restage helpers directly, so it misses this integration failure.",
+          "suggestion": "Start the cleanup scope before holding either view and record each held path as it is changed. Test an exception from `stash_run_written` through `integrate_main` and verify that both the staged deletions and original bytes survive.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/derived_snapshot_gate.py",
+          "line": 132,
+          "finding": "F11 evaluates the working tree’s ignore rules and only checks whether the winning pattern appears somewhere in the commit. If the commit adds an ignore rule followed by a negation for the same path, removing that negation from the working tree makes the gate accept a deletion the commit does not ignore. The reverse can also make a valid commit fail.",
+          "suggestion": "Evaluate the effective ignore rules from the target commit, including their order and nested `.gitignore` files. Test commits whose effective rules disagree with the working tree in both directions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/tests/test_release_dashboard.py",
+          "line": 37,
+          "finding": "The new coverage tests the dashboard staging helper and a CLI skip, while the required AC-at-start `change` item and S13 golden trace updates are absent from the diff. The trace therefore does not pin the move from close-phase to release sync.",
+          "suggestion": "Add the AC-at-start item and update the S13 golden trace to show the dashboard being written before the release commit and no second write during close-phase.  Overall assessment: ship-with-fixes. Resolve the missing repository migration and make dashboard generation a release requirement. Fix the integration cleanup and commit-based F11 check before enabling the consumer migration.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T23:32:50.127531+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: spec | Severity: high**\n  File: `shared/scripts/tools/release_commit.py` (absent from the diff) / `shared/scripts/tools/refresh_compliance_docs.py:264-270`\n  The spec explicitly requires \"C1 adds the dashboard to `commit_pathspec`\" (`release_commit.py:74-84`, the closed release-commit pathspec). The diff never touches `release_commit.py`; it only appends `REL` to `evidence_pathspec` in `refresh_compliance_docs` and to `_ALWAYS` in `release_audit_candidate`. If `commit_pathspec` is the pinned, closed list the spec describes, the staged dashboard is *not named by the release commit* — the headline AC (\"the next release commits a `build_dashboard.md`\") silently fails even though `release_dashboard.stage()` succeeded and `git add` ran.\n  Suggestion: add `REL` to the release commit's pathspec (or make `commit_pathspec` derive from `evidence_pathspec`), and add a test that the release commit's tree actually contains the dashboard.\n\n- **Category: bug | Severity: high**\n  File: `shared/scripts/tools/integrate_main.py:135` + `:202-203`, `shared/scripts/lib/local_views.py:118-160`\n  `hold_staged_untracks` re-tracks the views (`git checkout HEAD -- <path>`, overwriting the on-disk bytes with HEAD's) *before* the merge, but `restage_untracks` is only invoked on the post-merge success path (where `writeback_failed` is computed). If the merge raises or conflicts and integrate exits via the failure/`finally` path, the staged untrack is silently re-tracked and the held local bytes (e.g. \"this run's note\") are lost — exactly the \"untrack must not be undone (high)\" failure the spec calls out. `test_an_aborted_merge_leaves_the_removal_staged` calls `hold`/`restage` manually, so it does not prove integrate's failure path restores them.\n  Suggestion: move the `restage_untracks` call into a `finally` (it is idempotent when `held` is empty), and add a test where the merge conflicts and integrate reports failure, asserting the removal is still staged […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line:** `.gitignore:238`  \n  **Finding:** The diff adds ignore rules but leaves `session_handoff.md` and `triage_inbox.md` tracked in Shipwright itself. Git ignore rules do not remove existing index entries. The diff also leaves the required `test_status_overrides.md` and `known_issues.md` deletions out and does not update the checked-in compliance documents that already reference the inbox.  \n  **Suggestion:** Include all four removals and regenerate the committed compliance documents. Verify the two local views are absent from `git ls-files` and the resulting migration commit passes F11.\n\n- **Category:** spec  \n  **Severity:** high  \n  **File:line:** `shared/scripts/tools/release_dashboard.py:52`  \n  **Finding:** A dashboard render or staging failure can still produce a successful release with the previous dashboard. The failure test explicitly requires that outcome, even though C1 requires the release commit to carry a dashboard naming its own version.  \n  **Suggestion:** Propagate dashboard failure as a failed release sync and restore the pre-sync index. Add a release-entry-point test that inspects the actual commit in both standalone and dispatched modes, plus a failure test that verifies the release cannot commit or tag.\n\n- **Category:** bug  \n  **Severity:** high  \n  **File:line:** `shared/scripts/tools/integrate_main.py:135`  \n  **Finding:** `hold_staged_untracks` replaces the local files with their `HEAD` versions before the cleanup `try` starts. If `stash_run_written` raises, the staged removals are undone and the original local bytes held in memory are lost when the call unwinds. The abort test only calls the hold and restage helpers directly, so it misses this integration failure.  \n  **Suggestion:** Start the cleanup scope before holding either view and record each held path as it is changed. Test an exception from `stash_run_written` through `integrate_main` and verify that both the st […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:32:50.347543+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:10:57.787840+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": "unstructured",
+      "raw_excerpt": "{\"reviewer\":\"opus-plan-reviewer\",\"severity\":\"medium\",\"findings\":[\n{\"severity\":\"high\",\"finding\":\"integrate_main set-aside order, byte preservation and conflict/abort cases under-specified\",\"disposition\":\"accepted-and-fixed: bytes held before the checkout, restage in finally with --ignore-unmatch; real-git tests for main moved, main removed them too, modify/delete conflict\"},\n{\"severity\":\"medium\",\"finding\":\"a release with a staged untrack present would refuse with unrelated_changes\",\"disposition\":\"rejected-with-reason: local_views runs only in iterate worktree setup, never in a release checkout; a refusal naming the paths is the safe answer there\"},\n{\"severity\":\"medium\",\"finding\":\"pull refuses on a dirty view instead of deleting it\",\"disposition\":\"accepted-and-fixed: warning and guide name git checkout -- <path>\"},\n{\"severity\":\"medium\",\"finding\":\"ignore check must use --no-index and committed rules\",\"disposition\":\"accepted-and-fixed: --no-index; the gate requires a line of a .gitignore held by the commit\"},\n{\"severity\":\"medium\",\"finding\":\"the removal reaches the customer repository through the iterate commit\",\"disposition\":\"accepted-and-fixed: stated in warning and docs; setup-to-F11 test\"},\n{\"severity\":\"low\",\"finding\":\"spare copies can overwrite each other or show up in git\",\"disposition\":\"accepted-and-fixed: never overwritten, written only where ignored\"},\n{\"severity\":\"low\",\"finding\":\"release dashboard ordering and restore hazard\",\"disposition\":\"accepted-and-fixed: written in the evidence step and named in the evidence pathspec the commit reads\"},\n{\"severity\":\"low\",\"finding\":\"second gitignore writer, WebUI e2e, handoff warn, known_issues\",\"disposition\":\"handoff warn tested; WebUI reads only the dashboard, e2e not run (reported); known_issues deleted per brief\"}],\n\"summary\":\"direction sound; integrate set-aside and two git edge cases tightened\"}\n",
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:02:56.561025+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

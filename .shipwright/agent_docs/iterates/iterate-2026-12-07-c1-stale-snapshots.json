@@ -1,0 +1,120 @@
+{
+  "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+  "date": "2026-12-08T00:29:28.206447Z",
+  "event_at": "2026-12-08T00:12:06.010054+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-agent-docs--C1",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-c1-stale-snapshots",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a tracked and ignored view is removed from the index only: bytes stay, nothing is committed, a second run does nothing",
+        "disposition": "tested",
+        "evidence": "test_local_views.py::test_untracking_keeps_every_byte_on_disk_and_commits_nothing PASSED"
+      },
+      {
+        "behavior": "nothing is untracked without the ignore rule or over staged work",
+        "disposition": "tested",
+        "evidence": "test_local_views.py::test_nothing_is_untracked_without_the_ignore_rule_or_over_staged_work PASSED"
+      },
+      {
+        "behavior": "the main checkout copy survives the pull that removes it; an earlier copy is not overwritten",
+        "disposition": "tested",
+        "evidence": "test_local_views.py::test_the_main_checkout_copy_survives_the_pull_that_removes_it and ::test_an_earlier_spare_copy_is_never_overwritten PASSED"
+      },
+      {
+        "behavior": "a customer iterate setup stages the removal and the iterate commit passes the finishing check",
+        "disposition": "tested",
+        "evidence": "test_local_views.py::test_a_customer_iterate_setup_stages_the_removal_and_its_commit_passes_the_finishing_check PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "the finishing check still refuses an edit, a local-only ignore rule and an unignored removal",
+        "disposition": "tested",
+        "evidence": "test_local_views.py::test_the_finishing_check_still_refuses_an_edit_a_local_only_rule_and_an_unignored_removal PASSED"
+      },
+      {
+        "behavior": "integrate and ensure_current keep the staged removal and the bytes, also on failure and conflict",
+        "disposition": "tested",
+        "evidence": "test_local_views_merge.py (10 tests) PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "the release dashboard names the version, lists the 20 newest changes and is not rewritten at close",
+        "disposition": "tested",
+        "evidence": "test_release_dashboard.py PASSED"
+      },
+      {
+        "behavior": "the release commit carries the dashboard",
+        "disposition": "tested",
+        "evidence": "changelog golden traces (S13 and 28 others), 1203 changelog tests PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "a dashboard producer failure keeps the committed file and does not stop the release",
+        "disposition": "tested",
+        "evidence": "test_release_dashboard.py::test_a_producer_failure_keeps_the_committed_dashboard_and_never_stops_the_release PASSED"
+      },
+      {
+        "behavior": "compliance documents link the tracked backlog file",
+        "disposition": "tested",
+        "evidence": "test_rtm_generator.py and test_compliance_report.py PASSED"
+      },
+      {
+        "behavior": "staleness audit no longer lists the two views",
+        "disposition": "tested",
+        "evidence": "test_audit_staleness_agent_docs.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_local_views.py shared/tests/test_local_views_merge.py shared/tests/test_release_dashboard.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 23,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-c1-stale-snapshots/surface_verification.log",
+    "timestamp": "2026-12-08T00:29:09.982Z",
+    "attempts": 1
+  },
+  "declared_removals": [
+    {
+      "path": ".shipwright/agent_docs/session_handoff.md",
+      "reason": "local view, no longer tracked (decision 6c-6); file stays on disk"
+    },
+    {
+      "path": ".shipwright/agent_docs/triage_inbox.md",
+      "reason": "local view, no longer tracked (decision 6c-6); file stays on disk"
+    },
+    {
+      "path": ".shipwright/agent_docs/test_status_overrides.md",
+      "reason": "stale file named by unit C1 of the brief"
+    },
+    {
+      "path": ".shipwright/agent_docs/known_issues.md",
+      "reason": "stale file named by unit C1 of the brief"
+    }
+  ],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ]
+}

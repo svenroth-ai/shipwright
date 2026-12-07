@@ -21,6 +21,8 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.gitattributes_selfheal import self_heal_gitattributes  # noqa: E402
 from lib.gitignore_selfheal import self_heal_gitignore  # noqa: E402
+from lib.ci_env import ci_active  # noqa: E402
+from lib.local_views import SPARE_DIR, untrack_local_views  # noqa: E402
 from lib.sweep_outbox import sweep_outbox_to_branch, sweep_warnings  # noqa: E402
 
 
@@ -74,6 +76,20 @@ def run_canon_and_outbox_sweeps(
     for note_text in sweep_warnings(sweep):
         note(note_text)
         warnings.append(note_text)
+
+    # agent-docs C1, LAST: the staged removal would trip the sweep's own staged-changes guard.
+    if not ci_active():
+        views = untrack_local_views(worktree_path, main_root)
+        if views["staged"]:
+            text = ("staged the removal from git of " + ", ".join(views["staged"]) + " (ignored local views; the files "
+                    "stay on disk, nothing is committed yet: it goes into this iterate's commit; `git restore --staged "
+                    f"<path>` keeps one tracked; a copy of the main checkout's file is in {SPARE_DIR}/, because pulling "
+                    "the merged change removes it there, or refuses while that copy has local edits: then run "
+                    "`git checkout -- <path>` there and pull again)")
+            note(text)
+            warnings.append(text)
+        if views["skipped"]:
+            warnings.append("local views still tracked: " + "; ".join(views["skipped"]))
 
     return warnings
 

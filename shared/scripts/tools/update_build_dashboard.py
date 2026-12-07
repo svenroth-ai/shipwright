@@ -12,9 +12,10 @@ from lib.config import collect_all_build_sections, read_config, read_events
 from lib.events_log import latest_event_dt
 from lib.events_read import sorted_by_ts
 from lib.handoff_phase_status import FAILED_STATUSES, FINISHED_STATUSES, INTERRUPTED_STATUSES, status_of
-from event_classification import normalize_intent
+from lib.release_dashboard_header import RELEASE_MARK, is_release_dashboard, release_header
 from markdown_table import escape_cell
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[1] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p); from tests_block import skip_suffix  # shared skip-vs-fail SSOT
+_p2 = str(_pl.Path(__file__).resolve().parents[1] / "lib"); _sys.path.append(_p2); from dashboard_recent_changes import recent_changes_lines; _sys.path.remove(_p2)
 
 
 def _cell_or_dash(value: str | None) -> str:
@@ -65,6 +66,8 @@ def _dashboard_header(now: str, sid: str, run_id: str | None) -> str:
     (check_build_dashboard_has_run_id) keys on. Other callers (Stop hook,
     non-iterate phases) pass run_id=None and the line is unchanged.
     """
+    if run_id and run_id.startswith(RELEASE_MARK):
+        return release_header(now, run_id)  # the release is the producer: its version where a run id would stand
     line = f"> Updated: {now} | Session: {sid}"
     if run_id:
         line += f" | Run: {run_id}"
@@ -452,40 +455,7 @@ def _generate_from_events(project_root: Path, session_id: str | None = None,
 
     lines = ["# Project Activity Dashboard", _dashboard_header(now, sid, run_id), ""]
 
-    # --- Recent Changes (iterate events, newest first) ---
-    if iterate_events:
-        lines.extend([
-            f"## Recent Changes ({len(iterate_events)} iterations)",
-            "",
-            "| Type | Description | Tests | Commit | FRs | Date |",
-            "|------|-------------|-------|--------|-----|------|",
-        ])
-        for we in reversed(iterate_events):
-            # Normalize the Type token: a handful of historical events leaked a
-            # free-text description into `intent`; adopted repos seed it from git
-            # conventional-commit types. See shared/scripts/event_classification.
-            intent = normalize_intent(we.get("intent"))
-            desc = _cell_or_dash(we.get("description"))
-            tests = we.get("tests") or {}
-            new_str = f"+{tests.get('new', 0)} new, " if tests.get("new") else ""
-            tests_cell = f"{new_str}{tests.get('passed', 0)}/{tests.get('total', 0)}{skip_suffix(tests)}"
-            commit = _cell_or_dash(we.get("commit"))[:7]
-            # FRs column: prefer affected_frs; fall back to change_type tag
-            # (docs/tooling/compliance/infra) so non-FR iterates show their
-            # classification instead of an empty cell. See Iterate C.1.
-            affected = we.get("affected_frs") or []
-            if affected:
-                frs = ", ".join(affected[:3])
-            elif we.get("change_type"):
-                frs = we["change_type"]
-            else:
-                frs = ""
-            date = (we.get("ts") or "")[:10]
-            lines.append(
-                f"| {escape_cell(intent)} | {escape_cell(desc)} | {escape_cell(tests_cell)} "
-                f"| {escape_cell(commit)} | {escape_cell(frs)} | {escape_cell(date)} |"
-            )
-        lines.append("")
+    lines.extend(recent_changes_lines(iterate_events, _cell_or_dash))
 
     # --- Test Status ---
     # Pick freshest source: test_run event vs iterate work_completed
@@ -604,6 +574,9 @@ def main() -> int:
     p.add_argument("--run-id", help="Iterate run id — embedded in the dashboard header (F5b)")
     a = p.parse_args()
     project_root = Path(a.project_root).resolve()
+    if a.phase == "changelog" and is_release_dashboard(project_root):  # no second write after the release commit
+        print(json.dumps({"success": True, "skipped": "the release wrote this dashboard before its commit"}))
+        return 0
     content = generate_dashboard(project_root, phase=a.phase, section=a.section,
                                  step=a.step, detail=a.detail, status=a.status,
                                  session_id=a.session_id, run_id=a.run_id)

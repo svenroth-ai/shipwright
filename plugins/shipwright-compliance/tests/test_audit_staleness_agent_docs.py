@@ -1,8 +1,8 @@
-"""Audit_staleness DOC_REGISTRY now covers the agent-doc trio.
+"""Audit_staleness DOC_REGISTRY covers the committed agent doc, the activity dashboard.
 
 iterate-2026-05-27-tracked-artifacts-single-producer-and-finalize-sandbox
 extended the single-producer snapshot pattern from the 5 compliance MDs to
-the 3 agent-doc MDs (session_handoff, build_dashboard, triage_inbox).
+three agent-doc MDs; agent-docs C1 stopped committing two of them.
 
 Drift protection:
 1. ``DOC_REGISTRY`` contains both sets.
@@ -14,6 +14,7 @@ Drift protection:
 
 from __future__ import annotations
 
+import pytest
 import sys
 from pathlib import Path
 
@@ -39,16 +40,19 @@ def test_doc_registry_includes_compliance_set() -> None:
     assert {"rtm", "test_evidence", "change_history", "sbom", "dashboard"} <= keys
 
 
-def test_doc_registry_includes_agent_docs_trio() -> None:
-    """The 3 agent-doc MDs joined the registry in iterate-2026-05-27."""
+@pytest.mark.covers("FR-01.10")
+def test_doc_registry_audits_only_the_committed_agent_doc() -> None:
+    """The handover note and the inbox view are gitignored local views (agent-docs C1)."""
     keys = {d.key for d in DOC_REGISTRY}
-    assert {"session_handoff", "build_dashboard", "triage_inbox"} <= keys
+    assert "build_dashboard" in keys
+    assert not keys & {"session_handoff", "triage_inbox"}
 
 
+@pytest.mark.covers("FR-01.10")
 def test_agent_doc_paths_are_anchored_under_agent_docs_dir() -> None:
     """Path correctness — each agent-doc entry uses the AGENT_DOCS_DIR root."""
     by_key = {d.key: d for d in DOC_REGISTRY}
-    for key in ("session_handoff", "build_dashboard", "triage_inbox"):
+    for key in ("build_dashboard",):
         info = by_key[key]
         assert info.rel_path.startswith(f"{AGENT_DOCS_DIR}/"), (
             f"{key} rel_path {info.rel_path!r} not under {AGENT_DOCS_DIR}"

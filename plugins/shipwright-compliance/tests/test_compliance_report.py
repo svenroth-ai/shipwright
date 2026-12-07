@@ -224,9 +224,9 @@ class TestTriageOpenIndicator:
         assert "| Triage open |" in result
         assert "| Triage open | 0 open | PASS |  |" in result
 
+    @pytest.mark.covers("FR-01.10/AC01")
     def test_signal_items_warn_with_link(self, tmp_path: Path):
-        # Seed real triage items via the shared producer so the schema
-        # contract is exercised end-to-end.
+        # Real items via the shared producer: the schema contract runs end-to-end.
         append_triage_item(
             tmp_path, source="phaseQuality", severity="high", kind="bug",
             title="t", detail="d",
@@ -238,7 +238,7 @@ class TestTriageOpenIndicator:
         data = _build_event_data(project_root=tmp_path, adopted=False)
         result = generate(data)
         assert "| Triage open | 2 open | WARN |" in result
-        assert "../agent_docs/triage_inbox.md" in result
+        assert "../triage.jsonl" in result
 
     def test_info_only_items_pass_with_info_count(self, tmp_path: Path):
         append_triage_item(

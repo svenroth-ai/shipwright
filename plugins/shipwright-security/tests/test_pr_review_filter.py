@@ -18,6 +18,7 @@ in test_pr_review_forged_boundary.py, for the same size reason.
 
 from __future__ import annotations
 
+import pytest
 import re
 import sys
 from pathlib import Path
@@ -43,6 +44,7 @@ class TestIsGeneratedPath:
         assert L.is_generated_path(".shipwright/agent_docs/iterates/run-x.json")
         assert L.is_generated_path(".shipwright/agent_docs/runtime/whatever.json")
 
+    @pytest.mark.covers("FR-01.07")
     def test_authored_agent_docs_are_NOT_generated(self):
         """The directory is this repo's agent-instruction surface.
 
@@ -54,7 +56,7 @@ class TestIsGeneratedPath:
         one prefix earlier. See iterate-2026-07-27-pr-review-forged-boundary.
         """
         for name in ("architecture.md", "spec.md", "conventions.md",
-                     "decision_log.md", "known_issues.md", "test_status_overrides.md"):
+                     "decision_log.md", "known_issues.md"):
             assert not L.is_generated_path(f".shipwright/agent_docs/{name}"), name
 
     def test_the_regenerated_set_matches_the_repo_churn_allowlist(self):

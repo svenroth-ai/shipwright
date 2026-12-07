@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+  "date": "2026-12-08",
+  "section": "Iterate — change: stale snapshots",
+  "title": "Local views stay untracked, the release writes the dashboard",
+  "context": "Three generated views were committed on the main branch and refreshed by nobody (campaign agent-docs, unit C1, decision 6c-6).",
+  "decision": "The handover note and triage inbox view are gitignored and their removal is staged, never committed, in consumer projects. The release writes the activity dashboard, naming its version, into the release commit.",
+  "consequences": "Pulling the removal deletes the two files in other checkouts until a producer rewrites them. The dashboard on the main branch shows the last release. Committed compliance links update at the next release.",
+  "rationale": "A committed snapshot nobody refreshes reads as current. The release is the one point where one branch and one reviewed pull request make the dashboard correct.",
+  "rejected": "A silent commit in consumer repositories; warning only; blocking a release when the dashboard cannot be built; deriving the dashboard on iterate branches.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-c1-stale-snapshots-local-views-and-release-dashboard.md"
+}

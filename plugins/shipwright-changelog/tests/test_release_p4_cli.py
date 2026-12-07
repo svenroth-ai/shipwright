@@ -188,7 +188,8 @@ def test_close_phase_in_a_driven_run_keeps_the_canon_records_with_the_canon_mark
     seed(tmp_path, mode="pipeline", run_id="changelog-v1.3.0-20261123-093000", branch="release/x", on_trunk=False, pr_url="u")
     fake = Fake(**GOOD, **{"tree-status": {"stdout": ""}})
     code, out = close(tmp_path, plugin_root, fake)
-    assert code == 0 and out["status"] == "ok" and fake.keys()[:3] == ["dashboard", "handoff", "phase-history"]
+    assert code == 0 and out["status"] == "ok" and fake.keys()[:2] == ["handoff", "phase-history"]
+    assert "dashboard" not in fake.keys()  # the release commit already carries it (agent-docs C1)
     assert "--canon-marker" in fake.argv("handoff") and fake.argv("handoff")[fake.argv("handoff").index("--phase") + 1] == "changelog"
     history = fake.argv("phase-history")
     assert history[history.index("--run-id") + 1] == "changelog-v1.3.0-20261123-093000"  # the run id the master's gate looks for
