@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec\n  **Severity:** high\n  **File:line:** `shared/scripts/lib/note_panel_voices.py:149`\n  **Finding:** A partially available external panel can make a destructive decision with two votes. With only `OPENAI_API_KEY`, Claude and GPT can both vote `delete` and remove a note without a GLM verdict. The roster tests explicitly accept this configuration, so they preserve the defect.\n  **Suggestion:** Require Claude, GPT, and GLM whenever external review is configured. Represent an unavailable required voice as a missing answer and test that two delete votes leave the note pending.\n\n- **Category:** spec\n  **Severity:** medium\n  **File:line:** `shared/scripts/lib/note_panel_voices.py:129`\n  **Finding:** A configured review gateway triggers the two-internal fallback. This lets internal reviewers resolve notes in customer projects whose external review is configured through the gateway.\n  **Suggestion:** Reuse the existing panel transport for the gateway. If a configured voice cannot be called through it, record a missing answer and leave the note for retry.\n\n- **Category:** security\n  **Severity:** medium\n  **File:line:** `shared/scripts/lib/note_panel.py:241`\n  **Finding:** Every batch receives rules for every target in the waiting queue. For example, with 30 conventions notes followed by one architecture note, the first external request receives architecture rules even though none of its notes affect that document. This exceeds the specified disclosure limit.\n  **Suggestion:** Select rule context from the targets in each batch. Add a test with different document targets in separate batches and assert that each outbound payload contains only its affected documents.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:line:** `plugins/shipwright-changelog/scripts/lib/release_aggregate.py:64`\n  **Finding:** Release notices count saved reviewer answers as completed changes. If a note is edited between judgment and routing, B1 rejects the stale answer, but the release can still report a new rule or removal. The panel notice also suppresses the generic pending notice, hiding that the note remains open.\n  **Suggestion:** Derive completed-change counts from routing\u2019s `applied` records. Preserve a pending notice for notes with saved answers that routing could not apply.\n\n- **Category:** spec\n  **Severity:** low\n  **File:line:** `plugins/shipwright-changelog/skills/changelog/references/bullet-folding.md:3`\n  **Finding:** The diff updates the release skill reference but omits the required update to `docs/hooks-and-pipeline.md`.\n  **Suggestion:** Update the pipeline documentation to cover panel judgment before routing, operator escalation, and retries after missing answers.\n\n**Overall assessment: ship-with-fixes.** The unanimity and routing design is viable once the release requires every configured vote, limits external context to the affected documents, and reports what routing actually applied. Review was limited to the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n**1. Spec/process \u2014 golden.lock.json not updated**\n- Category: spec | Severity: medium\n- File: `plugins/shipwright-changelog/tests/golden/approved_deltas.json` (end of diff)\n- Finding: The approval explicitly covers `tests/golden/golden.lock.json`, and the diff changes the pinned prose (`pinned_prose/references/bullet-folding.md.pin`) plus `approved_deltas.json` \u2014 but no `golden.lock.json` update appears in the diff. If the lock still pins the old hashes, the golden check fails on this very change.\n- Suggestion: Confirm the lock was regenerated (or update it) so the pinned-prose and lock hashes agree before merge.\n\n**2. Bug \u2014 save failure re-classifies a decided note as undecided and re-asks it later**\n- Category: edge-case | Severity: low\n- File: `shared/scripts/lib/note_panel.py`, `_save` (`except Exception` branch)\n- Finding: If writing the record fails for a note the panel resolved to `operator` (split / constitution / screened), the note lands in `undecided` with no `panel` block, so the next release re-sends it to the external voices \u2014 including a note that was screened out for secrets (re-screened, so not leaked, but a split note gets re-judged and billed). No data loss or double-apply, so this is cost/behavior only.\n- Suggestion: Distinguish \"write failed\" from \"no answer\" in the summary, or record attempts in-memory so the retry logic at least knows it was tried.\n\n**3. Edge case \u2014 unreadable routing record silently skips a note**\n- Category: edge-case | Severity: low\n- File: `shared/scripts/lib/note_panel.py`, `_candidates`\n- Finding: A note whose routing record cannot be read (`InboxError`) is skipped with only a `problems` entry; it is never judged and never routed to the operator, so it can sit in the inbox indefinitely with no decision path beyond the operator happening to run `--list` themselves.\n- Suggestion: Surface these in the `operator` bucket (or a dedicated notice) so they get a decision path.\n\n**4. Test brittleness \u2014 index-based notice assertion**\n- Category: test | Severity: low\n- File: `plugins/shipwright-changelog/tests/test_release_doc_inbox.py`, `test_the_preview_asks_no_reviewer`\n- Finding: `out[\"notices\"][0]` assumes the preview notice is first; any inbox warning emitted before it would reorder notices and break the test spuriously (and, conversely, the test would still pass if the notice were emitted with wrong content in position 0).\n- Suggestion: Use `any(\"the real run asks reviewers\" in n for n in out[\"notices\"])` as in the sibling tests.\n\n**Things checked and found sound:** unanimity resolution never deletes on a missing answer (`resolve` requires all votes, no flag); retry without double-apply is tested; the `<notes>` frame escapes `<`/`>` so note text can't close the frame (tested with `</notes>` in a note); parse_reply is strict (duplicate keys, extra fields, unknown ids all rejected); codex argv disables tools/web/user config, runs sandboxed in an ephemeral dir with a scrubbed env, and discards any stream containing a tool event; secrets/personal-data screening for external voices plus the run-id false-positive exemption is implemented and tested; the U+E0000\u2013U+E007F tag-character hardening in `has_control` is implemented and tested; the release never blocks on the panel (all failure modes become notices); preview asks nobody; `--needs-me` shows only operator-routed notes; note text never enters release output. Spec acceptance criteria (all keep, all delete, split, constitution flag, missing voice, no external model, unattended, retry) each have a behavior-validating test, and the release instruction no longer says notes are folded.\n\nOverall: the implementation is careful and well-tested against the spec; the golden-lock question and two small edge paths should be addressed, but nothing blocks the approach.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b1b-note-panel",
+    "at": "2026-12-07T12:34:22.641477+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

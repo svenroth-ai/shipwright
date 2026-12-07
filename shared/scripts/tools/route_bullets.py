@@ -2,11 +2,13 @@
 """See and answer the waiting notes of the doc inbox. A release applies what was answered.
 
     route_bullets.py --project-root . --list                 # waiting notes with a proposal each
+    route_bullets.py --project-root . --list --needs-me       # only the notes the reviewers left to the operator
     route_bullets.py --project-root . --answer FILE rule      # rule | check | delete | constitution
     route_bullets.py --project-root . --answer FILE rule --text "one line" --section "## Naming"
     route_bullets.py --project-root . --summary               # context load: 20 newest + "N more pending"
 
-An answer is the operator's: an agent records one only when the operator gave it, and ``--answer``
+At a release independent reviewers answer what they agree on (``judge_doc_notes.py``). An answer given here is
+the operator's: an agent records one only when the operator gave it, and ``--answer``
 refuses inside an unattended campaign unit. This tool never
 edits conventions.md / architecture.md; ``/shipwright-changelog`` applies answered notes in the
 release commit (``lib/doc_inbox.py``). Exit 0 ok, 1 refused (nothing written), 2 usage.
@@ -30,6 +32,18 @@ from lib.doc_inbox_text import rule_text  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
 
+def _reviewers(panel: object) -> str:
+    """What each reviewer said, from the record's ``panel`` block (a hand-editable file)."""
+    if not isinstance(panel, dict) or not isinstance(panel.get("voices"), dict):
+        return ""
+    said = []
+    for name, vote in panel["voices"].items():
+        vote = vote if isinstance(vote, dict) else {}
+        flag = " (constitution)" if vote.get("constitution") else ""
+        said.append(f"{name}: {vote.get('verdict', 'no answer')}{flag}")
+    return ", ".join(said)
+
+
 def listing(project_root: Path | str) -> list[dict]:
     """The waiting notes with their proposal and answer; writes nothing."""
     out = []
@@ -38,7 +52,10 @@ def listing(project_root: Path | str) -> list[dict]:
             record, _new = doc_inbox.record_of(project_root, b)
         except doc_inbox.InboxError as exc:
             record = {"proposal": "", "why": str(exc), "answer": "(unreadable)"}
+        panel = record.get("panel") if isinstance(record.get("panel"), dict) else {}
+        needs = panel.get("outcome") == "operator" and not record.get("answer")
         out.append({"file": b.path.name, "target": b.target, "proposal": record.get("proposal", ""),
+                    "needs_operator": needs, "panel_why": str(panel.get("why", "")), "reviewers": _reviewers(panel),
                     "why": record.get("why", ""), "answer": record.get("answer", ""), "text": b.text,
                     "rule_text": record.get("rule_text") or rule_text(b)})
     return out
@@ -54,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--text", default="", help="the rule wording (default: the note without date and pointer)")
     p.add_argument("--section", default="", help=f"heading the rule goes under (default: {doc_inbox.RULES_HEADING})")
     p.add_argument("--json", action="store_true", help="--list as JSON")
+    p.add_argument("--needs-me", action="store_true", help="--list only the notes left to the operator")
     a = p.parse_args(argv)
     ensure_utf8_stdout()  # notes carry '—' / '→'; a piped cp1252 stdout would crash
     try:
@@ -69,14 +87,16 @@ def main(argv: list[str] | None = None) -> int:
             earlier = f" (replaces the earlier answer {record['replaced']})" if record["replaced"] else ""
             print(visible(f"recorded {record['answer']} for {record['file']}{earlier}; the next release applies it"))
         else:
-            rows = listing(a.project_root)
+            rows = [r for r in listing(a.project_root) if r["needs_operator"] or not a.needs_me]
             if a.json:
                 print(json.dumps(rows, indent=2))  # ASCII only: no raw escape can reach a terminal
             else:
                 print(f"{len(rows)} waiting note(s)")
                 for r in rows:
                     v = {k: visible(x) for k, x in r.items()}  # a record is hand-editable text
-                    print(f"- {v['file']}\n  note: {v['text'][2:]}\n  proposal: {v['proposal']} ({v['why']})"
+                    left = (f"\n  reviewers: {v['panel_why']}" + (f" [{v['reviewers']}]" if r["reviewers"] else "")
+                            if r["panel_why"] else "")
+                    print(f"- {v['file']}\n  note: {v['text'][2:]}\n  proposal: {v['proposal']} ({v['why']}){left}"
                           f"\n  answer: {v['answer'] or '(open)'}")
     except doc_inbox.InboxError as exc:
         print(f"ERROR: {visible(exc)}", file=sys.stderr)

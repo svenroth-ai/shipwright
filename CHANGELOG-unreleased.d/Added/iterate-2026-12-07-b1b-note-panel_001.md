@@ -1,0 +1,1 @@
+A release now has independent reviewers without tools decide the waiting doc notes: unanimous keep becomes a rule, unanimous delete removes the note, and only a disagreement or a constitution change comes to you. Note and rules text go to your configured review models; set doc_note_panel.external or doc_note_panel.enabled to false to change that.

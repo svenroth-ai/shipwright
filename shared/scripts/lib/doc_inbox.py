@@ -3,7 +3,8 @@
 The inbox is ``decision-drops/bullets/*.md`` (``lib.doc_bullets``). At release, :func:`route`
 (called by ``aggregate_decisions``) gives every waiting note a record of its own with a proposal,
 ``decision-drops/routing/<note name>.json`` (one file per note, so two branches never edit the same
-file), and applies ONLY the records somebody answered:
+file), and applies ONLY answered records (answered by the operator, or at a release by the reviewers of
+``lib.note_panel``, agent-docs B1b):
 
 * ``rule``          one line under ``## Rules`` of conventions.md / architecture.md;
 * ``check``         the same line marked ``(pending check: card X)`` plus a backlog card;
@@ -11,11 +12,11 @@ file), and applies ONLY the records somebody answered:
                     release never edits a constitution file);
 * ``delete``        the note is removed.
 
-Code never fills ``answer``: a release applies only answered notes and answers nothing itself, and
-no note is lost. Nothing here raises into the release: what cannot be applied stays in the inbox, with
+Routing itself never fills ``answer``, and no note is lost. Nothing here raises into the release: what cannot be applied stays in the inbox, with
 a warning. An answer is bound to the note text it was given for, and its record is not overwritten
 by a release when the note changed. A record is kept after applying only
-while an ADR drop of the same run is still unaggregated (so the run still reads as documented).
+while an ADR drop of the same run is still unaggregated (so the run still reads as documented). What was
+applied stays traceable in ``routing/decided.jsonl`` (``lib.doc_inbox_ledger``).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from pathlib import Path
 
 from .atomic_write import durable_atomic_write
 from .doc_bullets import Bullet, TARGETS, bullets_dir, has_control, pending, routing_dir, visible
+from .doc_inbox_ledger import record_applied
 from .doc_inbox_text import RULES_HEADING, InboxError, add_rule_line, check_rule_text, check_section, propose, rule_text
 from .file_lock import file_lock
 from .git_blob import GitReadError, blob_at
@@ -58,6 +60,9 @@ def _read(path: Path) -> dict | None:
 def _write(path: Path, record: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     durable_atomic_write(path, (json.dumps(record, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+
+
+read_record, write_record = _read, _write  # used by lib.note_panel
 
 
 def record_of(project_root: Path | str, bullet: Bullet, warnings: list[str] | None = None) -> tuple[dict, bool]:
@@ -116,7 +121,7 @@ def _card(root: Path, bullet: Bullet, answer: str, text: str) -> str:
 
 
 def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dict:
-    """Doc, then the record, then the note file: a re-run after a crash finds the line and finishes."""
+    """Doc, then the ledger and the record, then the note file: a re-run after a crash finds the line and finishes."""
     answer = record["answer"]
     entry: dict = {"file": bullet.path.name, "answer": answer}
     if answer != "delete":
@@ -134,6 +139,7 @@ def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dic
             durable_atomic_write(doc, new.encode("utf-8"))
         entry["doc"] = filename
     try:
+        record_applied(root, bullet, record)  # before the note goes: no deletion without its trace
         _write(record_path(root, bullet.path.name), {**record, "applied": True})
     except OSError as exc:
         if answer == "delete":
@@ -180,6 +186,9 @@ def _locked(project_root: Path | str):
     """One lock for releases and the answer CLI. Under ``.shipwright/locks/``, which every project
     ignores: a lock file beside a doc would be an unrelated change that stops the release."""
     return file_lock(str(Path(project_root) / ".shipwright" / "locks" / "doc-inbox.lock"), timeout_seconds=10.0)
+
+
+locked = _locked  # used by lib.note_panel
 
 
 def _route_one(root: Path, bullet: Bullet, result: dict, dry_run: bool) -> None:
@@ -246,7 +255,7 @@ def answer_note(project_root: Path | str, selector: str, answer: str, *, text: s
     with _locked(root):
         earlier = (_read(record_path(root, hits[0].path.name)) or {}).get("answer")
         record, _store = record_of(root, hits[0])
-        record.update(answer=answer, rule_text=text.strip(), section=section.strip())
+        record.update(answer=answer, rule_text=text.strip(), section=section.strip(), answered_by="operator")
         _write(record_path(root, hits[0].path.name), record)
     return {**record, "replaced": earlier or ""}
 

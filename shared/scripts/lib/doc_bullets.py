@@ -88,9 +88,10 @@ _REORDERING = frozenset(map(chr, (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F)
 
 
 def has_control(text: str) -> bool:
-    """A C0 / C1 control (ESC included), a bidi control or a BOM. Harmless invisibles such as the soft
-    hyphen or the zero-width joiner pass; a TAB is a control here, so callers turn it into a space first."""
-    return any(unicodedata.category(c) == "Cc" or c in _REORDERING for c in text)
+    """A C0 / C1 control (ESC included), a bidi control, a BOM or a Unicode tag character (U+E0000 to U+E007F,
+    text a model reads and a person does not see). Harmless invisibles such as the soft hyphen or the zero-width
+    joiner pass; a TAB is a control here, so callers turn it into a space first."""
+    return any(unicodedata.category(c) == "Cc" or c in _REORDERING or "\U000e0000" <= c <= "\U000e007f" for c in text)
 
 
 def visible(text: str) -> str:

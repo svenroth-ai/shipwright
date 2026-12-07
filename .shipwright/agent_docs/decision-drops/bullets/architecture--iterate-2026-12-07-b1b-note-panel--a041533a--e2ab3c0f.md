@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-b1b-note-panel** (2026-12-07): Component — A release asks reviewers without tools about waiting doc notes (tools/judge_doc_notes.py, lib/note_panel); they write answers into the routing records, note and rules text may go to the configured outside models. → decision_log (ADR via Run-ID: iterate-2026-12-07-b1b-note-panel)
