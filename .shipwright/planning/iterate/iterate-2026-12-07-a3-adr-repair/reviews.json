@@ -32,29 +32,44 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T05:49:23.083715+00:00",
-      "disposition": "the campaign orchestrator's task assigns the code review to itself (3f-bis); the runner did not spawn it",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T06:45:07.874591+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c",
+      "reviewer_notes": "The medium of pass 1 (ADR-009 commit hash lost) and both lows are fixed; stub_duplicate refuses a line only the copy has unless the plan keeps it or names a paraphrase. No open or new findings."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-iterate/tests/test_hooks_json_registration.py",
+          "line": 51,
+          "finding": "Claim under doubt: The follow-up to re-point the ADR-019 comment will be done. — It is written only in the iterate spec; no unit owns it. Disposition: listed in the campaign's final report for a decision there.",
+          "suggestion": "Re-point the comment to ADR-030.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T05:49:23.250475+00:00",
-      "disposition": "the campaign orchestrator's task assigns the doubt review to itself (3f-bis); the runner did not spawn it",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T06:45:08.014813+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c"
     },
     "external_code": {
       "review_type": "external_code",
@@ -156,16 +171,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T05:49:22.923541+00:00",
-      "disposition": "the campaign orchestrator's task assigns the spec review to itself (3f-bis); the runner did not spawn it",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T06:45:07.735438+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC115",
+          "verdict": "matches",
+          "diff_location": "scripts/repair_decision_log.py:127",
+          "reason": "The index renderer is unchanged; the regenerated index lists only entries in force.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
