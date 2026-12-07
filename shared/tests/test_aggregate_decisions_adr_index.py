@@ -64,10 +64,11 @@ def test_aggregation_regenerates_adr_index(tmp_path):
     assert "(002-beta.md)" in index
 
 
+@pytest.mark.covers("FR-01.11")
 def test_a_mid_loop_exception_still_refreshes_the_index(tmp_path, monkeypatch):
     """decision_log.md is already written to disk by the time the per-drop
     architecture-doc loop runs; an exception partway through that loop (e.g.
-    from _append_architecture_update) must not skip the index refresh in the
+    from the doc-inbox note) must not skip the index refresh in the
     `finally` and leave it stale against content that already changed."""
     import tools.aggregate_decisions as agg_mod
 
@@ -77,7 +78,7 @@ def test_a_mid_loop_exception_still_refreshes_the_index(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(agg_mod, "_append_architecture_update", boom)
+    monkeypatch.setattr(agg_mod.doc_inbox, "add_note", boom)
     try:
         agg_mod.aggregate(tmp_path)
     except RuntimeError:

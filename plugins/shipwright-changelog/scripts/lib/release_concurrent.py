@@ -27,7 +27,7 @@ from . import release_runstate
 from .release_runner import Recorder
 
 OVERRIDE_FLAG = "--take-over-release"
-CARRIED = ("consumed_drops", "tree_before", "evidence_pathspec", "manifest_pathspec")  # facts about the working tree, not about who owns the release
+CARRIED = ("consumed_drops", "tree_before", "evidence_pathspec", "manifest_pathspec", "routing_paths")  # facts about the working tree, not about who owns the release
 AUTONOMOUS = ("autonomous", "unattended")  # the same two values release_gates / release_verify read
 
 

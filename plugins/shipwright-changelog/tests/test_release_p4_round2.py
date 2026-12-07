@@ -86,7 +86,10 @@ def test_a_release_state_with_a_malformed_commit_reads_as_absent(tmp_path, commi
 
 
 def test_a_decision_drop_in_a_subfolder_counts(tmp_path, plugin_root):
-    sub = tmp_path / ".shipwright/agent_docs/decision-drops/bullets"
+    inbox = tmp_path / ".shipwright/agent_docs/decision-drops/bullets"
+    inbox.mkdir(parents=True)
+    (inbox / "learnings--x.md").write_text("x", encoding="utf-8")  # a waiting note is not an unconsumed decision
+    sub = tmp_path / ".shipwright/agent_docs/decision-drops/other"
     sub.mkdir(parents=True)
     (sub / "README.md").write_text("x", encoding="utf-8")
     (sub / "a.tmp").write_text("x", encoding="utf-8")

@@ -71,6 +71,7 @@
           "plugins/shipwright-changelog/tests/test_git_utils.py",
           "plugins/shipwright-changelog/tests/test_integration.py",
           "plugins/shipwright-changelog/tests/test_release_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_doc_inbox.py",
           "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py",
           "plugins/shipwright-changelog/tests/test_release_closed_mark_e2e.py",
           "plugins/shipwright-changelog/tests/test_release_concurrent.py",
@@ -116,6 +117,8 @@
           "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py"
         ],
         "trigger_paths": [
+          "shared/scripts/tools/route_bullets.py",
+          "shared/scripts/tools/write_doc_bullet.py",
           "plugins/shipwright-changelog/**",
           "shared/testkit/**",
           "shared/scripts/pytest_plugins/**",

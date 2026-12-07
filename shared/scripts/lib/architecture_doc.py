@@ -160,11 +160,11 @@ def impact_documented(impact: str, run_id: str, texts: dict[str, str] | str) -> 
     return run_id_documented(doc.get(target[0], ""), run_id)
 
 
-def _bullet_aware_text(agent_docs_dir: Path, filename: str) -> str:
-    """Folded + pending bullet-drop text (``lib.doc_bullets``). Loaded by file path when this module has
-    no parent package (the compliance ``audit_adapters.load_shared_lib`` sentinel loader)."""
+def _doc_bullets():
+    """``lib.doc_bullets``, loaded by file path without a parent package (the compliance sentinel loader)."""
     try:
-        from .doc_bullets import effective_text
+        from . import doc_bullets
+        return doc_bullets
     except ImportError:
         import hashlib
         import importlib.util
@@ -182,22 +182,26 @@ def _bullet_aware_text(agent_docs_dir: Path, filename: str) -> str:
             except BaseException:
                 sys.modules.pop(name, None)
                 raise
-        effective_text = mod.effective_text
-    return effective_text(agent_docs_dir, filename)
+        return mod
+
+
+# doc filename -> the inbox target that documents an impact on it (a learnings note documents none)
+_INBOX_TARGET = {"architecture.md": "architecture", "conventions.md": "conventions"}
 
 
 def read_target_texts(agent_docs_dir: Path) -> dict[str, str]:
     """Read every doc some impact routes to, keyed by filename.
 
-    Reads BOTH canonical agent docs (the distinct target filenames in
-    ``IMPACT_TARGETS``) so callers feed a complete ``texts`` map to
-    ``missing_entries`` / ``impact_documented``. An unreadable doc → ``""`` (the
-    run_id then reads as undocumented there, surfaced rather than masked).
+    Each text is the doc, its waiting inbox notes, and one marker per run whose note was already
+    routed (a routed note may leave no run id in the doc). An unreadable doc → ``""``.
     """
     agent_docs_dir = Path(agent_docs_dir)
+    bullets = _doc_bullets()
     out: dict[str, str] = {}
     for filename in {target[0] for target in IMPACT_TARGETS.values()}:
-        out[filename] = _bullet_aware_text(agent_docs_dir, filename)  # folded + pending bullet drops
+        noted = bullets.noted_runs(agent_docs_dir.parent.parent, _INBOX_TARGET[filename])
+        out[filename] = bullets.effective_text(agent_docs_dir, filename) + "".join(
+            f"\n<!-- inbox: {run} -->" for run in sorted(noted))
     return out
 
 
@@ -239,18 +243,18 @@ def records_in_run_set(
 def run_id_documented_for_impact(
     agent_docs_dir: Path, impact: object, run_id: str
 ) -> bool:
-    """True iff ``run_id`` is the ANCHOR of a ``- **<run_id>**`` bullet in the SECTION ``impact`` routes to.
-
-    Used by the release aggregator to SKIP a duplicate ``ADR-NNN`` bullet. Deliberately
-    section-scoped, not a whole-file scan: a run_id in prose is not a bullet. Blank run_id /
-    unroutable impact / absent doc -> ``False``.
-    """
+    """True iff ``run_id``'s note for ``impact`` is waiting in the inbox, was routed, or is the ANCHOR
+    of a ``- **<run_id>**`` bullet in the section ``impact`` routes to.
+    Used by the release aggregator to SKIP its fallback note. Section-scoped in the doc, not a
+    whole-file scan: a run_id in prose is not a bullet. Blank run_id / unroutable impact -> ``False``."""
     if not run_id:
         return False
     target = IMPACT_TARGETS.get(normalize_impact(impact))
     if target is None:
         return False
     filename, section_header = target
+    if run_id in _doc_bullets().noted_runs(Path(agent_docs_dir).parent.parent, _INBOX_TARGET[filename]):
+        return True
     try:
         text = (Path(agent_docs_dir) / filename).read_text(
             encoding="utf-8", errors="ignore"

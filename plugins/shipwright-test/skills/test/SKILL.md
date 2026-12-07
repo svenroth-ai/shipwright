@@ -263,8 +263,8 @@ SHIPWRIGHT-TEST RESULTS summary (unit / integration / pgTAP / smoke / e2e /
 journeys / consistency / design fidelity / performance / security / overall) and
 the preview banner when the profile has UI. Failures declared in
 `.shipwright/config/shipwright_known_failures.json` — the same list the audit phase reads — are
-reported as known-and-accepted, separately from genuine failures. Capture learnings into
-`conventions.md#Learnings`. Record `test_run` + `phase_completed` events,
+reported as known-and-accepted, separately from genuine failures. Put learnings into the doc inbox via
+`write_doc_bullet.py`, never appended to `conventions.md`. Record `test_run` + `phase_completed` events,
 update build dashboard, write canon-marker handoff, append `phase_history`,
 then mark the test step complete via the orchestrator.
 

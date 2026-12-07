@@ -1,20 +1,21 @@
-"""Aggregator no longer duplicates the F2 run_id bullet as a second ADR-NNN line.
+"""Aggregator does not duplicate the run_id entry as a second ADR-NNN note.
 
 Canonical anchor = run_id (iterate-2026-07-17-arch-doc-refresh-harden): the
 iterate flow hand-writes a run_id-keyed bullet at F2 (F11's
 ``check_architecture_documented`` enforces its presence), so folding the drop at
-release must NOT append a second ``ADR-NNN`` bullet to the always-loaded
-``## Architecture Updates`` section — that duplication was the inconsistency the
-user reported. The ADR<->run_id mapping still lands in ``decision_log.md`` via
-``format_entry``'s ``**Run-ID:**`` line. The direct path (``append_decision`` —
-build/plan/project/test/deploy) is untouched and stays the sole, non-dup
-appender for those phases, now emitting the full canonical bullet.
+release must NOT add a second ``ADR-NNN`` note for the same change. The
+ADR<->run_id mapping still lands in ``decision_log.md`` via ``format_entry``'s
+``**Run-ID:**`` line. An undocumented drop and the direct path
+(``append_decision``) leave one canonical note in the doc inbox, never a line in
+``architecture.md`` (agent-docs B1).
 """
 
 from __future__ import annotations
 
+import pytest
 from pathlib import Path
 
+from lib.doc_bullets import pending
 from tools.aggregate_decisions import aggregate
 from tools.write_decision_drop import write_decision_drop
 from tools.write_decision_log import DECISION_LOG_HEADER, append_decision
@@ -32,6 +33,11 @@ def _seed(tmp_path: Path, arch_body: str = "") -> tuple[Path, Path]:
     return dlog, arch
 
 
+def _notes(root: Path) -> list[str]:
+    return [b.text for b in pending(root)[0]]
+
+
+@pytest.mark.covers("FR-01.11")
 def test_documented_run_id_appends_zero_arch_lines(tmp_path: Path):
     run_id = "iterate-2026-07-17-example"
     # The F2 run_id bullet is ALREADY present in architecture.md.
@@ -48,8 +54,9 @@ def test_documented_run_id_appends_zero_arch_lines(tmp_path: Path):
     )
     aggregate(tmp_path)
     after = arch.read_text(encoding="utf-8")
-    # architecture.md is byte-unchanged — no duplicate ADR-NNN bullet.
+    # architecture.md is byte-unchanged and no note was added.
     assert after == before, after
+    assert _notes(tmp_path) == []
     assert "ADR-" not in after.split("## Architecture Updates", 1)[1]
     # But the ADR + Run-ID linkage DID land in decision_log.md.
     dl = dlog.read_text(encoding="utf-8")
@@ -57,39 +64,41 @@ def test_documented_run_id_appends_zero_arch_lines(tmp_path: Path):
     assert f"**Run-ID:** {run_id}" in dl
 
 
-def test_undocumented_run_id_appends_one_canonical_bullet(tmp_path: Path):
+@pytest.mark.covers("FR-01.11")
+def test_undocumented_run_id_leaves_one_canonical_note(tmp_path: Path):
     run_id = "iterate-2026-07-17-orphan"
-    _, arch = _seed(tmp_path, "")  # run_id NOT present -> fallback append
+    _, arch = _seed(tmp_path, "")  # run_id NOT present -> fallback note
+    before = arch.read_text(encoding="utf-8")
     write_decision_drop(
         tmp_path, run_id=run_id, section="Iterate — x", title="Orphan change",
         context="c", decision="d", consequences="k",
         architecture_impact="component",
     )
     aggregate(tmp_path)
-    body = arch.read_text(encoding="utf-8").split("## Architecture Updates", 1)[1]
-    assert body.count("- **ADR-001**") == 1
-    assert "Component — Orphan change. → decision_log (ADR-001)" in body
+    assert arch.read_text(encoding="utf-8") == before
+    [note] = _notes(tmp_path)
+    assert note.startswith("- **ADR-001**")
+    assert "Component — Orphan change. → decision_log (ADR-001)" in note
 
 
-def test_direct_path_appends_one_canonical_bullet(tmp_path: Path):
-    # The direct build/plan/etc. path is single-entry and non-dup; it must keep
-    # working AND now emit the full canonical bullet (Impact word + arrow).
+@pytest.mark.covers("FR-01.11")
+def test_direct_path_leaves_one_canonical_note(tmp_path: Path):
     _, arch = _seed(tmp_path, "")
+    before = arch.read_text(encoding="utf-8")
     append_decision(
         tmp_path, section_ref="Build — x", commit_hash="abc",
         context="c", decision="Did a direct thing.", consequences="ok",
         title="Direct thing", architecture_impact="component",
     )
-    body = arch.read_text(encoding="utf-8").split("## Architecture Updates", 1)[1]
-    assert body.count("- **ADR-001**") == 1
-    assert "Component — Direct thing. → decision_log (ADR-001)" in body
+    assert arch.read_text(encoding="utf-8") == before
+    [note] = _notes(tmp_path)
+    assert "Component — Direct thing. → decision_log (ADR-001)" in note
 
 
-def test_run_id_only_in_prose_still_appends(tmp_path: Path):
-    # Section-scoped skip: the run_id appears only in PROSE (a Data Flow line),
-    # NOT as a bullet in ## Architecture Updates — so the aggregator must still
-    # append the canonical ADR bullet rather than wrongly skipping on a whole-file
-    # match (external-review Gemini/OpenAI).
+@pytest.mark.covers("FR-01.11")
+def test_run_id_only_in_prose_still_gets_a_note(tmp_path: Path):
+    # The run_id appears only in PROSE (a Data Flow line), not as an entry of the
+    # update list, so the release still leaves a note (no whole-file match).
     run_id = "iterate-2026-07-17-prose-only"
     ad = tmp_path / ".shipwright" / "agent_docs"
     ad.mkdir(parents=True, exist_ok=True)
@@ -105,8 +114,5 @@ def test_run_id_only_in_prose_still_appends(tmp_path: Path):
         architecture_impact="component",
     )
     aggregate(tmp_path)
-    body = (ad / "architecture.md").read_text(encoding="utf-8").split(
-        "## Architecture Updates", 1
-    )[1]
-    assert body.count("- **ADR-001**") == 1
-    assert "Component — Prose only. → decision_log (ADR-001)" in body
+    [note] = _notes(tmp_path)
+    assert "Component — Prose only. → decision_log (ADR-001)" in note

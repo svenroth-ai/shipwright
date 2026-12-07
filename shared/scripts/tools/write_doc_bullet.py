@@ -6,10 +6,9 @@ Instead of editing the shared ``## Architecture Updates`` / ``## Convention Upda
 
     .shipwright/agent_docs/decision-drops/bullets/<target>--<key>--<wt8>--<nonce8>.md
 
-``/shipwright-changelog`` folds the files into the curated docs at release (``aggregate_decisions``
-runs ``lib.doc_bullets.fold`` BEFORE the ADR fold). Until then every budget / shape / "documented"
-check and the context load read folded + pending. A re-run with identical content returns the
-existing file. See ``lib/doc_bullets.py``.
+This is the doc inbox: a release does not copy the notes into the docs, it applies only the ones the
+operator answered (``lib/doc_inbox.py``). Every budget / shape / "documented" check and the context
+load read doc + waiting notes. A re-run with identical content returns the existing file.
 
 CLI:
     write_doc_bullet.py --project-root . --target conventions --run-id iterate-2026-11-06-x \\
@@ -34,7 +33,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 from lib.agent_doc_budget import ENTRY_MAX_CHARS, entry_anchor  # noqa: E402
 from lib.agent_doc_shape import is_canonical, render_canonical_bullet  # noqa: E402
 from lib.artifact_migrations import ARTIFACT_MIGRATIONS  # noqa: E402
-from lib.doc_bullets import TARGETS, bullets_dir, pending  # noqa: E402
+from lib.doc_bullets import TARGETS, bullets_dir, has_control, pending  # noqa: E402
 from lib.events_layout import worktree_id  # noqa: E402
 from lib.events_read import sanitize_key  # noqa: E402
 
@@ -70,8 +69,11 @@ def compose(target: str, run_id: str, *, text: str = "", impact: str = "", summa
             run_id, entry_date or date.today().isoformat(), impact, summary,
             pointer or f"decision_log (ADR via Run-ID: {run_id})",
         )
+    bullet = bullet.replace("\t", " ")
     if len(bullet.splitlines()) != 1 or not bullet.startswith("- "):
         raise DocBulletError("a bullet is exactly one line starting with '- '")
+    if has_control(bullet):
+        raise DocBulletError("a bullet holds no control characters (terminal escapes), bidi controls or BOM")
     if len(bullet) > ENTRY_MAX_CHARS:
         raise DocBulletError(f"bullet is {len(bullet)} chars (> {ENTRY_MAX_CHARS}); point, don't paste")
     for mig in ARTIFACT_MIGRATIONS:

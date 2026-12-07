@@ -1,0 +1,1 @@
+- (2026-12-07) iterate — a new acceptance criterion under FR-01.09 needs a changelog promise entry (frozen); put shared release behaviour under FR-01.11 or get the operator's words first. [→ iterate-2026-12-07-b1-inbox-routing]

@@ -25,7 +25,9 @@ def check_agent_doc_shape(
     form (Campaign / sub_iterate / free-text anchors and a missing Impact
     separator / arrow pointer are rejected). Forward-only vs the git base, so a
     legacy non-canonical entry the author didn't touch never fails a later
-    iterate. ``## Learnings`` (date-first grammar) is out of scope. Fail-soft
+    iterate. ``## Learnings`` (date-first grammar) is out of scope for the shape,
+    but like the two others it takes no new dated bullet in the doc file at all
+    (agent-docs B1: notes go to the doc inbox). Fail-soft
     SKIP when no git base is resolvable (clone without a remote, detached state).
     """
     name = "agent-doc entry shape (canonical anchors)"
@@ -49,7 +51,7 @@ def check_agent_doc_shape(
     plural = "y" if len(violations) == 1 else "ies"
     return CheckResult(
         name, False,
-        f"{len(violations)} non-canonical agent-doc entr{plural} — each dated changelog "
-        f"bullet must be '- **<run_id|ADR-NNN>** (date): <Impact> — <sentence>. → "
-        f"<pointer>' (references/F2.md): {shown}{more}",
+        f"{len(violations)} refused agent-doc entr{plural} — a note goes to the doc inbox "
+        f"(write_doc_bullet.py, never into the doc), in the form '- **<run_id|ADR-NNN>** (date): "
+        f"<Impact> — <sentence>. → <pointer>' (references/F2.md): {shown}{more}",
     )

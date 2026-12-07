@@ -227,31 +227,9 @@ def _append_architecture_update(
     summary: str,
     entry_date: str | None = None,
 ) -> str | None:
-    """Append a canonical update bullet to architecture.md/conventions.md; returns the target filename or None."""
-    if impact_type in ("component", "data-flow"):
-        target = project_root / ".shipwright" / "agent_docs" / "architecture.md"
-        section_header = "## Architecture Updates"
-    elif impact_type == "convention":
-        target = project_root / ".shipwright" / "agent_docs" / "conventions.md"
-        section_header = "## Convention Updates"
-    else:
-        return None
-
-    if not target.exists():
-        return None
-
-    content = target.read_text(encoding="utf-8")
-    if section_header not in content:
-        content = content.rstrip() + f"\n\n{section_header}\n"
-
-    today = entry_date or date.today().isoformat()
+    """Put the decision's note into the doc inbox (never into the doc); returns the note's path or None."""
     from shared_lib_loader import load_shared_lib  # ADR-045: shadowing-proof
-    render_canonical_bullet = load_shared_lib("agent_doc_shape").render_canonical_bullet
-    bullet = render_canonical_bullet(f"ADR-{adr_number:03d}", today, impact_type, summary, f"decision_log (ADR-{adr_number:03d})")
-    # rstrip first so a file ending in "\n" doesn't add a blank line per bullet.
-    content = content.rstrip("\n") + f"\n{bullet}\n"
-    target.write_text(content, encoding="utf-8")
-    return target.name
+    return load_shared_lib("doc_inbox").add_note(project_root, impact_type, f"ADR-{adr_number:03d}", summary, entry_date)
 
 
 def append_decision(
@@ -303,14 +281,9 @@ def append_decision(
         print(f"ADR-{number:03d} supersedes {', '.join(replaced)} (marked in decision_log.md)")
     warning = load_shared_lib("decision_log_index").refresh_best_effort(project_root)
     if warning: print(f"WARNING: {warning}", file=sys.stderr)
-    # Append architecture/convention update if applicable
+    # An architecture/convention note goes to the doc inbox, if applicable
     if architecture_impact != "none":
-        summary = title or _truncate_title(decision)
-        try:
-            _append_architecture_update(project_root, number, architecture_impact, summary)
-        except (OSError, ValueError):
-            print(f"ERROR: ADR-{number:03d} IS recorded, do not record it again; only its {architecture_impact} note failed.", file=sys.stderr)
-            raise
+        _append_architecture_update(project_root, number, architecture_impact, title or _truncate_title(decision))
 
     return number
 
@@ -332,7 +305,7 @@ def main() -> None:
     parser.add_argument("--rationale", default="", help="Rationale (if different from consequences)")
     parser.add_argument("--architecture-impact", default="none",
                         choices=["component", "data-flow", "convention", "none"],
-                        help="If not 'none', appends update to architecture.md or conventions.md")
+                        help="If not 'none', adds a note for architecture.md or conventions.md to the doc inbox")
     parser.add_argument(
         "--spec-ref",
         default="",

@@ -361,8 +361,8 @@ If deployment had issues or required adjustments:
 3. Rollback insights?
 
 If learnings exist:
-- **Observations** → append to `.shipwright/agent_docs/conventions.md` under `## Learnings`
-  Format: `- ({YYYY-MM-DD}) deploy — {summary}`
+- **Observations** → the doc inbox via `write_doc_bullet.py`, never appended to `conventions.md`
+  (command: [reflection](references/reflection.md))
 - **Cross-project insights** → save Claude Code feedback/project Memory
 If none: skip.
 

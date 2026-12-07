@@ -1,8 +1,7 @@
-"""S5 gates over bullet drops: budget, shape, documented, conventions-reviewed, committed, aggregate, merge-tree."""
+"""S5 gates over bullet drops: budget, shape, documented, conventions-reviewed, committed, merge-tree."""
 
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -54,13 +53,13 @@ def _bullet(root: Path, run: str, target: str = "conventions", summary: str = "n
     return write_doc_bullet(root, target, run, impact=impact, summary=summary, entry_date="2026-11-06")
 
 
-def test_budget_and_shape_read_folded_plus_pending(repo: Path) -> None:
+def test_budget_and_shape_judge_pending_bullets(repo: Path) -> None:
     _git(repo, "checkout", "-q", "-b", "feat")
     good = _bullet(repo, "iterate-2026-11-06-a")
     v, base = check_agent_doc_budget.find_violations(repo, base_ref="main")
     assert base and v == []
     assert check_agent_doc_shape.find_violations(repo, base_ref="main")[0] == []
-    # an over-long / non-canonical PENDING bullet is judged exactly like a folded one
+    # an over-long / non-canonical PENDING bullet is judged like one in the doc
     long_bullet = "- **iterate-2026-11-06-big** (2026-11-06): Convention — " + "x" * 700 + ". → decision_log (y)"
     (good.parent / "conventions--iterate-2026-11-06-big--aaaaaaaa--bbbbbbbb.md").write_text(long_bullet + "\n", encoding="utf-8")
     (good.parent / "architecture--camp--aaaaaaaa--cccccccc.md").write_text("- **Campaign foo** (2026-11-06): Component — x. → decision_log (y)\n", encoding="utf-8")
@@ -68,9 +67,6 @@ def test_budget_and_shape_read_folded_plus_pending(repo: Path) -> None:
     shape = check_agent_doc_shape.find_violations(repo, base_ref="main")[0]
     assert [f for f, _, _ in budget] == ["conventions.md"]
     assert [f for f, _, _ in shape] == ["architecture.md"]
-    full_pend = check_agent_doc_budget.find_violations(repo, full_corpus=True)[0]
-    doc_bullets.fold(repo)
-    assert check_agent_doc_budget.find_violations(repo, full_corpus=True)[0] == full_pend  # folded == pending
 
 
 def test_architecture_documented_gate_sees_pending_bullet(repo: Path) -> None:
@@ -89,20 +85,6 @@ def test_old_consumers_see_no_bullet_as_an_adr(repo: Path) -> None:
     assert aggregate_decisions._snapshot_drops(dd) == []  # the OLD aggregator's file listing
     assert architecture_doc.scan_drops(dd) == ([], [])  # the OLD *.json scan
     assert list(dd.glob("*.json")) == [] and [p for p in dd.iterdir() if p.is_file()] == []  # old WebUI glob shape
-
-
-def test_aggregate_folds_bullets_before_adrs_without_duplicating(repo: Path) -> None:
-    run = "iterate-2026-11-06-a"
-    _bullet(repo, run, "architecture")
-    dd = aggregate_decisions.drop_dir(repo)
-    (dd / f"{run}_001.json").write_text(json.dumps({
-        "run_id": run, "date": "2026-11-06", "section": "S", "title": "T", "decision": "D",
-        "architecture_impact": "component"}), encoding="utf-8")
-    res = aggregate_decisions.aggregate(repo)
-    assert res["aggregated"] == 1 and res["bullets_folded"] == 1 and not res["errors"]
-    arch = (repo / ".shipwright" / "agent_docs" / "architecture.md").read_text(encoding="utf-8")
-    assert arch.count(f"- **{run}**") == 1  # the ADR fallback bullet did not duplicate it
-    assert not list((dd / "bullets").glob("*.md"))
 
 
 def test_two_branches_adding_bullets_are_clean_under_merge_tree(repo: Path, tmp_path: Path) -> None:
@@ -140,22 +122,6 @@ def test_conventions_reviewed_accepts_the_runs_own_pending_bullet(repo: Path, mo
     assert iterate_checks.check_conventions_reviewed(repo, "iterate-2026-11-06-a").ok is False
     _bullet(repo, "iterate-2026-11-06-a")
     assert iterate_checks.check_conventions_reviewed(repo, "iterate-2026-11-06-a").ok is True
-
-
-def test_failed_fold_keeps_the_drops_and_a_second_fold_is_a_noop(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from lib import atomic_write
-
-    _bullet(repo, "iterate-2026-11-06-a")
-
-    def boom(*_a, **_k):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(atomic_write, "durable_atomic_write", boom)
-    res = doc_bullets.fold(repo)
-    assert res["errors"] and res["folded"] == 0
-    assert len(list(doc_bullets.bullets_dir(repo).glob("*.md"))) == 1
-    monkeypatch.undo()
-    assert doc_bullets.fold(repo)["folded"] == 1 and doc_bullets.fold(repo)["folded"] == 0
 
 
 def test_display_order_is_independent_of_discovery_order_and_mtime(repo: Path) -> None:
@@ -220,30 +186,14 @@ def test_base_side_includes_bullets_pending_at_the_base(repo: Path, eol: str) ->
     _git(repo, "checkout", "-q", "-b", "feat")
     pend = check_agent_doc_budget.find_violations(repo, base_ref="main")[0]
     assert pend == [], _base_side_diagnostics(repo)  # at the base it is already pending, so it is not new here
-    doc_bullets.fold(repo)
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "fold")
-    assert check_agent_doc_budget.find_violations(repo, base_ref="main")[0] == pend  # folded == pending
 
 
-def test_crlf_doc_pending_render_equals_folded_bytes(repo: Path) -> None:
+def test_pending_render_of_a_crlf_doc_stays_crlf(repo: Path) -> None:
     docs = repo / ".shipwright" / "agent_docs"
     (docs / "conventions.md").write_bytes(CONV.replace("\n", "\r\n").encode())
     _bullet(repo, "iterate-2026-11-06-a")
-    pend = doc_bullets.effective_text(docs, "conventions.md")
-    doc_bullets.fold(repo)
-    assert (docs / "conventions.md").read_bytes().decode() == pend
-
-
-def test_aggregate_does_not_fold_adrs_over_a_failed_bullet_fold(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    run = "iterate-2026-11-06-a"
-    _bullet(repo, run, "architecture")
-    dd = aggregate_decisions.drop_dir(repo)
-    (dd / f"{run}_001.json").write_text(json.dumps({"run_id": run, "section": "S", "decision": "D"}), encoding="utf-8")
-    monkeypatch.setattr(doc_bullets, "fold", lambda *_a, **_k: {"folded": 0, "conflicts": [], "errors": ["architecture.md: disk full"]})
-    res = aggregate_decisions.aggregate(repo)
-    assert res["aggregated"] == 0 and res["bullets_failed"] and (dd / f"{run}_001.json").exists()
-    assert aggregate_decisions.main(["--project-root", str(repo)]) == 1
+    text = doc_bullets.effective_text(docs, "conventions.md")
+    assert "iterate-2026-11-06-a" in text and text.count("\n") == text.count("\r\n")
 
 
 def test_budget_read_ignores_other_files_bullets(repo: Path) -> None:
@@ -251,14 +201,6 @@ def test_budget_read_ignores_other_files_bullets(repo: Path) -> None:
     _bullet(repo, "iterate-2026-11-06-a")  # a conventions bullet only
     assert check_agent_doc_budget._read(repo, "architecture.md") is None
     assert "iterate-2026-11-06-a" in check_agent_doc_budget._read(repo, "conventions.md")
-
-
-def test_release_path_reports_a_kept_conflict(repo: Path) -> None:
-    p = _bullet(repo, "iterate-2026-11-06-a", "architecture", "first")
-    other = p.with_name(p.name[:-11] + "ffffffff.md")
-    other.write_bytes(p.read_bytes().replace(b"first", b"second"))
-    res = aggregate_decisions.aggregate(repo)
-    assert any(other.name in e and "kept" in e for e in res["errors"]) and not res.get("bullets_failed") and other.exists()
 
 
 def test_architecture_doc_loaded_by_path_still_reads_pending_bullets(repo: Path) -> None:

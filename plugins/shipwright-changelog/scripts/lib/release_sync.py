@@ -63,7 +63,9 @@ def _release_paths(root: Path, version: str, manifests: list[str]) -> list[str]:
     these. The evidence documents and the audit record are added by the tool itself; the event homes are named here, because the evidence run writes an event into them; the audit's own report is
     stamped by the evidence run and put back below."""
     from .release_commit import commit_pathspec  # noqa: PLC0415 - release_commit imports this module
-    state = {"manifest_pathspec": manifests, "consumed_drops": (release_runstate.stored(root, version) or {}).get("consumed_drops", [])}
+    stored = release_runstate.stored(root, version) or {}
+    state = {"manifest_pathspec": manifests, "consumed_drops": stored.get("consumed_drops", []),
+             "routing_paths": stored.get("routing_paths", [])}
     return [*commit_pathspec(root, state)[2], AUDIT_REPORT, *release_event.record_paths()]
 
 
