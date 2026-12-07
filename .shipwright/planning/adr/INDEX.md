@@ -280,3 +280,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Release suite gate (intent pyramid U8c)](iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md)
 - [A decision can replace earlier ones; the index lists what is in force](iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md)
 - [Release routes the doc inbox instead of folding notes into the agent docs](iterate-2026-12-07-b1-inbox-routing-doc-inbox-routing.md)
+- [Test-removal units are judged by code on the main branch, never by the unit that removes](iterate-2026-12-07-g13-wave-report-test-removal-units.md)

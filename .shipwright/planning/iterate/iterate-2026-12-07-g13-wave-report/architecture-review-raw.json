@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a removal unit type (option A) should exist, because the constraint that the eligibility check must re-run on the tree the removal lands on cannot be met by hand-deletion or by batch-removal.\n\n2. **The smallest thing that would do.** Option A: one unit per proposed test, re-running the existing eligibility evaluator on the merge tree's exact head and base. This is the smallest shape that satisfies the non-negotiable constraint \u2014 it adds one unit type to the existing unit family, reuses the existing evaluator and unit checker pattern, and touches no new data locations. Option B is smaller in unit count but fails the constraint: one revert and one stale-test failure blocks every other removal in the batch. Option C (manual deletion with the report listing proposals) is smaller still, but nothing enforces that the check runs on the tree the deletion actually lands on \u2014 it silently violates the \"never rests on model opinion alone\" constraint. Option D removes before the code base stabilizes, which the brief explicitly says keeps moving.\n\n3. **What it costs to keep.** One more unit id pattern to keep outside `_WAVE_UNIT`/`ID_RE` and the lock-exempt list forever; every future change to the unit framework or the id regexes must reason about Wt as a special-case family member. The conversion_ids.py central module is the right answer to that cost \u2014 it converts scattered special-casing into one file \u2014 but note that it only pays off because there are now at least three patterns.\n\n4. **What it forecloses.** None identified beyond the normal cost of an extra unit type; Wt units are additive to the existing unit machinery.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The mechanism is justified only by the merge-tree re-check constraint; if that constraint were relaxed, option C would be strictly smaller.\n- Suggestion: Keep the merge-tree re-check as the load-bearing part; resist growing Wt units beyond single-test removal plus the evaluator re-run. Any extra semantics (e.g. report aggregation in the unit itself) belong in the final report, which is being built anyway.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A. One removal unit per test is proportionate because each deletion needs a current eligibility decision and must be independently revertible.\n\n**Smallest thing that would do.** Add one removal unit per proposed test to the existing wave, reuse the existing checker to run the eligibility evaluator on the merge tree, and add before-and-after counts to the existing final report. Define the removal ID alongside the existing unit IDs.\n\n**What it costs to keep.** The wave and its checker must continue to recognize the removal unit and enforce eligibility at merge time. The report must keep its counts aligned with removal and revert outcomes.\n\n**What it forecloses.** A removal spanning several tests would need a change to the unit model if those tests had to be deleted atomically.\n\nCategory: simpler-alternative  \nSeverity: low  \nFinding: A new shared ID module expands the change from recognizing one new unit type to maintaining a shared home for existing ID rules.  \nSuggestion: Define the removal ID alongside the current unit ID rules and leave the existing definitions in place.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-g13-wave-report",
+    "at": "2026-12-07T08:13:50.611068+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

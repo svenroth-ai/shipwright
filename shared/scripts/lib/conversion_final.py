@@ -15,13 +15,14 @@ import re
 
 from lib.conversion_closure import MEASURES, removal_totals, savings_problems
 from lib.conversion_gate1_text import glossary_section
+from lib.conversion_ids import unit_for_row, wave_unit
 from lib.conversion_stops import dependents
 from lib.findings_disposition import analyse
 
 __all__ = ["render", "unit_label"]
 
 _NAMES = {"T0": "inventory of what the plugin does", "Ts": "test seams", "T1": "recording harness for today's behaviour", "Tp": "tests for the promises",
-          "Tw": "short instruction text", "Tr": "registration, guide and bloat entry", "Tz": "final conversion check"}
+          "Tq": "review of unbound tests", "Tw": "short instruction text", "Tr": "registration, guide and bloat entry", "Tz": "final conversion check"}
 _DO = {"write_promise": "kept; the promise it protects was written", "remove": "removed", "remove_if_tp_test": "removed only if its promise test passed the check",
        "later": "left for later", "nothing": "left alone on purpose"}
 _LABELS = {"tests": "tests", "test_seconds": "test run time (seconds)", "pins_replaced": "pins replaced", "orphans_removed": "orphans removed",
@@ -34,8 +35,16 @@ def unit_label(unit_id: str) -> str:
         return _NAMES[unit_id]
     if re.fullmatch(r"T\d+", unit_id):
         return f"move of block {unit_id[1:]} into the plugin's command-line tool"
-    m = re.fullmatch(r"(Wf|Ww)-([FW]-\d+)", unit_id)
-    return (f"fix of finding {m.group(2)}" if m.group(1) == "Wf" else f"handling of gate {m.group(2)}") if m else unit_id
+    found = wave_unit(unit_id)
+    return {"Wf": "fix of finding {}", "Ww": "handling of gate {}", "Wt": "removal of test {}"}[found[0]].format(found[1]) if found else unit_id
+
+
+def _unit_of(row: object) -> str:
+    """The wave unit of a finding or gate row; a row of no known shape names no unit (so it is reported, never matched)."""
+    try:
+        return unit_for_row(str(row))
+    except ValueError:
+        return f"for row {row}"
 
 
 def _num(x: float) -> str:
@@ -105,31 +114,32 @@ def _gate_rows(rows: list[dict], resolved: dict, late: list[str], units: list[di
     for r in rows:
         do = "later" if r["id"] in late else _answer(resolved, r["id"]).get("do", "later")
         note = " (found after the first approval: left for later)" if r["id"] in late else ""
-        unit = state.get(f"Ww-{r['id']}")
+        unit = state.get(_unit_of(r["id"]))
         done = "yes" if unit == "merged" else ("no: " + str(unit)) if unit else "nothing to do" if do in ("later", "nothing") else "no unit found"
         out.append(f"| {r['id']}: {r['name']} | {_DO[do]}{note} | {done} |")
     return out
 
 
 def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings_text: str, titles: dict, closure: dict, resolved: dict, rows: list[dict],
-           savings: dict | None, orphans: list[str] | None, probes: object = None) -> tuple[str, list[str]]:
-    """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed."""
+           savings: dict | None, orphans: list[str] | None, probes: object = None, tests: tuple[list[str], list[str]] = ((), ())) -> tuple[str, list[str]]:
+    """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed. ``tests``: the lines and problems of the test section
+    (``conversion_final_tests.section``)."""
     problems = [f"finding {i} has no answer line" for i in closure["open_findings"]] + closure["findings_problems"] \
         + [f"gate {i} has no decision" for i in closure["weight_without_decision"]]
     by_rule = released_ids(units)
     released = [u for u in units if u.get("status") in ("failed", "held") or u["id"] in by_rule]
     problems += [f"unit {u['id']} is {u.get('status')}, not merged" for u in units if u.get("status") != "merged" and u["id"] not in by_rule]
     merged = {u["id"] for u in units if u.get("status") == "merged"}
-    problems += [f"the removal of {r.get('row')} is recorded (removed/{r.get('row')}.json) but its fix-wave unit Ww-{r.get('row')} is not merged" for r in (savings or {}).get("removed", [])
-                 if isinstance(r, dict) and f"Ww-{r.get('row')}" not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
+    problems += [f"the removal of {r.get('row')} is recorded (removed/{r.get('row')}.json) but its fix-wave unit {_unit_of(r.get('row'))} is not merged" for r in (savings or {}).get("removed", [])
+                 if isinstance(r, dict) and _unit_of(r.get("row")) not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
     have = {u["id"] for u in units}
     for i, v in resolved["findings"].items():
-        if v == "fix" and f"Wf-{i}" not in have:
-            problems.append(f"{i}: answered fix, but the loop has no fix-wave unit Wf-{i}")
+        if v == "fix" and _unit_of(i) not in have:
+            problems.append(f"{i}: answered fix, but the loop has no fix-wave unit {_unit_of(i)}")
     for i in resolved["weight"]:
         do = _answer(resolved, i).get("do")
-        if do in ("write_promise", "remove", "remove_if_tp_test") and f"Ww-{i}" not in have:
-            problems.append(f"{i}: answered {do}, but the loop has no fix-wave unit Ww-{i}")
+        if do in ("write_promise", "remove", "remove_if_tp_test") and _unit_of(i) not in have:
+            problems.append(f"{i}: answered {do}, but the loop has no fix-wave unit {_unit_of(i)}")
     bad_do = [r["id"] for r in rows if _answer(resolved, r["id"]).get("do", "later") not in _DO]
     problems += [f"gate {i} has an answer this report does not know" for i in bad_do]
     problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded (Tz writes `tz`; the orchestrator measures `after_wave` after the last wave unit has merged)"]
@@ -143,6 +153,8 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     out += _savings(savings) if not savings_problems(savings) else ["The measurements are incomplete (see the list of open points at the end)."]
     out += ["", "## What the fix wave removed", ""] + (_removed(savings) if savings and not savings_problems(savings) else ["Not available until the measurements are complete."])
     out += _evidence(probes)
+    out += list(tests[0])
+    problems += list(tests[1])
     summary = (f"{len(rep.findings)} findings, {len(rep.closed)} answered, {len(rep.open) - len(closure.get('findings_default_later', []))} open. "
                f"Left for later: {len(rep.deferred) + len(closure.get('findings_default_later', []))}. Handed to a unit or a card: {len(rep.assigned)}. Decided by you: {len(rep.operator_decisions)}.")
     out += ["", "## Findings", "", summary]

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from conversion_report import Unusable, _no_duplicate_keys, _read_json as read_json
+from lib.conversion_ids import is_test_row
 
 __all__ = ["parse_json", "entries_with_aliases", "opt", "orphans", "rel_in", "same_as_head", "savings"]
 
@@ -54,7 +55,8 @@ def same_as_head(repo_root: Path, head_view, path: Path, what: str) -> None:
 
 
 def savings(t0: Path) -> dict | None:
-    """``savings.json`` (``tz``, ``after_wave``) plus the removal rows, one file ``removed/W-nn.json`` per removing wave unit (so two units never write one file)."""
+    """``savings.json`` (``tz``, ``after_wave``) plus the removal rows, one file ``removed/W-nn.json`` per removing wave unit (so two units never write one file).
+    ``removed/T-nn.json`` is a test-removal row (``Wt``, G13): the report's test section reads it, it is no gate saving."""
     data = opt(t0 / "savings.json")
     if data is None:
         return None
@@ -62,6 +64,8 @@ def savings(t0: Path) -> dict | None:
         raise Unusable("savings.json holds removal rows: they belong in removed/W-nn.json, one file per wave unit")
     rows = []
     for f in sorted((t0 / "removed").glob("*.json")) if (t0 / "removed").is_dir() else []:
+        if is_test_row(f.stem):
+            continue
         row = read_json(f)
         if not isinstance(row, dict) or row.get("row") != f.stem:
             raise Unusable(f"{f}: a removal file holds one object whose `row` is the file's name {f.stem!r}")

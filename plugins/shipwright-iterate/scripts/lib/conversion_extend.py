@@ -31,9 +31,10 @@ from pathlib import Path
 
 import conversion_campaign_units as cunits
 import conversion_extend_units as eunits
-from conversion_extend_panel import panel_failed, panel_pin, panel_problem, removal_problem
+from conversion_extend_panel import merged_panel, panel_failed, panel_pin, panel_problem, recorded_panel, removal_problem
 from lib.add_units import LockTimeout, Refused, add_units  # LockTimeout of the module that raises it
 from lib.conversion_decisions import resolve
+from lib.conversion_removal_record import PANEL_COPY, parse as parse_panel
 from lib.campaign_session_lock import CampaignLockError, acquire
 from lib.gate_hold import read_hold
 
@@ -63,14 +64,15 @@ def _write_json_atomic(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def _resume_problem(record: dict, campaign_dir: Path, definition: dict, slug: str, definition_ref: str, t0: Path) -> str | None:
+def _resume_problem(record: dict, campaign_dir: Path, definition: dict, slug: str, definition_ref: str, t0: Path, state: dict) -> str | None:
     """Why an earlier record cannot be trusted (or ``None``): its copy of the answers must hash as recorded and its units must be what the recorded answers build."""
     try:
         copy = (campaign_dir / COPY).read_bytes()
         inv = (t0 / "inventory.json").read_bytes()
         if hashlib.sha256(inv).hexdigest() != record.get("inventory_sha256"):
             return "T0's inventory.json is not the one the units were built from"
-        built = eunits.units_after_gate(definition, slug, definition_ref, json.loads(inv.decode("utf-8-sig")), record["resolved"], record["expectations"])
+        built = eunits.units_after_gate(definition, slug, definition_ref, json.loads(inv.decode("utf-8-sig")), record["resolved"], record["expectations"],
+                                       recorded_panel(record, campaign_dir, state, t0))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         return f"cannot rebuild the units from the record: {type(exc).__name__}: {exc}"
     if hashlib.sha256(copy).hexdigest() != record.get("decisions_sha256"):
@@ -204,7 +206,7 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
             record = _load_json(record_path)
         except (OSError, ValueError) as exc:
             return _refuse(f"{RECORD} is unreadable ({exc}); delete it and {COPY} from the campaign directory and answer the gate again")
-        if (why := _resume_problem(record, campaign_dir, definition, slug, definition_ref, t0)) is not None:
+        if (why := _resume_problem(record, campaign_dir, definition, slug, definition_ref, t0, state)) is not None:
             return _refuse(f"{why}; delete {RECORD} and {COPY} from the campaign directory and extend again from the decisions file")
     else:
         src = decisions_file or t0 / "decisions.json"
@@ -224,7 +226,12 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
         try:   # the units are built before anything is published or locked: operator text that cannot be quoted refuses here, writing nothing
             inv = (t0 / "inventory.json").read_bytes()   # read once: the bytes the units are built from are the bytes whose hash the record keeps
             record["inventory_sha256"] = hashlib.sha256(inv).hexdigest()
-            record["units"] = eunits.units_after_gate(definition, slug, definition_ref, json.loads(inv.decode("utf-8-sig")), record["resolved"], record["expectations"])
+            record["definition"] = definition_ref   # read by the merge-time check of a test-removal unit (campaign step 3g)
+            panel = merged_panel(state, t0)   # read once too: the Wt units are built from the bytes whose hash the record keeps
+            if panel is not None:
+                record["panel_sha256"] = hashlib.sha256(panel).hexdigest()
+            record["units"] = eunits.units_after_gate(definition, slug, definition_ref, json.loads(inv.decode("utf-8-sig")), record["resolved"], record["expectations"],
+                                                      None if panel is None else parse_panel(panel))
         except (OSError, ValueError, KeyError) as exc:
             tmp_copy.unlink(missing_ok=True)
             return _refuse(f"cannot build the units: {exc}" if isinstance(exc, ValueError) else f"cannot read T0's inventory: {type(exc).__name__}: {exc}")
@@ -236,6 +243,8 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
             return _refuse(why)
         try:
             tmp_copy.replace(campaign_dir / COPY)
+            if panel is not None:
+                (campaign_dir / PANEL_COPY).write_bytes(panel)   # before the record: a record never names a copy that is not there
             _write_json_atomic(record_path, record)   # the one record, before the append
         except OSError as exc:
             tmp_copy.unlink(missing_ok=True)

@@ -70,6 +70,7 @@ from lib.pr_delivery import (  # noqa: E402
     wrong_pr,
 )
 from lib.deliver_pr_non_converging import describe_non_converging, escalate_if_non_converging  # noqa: E402
+from lib.conversion_ids import removal_arm_refusal  # noqa: E402
 from lib.pr_self_merge import self_merge  # noqa: E402
 from lib.run_pointer_retirement import retire_run_pointer_best_effort  # noqa: E402
 from tools import watch_pr_delivery as wpd  # noqa: E402
@@ -156,10 +157,8 @@ def _run_ladder(
 ) -> dict:
     """The ladder's own decisions — unchanged by timing instrumentation.
     ``host`` is always pre-resolved by the one caller, :func:`deliver`."""
-    # ONE bundle, so no member can be half-faked. The six seams used to be six loose
-    # parameters whose defaults were not consistent with each other: `capability` closed
-    # over the MODULE-level `gh_json`, so faking `gh_json` alone still fired real
-    # `gh api` calls at the operator's live GitHub (Stage 2).
+    # One `host` bundle, so no seam can be half-faked: six loose parameters once let a
+    # faked `gh_json` still fire real `gh api` calls at the operator's GitHub (Stage 2).
     steps: list[str] = []
 
     # --- step 0: is this PR even ours? -----------------------------------------
@@ -196,6 +195,8 @@ def _run_ladder(
 
     permission = self_merge_allowed(env)
     campaign_defer = campaign_defers(env)
+    if why := removal_arm_refusal(str(preflight.get("headRefName") or head_branch), campaign_defer):
+        return delivery_result("refused", EXIT_REFUSED, [*steps, why], checks_observed=None, reason=why)
 
     # --- step 1: arm, unless a campaign says the orchestrator merges -----------
     if campaign_defer or not arm:
@@ -242,8 +243,7 @@ def _run_ladder(
             verdict = rung2_watch(pr_url, repo=repo, timeout_seconds=timeout_seconds,
                                   poll_seconds=poll_seconds)
         except HOST_ERRORS as exc:
-            # `watch_pr_delivery.main` mapped a gh failure to exit 5; keep that,
-            # rather than aborting with a traceback (Stage 1 review).
+            # a gh failure is exit 5, never a traceback (Stage 1 review).
             steps.append("watch: host error")
             return delivery_result("host_error", EXIT_HOST_ERROR, steps,
                                   checks_observed=None,

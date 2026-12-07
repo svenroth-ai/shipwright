@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-g13-wave-report",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:36:19.272871+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Item 4 (\"fix found on the way\": evaluator misread promise-lock keys) is a semantic change to the eligibility evaluator, which is the same machinery used by Tz/wave decisions and now the Wt merge-tree check. Bundling it here means earlier units' recorded outcomes were computed under the old (buggy) behavior, and the new strict Wt check (`AC record holds 'unchanged' only`) could suddenly disagree with previously merged decisions.",
+          "suggestion": "Land the promise-lock fix as its own unit before G13, or at minimum add a test asserting a promise-locked test now evaluates as locked in both the Tz-era checks and the Wt check, and confirm no fixture's recorded outcomes depend on the old behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The Wt check's base is \"the remote main ref (refreshed first),\" but tests are fixtures-only with no provider call. A real fetch makes the check nondeterministic and untestable as specified; a stubbed remote isn't mentioned.",
+          "suggestion": "State explicitly how the remote ref is resolved in tests (fixture repo with a stubbed remote, or an injected \"base ref resolver\"), and that the production path still requires HEAD ⊇ base after a real fetch.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Two Wt units removing the last two tests of one module: unit A's check requires \"every plugin module it reached keeps a running test on HEAD,\" but unit B may still be unmerged. Whichever merges second sees HEAD where the other test is already gone — the per-test dossier comparison (\"unchanged apart from other tests\") must tolerate the sibling removal, and the allowlisted path set must include paths touched by the sibling Wt merge.",
+          "suggestion": "Confirm the dossier/allowlist comparison is keyed to this test's removal only and that sibling Wt merges are in the allowed baseline; the \"either order\" lifecycle test should assert both orders pass, not just run.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Reverted removals are read \"from the unit's merge commit\" and reported distinct. Unhandled: a removal that is reverted and then the same test re-deleted by a later unit, or a revert chain (revert of the revert) — \"distinct\" counting could double- or under-count outcomes.",
+          "suggestion": "Define distinctness (by test id + outcome, latest state wins) in the report spec and add a fixture for revert-then-re-remove.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The final report recomputes \"classes at T0's merge\" from git. If T0's merge commit is rebased or otherwise unreachable at report time, the before-counts are unrecoverable.",
+          "suggestion": "Bind T0's merge commit hash in campaign state (the same hashing used for Tq's record) so the report can name it and fail loudly rather than silently skipping the \"before\" side.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Wt ids deliberately sit outside `_WAVE_UNIT` and `ID_RE`, but Wt ids flow through several shared consumers (builder, checker, stop function, report, wave command). A consumer that validates via `ID_RE` will reject Wt units; one that assumes wave-unit membership may misbehave.",
+          "suggestion": "The planned \"one id of every kind through every consumer\" test is the right guard — make sure it includes the negative case (Wt must not match lock-exempt patterns) as an assertion, not just \"doesn't crash.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Nothing significant. Reading only from git and requiring an allowlisted path set for removals is a good constraint. One nit: the check should refuse if the base ref cannot be resolved/refreshed rather than falling back to a stale local ref.",
+          "suggestion": "Fail-closed on unresolved base.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T08:31:32.583668+00:00",
+      "disposition": "Both revise; dispositions in the decision drop. Addressed by the merge-tree checker, fixtures with a bare remote, fingerprint per test, and a documented re-check before each Wt merge.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ### Findings\n\n- **Category: risk — Severity: medium**\n  **Finding:** Item 4 (\"fix found on the way\": evaluator misread promise-lock keys) is a semantic change to the eligibility evaluator, which is the same machinery used by Tz/wave decisions and now the Wt merge-tree check. Bundling it here means earlier units' recorded outcomes were computed under the old (buggy) behavior, and the new strict Wt check (`AC record holds 'unchanged' only`) could suddenly disagree with previously merged decisions.\n  **Suggestion:** Land the promise-lock fix as its own unit before G13, or at minimum add a test asserting a promise-locked test now evaluates as locked in *both* the Tz-era checks and the Wt check, and confirm no fixture's recorded outcomes depend on the old behavior.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The Wt check's base is \"the remote main ref (refreshed first),\" but tests are fixtures-only with no provider call. A real fetch makes the check nondeterministic and untestable as specified; a stubbed remote isn't mentioned.\n  **Suggestion:** State explicitly how the remote ref is resolved in tests (fixture repo with a stubbed remote, or an injected \"base ref resolver\"), and that the production path still requires HEAD ⊇ base after a real fetch.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Two Wt units removing the last two tests of one module: unit A's check requires \"every plugin module it reached keeps a running test on HEAD,\" but unit B may still be unmerged. Whichever merges second sees HEAD where the other test is already gone — the per-test dossier comparison (\"unchanged apart from other tests\") must tolerate the sibling removal, and the allowlisted path set must include paths touched by the sibling Wt merge.\n  **Suggestion:** Confirm the dossier/allowlist comparison is keyed to *this test's* removal only and that sibling Wt merges are in the allowed baseline; the \"either order\" lifecycle test should assert both ord […truncated]\n\n[openai] 1. **Category** risk · **Severity** high  \n   **Finding** Refreshing `main` and checking that `HEAD` contains it validates one snapshot. Two Wt pull requests can each pass against the same base while removing the last two tests for a module. An orchestrator recheck still leaves a race if `main` advances before the merge lands.  \n   **Suggestion** Require a passing check on the exact candidate merge tree against the base used to land it. If that base changes, rebuild the candidate and rerun the check. Test both merge orders with both units initially passing against the same base.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** The plan requires the dossier to stay unchanged while allowing other tests in the same file to disappear. If the dossier hashes the whole file or includes line numbers, the first valid removal can make a second, independent removal fall to `later`. The last-two-tests fixture could then pass without exercising the module coverage guard.  \n   **Suggestion** Define which dossier fields must remain stable after sibling deletions. Add a case where two same-file removals both succeed because a third test preserves coverage, and assert the specific coverage refusal in the last-two-tests case.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** A Wt merge commit proves that a removal was recorded, while the current tree shows whether the test is present. Those facts alone cannot distinguish a revert from a later re-addition or a revert followed by another removal. The plan also leaves the after-count snapshot open to changes on `main` after closure.  \n   **Suggestion** Pin the after counts to the closure commit and define what evidence qualifies as a revert. If the available history establishes only that the test is present again, report it as restored. Test that a later commit on `main` leaves the closure report reproducible.\n\nThe per-test removal approach is sound once the merge workflow enforces the valida […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T12:52:33.384086+00:00",
+      "disposition": "Round 1 FAIL (3 medium) fixed; re-review PASS; its medium (branch suffix) fixed in d79a9fa40; two lows accepted (3g closes the PR on any non-zero exit; loose orphan name match).",
+      "recorded_by": "campaign-mode:3f-bis",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "d79a9fa409d1cebb23b8a8a34224f7c02e6f5aa8"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T12:52:33.529887+00:00",
+      "disposition": "PASS with 2 medium and 3 low doubts; mediums fixed in the fix round (auto-merge refusal, refused unit closed and held), checked by the re-review.",
+      "recorded_by": "campaign-mode:3f-bis",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "d79a9fa409d1cebb23b8a8a34224f7c02e6f5aa8"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "shared/scripts/lib/conversion_wave_removal.py — `path_allowed",
+          "line": null,
+          "finding": "The spec and the module's own rules text say the change touches \"only its row `<t0-dir>/removed/T-nn.json`, docs, the changelog drop, the run's own records and the bloat entry of its own file\". The implementation allows any path under `.shipwright/` except a short exclusion list — e.g. `.shipwright/planning/iterate/run-<some-other-run>/ac-record.jsonl` or arbitrary `.shipwright/.json` state files pass. A Wt unit can therefore edit another run's records or campaign-adjacent state unnoticed.",
+          "suggestion": "Restrict the `.shipwright/` allowance to the unit's own run directory (`.shipwright/planning/iterate/<run_id>/`) plus the explicitly named event log and config files.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": "shared/scripts/tools/conversion_wave_test_removal.py (`facts_for`, `row_data`) and shared/scripts/tools/conversion_wave_final_tests.py (`_removals`)",
+          "line": null,
+          "finding": "When the removal row `<t0>/removed/T-nn.json` is absent at HEAD / at the merged commit, the code does `parse_json(view.read(rel), ...)` on `None`. If `parse_json` raises on missing input (its behavior for `None` is not shown and not tested), the checker and `final` crash with a traceback instead of refusing with exit 1 / reporting \"unknown\". Neither test file exercises a missing row.",
+          "suggestion": "Handle `view.read(rel) is None` explicitly (`row_data = None` → refusal \"the removal unit writes its row\"; in `_removals`, recorded `None` → the existing \"merged without a readable row\" problem), and add a test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py — `merged_panel` call site",
+          "line": null,
+          "finding": "merged_panel` reads `t0/panel.json` with no local guard; if `Tq` is marked merged but the file is missing (e.g. a state/copy mismatch), the `OSError` is caught by the `except` whose message says \"cannot read T0's inventory: …\" — a misleading refusal that will send the operator debugging the wrong file. `recorded_panel` similarly lets an unreadable T0 `panel.json` surface as \"cannot rebuild the units\".",
+          "suggestion": "Catch the panel read separately and name the file in the refusal.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_removal_basis.py — `collection_doubts",
+          "line": null,
+          "finding": "idx.roots_for(other)[0]` raises `IndexError` when a scanned test file has no import roots (e.g. an empty or conftest-only-rooted file); the checker then dies instead of recording a doubt. Guard the empty case.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_wave_test_removal.py — `_panel_problems",
+          "line": null,
+          "finding": "parse_json(view.read(rel), what)` where `rel = t0/panel.json`: if the file is absent at `Tq`'s merge commit or on the base, behavior again depends on `parse_json(None)`; a missing record should be a plain refusal (\"the record … differs\"), not an exception path.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-iterate/tests/test_conversion_removal_lifecycle.py — `_unit`/`_merge",
+          "line": null,
+          "finding": "The lifecycle test's `_merge` uses `git merge --squash` + commit, so `merged_commit` is a main commit whose `^1` is the previous main — this happens to work with `_deltas`, but the test never exercises the \"main moved between check and merge\" re-check path the reference doc mandates (`check` again on the refreshed head after merging `origin/main`). The AC \"runs T0, Tq, gate 1, wave, Wt and closure end to end\" is met, but the re-check-before-merge step is only covered in the shallow \"branch does not contain main\" test.",
+          "suggestion": "Add one case where `origin/main` moves after the first check and the unit rebases/merges and is re-checked.  Non-issues checked on purpose: `Wt` ids are correctly outside `LOCK_EXEMPT_UNIT`/`FINDING_OR_GATE_ROW` (proven by the lock-trip test); `bloat_problems(facts, …)` works despite `facts` not being a \"change\" dict because it reads `facts[\"bloat\"]`; `conversion_stops`/`conversion_wave` consumers are kept in sync through `conversion_ids`; `evaluate(only=…)` does not disturb existing callers; `savings()` correctly skips `T-nn` rows; `safe_test_id` blocks injection into the generated unit text.  Overall: the design is sound and the ACs are substantially met, but the `path_allowed` breadth is a real spec gap and the missing-row paths are untested crash candidates. Ship with those two fixed.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T08:36:08.818243+00:00",
+      "disposition": "Both revise. Fixed: other runs' records allowed, whole-file deletion with other code, test main already lost, missing cause in unit text, re-check after main moves. Rejected: roots_for index error (returns a tuple, never empty index); parse_json(None) returns None and is now tested.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Audit of the G13 diff. The core machinery is well built and heavily tested; I found a few concrete issues worth attention.\n\n**Findings**\n\n- Category: spec | Severity: medium\n  File: shared/scripts/lib/conversion_wave_removal.py — `path_allowed`\n  Finding: The spec and the module's own rules text say the change touches \"only its row `<t0-dir>/removed/T-nn.json`, docs, the changelog drop, **the run's own records** and the bloat entry of its own file\". The implementation allows *any* path under `.shipwright/` except a short exclusion list — e.g. `.shipwright/planning/iterate/run-<some-other-run>/ac-record.jsonl` or arbitrary `.shipwright/*.json` state files pass. A Wt unit can therefore edit another run's records or campaign-adjacent state unnoticed.\n  Suggestion: Restrict the `.shipwright/` allowance to the unit's own run directory (`.shipwright/planning/iterate/<run_id>/`) plus the explicitly named event log and config files.\n\n- Category: bug | Severity: medium\n  File: shared/scripts/tools/conversion_wave_test_removal.py (`facts_for`, `row_data`) and shared/scripts/tools/conversion_wave_final_tests.py (`_removals`)\n  Finding: When the removal row `<t0>/removed/T-nn.json` is absent at HEAD / at the merged commit, the code does `parse_json(view.read(rel), ...)` on `None`. If `parse_json` raises on missing input (its behavior for `None` is not shown and not tested), the checker and `final` crash with a traceback instead of refusing with exit 1 / reporting \"unknown\". Neither test file exercises a missing row.\n  Suggestion: Handle `view.read(rel) is None` explicitly (`row_data = None` → refusal \"the removal unit writes its row\"; in `_removals`, recorded `None` → the existing \"merged without a readable row\" problem), and add a test.\n\n- Category: bug | Severity: low\n  File: plugins/shipwright-iterate/scripts/lib/conversion_extend.py — `merged_panel` call site\n  Finding: `merged_panel` reads `t0/panel.json` with no local guard; if `Tq` is marked merged but the f […truncated]\n\n[openai] I reviewed the supplied diff against the acceptance criteria. Workspace access was blocked, so I could not read the full campaign brief or run the tests.\n\n1. **Category** `spec` · **Severity** `high`  \n   **File** `shared/scripts/tools/conversion_wave_test_removal.py:171`  \n   **Finding** Deleting the target file skips `edit_problems`. The checker only asks whether the file contained another scanned test. A file containing one candidate and a fixture, helper, or module-level setup can therefore be deleted with its unrelated code. The clean-deletion test exercises a file containing only the target and misses this case.  \n   **Suggestion** Compare the base file with an empty head file through the same structural validation used for edits. Add a checker test for deleting a single-test file that also contains a fixture or helper.\n\n2. **Category** `spec` · **Severity** `high`  \n   **File** `shared/scripts/lib/conversion_wave_removal.py:48`  \n   **Finding** The path allowlist accepts records belonging to other runs. It never binds allowed run paths to `--run-id`. The test at `shared/tests/test_conversion_wave_removal.py:51` explicitly expects a change under `run-x` to pass while the checker is invoked for `run-T-01`. A removal can therefore modify another run’s records and still receive a passing verdict.  \n   **Suggestion** Validate `--run-id` and limit run artifacts to that run’s directory and explicitly permitted shared files. Make the existing test exercise the current run and add a refusal case for a different run.\n\n3. **Category** `bug` · **Severity** `high`  \n   **File** `shared/scripts/tools/conversion_wave_test_removal.py:162`  \n   **Finding** The checker treats absence at HEAD as proof that this unit removed the test. If main already lost the test after the panel reviewed it, a row-only `later` commit is also classified as a removal. It then fails the exact-deletion check and the outcome check, leaving the runner unable to complete the prescribed fa […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:37:11.318011+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c31c6ec1857aaf29ed190740d2ab1ea61427a6d6"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:31:32.710713+00:00",
+      "disposition": "12 findings (4 high); fixed in the build, residual limits in the decision drop",
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T08:31:32.826426+00:00",
+      "disposition": "approve; checker fails closed on any extra change and each unit is re-checked on its merge tree",
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Re-review of G13 (diff to c31c6ec18). The three rejected items are fixed: the lifecycle test has a protected candidate; the frozen-file refusal, the closure wait and the stale bloat entry are tested; conversion_final takes wave unit ids from conversion_ids and the every-consumer test covers them. Every Done-when item of G13 has a named test. golden_trace.py, golden_lock.py and the changelog freeze test are untouched."
+}
