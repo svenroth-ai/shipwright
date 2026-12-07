@@ -5,7 +5,7 @@
   "title": "A release routes the doc inbox instead of folding notes into the agent docs",
   "context": "conventions.md and architecture.md had become mostly history because every release copied all dated notes into them.",
   "decision": "Notes wait in decision-drops/bullets/. A release proposes rule, check, delete or constitution per note and applies only answered ones. The dated update and learnings lists are closed; no code writes into them.",
-  "consequences": "An unattended release changes no doc and keeps every note, so the inbox grows until someone answers it. A release never edits a constitution file. Installed plugins older than this still fold notes.",
+  "consequences": "A release applies only answered notes and answers nothing itself, so the inbox grows until someone answers it. A release never edits a constitution file. Installed plugins older than this still fold notes.",
   "rationale": "Docs every agent reads must hold rules and current state; only a person can tell which note is a rule.",
   "rejected": "Dropping notes altogether; letting a model decide each note at release time; one shared answer file (merge conflicts).",
   "commit": "",

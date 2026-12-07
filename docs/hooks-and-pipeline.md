@@ -4984,7 +4984,7 @@ the direct `write_decision_log.py` path. The forward-only F11 verifier
 SSoT `lib/agent_doc_shape.py`) enforces that every NEW waiting architecture / convention note is
 `- **<run_id|ADR-NNN>** (date): <Impact> — <sentence>. → <pointer>`. Since agent-docs B1 it also
 refuses any dated bullet ADDED to `## Architecture Updates`, `## Convention Updates` or `## Learnings`
-of the document itself (vs the merge-base; the full-corpus mode from 2026-12-08): those lists are
+of the document itself (vs the merge-base; the full-corpus mode from 2026-12-14): those lists are
 closed. The monorepo also full-corpus-checks the real docs in `test_agent_doc_entry_rules.py`.
 
 **CLAUDE.md is budget-gated too (iterate-2026-07-10-claude-md-invariant-index).**

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .agent_doc_budget import ENTRY_MAX_CHARS
-from .doc_bullets import Bullet
+from .doc_bullets import Bullet, has_control
 
 RULES_HEADING = "## Rules"
 # Sections a release must never write into: the old dated lists and the generated profile block.
@@ -15,7 +15,7 @@ CLOSED_SECTIONS = ("architecture updates", "convention updates", "learnings", "a
 _PATH_TOKEN = re.compile(r"`([\w.\-]+(?:/[\w.\-]+)+\.[A-Za-z]{1,6})`")
 _CHECKABLE = re.compile(r"\b(tests?|checks?|gates?|lint(?:er)?|hooks?|verifiers?|guards?)\b", re.IGNORECASE)
 _POINTER = re.compile(r"\s*\[?→\s*(?:decision_log|archive|ADR|iterate-|run_id)[^→]*$")
-_SECTION_STOP = re.compile(r"^## (?:[^\n]*(?:Updates|Learnings)\s*$|Imported from )")
+_SECTION_STOP = re.compile(r"^## (?:[^\n]*(?:Updates|Learnings)\s*$|Imported from )", re.IGNORECASE)
 
 
 class InboxError(ValueError):
@@ -46,16 +46,19 @@ def propose(project_root: Path, bullet: Bullet) -> tuple[str, str]:
 
 
 def check_rule_text(text: str) -> str:
-    """One line, within budget, no HTML comment delimiters (they could open or close a generated block)."""
-    if "\n" in text.strip() or len(text.strip()) > ENTRY_MAX_CHARS or "<!--" in text or "-->" in text:
-        raise InboxError(f"the rule text is one line of at most {ENTRY_MAX_CHARS} chars without HTML comment marks")
+    """One line, within budget, no control characters, no HTML comment delimiters (they could open or
+    close a generated block)."""
+    if has_control(text.strip()) or len(text.strip()) > ENTRY_MAX_CHARS or "<!--" in text or "-->" in text:
+        raise InboxError(f"the rule text is one line of at most {ENTRY_MAX_CHARS} chars without control "
+                         "characters or HTML comment marks")
     return " ".join(text.split())
 
 
 def check_section(section: str) -> str:
     """The heading a rule goes under (default ``## Rules``); the closed sections are refused."""
     heading = section.strip() or RULES_HEADING
-    if not heading.startswith("## ") or "\n" in heading or heading[3:].strip().lower() in CLOSED_SECTIONS:
+    closed = heading[3:].strip().lower() in CLOSED_SECTIONS or _SECTION_STOP.match(heading + " ")
+    if not heading.startswith("## ") or has_control(heading) or closed:
         raise InboxError(f"a rule cannot go under {heading!r}: use a '## ' heading that is not an update list")
     return heading
 

@@ -25,7 +25,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib import doc_inbox  # noqa: E402
-from lib.doc_bullets import pending, render_pending_summary  # noqa: E402
+from lib.doc_bullets import pending, render_pending_summary, visible  # noqa: E402
 from lib.doc_inbox_text import rule_text  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
@@ -66,18 +66,20 @@ def main(argv: list[str] | None = None) -> int:
             if os.environ.get("SHIPWRIGHT_LOOP_UNIT_ID", "").strip():
                 raise doc_inbox.InboxError("an unattended campaign unit cannot answer a note; the operator does")
             record = doc_inbox.answer_note(a.project_root, *a.answer, text=a.text, section=a.section)
-            print(f"recorded {record['answer']} for {record['file']}; the next release applies it")
+            earlier = f" (replaces the earlier answer {record['replaced']})" if record["replaced"] else ""
+            print(visible(f"recorded {record['answer']} for {record['file']}{earlier}; the next release applies it"))
         else:
             rows = listing(a.project_root)
             if a.json:
-                print(json.dumps(rows, indent=2, ensure_ascii=False))
+                print(json.dumps(rows, indent=2))  # ASCII only: no raw escape can reach a terminal
             else:
                 print(f"{len(rows)} waiting note(s)")
                 for r in rows:
-                    print(f"- {r['file']}\n  note: {r['text'][2:]}\n  proposal: {r['proposal']} ({r['why']})"
-                          f"\n  answer: {r['answer'] or '(open)'}")
+                    v = {k: visible(x) for k, x in r.items()}  # a record is hand-editable text
+                    print(f"- {v['file']}\n  note: {v['text'][2:]}\n  proposal: {v['proposal']} ({v['why']})"
+                          f"\n  answer: {v['answer'] or '(open)'}")
     except doc_inbox.InboxError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(f"ERROR: {visible(exc)}", file=sys.stderr)
         return 1
     return 0
 

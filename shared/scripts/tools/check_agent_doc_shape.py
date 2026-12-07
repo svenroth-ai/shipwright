@@ -35,6 +35,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.agent_doc_budget import SECTIONS, iter_entries  # noqa: E402
+from lib.git_blob import GitReadError, blob_at  # noqa: E402
 from lib.agent_doc_shape import (  # noqa: E402
     ENFORCED_FROM,
     SHAPE_SECTIONS,
@@ -46,7 +47,6 @@ from lib.agent_doc_shape import (  # noqa: E402
 # Reuse the sibling gate's git-base + agent-doc read helpers (same docs, same
 # forward-only diff) rather than duplicate them.
 from tools.check_agent_doc_budget import _base_text, _read, resolve_base  # noqa: E402
-from tools.verifiers.git_helpers import _run_git  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
 _CLOSED = ("new dated bullet; these lists are closed (an old plugin or a merge may have added it): "
@@ -64,8 +64,12 @@ def _closed_list_violations(project_root: Path, base: str | None) -> list[tuple[
         if base is None:
             found = dated_since(text, header)
         else:
-            rc, old, _ = _run_git(project_root, "cat-file", "blob", f"{base}:.shipwright/agent_docs/{filename}")
-            found = new_dated(text, old if rc == 0 else "", header)  # absent at base: every dated entry is new
+            try:  # absent at base: every dated entry is new
+                old = blob_at(project_root, base, f".shipwright/agent_docs/{filename}") or ""
+            except GitReadError as exc:
+                out.append((filename, header, f"the base copy could not be read, so nothing was compared: {exc}"))
+                continue
+            found = new_dated(text, old, header)
         out += [(filename, header, _CLOSED + v) for v in found]
     return out
 
@@ -101,7 +105,10 @@ def find_violations(
         text = _read(project_root, filename)
         if text is None:
             continue
-        base_text = _base_text(project_root, base, filename)
+        try:
+            base_text = _base_text(project_root, base, filename)
+        except GitReadError:
+            continue  # reported once, by the closed-list check below
         for v in new_non_canonical(text, base_text, header):
             violations.append((filename, header, v))
     return _merge(violations, _closed_list_violations(project_root, base)), base

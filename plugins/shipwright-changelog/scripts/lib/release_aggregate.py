@@ -54,10 +54,13 @@ def _routing(stdout: str, shared: Path) -> dict[str, Any]:
                                                  "commit_paths": info["commit_paths"]}}
             except (ValueError, KeyError, TypeError):  # nothing about the inbox stops a release
                 return {"notices": ["the doc inbox summary of this release could not be read; see route_bullets.py --list"]}
+            notices = [f"doc inbox: {warning}" for warning in info.get("warnings") or []]
             if info["pending"]:
                 cli = (shared / "scripts/tools/route_bullets.py").as_posix()
-                out["notices"] = [f"{len(info['pending'])} note(s) wait in the doc inbox; the release does not wait for them. "
-                                  f"See them: uv run \"{cli}\" --project-root . --list"]
+                notices.append(f"{len(info['pending'])} note(s) wait in the doc inbox; the release does not wait for them. "
+                               f"See them: uv run \"{cli}\" --project-root . --list")
+            if notices:
+                out["notices"] = notices
             return out
     return {}
 

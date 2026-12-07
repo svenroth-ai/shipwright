@@ -105,22 +105,30 @@ def _fmt(entry: str) -> str:
     return entry.splitlines()[0][:100] if entry else "(empty)"
 
 
-# Full-corpus cutoff for the "no new dated bullet" rule; entries up to this day are the old stock.
-CLOSED_FROM = date(2026, 12, 8)
+# Full-corpus cutoff for the "no new dated bullet" rule; entries before it are the old stock. A week
+# after the change, because branches in flight still carry the old instructions.
+CLOSED_FROM = date(2026, 12, 14)
 
 
 def new_dated(current_text: str, base_text: str, section_header: str) -> list[str]:
-    """Dated bullets in ``current_text``'s section that ``base_text`` does not have: by anchor, counted,
-    so a second entry under an existing anchor (a union merge) is new."""
-    left = Counter(entry_anchor(e) for e in iter_entries(base_text, section_header))
+    """The dated bullets the section GAINED: counted per date, so rewording an existing line is not new
+    and one more line of any date (a union merge included) is. Names the lines whose text changed."""
+    old = [e for e in iter_entries(base_text, section_header) if entry_date(e)]
+    now = [e for e in iter_entries(current_text, section_header) if entry_date(e)]
+    excess = Counter(map(entry_date, now)) - Counter(map(entry_date, old))
+    same = Counter(old)
+    changed = []
+    for e in now:
+        if same[e]:
+            same[e] -= 1
+        else:
+            changed.append(e)
     added = []
-    for e in iter_entries(current_text, section_header):
-        anchor = entry_anchor(e)
-        if left[anchor]:
-            left[anchor] -= 1
-        elif entry_date(e) is not None:
+    for e in reversed(changed):
+        if excess[entry_date(e)]:
+            excess[entry_date(e)] -= 1
             added.append(_fmt(e))
-    return added
+    return added[::-1]
 
 
 def dated_since(text: str, section_header: str, since: date = CLOSED_FROM) -> list[str]:

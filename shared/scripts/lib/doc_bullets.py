@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -82,6 +83,16 @@ def bullets_dir(project_root: Path | str) -> Path:
     return Path(project_root) / ".shipwright" / "agent_docs" / DROP_DIRNAME / BULLETS_DIRNAME
 
 
+def has_control(text: str) -> bool:
+    """A control or format character (Unicode Cc / Cf): terminal escapes, bidi overrides, BOM."""
+    return any(unicodedata.category(c) in ("Cc", "Cf") for c in text)
+
+
+def visible(text: str) -> str:
+    """``text`` with every control or format character written out, safe to print."""
+    return "".join(c.encode("unicode_escape").decode() if has_control(c) else c for c in str(text))
+
+
 def _sort_key(b: Bullet) -> tuple:
     return (entry_date(b.text) or date.min, b.key, b.path.name)
 
@@ -90,7 +101,7 @@ def parse_bullet(name: str, content: str, path: Path | None = None) -> Bullet | 
     """The bullet in file ``name`` with ``content``, or ``None`` when it is not the bullet grammar."""
     m = _NAME.match(name)
     text = content.replace("\r\n", "\n").strip("\n")
-    if not m or not text.startswith("- ") or len(text.splitlines()) != 1:
+    if not m or not text.startswith("- ") or len(text.splitlines()) != 1 or has_control(text):
         return None
     return Bullet(m.group(1), m.group(2), text, path or Path(name))
 

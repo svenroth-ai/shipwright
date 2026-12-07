@@ -31,6 +31,16 @@ notes add no total).
 - An installed changelog plugin older than this change still folds notes at release. The shape check is forward-only
   against the merge-base, so bullets such a release adds on the trunk are not reported later.
 - Build, test and deploy have no F11: a hand-written line there is caught only by a later full-corpus run.
+- A release applies only answered notes and answers nothing itself. An unattended release therefore applies answers
+  given earlier, and nothing proves that an answer came from a human (`--answer` is refused inside a campaign unit
+  only, and a record is a plain file).
+- `merge=union` on the two docs can duplicate a rule line silently when two releases apply notes on two branches.
+- An older installed changelog plugin's `release_verify` reads `decision-drops/routing/*.json` as unconsumed
+  decision drops and fails.
+- A card routed to the local outbox is named in the committed doc line before it is delivered.
+- A triage append between aggregate and commit is carried into the release commit.
+- The shape check counts dated lines per section and date: removing one old line and adding another with the same
+  date passes.
 
 ## Self-Review
 
@@ -95,3 +105,12 @@ glm revise, openai revise.
 | Record write failure listed the note as waiting | fixed |
 | Fallback note not counted in the same release | fixed: routing runs after the decision drops |
 | Cancel after aggregation | rejected: cancel exists only at the preview, which writes nothing |
+
+## Fix round after the orchestrator's review
+
+Fixed, each with a test (`shared/tests/test_doc_inbox_hardening.py`, `test_release_doc_inbox.py`): base reads
+resolve from the project folder and tell an absent file from a failing git (`lib/git_blob.py`, used by the routing
+and both doc gates); control and format characters are refused in notes and rule text and written out when printed;
+a reworded dated line is not new; the record says applied before the note is removed, an answered record is not
+overwritten by a release, routing warnings appear as release notices; no card before the doc was read; a rule
+cannot be aimed at an imported or update section; the full-corpus cutoff is 2026-12-14.

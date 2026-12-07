@@ -264,8 +264,9 @@ def main(argv: list[str] | None = None) -> int:
 
     prefix = "[dry-run] " if args.dry_run else ""
     routing = summary.get("routing") or {}
-    if routing.get("applied") or routing.get("pending") or routing.get("commit_paths"):  # one machine line the release reads
-        print(f"ROUTING: {json.dumps({k: routing[k] for k in ('applied', 'pending', 'commit_paths', 'dry_run')})}")
+    keys = ("applied", "pending", "commit_paths", "warnings", "dry_run")
+    if any(routing.get(k) for k in keys[:4]):  # one machine line the release reads
+        print(f"ROUTING: {json.dumps({k: routing[k] for k in keys})}")
     if summary["aggregated"]:
         nums = ", ".join(f"ADR-{n:03d}" for n in summary["adr_numbers"])
         print(f"{prefix}aggregated {summary['aggregated']} decision-drop(s): {nums}")

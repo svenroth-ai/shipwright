@@ -33,6 +33,13 @@ def test_waiting_notes_are_announced_and_do_not_fail_the_release(tmp_path, dry_r
     assert "2 note(s) wait" in notice and "route_bullets.py" in notice
 
 
+def test_a_routing_warning_reaches_the_release_output(tmp_path):
+    line = "ROUTING: " + json.dumps({"applied": [], "pending": [], "commit_paths": [],
+                                     "warnings": ["bullets/a.md: answer it again"], "dry_run": False})
+    code, out = _run(tmp_path, line, dry_run=False)
+    assert code == 0 and out["notices"] == ["doc inbox: bullets/a.md: answer it again"]
+
+
 def test_an_empty_inbox_adds_nothing(tmp_path):
     code, out = _run(tmp_path, "aggregated 0", dry_run=False)
     assert code == 0 and "inbox" not in out and not out.get("notices")
