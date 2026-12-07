@@ -3,7 +3,11 @@
 
 Primary path: run `update_compliance.py --phase X` for each retroactive
 phase marker. Fallback path: direct lib-import of the compliance generators.
-Non-blocking — reports what succeeded and what didn't.
+One failing generator does not stop the others; the exit code reports the
+result.
+
+Exit codes: 0 all evidence produced; 1 project root is not a directory;
+2 usage error; 3 seeding incomplete (stderr names what is missing).
 """
 
 from __future__ import annotations
@@ -12,6 +16,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+EXIT_INCOMPLETE = 3
 
 
 def _load_lib() -> None:
@@ -82,6 +88,13 @@ def main() -> int:
         results["fallback"] = run_lib_fallback(project_root)
 
     print(json.dumps(results, indent=2))
+    problems = [f"{phase}: {error}" for phase, error in primary["failed"]]
+    problems += results.get("fallback", {}).get("skipped", [])
+    if problems:
+        print("ERROR: compliance seeding incomplete:", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return EXIT_INCOMPLETE
     return 0
 
 

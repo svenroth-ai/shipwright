@@ -12,7 +12,7 @@ Soft-warns if:
 Reports nested projects via stdout JSON for the skill to consume.
 
 Usage:
-    uv run setup_adopt.py --project-root /path
+    uv run --project <plugin-root> setup_adopt.py --project-root /path
 """
 
 from __future__ import annotations

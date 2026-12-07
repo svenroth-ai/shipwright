@@ -3,7 +3,7 @@
 1. Validate:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/checks/validate_adoption.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/checks/validate_adoption.py" \
   --project-root <cwd>
 ```
 
@@ -31,7 +31,7 @@ of `.preserved` backup paths, and a special call-out if any
    substitute unstamped bytes while the run still reported success.
 
    ```bash
-   uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/refresh_compliance_docs.py" \
+   uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/refresh_compliance_docs.py" \
      --stamp-adopted --project-root <cwd> --base "<commit_at_adoption>"
    ```
 
@@ -157,7 +157,7 @@ of `.preserved` backup paths, and a special call-out if any
    `no_base`, in which case skip this entirely.
 
    ```bash
-   uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/refresh_compliance_docs.py" \
+   uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/refresh_compliance_docs.py" \
      --verify-commit <sha> --project-root <cwd>
    ```
 

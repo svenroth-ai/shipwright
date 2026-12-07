@@ -1,0 +1,64 @@
+{
+  "run_id": "iterate-2026-12-07-adopt-script-env",
+  "date": "2026-12-07T23:23:43.780794Z",
+  "event_at": "2026-12-07T22:23:59.695965+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/adopt-script-env",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-adopt-script-env",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "every documented adopt Python call runs in the plugin environment",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_every_documented_python_call_uses_the_plugin_environment PASSED"
+      },
+      {
+        "behavior": "dev_server.py calls keep the target project's environment",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_dev_server_keeps_the_target_environment PASSED"
+      },
+      {
+        "behavior": "seeding exits 0 and writes the five reports when all evidence is produced",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_seeding_exits_zero_when_all_evidence_is_produced PASSED"
+      },
+      {
+        "behavior": "seeding exits 3 and names the cause when a dependency is missing",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_seeding_fails_loudly_when_a_dependency_is_missing PASSED"
+      },
+      {
+        "behavior": "seeding exits 3 for a phase it cannot run",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_seeding_fails_for_a_phase_it_cannot_run PASSED"
+      },
+      {
+        "behavior": "seeding exits 3 when only the second pass misses a report",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py::test_seeding_fails_when_only_the_second_pass_misses_a_report PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}

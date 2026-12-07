@@ -3,7 +3,7 @@
 Run:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
   --project-root <cwd> \
   [--no-sync] [--no-backfill-events] \
   [--scope <full_app|library|cli>] \
@@ -345,7 +345,7 @@ after the artifact generator returns, adopt MUST merge the canonical
 framework-managed ignore rules propagate to this brownfield repo. Run:
 
 ```bash
-uv run "{shared_root}/scripts/lib/gitignore_canon.py" --project-root "{project_root}"
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "{shared_root}/scripts/lib/gitignore_canon.py" --project-root "{project_root}"
 ```
 
 The SSoT is `shared/templates/shipwright-gitignore.template`; the merge is
