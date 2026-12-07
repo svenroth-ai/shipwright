@@ -1,0 +1,1 @@
+- (2026-12-07) iterate - codex exec reports an attempted tool call only in its stderr log, not in the JSON event stream: a tool-less call must check both. -> iterate-2026-12-07-b1b-note-panel

@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-b1b-note-panel",
+  "date": "2026-12-07",
+  "section": "Iterate — feature: reviewers decide doc notes",
+  "title": "Reviewers without tools decide waiting doc notes at a release",
+  "context": "Since B1 a release applies only answered doc notes, so unanswered notes piled up until the operator answered each one.",
+  "decision": "release.py asks a Claude reviewer plus the configured GPT and GLM routes. All keep adds the note's words as a rule, all delete removes it; split, constitution flag or unsendable note goes to the operator; a missing answer retries next release.",
+  "consequences": "Note and rules text can leave the machine over configured routes (switch doc_note_panel.external). No release waits; a real release with notes takes up to nine minutes longer.",
+  "rationale": "The operator wants agents to decide and to be asked only on disagreement; code, not a model, resolves the votes.",
+  "rejected": "A new agent definition (the release is a script), model-written rule text, and a smaller panel when a configured voice fails.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md"
+}
