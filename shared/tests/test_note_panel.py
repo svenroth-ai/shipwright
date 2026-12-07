@@ -287,3 +287,10 @@ def test_the_tool_prints_one_json_summary_and_never_fails_a_release_on_errors(re
     assert json.loads(capsys.readouterr().out)["ruled"] == [name]
     monkeypatch.setattr(judge_doc_notes, "roster", lambda config: 1 / 0)
     assert judge_doc_notes.main(["--project-root", str(repo)]) == 1
+
+    def two_copies(root):
+        raise judge_doc_notes.LayoutError("both_copies", "iterate_config", Path("new"), Path("old"))
+
+    monkeypatch.setattr(judge_doc_notes, "project_config", two_copies)
+    assert judge_doc_notes.main(["--project-root", str(repo)]) == 1
+    assert "did not run" in capsys.readouterr().err

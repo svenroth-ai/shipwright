@@ -30,6 +30,7 @@ from lib.doc_bullets import visible  # noqa: E402
 from lib.env import load_shipwright_env  # noqa: E402
 from lib.external_review_config import _deep_merge, load_review_config  # noqa: E402
 from lib.note_panel_voices import roster  # noqa: E402
+from lib.shipwright_paths import LayoutError  # noqa: E402
 from lib.shipwright_paths import path as project_path  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
 
@@ -75,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     ensure_utf8_stdout()
     try:
         out = run(a.project_root, budget=a.budget_seconds)
+    except LayoutError as exc:  # two copies of a settings file: nobody is asked, the message is the fix
+        print(f"ERROR: the doc note reviewers did not run: {visible(exc)}", file=sys.stderr)
+        return 1
     except Exception as exc:  # noqa: BLE001 - reported, never raised into a release
         print(f"ERROR: the doc note reviewers could not run: {visible(exc)}", file=sys.stderr)
         return 1
