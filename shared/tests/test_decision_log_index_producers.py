@@ -138,6 +138,7 @@ def test_committed_index_is_not_stale():
     """The drift guard — compared in LF-space, mirroring the ADR index's own."""
     log_path = _REPO_ROOT / DECISION_LOG_PATH
     if not log_path.is_file():
+        # test-hygiene: allow-silent-skip — setup condition: a checkout without this repo's agent docs
         pytest.skip("no decision_log.md in this checkout")
     index = log_path.parent / DECISION_LOG_INDEX_FILENAME
     assert index.is_file(), f"{DECISION_LOG_PATH} has no {DECISION_LOG_INDEX_FILENAME} sibling"
@@ -164,17 +165,14 @@ def test_drift_guard_actually_fails_on_a_stale_index(tmp_path):
 def test_every_entry_in_this_repo_is_listed():
     """Fence-aware count check, independent of byte-equality.
 
-    Must agree with ``_entries`` (not a naive regex): this repo's log embeds
-    an ``## Imported decisions`` block that quotes ADR-001..008 VERBATIM
-    inside a fenced code block — real history preserved for reference, not
-    live entries (the live log starts numbering at ADR-009, per the file's
-    own adoption-merge marker). A naive `^### ADR-` scan would wrongly expect
-    those 8 quoted headings to appear in the index too.
+    Must agree with ``_entries`` (not a naive regex): a heading inside a
+    fenced code block is quoted text, not an entry of the log.
     """
     from lib.decision_log_index import _entries
 
     log_path = _REPO_ROOT / DECISION_LOG_PATH
     if not log_path.is_file():
+        # test-hygiene: allow-silent-skip — setup condition: a checkout without this repo's agent docs
         pytest.skip("no decision_log.md in this checkout")
     index_text = "".join(
         (log_path.parent / name).read_text(encoding="utf-8")
@@ -189,6 +187,7 @@ def test_every_entry_in_this_repo_is_listed():
 def test_adr_042_has_left_the_in_force_index_of_this_repo():
     log_path = _REPO_ROOT / DECISION_LOG_PATH
     if not log_path.is_file():
+        # test-hygiene: allow-silent-skip — setup condition: a checkout without this repo's agent docs
         pytest.skip("no decision_log.md in this checkout")
     docs = log_path.parent
     assert "\n- ADR-042 " not in (docs / DECISION_LOG_INDEX_FILENAME).read_text(encoding="utf-8")

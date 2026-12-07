@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-a3-adr-repair",
+  "date": "2026-12-07",
+  "section": "Iterate — change: decision log repair",
+  "title": "The decision log is repaired by a reviewed plan, and replaced entries are marked only with evidence",
+  "context": "ADR-001 to ADR-008 sat inside unclosed code blocks, ten entries were copies and replaced decisions still read as in force. See iterate spec 2026-12-07-a3-adr-repair.",
+  "decision": "scripts/repair_decision_log.py applies a committed plan: close two fences, stub ten copies, mark eleven evidenced pairs. Partial or doubtful pairs stay unmarked. F11's direct-write error is accepted once for A3 and A4 (operator answer relayed by the coordinator); no verifier changes.",
+  "consequences": "Every ADR number stays. F11 reports one error for this run. Reviews: internal architecture approve; external GLM revise, other approve on architecture; internal plan medium; external code both revise, fixes applied.",
+  "rationale": "A scripted repair is repeatable and testable; hand edits of a 1.3 MB file are not. Marking only evidenced pairs keeps rules that still hold in force.",
+  "rejected": "Changing the F11 gate (denied by the harness permission check). Marking the brief's whole chain 397 to 731: ADR-400 is still configured and ADR-507 only partly replaced. Deleting copies instead of stubs.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

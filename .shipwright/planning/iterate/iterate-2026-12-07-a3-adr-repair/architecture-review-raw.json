@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Use the proposed script for a one-time repair of the existing decision log, then retire it.\n\nClose the open code blocks, preserve duplicate numbers as stubs, and record evidence-backed supersession links using the writer\u2019s existing fields. Keep the evidence in the repair PR.\n\nThe ongoing obligation is to maintain the existing supersession links and preserve the stub numbers that references depend on.\n\nWhat it forecloses \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **Should this mechanism exist?** The repair should happen, but the script that performs it should not be a standing mechanism \u2014 this is a one-time data fix to a log, and the smallest thing is the edited log plus the duplicate-detection test.\n\n2. **The smallest thing that would do.** Apply the reviewed JSON plan as a one-time edit (hand or scripted, run once, then deleted or archived), keeping the stubs, `Superseded-by` fields, and chain markings as specified. Keep permanently only the test that fails on two entries with identical bodies \u2014 that is the piece with ongoing value, since it prevents regression. The script itself, if it survives the PR, should live nowhere maintained; do not give it a docs page, a runner, or a mode beyond \"dry run then apply once\".\n\n3. **What it costs to keep.** If the script is kept: someone must eventually reason about a repo-local log-rewriting tool, its JSON plan format, and its line-ending/number-preservation guarantees on every future change to the log or its writers, for a tool whose job is already finished. The test costs nearly nothing and pays for itself.\n\n4. **What it forecloses.** None identified \u2014 the repair preserves entry numbers and existing reference formats, so future citation habits are unaffected. A permanent script would mildly discourage future format changes to the log (the script's parser would break), which is the main thing to avoid keeping.\n\n**Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: A reusable plan-driven repair script is permanent machinery justified by a single already-known set of defects; the duplicates it guards against are already caught by the new test, so the script's second and later runs have no job.\n- Suggestion: Ship the repair as the diff itself; the script may generate that diff once but should not be installed as an ongoing tool. Keep the identical-body test as the only lasting artifact.\n\n- Category: existence\n- Severity: low\n- Finding: The docs-update hook (`docs/hooks-and-pipeline.md` must change alongside hook/reader/writer changes) is existing machinery being touched, not added \u2014 that part is fine; only ensure the repair script, if transient, is not documented as if permanent.\n- Suggestion: If the script is kept at all, document it explicitly as a one-shot archival tool or omit it from the long-term docs.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a3-adr-repair",
+    "at": "2026-12-07T02:22:36.440218+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}

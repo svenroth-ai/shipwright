@@ -6,17 +6,16 @@ _Superseded and retired decisions: `decision_log_index_superseded.md`._
 
 _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py --project-root .`
 
-- ADR-009 2026-05-02 Adopt this repository into the Shipwright SDLC
-- ADR-010 undated Plugin-per-phase architecture
-- ADR-011 undated Hooks as single source of truth for between-phase actions
-- ADR-012 undated External LLM review at SDLC gates (plan/iterate/code)
-- ADR-013 undated Per-scanner exclude lists for security tools
-- ADR-014 undated Artifact relocation under .shipwright/
-- ADR-015 undated /shipwright-iterate as primary post-adoption interface
-- ADR-016 undated Public-ready git history rewrite
+- ADR-001 2026-05-02 Adopt this repository into the Shipwright SDLC
+- ADR-002 undated Plugin-per-phase architecture
+- ADR-003 undated Hooks as single source of truth for between-phase actions
+- ADR-004 undated External LLM review at SDLC gates (plan/iterate/code)
+- ADR-005 undated Per-scanner exclude lists for security tools
+- ADR-006 undated Artifact relocation under .shipwright/
+- ADR-007 undated /shipwright-iterate as primary post-adoption interface
+- ADR-008 undated Public-ready git history rewrite
 - ADR-017 2026-05-02 Repo cleanup post self-adoption: webui drift, legacy plans, FR populate
 - ADR-018 2026-05-02 Adopt plugin: drift detection, test-fixture filter, compliance fallback fix
-- ADR-019 2026-05-02 Hook installer writes canonical matcher-group shape
 - ADR-020 2026-05-03 Quote uv-run path placeholders + upgrade legacy hook entries (Shape + command) in…
 - ADR-021 2026-05-03 Adopt scaffolds .env.local with profile + framework keys (Layer-3 SSoT)
 - ADR-022 2026-05-03 Quote ${CLAUDE_PLUGIN_ROOT} in plugins/*/hooks/hooks.json
@@ -46,11 +45,9 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-047 2026-05-14 Triage producers iterate 2: security + performance + F0.5 + drift wiring
 - ADR-048 2026-05-15 Worktree-aware RTM data collection: 6-column FR tables + git-common-dir event log
 - ADR-049 2026-05-16 Unconditional worktree isolation for /shipwright-iterate
-- ADR-050 2026-05-16 Worktree-aware event-log resolution
 - ADR-051 2026-05-16 Adopt seeds External Review on; drops dead plan-config key
 - ADR-052 2026-05-16 Triage detectors: canonical drift dedup keys + drift/F0.5 auto-resolve
 - ADR-053 2026-05-16 Enforce spec-impact classification on every feature/change iterate
-- ADR-054 2026-05-19 Worktree-aware decision-drop directory resolution
 - ADR-055 2026-05-19 GitHub findings triage producer (un-defers the CI producer)
 - ADR-056 2026-05-21 Markdown table cell escaping helper
 - ADR-057 2026-05-20 Triage Inbox redesigned as a launch-surface: action-units + launchPayload + CLI
@@ -84,7 +81,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-085 2026-05-25 Bloat-policy detective audit lands as Group H (G collision-avoidance)
 - ADR-086 2026-05-25 Drop hookSpecificOutput wrapper from Stop-hook stdout
 - ADR-087 2026-05-26 Karpathy 4 principles in constitution; Superpowers anti-slop in PR template
-- ADR-088 2026-05-26 shared/contracts/* — cross-plugin contract surface introduced for compliance + i…
 - ADR-089 2026-05-27 Guide + README refresh for Campaign A+B (post-v0.22.0)
 - ADR-090 2026-05-27 Refresh SBOM after syncing dev extras across plugin workspaces
 - ADR-091 2026-05-27 Runtime/snapshot split for agent-doc trio + hard-gated finalize repair pass
@@ -111,7 +107,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-112 2026-05-31 Compliance triage emits one rolling backlog action-unit, not one item per check
 - ADR-113 2026-05-31 Phase-quality dashboard renders unengaged phases as SKIP, not FAIL
 - ADR-114 2026-05-31 Phase-quality triage emits one rolling backlog action-unit, not one item per FAIL
-- ADR-115 2026-05-31 plugin-sync Stop-hook triage item targets the durable main-repo log
 - ADR-116 2026-06-01 Document the gating ruff lint step in CLAUDE.md
 - ADR-117 2026-06-01 Detective audit honors event_amended (+ D4 disabled as gating-CI stale-noise)
 - ADR-118 2026-06-01 Pin third-party GitHub Actions to SHA + verify Gitleaks download
@@ -145,7 +140,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-146 2026-06-07 Allowlist cafebabe:deadbeef in the generated gitleaks config (GAP-3)
 - ADR-147 2026-06-07 SBOM splits 'not installed' from 'no declared license'
 - ADR-148 2026-06-08 Scaffold append-log union merge driver into managed repos
-- ADR-149 2026-06-07 Stopgap: commit completed-campaign status.json; defer durable producer fix
 - ADR-150 2026-06-07 GC compliance backlog complianceRefreshed machine-churn
 - ADR-151 2026-06-07 Reconcile-and-commit main-tree triage.jsonl drift in tooling
 - ADR-152 2026-06-08 Explicit outbox gitignore propagation + iterate self-heal
@@ -278,7 +272,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-279 2026-07-04 Plain-language copy layer for the grade report (marketing instrument)
 - ADR-280 2026-07-04 Tier-3 PR review filters generated files from the diff before truncation
 - ADR-281 2026-07-04 Prompt-scan matches executable code, not string/comment token text
-- ADR-282 2026-07-05 Diff-coverage CI gate: warn-only --fail-under=80, hard flip deferred
 - ADR-283 2026-07-05 Mode-dependent honest-ceiling note; drop BP-2 codename from provenance
 - ADR-284 2026-07-05 Import engine_bridge normally in authoritative tests
 - ADR-285 2026-07-07 Guard phase_session_start + self-heal cache/shipwright/plugins/
@@ -307,7 +300,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-308 2026-07-08 update-marketplace.sh auto-installs registered-but-missing plugins
 - ADR-309 2026-07-08 Single-session pipeline resumability, recovery & observability (SS5)
 - ADR-310 2026-07-08 Remove hardcoded version from iterate intro banner
-- ADR-311 2026-07-08 Single-session pipeline resumability, recovery & observability (SS5)
 - ADR-312 2026-07-08 External-review gate fails loud on degradation
 - ADR-313 2026-07-08 SS7 ships CLI E2E capstone; WebUI Playwright half split to SS8
 - ADR-314 2026-07-08 single-session is the default + sole supported pipeline mode; multi-session deprec…
@@ -393,13 +385,11 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-394 2026-08-28 Decode captured subprocess stdout as UTF-8 with replacement in the release-notes c…
 - ADR-395 2026-08-29 Compliance-update subprocess calls launch via the compliance plugin's own uv venv
 - ADR-396 2026-08-31 Surface update_compliance.py's stdout diagnostic on caller failure
-- ADR-397 2026-08-31 Tier-3 PR-review gate: DeepSeek model swap with reused ZDR routing
 - ADR-398 2026-09-01 Declare this monorepo's own release manifests and bump multi-occurrence version fi…
 - ADR-399 2026-09-01 Retry-on-empty-reply budgeted by llm_client.max_retries + loud partial degradation
 - ADR-400 2026-09-02 Replace DeepSeek with GLM 5.3 as the plan/code-review cascade's second reviewer
 - ADR-401 2026-09-03 Codex CLI as a second GPT review leg
 - ADR-402 2026-09-03 Log every PR-review decision, not just unknown ones
-- ADR-403 2026-09-03 Swap PR-review gate default model from GLM 5.3 to GPT-5.6 Luna
 - ADR-404 2026-09-04 Resolve the bash/Python temp-file boundary instead of a bare /tmp/ path
 - ADR-405 2026-09-05 Stop sending codex-exec-only flags to `codex login status`
 - ADR-406 2026-09-06 Diff-scoped FR-hygiene gate for touched rows, plus I7/I8
@@ -484,7 +474,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-485 2026-09-18 Configurable Codex reviewer identity axis; fable added to Claude TIERS
 - ADR-486 2026-09-19 Session-scoped Codex reviewer model override
 - ADR-487 2026-09-20 Shared per-journey E2E coverage oracle
-- ADR-488 2026-09-20 Campaign scheduling: interleaved-serial rationale is stale; scheduler design deferred
 - ADR-489 2026-09-21 Canonical plugin-root resolver + deterministic Codex bundle builder
 - ADR-490 2026-09-20 Codex review dispatch: codex_review_roles.py stays the sole config source
 - ADR-491 2026-09-20 Codex activation-envelope delivery: prompt-borne, minted reactively by UserPromptS…
@@ -519,7 +508,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-520 2026-09-29 llm_review.run_review takes driver and swaps openai for opus under codex
 - ADR-521 2026-09-29 Read-only readiness command sharing one verdict function with next-batch
 - ADR-522 2026-09-29 Repo-declared advisory checks silence 'unenforced' drift
-- ADR-523 2026-09-30 Review cascade and Codex transport move to GPT-6.1 Sol
 - ADR-524 2026-10-01 Stateful worktree gate for Claude Code iterates
 - ADR-525 2026-10-01 Reviewer dispatch keys on the harness, not on CODEXTENDER_ACTIVE
 - ADR-526 2026-10-01 External review driver is enforced, not trusted
@@ -698,7 +686,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-699 2026-11-13 Event folders move under .shipwright/events/
 - ADR-700 2026-11-13 Dedup the GitHub finding sync against origin too; collect curried it.skipIf declar…
 - ADR-701 2026-11-14 The changelog pilot records its start numbers and a per-plugin LEARNINGS report
-- ADR-702 2026-11-14 Skill inventory data and checker for the pilot
 - ADR-703 2026-11-15 Baseline 29 oversize files and trim CLAUDE.md under the cap
 - ADR-704 2026-11-15 Every rule of the constitution has a declared enforcement class, kept in conventio…
 - ADR-705 2026-11-15 The skill-building rule is linked from the agent entry points and its numbers live…
