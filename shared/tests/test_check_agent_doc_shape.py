@@ -146,7 +146,7 @@ def test_cli_invalid_since_exits_2(tmp_path: Path, monkeypatch, capsys):
     assert "invalid --since" in capsys.readouterr().out
 
 
-@pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.11/AC117")
 def test_forward_only_refuses_a_second_entry_under_an_existing_anchor(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = _base_repo(tmp_path, arch_updates=f"{_CANON}\n")

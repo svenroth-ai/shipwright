@@ -76,6 +76,7 @@ def _cards(root: Path) -> list[dict]:
     return [i for i in read_all_items(root) if i.get("source") == "doc-inbox"]
 
 
+@pytest.mark.covers("FR-01.11/AC119")
 def test_a_release_with_nobody_answering_changes_no_doc_and_keeps_every_note(repo: Path) -> None:
     notes = [_note(repo, "iterate-2026-11-06-a"), _note(repo, "iterate-2026-11-06-b", "architecture"),
              _note(repo, "iterate-2026-11-06-c", "learnings")]
@@ -92,6 +93,7 @@ def test_a_release_with_nobody_answering_changes_no_doc_and_keeps_every_note(rep
     assert aggregate_decisions.main(["--project-root", str(repo)]) == 0
 
 
+@pytest.mark.covers("FR-01.11/AC120")
 def test_one_answer_of_each_kind_is_applied_once(repo: Path) -> None:
     rule = _note(repo, "iterate-2026-11-06-rule", summary="ids never change")
     check = _note(repo, "iterate-2026-11-06-check", "architecture", "one writer per file")
@@ -116,6 +118,7 @@ def test_one_answer_of_each_kind_is_applied_once(repo: Path) -> None:
     assert again["applied"] == [] and _docs(repo) == after and len(_cards(repo)) == 2
 
 
+@pytest.mark.covers("FR-01.11/AC120")
 def test_a_crash_after_the_doc_write_does_not_write_the_rule_twice(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     note = _note(repo, "iterate-2026-11-06-a")
     doc_inbox.answer_note(repo, note.name, "check")
@@ -233,6 +236,7 @@ def test_a_routed_note_still_documents_its_run_while_its_drop_is_open(repo: Path
     assert not doc_inbox.record_path(repo, note.name).exists()
 
 
+@pytest.mark.covers("FR-01.11/AC118")
 def test_a_release_with_an_architecture_drop_writes_nothing_to_the_doc(repo: Path) -> None:
     run = "iterate-2026-11-06-a"
     note = _note(repo, run, "architecture")
@@ -245,6 +249,7 @@ def test_a_release_with_an_architecture_drop_writes_nothing_to_the_doc(repo: Pat
     assert len(waiting) == 2 and any(t.startswith("- **ADR-002**") for t in waiting)
 
 
+@pytest.mark.covers("FR-01.11/AC118")
 def test_a_directly_recorded_decision_with_impact_goes_to_the_inbox(repo: Path) -> None:
     from tools.write_decision_log import append_decision
 
@@ -254,6 +259,7 @@ def test_a_directly_recorded_decision_with_impact_goes_to_the_inbox(repo: Path) 
     assert [b.text[:13] for b in doc_bullets.pending(repo, "architecture")[0]] == ["- **ADR-001**"]
 
 
+@pytest.mark.covers("FR-01.11/AC117")
 def test_a_new_dated_bullet_in_a_closed_list_is_refused_but_waiting_notes_are_not(repo: Path) -> None:
     from tools import check_agent_doc_budget, check_agent_doc_shape
 
