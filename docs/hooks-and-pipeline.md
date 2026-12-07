@@ -1031,7 +1031,8 @@ auto-resolves the *regenerated* churn snapshots, but `.shipwright/agent_docs/arc
 and `conventions.md` are **curated prose** (deliberately NOT in `CHURN_ALLOWLIST`,
 never regenerated). Parallel iterates used to **prepend** a bullet to their
 `## …Updates` / `## Learnings` sections (F2 / F3a; those lists are closed now, notes go to the
-doc inbox), so the lines collided at the
+doc inbox; this repository overrides the driver with `merge=text`, managed projects keep `union`
+while they may still hold the lists), so the lines collided at the
 same anchor — the last piece of the cascade the resolver left unsolved (PRs
 #207/#208/#210/#211 each conflicted on exactly these two files). The fix adds them
 to the `merge=union` driver as a **second category** alongside the JSONL logs:
@@ -4773,8 +4774,9 @@ against ONE ceiling (80,000 bytes, about 20k tokens) and prints a row per doc; a
 The ceiling, the doc list and the shipped default live in `shared/config/conventions.json` (section
 `agent_doc_ceiling`, which ships to every project): the default is **report only**, exit 0. A project turns on
 blocking (exit 1 when a doc is over the ceiling or cannot be measured) with `agent_doc_ceiling.blocking: true` in its own `shipwright_iterate_config.json`,
-or a run forces a mode with `--blocking` / `--report-only`; exit 2 = the section or the override is unreadable. This
-repo stays report-only until B4 of the agent-docs campaign has distilled the docs under the ceiling. No hook, no
+or the operator forces a mode with `--blocking` / `--report-only`; exit 2 = the section or the project's iterate
+config is unreadable, or the project root is not a directory. This repository sets blocking (agent-docs B4) and
+`shared/tests/test_agent_docs_this_repo.py` runs the check, so a doc over the ceiling also fails CI here. No hook, no
 writer, no new artifact: a reader of sizes only.
 
 **Codextender driver-selection env read.** Distinct from the artifact loads
@@ -4816,7 +4818,7 @@ artifacts in the matrix above.
 | `release_pr_body.md` in the checkout's git directory (next to `release_run.json`; never in the working tree) | `/shipwright-changelog` `release.py pr-body` (Step 7, changelog P8b Q10) | `gh pr create --body-file` in the same step: `## Changelog` and this version's section of `CHANGELOG.md`, with real line breaks. Overwritten by the next release; never committed. |
 | `CHANGELOG-unreleased.d/<Category>/release-fallback_NNN.md` (a changelog drop) | `/shipwright-changelog` `release.py aggregate` (real run only, changelog P8b F9), once per cherry-picked bullet, through `write_changelog_drop.py`, before the aggregation | The same aggregation renders it into the release and consumes it. |
 | `.shipwright/runtime/release_notes_v{version}.md` (gitignored, disposable) | `/shipwright-changelog` Step 7 (`publish_release_notes.py`, after the tag is pushed) — extracts the just-tagged `CHANGELOG.md` section from the tagged git blob (`extract_changelog_section.py`), condenses it via a single tool-less LLM completion (`condense_release_notes.py`, no function/tool definitions passed, so injected CHANGELOG content can influence only the returned text, never take an action), then runs the result through the deterministic `validate_release_notes.py` gate (fixed heading vocabulary, size cap, no raw HTML/bare URLs/off-repo links) before writing the sanitized body here | `create_github_release.py` (`gh release create --verify-tag --notes-file`) publishes a GitHub Release from this file's exact bytes. Best-effort, never blocking: every stage reports a distinct status (`ok`/`exists`/`skipped: <reason>`/`failed: <reason>`) into the Step 7 summary line, and a failure at any stage never fails the changelog phase. `publish_release_notes.py` and `condense_release_notes.py` carry a PEP 723 `# /// script` header (openai), so a plain `uv run <script>` works from any folder without `--with`; so does `verify_iterate_finalization.py` (jsonschema, pyyaml). The compliance `update_compliance.py` launched by `finalize_iterate.py` keeps `uv run --project` (its lock and `.venv`). Forward-only (pre-existing tags are not backfilled). Rationale: `plugins/shipwright-changelog/skills/changelog/references/release-workflow.md`. |
-| `architecture.md` | project | release routing of answered doc-inbox notes. This repository only (maintainer tool, not shipped): `scripts/distil_agent_doc.py` removed the old dated update list once (agent-docs B2): a pre-pass in code, a judged disposition per remaining bullet, a committed ledger in the iterate's folder, and an applied inbox record for each unaggregated decision drop that only the removed bullet documented. |
+| `architecture.md` | project | release routing of answered doc-inbox notes. |
 | `.shipwright/agent_docs/area_catalog.json` | shared `area_catalog.py` producer, triggered by project (greenfield) or adopt (brownfield) | the same producer, triggered by plan (planned paths), build (realised paths), and iterate (unmapped provisional paths). One schema/writer; `.shipwright/adopt/derived-catalogue.json` remains a separate requirements-honesty artifact. |
 | `build_dashboard.md` | update_build_dashboard.py | build, test, changelog, deploy, iterate, **Stop hook** (all plugins) |
 | `session_handoff.md` | generate_handoff_on_stop.py | all plugins (Stop hook), **finalize_iterate.py** (iterate). Section renderers live in `shared/scripts/lib/`: `handoff_iterate.render_iterate_progress` (in-flight ITERATE state — reads `.shipwright/planning/iterate/{run_id}/reviews.json` via `lib.review_record_core`, iterate-2026-08-09-compaction-state-audit, and reports `not started`/`not due yet`/`interrupted`/`complete`/`unreadable`; this is a secondary, best-effort convenience — B1's own resume check reads `reviews.json` directly, not via this file) and `handoff_pipeline.render_pipeline_phases` (**`## Pipeline Phases`** — FR-01.01: which phases are finished, which one was interrupted, which failed, and the loop's dispatch pointer). The finished tally denominates against `run_config.pipeline` (falling back to the task count, and taking whichever is larger so splits are not undercounted) — NOT against `len(phase_tasks)`, which is materialised one task at a time and made a run one phase into seven read as "1 of 2". The pointer is only called *dispatched* when the attempt counter is >= 1 or the pointed task is `in_progress`; `advance_pointer` parks the pointer on an undispatched successor with attempt 0 after every completed phase, so pointer-set alone is the normal between-phases state and is rendered as **Next up**. The pipeline block is rendered from state the run already holds — `run_config.phase_tasks[]` (authoritative, mutated only via `phase_task_lifecycle`) plus `.shipwright/run_loop_state.json` — and is **absent entirely** for any config without `phase_tasks[]`, so legacy / standalone / adopted handoffs are unchanged. It sits ABOVE the event-derived `## Recovery` tally (which counts distinct `phase_completed` events) and the legacy checkpoint block, because it is the authoritative view of the two. `shared/` must not import from a plugin, so the loop-state path literal is duplicated; `integration-tests/test_handoff_reads_real_loop_state.py` reads the owner's constant in a subprocess and fails if the two drift. |
@@ -4975,10 +4977,10 @@ Format: `- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → decis
 — a one-line "what + pointer", written as a doc-inbox note. An iterate note is anchored by the
 iterate's **run_id** (the F2 form); `ADR-NNN` is the anchor only for the direct
 build/plan/… `write_decision_log.py` path. These docs are always-loaded Layer-1
-context, so each entry is forward-budget-capped at 600 chars by
-`plugins/shipwright-iterate/tests/test_agent_doc_entry_rules.py` (mirrors the
+context, so a new note is capped at 600 chars, by `write_doc_bullet.py` when it is written and
+by the F11 verifier `check_agent_doc_budget` for a note written any other way (mirrors the
 `decision_log.md` per-field budget); the detail lives in the ADR /
-`.shipwright/planning/adr/` spec folder, not the bullet.
+`.shipwright/planning/adr/` spec folder, not the note.
 
 **Bullet SHAPE is gated too (iterate-2026-07-17-arch-doc-refresh-harden).** The
 release aggregator (`aggregate_decisions.py`) used to blind-append a *second*
@@ -4992,7 +4994,11 @@ SSoT `lib/agent_doc_shape.py`) enforces that every NEW waiting architecture / co
 `- **<run_id|ADR-NNN>** (date): <Impact> — <sentence>. → <pointer>`. Since agent-docs B1 it also
 refuses any dated bullet ADDED to `## Architecture Updates`, `## Convention Updates` or `## Learnings`
 of the document itself (vs the merge-base; the full-corpus mode from 2026-12-14): those lists are
-closed. The monorepo also full-corpus-checks the real docs in `test_agent_doc_entry_rules.py`.
+closed. Since agent-docs B4 neither check judges what those lists already hold: a project that still has
+them is never failed for an old entry, and nothing in the lists is removed or rewritten. Both read the
+waiting notes and, for the closed lists, only the dated lines a change adds; an undated line added by hand
+is not judged. This repository removed its own lists;
+`shared/tests/test_agent_docs_this_repo.py` keeps them away.
 
 **CLAUDE.md is budget-gated too (iterate-2026-07-10-claude-md-invariant-index).**
 CLAUDE.md is the most-loaded context file of all, but it has no stable entry

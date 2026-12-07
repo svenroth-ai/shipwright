@@ -71,7 +71,8 @@ def test_a_project_in_a_subfolder_compares_its_own_files(tmp_path: Path) -> None
     _note(root)
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "note")
-    assert "iterate-2026-11-06-a" in check_agent_doc_budget._base_text(root, "HEAD", "conventions.md")
+    assert check_agent_doc_budget.waiting_notes(root, "HEAD") == []  # read from the base under the subfolder
+    assert [n.key for n in check_agent_doc_budget.waiting_notes(root, "base")] == ["iterate-2026-11-06-a"]
     assert check_agent_doc_shape.find_violations(root, base_ref="base")[0] == []  # the legacy bullet is not new
     assert check_agent_doc_budget.find_violations(root, base_ref="base")[0] == []
     note = _note(root, "iterate-2026-11-06-b")
@@ -87,13 +88,13 @@ def test_a_failing_git_is_not_read_as_an_absent_file(repo: Path, monkeypatch: py
     def boom(*_a, **_k):
         raise git_blob.GitReadError("boom")
 
+    note = _note(repo)  # with nothing waiting the budget check has nothing to compare
     monkeypatch.setattr(check_agent_doc_shape, "blob_at", boom)
-    monkeypatch.setattr(check_agent_doc_budget, "blob_at", boom)
+    monkeypatch.setattr(check_agent_doc_budget, "files_at", boom)  # the base inbox, for both checks
     for module in (check_agent_doc_shape, check_agent_doc_budget):
         found = module.find_violations(repo, base_ref="base")[0]
         assert found and all("could not be read" in message for *_, message in found), found
     monkeypatch.setattr(doc_inbox, "blob_at", boom)
-    note = _note(repo)
     doc_inbox.answer_note(repo, note.name, "check")
     res = doc_inbox.route(repo)
     assert res["commit_paths"] == [] and any("not part of the release commit" in w for w in res["warnings"])

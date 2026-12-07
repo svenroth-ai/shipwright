@@ -103,8 +103,8 @@ def require_manifest_shape(manifest: dict, where: str) -> dict:
 def read_base_manifest(project_root: Path, base_sha: str) -> tuple[dict, str]:
     """``(manifest, warning)`` — the committed manifest AT ``base_sha``.
 
-    THREE-WAY and fail-closed. ``check_agent_doc_budget._base_text`` and
-    ``anti_ratchet.measure_staged`` both default a failed base read to
+    THREE-WAY and fail-closed. ``anti_ratchet.measure_staged`` defaults a
+    failed base read to
     permissive/empty; doing that HERE would silently make ``base_links == 0`` for
     every AC on any read failure, which (a) disarms ``_keystone_core``'s
     ``binding_removed`` (the AC falls to ``unbound`` -> exit 0, reopening the

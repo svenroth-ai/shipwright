@@ -1,11 +1,9 @@
 """Unit tests for ``shared/scripts/lib/agent_doc_budget.py``.
 
-The SSoT parsing + budget helpers for the always-loaded agent-doc append
-sections. These prove the gate (a) splits multi-line entries correctly, (b)
-extracts the authoring date from BOTH a bare ``(YYYY-MM-DD)`` and a run-id slug
-(closing the hole that exempted the bold Learnings format), and (c) discriminates
-over-budget from compliant entries in both the date-cutoff and forward-only
-diff modes.
+The SSoT parsing helpers and limits for the agent docs: multi-line entries split
+correctly, the authoring date is read from BOTH a bare ``(YYYY-MM-DD)`` and a
+run-id slug, an anchor is only a LEADING run_id/ADR bold span, and the CLAUDE.md
+growth cap.
 """
 
 from __future__ import annotations
@@ -21,13 +19,10 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 from lib.agent_doc_budget import (  # noqa: E402
     CLAUDE_MD_MAX_NEW_LINES,
-    ENTRY_MAX_CHARS,
     claude_md_over_growth,
     entry_anchor,
     entry_date,
     iter_entries,
-    new_over_budget,
-    over_budget,
 )
 
 
@@ -114,79 +109,6 @@ def test_entry_anchor_leading_bold_requires_run_id_or_adr_shape():
     # falls back to the body head too — only a canonical anchor qualifies.
     a = entry_anchor("- **not a real anchor** (2026-06-13): x")
     assert a != "not a real anchor"
-
-
-# --- over_budget (date-cutoff mode) -----------------------------------------
-
-
-def test_over_budget_flags_dated_oversize():
-    big = "- **x** (2026-06-13): " + ("y" * (ENTRY_MAX_CHARS + 50))
-    assert over_budget([big])
-
-
-def test_over_budget_exempts_undated():
-    big = "- **x**: " + ("y" * (ENTRY_MAX_CHARS + 50))
-    assert over_budget([big]) == []
-
-
-def test_over_budget_respects_enforced_from():
-    big = "- **x** (2026-04-01): " + ("y" * (ENTRY_MAX_CHARS + 50))
-    assert over_budget([big], enforced_from=date(2026, 5, 1)) == []
-    assert over_budget([big], enforced_from=date(2026, 1, 1))
-
-
-def test_over_budget_slug_dated_oversize_now_caught():
-    # Regression: the bold-lead slug-dated form must now be enforced.
-    big = "- **" + ("y" * (ENTRY_MAX_CHARS + 50)) + "** (iterate-2026-06-13-foo)"
-    assert over_budget([big])
-
-
-# --- new_over_budget (forward-only diff mode) -------------------------------
-
-
-def test_new_over_budget_flags_new_oversize_only():
-    header = "## Learnings"
-    base = f"{header}\n- **old** (2026-06-01): short\n"
-    big = "y" * (ENTRY_MAX_CHARS + 50)
-    current = f"{header}\n- **old** (2026-06-01): short\n- **new** (2026-06-13): {big}\n"
-    bad = new_over_budget(current, base, header)
-    assert len(bad) == 1
-
-
-def test_new_over_budget_ignores_unchanged_base_oversize():
-    header = "## Learnings"
-    big = "y" * (ENTRY_MAX_CHARS + 50)
-    base = f"{header}\n- **legacy** (2026-01-01): {big}\n"
-    current = base  # same oversize entry, untouched
-    assert new_over_budget(current, base, header) == []
-
-
-def test_new_over_budget_ignores_new_but_compliant():
-    header = "## Learnings"
-    base = f"{header}\n- **old** (2026-06-01): short\n"
-    current = base + "- **new** (2026-06-13): a tidy one-line pointer\n"
-    assert new_over_budget(current, base, header) == []
-
-
-def test_new_over_budget_does_not_skip_on_incidental_bold_collision():
-    # Regression for the anchor false-match hole: an unrelated BASE entry that
-    # incidentally quotes "**Run-ID:**" in its prose must not let a NEW
-    # over-budget entry that quotes the same incidental text escape the
-    # length check by looking like "an edit of" that base entry.
-    header = "## Learnings"
-    base = (
-        f"{header}\n"
-        "- (2026-07-19) iterate/F3+F11 — emits the `- **Run-ID:** <run_id>` "
-        "line that F11 resolves through.\n"
-    )
-    big = "y" * (ENTRY_MAX_CHARS + 50)
-    current = (
-        base
-        + f"- (2026-09-12) iterate — an unrelated new learning that also "
-        f"quotes **Run-ID:** in passing: {big}\n"
-    )
-    bad = new_over_budget(current, base, header)
-    assert len(bad) == 1
 
 
 # --- claude_md_over_growth (CLAUDE.md net-growth rule) -----------------------

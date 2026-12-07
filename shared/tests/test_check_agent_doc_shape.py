@@ -1,8 +1,8 @@
 """Tests for ``shared/scripts/tools/check_agent_doc_shape.py``.
 
-Covers both modes: full-corpus (file-only, no git) and forward-only (git base
-diff — the path the F11 verifier reuses), the no-git no-op, and the ``main()``
-CLI surfaces (exit codes + messages).
+Covers both modes: full-corpus (every waiting note and every list line dated
+after the lists closed) and forward-only (git base diff, the path the F11
+verifier reuses), the no-git no-op, and the ``main()`` CLI surfaces.
 """
 
 from __future__ import annotations
@@ -21,6 +21,8 @@ for _p in (str(_SHARED_SCRIPTS), str(_SHARED_SCRIPTS / "tools")):
 from tools.check_agent_doc_shape import find_violations, main  # noqa: E402
 from test_hygiene import skip_or_fail_on_missing_binary  # noqa: E402
 
+pytestmark = pytest.mark.covers("FR-01.11")
+
 _GIT_HINT = "git not on PATH — CI provisions it via actions/checkout"
 
 _CANON = "- **iterate-2026-07-01-x** (2026-07-01): Component — a real thing. → decision_log (Run-ID)"
@@ -38,29 +40,33 @@ def _write_docs(project_root: Path, arch_updates: str = "") -> None:
     )
 
 
+def _note(project_root: Path, text: str) -> None:
+    folder = project_root / ".shipwright" / "agent_docs" / "decision-drops" / "bullets"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "architecture--k--aaaaaaaa--bbbbbbbb.md").write_text(text + "\n", encoding="utf-8")
+
+
 # --- full-corpus mode (no git needed) ---------------------------------------
 
 
-def test_full_corpus_flags_noncanonical(tmp_path: Path):
-    _write_docs(tmp_path, arch_updates=f"{_NONCANON}\n")
+def test_full_corpus_flags_a_noncanonical_note(tmp_path: Path):
+    _write_docs(tmp_path)
+    _note(tmp_path, _NONCANON)
     violations, base = find_violations(tmp_path, full_corpus=True)
     assert base is None
-    assert any("Architecture Updates" in header for _f, header, _m in violations)
+    assert [header for _f, header, _m in violations] == ["## Architecture Updates"]
 
 
 def test_full_corpus_clean_when_compliant(tmp_path: Path):
-    _write_docs(tmp_path, arch_updates=f"{_CANON}\n")
-    violations, _ = find_violations(tmp_path, full_corpus=True)
-    assert violations == []
+    _write_docs(tmp_path)
+    _note(tmp_path, _CANON)
+    assert find_violations(tmp_path, full_corpus=True)[0] == []
 
 
-def test_full_corpus_exempts_precutoff(tmp_path: Path):
-    _write_docs(
-        tmp_path,
-        arch_updates="- **Campaign X** (2026-05-01): legacy. → decision_log (Run-ID)\n",
-    )
+def test_full_corpus_refuses_a_list_line_dated_after_the_lists_closed(tmp_path: Path):
+    _write_docs(tmp_path, arch_updates=f"{_CANON.replace('2026-07-01', '2027-01-02')}\n")
     violations, _ = find_violations(tmp_path, full_corpus=True)
-    assert violations == []  # dated < enforced_from → grandfathered
+    assert len(violations) == 1 and "write_doc_bullet.py" in violations[0][2]
 
 
 # --- forward-only mode (git base) -------------------------------------------
@@ -110,7 +116,8 @@ def test_forward_only_no_git_is_noop(tmp_path: Path):
 
 @pytest.mark.covers("FR-01.11")
 def test_cli_all_flags_and_exits_1(tmp_path: Path, monkeypatch, capsys):
-    _write_docs(tmp_path, arch_updates=f"{_NONCANON}\n")
+    _write_docs(tmp_path)
+    _note(tmp_path, _NONCANON)
     monkeypatch.setattr(
         sys, "argv", ["check_agent_doc_shape.py", "--project-root", str(tmp_path), "--all"]
     )
@@ -136,14 +143,16 @@ def test_cli_no_git_base_skips(tmp_path: Path, monkeypatch, capsys):
     assert "no git base resolvable" in capsys.readouterr().out
 
 
-def test_cli_invalid_since_exits_2(tmp_path: Path, monkeypatch, capsys):
-    _write_docs(tmp_path)
-    monkeypatch.setattr(
-        sys, "argv",
-        ["check_agent_doc_shape.py", "--project-root", str(tmp_path), "--all", "--since", "nope"],
-    )
-    assert main() == 2
-    assert "invalid --since" in capsys.readouterr().out
+@pytest.mark.covers("FR-01.11/AC117")
+def test_forward_only_refuses_a_removed_list_that_a_stale_branch_brings_back(tmp_path: Path):
+    skip_or_fail_on_missing_binary("git", _GIT_HINT)
+    repo = _base_repo(tmp_path, arch_updates="")
+    arch = repo / ".shipwright" / "agent_docs" / "architecture.md"
+    arch.write_text("# Architecture\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "list removed")
+    arch.write_text(f"# Architecture\n\n## Architecture Updates\n\n{_CANON}\n", encoding="utf-8")
+    violations, _ = find_violations(repo)
+    assert len(violations) == 1 and "write_doc_bullet.py" in violations[0][2]
 
 
 @pytest.mark.covers("FR-01.11/AC117")

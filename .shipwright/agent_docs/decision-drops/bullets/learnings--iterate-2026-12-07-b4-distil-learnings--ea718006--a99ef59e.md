@@ -1,0 +1,1 @@
+- (2026-12-07) iterate — before removing a module's private helper, search the tests for the bare name, not only the module-qualified one: a second test imported it and failed only in a wider run.

@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "601 bullets with one disposition each (checked against the base document), no dated list left, both documents under 80,000 bytes, AC128 added and tested, ceiling blocking in this repository only."},
+ {"name": "Error Handling", "verdict": "pass", "note": "An unreadable base note is reported as a violation (tested); no git base stays a visible skip as before; the ceiling exit codes are unchanged."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No network, no secrets, no private repository text. External reviewers got only the unit spec, the mini-plan and the brief."},
+ {"name": "Test Quality", "verdict": "pass", "note": "A customer-shaped project with long and odd old entries is exercised in both modes and through the finishing wrappers, with byte comparison; a new bad note, a copied note, a returned list and the both-anchors placement are covered."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "The checks read less than before; the conventions document shrinks from 260 KB to 34 KB."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Dead functions removed with their tests; new test files under 300 lines; no baseline entry raised."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Note writer to budget and shape reader checked with the real writer; the WebUI reader of the removed sections returns nothing for an absent heading (read in its source, its tests not run)."}
+]}

@@ -1311,6 +1311,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1b-note-panel)
 - (E) [AC127] Given the conversion panel asks its reviewers, when the permission on the main branch allows it, then GPT is asked through the Codex program on this computer and GLM through OpenRouter, the Codex program gets no way to read files, run commands, search the web or start other agents and gets nothing besides the question, an answer after which any other action shows up is thrown away and the test stays for later with that reason, and when the setup cannot be shown to be safe or ready nothing is sent to either reviewer and the person is told what to fix.
   (iterate-2026-12-07-panel-voices-codex)
+- (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
+  (iterate-2026-12-07-b4-distil-learnings)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

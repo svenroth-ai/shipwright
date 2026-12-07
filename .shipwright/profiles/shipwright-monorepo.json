@@ -122,7 +122,7 @@
     },
     {
       "id": "bloat-baseline-discipline",
-      "text": "A file that crosses its size limit is listed in shipwright_bloat_baseline.json before its change merges, the current value of an existing entry is never raised, and the pre-commit hook is never bypassed with --no-verify.",
+      "text": "A file that crosses its size limit is listed in shipwright_bloat_baseline.json before its change merges, the current value of an existing entry is raised only with a bloat-exception ADR, and the pre-commit hook is never bypassed with --no-verify.",
       "why": "The baseline records files grandfathered at one moment; raising an entry hides growth instead of stopping it.",
       "enforcement": "prompt-only (mechanisable)",
       "note": "Only partly mechanised: the Stop hook of the rule bloat-stop-gate-new-crossings blocks a session on a new crossing, the pull request comment lists new and changed entries for the reviewer, and the Group H compliance audit (H1) reports a new crossing after merge without blocking. Nothing checks the entry's current value against the base, which would mechanise the second half; a hook cannot enforce that it is not skipped."

@@ -165,8 +165,7 @@ def _base_side_diagnostics(repo: Path) -> str:
         for name in [n for n in out.split(chr(0)) if n]:
             rc2, content, err2 = _run_git(repo, "show", f"{base}:{bdir}/{name}")
             lines.append(f"show {name} rc={rc2} len={len(content)} head={content[:60]!r} err={err2!r}")
-        txt = check_agent_doc_budget._base_text(repo, base, "conventions.md")
-        lines.append(f"_base_text len={len(txt)} tail={txt[-160:]!r}")
+        lines.append(f"new={[b.path.name for b in check_agent_doc_budget.waiting_notes(repo, base)]}")
     pend, skipped = doc_bullets.pending(repo)
     lines.append(f"pending={[(b.target, b.key, len(b.text)) for b in pend]} skipped={skipped}")
     return " | ".join(lines)
@@ -194,13 +193,6 @@ def test_pending_render_of_a_crlf_doc_stays_crlf(repo: Path) -> None:
     _bullet(repo, "iterate-2026-11-06-a")
     text = doc_bullets.effective_text(docs, "conventions.md")
     assert "iterate-2026-11-06-a" in text and text.count("\n") == text.count("\r\n")
-
-
-def test_budget_read_ignores_other_files_bullets(repo: Path) -> None:
-    (repo / ".shipwright" / "agent_docs" / "architecture.md").unlink()
-    _bullet(repo, "iterate-2026-11-06-a")  # a conventions bullet only
-    assert check_agent_doc_budget._read(repo, "architecture.md") is None
-    assert "iterate-2026-11-06-a" in check_agent_doc_budget._read(repo, "conventions.md")
 
 
 def test_architecture_doc_loaded_by_path_still_reads_pending_bullets(repo: Path) -> None:

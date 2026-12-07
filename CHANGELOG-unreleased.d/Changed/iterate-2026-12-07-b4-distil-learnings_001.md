@@ -1,0 +1,1 @@
+The finishing checks for the agent documents now judge only the notes waiting to be filed: a project that still holds the old dated lists is never failed for an old entry. The --since option of check_agent_doc_budget.py and check_agent_doc_shape.py is removed.

@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-b4-distil-learnings** (2026-12-07): Convention — The always-read agent documents of this repository stay under 80,000 bytes (the size ceiling is blocking here); the length and form checks judge waiting notes only. → decision_log (ADR via Run-ID: iterate-2026-12-07-b4-distil-learnings)

@@ -57,7 +57,8 @@ _BEGIN_RE = re.compile("^" + re.escape(BEGIN), re.MULTILINE)
 _END_RE = re.compile("^" + re.escape(END) + r"[ \t\r]*$", re.MULTILINE)
 _PLACEHOLDER_RE = re.compile(r"^[ \t]*" + re.escape(PLACEHOLDER) + r"[ \t]*(?=\r?$)", re.MULTILINE)
 _HEADING_RE = re.compile(r"^" + re.escape(HEADING) + r"[ \t]*(?=\r?$)", re.MULTILINE | re.IGNORECASE)
-_APPEND_BEFORE_RE = re.compile(r"^## [^\n]*(?:Updates|Learnings)[ \t\r]*$", re.MULTILINE)
+# A first placement goes before the fixed ``## Rules`` heading, or before an old dated list a project still holds.
+_APPEND_BEFORE_RE = re.compile(r"^## (?:Rules|Architecture Updates|Convention Updates|Learnings)[ \t\r]*$", re.MULTILINE)
 _IMPORTED_RE = re.compile(r"^## Imported from ", re.MULTILINE)  # adopt's verbatim section: never place the block in it
 
 
@@ -127,7 +128,7 @@ def apply_block(text: str, block: str) -> str:
         return head[:heading.end()] + nl + nl + block + (tail or nl)
     section = f"{HEADING}{nl}{nl}{block}{nl}{nl}"
     appended = _APPEND_BEFORE_RE.search(head)
-    if appended:  # before the sections that receive appended bullets
+    if appended:
         return head[:appended.start()] + section + head[appended.start():] + rest
     return head.rstrip("\r\n") + nl + nl + section.rstrip("\r\n") + nl + (nl + rest if rest else "")
 

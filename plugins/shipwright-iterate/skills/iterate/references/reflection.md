@@ -15,12 +15,11 @@ After completing work, reflect on what was learned during implementation.
 every future run. Detail lives ONCE in the ADR (decision-drop ≤500 chars/field +
 the `.shipwright/planning/adr/` spec folder); the note you write is a
 one-line pointer that waits in the doc inbox until the operator routes it. The ≤600-char rule is enforced **repo-agnostically** (this
-monorepo AND every adopted repo): the F11 verifier `check_agent_doc_budget` STOPs
-finalize on an over-budget NEW entry, and `shared/scripts/tools/check_agent_doc_budget.py`
-(SSoT `lib.agent_doc_budget`) runs the same check by hand. Learnings are a
-**date-lead one-liner, NOT a bold paragraph** (format below); the gate reads the
-date from a bare `(YYYY-MM-DD)` OR the run-id slug, so a bold-lead entry no longer
-slips the budget.
+monorepo AND every adopted repo): `write_doc_bullet.py` refuses a longer note, the
+F11 verifier `check_agent_doc_budget` STOPs finalize on an over-budget NEW note, and
+`shared/scripts/tools/check_agent_doc_budget.py` (SSoT `lib.agent_doc_budget`) runs
+the same check by hand. Learnings are a **date-lead one-liner, NOT a bold paragraph**
+(format below).
 
 ### For decisions (pattern chosen, convention corrected)
 Record the ADR as the **F3 decision-DROP** (`write_decision_drop.py`, keyed by

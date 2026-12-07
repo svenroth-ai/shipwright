@@ -1,0 +1,7 @@
+{"items": [
+  {"kind": "add", "owner_fr": "FR-01.11", "ac": "FR-01.11.AC128",
+   "new_text": "Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.",
+   "files": ["shared/scripts/tools/check_agent_doc_budget.py", "shared/scripts/tools/check_agent_doc_shape.py"]},
+  {"kind": "unchanged", "ac": "FR-01.11.AC117",
+   "files": ["shared/scripts/tools/check_agent_doc_shape.py"]}
+]}

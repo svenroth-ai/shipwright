@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 _ITERATE = Path(__file__).resolve().parent.parent / "skills" / "iterate"
 _F11 = _ITERATE / "references" / "F11.md"
 _F2 = _ITERATE / "references" / "F2.md"
@@ -65,17 +67,18 @@ def test_f11_defines_delivered_as_merged_and_kills_shoot_and_forget() -> None:
     assert "exit 1" not in zero
 
 
+@pytest.mark.covers("FR-01.11")
 def test_f2_requires_running_the_agent_doc_budget_lint_before_push() -> None:
-    """F2 must tell the agent to run the iterate-plugin agent-doc budget lint
-    locally before push — it is NOT in the shared/tests F0 run (the #213 gap)."""
+    """F2 must tell the agent to run the agent-doc budget check locally before
+    push: F2 writes the note after F0 has already run (the #213 gap)."""
     text = _F2.read_text(encoding="utf-8")
-    assert "test_agent_doc_entry_rules.py" in text
+    assert "check_agent_doc_budget.py --project-root" in text
     low = text.lower()
     assert "before push" in low or "before you push" in low, (
-        "F2.md must require running the budget lint BEFORE push."
+        "F2.md must require running the budget check BEFORE push."
     )
     assert "shared/tests" in text and "f0" in low, (
-        "F2.md must explain WHY (the gate is outside the shared/tests F0 run)."
+        "F2.md must explain WHY (F0 runs before F2 writes)."
     )
 
 

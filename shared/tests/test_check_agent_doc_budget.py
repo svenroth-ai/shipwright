@@ -1,7 +1,9 @@
 """Tests for ``shared/scripts/tools/check_agent_doc_budget.py``.
 
-Covers both modes: full-corpus (file-only, no git) and forward-only (git base
-diff — the path the F11 verifier reuses), plus the no-git no-op behaviour.
+Covers both modes: full-corpus (every waiting note) and forward-only (git base
+diff, the path the F11 verifier reuses), the no-git no-op, and the CLAUDE.md
+growth rule. What a doc file already holds is not judged
+(``test_agent_doc_gates_old_lists.py``).
 """
 
 from __future__ import annotations
@@ -10,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SHARED_SCRIPTS = _REPO_ROOT / "shared" / "scripts"
 for _p in (str(_SHARED_SCRIPTS), str(_SHARED_SCRIPTS / "tools")):
@@ -17,8 +21,11 @@ for _p in (str(_SHARED_SCRIPTS), str(_SHARED_SCRIPTS / "tools")):
         sys.path.insert(0, _p)
 
 from lib.agent_doc_budget import CLAUDE_MD_MAX_NEW_LINES, ENTRY_MAX_CHARS  # noqa: E402
+from tools import check_agent_doc_budget  # noqa: E402
 from tools.check_agent_doc_budget import find_violations, main, resolve_base  # noqa: E402
 from test_hygiene import skip_or_fail_on_missing_binary  # noqa: E402
+
+pytestmark = pytest.mark.covers("FR-01.11")
 
 _GIT_HINT = "git not on PATH — CI provisions it via actions/checkout"
 _BIG = "y" * (ENTRY_MAX_CHARS + 50)
@@ -37,82 +44,86 @@ def _write_docs(project_root: Path, learnings_body: str) -> None:
     )
 
 
-# --- full-corpus mode (no git needed) ---------------------------------------
-
-
-def test_full_corpus_flags_oversize_dated_entry(tmp_path: Path):
-    _write_docs(tmp_path, f"- (2026-06-13) iterate — {_BIG}")
-    violations, base = find_violations(tmp_path, full_corpus=True)
-    assert base is None
-    assert any("Learnings" in header for _f, header, _m in violations)
-
-
-def test_full_corpus_clean_when_compliant(tmp_path: Path):
-    _write_docs(tmp_path, "- (2026-06-13) iterate — a tidy one-line rule. → run_id")
-    violations, _ = find_violations(tmp_path, full_corpus=True)
-    assert violations == []
-
-
-def test_full_corpus_exempts_undated(tmp_path: Path):
-    _write_docs(tmp_path, f"- a legacy rule with no parenthesised date {_BIG}")
-    violations, _ = find_violations(tmp_path, full_corpus=True)
-    assert violations == []
-
-
-# --- forward-only mode (git base) -------------------------------------------
+def _note(project_root: Path, text: str, nonce: str = "bbbbbbbb") -> None:
+    folder = project_root / ".shipwright" / "agent_docs" / "decision-drops" / "bullets"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"learnings--k--aaaaaaaa--{nonce}.md").write_text(f"- {text}\n", encoding="utf-8")
 
 
 def _git(repo: Path, *args: str) -> None:
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
 
 
-def test_forward_only_flags_only_new_oversize(tmp_path: Path):
-    skip_or_fail_on_missing_binary("git", _GIT_HINT)
-    repo = tmp_path / "repo"
-    repo.mkdir()
+def _commit_all(repo: Path) -> None:
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@t")
     _git(repo, "config", "user.name", "t")
-    # Base commit: a compliant Learnings entry.
-    _write_docs(repo, "- (2026-06-01) iterate — base rule. → run_id")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "base")
+
+
+# --- full-corpus mode (no git needed) ---------------------------------------
+
+
+def test_full_corpus_flags_an_oversize_note(tmp_path: Path):
+    _note(tmp_path, f"(2026-06-13) iterate — {_BIG}")
+    violations, base = find_violations(tmp_path, full_corpus=True)
+    assert base is None
+    assert [header for _f, header, _m in violations] == ["## Learnings"]
+
+
+def test_full_corpus_clean_when_compliant(tmp_path: Path):
+    _note(tmp_path, "(2026-06-13) iterate — a tidy one-line rule. → run_id")
+    assert find_violations(tmp_path, full_corpus=True)[0] == []
+
+
+# --- forward-only mode (git base) -------------------------------------------
+
+
+def test_forward_only_flags_only_a_new_oversize_note(tmp_path: Path):
+    skip_or_fail_on_missing_binary("git", _GIT_HINT)
+    repo = tmp_path / "repo"
+    _write_docs(repo, "- (2026-06-01) iterate — base rule. → run_id")
+    _note(repo, f"(2026-06-01) iterate — already waiting {_BIG}", "11111111")
+    _commit_all(repo)
     base = resolve_base(repo)  # resolves against 'main'/'master'
     assert base is not None
-    # Working-tree change: add a NEW oversize entry INTO the Learnings section.
-    conv = repo / ".shipwright" / "agent_docs" / "conventions.md"
-    text = conv.read_text(encoding="utf-8")
-    conv.write_text(
-        text.replace(
-            "\n## Convention Updates",
-            f"- (2026-06-13) iterate — {_BIG}\n\n## Convention Updates",
-        ),
-        encoding="utf-8",
-    )
+    assert find_violations(repo) == ([], base)
+    _note(repo, f"(2026-06-13) iterate — {_BIG}", "22222222")
     violations, resolved = find_violations(repo)
     assert resolved == base
-    assert len(violations) == 1 and "Learnings" in violations[0][1]
+    assert len(violations) == 1 and "22222222" in violations[0][2]
 
 
-def test_forward_only_ignores_untouched_legacy_oversize(tmp_path: Path):
+def test_a_second_file_with_the_text_of_a_base_note_is_still_new(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = tmp_path / "repo"
-    repo.mkdir()
-    _git(repo, "init", "-q")
-    _git(repo, "config", "user.email", "t@t")
-    _git(repo, "config", "user.name", "t")
-    # Base already contains an oversize entry (legacy junk).
-    _write_docs(repo, f"- (2026-06-01) iterate — {_BIG}")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "base")
-    # No working-tree change → the legacy oversize entry must NOT block.
+    _write_docs(repo, "")
+    _note(repo, f"(2026-06-01) iterate — {_BIG}", "11111111")
+    _commit_all(repo)
+    _note(repo, f"(2026-06-01) iterate — {_BIG}", "22222222")
     violations, _ = find_violations(repo)
-    assert violations == []
+    assert len(violations) == 1 and "22222222" in violations[0][2]
+
+
+def test_an_unreadable_base_note_is_reported_not_passed(tmp_path: Path, monkeypatch):
+    skip_or_fail_on_missing_binary("git", _GIT_HINT)
+    repo = tmp_path / "repo"
+    _write_docs(repo, "")
+    _commit_all(repo)
+    _note(repo, "(2026-06-13) iterate — fine")
+
+    def _broken(*_args):
+        raise check_agent_doc_budget.GitReadError("boom")
+
+    monkeypatch.setattr(check_agent_doc_budget, "files_at", _broken)
+    violations, _ = find_violations(repo)
+    assert len(violations) == 1 and "could not be read" in violations[0][2]
 
 
 def test_forward_only_no_git_is_noop(tmp_path: Path):
     # A non-git directory → no base → no violations (skipped).
-    _write_docs(tmp_path, f"- (2026-06-13) iterate — {_BIG}")
+    _note(tmp_path, f"(2026-06-13) iterate — {_BIG}")
     violations, base = find_violations(tmp_path)
     assert base is None and violations == []
 
@@ -203,17 +214,10 @@ def test_claude_md_replaced_by_directory_skipped(tmp_path: Path):
 def test_claude_md_growth_opt_out_param(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     # check_claude_md=False (the env-override path in CLI/verifier) skips ONLY
-    # the growth rule — entry budgets still enforced.
+    # the growth rule — note budgets still enforced.
     repo = _growth_repo(tmp_path, base_lines=10)
     _grow_claude_md(repo, CLAUDE_MD_MAX_NEW_LINES + 20)
-    conv = repo / ".shipwright" / "agent_docs" / "conventions.md"
-    conv.write_text(
-        conv.read_text(encoding="utf-8").replace(
-            "\n## Convention Updates",
-            f"- (2026-06-13) iterate — {_BIG}\n\n## Convention Updates",
-        ),
-        encoding="utf-8",
-    )
+    _note(repo, f"(2026-06-13) iterate — {_BIG}")
     violations, _ = find_violations(repo, check_claude_md=False)
     assert len(violations) == 1 and "Learnings" in violations[0][1]
 

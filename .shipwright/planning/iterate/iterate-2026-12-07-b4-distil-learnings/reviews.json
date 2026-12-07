@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-b4-distil-learnings",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:42:59.446012+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Define grandfathering by line identity within the closed-list sections at the merge base (e.g., normalize whitespace/prefix before comparing), and document the union-merge reintroduction case in the triage card.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "Grep managed-project configs and any published plugin interface docs for the flag names before deletion; if they appear, keep a deprecated no-op shim for one release or note the breaking change explicitly.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach /",
+          "file": null,
+          "line": null,
+          "finding": "Have a human (or a second independent pass) sample-review deletions and spot-check rule folds against the acceptance-criteria ledger before commit; note the sampling in the ledger.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "Keep the proposals in the ledger/triage card only, or clearly fence them as non-normative until the operator decides.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Specify a deterministic order: first old-list heading in document order, else before `## Rules`; cover it in `test_agent_doc_gates_old_lists.py`.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency /",
+          "file": null,
+          "line": null,
+          "finding": "Confirm the test is wired into CI and update its expectations for blocking mode in the same commit.  Overall assessment: The approach is sound and the AC128/AC117 tension is handled thoughtfully; the main gaps are the fragility of text-based grandfathering and the lack of a stated human review step over 601 runner-made dispositions. Revise before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T19:37:18.904277+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case / Severity: medium** — Grandfathering by \"new against the merge base by text\" is fragile. A line that exists in the base, gets deleted by a distillation commit, and is then reintroduced by a union merge or cherry-pick will look *new* by text but was \"already there\" historically. Conversely, an old line reworded to dodge the text-match defeats the grandfather intent.\n  **Suggestion:** Define grandfathering by line identity within the closed-list sections at the merge base (e.g., normalize whitespace/prefix before comparing), and document the union-merge reintroduction case in the triage card.\n\n- **Category: risk / Severity: medium** — Deleting `--since` and the dead functions assumes no external caller. If any managed project's iterate config or a customer's wrapper invokes these checks with `--since`, removal breaks them at upgrade.\n  **Suggestion:** Grep managed-project configs and any published plugin interface docs for the flag names before deletion; if they appear, keep a deprecated no-op shim for one release or note the breaking change explicitly.\n\n- **Category: approach / Severity: medium** — The 15-batch runner distillation (601 bullets → dispositions) has no stated review step. 40 runs \"opened and compared\" is good, but the 144→70 rule folds and 433 deletions are judgment calls riding on runner output alone. A silent bad deletion loses a real convention; a bad fold can mangle a rule's meaning.\n  **Suggestion:** Have a human (or a second independent pass) sample-review deletions and spot-check rule folds against the acceptance-criteria ledger before commit; note the sampling in the ledger.\n\n- **Category: risk / Severity: low** — Writing the 3 constitution proposals \"marked pending in the document\" while constitution editing is declared out of scope blurs the boundary. If the shipped doc includes pending proposals, customers see speculative text in a document the unit is supposed to be cleaning.\n  **Suggestion […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding** The plan uses merge-base comparison for pending notes and retains `new_dated`, but it does not specify how full mode handles a missing merge base. Treating every dated line as new would fail legacy projects under AC128. Skipping the comparison could let a new dated line through under AC117.  \n   **Suggestion** Define the baseline for both modes and the behavior when it is unavailable. Test the same legacy document with and without an added dated bullet through the F11 wrappers, including the missing-baseline case.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** Removing `--since` changes the shipped CLI. A wrapper, hook, or CI job that still passes it would fail at argument parsing before either gate runs.  \n   **Suggestion** Search both commands’ call sites across the repository and shipped plugin templates. Update callers that ship together and retain compatibility if supported callers can upgrade independently.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** Comparing inbox notes by text leaves the identity of a pending note ambiguous. A newly added file that copies the text of a baseline note can be skipped, even when the copied text is over budget or malformed.  \n   **Suggestion** Determine whether a note is pending from its path and content relative to the baseline, unless the inbox explicitly treats identical text as the same note. Add a regression case for a new file containing the same invalid text as a baseline file.\n\n4. **Category** edge-case · **Severity** low  \n   **Finding** First placement is ambiguous when a document contains both an old list heading and `## Rules`. If the renderer always prefers `## Rules`, an earlier legacy list can still precede the generated block.  \n   **Suggestion** Insert before the earliest recognized top-level anchor and test a document containing both headings. Preserve the current replacement behavior for an existing  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:44:50.893611+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:44:51.015228+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": null,
+          "line": null,
+          "finding": "The diff contains no change to this repository's own `.shipwright/agent_docs/architecture.md` / `conventions.md` (the actual distillation of the 601 learnings), no committed disposition ledger, and no deletion of the one-time distillation tool (`scripts/distil_agent_doc.py`) or its tests. Three acceptance criteria (\"every bullet has exactly one disposition in the committed ledger\", \"both documents hold no dated bullet\", \"the one-time distillation tools and their tests are removed\") are only indirectly witnessed by the new `test_agent_docs_this_repo.py` asserts. If the doc edits / ledger / tool deletion live in a different commit, that must be stated; as presented, the ACs are not implemented here.",
+          "suggestion": "Include the doc distillation, the ledger file, and the removal of `distil_agent_doc.py` + its tests in this change set (or point to the commits that carry them).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": null,
+          "line": null,
+          "finding": "When the git base cannot be read, the shape gate silently drops all waiting notes and passes with zero violations. That is correct when the budget gate runs alongside (it reports the read failure), but the shape CLI is a standalone tool (\"gives you the same check by hand\") — run alone, an unreadable base yields a clean exit 0 with no indication, a fail-open path the old code explicitly avoided (\"reported once, by the closed-list check below\").",
+          "suggestion": "Emit the read-failure as a violation (or at least a stderr warning) in the shape tool itself instead of relying on the sibling gate to surface it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression |",
+          "file": null,
+          "line": null,
+          "finding": "Several public exports were removed in one step: `over_budget`, `new_over_budget`, `non_canonical`, `new_non_canonical`, `ENFORCED_FROM`, `SHAPE_SECTIONS`, `fold_named`, `_read`, `_base_text`, and the `--since` CLI flags on both tools. Any consumer not visible in the diff (adopted-repo scripts, docs snippets, wrapper tooling pinned to the plugin cache) that imports these breaks at import time. The diff shows the in-repo callers updated, but nothing proves the set of callers is closed.",
+          "suggestion": "Confirm via a repo-wide (and shipped-plugin) grep that no remaining importer exists; if the removal is intentional, a short removal note in the docs that still referenced `--since` (none seen, but the F2.md command block was rewritten) suffices.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Base-vs-new identity is now exact `(filename, exact text)`. A pending note that is shortened (a legitimate compaction edit of an already-committed inbox note) becomes \"new\" and is length-judged — harmless — but the reverse also holds: a base note whose text was truncated differently or that was renamed while keeping identical text is treated as old regardless of content. This is a behavior change from the previous anchor-based diff; it matches the new tests, so this is acceptable, but worth noting that a reworded note at the same key is now always re-judged, which is stricter than the old forward-only contract (\"a compacting edit that keeps the anchor is not flagged\").",
+          "suggestion": "Confirm this stricter semantics is intended; the docs still describe forward-only as \"not already at the git base\", which matches.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T19:44:50.627402+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: medium | File: diff (whole)\n  Finding: The diff contains no change to this repository's own `.shipwright/agent_docs/architecture.md` / `conventions.md` (the actual distillation of the 601 learnings), no committed disposition ledger, and no deletion of the one-time distillation tool (`scripts/distil_agent_doc.py`) or its tests. Three acceptance criteria (\"every bullet has exactly one disposition in the committed ledger\", \"both documents hold no dated bullet\", \"the one-time distillation tools and their tests are removed\") are only indirectly witnessed by the new `test_agent_docs_this_repo.py` asserts. If the doc edits / ledger / tool deletion live in a different commit, that must be stated; as presented, the ACs are not implemented here.\n  Suggestion: Include the doc distillation, the ledger file, and the removal of `distil_agent_doc.py` + its tests in this change set (or point to the commits that carry them).\n\n- Category: bug | Severity: medium | File: shared/scripts/tools/check_agent_doc_shape.py (find_violations, `except GitReadError: notes = []  # reported by the budget gate`)\n  Finding: When the git base cannot be read, the shape gate silently drops all waiting notes and passes with zero violations. That is correct when the budget gate runs alongside (it reports the read failure), but the shape CLI is a standalone tool (\"gives you the same check by hand\") — run alone, an unreadable base yields a clean exit 0 with no indication, a fail-open path the old code explicitly avoided (\"reported once, by the closed-list check below\").\n  Suggestion: Emit the read-failure as a violation (or at least a stderr warning) in the shape tool itself instead of relying on the sibling gate to surface it.\n\n- Category: regression | Severity: low | File: shared/scripts/lib/agent_doc_budget.py, agent_doc_shape.py, doc_bullets.py, check_agent_doc_budget.py\n  Finding: Several public exports were removed in one step: `over_budget`, `new […truncated]\n\n[openai] 1. **Category** spec · **Severity** high  \n   **File:line** `shared/tests/test_agent_docs_this_repo.py:33`  \n   **Finding** The diff adds a test requiring the history lists to be gone, but it contains no changes to either agent document and no disposition ledger. It also contains no deletion of `scripts/distil_agent_doc.py` or the one-time distillation tests. The supplied changes therefore leave the core distillation work undelivered.  \n   **Suggestion** Commit the ledger with exactly one disposition per learning, update both documents, and remove the one-time tooling and its tests. Verify the generated block and both document sizes with the repository’s blocking configuration.\n\n2. **Category** spec · **Severity** medium  \n   **File:line** `shared/scripts/tools/check_agent_doc_shape.py:80`  \n   **Finding** AC128 says a project must never fail for an entry it already had. In `--all` mode, `base` is `None` and the closed-list check uses the bullet’s date as a proxy for when it was added. An unchanged, committed entry dated after the closure cutoff still fails. The new compatibility test uses July 2026 entries, so it misses this case.  \n   **Suggestion** Compare closed lists against a git baseline when one is available, including in `--all` mode. When no baseline is available, report that the closed-list comparison was skipped and continue checking waiting notes. Add a test with a committed, unchanged entry dated after the cutoff.\n\n3. **Category** bug · **Severity** medium  \n   **File:line** `shared/scripts/tools/check_agent_doc_shape.py:76`  \n   **Finding** The standalone shape CLI swallows `GitReadError` from `waiting_notes` and relies on the separate budget gate to report it. If the base inbox read fails but the closed-list reads succeed, the CLI can return exit 0 without validating any waiting notes.  \n   **Suggestion** Report the inbox read failure from the shape CLI and return a nonzero status. Add a test that makes the base inbox read fail while lea […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:44:50.764412+00:00",
+      "disposition": "closed by reason_code delegated-to-orchestrator",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:42:57.729187+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T19:36:39.816653+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -283,5 +283,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Reviewers decide waiting doc notes at a release](iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md)
 - [The architecture document states what holds now (agent-docs B2)](iterate-2026-12-07-b2-distil-architecture.md)
 - [The conventions document states the rules in force (agent-docs B3)](iterate-2026-12-07-b3-distil-conventions.md)
+- [The dated lists are gone and the size ceiling is required here (agent-docs B4)](iterate-2026-12-07-b4-distil-learnings.md)
 - [Test-removal units are judged by code on the main branch, never by the unit that removes](iterate-2026-12-07-g13-wave-report-test-removal-units.md)
 - [The panel asks GPT through a Codex program that has no tool](iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md)
