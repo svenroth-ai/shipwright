@@ -16,6 +16,11 @@ where ``<anchor>`` is a run_id (``iterate-YYYY-MM-DD-slug``, the F2 form) OR an
 non-dup entry, now emitted in this same canonical form). Anchors that are neither
 (Campaign, sub_iterate, a free-text title) are rejected.
 
+Since agent-docs B1 the three lists take NO new dated bullet at all: notes wait in
+the doc inbox (``write_doc_bullet.py``) and a release routes them. The shape rule
+below judges the waiting notes; :func:`new_dated` refuses a dated bullet that
+appears in a doc file itself (an old plugin, a hand edit, a union merge).
+
 Scope: only the TWO ``…Updates`` sections are shape-governed. ``## Learnings``
 (conventions.md) uses a different date-first grammar
 (``- (YYYY-MM-DD) <phase> — <rule>. → …``) and is deliberately excluded — its
@@ -30,6 +35,7 @@ gate exactly.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import date
 
 from .agent_doc_budget import entry_anchor, entry_date, iter_entries
@@ -97,6 +103,37 @@ def render_canonical_bullet(
 
 def _fmt(entry: str) -> str:
     return entry.splitlines()[0][:100] if entry else "(empty)"
+
+
+# Full-corpus cutoff for the "no new dated bullet" rule; entries before it are the old stock. A week
+# after the change, because branches in flight still carry the old instructions.
+CLOSED_FROM = date(2026, 12, 14)
+
+
+def new_dated(current_text: str, base_text: str, section_header: str) -> list[str]:
+    """The dated bullets the section GAINED: counted per date, so rewording an existing line is not new
+    and one more line of any date (a union merge included) is. Names the lines whose text changed."""
+    old = [e for e in iter_entries(base_text, section_header) if entry_date(e)]
+    now = [e for e in iter_entries(current_text, section_header) if entry_date(e)]
+    excess = Counter(map(entry_date, now)) - Counter(map(entry_date, old))
+    same = Counter(old)
+    changed = []
+    for e in now:
+        if same[e]:
+            same[e] -= 1
+        else:
+            changed.append(e)
+    added = []
+    for e in reversed(changed):
+        if excess[entry_date(e)]:
+            excess[entry_date(e)] -= 1
+            added.append(_fmt(e))
+    return added[::-1]
+
+
+def dated_since(text: str, section_header: str, since: date = CLOSED_FROM) -> list[str]:
+    """Dated bullets of the section on/after ``since`` (full-corpus form of :func:`new_dated`)."""
+    return [_fmt(e) for e in iter_entries(text, section_header) if (entry_date(e) or date.min) >= since]
 
 
 def non_canonical(

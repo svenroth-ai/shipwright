@@ -38,6 +38,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.doc_bullets import TARGETS, effective_text, fold_named, pending  # noqa: E402
+from lib.git_blob import GitReadError, blob_at, blob_text, files_at  # noqa: E402
 from lib.agent_doc_budget import (  # noqa: E402
     CLAUDE_MD_MAX_NEW_LINES,
     ENTRY_MAX_CHARS,
@@ -73,19 +74,12 @@ def _read(project_root: Path, filename: str) -> str | None:
 
 
 def _base_text(project_root: Path, base: str, filename: str) -> str:
-    """The agent-doc file as it was at ``base`` ("" if absent / git failure), with the bullet
-    drops that were still pending AT ``base`` folded in -- the same view ``_read`` gives the branch."""
-    # cat-file, not show: `show <rev>:<path>` also stats the arg as a file and dies "Filename too long" on Windows
-    rc, out, _ = _run_git(project_root, "cat-file", "blob", f"{base}:{_AGENT_DOCS_REL}/{filename}")
-    text = out if rc == 0 else ""
-    bdir = f"{_AGENT_DOCS_REL}/decision-drops/bullets"
-    # Tree-ish form ``<base>:<dir>`` lists bare names: no pathspec / trailing-slash handling to differ per platform.
-    rc, names, _ = _run_git(project_root, "ls-tree", "--name-only", "-z", f"{base}:{bdir}")
-    items = []
-    for name in (n for n in names.split(chr(0)) if rc == 0 and n):
-        rc2, content, _ = _run_git(project_root, "cat-file", "blob", f"{base}:{bdir}/{name}")
-        if rc2 == 0:
-            items.append((name, content))
+    """The agent-doc file as it was at ``base`` ("" if absent), with the bullet drops that were still
+    pending AT ``base`` folded in -- the same view ``_read`` gives the branch. Paths are the project's,
+    which may be a subfolder. Raises :class:`GitReadError` when git cannot answer."""
+    text = blob_at(project_root, base, f"{_AGENT_DOCS_REL}/{filename}") or ""
+    items = [(path.rsplit("/", 1)[-1], blob_text(project_root, base, path))
+             for path in files_at(project_root, base, f"{_AGENT_DOCS_REL}/decision-drops/bullets/")]
     return fold_named(text, filename, items) if items else text
 
 
@@ -129,7 +123,12 @@ def find_violations(
         text = _read(project_root, filename)
         if text is None:
             continue
-        for v in new_over_budget(text, _base_text(project_root, base, filename), header, max_chars):
+        try:
+            base_text = _base_text(project_root, base, filename)
+        except GitReadError as exc:
+            violations.append((filename, header, f"the base copy could not be read, so nothing was compared: {exc}"))
+            continue
+        for v in new_over_budget(text, base_text, header, max_chars):
             violations.append((filename, header, v))
 
     # CLAUDE.md net-growth rule (forward-only ONLY — growth is a diff concept).
@@ -139,8 +138,11 @@ def find_violations(
     if check_claude_md:
         claude_path = project_root / "CLAUDE.md"
         if claude_path.is_file():
-            rc, base_claude, _ = _run_git(project_root, "show", f"{base}:CLAUDE.md")
-            if rc == 0:
+            try:
+                base_claude = blob_at(project_root, base, "CLAUDE.md")
+            except GitReadError:
+                base_claude = None
+            if base_claude is not None:
                 try:
                     current = claude_path.read_text(encoding="utf-8", errors="ignore")
                 except OSError:

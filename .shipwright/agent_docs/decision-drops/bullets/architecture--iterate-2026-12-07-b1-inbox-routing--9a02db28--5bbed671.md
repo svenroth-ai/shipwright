@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-b1-inbox-routing** (2026-12-07): Data-flow — doc notes are routed at release (lib/doc_inbox, tools/route_bullets.py): only answered notes change architecture.md / conventions.md; records live in decision-drops/routing/. → decision_log (ADR via Run-ID: iterate-2026-12-07-b1-inbox-routing)

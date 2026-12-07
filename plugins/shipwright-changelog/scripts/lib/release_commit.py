@@ -66,9 +66,9 @@ def _known_files(root: Path, specs: list[str]) -> list[str] | None:
 def release_paths_of(root: Path, state: dict[str, Any]) -> list[str]:
     """The paths the release itself changed beyond the fixed ones, from the run state: the drop files ``aggregate`` consumed and
     deleted (D22; a drop it could not delete is still on disk and is not the release's to commit) and the event files Step 5.5
-    wrote (``sync``, D23)."""
+    wrote (``sync``, D23), plus a backlog card file the doc inbox routing wrote (``aggregate``)."""
     gone = [p for p in state.get("consumed_drops", []) if not (root / p).exists()]
-    return [*gone, *state.get("events_pathspec", [])]
+    return [*gone, *state.get("events_pathspec", []), *state.get("routing_paths", [])]
 
 
 def commit_pathspec(root: Path, state: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:

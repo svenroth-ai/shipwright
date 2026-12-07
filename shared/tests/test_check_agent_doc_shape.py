@@ -7,6 +7,7 @@ CLI surfaces (exit codes + messages).
 
 from __future__ import annotations
 
+import pytest
 import subprocess
 import sys
 from pathlib import Path
@@ -107,13 +108,14 @@ def test_forward_only_no_git_is_noop(tmp_path: Path):
 # --- main() CLI surfaces -----------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.11")
 def test_cli_all_flags_and_exits_1(tmp_path: Path, monkeypatch, capsys):
     _write_docs(tmp_path, arch_updates=f"{_NONCANON}\n")
     monkeypatch.setattr(
         sys, "argv", ["check_agent_doc_shape.py", "--project-root", str(tmp_path), "--all"]
     )
     assert main() == 1
-    assert "non-canonical" in capsys.readouterr().out
+    assert "refused entry" in capsys.readouterr().out
 
 
 def test_cli_all_clean_exits_0(tmp_path: Path, monkeypatch, capsys):
@@ -142,3 +144,13 @@ def test_cli_invalid_since_exits_2(tmp_path: Path, monkeypatch, capsys):
     )
     assert main() == 2
     assert "invalid --since" in capsys.readouterr().out
+
+
+@pytest.mark.covers("FR-01.11/AC117")
+def test_forward_only_refuses_a_second_entry_under_an_existing_anchor(tmp_path: Path):
+    skip_or_fail_on_missing_binary("git", _GIT_HINT)
+    repo = _base_repo(tmp_path, arch_updates=f"{_CANON}\n")
+    arch = repo / ".shipwright" / "agent_docs" / "architecture.md"
+    arch.write_text(arch.read_text(encoding="utf-8") + f"{_CANON.replace('a real', 'another')}\n", encoding="utf-8")
+    violations, _ = find_violations(repo)
+    assert len(violations) == 1 and "write_doc_bullet.py" in violations[0][2]

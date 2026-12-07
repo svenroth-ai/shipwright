@@ -12,12 +12,15 @@ After completing work, reflect on what was learned during implementation.
 ## Actions (only if learnings exist — do not force entries)
 
 ### For decisions (pattern chosen, convention corrected)
-Use `write_decision_log.py` with `--architecture-impact convention` — creates a proper ADR and auto-appends to conventions.md.
+Use `write_decision_log.py` with `--architecture-impact convention` — creates a proper ADR and leaves a note in the doc inbox.
 
 ### For observations (gotchas, framework quirks, infra insights)
-Append directly to `.shipwright/agent_docs/conventions.md` under `## Learnings`:
-```
-- ({YYYY-MM-DD}) {phase} — {summary}
+Write the note into the doc inbox; never edit `conventions.md` (its `## Learnings` list is closed,
+and a release changes a doc only for notes the operator answered):
+```bash
+uv run "{plugin_root}/../../shared/scripts/tools/write_doc_bullet.py" --project-root "{project_root}" \
+  --target learnings --run-id "{phase}-{YYYY-MM-DD}-{short-slug}" \
+  --text "- ({YYYY-MM-DD}) {phase} — {summary}"
 ```
 
 ### For cross-project insights (only in main-conversation Skills, not in subagents)

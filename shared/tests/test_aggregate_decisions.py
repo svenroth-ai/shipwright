@@ -88,13 +88,16 @@ def test_authoring_date_preserved(tmp_path):
     assert "**Date:** 2025-01-02" in _log(tmp_path).read_text(encoding="utf-8")
 
 
-def test_architecture_impact_updates_architecture_md(tmp_path):
+@pytest.mark.covers("FR-01.11")
+def test_architecture_impact_goes_to_the_doc_inbox(tmp_path):
     _seed_log(tmp_path, "# Decision Log\n")
     arch = tmp_path / ".shipwright" / "agent_docs" / "architecture.md"
     arch.write_text("# Architecture\n", encoding="utf-8")
     _drop(tmp_path, "iterate-20260515-aaa", architecture_impact="component")
     aggregate(tmp_path)
-    assert "ADR-001" in arch.read_text(encoding="utf-8")
+    assert arch.read_text(encoding="utf-8") == "# Architecture\n"
+    notes = list((arch.parent / "decision-drops" / "bullets").glob("architecture--ADR-001--*.md"))
+    assert len(notes) == 1
 
 
 def test_drop_dir_resolves_the_calling_checkout_not_main(git_origin_repo, make_worktree):

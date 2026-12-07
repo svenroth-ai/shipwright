@@ -27,6 +27,7 @@ from .release_runner import Recorder, uv_script  # noqa: E402
 
 AUTONOMOUS = ("autonomous", "unattended")
 DROP_DIR = ".shipwright/agent_docs/decision-drops"
+INBOX_DIRS = ("bullets", "routing")  # the doc inbox: a release may leave notes waiting there
 
 
 def _check(name: str, ok: bool, detail: str) -> dict[str, Any]:
@@ -84,7 +85,8 @@ def verify(rec: Recorder, plugin_root: Path, *, version: str, state: dict[str, A
                                      "-e", f'"detail":"v{version} ', "HEAD", "--", *("shipwright_events.jsonl", ".shipwright/events")])  # one event line, in the log or in a run's drop
     checks.append(_check("event_committed", event.exit == 0, f"phase_completed v{version} in HEAD" if event.exit == 0 else "no committed phase_completed event"))
     drops = sorted(str(p.relative_to(root / DROP_DIR).as_posix()) for p in (root / DROP_DIR).rglob("*")
-                   if p.is_file() and not p.name.lower().startswith(("readme", "index", ".git")) and not p.name.endswith(".tmp")) if (root / DROP_DIR).is_dir() else []
+                   if p.is_file() and not p.name.lower().startswith(("readme", "index", ".git")) and not p.name.endswith(".tmp")
+                   and p.relative_to(root / DROP_DIR).parts[0] not in INBOX_DIRS) if (root / DROP_DIR).is_dir() else []
     checks.append(_check("no_decision_drops", not drops, "none left" if not drops else f"left: {', '.join(drops[:5])}"))
     status = (release_status or "").lower()
     if pushed and local and pushed != local:  # U7: origin's tag is what was published; a local tag that differs is no answer

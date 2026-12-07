@@ -85,4 +85,4 @@ Probe on the real repository (grade plugin, CRLF checkout): 370 tests, 38 CRLF f
 
 - The analysis reads code and runs nothing; a test reached only dynamically is shielded, not removed.
 - A pull request from outside the campaign that merges between the last check and the merge is not seen by the check.
-- Acceptance criterion FR-01.11 AC117 was written in an unattended unit and is unconfirmed.
+- Acceptance criterion FR-01.11 AC121 was written in an unattended unit and is unconfirmed (renumbered twice because main took AC116 and AC117 first).

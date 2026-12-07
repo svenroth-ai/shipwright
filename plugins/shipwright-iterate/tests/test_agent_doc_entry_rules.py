@@ -143,24 +143,23 @@ def _seed_doc(proj: Path, filename: str, header: str) -> None:
     (doc / filename).write_text(f"# {filename}\n\n{header}\n", encoding="utf-8")
 
 
+@pytest.mark.covers("FR-01.11")
 @pytest.mark.parametrize("impact", sorted(REAL_IMPACTS))
 def test_writer_routes_per_impact_targets(tmp_path: Path, impact: str):
-    """write_decision_log._append_architecture_update lands the bullet in the
-    file + section IMPACT_TARGETS prescribes — and nowhere else. This pins the
+    """write_decision_log._append_architecture_update leaves a doc-inbox note for
+    the file IMPACT_TARGETS prescribes, and changes no document. This pins the
     producer's routing to the SSoT by behavior (no source coupling needed)."""
-    filename, header = IMPACT_TARGETS[impact]
+    filename, _header = IMPACT_TARGETS[impact]
     proj = tmp_path / "proj"
     # Seed BOTH docs so a mis-route would still find a writable target.
     _seed_doc(proj, "architecture.md", "## Architecture Updates")
     _seed_doc(proj, "conventions.md", "## Convention Updates")
-
-    target = write_decision_log._append_architecture_update(proj, 7, impact, "summary")
-    assert target == filename
-
     doc = proj / ".shipwright" / "agent_docs"
-    assert "ADR-007" in (doc / filename).read_text(encoding="utf-8")
-    other = "conventions.md" if filename == "architecture.md" else "architecture.md"
-    assert "ADR-007" not in (doc / other).read_text(encoding="utf-8")
+    before = {n: (doc / n).read_bytes() for n in ("architecture.md", "conventions.md")}
+
+    note = write_decision_log._append_architecture_update(proj, 7, impact, "summary")
+    assert Path(note).name.startswith(f"{filename[:-3]}--ADR-007--")
+    assert {n: (doc / n).read_bytes() for n in before} == before
 
 
 def test_writer_ignores_none_impact(tmp_path: Path):

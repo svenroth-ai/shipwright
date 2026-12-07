@@ -707,8 +707,8 @@ def check_architecture_documented(project_root: Path, run_id: str) -> CheckResul
     return CheckResult(
         name, False,
         f"{run_id} declares architecture_impact={real} but is NOT documented in "
-        f"its target doc(s) ({where}) — add a one-line bullet naming {run_id} + "
-        "what changed (or set architecture_impact=none if it was over-flagged)",
+        f"its target doc(s) ({where}) — write the note with write_doc_bullet.py (--run-id {run_id}), "
+        "never into the doc (or set architecture_impact=none if it was over-flagged)",
     )
 
 

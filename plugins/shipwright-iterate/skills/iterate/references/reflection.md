@@ -13,8 +13,8 @@ After completing work, reflect on what was learned during implementation.
 
 `conventions.md` is always-loaded Layer-1 context, so every entry costs tokens on
 every future run. Detail lives ONCE in the ADR (decision-drop ≤500 chars/field +
-the `.shipwright/planning/adr/` spec folder); the `conventions.md` entry is a
-one-line pointer. The ≤600-char rule is enforced **repo-agnostically** (this
+the `.shipwright/planning/adr/` spec folder); the note you write is a
+one-line pointer that waits in the doc inbox until the operator routes it. The ≤600-char rule is enforced **repo-agnostically** (this
 monorepo AND every adopted repo): the F11 verifier `check_agent_doc_budget` STOPs
 finalize on an over-budget NEW entry, and `shared/scripts/tools/check_agent_doc_budget.py`
 (SSoT `lib.agent_doc_budget`) runs the same check by hand. Learnings are a
@@ -27,19 +27,21 @@ Record the ADR as the **F3 decision-DROP** (`write_decision_drop.py`, keyed by
 `run_id`) with `--architecture-impact convention` — **not** `write_decision_log.py`.
 An iterate never appends to `decision_log.md` directly (two parallel worktrees would
 collide on the ADR number; the F11 verifier `check_iterate_no_direct_decision_log`
-fails the run if the commit touches it). Add the matching **one-line** pointer under
-`conventions.md ## Convention Updates` at **F2** (routing per `references/F2.md`); the
+fails the run if the commit touches it). Write the matching **one-line** convention
+note at **F2** (routing per `references/F2.md`); the
 `ADR-NNN` is assigned at `/shipwright-changelog` release. Put the substance in the ADR
 fields / `--spec-ref`, not in the bullet.
 
 ### For observations (gotchas, framework quirks, infra insights)
-Append ONE compact line to `.shipwright/agent_docs/conventions.md` under
-`## Learnings` — a single rule + an optional pointer, not a paragraph:
-```
-- ({YYYY-MM-DD}) {phase} — {one-line rule/gotcha}. [→ ADR-NNN / run_id]
+Write ONE compact note into the doc inbox (never edit `conventions.md`: its `## Learnings`
+list is closed) — a single rule + an optional pointer, not a paragraph:
+```bash
+uv run "{shared_root}/scripts/tools/write_doc_bullet.py" --project-root "{project_root}" \
+  --target learnings --run-id "{run_id}" \
+  --text "- ({YYYY-MM-DD}) {phase} — {one-line rule/gotcha}. [→ ADR-NNN / run_id]"
 ```
 If the learning won't fit one line, it is a **decision**: write an ADR (above)
-and leave a one-line pointer here.
+and leave a one-line note.
 
 ### For follow-ups — triage is for "later", NOT for tracking "now"
 

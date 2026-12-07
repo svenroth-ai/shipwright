@@ -367,17 +367,17 @@ uv run "{shared_root}/scripts/tools/write_decision_log.py" \
   --project-root "{project_root}"
 ```
 
-When `--architecture-impact` is not `none`, the script automatically appends an update note to `.shipwright/agent_docs/architecture.md` (for component/data-flow) or `.shipwright/agent_docs/conventions.md` (for convention).
+When `--architecture-impact` is not `none`, the script leaves a note in the doc inbox (`.shipwright/agent_docs/decision-drops/bullets/`); it does not edit `architecture.md` or `conventions.md`.
 
 ### Step 14a: Reflection — Capture Learnings
 
 Check for new patterns, gotchas, or corrections discovered during this section.
 - **Decisions** → use `write_decision_log.py` with `--architecture-impact convention`
-- **Observations** → append to `.shipwright/agent_docs/conventions.md` under `## Learnings`
-  Format: `- ({YYYY-MM-DD}) build — {summary}`
+- **Observations** → `uv run "{shared_root}/scripts/tools/write_doc_bullet.py" --project-root "{project_root}" --target learnings --run-id "build-{section_name}" --text "- ({YYYY-MM-DD}) build — {summary}"`
+  (never edit `conventions.md`); commit the written file with the section
 - If none: skip
 
-Note: Claude Code Memory is not available to subagents. Record learnings in conventions.md only.
+Note: Claude Code Memory is not available to subagents. Record learnings as doc-inbox notes only.
 
 ### Step 15: Update Section State
 

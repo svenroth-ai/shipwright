@@ -18,8 +18,9 @@ Step 4, is the ONE serialized point that assigns the sequential ``ADR-NNN``:
 Because numbering happens here — single-threaded, lock-held — two parallel
 iterates can never claim the same ADR number (``/shipwright-changelog`` runs against ONE checkout).
 
-Before the ADRs, pending architecture/convention bullet drops (``decision-drops/bullets/*.md``) are
-folded into their curated docs by ``lib.doc_bullets.fold``; the caller stages those docs too.
+Before the ADRs, the waiting notes of the doc inbox (``decision-drops/bullets/*.md``) are routed by
+``lib.doc_inbox.route``: only answered ones change a doc (the caller stages those docs too), the rest
+stay. Routing never fails the release. No bullet is appended to a doc here.
 
 Decision-drops are TRACKED (iterate-2026-08-08-track-decision-drops): the
 deletions this script makes on disk are not committed by this script — the
@@ -45,7 +46,7 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib import architecture_doc, doc_bullets  # noqa: E402
+from lib import architecture_doc, doc_inbox  # noqa: E402
 from lib.adr_supersede import add_entry, drop_targets, log_lock_path, mark_superseded, read_log, write_log  # noqa: E402
 from lib.adr_index import (  # noqa: E402,F401  (re-exports)
     ADR_INDEX_FILENAME,
@@ -61,7 +62,6 @@ from lib.derived_indexes import refresh_derived_indexes  # noqa: E402
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 from tools.write_decision_log import (  # noqa: E402
     DECISION_LOG_HEADER,
-    _append_architecture_update,
     format_entry,
     get_next_adr_number,
 )
@@ -125,6 +125,14 @@ def aggregate(
     dry_run: bool = False,
     lock_timeout_seconds: float = 10.0,
 ) -> dict:
+    """Fold every decision-drop, then route the doc inbox (after, so a fallback note is routed in the same release)."""
+    result = _fold_drops(project_root, dry_run=dry_run, lock_timeout_seconds=lock_timeout_seconds)
+    result["routing"] = doc_inbox.route(Path(project_root).resolve(), dry_run=dry_run)
+    result["errors"].extend(result["routing"]["warnings"])
+    return result
+
+
+def _fold_drops(project_root: Path | str, *, dry_run: bool, lock_timeout_seconds: float) -> dict:
     """Fold every decision-drop into ``decision_log.md``. Returns a summary."""
     project_root = Path(project_root).resolve()
     # ``dd`` and ``log_path`` are both TRACKED and ``project_root``-relative
@@ -152,13 +160,6 @@ def aggregate(
         result["errors"].extend(refresh_derived_indexes(project_root))
 
     if not dd.is_dir():
-        _refresh_index()
-        return result
-    bullets = doc_bullets.fold(project_root, dry_run=dry_run)
-    result["bullets_folded"] = bullets["folded"]
-    result["errors"].extend(bullets["errors"] + [f"bullets/{n}: kept, anchor already in doc with different text" for n in bullets["conflicts"]] + [f"bullets/{n}: ignored, not a parseable bullet file (BOM, wrapped or misnamed?)" for n in bullets.get("skipped", [])])
-    if bullets["errors"]:  # never fold ADRs over an unfolded bullet
-        result["bullets_failed"] = True
         _refresh_index()
         return result
 
@@ -214,14 +215,13 @@ def aggregate(
                 agent_docs = project_root / ".shipwright" / "agent_docs"
                 for offset, (drop_path, data) in enumerate(folded):
                     impact = data.get("architecture_impact", "none")
-                    # Canonical anchor = run_id: skip the dup ADR bullet when the F2 run_id bullet already documents this drop (only the rare undocumented drop gets a fallback ADR bullet).
+                    # Skip when the run's F2 note is waiting, routed or in the doc; only an undocumented drop gets a fallback note in the inbox.
                     documented = architecture_doc.run_id_documented_for_impact(
                         agent_docs, impact, (data.get("run_id") or "").strip())
                     if impact and impact != "none" and not documented:
                         summary = data.get("title") or data.get("decision", "")[:60]
-                        _append_architecture_update(
-                            project_root, next_num + offset, impact, summary,
-                            entry_date=data.get("date"),
+                        doc_inbox.add_note(
+                            project_root, impact, f"ADR-{next_num + offset:03d}", summary, data.get("date"),
                         )
                     try:
                         drop_path.unlink()
@@ -263,8 +263,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     prefix = "[dry-run] " if args.dry_run else ""
-    if summary.get("bullets_folded"):
-        print(f"{prefix}folded {summary['bullets_folded']} architecture/convention bullet(s)")
+    routing = summary.get("routing") or {}
+    keys = ("applied", "pending", "commit_paths", "warnings", "dry_run")
+    if any(routing.get(k) for k in keys[:4]):  # one machine line the release reads
+        print(f"ROUTING: {json.dumps({k: routing[k] for k in keys})}")
     if summary["aggregated"]:
         nums = ", ".join(f"ADR-{n:03d}" for n in summary["adr_numbers"])
         print(f"{prefix}aggregated {summary['aggregated']} decision-drop(s): {nums}")
@@ -281,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"KEPT-DROPS: {json.dumps(summary['kept_drops'])}")
     for err in summary["errors"]:
         print(f"WARNING: {err}", file=sys.stderr)
-    return 1 if summary.get("bullets_failed") else 0
+    return 0
 
 
 if __name__ == "__main__":

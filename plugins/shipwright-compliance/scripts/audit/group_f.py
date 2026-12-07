@@ -228,10 +228,10 @@ def _check_f5(project_root: Path) -> tuple[str, str, str, list[str]]:
             if len(missing) > 3:
                 head += f", … (+{len(missing) - 3})"
             parts.append(
-                f"{len(missing)} arch-impact drop(s) not documented in their "
-                "target doc — add a one-line bullet (convention → conventions.md "
-                "'## Convention Updates'; component/data-flow → architecture.md "
-                f"'## Architecture Updates') naming each run_id + what changed: {head}"
+                f"{len(missing)} arch-impact drop(s) not documented for their "
+                "target doc — record a note in the doc inbox with write_doc_bullet.py "
+                "(--target conventions for convention, architecture for component/data-flow; "
+                f"never edit the doc), naming each run_id: {head}"
             )
         if unknown:
             uhead = ", ".join(f"{r.run_id}={r.impact!r}" for r in unknown[:3])

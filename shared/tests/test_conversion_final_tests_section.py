@@ -18,7 +18,7 @@ from lib.conversion_final import _gate_rows, _unit_of, unit_label  # noqa: E402
 from lib.conversion_final_tests import section  # noqa: E402
 from lib.conversion_removal_record import removals, safe_test_id  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC117")
+pytestmark = pytest.mark.covers("FR-01.11/AC121")
 FILE = f"{T}/test_cand_a.py"
 
 
