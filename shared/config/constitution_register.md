@@ -14,7 +14,7 @@
 | `surgical-changes` | prompt-only (judgement) | - |  |
 | `goal-driven-execution` | prompt-only (judgement) | - | Pre-build AC record (ac_decision.py) covers part of this in iterate; the rule itself needs judgement. |
 
-## always (24)
+## always (27)
 
 | id | enforcement | mechanism | note |
 |---|---|---|---|
@@ -33,6 +33,7 @@
 | `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet on allowlisted entries. |
 | `ac-at-falsifying-layer` | prompt-only (mechanisable) | - | Parts are mechanisable (a criterion with no test); which layer can falsify it needs judgement. The drift test test_constitution_ac_layer_rule_drift.py only pins the wording. |
 | `fix-code-not-test` | prompt-only (judgement) | - |  |
+| `defect-test-seen-failing` | prompt-only (judgement) | - | Whether a test would catch the defect it names needs the defect put back by hand. |
 | `never-weaken-rls` | prompt-only (judgement) | - |  |
 | `service-role-setup-only` | prompt-only (mechanisable) | - |  |
 | `integration-localhost-only` | prompt-only (mechanisable) | - |  |
@@ -42,6 +43,8 @@
 | `reread-in-long-sessions` | prompt-only (judgement) | - |  |
 | `state-truncation` | prompt-only (judgement) | - |  |
 | `read-authoritative-state` | prompt-only (judgement) | - |  |
+| `claim-checked-at-source` | prompt-only (judgement) | - |  |
+| `filed-or-fixed-only-after-seeing` | prompt-only (judgement) | - |  |
 
 ## ask-first (10)
 

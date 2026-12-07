@@ -1,0 +1,55 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC129",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to show that a test written for a defect fails with the defect put back before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.",
+      "files": [
+        "shared/constitution.md"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC129",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+  "bind_id": "agent-docs--B4b@2026-12-05T21:42:18.044282+00:00",
+  "exemption_check": "tested against the current diff (20 file(s), 18 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "shared/config/conventions.json",
+      "shared/constitution.md"
+    ],
+    "ignored": 18
+  }
+}

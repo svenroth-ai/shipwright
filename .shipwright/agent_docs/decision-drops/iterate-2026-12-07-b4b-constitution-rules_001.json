@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+  "date": "2026-12-07",
+  "section": "Iterate — change: constitution evidence rules",
+  "title": "Three evidence rules are constitution rules",
+  "context": "Three rules that hold for any project stood only in this repository's conventions, waiting for the operator's answer; the answer was yes.",
+  "decision": "They are ALWAYS rules of the shared constitution, declared instruction-only in the register, and no longer stated in the conventions document.",
+  "consequences": "Every project's agents read them; nothing enforces them in code.",
+  "rationale": "Cross-cutting agent discipline is stated once, in the constitution.",
+  "rejected": "Keeping them as repository rules; folding them into existing rules.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4b-constitution-rules.md"
+}

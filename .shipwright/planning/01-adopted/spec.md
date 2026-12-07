@@ -1313,6 +1313,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-panel-voices-codex)
 - (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
   (iterate-2026-12-07-b4-distil-learnings)
+- (E) [AC129] Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to show that a test written for a defect fails with the defect put back before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.
+  (iterate-2026-12-07-b4b-constitution-rules)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
