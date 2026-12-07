@@ -17,6 +17,7 @@ _CAUSE_WORDS = {
     "authorization_off": "no recorded permission to send the test to the outside reviewers",
     "over_budget": "the call budget was used up",
     "screen": "the secret screen refused to send the test",
+    "tool_use": "a reviewer's program tried to do more than answer, so its answer was thrown away",
     "missing_voice": "a reviewer did not answer, answered late, was refused or answered outside the format",
     "split": "the three reviewers did not all say remove or all say keep",
 }

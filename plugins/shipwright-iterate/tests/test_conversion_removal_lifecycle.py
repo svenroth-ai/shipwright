@@ -70,8 +70,8 @@ def _panel(root: Path, definition: dict) -> None:
     answer = {"disposition": "remove", "reason": "nothing else needs it", "needs_promise": False}
 
     def transport(voice, system, user):
-        model = {"gpt": "openai/gpt-6.2-sol", "glm": "z-ai/glm-5.3"}[voice]
-        return {"status": "success", "feedback": json.dumps(answer), "route": "openrouter", "model": model}
+        model = {"gpt": "gpt-6.2-sol", "glm": "z-ai/glm-5.3"}[voice]
+        return {"status": "success", "feedback": json.dumps(answer), "route": {"gpt": "codex", "glm": "openrouter"}[voice], "model": model}
 
     conversion_panel.external(rec, by, ledger=conversion_panel_auth.Ledger(root / T0 / conversion_panel_auth.LEDGER_FILE, 20), transport=transport,
                               authorized={"confirmed_by": "op", "call_budget": 20}, why="", now=lambda: NOW)

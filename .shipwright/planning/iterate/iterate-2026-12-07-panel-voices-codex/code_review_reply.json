@@ -1,0 +1,11 @@
+{
+  "section": "iterate-2026-12-07-panel-voices-codex",
+  "review": [
+    {"severity": "medium", "category": "performance", "file": "shared/scripts/lib/conversion_panel_codex_preflight.py", "line": 425, "finding": "The preflight and version calls use plain subprocess.run with a timeout; on Windows the .cmd shim's child keeps the pipes open, so a hung call is not bounded.", "suggestion": "Run every Codex call through the tree-killing launcher."},
+    {"severity": "medium", "category": "security", "file": "shared/scripts/lib/conversion_panel_codex_preflight.py", "line": 461, "finding": "The check renders with an empty home while the call uses the panel home, and the exec-only flags are not part of the render.", "suggestion": "Render with the real panel home too, correct the docstring and state the limit."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/conversion_panel_voices.py", "line": 37, "finding": "The GPT model id is checked only after the reservation and the run; the pattern still accepts openai/*.", "suggestion": "Refuse a bad id in the preflight and narrow the pattern."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/tools/conversion_panel.py", "line": 119, "finding": "The preflight runs even when nothing is left to ask, which would stick a fully answered panel.", "suggestion": "Run it only when a call is pending."},
+    {"severity": "low", "category": "readability", "file": "shared/tests/test_conversion_panel_routes.py", "line": 105, "finding": "A fixture lets load_shipwright_env load real env files into the test process; one duplicate delenv.", "suggestion": "Stub it and drop the duplicate."}
+  ],
+  "notes": "No architecture rule violated. Security core found sound: prompt on stdin only, allowlisted environment, fresh directory, closed event parser, one run per reservation."
+}

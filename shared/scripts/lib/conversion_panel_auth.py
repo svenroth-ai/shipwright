@@ -28,8 +28,8 @@ PAYLOAD_CLASS = "candidate-source-and-acceptance-criteria"
 _KEYS = {"version", "repo", "routes", "payload_class", "call_budget", "expires", "confirmed_by", "external"}
 #: The one ref the permission is read from: the full name, so a local tag or branch called "origin/main" can never stand in for the remote one.
 MAIN_REF = "refs/remotes/origin/main"
-#: Both voices go through the OpenRouter chat leg only (no tools). The Codex route is not allowed: it can read the local disk, and text hidden in a test could make it send a secret out.
-_ROUTES = {"gpt": {"openrouter"}, "glm": {"openrouter"}}
+#: GPT goes through the Codex program, locked down so that it has no tool (``conversion_panel_codex``); GLM goes through the OpenRouter chat call.
+_ROUTES = {"gpt": "codex", "glm": "openrouter"}
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -61,8 +61,8 @@ def authorization(repo: Path, rel: str, *, ref: str = MAIN_REF, identity: str | 
         return None, "the authorization names another payload class than the panel sends"
     if not isinstance(data["call_budget"], int) or isinstance(data["call_budget"], bool) or data["call_budget"] < 0:
         return None, "the call budget is not a whole number"
-    if not (isinstance(data["routes"], dict) and set(data["routes"]) == set(_ROUTES) and all(isinstance(v, list) and set(v) <= _ROUTES[k] and v for k, v in data["routes"].items())):
-        return None, "the routes are not the panel's (both voices: openrouter only; the Codex route can read local files and is not allowed)"
+    if not (isinstance(data["routes"], dict) and set(data["routes"]) == set(_ROUTES) and all(v == [_ROUTES[k]] for k, v in data["routes"].items())):
+        return None, "the routes are not the panel's (gpt: codex only, glm: openrouter only)"
     if not str(data["confirmed_by"]).strip():
         return None, "the authorization names nobody who confirmed it"
     try:

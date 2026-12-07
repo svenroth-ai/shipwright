@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"A1, A2, B1-B4 built; C1 needs the architecture note (F2)"},
+{"name":"Error Handling","verdict":"pass","note":"every codex failure ends in no verdict with a recorded reason; setup problems exit 2 before any reservation"},
+{"name":"Security Basics","verdict":"pass","note":"no tool offered, checked before sending; allowlisted environment; no credential read or copied"},
+{"name":"Test Quality","verdict":"pass","note":"fake program and event streams only; one positive and several negative cases per AC"},
+{"name":"Performance Basics","verdict":"pass","note":"one preflight per run, one version read per call"},
+{"name":"Naming & Structure","verdict":"pass","note":"three modules under 300 lines: check, call, event reading"},
+{"name":"Affected Boundaries","verdict":"pass","note":"event stream and debug output probed against the real program with a local stand-in provider"},
+{"name":"UX Sentinel","verdict":"n/a","note":"no UI"}
+]}

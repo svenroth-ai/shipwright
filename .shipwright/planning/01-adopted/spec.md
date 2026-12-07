@@ -1309,6 +1309,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1b-note-panel)
 - (E) [AC126] Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.
   (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC127] Given the conversion panel asks its reviewers, when the permission on the main branch allows it, then GPT is asked through the Codex program on this computer and GLM through OpenRouter, the Codex program gets no way to read files, run commands, search the web or start other agents and gets nothing besides the question, an answer after which any other action shows up is thrown away and the test stays for later with that reason, and when the setup cannot be shown to be safe or ready nothing is sent to either reviewer and the person is told what to fix.
+  (iterate-2026-12-07-panel-voices-codex)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

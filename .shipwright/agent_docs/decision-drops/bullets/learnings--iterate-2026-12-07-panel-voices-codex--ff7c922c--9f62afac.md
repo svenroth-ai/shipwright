@@ -1,0 +1,1 @@
+- (2026-12-07) iterate - Codex CLI feature switches do not remove its tools (they come from the model catalog); prove the tool surface with 'codex debug prompt-input' and an allowlist-only agent 'tools:' list that names an absent tool is refused at spawn (use 'tools: []'). → iterate-2026-12-07-panel-voices-codex

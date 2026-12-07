@@ -1,0 +1,10 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "All seven acceptance criteria (A1, A2, B1-B4, C1) are in the diff and do what the spec says, with nothing out of scope. Out of scope is respected; the two removed tests checked the old OpenRouter-only behaviour, which the spec reverses, and new tests cover that ground. The architecture note is deferred to F2.",
+  "ac_verdicts": [
+    {"ac": "FR-01.11.AC110", "verdict": "matches", "diff_location": "shared/scripts/lib/conversion_panel_resolve.py:510", "reason": "The three-voice unanimity-or-later resolution, the main-branch permission and the sealed record are all kept. The new tool_use cause also resolves to later.", "weakens": false},
+    {"ac": "FR-01.11.AC122", "verdict": "matches", "diff_location": "shared/scripts/lib/conversion_panel_voices.py:565", "reason": "GPT goes through codex.ask with the tool surface removed, GLM through review_openrouter. Any non-text item gives tool_use and the row goes to later. A failed preflight exits 2 before anything is reserved or sent.", "weakens": false}
+  ]
+}

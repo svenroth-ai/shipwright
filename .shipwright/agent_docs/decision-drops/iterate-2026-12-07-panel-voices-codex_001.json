@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-panel-voices-codex",
+  "date": "2026-12-07",
+  "section": "Iterate - change: panel voices work, GPT through Codex",
+  "title": "The panel asks GPT through a Codex program that has no tool",
+  "context": "The internal panel voice could not start, and the operator's instruction is GPT through the Codex CLI, which is an agent with tools while the dossier is untrusted test source.",
+  "decision": "panel-voice has an empty tool list. Codex runs with its tool surface removed, a local check refuses before any reservation when a tool or extra context remains, and any other event item discards the answer.",
+  "consequences": "Supersedes G12's OpenRouter-only statement for GPT. A Codex update or a global AGENTS.md makes the panel refuse until fixed; the operator needs a separate Codex home on this machine.",
+  "rationale": "Feature switches alone left code execution and sub-agents; only removing the tools closes the path from untrusted text to local files.",
+  "rejected": "GPT on the chat API; the code-review Codex leg; event check alone; copying the login into a private home.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md"
+}

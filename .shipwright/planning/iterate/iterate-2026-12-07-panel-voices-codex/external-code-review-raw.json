@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category:** security  \n   **Severity:** high  \n   **File:line** \u2014 `shared/scripts/lib/conversion_panel_codex_preflight.py:143`  \n   **Finding:** The tool and context check runs `debug prompt-input` in a synthetic Codex home. The dossier is sent through `exec` in the operator\u2019s authenticated home. The probe therefore cannot detect tools or context introduced only by the live invocation. The event filter can discard a verdict after tool use, but by then the dossier has already been sent. The tests compare the shared settings and explicitly expect the two homes to differ.  \n   **Suggestion:** Verify the tool and context surface under the same effective home and runtime configuration used for dispatch. If the CLI cannot expose that surface locally, refuse before reserving a call.\n\n2. **Category:** bug  \n   **Severity:** medium  \n   **File:line** \u2014 `shared/scripts/lib/conversion_panel_codex_preflight.py:57`  \n   **Finding:** A relative `SHIPWRIGHT_PANEL_CODEX_HOME`, such as `.panel-codex`, can pass the directory and login checks from the caller\u2019s working directory. The same relative path is then passed as `CODEX_HOME` to `codex exec` from its fresh temporary directory, where it resolves to a different location. The call can fail after consuming a ledger reservation.  \n   **Suggestion:** Resolve the selected home to an absolute path before checking it and reuse that path for every subprocess. Add a test that sets the override to a relative path and verifies the dispatch environment.\n\n3. **Category:** regression  \n   **Severity:** medium  \n   **File:line** \u2014 `shared/scripts/tools/conversion_panel.py:119`  \n   **Finding:** A valid authorization triggers provider preflight even when there are no calls left to make. An empty campaign or a resumed campaign whose outside voices have all been recorded can exit 2 if credentials are unavailable, and the generated Tq instructions then prevent it from finishing. The unit explicitly says an empty candidate set should merge.  \n   **Suggestion:** Determine whether the command has any pending, dispatchable voices before initializing the providers. Cover empty and fully answered panels with unavailable credentials.\n\n4. **Category:** spec  \n   **Severity:** medium  \n   **File:line** \u2014 `shared/scrip\u200bts/lib/conversion_panel_auth.py:64`  \n   **Finding:** Route validation converts submitted arrays to sets before validating their elements. An authorization containing `\"gpt\": [{}]` raises `TypeError` instead of returning the route refusal required by A2.  \n   **Suggestion:** Compare each route array directly to its permitted singleton list and test rejection of non-string elements.\n\n5. **Category:** spec  \n   **Severity:** medium  \n   **File:line** \u2014 `docs/plugin-conversion-rules.md:109`  \n   **Finding:** The supplied diff updates the conversion rules and generated unit text, but contains no G12 ADR or architecture-note update for C1. It also adds test coverage markers without showing the required `ac-record.jsonl` restoration of AC110 and addition of AC122.  \n   **Suggestion:** Include the two documentation updates and the pre-build AC record changes.\n\n**Overall assessment:** Ship-with-fixes. The provider split is in place, but the preflight must validate the invocation that will receive the dossier, and Tq must be able to finish when no outside calls remain.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec | Severity: medium | File: (not present in diff) \u2014 The spec's pre-build AC record (\"restore FR-01.11.AC110; add FR-01.11.AC122 (`ac-record.jsonl`)\") and the \"G12 ADR\" text update are not visible anywhere in this diff. The AC110 covers marker was restored on the wiring test and AC122 markers were added to the new tests, but if the AC record file is meant to change in this unit, it doesn't. Verify it lives in a separate change; if not, the pre-build AC record criterion is unmet.\n- Category: bug | Severity: low | shared/scripts/lib/conversion_panel_codex_events.py:52 (`elif kind == \"item.completed\" and item[\"type\"] == \"agent_message\"`) \u2014 an `agent_message` whose `text` is the empty string sets `answer = \"\"`, which then fails `not answer` and reports \"the stream holds no message\" (error cause) even though a message event did complete. Harmless in effect (still no verdict) but the cause is misleading for debugging.\n- Category: edge-case | Severity: low | shared/scripts/lib/conversion_panel_voices.py (`default_transport`) \u2014 if the review configuration resolves no Codex model (`gpt_model` empty), the whole `external` command exits 2 with \"the review configuration names no Codex model\" even when GLM alone could be asked. That is arguably per-spec (B3 refuses on setup problems), but it means a config that only wants GLM can never run; worth confirming this strictness is intended.\n- Category: edge-case | Severity: low | shared/scripts/lib/conversion_panel_codex.py (`ask`) \u2014 the post-preflight re-checks (global instructions, version) return `status: \"skipped\"` / cause `refused` *per candidate after a reservation has been made* (the ledger reservation happens before `transport()` in `ask_external`). A Codex binary updated mid-run then burns budget for each remaining candidate with no verdict. This mirrors the pre-existing skip-after-reservation pattern, so it is not new, but the new skip conditions make it more reachable.\n- Category: test | Severity: low | shared/tests/test_conversion_panel_routes.py (`test_the_checked_in_authorization_is_accepted`) \u2014 this test silently skips when the checked-in authorization file is absent, so on any branch where the campaign folder was removed the A2 \"content on main is accepted\" criterion is exercised only through the inline `OPERATOR` copy, which is maintained by hand and could drift from what the operator actually committed.\n\n## What looks right\n\n- A1: `tools: []` + expanded deny list (incl. `mcp__*`, `ToolSearch`, messaging/spawn tools), `omitClaudeMd: true`, `model: inherit`, SubagentHandback body text \u2014 all present, and the wiring test asserts each.\n- A2/B4: `_ROUTES` now `{\"gpt\": {\"codex\"}, \"glm\": {\"openrouter\"}}` with the operator JSON (budget 2000) tested byte-for-byte and four wrong-route shapes refused.\n- B1: `argv_for` carries every required flag; env is `scrubbed_env()` + explicit `CODEX_HOME` (key does not travel \u2014 tested); catalog written outside the work dir; the same `settings()` list is used by both the preflight probe and the call, so the check cannot prove a different configuration than the one that runs \u2014 this is the strongest part of the design and it is directly tested.\n- B2: `parse_events` is a strict pure function with good parametrized coverage (unknown items \u2192 `tool_use`, unparsable lines / zero or two completed turns \u2192 `error`, reconnect notices tolerated).\n- B3: preflight runs before `panel.external` (exit 2, ledger file absent, record byte-identical \u2014 asserted), and the `tool_use` cause is threaded through record CAUSES, resolve, gate wording and the raw-hash `why` line.\n- C1: docs, shared prompt, unit text, fixture and hooks-and-pipeline row all say Codex/OpenRouter consistently; the stale tests asserting the old \"codex refused\" invariant were correctly deleted rather than left contradicting the new behavior.\n\nThe removed round2/round3 tests are properly superseded (their invariants were inverted by this change), and I found no regression risk for existing callers of `ask_external`/`add_answer` \u2014 the new `why`/`events` keys are additive and stay out of the committed record.\n\nOverall: solid, well-tested implementation; the only real action items are confirming the AC record/ADR edits exist elsewhere and (optionally) clarifying the GLM-only-config behavior.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-panel-voices-codex",
+    "at": "2026-12-07T13:43:23.502350+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

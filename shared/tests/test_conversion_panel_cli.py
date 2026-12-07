@@ -33,7 +33,7 @@ def git(root: Path, *args: str) -> str:
 
 
 def grant(**over) -> dict:
-    return {"version": 1, "repo": IDENT, "routes": {"gpt": ["openrouter"], "glm": ["openrouter"]}, "payload_class": auth.PAYLOAD_CLASS, "call_budget": 6,
+    return {"version": 1, "repo": IDENT, "routes": {"gpt": ["codex"], "glm": ["openrouter"]}, "payload_class": auth.PAYLOAD_CLASS, "call_budget": 6,
             "expires": (datetime.now(timezone.utc) + timedelta(days=3)).isoformat(), "confirmed_by": "the operator", "external": "yes", **over}
 
 
@@ -124,7 +124,7 @@ def test_the_ledger_is_committed_before_the_call_and_a_fresh_worktree_sees_it(tm
     def spy(voice, system, user):   # at the moment of the call the reservation is already committed
         seen.append(git(root, "show", f"HEAD:{T0}/panel_ledger.json"))
         return {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "openrouter",
-                "model": "z-ai/glm-5.3" if voice == "glm" else "openai/gpt-6.2-sol"}
+                "model": "z-ai/glm-5.3" if voice == "glm" else "gpt-6.2-sol"}
     assert run(root, "prepare")[0] == 0
     assert run(root, "external", transport=spy)[0] == 0
     assert len(seen) == 2 and '"voice": "gpt"' in seen[0] and '"voice": "glm"' not in seen[0] and '"voice": "glm"' in seen[1]
