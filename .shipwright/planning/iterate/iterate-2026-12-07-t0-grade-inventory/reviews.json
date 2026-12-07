@@ -166,16 +166,46 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "reversibility",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 114,
+          "finding": "The records missed that a non-existing a/b path is cloned from github.com and enriched without any flag.",
+          "suggestion": "Added as F-15 (fixed at 883ea9345).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 123,
+          "finding": "The truth table cannot show a change in consent behaviour; S5 has the same axes as S1.",
+          "suggestion": "Added as F-16 (fixed).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "ordering",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 57,
+          "finding": "Clone depth is a further cause of URL versus local grade differences.",
+          "suggestion": "Added to F-07 (fixed).",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T21:27:53.680720+00:00",
-      "disposition": "closed by reason_code diff-below-threshold",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T21:51:59.325394+00:00",
+      "disposition": "orchestrator doubt review: 3 gaps found at a38fb99b7, closed and re-checked pass at 883ea9345",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "883ea9345ea835ad0c06783e83f1bddd174f4cae"
     },
     "external_code": {
       "review_type": "external_code",
