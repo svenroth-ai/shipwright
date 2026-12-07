@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-tq-grade-panel",
+  "date": "2026-12-07",
+  "section": "Iterate - change: grade conversion test panel",
+  "title": "Test panel of shipwright-grade sealed with no candidate",
+  "context": "The dfp-grade conversion may remove a test only on a recorded panel decision, so unit Tq records one before the first gate.",
+  "decision": "No test is a candidate, so the panel record is sealed empty and no voice was asked. Architecture review: both external reviewers approved.",
+  "consequences": "The conversion removes no test of shipwright-grade through the panel. Whether the class rules shield too much stays open for the binding rules.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-tq-grade-panel.md"
+}

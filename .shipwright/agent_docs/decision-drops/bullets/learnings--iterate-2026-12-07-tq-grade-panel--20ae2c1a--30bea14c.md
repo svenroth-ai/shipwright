@@ -1,0 +1,1 @@
+- (2026-12-07) conversion Tq — `conversion_panel.py check` does not derive the candidates again; keep the `prepare --json` output in the run record. [-> iterate-2026-12-07-tq-grade-panel]
