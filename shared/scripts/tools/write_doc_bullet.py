@@ -6,10 +6,9 @@ Instead of editing the shared ``## Architecture Updates`` / ``## Convention Upda
 
     .shipwright/agent_docs/decision-drops/bullets/<target>--<key>--<wt8>--<nonce8>.md
 
-``/shipwright-changelog`` folds the files into the curated docs at release (``aggregate_decisions``
-runs ``lib.doc_bullets.fold`` BEFORE the ADR fold). Until then every budget / shape / "documented"
-check and the context load read folded + pending. A re-run with identical content returns the
-existing file. See ``lib/doc_bullets.py``.
+This is the doc inbox: a release does not copy the notes into the docs, it applies only the ones the
+operator answered (``lib/doc_inbox.py``). Every budget / shape / "documented" check and the context
+load read doc + waiting notes. A re-run with identical content returns the existing file.
 
 CLI:
     write_doc_bullet.py --project-root . --target conventions --run-id iterate-2026-11-06-x \\

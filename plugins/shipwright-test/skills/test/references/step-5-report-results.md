@@ -93,8 +93,8 @@ If test failures required investigation or fixes:
 3. Test strategy insights (missing coverage, better approaches)?
 
 If learnings exist:
-- **Observations** -> append to `.shipwright/agent_docs/conventions.md` under `## Learnings`
-  Format: `- ({YYYY-MM-DD}) test — {summary}`
+- **Observations** -> a doc-inbox note (`write_doc_bullet.py --target learnings`, see
+  [reflection](reflection.md)), never a line in `conventions.md`: `- ({YYYY-MM-DD}) test — {summary}`
 - **Cross-project insights** -> save Claude Code feedback/project Memory
 If none: skip.
 

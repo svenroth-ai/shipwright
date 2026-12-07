@@ -4,7 +4,8 @@ The flag rules of the prose live here and nowhere else: the preview (``dry_run``
 ``--fail-if-empty`` (it would turn "nothing pending" into a failure); the real run always passes ``--fail-if-empty`` (an
 empty first release is refused, not tagged). The release date is the one ``prepare`` stored (A6; an explicit
 ``release_date`` overrides it), so a re-run after an interruption renders the same heading. A real run then numbers the
-ADR drops (``aggregate_decisions.py``); bullets from a cherry-pick (``fallback_entries``) are written first, as drop
+ADR drops (``aggregate_decisions.py``, which first routes the doc inbox: only notes the operator answered change a doc,
+the rest wait and are named in ``notices``; nothing about the inbox stops a release); bullets from a cherry-pick (``fallback_entries``) are written first, as drop
 files (F9: a legacy ``[Unreleased]`` bullet missed the release it was written for), and only on a real run (a preview
 writes nothing, AC10). Hand-written entries under ``## [Unreleased]`` move into the release (Q5,
 ``--move-unreleased``, passed only while this version's section is not yet written); the preview marks them
@@ -40,6 +41,24 @@ def _kept_drops(stdout: str) -> dict[str, Any]:
     for line in stdout.splitlines():
         if line.startswith("KEPT-DROPS: "):
             return {"kept_drops": json.loads(line.removeprefix("KEPT-DROPS: "))}
+    return {}
+
+
+def _routing(stdout: str, shared: Path) -> dict[str, Any]:
+    """The doc inbox part of ``aggregate_decisions.py``'s output (its ``ROUTING:`` line); no key when the inbox is empty."""
+    for line in stdout.splitlines():
+        if line.startswith("ROUTING: "):
+            try:
+                info = json.loads(line.removeprefix("ROUTING: "))
+                out: dict[str, Any] = {"inbox": {"applied": info["applied"], "pending": len(info["pending"]),
+                                                 "commit_paths": info["commit_paths"]}}
+            except (ValueError, KeyError, TypeError):  # nothing about the inbox stops a release
+                return {"notices": ["the doc inbox summary of this release could not be read; see route_bullets.py --list"]}
+            if info["pending"]:
+                cli = (shared / "scripts/tools/route_bullets.py").as_posix()
+                out["notices"] = [f"{len(info['pending'])} note(s) wait in the doc inbox; the release does not wait for them. "
+                                  f"See them: uv run \"{cli}\" --project-root . --list"]
+            return out
     return {}
 
 
@@ -90,6 +109,11 @@ def aggregate(rec: Recorder, plugin_root: Path, *, version: str, dry_run: bool =
         release_runstate.save(root, state)
         decisions = rec.run("decisions", uv_script(tools / "aggregate_decisions.py", "--project-root", str(root)))
         out["decisions"] = {"exit": decisions.exit, **_kept_drops(decisions.stdout)}
+        out.update(_routing(decisions.stdout, shared))
+        written = (out.get("inbox") or {}).get("commit_paths") or []
+        if written:  # a backlog card the routing wrote into a tracked file goes into the release commit
+            state["routing_paths"] = sorted({*(state.get("routing_paths") or []), *written})
+            release_runstate.save(root, state)
         if decisions.exit != 0:
             out["status"], out["reason"] = "failed", "decisions_numbering_failed"
             out["commands"] = rec.as_json()
@@ -98,5 +122,6 @@ def aggregate(rec: Recorder, plugin_root: Path, *, version: str, dry_run: bool =
         preview = rec.run("decisions-dry", uv_script(
             tools / "aggregate_decisions.py", "--project-root", str(root), "--dry-run")).stdout.strip()
         out["decisions_preview"] = {"summary": preview, **_kept_drops(preview)}
+        out.update(_routing(preview, shared))
     out["commands"] = rec.as_json()
     return done.exit, out

@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "B1 Done-when covered by tests; changelog SKILL.md and bullet-folding.md not touched (operator words needed), reported."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Routing never raises into the release; damaged record, unwritable doc and bad summary line keep the note and warn."},
+ {"name": "Security Basics", "verdict": "pass", "note": "argv-only subprocesses, closed answer set, HTML-comment refusal, --answer refused in campaign units, closed commit pathspec."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Real inbox fixtures: four answers, retry after crash, dry run, unattended, real release pathspec."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One directory scan per release; git called once for the card file."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "New modules under 300 lines; fold_bullets.py kept as forwarding alias for the frozen reference."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Inbox note and routing record round-tripped on a copy of this repo's real inbox, with BOM/CRLF/non-ASCII hand edits."}
+]}

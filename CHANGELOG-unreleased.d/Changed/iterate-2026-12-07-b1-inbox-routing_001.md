@@ -1,0 +1,1 @@
+A release no longer copies dated notes into architecture.md and conventions.md. Waiting notes get a suggestion (rule, check, delete, constitution); answer them with shared/scripts/tools/route_bullets.py and the next release applies the answers. New dated lines in the update and learnings lists are refused.

@@ -67,14 +67,16 @@ def test_a_release_keeps_the_logs_line_ending(tmp_path, eol):
 
 def test_a_failure_after_the_append_never_says_nothing_was_written(tmp_path):
     _seed(tmp_path, _OLD)
-    (_log(tmp_path).parent / "architecture.md").write_bytes(b"## Architecture Updates\n\xff\xfe\n")
+    (_log(tmp_path).parent / "architecture.md").write_bytes(b"## Architecture Updates\n")
+    (_log(tmp_path).parent / "decision-drops").mkdir()
+    (_log(tmp_path).parent / "decision-drops" / "bullets").write_bytes(b"a file where the inbox folder belongs")
     run = subprocess.run(
         [sys.executable, str(_SHARED / "scripts" / "tools" / "write_decision_log.py"), "--project-root", str(tmp_path),
          "--section", "s", "--commit", "c", "--context", "c", "--decision", "d", "--consequences", "q",
          "--architecture-impact", "component"],
         capture_output=True, text=True, errors="replace", timeout=120,
     )
-    assert run.returncode not in (0, 2) and "ADR-002 IS recorded" in run.stderr
+    assert run.returncode == 0 and "ADR-002 IS recorded" in run.stderr
     assert "ADR-002" in _log(tmp_path).read_text(encoding="utf-8")
 
 

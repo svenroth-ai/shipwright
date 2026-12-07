@@ -7,6 +7,10 @@ Companion to ``check_agent_doc_budget`` (length). Flags any dated bullet under
 arrow pointer). ``## Learnings`` (date-first grammar) is out of scope. Ships via
 the plugin cache, so it enforces in the monorepo AND every adopted repo.
 
+Also refuses a NEW dated bullet in ``## Architecture Updates`` / ``## Convention
+Updates`` / ``## Learnings`` of a doc FILE (agent-docs B1): notes go to the doc
+inbox (``write_doc_bullet.py``), never into these lists.
+
 Modes (identical semantics to check_agent_doc_budget):
 - forward-only (default): only entries NEW/anchor-changed vs the git base, so a
   legacy non-canonical entry you did not touch never blocks. No base resolvable
@@ -30,17 +34,45 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.agent_doc_budget import iter_entries  # noqa: E402
+from lib.agent_doc_budget import SECTIONS, iter_entries  # noqa: E402
 from lib.agent_doc_shape import (  # noqa: E402
     ENFORCED_FROM,
     SHAPE_SECTIONS,
+    dated_since,
+    new_dated,
     new_non_canonical,
     non_canonical,
 )
 # Reuse the sibling gate's git-base + agent-doc read helpers (same docs, same
 # forward-only diff) rather than duplicate them.
 from tools.check_agent_doc_budget import _base_text, _read, resolve_base  # noqa: E402
+from tools.verifiers.git_helpers import _run_git  # noqa: E402
 from tools.verifiers.stdio import ensure_utf8_stdout  # noqa: E402
+
+_CLOSED = ("new dated bullet; these lists are closed (an old plugin or a merge may have added it): "
+           "remove it and record the note with write_doc_bullet.py: ")
+
+
+def _closed_list_violations(project_root: Path, base: str | None) -> list[tuple[str, str, str]]:
+    """Dated bullets the doc FILES gained: vs ``base``, or (full corpus) dated after the lists closed."""
+    out: list[tuple[str, str, str]] = []
+    for filename, header in SECTIONS:
+        try:
+            text = (project_root / ".shipwright" / "agent_docs" / filename).read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if base is None:
+            found = dated_since(text, header)
+        else:
+            rc, old, _ = _run_git(project_root, "cat-file", "blob", f"{base}:.shipwright/agent_docs/{filename}")
+            found = new_dated(text, old if rc == 0 else "", header)  # absent at base: every dated entry is new
+        out += [(filename, header, _CLOSED + v) for v in found]
+    return out
+
+
+def _merge(shape: list[tuple[str, str, str]], closed: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """One line is reported once: the closed-list refusal replaces the shape finding for the same entry."""
+    return [s for s in shape if not any(c[:2] == s[:2] and c[2].endswith(s[2]) for c in closed)] + closed
 
 
 def find_violations(
@@ -60,7 +92,7 @@ def find_violations(
                 continue
             for v in non_canonical(iter_entries(text, header), since):
                 violations.append((filename, header, v))
-        return violations, None
+        return _merge(violations, _closed_list_violations(project_root, None)), None
 
     base = resolve_base(project_root, base_ref)
     if base is None:
@@ -72,7 +104,7 @@ def find_violations(
         base_text = _base_text(project_root, base, filename)
         for v in new_non_canonical(text, base_text, header):
             violations.append((filename, header, v))
-    return violations, base
+    return _merge(violations, _closed_list_violations(project_root, base)), base
 
 
 def main() -> int:
@@ -101,8 +133,8 @@ def main() -> int:
         return 0
     if violations:
         n = len(violations)
-        print(f"agent-doc shape: {n} non-canonical entr{'y' if n == 1 else 'ies'}. Every dated "
-              "changelog bullet must read '- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — "
+        print(f"agent-doc shape: {n} refused entr{'y' if n == 1 else 'ies'}. A note goes to the doc inbox; "
+              "an architecture / convention entry reads '- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — "
               "<sentence>. → <pointer>' (no Campaign/sub_iterate/free-text anchor; references/F2.md):")
         for filename, header, msg in violations:
             print(f"  - {filename} '{header}': {msg}")

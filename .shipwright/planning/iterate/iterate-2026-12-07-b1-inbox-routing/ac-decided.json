@@ -1,0 +1,145 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC119",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release that nobody answers finishes with the notes still waiting.",
+      "files": [
+        "shared/scripts/lib/doc_inbox.py",
+        "shared/scripts/tools/aggregate_decisions.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC120",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.",
+      "files": [
+        "shared/scripts/lib/doc_inbox.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC117",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a change is being finished, when it adds a new dated line to the update or learnings lists of the project's conventions or architecture document, then the finishing check refuses it and names how to record the note instead.",
+      "files": [
+        "shared/scripts/lib/agent_doc_shape.py",
+        "shared/scripts/tools/check_agent_doc_shape.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC118",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.",
+      "files": [
+        "shared/scripts/tools/write_decision_log.py",
+        "shared/scripts/tools/aggregate_decisions.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC119",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC120",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC117",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC118",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 4,
+    "auto": 4,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-07-b1-inbox-routing",
+  "bind_id": "agent-docs--B1",
+  "exemption_check": "tested against the current diff (61 file(s), 32 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-build/agents/section-builder.md",
+      "plugins/shipwright-build/skills/build/references/reflection.md",
+      "plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
+      "plugins/shipwright-changelog/scripts/lib/release_commit.py",
+      "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+      "plugins/shipwright-changelog/scripts/lib/release_sync.py",
+      "plugins/shipwright-changelog/scripts/lib/release_verify.py",
+      "plugins/shipwright-compliance/scripts/audit/group_f.py",
+      "plugins/shipwright-deploy/skills/deploy/references/reflection.md",
+      "plugins/shipwright-iterate/skills/iterate/references/F-finalize-bundle.md",
+      "plugins/shipwright-iterate/skills/iterate/references/F2.md",
+      "plugins/shipwright-iterate/skills/iterate/references/F3a.md",
+      "plugins/shipwright-iterate/skills/iterate/references/context-loading.md",
+      "plugins/shipwright-iterate/skills/iterate/references/reflection.md",
+      "plugins/shipwright-test/skills/test/references/reflection.md",
+      "plugins/shipwright-test/skills/test/references/step-5-report-results.md",
+      "shared/scripts/lib/agent_doc_shape.py",
+      "shared/scripts/lib/architecture_doc.py",
+      "shared/scripts/lib/doc_bullets.py",
+      "shared/scripts/lib/doc_inbox.py",
+      "shared/scripts/lib/doc_inbox_text.py",
+      "shared/scripts/tools/aggregate_decisions.py",
+      "shared/scripts/tools/check_agent_doc_shape.py",
+      "shared/scripts/tools/fold_bullets.py",
+      "shared/scripts/tools/route_bullets.py",
+      "shared/scripts/tools/verifiers/agent_doc_shape_check.py",
+      "shared/scripts/tools/verifiers/iterate_checks.py",
+      "shared/scripts/tools/write_decision_log.py",
+      "shared/scripts/tools/write_doc_bullet.py"
+    ],
+    "ignored": 32
+  }
+}

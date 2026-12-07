@@ -18,8 +18,8 @@ done the **manual** steps that stay outside the bundle:
 
 - **F5** — write `.shipwright/config/shipwright_test_results.json` (incl. the ledger) **BEFORE** the
   bundle, because F5b's compliance regen reads it.
-- **F2** (architecture.md bullet) / **F3a** (conventions.md `## Learnings`) — the
-  conditional agent-doc bullets; if F2 flags an impact, put the matching value in
+- **F2** (architecture / convention note) / **F3a** (learning note) — the
+  conditional doc-inbox notes; if F2 flags an impact, put the matching value in
   `decision.architecture_impact` in the payload.
 - **F6** — the atomic commit + explicit per-path `git add` stays a manual step
   AFTER the bundle.

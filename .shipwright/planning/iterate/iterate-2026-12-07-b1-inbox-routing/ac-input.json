@@ -1,0 +1,43 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC119",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release that nobody answers finishes with the notes still waiting.",
+   "files": [
+    "shared/scripts/lib/doc_inbox.py",
+    "shared/scripts/tools/aggregate_decisions.py"
+   ]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC120",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.",
+   "files": [
+    "shared/scripts/lib/doc_inbox.py"
+   ]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC117",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a change is being finished, when it adds a new dated line to the update or learnings lists of the project's conventions or architecture document, then the finishing check refuses it and names how to record the note instead.",
+   "files": [
+    "shared/scripts/lib/agent_doc_shape.py",
+    "shared/scripts/tools/check_agent_doc_shape.py"
+   ]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC118",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.",
+   "files": [
+    "shared/scripts/tools/write_decision_log.py",
+    "shared/scripts/tools/aggregate_decisions.py"
+   ]
+  }
+ ]
+}

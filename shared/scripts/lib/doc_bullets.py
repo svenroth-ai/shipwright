@@ -7,17 +7,18 @@ file of its own, so two branches only ever ADD different files:
     .shipwright/agent_docs/decision-drops/bullets/<target>--<key>--<wt8>--<nonce8>.md
 
 ``<target>`` is ``architecture`` | ``conventions`` | ``learnings``; the file holds ONE bullet line.
+These files are the doc inbox: a release does not copy them into the docs, it routes each one on an
+answer (``lib.doc_inbox``, agent-docs B1).
 The subfolder AND the ``.md`` suffix hide it from every consumer of the ADR drops (the
 non-recursive ``*.json`` globs of ``aggregate_decisions``, ``architecture_doc.scan_drops``,
 ``decision_drops_index`` and the WebUI reader), so an old plugin or an old WebUI never turns a
 bullet into an ADR (DESIGN 4.3). No layout flag: old consumers cannot see these files.
 
-Three readers share this module so they cannot disagree:
+Readers share this module so they cannot disagree:
 
-* :func:`effective_text` -- the doc with the pending bullets inserted exactly where :func:`fold`
-  would put them, so every budget / shape / "is run X documented" check sees folded + pending and
-  a render of the pending state equals a render of the folded state byte for byte;
-* :func:`fold` -- the release step: insert into the curated section, delete the drop files;
+* :func:`effective_text` -- the doc with the waiting bullets added under their update sections, so
+  every budget / shape / "is run X documented" check sees doc + inbox;
+* :func:`noted_runs` -- the runs whose note is waiting or was already routed;
 * :func:`render_pending_summary` -- context load: the 20 newest, ``N more pending``, a warning above 40.
 
 Pure file I/O; never shells out to git.
@@ -25,6 +26,7 @@ Pure file I/O; never shells out to git.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -94,7 +96,7 @@ def parse_bullet(name: str, content: str, path: Path | None = None) -> Bullet | 
 
 
 def fold_named(text: str, filename: str, items: list[tuple[str, str]]) -> str:
-    """``text`` with bullets given as ``(file name, content)`` pairs folded in (e.g. read at a git base)."""
+    """``text`` with bullets given as ``(file name, content)`` pairs added (e.g. read at a git base)."""
     parsed = [b for b in (parse_bullet(n, c) for n, c in items) if b]
     return _fold_text(text, filename, sorted(parsed, key=_sort_key))
 
@@ -135,8 +137,7 @@ def bullet_files_for_run(project_root: Path | str, key: str) -> list[Path]:
 def insert_bullets(text: str, header: str, bullets: list[str]) -> str:
     """Insert ``bullets`` at the end of ``header``'s section (appended, section created if absent).
 
-    A bullet whose anchor is already an entry of the section is NOT inserted again (re-fold
-    safety). With nothing to insert the text comes back untouched.
+    A bullet whose anchor is already an entry of the section is NOT added again. With nothing to insert the text comes back untouched.
     """
     have = {entry_anchor(e) for e in iter_entries(text, header)}
     fresh: list[str] = []
@@ -167,19 +168,6 @@ def insert_bullets(text: str, header: str, bullets: list[str]) -> str:
     return "".join(lines[:at] + block + lines[at:])
 
 
-def _conflicts(text: str, header: str, bullets: list[Bullet]) -> list[Bullet]:
-    """Bullets that would be dropped by the anchor dedup although their text DIFFERS from the winner."""
-    seen = {entry_anchor(e): e for e in iter_entries(text, header)}
-    out: list[Bullet] = []
-    for b in bullets:
-        a = entry_anchor(b.text)
-        if a not in seen:
-            seen[a] = b.text
-        elif seen[a] != b.text:
-            out.append(b)
-    return out
-
-
 def _fold_text(text: str, filename: str, bullets: list[Bullet]) -> str:
     for target, (fname, header) in TARGETS.items():
         if fname == filename:
@@ -188,59 +176,36 @@ def _fold_text(text: str, filename: str, bullets: list[Bullet]) -> str:
 
 
 def effective_text(agent_docs_dir: Path | str, filename: str) -> str:
-    """``filename``'s text with pending bullets folded in; ``""`` when unreadable and none pending."""
+    """``filename``'s text with pending bullets added; ``""`` when unreadable and none pending."""
     agent_docs_dir = Path(agent_docs_dir)
     bullets, _ = pending(agent_docs_dir.parent.parent)
     mine = [b for b in bullets if TARGETS[b.target][0] == filename]
     try:
         if not mine:
             return (agent_docs_dir / filename).read_text(encoding="utf-8", errors="ignore")
-        # Bytes, exactly like fold(): the pending render equals the folded bytes, CRLF included.
+        # Bytes: CRLF stays CRLF.
         text = (agent_docs_dir / filename).read_bytes().decode("utf-8", errors="ignore")
     except OSError:
         text = ""
     return _fold_text(text, filename, mine)
 
 
-def fold(project_root: Path | str, *, dry_run: bool = False) -> dict:
-    """Release step: fold every pending bullet into its doc, then delete the files folded.
+def routing_dir(project_root: Path | str) -> Path:
+    """The inbox records (one JSON per note): beside ``bullets/``, so no bullet or ADR-drop reader sees them."""
+    return bullets_dir(project_root).parent / "routing"
 
-    A doc that cannot be written keeps its bullet files (nothing is lost, the next release
-    retries). Run BEFORE the ADR fold so the architecture fallback bullet is not duplicated.
-    """
-    from .atomic_write import durable_atomic_write
-    from .file_lock import file_lock
 
-    root = Path(project_root)
-    docs = root / ".shipwright" / "agent_docs"
-    bullets, skipped = pending(root)
-    result: dict = {"folded": 0, "files": [], "errors": [], "conflicts": [], "skipped": skipped, "dry_run": dry_run}
-    for filename in dict.fromkeys(fname for fname, _ in TARGETS.values()):
-        mine = [b for b in bullets if TARGETS[b.target][0] == filename]
-        if not mine:
-            continue
-        doc = docs / filename
+def noted_runs(project_root: Path | str, target: str) -> set[str]:
+    """Run keys whose ``target`` note is waiting in the inbox or was already routed."""
+    runs = {b.key for b in pending(project_root, target)[0]}
+    for path in routing_dir(project_root).glob("*.json"):
         try:
-            with file_lock(str(doc) + ".lock", timeout_seconds=10.0):
-                old = doc.read_bytes().decode("utf-8") if doc.exists() else ""  # bytes: keep CRLF
-                new = _fold_text(old, filename, mine)
-                # Same anchor, different text: keep the file for a human, never delete unwritten text.
-                clash = [b for t, (f, h) in TARGETS.items() if f == filename
-                         for b in _conflicts(old, h, [x for x in mine if x.target == t])]
-                for b in clash:
-                    result["conflicts"].append(b.path.name)
-                mine = [b for b in mine if b not in clash]
-                if not dry_run:
-                    if new != old:
-                        durable_atomic_write(doc, new.encode("utf-8"))
-                    for b in mine:
-                        b.path.unlink()
-        except (OSError, UnicodeDecodeError, RuntimeError) as exc:
-            result["errors"].append(f"{filename}: {exc}")
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            if data.get("applied") and data.get("target") == target:
+                runs.add(str(data["run_key"]))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-        result["folded"] += len(mine)
-        result["files"] += [b.path.name for b in mine]
-    return result
+    return runs
 
 
 def render_pending_summary(
@@ -257,6 +222,6 @@ def render_pending_summary(
     if len(bullets) > warn_above:
         out.append(
             f"WARNING: {len(bullets)} pending bullets (> {warn_above}) -- "
-            "they fold at /shipwright-changelog (or run tools/fold_bullets.py)"
+            "answer them with tools/route_bullets.py; the next release applies the answers"
         )
     return "\n".join(out)

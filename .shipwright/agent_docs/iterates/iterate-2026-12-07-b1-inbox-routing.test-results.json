@@ -1,0 +1,152 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-b1-inbox-routing",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 31280,
+      "skipped": 94,
+      "total": 31374
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 709,
+      "skipped": 1,
+      "total": 710
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --extra dev pytest shared/tests/test_doc_inbox.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 18,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-07-b1-inbox-routing/surface_verification.log",
+      "timestamp": "2026-12-07T09:35:56.478Z",
+      "attempts": 1,
+      "run_id": "iterate-2026-12-07-b1-inbox-routing"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "an unanswered release changes no doc and keeps every note",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_release_with_nobody_answering_changes_no_doc_and_keeps_every_note PASSED"
+        },
+        {
+          "behavior": "each of the four answers is applied once",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_one_answer_of_each_kind_is_applied_once PASSED"
+        },
+        {
+          "behavior": "a retry after a crash writes the rule once",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_crash_after_the_doc_write_does_not_write_the_rule_twice PASSED"
+        },
+        {
+          "behavior": "a dry run writes nothing",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_dry_run_writes_nothing PASSED"
+        },
+        {
+          "behavior": "damaged files never stop a release or lose a note",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_damaged_files_never_stop_a_release_or_lose_a_note PASSED"
+        },
+        {
+          "behavior": "an answer for other text is not applied",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_an_answer_for_other_text_is_not_applied PASSED"
+        },
+        {
+          "behavior": "an unwritable doc keeps the note",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_an_unwritable_doc_keeps_the_note PASSED"
+        },
+        {
+          "behavior": "closed sections, bad text and campaign units cannot answer",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_answers_are_refused_for_closed_sections_bad_text_and_unattended_units PASSED"
+        },
+        {
+          "behavior": "a rule is never written into imported text",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_rule_is_never_written_into_imported_or_generated_text PASSED"
+        },
+        {
+          "behavior": "a routed note still documents its run",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_routed_note_still_documents_its_run_while_its_drop_is_open PASSED"
+        },
+        {
+          "behavior": "an architecture drop writes nothing into architecture.md",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_release_with_an_architecture_drop_writes_nothing_to_the_doc PASSED"
+        },
+        {
+          "behavior": "a directly recorded decision goes to the inbox",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_directly_recorded_decision_with_impact_goes_to_the_inbox PASSED"
+        },
+        {
+          "behavior": "a new dated bullet is refused, waiting notes are not",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_new_dated_bullet_in_a_closed_list_is_refused_but_waiting_notes_are_not PASSED"
+        },
+        {
+          "behavior": "the card file is committed after a rerun, never another change",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_doc_inbox.py::test_a_rerun_after_a_crash_still_names_the_card_file_and_never_someone_elses_change PASSED"
+        },
+        {
+          "behavior": "a real routing leaves nothing outside the release pathspec",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-changelog/tests/test_release_doc_inbox.py::test_a_real_routing_leaves_nothing_outside_the_release_pathspec PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 15,
+        "tested": 15,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

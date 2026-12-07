@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-b1-inbox-routing",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:23.408733+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case / risk",
+          "file": null,
+          "line": null,
+          "finding": "\"Corrupt decisions file keeps everything and warns\" silently discards operator answers too, since answers live only in `decisions.json`. A corrupted file means every answered item reverts to pending, and because answers are bound to bullet text, the operator must re-answer the full backlog with no signal that answers were lost.",
+          "suggestion": "Write `decisions.json` atomically (temp file + rename) and, on parse failure, back up the corrupt file and surface a notice that prior answers are unrecoverable rather than a generic warn.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency / edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The operator-answer flow is underspecified end-to-end. `tools/route_bullets.py --answer` exists, but the WebUI pending panel (`shipslog-pending-docs.ts`) is listed in inventory and the plan only asserts it \"keeps working\" for listing. If an operator is expected to answer from the WebUI, there's no described write path from WebUI → `decisions.json`; if they must use the CLI, the plan should say so and the panel should at least display the proposal kind.",
+          "suggestion": "State explicitly that answers come only from the CLI in this unit (or specify the WebUI write endpoint), and confirm the pending panel surfaces the proposal so operators know what they're answering.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Idempotency of the `rule` application isn't addressed: the \"re-run applies nothing twice\" test covers re-running the same release, but a new release after the rule line was manually edited could re-append a near-duplicate. Also no dedup check against rules already present from a prior answer of similar text.",
+          "suggestion": "On applying a `rule`, match against existing `## Rules` lines (normalized) before appending; treat a match as already-applied.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Concurrent answer during release application: an operator answering a bullet while the release commit is applying answered records can interleave writes to `decisions.json`.",
+          "suggestion": "Take a lock file (or accept last-write-wins with a documented warning) around both `--answer` and release application.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "reducibility",
+          "file": null,
+          "line": null,
+          "finding": "fold_bullets.py` kept as a \"forwarding alias\" may be dead weight — if the fold call site in `aggregate_decisions.py:155` is the only caller, the alias serves no one.",
+          "suggestion": "Check call sites; if nothing external invokes `fold_bullets.py`, delete it rather than maintain a forwarding shim.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Bullet text (from decision drops, including agent-generated content) will be written verbatim into `conventions.md`/`architecture.md` when a `rule` answer is applied — a path for agent-authored markdown/HTML into customer-facing docs, unreviewed if the release is unattended with pre-supplied answers.",
+          "suggestion": "Keep rule application to answered items only (already the case) and consider one-line sanitization (strip HTML tags) at apply time; document that unanswered items never auto-enter docs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Disposition retention (\"disposed runs remembered while an ADR drop is still unaggregated\") creates a timing coupling: if the ADR drop aggregates but the cleanup of the disposition record fails, stale records accumulate. No GC rule is stated for when the ADR drop is gone.",
+          "suggestion": "Add a sweep that drops disposition records whose corresponding ADR drop no longer exists, run at routing time.  Overall assessment: The approach is sound and matches the brief's binding decisions; the risks are operational (answer durability, concurrency, dedup) rather than architectural. Address the decisions-file durability and the answer-flow specification before shipping; the rest are refinements.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T09:04:23.619314+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case / risk — Severity: medium**\n  **Finding:** \"Corrupt decisions file keeps everything and warns\" silently discards operator *answers* too, since answers live only in `decisions.json`. A corrupted file means every answered item reverts to pending, and because answers are bound to bullet text, the operator must re-answer the full backlog with no signal that answers were lost.\n  **Suggestion:** Write `decisions.json` atomically (temp file + rename) and, on parse failure, back up the corrupt file and surface a notice that prior answers are unrecoverable rather than a generic warn.\n\n- **Category: dependency / edge-case — Severity: medium**\n  **Finding:** The operator-answer flow is underspecified end-to-end. `tools/route_bullets.py --answer` exists, but the WebUI pending panel (`shipslog-pending-docs.ts`) is listed in inventory and the plan only asserts it \"keeps working\" for listing. If an operator is expected to answer from the WebUI, there's no described write path from WebUI → `decisions.json`; if they must use the CLI, the plan should say so and the panel should at least display the proposal kind.\n  **Suggestion:** State explicitly that answers come only from the CLI in this unit (or specify the WebUI write endpoint), and confirm the pending panel surfaces the proposal so operators know what they're answering.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Idempotency of the `rule` application isn't addressed: the \"re-run applies nothing twice\" test covers re-running the same release, but a *new* release after the rule line was manually edited could re-append a near-duplicate. Also no dedup check against rules already present from a prior answer of similar text.\n  **Suggestion:** On applying a `rule`, match against existing `## Rules` lines (normalized) before appending; treat a match as already-applied.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** Concurrent answer during release applicatio […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding** The mini-plan routes an answered `constitution` item into a backlog card and a marked rule, while leaving the constitution untouched. B1 requires constitution items to apply only on an operator answer. The proposed implementation has no path for carrying out an authorized constitution change.  \n   **Suggestion** Define what an operator must supply to approve a constitution edit and apply that edit in the release commit. Keep unanswered items pending.\n\n2. **Category** risk · **Severity** high  \n   **Finding** The plan promises retry safety but does not define what happens if a release writes a rule or backlog card and then fails to commit. A retry could duplicate the change or lose the pending bullet. Continuing after a routing write failure also risks committing only part of an item’s disposition.  \n   **Suggestion** Stage each answered item’s edits, disposition, and inbox removal as part of the release transaction. Specify how a failed or cancelled release restores the pre-attempt state, including newly created cards. Verify retry after a partial write and cancellation before commit.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding** The plan leaves several named integration points unresolved, including the `.gitattributes` merge policy and scaffolder, the architecture renderer, the budget checks, and the WebUI readers. Keeping the inbox filename grammar preserves discovery, but it does not verify how those readers behave after folding stops. The plan also omits explicit delivery checks for the ADR, recorded Opus review cascade, and F11.  \n   **Suggestion** Account for the named integration points in the mini-plan, recording which need edits and which pass a compatibility check. Include the required iterate artifacts and verify the WebUI panel with an actual pending inbox fixture.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding** The shape check does not speci […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:24.638400+00:00",
+      "disposition": "spec/code/doubt are run by the campaign orchestrator for this unit (launch instruction: record delegated-to-orchestrator)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:24.785513+00:00",
+      "disposition": "spec/code/doubt are run by the campaign orchestrator for this unit (launch instruction: record delegated-to-orchestrator)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
+          "line": 107,
+          "finding": "Aggregation applies answers before the release commit. The routing subprocess edits the docs, creates cards, and unlinks notes immediately. If the operator cancels after aggregation, those changes have already happened, violating the requirement that cancellation leave the inbox and docs unchanged.",
+          "suggestion": "Have aggregation produce a routing plan and apply it through the release commit transaction. Restore any touched files if the commit fails or the release is canceled.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
+          "line": 110,
+          "finding": "The release saves the card file’s commit path only after the routing subprocess returns. If the process stops after routing writes a card and consumes its note but before that state is saved, a retry has no waiting note from which to recover the path. The release can commit a rule that points to a card missing from the commit.",
+          "suggestion": "Persist the planned card path before applying the answer and retain enough state to recover it on retry. Verify that each newly added pending-check marker has a corresponding card in the commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/agent_doc_shape.py",
+          "line": 113,
+          "finding": "The closed-list check compares sets of anchors. Appending a dated bullet with an anchor already in the base passes the check, including a duplicate introduced by a union merge. The CLI also skips the closed-list check when the document is absent from the base, so the first version of a document can contain new dated bullets.",
+          "suggestion": "Compare counts of dated entries using their full text and treat a document absent from the base as empty. Cover duplicate anchors and newly created documents in the shape-gate tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/aggregate_decisions.py",
+          "line": 217,
+          "finding": "The architecture-impact fallback creates a note after routing has run. The same release therefore leaves the new note without a persisted proposal and omits it from the reported pending count. A project whose only inbox item comes from the fallback gets no inbox notice for that release.",
+          "suggestion": "Register fallback notes during the same release and include them in its routing summary. Preserve the check that suppresses a fallback when a run already has a waiting or disposed note.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `plugins/shipwright-changelog/tests/test_release_doc_inbox.py",
+          "line": 49,
+          "finding": "The tests inject fabricated routing output, inspect a computed path list, and assert the value of `INBOX_DIRS`. They would pass if real routing never applied an answer or if close-phase ignored the constant. The supplied diff does not demonstrate the required fixture release covering all four dispositions, unattended completion, and a retry.",
+          "suggestion": "Run a fixture through the real aggregation, commit, and close-phase entry points. Assert the committed docs and cards, the remaining inbox files, and the absence of duplicate effects after a retry.  Overall assessment: ship-with-fixes. Release cancellation, retry recovery, and the dated-bullet gate need fixes before shipping. Workspace commands were blocked, so I reviewed the supplied diff and B1 excerpt without independently verifying the full brief, ADR, Opus cascade, F11 run, or WebUI behavior.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T09:04:25.117206+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Category: test — Severity: high**\n`plugins/shipwright-changelog/tests/test_release_doc_inbox.py` (whole file) + missing tests for `shared/scripts/lib/doc_inbox.py`\nThe spec's \"Done when\" — fixture release routes one item of each kind; unattended release finishes with items pending; re-run applies nothing twice; arch-impact drop writes nothing to `architecture.md` — is not covered by any behavioral test. The new test file only feeds a *fabricated* `ROUTING:` JSON line through `release_aggregate._routing`; it would pass with a completely broken `doc_inbox.route`, `_apply`, `_card`, or `_sweep`. The one real-behavior test (`test_writer_routes_per_impact_targets`) covers only the direct-path note write. Add fixture-based tests that run `doc_inbox.route` twice against a real inbox with answered records and assert doc contents, note deletion, and idempotency.\n\n**2. Category: bug/spec — Severity: high**\n`shared/scripts/lib/agent_doc_shape.py` — `new_dated` / `dated_since`\nThe spec requires the closed-list rejection for **all three** lists, including `## Learnings`. But `new_dated`/`dated_since` filter on `entry_date(e)`, which is parsed by the shape grammar (`- **<run_id>** (date): …`), while `## Learnings` uses the date-first grammar (`- (YYYY-MM-DD) phase — …`) that `agent_doc_shape` explicitly does not parse (the module docstring still says Learnings is \"deliberately excluded\"). Unless `entry_date` also parses the date-first grammar, every dated Learnings bullet yields `entry_date=None` and is filtered out — the closed-list rule for `## Learnings` is a silent no-op, so union merges / old plugin caches *can* regrow Learnings bullets undetected. Verify and, if confirmed, add a Learnings-grammar date extractor for `dated_since`/`new_dated`.\n\n**3. Category: bug — Severity: medium**\n`shared/scripts/lib/doc_inbox.py` — `add_note` (~line 240)\n`add_note` invokes `write_doc_bullet.py` with `--impact`, `--summary`, and `--pointer` arguments. The dif […truncated]\n\n[openai] - Category: spec\n  - Severity: high\n  - File:line — `plugins/shipwright-changelog/scripts/lib/release_aggregate.py:107`\n  - Finding: Aggregation applies answers before the release commit. The routing subprocess edits the docs, creates cards, and unlinks notes immediately. If the operator cancels after aggregation, those changes have already happened, violating the requirement that cancellation leave the inbox and docs unchanged.\n  - Suggestion: Have aggregation produce a routing plan and apply it through the release commit transaction. Restore any touched files if the commit fails or the release is canceled.\n\n- Category: bug\n  - Severity: high\n  - File:line — `plugins/shipwright-changelog/scripts/lib/release_aggregate.py:110`\n  - Finding: The release saves the card file’s commit path only after the routing subprocess returns. If the process stops after routing writes a card and consumes its note but before that state is saved, a retry has no waiting note from which to recover the path. The release can commit a rule that points to a card missing from the commit.\n  - Suggestion: Persist the planned card path before applying the answer and retain enough state to recover it on retry. Verify that each newly added pending-check marker has a corresponding card in the commit.\n\n- Category: spec\n  - Severity: high\n  - File:line — `shared/scripts/lib/agent_doc_shape.py:113`\n  - Finding: The closed-list check compares sets of anchors. Appending a dated bullet with an anchor already in the base passes the check, including a duplicate introduced by a union merge. The CLI also skips the closed-list check when the document is absent from the base, so the first version of a document can contain new dated bullets.\n  - Suggestion: Compare counts of dated entries using their full text and treat a document absent from the base as empty. Cover duplicate anchors and newly created documents in the shape-gate tests.\n\n- Category: spec\n  - Severity: medium\n  - File:line — `shared […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:24.491792+00:00",
+      "disposition": "spec/code/doubt are run by the campaign orchestrator for this unit (launch instruction: record delegated-to-orchestrator)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:23.822958+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T09:04:24.177929+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

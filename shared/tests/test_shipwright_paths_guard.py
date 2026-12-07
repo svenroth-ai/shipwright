@@ -33,7 +33,6 @@ LOCK_ALLOWED = {
     "plugins/shipwright-compliance/scripts/lib/compliance_override.py": "override log lock, not a moved file",
     "plugins/shipwright-deploy/scripts/lib/rollback_audit.py": "rollback audit log lock",
     "shared/scripts/lib/_host_resource_locking.py": "host resource lease locks",
-    "shared/scripts/lib/doc_bullets.py": "doc file lock",
     "shared/scripts/lib/host_resource_lease.py": "host resource lease locks",
     "shared/scripts/lib/iterate_timings.py": "timings file lock",
     "shared/scripts/lib/layer_promotion_ledger.py": "ledger lock",

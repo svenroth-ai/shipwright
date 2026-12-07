@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 an inbox that routes notes out of the documents is the right standing mechanism; the problem (documents 85% history, unreadable) is real, and the alternatives either don't fix it (1) or lose the only path a lesson has into the documents (2), or violate the unattended-release constraint (4).\n\n2. **The smallest thing that would do** \u2014 the smallest fix is option 2: delete the fold and stop writing dated notes, relying on decision records alone. But that removes the mechanism by which learnings ever become rules, so the proposed inbox is the smallest thing that solves the actual problem *and* preserves the unattended constraint. Within the proposal, two pieces could be trimmed or deferred: the `check` disposition's \"one-line rule marked pending card X\" (it re-grows text in the documents, which this change exists to prevent \u2014 a check rule could live in code as the disposition itself and be written to the docs only once it exists), and the per-item proposal generation could be a later unit if it proves heavy.\n\n3. **What it costs to keep** \u2014 a routing step in every release that must remain idempotent and non-blocking; a per-item proposal format and a decisions answer format that both the WebUI panel and the apply step must keep parsing in lockstep; the shape check rejecting dated bullets, which every future writer (including plugin caches) must respect forever.\n\n4. **What it forecloses** \u2014 the shape check makes it permanently harder to reintroduce dated updates into those sections; the inbox becomes the sole channel for document changes, so any future bulk-document-change tooling must route through it or be an explicit exception.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: medium\n- Finding: The `check` disposition's \"one-line rule marked 'pending check: card X' in the documents\" reintroduces pending dated-style text into the documents by another name, partially undoing what the unit exists to stop and creating a second cleanup obligation.\n- Suggestion: On a `check` answer, write the check as code as part of the same release commit; if the check can't be written yet, keep the item in the inbox rather than placing a placeholder line in the document.\n\n- Category: ownership\n- Severity: low\n- Finding: Unanswered inbox items persist indefinitely with no named owner or signal; in unattended customer projects the inbox can grow unboundedly and nothing ever notices.\n- Suggestion: Count of pending inbox items surfaced in the release summary or WebUI as a number, not a new gate \u2014 enough that a human eventually notices growth without any new blocking machinery.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. Keep the existing inbox and stop folding notes into the agent docs, but store operator answers on the pending notes themselves.\n2. Use option 3 with one file per note. Record the suggested disposition and any operator answer in that file, preserve its filename for the viewer, and have release code apply only answered notes and remove them in the release commit. Leave unanswered notes pending and keep the shape check that prevents dated bullets from returning.\n3. The project must maintain the disposition format, release routing, and shape check. Operators own the review backlog, which can grow silently while unattended releases continue to succeed.\n4. Storing answers on each note makes a single batch-edit surface harder to offer. The current viewer can still list notes by filename.\n\nCategory: simpler-alternative\nSeverity: medium\nFinding: A separate answer file gives each waiting note a second persistent record that future release changes must keep matched to the inbox.\nSuggestion: Store the proposed disposition and explicit operator answer in the existing note file so the release commit consumes one record per item.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b1-inbox-routing",
+    "at": "2026-12-07T08:45:20.143459+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

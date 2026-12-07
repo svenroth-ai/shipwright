@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case / risk \u2014 Severity: medium**\n  **Finding:** \"Corrupt decisions file keeps everything and warns\" silently discards operator *answers* too, since answers live only in `decisions.json`. A corrupted file means every answered item reverts to pending, and because answers are bound to bullet text, the operator must re-answer the full backlog with no signal that answers were lost.\n  **Suggestion:** Write `decisions.json` atomically (temp file + rename) and, on parse failure, back up the corrupt file and surface a notice that prior answers are unrecoverable rather than a generic warn.\n\n- **Category: dependency / edge-case \u2014 Severity: medium**\n  **Finding:** The operator-answer flow is underspecified end-to-end. `tools/route_bullets.py --answer` exists, but the WebUI pending panel (`shipslog-pending-docs.ts`) is listed in inventory and the plan only asserts it \"keeps working\" for listing. If an operator is expected to answer from the WebUI, there's no described write path from WebUI \u2192 `decisions.json`; if they must use the CLI, the plan should say so and the panel should at least display the proposal kind.\n  **Suggestion:** State explicitly that answers come only from the CLI in this unit (or specify the WebUI write endpoint), and confirm the pending panel surfaces the proposal so operators know what they're answering.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** Idempotency of the `rule` application isn't addressed: the \"re-run applies nothing twice\" test covers re-running the same release, but a *new* release after the rule line was manually edited could re-append a near-duplicate. Also no dedup check against rules already present from a prior answer of similar text.\n  **Suggestion:** On applying a `rule`, match against existing `## Rules` lines (normalized) before appending; treat a match as already-applied.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Concurrent answer during release application: an operator answering a bullet while the release commit is applying answered records can interleave writes to `decisions.json`.\n  **Suggestion:** Take a lock file (or accept last-write-wins with a documented warning) around both `--answer` and release application.\n\n- **Category: reducibility \u2014 Severity: low**\n  **Finding:** `fold_bullets.py` kept as a \"forwarding alias\" may be dead weight \u2014 if the fold call site in `aggregate_decisions.py:155` is the only caller, the alias serves no one.\n  **Suggestion:** Check call sites; if nothing external invokes `fold_bullets.py`, delete it rather than maintain a forwarding shim.\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** Bullet text (from decision drops, including agent-generated content) will be written verbatim into `conventions.md`/`architecture.md` when a `rule` answer is applied \u2014 a path for agent-authored markdown/HTML into customer-facing docs, unreviewed if the release is unattended with pre-supplied answers.\n  **Suggestion:** Keep rule application to answered items only (already the case) and consider one-line sanitization (strip HTML tags) at apply time; document that unanswered items never auto-enter docs.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** Disposition retention (\"disposed runs remembered while an ADR drop is still unaggregated\") creates a timing coupling: if the ADR drop aggregates but the cleanup of the disposition record fails, stale records accumulate. No GC rule is stated for when the ADR drop is gone.\n  **Suggestion:** Add a sweep that drops disposition records whose corresponding ADR drop no longer exists, run at routing time.\n\n**Overall assessment:** The approach is sound and matches the brief's binding decisions; the risks are operational (answer durability, concurrency, dedup) rather than architectural. Address the decisions-file durability and the answer-flow specification before shipping; the rest are refinements.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding** The mini-plan routes an answered `constitution` item into a backlog card and a marked rule, while leaving the constitution untouched. B1 requires constitution items to apply only on an operator answer. The proposed implementation has no path for carrying out an authorized constitution change.  \n   **Suggestion** Define what an operator must supply to approve a constitution edit and apply that edit in the release commit. Keep unanswered items pending.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding** The plan promises retry safety but does not define what happens if a release writes a rule or backlog card and then fails to commit. A retry could duplicate the change or lose the pending bullet. Continuing after a routing write failure also risks committing only part of an item\u2019s disposition.  \n   **Suggestion** Stage each answered item\u2019s edits, disposition, and inbox removal as part of the release transaction. Specify how a failed or cancelled release restores the pre-attempt state, including newly created cards. Verify retry after a partial write and cancellation before commit.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The plan leaves several named integration points unresolved, including the `.gitattributes` merge policy and scaffolder, the architecture renderer, the budget checks, and the WebUI readers. Keeping the inbox filename grammar preserves discovery, but it does not verify how those readers behave after folding stops. The plan also omits explicit delivery checks for the ADR, recorded Opus review cascade, and F11.  \n   **Suggestion** Account for the named integration points in the mini-plan, recording which need edits and which pass a compatibility check. Include the required iterate artifacts and verify the WebUI panel with an actual pending inbox fixture.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The shape check does not specify how it distinguishes a newly added dated bullet from legacy content already present in the document. A check against the resulting file alone cannot make that distinction.  \n   **Suggestion** Define the baseline used by the hook and compare dated entries within each protected section. Test an unchanged legacy bullet, a stale writer adding a bullet, and a merge introducing one.\n\n5. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** A `check` disposition creates a marked rule and a card, but the plan leaves the marker\u2019s lifecycle open. Learnings also enter the inbox without a defined destination when an operator answers `rule` or `check`, since the plan names only conventions and architecture as destinations.  \n   **Suggestion** Specify which step removes the marker when the referenced check lands, and define the rule destination for learning items. Cover both in the release fixtures.\n\n6. **Category** security \u00b7 **Severity** medium  \n   **Finding** An answer is bound to bullet text, but the plan does not say whether approval also covers the disposition and destination or how a release recognizes an authorized constitution answer. That leaves room for a stale answer to authorize a different action on the same text.  \n   **Suggestion** Bind approval to the item identity, text revision, disposition, and destination. Use the existing operator authorization path for constitution answers and leave mismatched or invalid records pending.\n\nReplacing the fold at the aggregate call site and reusing the existing inbox are sound. Revise the plan to define release transaction behavior and operator-approved constitution handling before implementation. The workspace read was blocked, so this review is based on the supplied B1 excerpt and mini-plan, with section 6c and the existing release code unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b1-inbox-routing",
+    "at": "2026-12-07T08:44:55.897927+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

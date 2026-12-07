@@ -9,6 +9,7 @@ orchestrator against a real git base.
 
 from __future__ import annotations
 
+import pytest
 import subprocess
 import sys
 from pathlib import Path
@@ -60,24 +61,42 @@ def _repo(tmp_path: Path, base_body: str, head_body: str) -> Path:
     return repo
 
 
+@pytest.mark.covers("FR-01.11")
 def test_verifier_blocks_new_noncanonical(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = _repo(tmp_path, base_body="", head_body=f"{_NONCANON}\n")
     r = check_agent_doc_shape(repo, "r1")
-    assert r.ok is False and "non-canonical" in r.detail
+    assert r.ok is False and "1 refused" in r.detail
 
 
-def test_verifier_passes_new_canonical(tmp_path: Path):
+def _inbox_note(repo: Path, text: str) -> None:
+    folder = repo / ".shipwright" / "agent_docs" / "decision-drops" / "bullets"
+    folder.mkdir(parents=True)
+    (folder / "architecture--k--aaaaaaaa--bbbbbbbb.md").write_text(text + "\n", encoding="utf-8")
+
+
+@pytest.mark.covers("FR-01.11")
+def test_verifier_passes_a_new_canonical_inbox_note(tmp_path: Path):
+    skip_or_fail_on_missing_binary("git", _GIT_HINT)
+    repo = _repo(tmp_path, base_body="", head_body="")
+    _inbox_note(repo, _CANON)
+    assert check_agent_doc_shape(repo, "r1").ok is True
+
+
+@pytest.mark.covers("FR-01.11")
+def test_verifier_refuses_a_canonical_entry_added_to_the_closed_list(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = _repo(tmp_path, base_body="", head_body=f"{_CANON}\n")
     r = check_agent_doc_shape(repo, "r1")
-    assert r.ok is True
+    assert r.ok is False and "write_doc_bullet.py" in r.detail
 
 
+@pytest.mark.covers("FR-01.11")
 def test_verifier_ignores_legacy_untouched_noncanonical(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     # A legacy non-canonical entry present at BOTH base and head is forward-only
-    # exempt — only the newly-added canonical entry differs.
-    repo = _repo(tmp_path, base_body=f"{_NONCANON}\n", head_body=f"{_NONCANON}\n{_CANON}\n")
+    # exempt — only the newly-added canonical note differs.
+    repo = _repo(tmp_path, base_body=f"{_NONCANON}\n", head_body=f"{_NONCANON}\n")
+    _inbox_note(repo, _CANON)
     r = check_agent_doc_shape(repo, "r1")
     assert r.ok is True

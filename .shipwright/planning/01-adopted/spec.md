@@ -1289,6 +1289,14 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-a2-adr-superseded-index)
 - (E) [AC116] Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered number in a size-check baseline, a campaign wrap-up or a wording fix, is not a decision, that changing a limit users feel or choosing a dependency is one, and how to record a run that decided nothing.
   (iterate-2026-12-07-a4-adr-retention)
+- (E) [AC117] Given a change is being finished, when it adds a new dated line to the update or learnings lists of the project's conventions or architecture document, then the finishing check refuses it and names how to record the note instead.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC118] Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC119] Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release that nobody answers finishes with the notes still waiting.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC120] Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.
+  (iterate-2026-12-07-b1-inbox-routing)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

@@ -1,8 +1,8 @@
 """S5 (issue 978): conventions / architecture bullets as per-run drop files.
 
 Kill criterion 7: two branches adding bullets are clean under ``merge-tree``; old consumers never
-see a bullet as an ADR; render identical pending vs folded; budget/shape read folded + pending;
-cap overflow warns; fold order (bullets before ADRs).
+see a bullet as an ADR; pending render order; budget/shape read folded + pending; cap overflow
+warns. Routing at release (agent-docs B1) is covered by ``test_doc_inbox.py``.
 """
 
 from __future__ import annotations
@@ -107,49 +107,34 @@ def test_bad_names_are_skipped_not_raised(repo: Path) -> None:
     assert bullets == [] and sorted(skipped) == ["conventions--k--aaaaaaaa--bbbbbbbb.md", "junk.md"]
 
 
-def test_render_identical_pending_vs_folded(repo: Path) -> None:
+def test_pending_render_places_every_bullet_in_its_section(repo: Path) -> None:
     for i, run in enumerate(("iterate-2026-11-05-z", "iterate-2026-11-06-a", "iterate-2026-11-06-b")):
         _bullet(repo, run, "conventions", f"rule {i}")
     _bullet(repo, "iterate-2026-11-06-a", "architecture", "arch")
     write_doc_bullet(repo, "learnings", "iterate-2026-11-06-a", text="- (2026-11-06) build — gotcha. → x")
     docs = repo / ".shipwright" / "agent_docs"
-    pend = {n: doc_bullets.effective_text(docs, n) for n in ("architecture.md", "conventions.md")}
-    assert pend["conventions.md"] != CONV
-    res = doc_bullets.fold(repo)
-    assert res["folded"] == 5 and not res["errors"]
-    for n, text in pend.items():
-        assert (docs / n).read_bytes().decode() == text  # byte-identical
-    assert not list(doc_bullets.bullets_dir(repo).glob("*.md"))
-    assert doc_bullets.fold(repo)["folded"] == 0  # idempotent
-    arch = (docs / "architecture.md").read_text(encoding="utf-8")
+    arch = doc_bullets.effective_text(docs, "architecture.md")
     assert arch.index("iterate-2026-11-06-a") > arch.index("old") and arch.index("## Other") > arch.index("iterate-2026-11-06-a")
-    conv = (docs / "conventions.md").read_text(encoding="utf-8")
+    conv = doc_bullets.effective_text(docs, "conventions.md")
     assert conv.index("rule 0") < conv.index("rule 1") < conv.index("rule 2") < conv.index("## Learnings") < conv.index("gotcha")
+    assert (docs / "conventions.md").read_bytes().decode() == CONV  # reading never writes
 
 
-def test_fold_creates_a_missing_section_and_dedups_identical_text(repo: Path) -> None:
+def test_pending_render_creates_a_missing_section_and_dedups_identical_text(repo: Path) -> None:
     docs = repo / ".shipwright" / "agent_docs"
-    (docs / "architecture.md").write_text("# A" + chr(10), encoding="utf-8")  # no section at all
+    (docs / "architecture.md").write_bytes(b"# A" + bytes([10]))  # no section at all
     p = _bullet(repo, "iterate-2026-11-06-a", "architecture")
     twin = p.with_name(p.name[:-11] + "ffffffff.md")
     twin.write_bytes(p.read_bytes())  # same text, other file (e.g. a retried writer)
-    res = doc_bullets.fold(repo)
-    text = (docs / "architecture.md").read_text(encoding="utf-8")
+    text = doc_bullets.effective_text(docs, "architecture.md")
     assert text.startswith("# A" + chr(10) * 2 + "## Architecture Updates" + chr(10) * 2 + "- **iterate-2026-11-06-a**")
-    assert text.count("- **iterate-2026-11-06-a**") == 1 and res["conflicts"] == []
-    assert not list(doc_bullets.bullets_dir(repo).glob("*.md"))
+    assert text.count("- **iterate-2026-11-06-a**") == 1
 
 
-def test_same_anchor_different_text_is_kept_not_deleted(repo: Path) -> None:
-    docs = repo / ".shipwright" / "agent_docs"
-    p = _bullet(repo, "iterate-2026-11-06-a", "architecture", "first")
-    with pytest.raises(DocBulletError):  # the writer refuses a second, different bullet for the same anchor
+def test_a_second_different_bullet_for_the_same_anchor_is_refused(repo: Path) -> None:
+    _bullet(repo, "iterate-2026-11-06-a", "architecture", "first")
+    with pytest.raises(DocBulletError):
         _bullet(repo, "iterate-2026-11-06-a", "architecture", "second")
-    other = p.with_name(p.name[:-11] + "ffffffff.md")
-    other.write_bytes(p.read_bytes().replace(b"first", b"second"))  # but a hand-added/merged one can exist
-    res = doc_bullets.fold(repo)
-    assert res["folded"] == 1 and res["conflicts"] == [other.name] and other.exists() and not res["errors"]
-    assert "second" not in (docs / "architecture.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("sep", [chr(13), chr(11), chr(0x85), chr(0x2028)])
@@ -168,20 +153,10 @@ def test_text_must_be_anchored_on_the_run(repo: Path) -> None:
         write_doc_bullet(repo, "conventions", "iterate-2026-11-06-a", text=other)
 
 
-def test_crlf_doc_keeps_its_line_endings(repo: Path) -> None:
-    docs = repo / ".shipwright" / "agent_docs"
-    (docs / "conventions.md").write_bytes(CONV.replace("\n", "\r\n").encode())
-    _bullet(repo, "iterate-2026-11-06-a")
-    doc_bullets.fold(repo)
-    raw = (docs / "conventions.md").read_bytes()
-    assert raw.count(b"\n") == raw.count(b"\r\n")
-
-
 def test_missing_doc_and_no_bullets_are_inert(tmp_path: Path) -> None:
     docs = tmp_path / ".shipwright" / "agent_docs"
     assert doc_bullets.effective_text(docs, "conventions.md") == ""
     assert doc_bullets.render_pending_summary(tmp_path) == ""
-    assert doc_bullets.fold(tmp_path)["folded"] == 0
 
 
 def test_context_cap_20_newest_then_n_more_then_warning(repo: Path) -> None:
