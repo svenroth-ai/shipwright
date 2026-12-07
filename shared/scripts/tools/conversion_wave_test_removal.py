@@ -24,7 +24,7 @@ from lib.conversion_binding import analyse
 from lib.conversion_binding_modules import Index
 from lib.conversion_eligibility import evaluate, reaching
 from lib.conversion_eligibility_source import frozen_files
-from lib.conversion_removal_basis import collection_doubts, edit_problems, fingerprint
+from lib.conversion_removal_basis import collection_doubts, deletion_problems, edit_problems, fingerprint
 from lib.conversion_removal_record import removals
 from lib.conversion_repo_view import open_view
 
@@ -32,6 +32,7 @@ __all__ = ["facts_for", "test_ids"]
 
 _SHA = re.compile(r"^[0-9a-f]{40}\Z")
 _BASES = (None, "origin/main", auth.MAIN_REF)
+_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 
 
 def _ancestor(root: Path, old: object, new: str) -> bool:
@@ -127,6 +128,8 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     """The facts ``lib.conversion_wave_removal.check`` reads, plus ``inputs`` (what the verdict was checked with)."""
     if a.change or a.removals or a.use_pin or a.golden_dir or a.base not in _BASES:
         raise Unusable("a test-removal unit is checked from git against origin/main only: --change, --removals, --golden-dir, --use-pin and another --base are refused")
+    if not (a.run_id and _RUN_ID.match(a.run_id)):
+        raise Unusable("a test-removal unit is checked with its own --run-id: only that run's records may come with the removal")
     rec = record.get("panel")
     if rec is None:
         raise Unusable("decisions.resolved.json holds no panel record: this campaign removes no test (Tq did not merge, or extend ran before the panel)")
@@ -156,11 +159,11 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     pinned = sorted((parse_json(base_view.read(f"{t0_rel}/pins.json"), "pins.json on the base") or {}).get("pinned_files") or {})
     idx = Index(base_view, definition["plugin_root"], definition["test_roots"])
     base_ids, head_ids = test_ids(definition, base_view), test_ids(definition, head_view)
-    removed = test not in head_ids
+    removed = test in base_ids and test not in head_ids   # a test main already lost was not removed by this unit: it records "later"
     changed = collect.changes(root, base, head)
     lonely: list[str] = []
     problems: list[str] = []
-    if removed and rel in {u.split("::", 1)[0] for u in base_ids}:
+    if removed:
         modules = idx.reach(rel)["plugin"]
         after = analyse(definition, head_view)
         head_idx = Index(head_view, definition["plugin_root"], definition["test_roots"])
@@ -171,6 +174,8 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             problems = edit_problems(base_view.read(rel) or "", text, test)
         elif any(i != test and i.split("::", 1)[0] == rel for i in base_ids):
             problems = [f"{rel} is deleted although it holds other tests"]
+        else:
+            problems = deletion_problems(base_view.read(rel) or "", test)
     ac_rel = f".shipwright/planning/iterate/{a.run_id}/ac-record.jsonl"
     bloat_head, bloat_base = _sp.rel_at("bloat_baseline", head, root), _sp.rel_at("bloat_baseline", base, root)
     protected = {rel_in(root, a.definition) or "", definition["findings_file"]}
@@ -181,9 +186,9 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             "closure_ok": closure_ok, "head_contains_base": _ancestor(root, base, head),
             "later": _later_reasons(definition, root, rec, test, base, base_view, idx, orphans, pinned),
             "removed": removed, "lost_ids": sorted(base_ids - head_ids), "new_ids": sorted(head_ids - base_ids), "lonely": lonely, "edit_problems": problems,
-            "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head,
+            "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": a.run_id,
             "row_data": parse_json(head_view.read(f"{t0_rel}/removed/{row}.json"), "the removal row at HEAD"), "scope_frs": definition["scope_frs"],
-            "ac_items": collect.ac_items(root, head, a.run_id) if a.run_id and ac_rel in changed else [],
+            "ac_items": collect.ac_items(root, head, a.run_id) if ac_rel in changed else [],
             "bloat": {"before": (parse_json(base_view.read(bloat_base), bloat_base) or {}).get("entries", []),
                       "after": (parse_json(head_view.read(bloat_head), bloat_head) or {}).get("entries", [])},
             "file_lines": {p: len((head_view.read(p) or "").splitlines()) for p, s in changed.items() if s != "D" and p.endswith(".py")},

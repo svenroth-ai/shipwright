@@ -32,7 +32,7 @@ def _outcome(row: dict, problems: list[str]) -> str:
         return "unknown"
     note = " ".join(str(rec.get("note") or "").split())[:200].replace("|", "/").replace("`", "'")
     if rec["outcome"] == "later":
-        if row["absent_at_merge"]:
+        if row["absent_at_merge"] and not row.get("absent_before"):
             problems.append(f"{where}: recorded as left for later, but the test was not there after the merge")
         mark = " (it still qualified: the unit gave up)" if rec.get("cause") == "runner_gave_up" else ""
         return f"left for later{mark}: {note}"

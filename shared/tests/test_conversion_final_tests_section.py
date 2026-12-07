@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conversion_removal_helpers import A, ONE, T, TWO, B, Camp, git, without_a  # noqa: E402
 from lib import conversion_ids, conversion_stops, conversion_wave  # noqa: E402
 from lib.conversion_closure import MEASURES  # noqa: E402
-from lib.conversion_final import unit_label  # noqa: E402
+from lib.conversion_final import _gate_rows, _unit_of, unit_label  # noqa: E402
 from lib.conversion_final_tests import section  # noqa: E402
 from lib.conversion_removal_record import removals, safe_test_id  # noqa: E402
 
@@ -102,7 +102,9 @@ def test_each_wave_unit_kind_is_read_the_same_by_every_consumer(uid, kind, row, 
     assert conversion_ids.wave_unit(uid) == (kind, row) and conversion_ids.unit_for_row(row) == uid
     assert conversion_ids.is_lock_exempt_unit(uid) is exempt and unit_label(uid) == label
     assert (conversion_wave.unit_target(uid) is not None) is exempt and conversion_ids.is_removal_unit(uid) is (kind == "Wt")
-    assert bool(conversion_stops.ID_RE.match(row)) is exempt
+    assert bool(conversion_stops.ID_RE.match(row)) is exempt and _unit_of(row) == uid   # the report's existence and removed-row checks
+    if kind == "Ww":
+        assert "| yes |" in _gate_rows([{"id": row, "name": "g"}], {"weight": {row: {"do": "remove"}}}, [], [{"id": uid, "status": "merged"}])[-1]
 
 
 def test_a_lock_trip_in_a_removal_unit_always_stops_even_when_it_cites_an_approved_id():

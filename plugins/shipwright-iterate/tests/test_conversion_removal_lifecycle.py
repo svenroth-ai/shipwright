@@ -19,18 +19,20 @@ import conversion_campaign as cc  # noqa: E402
 import conversion_report as rep  # noqa: E402
 from _conversion_campaign_helpers import git, make_repo  # noqa: E402
 from _conversion_extend_helpers import T0, campaign_dir, merge_t0, state_path, write_answers, write_t0_outputs  # noqa: E402
-from lib import conversion_panel, conversion_panel_auth  # noqa: E402
+from lib import conversion_ids, conversion_panel, conversion_panel_auth  # noqa: E402
 from lib.conversion_closure import MEASURES  # noqa: E402
 from lib.conversion_repo_view import open_view  # noqa: E402
 from test_conversion_extend import CONFIRM, _claim, _read  # noqa: E402
 
 PLUGIN = "plugins/shipwright-grade"
 TESTS = f"{PLUGIN}/tests"
-GOES, CHANGES, SPLIT = (f"{TESTS}/test_{n}.py::test_{n}" for n in ("goes", "changes", "split"))
+GOES, CHANGES, SPLIT, PROTECTED = (f"{TESTS}/test_{n}.py::test_{n}" for n in ("goes", "changes", "split", "protected"))
 NOW = "2026-12-07T10:00:00+00:00"
 FILES = {
     f"{PLUGIN}/scripts/lib/lonely.py": "def lonely():\n    return 2\n",
     f"{PLUGIN}/scripts/lib/core.py": "def core():\n    return 1\n",
+    f"{PLUGIN}/scripts/lib/solo.py": "def solo():\n    return 3\n",
+    f"{TESTS}/test_protected.py": "def test_protected():\n    import solo\n    assert solo.solo() == 3\n",   # the only test of its module
     f"{TESTS}/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts' / 'lib'))\n",
     f"{TESTS}/test_core.py": 'import pytest\n\n\n@pytest.mark.covers("FR-01.18/AC01")\ndef test_core():\n    import core\n    assert core.core() == 1\n',
     f"{TESTS}/test_keeper.py": "def test_keeper():\n    import lonely\n    exec(str(lonely.lonely()))\n",   # use unreadable from the code: never a candidate
@@ -75,7 +77,7 @@ def _panel(root: Path, definition: dict) -> None:
                               authorized={"confirmed_by": "op", "call_budget": 20}, why="", now=lambda: NOW)
     replies = root.parent / "replies"
     replies.mkdir()
-    for test, c in rec["candidates"].items():
+    for test, c in rec["candidates"].items():   # an ineligible candidate is never asked: its reply file is simply not read
         said = {**answer, "disposition": "keep"} if test == SPLIT else answer
         (replies / f"{c['id']}.{c['dossier'][:16]}.json").write_text(json.dumps(said), encoding="utf-8")
     conversion_panel.internal(rec, replies, None, lambda: NOW)
@@ -154,7 +156,10 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
     units = {u["id"]: u for u in _read(state_path(root))["units"]}
     rec = json.loads((root / T0 / "panel.json").read_text(encoding="utf-8"))
     rows = {rec["candidates"][t]["id"]: t for t in (GOES, CHANGES)}
-    assert sorted(removal) == sorted(f"Wt-{r}" for r in rows) and all(units[u]["depends_on"] == ["Tz"] for u in removal)   # split and bound: no unit
+    assert PROTECTED in rec["candidates"] and rec["resolved"][PROTECTED]["outcome"] == "later" and not rec["candidates"][PROTECTED]["eligible"]
+    assert sorted(removal) == sorted(f"Wt-{r}" for r in rows) and all(units[u]["depends_on"] == ["Tz"] for u in removal)   # protected, split and bound: no unit
+    waves = [conversion_ids.wave_unit(u) for u in added if u.startswith("W")]
+    assert {kind for kind, _row in waves} >= {"Wf", "Wt"} and all(conversion_ids.unit_for_row(r) in added for _k, r in waves)
     claimed = [c["id"] for c in json.loads(_claim(root).stdout)["claimed"]]
     assert claimed and not any(c.startswith("Wt-") for c in claimed)   # nothing is removed before Tz
 
@@ -172,6 +177,15 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
     _unit(root, goes, GOES, {f"{TESTS}/test_goes.py": None}, "removed")
     code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
     assert code == 0, out
+    git(root, "switch", "-q", "main")   # main moves between the check and the merge: the orchestrator's second check asks for it
+    _commit(root, {"docs/other.md": "moved\n"}, "another pull request")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", f"wt-{goes}")
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
+    assert code == 1 and "does not contain the current main" in out, out
+    git(root, "merge", "-q", "--no-edit", "main")
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
+    assert code == 0, out
     _merge(root, goes)
     _unit(root, changes, CHANGES, {f"{TESTS}/test_changes.py": None}, "removed")
     code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"run-{changes}", *_args(root, definition))
@@ -187,6 +201,13 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
     assert _wave("closure", *_args(root, definition))[0] == 0
     code, report = _wave("final", *_args(root, definition))
     assert code == 0, report
-    assert "Removed: 1. Left for later: 2. Undone after removal: 0." in report and "| tests | 5 | 4 |" in report   # the changed one and the split one
+    assert "Removed: 1. Left for later: 3. Undone after removal: 0." in report and "| tests | 6 | 5 |" in report   # changed, split and protected
     assert f"- `{SPLIT}`: left for later" in report
     assert (root / f"{TESTS}/test_goes.py").exists() is False and (root / f"{TESTS}/test_changes.py").exists()
+
+
+def test_the_unit_text_gives_the_runner_every_field_the_checker_asks_for():
+    goal, criteria = cc.cextend.eunits.removal_unit_text(row="T-01", test=GOES, check="check --run-id <id>", t0=T0)
+    for word in ('"outcome": "removed"', '"outcome": "later", "cause": "check_failed"', "runner_gave_up", "fallback_later", "--unit Wt-T-01"):
+        assert word in goal, word
+    assert criteria and "later" in " ".join(criteria)

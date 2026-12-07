@@ -48,8 +48,10 @@ def test_a_second_change_beside_the_removal_is_refused(camp, files, expect):
 
 
 def test_docs_and_the_runs_own_records_may_come_with_the_removal(camp):
-    uid = camp.branch(A, {FILE: None, "docs/hooks-and-pipeline.md": "# counts\n", "CHANGELOG-unreleased.d/Removed/x.md": "- one test\n",
-                          ".shipwright/planning/iterate/run-x/miniplan.md": "plan\n", "shipwright_events.jsonl": "{}\n"})
+    uid = camp.branch(A, {FILE: None, "docs/hooks-and-pipeline.md": "# counts\n", "CHANGELOG-unreleased.d/Removed/run-T-01_001.md": "- one test\n",
+                          ".shipwright/planning/iterate/run-T-01/miniplan.md": "plan\n", "shipwright_events.jsonl": "{}\n",
+                          ".shipwright/agent_docs/iterates/run-T-01.json": "{}\n", ".shipwright/agent_docs/decision-drops/run-T-01_001.json": "{}\n",
+                          ".shipwright/events/drops/run-T-01--a--b.jsonl": "{}\n"})
     code, out = camp.check(uid)
     assert code == 0, out
 

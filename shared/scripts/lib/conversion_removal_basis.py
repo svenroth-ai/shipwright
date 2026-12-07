@@ -6,6 +6,7 @@
 * ``collection_doubts``: reasons removing the one function would not remove exactly one collected test: an alias or call of its name, a method of a class
   that has a base or is referenced (subclassed, aliased), a name defined twice, a test file another test file imports.
 * ``edit_problems``: the head file must be the base file minus the test (and minus imports only the test used).
+* ``deletion_problems``: a whole file goes only when nothing but imports and docstrings would be left in it.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import ast
 import hashlib
 import posixpath
 
-__all__ = ["collection_doubts", "edit_problems", "fingerprint"]
+__all__ = ["collection_doubts", "deletion_problems", "edit_problems", "fingerprint"]
 
 _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -198,4 +199,17 @@ def edit_problems(base_text: str, head_text: str, test_id: str) -> list[str]:
 
     if shape(_without(base, path)) != shape(head):
         return ["the test file changed beyond the removal of this test (and of imports only it used)"]
+    return []
+
+
+def deletion_problems(base_text: str, test_id: str) -> list[str]:
+    """Problems when the whole file is deleted: without the test, only imports, docstrings and emptied classes may be left (no fixture, helper or setup)."""
+    try:
+        left = _drop_empty_classes(_without(_parse(base_text), test_id.split("::", 1)[1].split("::")).body)
+    except (SyntaxError, ValueError, RecursionError):
+        return ["the test file does not parse at the base"]
+    for st in left:
+        docstring = isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant) and isinstance(st.value.value, str)
+        if not (isinstance(st, (ast.Import, ast.ImportFrom)) or docstring):
+            return [f"the file is deleted although it holds more than this test (line {st.lineno}: a helper, fixture or setting)"]
     return []

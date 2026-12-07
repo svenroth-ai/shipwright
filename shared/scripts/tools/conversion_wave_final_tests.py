@@ -73,12 +73,14 @@ def _removals(definition: dict, root: Path, t0_rel: str, rec: dict, units: list[
         uid = unit_for_row(row)
         unit = by_id.get(uid)
         entry = {"row": row, "test": test, "unit": uid, "status": None if unit is None else unit.get("status"), "released": uid in released,
-                 "pr": prs.get(uid, "none recorded"), "recorded": None, "absent_at_merge": False, "present_now": test in head_ids}
+                 "pr": prs.get(uid, "none recorded"), "recorded": None, "absent_at_merge": False, "absent_before": False, "present_now": test in head_ids}
         commit = (unit or {}).get("merged_commit")
         if entry["status"] == "merged" and isinstance(commit, str) and _SHA.match(commit):
             view = open_view(root, commit)
             entry["recorded"] = parse_json(view.read(f"{t0_rel}/removed/{row}.json"), f"removed/{row}.json at {commit[:9]}")
             entry["absent_at_merge"] = test not in test_ids(definition, view)
+            parent = (_git(root, "rev-parse", "--verify", f"{commit}^1") or "").strip()
+            entry["absent_before"] = bool(_SHA.match(parent)) and test not in test_ids(definition, open_view(root, parent))
         out.append(entry)
     return out
 

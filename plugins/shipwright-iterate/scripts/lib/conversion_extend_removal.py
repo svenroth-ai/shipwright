@@ -23,8 +23,8 @@ def removal_unit_text(*, row: str, test: str, check: str, t0: str) -> tuple[str,
             f"4. Write the ac-at-start record (P21): `unchanged` items only, one per criterion of the requirement in scope you checked. A `Wt` unit never changes a criterion and never a locked promise; "
             f"a lock that trips stops the campaign.\n"
             f"5. Commit (the checker reads your commit, not the working tree), then run `{check} --unit {unit_for_row(row)}`.\n\n"
-            f"**If the checker refuses with `fallback_later: true`** the test no longer qualifies: undo the removal, write the same file with `\"outcome\": \"later\"` and the refusal's reason as `note`, commit, run the checker "
-            f"again (it must exit 0) and merge that. Any other refusal is yours to fix. `<campaign_worktree>` and `<state_path>` are in your brief (the answers and the loop state are gitignored and are not in your own worktree).")
+            f"**If the checker refuses with `fallback_later: true`** the test no longer qualifies: undo the removal, write the same file with `\"outcome\": \"later\", \"cause\": \"check_failed\"` and the refusal's reason as `note`, commit, run the checker "
+            f"again (it must exit 0) and push that. Any other refusal is yours to fix. If you must leave a test that still qualifies, the cause is `runner_gave_up`. `<campaign_worktree>` and `<state_path>` are in your brief (the answers and the loop state are gitignored and are not in your own worktree).")
     criteria = [f"`{check} --unit {unit_for_row(row)}` exits 0 on the commit you push",
                 f"Either exactly `{test}` is gone and `{own}` says `removed`, or no test changed and it says `later` with the reason",
                 "The AC record holds `unchanged` items only; no lock, requirement or plugin file changed"]

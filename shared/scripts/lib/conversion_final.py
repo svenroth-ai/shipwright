@@ -15,7 +15,7 @@ import re
 
 from lib.conversion_closure import MEASURES, removal_totals, savings_problems
 from lib.conversion_gate1_text import glossary_section
-from lib.conversion_ids import wave_unit
+from lib.conversion_ids import unit_for_row, wave_unit
 from lib.conversion_stops import dependents
 from lib.findings_disposition import analyse
 
@@ -37,6 +37,14 @@ def unit_label(unit_id: str) -> str:
         return f"move of block {unit_id[1:]} into the plugin's command-line tool"
     found = wave_unit(unit_id)
     return {"Wf": "fix of finding {}", "Ww": "handling of gate {}", "Wt": "removal of test {}"}[found[0]].format(found[1]) if found else unit_id
+
+
+def _unit_of(row: object) -> str:
+    """The wave unit of a finding or gate row; a row of no known shape names no unit (so it is reported, never matched)."""
+    try:
+        return unit_for_row(str(row))
+    except ValueError:
+        return f"for row {row}"
 
 
 def _num(x: float) -> str:
@@ -106,7 +114,7 @@ def _gate_rows(rows: list[dict], resolved: dict, late: list[str], units: list[di
     for r in rows:
         do = "later" if r["id"] in late else _answer(resolved, r["id"]).get("do", "later")
         note = " (found after the first approval: left for later)" if r["id"] in late else ""
-        unit = state.get(f"Ww-{r['id']}")
+        unit = state.get(_unit_of(r["id"]))
         done = "yes" if unit == "merged" else ("no: " + str(unit)) if unit else "nothing to do" if do in ("later", "nothing") else "no unit found"
         out.append(f"| {r['id']}: {r['name']} | {_DO[do]}{note} | {done} |")
     return out
@@ -122,16 +130,16 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     released = [u for u in units if u.get("status") in ("failed", "held") or u["id"] in by_rule]
     problems += [f"unit {u['id']} is {u.get('status')}, not merged" for u in units if u.get("status") != "merged" and u["id"] not in by_rule]
     merged = {u["id"] for u in units if u.get("status") == "merged"}
-    problems += [f"the removal of {r.get('row')} is recorded (removed/{r.get('row')}.json) but its fix-wave unit Ww-{r.get('row')} is not merged" for r in (savings or {}).get("removed", [])
-                 if isinstance(r, dict) and f"Ww-{r.get('row')}" not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
+    problems += [f"the removal of {r.get('row')} is recorded (removed/{r.get('row')}.json) but its fix-wave unit {_unit_of(r.get('row'))} is not merged" for r in (savings or {}).get("removed", [])
+                 if isinstance(r, dict) and _unit_of(r.get("row")) not in merged] if isinstance(savings, dict) and isinstance(savings.get("removed", []), list) else []
     have = {u["id"] for u in units}
     for i, v in resolved["findings"].items():
-        if v == "fix" and f"Wf-{i}" not in have:
-            problems.append(f"{i}: answered fix, but the loop has no fix-wave unit Wf-{i}")
+        if v == "fix" and _unit_of(i) not in have:
+            problems.append(f"{i}: answered fix, but the loop has no fix-wave unit {_unit_of(i)}")
     for i in resolved["weight"]:
         do = _answer(resolved, i).get("do")
-        if do in ("write_promise", "remove", "remove_if_tp_test") and f"Ww-{i}" not in have:
-            problems.append(f"{i}: answered {do}, but the loop has no fix-wave unit Ww-{i}")
+        if do in ("write_promise", "remove", "remove_if_tp_test") and _unit_of(i) not in have:
+            problems.append(f"{i}: answered {do}, but the loop has no fix-wave unit {_unit_of(i)}")
     bad_do = [r["id"] for r in rows if _answer(resolved, r["id"]).get("do", "later") not in _DO]
     problems += [f"gate {i} has an answer this report does not know" for i in bad_do]
     problems += savings_problems(savings) if savings is not None else ["savings.json is missing: no measurement was recorded (Tz writes `tz`; the orchestrator measures `after_wave` after the last wave unit has merged)"]

@@ -49,7 +49,12 @@ def _tq_merged(row: dict | None) -> bool:
 
 def merged_panel(state: dict, t0: Path) -> bytes | None:
     """The bytes of the record a **merged** ``Tq`` left (``panel_problem`` has compared it with the merge), else ``None``: no removal."""
-    return (t0 / PANEL_FILE).read_bytes() if _tq_merged(_row(state)) else None
+    if not _tq_merged(_row(state)):
+        return None
+    try:
+        return (t0 / PANEL_FILE).read_bytes()
+    except OSError as exc:
+        raise ValueError(f"{t0 / PANEL_FILE} cannot be read ({exc})") from exc
 
 
 def recorded_panel(record: dict, campaign_dir: Path, state: dict, t0: Path) -> dict | None:

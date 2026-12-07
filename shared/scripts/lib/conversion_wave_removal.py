@@ -24,28 +24,25 @@ __all__ = ["CAUSES", "OUTCOMES", "check", "path_allowed"]
 
 OUTCOMES = ("removed", "later")
 CAUSES = ("check_failed", "runner_gave_up")
-_CONFIG_OK = ("shipwright_bloat_baseline.json", "shipwright_test_results.json")
-_REQUIREMENTS = ("spec.md", "intent.md")
+_SHARED_RECORDS = (".shipwright/agent_docs/architecture.md", ".shipwright/agent_docs/conventions.md", ".shipwright/planning/adr/INDEX.md",
+                   ".shipwright/triage.jsonl", ".shipwright/config/shipwright_test_results.json", "shipwright_events.jsonl", "docs/hooks-and-pipeline.md")
 
 
-def path_allowed(path: str, *, row_rel: str, t0_rel: str, protected: set[str], bloat_rel: str) -> bool:
-    """True for the paths a removal unit may change besides its own test file: its row, docs, changelog drop, the event log, the bloat baseline and the
-    run's own records under ``.shipwright/`` (never T0's folder, a campaign file, a requirement, a setting, or a Python file)."""
+def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str, run_id: str) -> bool:
+    """True for the paths a removal unit may change besides its own test file: its row, the bloat baseline, the guide that counts tests and the records
+    of **its own run** (changelog drop, decision drop, ADR, iterate entry, event drop, run folder) with the few shared logs finalizing appends to."""
     if path in protected:
         return False
-    if path in (row_rel, bloat_rel, "shipwright_events.jsonl") or path.startswith("CHANGELOG-unreleased.d/"):
+    if path in (row_rel, bloat_rel) or path in _SHARED_RECORDS:
         return True
-    if path.startswith("docs/"):
-        return path.endswith(".md")
-    if not path.startswith(".shipwright/") or path.endswith((".py", ".pyi", ".toml", ".ini", ".cfg")):
-        return False
-    if path.startswith((t0_rel + "/", ".shipwright/planning/campaigns/", ".shipwright/profiles/")):
-        return False
-    base = path.rsplit("/", 1)[-1]
-    if path.startswith(".shipwright/config/"):
-        return base in _CONFIG_OK
-    return not (path.startswith(".shipwright/planning/") and base in _REQUIREMENTS)
-
+    name = path.rsplit("/", 1)[-1]
+    own = name.startswith((f"{run_id}_", f"{run_id}.", f"{run_id}--", f"{run_id}-"))
+    if path.startswith(f".shipwright/planning/iterate/{run_id}/"):
+        return not path.endswith((".py", ".pyi", ".toml", ".ini", ".cfg"))
+    if path.startswith(("CHANGELOG-unreleased.d/", ".shipwright/agent_docs/decision-drops/", ".shipwright/agent_docs/iterates/",
+                        ".shipwright/events/drops/", ".shipwright/planning/adr/")):
+        return own and path.endswith((".md", ".json", ".jsonl"))
+    return False
 
 def _row_problems(row: object, facts: dict, removed: bool) -> list[str]:
     where = facts["row_rel"]
@@ -90,7 +87,7 @@ def check(facts: dict) -> dict:
     for path in sorted(facts["changed"]):
         if removed and path == own_file:
             continue
-        if not path_allowed(path, row_rel=facts["row_rel"], t0_rel=facts["t0_rel"], protected=facts["protected"], bloat_rel=facts["bloat_rel"]):
+        if not path_allowed(path, row_rel=facts["row_rel"], protected=facts["protected"], bloat_rel=facts["bloat_rel"], run_id=facts["run_id"]):
             out.append(f"{path}: a test-removal unit may not change this file")
     lost, new = set(facts["lost_ids"]), set(facts["new_ids"])
     if removed:
