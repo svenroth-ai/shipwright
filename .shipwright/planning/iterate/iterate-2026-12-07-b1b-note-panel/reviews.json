@@ -96,16 +96,29 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "shared/scripts/lib/doc_inbox_ledger.py",
+          "line": 30,
+          "finding": "decided.jsonl is append-only, rewritten once per applied note and never pruned.",
+          "suggestion": "Optional: true append or one ledger per release.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T12:34:12.705319+00:00",
-      "disposition": "campaign brief: spec, code and doubt reviews are run by the orchestrator (3f-bis)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T15:08:52.133257+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994",
+      "reviewer_notes": "Round 1 found four mediums (invisible characters, command net, cross-note steering, timeout headroom) and lows; all closed at 444bb9c3d. Left open on purpose: process-tree kill on voice timeout, underscore imports, duplicate _no_duplicates."
     },
     "doubt": {
       "review_type": "doubt",
@@ -220,16 +233,62 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T12:34:12.570629+00:00",
-      "disposition": "campaign brief: spec, code and doubt reviews are run by the orchestrator (3f-bis)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T15:08:51.986683+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC119",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_aggregate.py:105",
+          "reason": "No note is folded; unanswered, split and failed notes wait.",
+          "weakens": true
+        },
+        {
+          "ac": "FR-01.11.AC122",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/note_panel.py",
+          "reason": "Only a unanimous unflagged vote acts; the note's own words are written.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC123",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-changelog/scripts/lib/release_aggregate.py:84",
+          "reason": "A flag or split goes to the operator; the release never waits.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC124",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/note_panel.py",
+          "reason": "A missing or unusable voice leaves the note undecided and retried.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC125",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/note_panel.py",
+          "reason": "Flagged notes are never sent to outside voices; rule lines are screened too.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC126",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/doc_inbox_ledger.py:23",
+          "reason": "A ledger line is committed before a note is removed.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
