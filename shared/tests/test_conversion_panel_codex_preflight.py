@@ -159,7 +159,7 @@ def test_the_launcher_ends_a_hung_program_and_its_child(tmp_path):
     assert time.monotonic() - started < 30   # the grandchild holds the pipes: without the tree kill this waits the full minute
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+# bound to no criterion: it is skipped where Codex is not asked for, and a skipped test is no proof
 @pytest.mark.skipif(os.environ.get("SHIPWRIGHT_PANEL_CODEX_LIVE") != "1", reason="opt-in: runs the installed Codex program (locally, no model call, no login)")
 def test_the_installed_codex_program_is_locked_down_by_these_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(legs, "is_codex_available", lambda *, env=None: (True, ""))
