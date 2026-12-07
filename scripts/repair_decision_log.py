@@ -14,7 +14,12 @@ replaced entry only while it records the successor; this tool does what is left:
   A line only the copy has refuses the item, unless ``"keep": [line]`` carries it
   into the stub or ``"paraphrase": "why"`` names the copy as a rewording;
 * ``links``: ``[{"old": "ADR-1", "new": "ADR-2", "evidence": "..."}]`` marks an
-  existing pair on both sides.
+  existing pair on both sides;
+* ``stubs``: ``[{"entry": "ADR-1", "class": "split", "evidence": "..."}]`` cuts an
+  entry down to its heading and the fields in ``STUB_FIELDS``. Class
+  ``superseded`` takes an entry the log already marks as replaced; the classes in
+  ``FINISHED_WORK`` take a record of finished work and mark it ``deprecated``
+  (``lib/adr_retention``). The removed text stays in git history only.
 
 Which entry duplicates or replaces which is a judgement made in the plan; code
 only checks that it can be applied. Without ``--apply`` nothing is written. A
@@ -35,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared" / "scripts
 
 # _FENCE_RE is the parser's own fence rule, imported although private: this tool
 # must agree with adr_entries on what is code. A change there applies here too.
-from lib.adr_entries import _FENCE_RE, Entry, id_key, parse_entries  # noqa: E402
+from lib.adr_entries import _FENCE_RE, Entry, id_key, parse_entries, successors  # noqa: E402
 from lib.adr_supersede import (  # noqa: E402
     SupersedeError, log_lock_path, mark_superseded, resolve_targets, write_log,
 )
@@ -43,7 +48,15 @@ from lib.decision_log_index import DECISION_LOG_PATH, refresh_best_effort  # noq
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
 
 _SHAPE = {"close_fences": ("after", "count"), "duplicates": ("stub", "of", "evidence"),
-          "links": ("old", "new", "evidence")}
+          "links": ("old", "new", "evidence"), "stubs": ("entry", "class", "evidence")}
+
+FINISHED_WORK = ("split", "baseline", "wrap-up", "clarify", "upkeep")
+#: What readers still need from a stub: the index (status, date), supersession,
+#: the plan and build gates (Section), F11 and the WebUI (Run-ID), the long-form
+#: record (Details) and a recorded commit hash.
+STUB_FIELDS = ("Status", "Superseded-by", "Supersedes", "Date", "Section", "Run-ID", "Details", "Commit")
+_FIELD_LINE = re.compile(rf"^\s*- \*\*(?P<name>{'|'.join(STUB_FIELDS)}):?\*\*:?(?P<value>.*)$")
+_HASH = re.compile(r"[\s`]*[0-9a-f]{7,40}[\s`]*")
 
 
 _ENTRY_HEAD = re.compile(r"^ {0,3}##+ (?:ADR|DR)-\d")
@@ -179,6 +192,47 @@ def link(content: str, old: str, new: str) -> str:
     return content
 
 
+def is_stub(entry: Entry) -> bool:
+    """Retired and only fields are left, so two stubs may well read alike."""
+    return entry.status in ("superseded", "deprecated") and all(
+        _FIELD_LINE.match(t) for _, t in entry.body if t.strip() not in ("", "---"))
+
+
+def stub_entry(content: str, ref: str, klass: str) -> str:
+    _, entry = _one(content, ref)
+    lines = content.splitlines(keepends=True)
+    if any(_FENCE_RE.match(line) for line in lines[entry.start:entry.end]):
+        raise PlanError(f"stubs: {entry.ref} holds a code block; read it and keep it")
+    if any("Plan Design Decision" in t for _, t in entry.body):
+        raise PlanError(f"stubs: {entry.ref} is a plan design decision; its text de-duplicates the next recording")
+    replaced = successors(parse_entries(content)).get(entry.key)
+    if klass == "superseded":
+        if entry.status != "superseded" or not entry.superseded_by:
+            raise PlanError(f"stubs: the log does not mark {entry.ref} superseded; link it first or keep its body")
+        status = "superseded"
+    elif klass in FINISHED_WORK:
+        if replaced or entry.status not in ("", "accepted", "deprecated"):
+            raise PlanError(f"stubs: {entry.ref} is not in force; class {klass} is for a record of finished work")
+        if entry.supersedes:
+            raise PlanError(f"stubs: {entry.ref} replaces an earlier decision, so it is a decision")
+        status = "deprecated"
+    else:
+        raise PlanError(f"stubs: unknown class {klass!r}, expected superseded or one of {FINISHED_WORK}")
+    kept = []
+    for _, text in entry.body:
+        field = _FIELD_LINE.match(text)
+        if field and field["name"] != "Status" and (field["name"] != "Commit" or _HASH.fullmatch(field["value"])):
+            kept.append(text)
+    end = entry.end
+    while end > entry.start + 1 and lines[end - 1].strip() in ("", "---"):
+        end -= 1
+    eol = _eol(lines[entry.start] if lines[entry.start].endswith("\n") else lines[0])
+    first = [t for t in kept if t.lstrip().startswith(("- **Superseded-by", "- **Supersedes"))]
+    block = [f"- **Status:** {status}", *first, *(t for t in kept if t not in first)]
+    heading = lines[entry.start].rstrip("\r\n") + eol
+    return "".join(lines[:entry.start] + [heading] + [line + eol for line in block] + lines[end:])
+
+
 def apply_plan(content: str, plan: dict) -> tuple[str, list[str]]:
     """The repaired log and one line per change made."""
     steps = [(f"close the code block below {f['after']!r}",
@@ -188,6 +242,8 @@ def apply_plan(content: str, plan: dict) -> tuple[str, list[str]]:
                                              str(d.get("paraphrase", "")))) for d in plan.get("duplicates", [])]
     steps += [(f"{p['old']} superseded by {p['new']}: {p['evidence']}",
                lambda c, p=p: link(c, p["old"], p["new"])) for p in plan.get("links", [])]
+    steps += [(f"{s['entry']} becomes a stub ({s['class']}): {s['evidence']}",
+               lambda c, s=s: stub_entry(c, s["entry"], s["class"])) for s in plan.get("stubs", [])]
     changes: list[str] = []
     for label, step in steps:
         after = step(content)

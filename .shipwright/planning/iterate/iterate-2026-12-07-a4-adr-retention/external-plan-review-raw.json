@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The stub's `Commit` line carries \"a real hash,\" but the plan JSON (which drives the replay) records entry, class, and evidence \u2014 not which hash goes into each stub. If the replay is ever re-run on a different base (rebase, re-run after new entries), hash selection is unspecified and could vary.\n  **Suggestion:** Pin the intended commit hash per stubbed entry in `retention-plan.json` (ideally the commit that introduced the full body, so it doubles as the recovery pointer), and assert in the replay probe that the emitted stubs match the pinned hashes.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** The brief names four stub classes; the plan adds `upkeep` (33 entries \u2014 the largest class) and `clarify`/`wrap-up` boundaries are model-judged with \"keep when unsure.\" A misclassified entry (e.g., a `clarify` entry that actually restates a live rule) silently deletes still-current reasoning from the only always-readable surface, and the recovery path (`git show bca3503f0:...`) is a one-off snapshot that a later squash/filter would break.\n  **Suggestion:** Keep the per-entry evidence JSON as the review artifact (it is), but also record the snapshot commit in a durable place (e.g., the stub's `Details` line or a note in the log header) rather than only in this iterate's text, and consider a lightweight maintainer sign-off step over the `clarify`/`wrap-up` lists before the replay lands.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** Adopt's hollow-entry detection reads `Commit` and flags an empty value. Stubs carry a real hash, so a stub will never be flagged as hollow \u2014 presumably intended, but worth confirming the A3 repair tool's other checks (e.g., its refusal of \"a superseded stub for an entry the log does not mark replaced\") and the adopt writer's expectations don't diverge now that intentionally field-only entries are legal.\n  **Suggestion:** Add one test asserting an in-force stub passes (or is explicitly skipped by) every A3/adopt check, mirroring the `is_stub` probe you already did.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Index capacity math shows the 80,000-byte ceiling is hit again in roughly six weeks (286 entries/60 days vs. ~189 lines of headroom). This is acknowledged and deferred to A5, but if A5 doesn't land first, the index gate goes red on an unrelated iterate.\n  **Suggestion:** Note the projected red-date in the A5 unit (or wherever the follow-up mechanism is tracked) so the deadline is visible to whoever schedules units, not just buried in this spec's Out of Scope.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** The F11 gate exception (direct `decision_log.md` write) is scoped to \"A3 and A4 only\" via maintainer approval. That's fine, but the plan relies on \"every other F11 check is green\" \u2014 make sure the F11 run in this iterate explicitly prints the expected single error rather than the exception being silent, so a *second*, unintended F11 failure isn't masked.\n  **Suggestion:** Assert in the iterate's probe log that F11 reports exactly one error with the known text.\n\n**Overall assessment:** This is a careful, well-probed change: boundaries enumerated, replay verified idempotent, reader compatibility empirically checked, and a sensible fallback (keep the body when unsure). The findings above are refinements \u2014 mainly pinning the stub commit hashes in the plan JSON and making the recovery snapshot durable \u2014 not changes to the approach itself.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** approach \u00b7 **Severity:** high  \n   **Finding.** The 33 `upkeep` entries extend the sweep beyond the brief\u2019s named cases, even though the original index already met the size ceiling. Maintenance and clarification entries can contain lasting decisions. The retained examples 066 and 466\u2013469 show that this distinction matters in this log.  \n   **Suggestion.** Get explicit maintainer approval for the additional class or leave those bodies in place. For each `clarify` candidate, record where any continuing rule or rationale is already documented. Keep the body when the log is its only source.\n\n2. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding.** A plan keyed by entry number can still pass the class and status checks after someone adds new rationale to a candidate. Replaying that plan on a newer `main` could remove text the classification never considered. The idempotence probe covers repeat application to the same content.  \n   **Suggestion.** Before writing, compare each candidate\u2019s current body with the version reviewed during classification. Accept an exact match or the expected finished stub, and abort the sweep before writing if any other candidate has changed.\n\n3. **Category:** edge-case \u00b7 **Severity:** medium  \n   **Finding.** The stub contract requires a real commit hash, but the plan leaves the behavior for missing, blank, or placeholder `Commit` values unspecified. A blank value would trigger adopt\u2019s hollow-entry detection, and an invented value would compromise provenance.  \n   **Suggestion.** Preserve the recorded hash when it satisfies the stub contract. If an entry lacks one, keep its body and report the entry unless a source commit can be verified. Test that case against the repair tool\u2019s normal entry point.\n\nThe replay and reader probes support the stub format. Before shipping, settle the scope of the historical sweep and ensure replay only removes reviewed content with verified provenance.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-a4-adr-retention",
+    "at": "2026-12-07T07:15:38.817284+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

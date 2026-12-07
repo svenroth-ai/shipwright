@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC116",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered size limit, a campaign wrap-up or a wording fix, is not a decision and how to record a run that decided nothing.",
+      "files": [
+        "shared/scripts/tools/write_decision_log.py",
+        "shared/scripts/tools/write_decision_drop.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC116",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-07-a4-adr-retention",
+  "bind_id": "agent-docs--A4@2026-12-05T21:42:18.044282+00:00",
+  "exemption_check": "tested against the current diff (2 file(s), 2 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 2
+  }
+}

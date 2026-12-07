@@ -1,0 +1,5 @@
+Goal: Finished-work records and superseded decisions become short stubs, and the tools that record a decision say what is not one.
+Reason: Agents read the decision index before they work; records of finished work are history, not rules.
+Reference: .shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md unit A4
+AC item: {"ac": "FR-01.11.AC116", "confirmed": false, "decided_by": "code", "files": ["shared/scripts/tools/write_decision_drop.py", "shared/scripts/tools/write_decision_log.py"], "kind": "add", "new_text": "Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered size limit, a campaign wrap-up or a wording fix, is not a decision and how to record a run that decided nothing.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.AC116", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

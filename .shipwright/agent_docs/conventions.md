@@ -978,3 +978,4 @@ Contribution rules, dev setup, the graduated trust model, and high-sensitivity a
 - **ADR-801** (2026-12-02): Convention — A hand release does not start over a running automatic release. → decision_log (ADR-801)
 - **ADR-809** (2026-12-03): Convention — Gate-1 document and the decisions file. → decision_log (ADR-809)
 - **ADR-816** (2026-12-03): Convention — Recompute-equality gate for intent confirmation records. → decision_log (ADR-816)
+- **iterate-2026-12-07-a4-adr-retention** (2026-12-07): Convention — A record of finished work is not a decision; a rule that still holds is one. → decision_log (Run-ID)

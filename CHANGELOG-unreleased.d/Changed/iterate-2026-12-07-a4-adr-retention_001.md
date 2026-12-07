@@ -1,0 +1,1 @@
+The tools that record a decision now say what is not one: a record of finished work (a file split, a lowered size limit, a campaign wrap-up, a wording or dependency fix) is written briefly and may later be cut to a stub. Iterate F3 also states how the decision log is read: the index first, then a search for the entry.

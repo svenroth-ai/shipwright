@@ -1285,6 +1285,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-a2-adr-superseded-index)
 - (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
   (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC116] Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered size limit, a campaign wrap-up or a wording fix, is not a decision and how to record a run that decided nothing.
+  (iterate-2026-12-07-a4-adr-retention)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
