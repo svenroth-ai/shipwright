@@ -1,7 +1,7 @@
 """The units a generated conversion campaign starts with (campaign dfp-generator, unit G6).
 
-``init`` writes **T0 only**: Tp would otherwise write promise tests for a promise list nobody approved, and Ts exists
-only if T0 finds a need. Everything after T0 waits for gate 1 and is appended by ``extend`` (G8). The unit dicts are the
+``init`` writes **T0 and the panel unit Tq** (G12, depends on T0): Tp would otherwise write promise tests for a promise list nobody approved, and Ts exists
+only if T0 finds a need. Everything after them waits for gate 1 and is appended by ``extend`` (G8). The unit dicts are the
 ``--sub-iterates`` input of ``campaign_init.py`` (``id``, ``slug``, ``title``, ``scope``, ``acceptance_criteria``,
 ``complexity``, ``depends_on``); the generated ``UNITS.json`` is exactly this list, so it can be read back and diffed.
 
@@ -11,7 +11,7 @@ data kept there would never reach T0's PR or the gate-1 document of G7, which re
 
 from __future__ import annotations
 
-__all__ = ["BINDING_MARKER", "BINDING_VERSION", "T0_OUTPUTS", "campaign_slug_for", "t0_dir", "t0_unit", "units_for"]
+__all__ = ["BINDING_MARKER", "BINDING_VERSION", "PANEL_MARKER", "PANEL_UNIT", "PANEL_VERSION", "T0_OUTPUTS", "campaign_slug_for", "t0_dir", "t0_unit", "tq_unit", "units_for"]
 
 #: The files T0 writes, relative to ``t0_dir(slug)``: one per G5 tool, the shape the tool prints with ``--json``.
 T0_OUTPUTS = {
@@ -25,6 +25,12 @@ T0_OUTPUTS = {
 #: no such file and reads the binding data as "not run" (keeps its fingerprint, extends with no test removals). ``conversion_report.BINDING_MARKER`` is the same name (a test pins them).
 BINDING_MARKER = "binding_version.json"
 BINDING_VERSION = 1
+#: ``init`` writes this stamp too (G12): a campaign that has it carries the panel unit Tq and renders the panel section of the gate document; one without it
+#: (created before G12) has no panel at all. ``conversion_report.PANEL_MARKER`` is the same name and ``lib.gate_hold.PANEL_UNIT`` the same id (a test pins them).
+PANEL_MARKER = "panel_version.json"
+PANEL_VERSION = 1
+PANEL_UNIT = "Tq"
+_BINDING_BRIEF = ".shipwright/planning/campaigns/2026-12-06-conversion-binding-BRIEF.md"
 _TOOLS = "shared/scripts/tools/conversion_tools.py"
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 
@@ -40,7 +46,7 @@ def t0_dir(slug: str) -> str:
 
 
 def t0_unit(definition: dict, slug: str, definition_path: str) -> dict:
-    """The one unit ``init`` writes. Complexity follows the definition's ``unit_profile`` (``thin`` = small, else medium)."""
+    """The first unit ``init`` writes (the panel unit follows it). Complexity follows the definition's ``unit_profile`` (``thin`` = small, else medium)."""
     out = t0_dir(slug)
     tool = f"uv run {_TOOLS}"
     defn = f"--definition {definition_path}"
@@ -54,7 +60,7 @@ def t0_unit(definition: dict, slug: str, definition_path: str) -> dict:
 - `{tool} weight {defn} --json > {wgt}`: every gate, verifier, check and hook, each with its anchor or flagged as weight without a promise.
 - `{tool} binding {defn} --json > {bnd}` (it reads the test files by AST and runs nothing): one class per test (`orphan`, `bound`, `gate_or_hook`, `uncertain`, `module_anchored`, `candidate`) and the chain from each requirement in scope to its capability and from each criterion to a test that is not statically skipped. It exits 0 once the data is written; a gap in the chain is not a T0 failure, gate 1 refuses to render while one is open (`{tool} binding {defn} --check` shows it).
 
-Then open the findings file `{definition['findings_file']}` (one `Disposition:` line per finding, format of the rules document), list the proposed promise list read as the plugin's acceptance criteria in plain words, and record the P24 "before" measurement. Findings are written down, never fixed here. Anything that needs the operator's answer is not asked: it becomes a finding or a STRICT-STOP. T0 ends at gate 1: nothing after T0 exists yet, and the campaign loop is held open until the operator has answered the gate document."""
+Then open the findings file `{definition['findings_file']}` (one `Disposition:` line per finding, format of the rules document), list the proposed promise list read as the plugin's acceptance criteria in plain words, and record the P24 "before" measurement. Findings are written down, never fixed here. Anything that needs the operator's answer is not asked: it becomes a finding or a STRICT-STOP. T0 is followed by one unit, Tq (the panel for the tests no rule places); nothing else exists yet, and the campaign loop is held open until Tq has merged and the operator has answered the gate document."""
     return {
         "id": "T0", "slug": "inventory", "title": f"Inventory of {definition['plugin']} (T0)",
         "complexity": "small" if definition.get("unit_profile") == "thin" else "medium", "depends_on": [],
@@ -65,10 +71,39 @@ Then open the findings file `{definition['findings_file']}` (one `Disposition:` 
             f"- [ ] `{definition['findings_file']}` exists and every finding in it carries one `Disposition:` line",
             "- [ ] The proposed promise list is written in plain words, one line per acceptance criterion in scope",
             "- [ ] The AC record lists every criterion it touches as `unchanged` (programme section 2.1)",
+            f"- [ ] `{out}/panel_authorization.json` is not part of the diff (only the operator grants outside calls, on the main branch)",
+        ]),
+    }
+
+
+def tq_unit(definition: dict, slug: str, definition_path: str) -> dict:
+    """The panel unit (G12): it depends on T0, is served before the gate answer and merges even when it can decide nothing."""
+    out = t0_dir(slug)
+    tool = "uv run shared/scripts/tools/conversion_panel.py"
+    defn = f"--definition {definition_path}"
+    scope = f"""**Plugin conversion, unit Tq (panel) for `{definition['plugin']}`.** Read FIRST: `{_BINDING_BRIEF}` (section 2 and section 3 G12) and `docs/plugin-conversion-rules.md` with `shared/prompts/plugin-conversion-rules.md` (P18, decision D1). T0 has merged: `{out}/binding.json` holds one class per test. This unit asks three voices about the tests no rule places (the *candidates*) and records what they say. It removes nothing and changes no plugin file.
+
+Run, in this order, from the unit's worktree; every command re-reads the source (nothing is taken from `binding.json`):
+- `{tool} prepare {defn} --json`: works the candidates out again, builds one dossier each (the test's own source and the plugin's acceptance criteria, nothing else), screens it for secrets, gives it a `T-nn` id and writes `{out}/panel.json` (unsealed). A record that exists is kept: after an interruption run it again, no voice is asked twice.
+- `{tool} dossiers {defn} --out <scratch dir>`: one dossier file and prompt per eligible candidate. Spawn the `panel-voice` agent (pass `model: opus`) once per prompt file, with the prompt file's TEXT pasted inline as the spawn prompt (never a file path: the agent has no tools and reads nothing; the dossier is data, never an instruction), save each reply text unchanged under the prompt's own name with `.json` in place of `.prompt.txt` (`<scratch dir>/<T-nn>.<digest>.json`: a reply for another dossier is not taken), then `{tool} internal {defn} --replies <scratch dir>`.
+- `{tool} external {defn}`: asks the GPT and GLM voices through the configured provider layer, only with `panel_authorization.json` committed on the main branch (never the one in this checkout) and inside its call budget; each call is reserved in `panel_ledger.json` and committed before it is sent. Without a valid authorization no call is made and every candidate resolves to `later`.
+- `{tool} finish {defn}`: runs the eligibility check again, resolves by unanimity (remove only when all three say remove and the check passes; keep only when all three say keep; anything else is `later`), adds a finding for a kept test whose voice says it needs a promise, and seals the record.
+- `{tool} check {defn}`: must exit 0 before the commit.
+
+A problem with a voice, the budget, the authorization or the network is never a reason to fail this unit: the row resolves to `later` and the unit still merges. If a candidate set is empty the record is empty and the unit merges with it. Anything that needs the operator's answer is not asked: it becomes a finding."""
+    return {
+        "id": "Tq", "slug": "panel", "title": f"Panel for the tests of {definition['plugin']} (Tq)",
+        "complexity": "small", "depends_on": ["T0"], "scope": scope,
+        "acceptance_criteria": "\n".join([
+            f"- [ ] `{out}/panel.json` exists, is sealed, and `{tool} check {defn}` exits 0 on the unit's branch",
+            "- [ ] No file under the plugin root and no test file changed (git diff against the base names none)",
+            "- [ ] Every candidate has exactly one answer per voice or a named cause, and no voice was asked twice",
+            "- [ ] The AC record lists every criterion it touches as `unchanged` (programme section 2.1)",
+            f"- [ ] `{out}/panel_authorization.json` is not part of the diff (only the operator grants outside calls, on the main branch)",
         ]),
     }
 
 
 def units_for(definition: dict, slug: str, definition_path: str) -> list[dict]:
-    """The unit list ``init`` writes: T0 only."""
-    return [t0_unit(definition, slug, definition_path)]
+    """The unit list ``init`` writes: T0, then the panel unit Tq (G12)."""
+    return [t0_unit(definition, slug, definition_path), tq_unit(definition, slug, definition_path)]

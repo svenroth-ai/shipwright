@@ -75,8 +75,8 @@ def test_the_full_lifecycle_t0_merged_hold_gate_document_decisions_extend_next_u
     assert out["added"][:3] == ["T1", "Tp", "T2"] and "Tz" in out["added"]
     st = _read(state_path(root))
     ids = [u["id"] for u in st["units"]]
-    assert ids[0] == "T0" and "gate_hold" not in st and st["gate_hold_history"][0]["cleared_because"].startswith("gate 1 answered")
-    assert ids[1:8] == ["T1", "Tp", "T2", "T3", "Tw", "Tr", "Tz"] and "Wf-F-01" in ids and any(i.startswith("Ww-W-") for i in ids)
+    assert ids[:2] == ["T0", "Tq"] and "gate_hold" not in st and st["gate_hold_history"][0]["cleared_because"].startswith("gate 1 answered")
+    assert ids[2:9] == ["T1", "Tp", "T2", "T3", "Tw", "Tr", "Tz"] and "Wf-F-01" in ids and any(i.startswith("Ww-W-") for i in ids)
     deps = {u["id"]: u["depends_on"] for u in st["units"]}
     assert deps["T1"] == ["T0"] and deps["Tp"] == ["T1"] and deps["T2"] == ["Tp"] and deps["Tw"] == ["T3"] and deps["Tz"] == ["Tr"]
     assert all(deps[i] == ["Tz"] for i in ids if i.startswith(("Wf-", "Ww-")))   # the fix wave waits for Tz to merge
@@ -170,11 +170,11 @@ def test_an_interrupted_extend_resumes_from_its_record_not_from_the_live_file(tm
     monkeypatch.setattr(cc.cextend, "add_units", lambda *a, **k: (_ for _ in ()).throw(cc.cextend.LockTimeout("busy")))
     assert _extend(root) == 1 and "loop.lock timeout" in capsys.readouterr().err
     record = _read(campaign_dir(root) / "decisions.resolved.json")
-    assert "gate_hold" in _read(state_path(root)) and [u["id"] for u in _read(state_path(root))["units"]] == ["T0"]
+    assert "gate_hold" in _read(state_path(root)) and [u["id"] for u in _read(state_path(root))["units"]] == ["T0", "Tq"]
     answers.write_text("{ not json", encoding="utf-8")   # the live file changed (or broke) after gate time: the record is used
     monkeypatch.setattr(cc.cextend, "add_units", real)
     assert _extend(root) == 0
-    assert [u["id"] for u in _read(state_path(root))["units"]] == ["T0", *[u["id"] for u in record["units"]]]
+    assert [u["id"] for u in _read(state_path(root))["units"]] == ["T0", "Tq", *[u["id"] for u in record["units"]]]
 
 
 @pytest.mark.covers("FR-01.11/AC88")

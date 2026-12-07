@@ -25,7 +25,9 @@ _SCRIPTS = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from lib import conversion_binding, conversion_decisions, conversion_gate1, conversion_gate1_binding  # noqa: E402
+from lib import conversion_binding, conversion_decisions, conversion_gate1, conversion_gate1_binding, gate_hold  # noqa: E402
+from lib import conversion_panel_record as panel_record  # noqa: E402
+from lib.conversion_panel_record import verify as panel_verify  # noqa: E402
 from lib.conversion_coverage import spec_ac_texts  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
@@ -34,6 +36,8 @@ from lib.findings_disposition import analyse, titles  # noqa: E402
 
 T0_FILES = {"inventory": "inventory.json", "coverage": "coverage.json", "pins": "pins.json", "weight": "weight.json", "binding": "binding.json"}   # = conversion_campaign_units.T0_OUTPUTS
 BINDING_MARKER = "binding_version.json"   # = conversion_campaign_units.BINDING_MARKER: ``init`` writes it into the campaign directory (G11); without it binding.json is "not run"
+PANEL_MARKER = "panel_version.json"   # = conversion_campaign_units.PANEL_MARKER (G12): ``init`` writes it; PANEL_FILE is the sealed record the panel unit leaves in T0's folder
+PANEL_FILE = panel_record.PANEL_FILE
 DECISIONS_FILE = "decisions.json"
 
 
@@ -117,8 +121,31 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
             raise Unusable(f"{t0_dir / T0_FILES['binding']} is not binding data of version {conversion_binding.VERSION}; produce it again with conversion_tools.py binding")
         if b.get("plugin") != definition["plugin"] or b.get("scope_frs") != definition["scope_frs"]:
             raise Unusable(f"{t0_dir / T0_FILES['binding']} was produced for another plugin or another scope than this definition; produce it again with conversion_tools.py binding")
-    return {**data, "ac_texts": spec_ac_texts(view, definition["scope_frs"]),
+    return {**data, "ac_texts": spec_ac_texts(view, definition["scope_frs"]), **_panel_inputs(definition, repo_root, t0_dir),
             "finding_titles": found, "findings_text": ftext}
+
+
+def _panel_ended_unmerged(repo_root: Path) -> bool:
+    state = repo_root / ".shipwright" / "loop_state.json"
+    try:
+        return gate_hold.panel_ended_unmerged(json.loads(state.read_text(encoding="utf-8-sig"))) if state.is_file() else False
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _panel_inputs(definition: dict, repo_root: Path, t0_dir: Path) -> dict:
+    """The panel record (G12) and whether the campaign has a panel at all. A record is read back and checked, never taken on its word; a campaign with
+    the stamp but no record renders "panel not run" (the unit failed), and one without both predates the panel."""
+    stamp = repo_root / ".shipwright" / "planning" / "iterate" / "campaigns" / _campaign_slug(definition) / PANEL_MARKER
+    path = t0_dir / PANEL_FILE
+    if not path.is_file() or _panel_ended_unmerged(repo_root):   # a panel that ended without a merge left no result: a record on disk is not read
+        return {"panel": None, "panel_applies": stamp.is_file()}
+    panel = _read_json(path)
+    if (problems := panel_verify(panel)):
+        raise Unusable(f"{path} is not a sound panel record ({'; '.join(problems)}); the panel unit must produce it again")
+    if not panel.get("sealed_at"):
+        raise Unusable(f"{path} is not sealed: the panel unit has not finished; gate 1 renders after it")
+    return {"panel": panel, "panel_applies": True}
 
 
 _RENDERED_FIELDS = ("plugin", "scope_frs", "truth_table_axes", "scenarios", "model_for_real_runs", "outward_commands")   # what the document asks approval for
@@ -127,7 +154,8 @@ _RENDERED_FIELDS = ("plugin", "scope_frs", "truth_table_axes", "scenarios", "mod
 def _fp(d: dict, inp: dict) -> str:
     """Everything the approvals rest on: T0's outputs, the findings text, the criteria wording and the definition fields the document renders."""
     return conversion_decisions.fingerprint({**{k: inp[k] for k in T0_FILES if k in inp}, "findings": inp["findings_text"], "ac_texts": inp["ac_texts"],
-                                             "definition": {k: d.get(k) for k in _RENDERED_FIELDS}})
+                                             "definition": {k: d.get(k) for k in _RENDERED_FIELDS},
+                                             **({"panel": inp["panel"]} if inp.get("panel") else {})})   # the record joins the check code: an edit after the panel merged fails ``decisions``
 
 
 def _write_new(path: Path, text: str) -> bool:

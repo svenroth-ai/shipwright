@@ -103,3 +103,10 @@ def test_the_hook_is_registered_for_both_spawn_tool_names():
     blocks = [b for b in hooks["hooks"]["PreToolUse"]
               if any("runner_spawn_guard.py" in h["command"] for h in b["hooks"])]
     assert len(blocks) == 1 and set(blocks[0]["matcher"].split("|")) == {"Agent", "Task"}
+
+@pytest.mark.covers("FR-01.11/AC110")
+def test_the_panel_voice_has_its_own_cap_and_is_denied_one_past_it():
+    for _ in range(guard.MAX_SPAWNS["panel-voice"]):
+        assert guard.handle_payload(_payload("panel-voice")) is None
+    assert _denied(guard.handle_payload(_payload("panel-voice")))
+    assert guard.handle_payload(_payload("code-reviewer")) is None   # the other types keep their own count

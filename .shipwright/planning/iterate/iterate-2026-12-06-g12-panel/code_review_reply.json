@@ -1,0 +1,42 @@
+{
+  "section": "G12-panel",
+  "verdict": "PASS",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_panel.py",
+      "line": 51,
+      "finding": "dossiers() raises for one unreadable candidate source, so the panel fails for all (fail-safe)."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/tools/conversion_panel.py",
+      "line": 73,
+      "finding": "check exits 2 not 1 for an unsound record (load raises first)."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/conversion_panel_record.py",
+      "line": 77,
+      "finding": "record_hash is only used by a test."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "docs/plugin-conversion-rules.md",
+      "line": 109,
+      "finding": "check docs were stale (fixed)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_panel.py",
+      "line": 69,
+      "finding": "restart message overpromised (fixed)."
+    }
+  ],
+  "summary": "Round 1 FAIL (utf-8 merge-blob compare, malformed records, stale D1 sentences) fixed; round 2 PASS at a39e27d04 with five lows."
+}

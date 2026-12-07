@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-06-g12-panel",
+  "date": "2026-12-06",
+  "section": "Iterate - feature: panel unit Tq for plugin conversions",
+  "title": "Panel of three voices proposes removal of unplaced tests; only unanimity plus the code check removes",
+  "context": "After a conversion some tests are placed by no rule; the operator declined to judge single tests (decision D1 of the dfp-binding brief).",
+  "decision": "Unit Tq after T0: internal, GPT and GLM answer once per candidate; remove needs all three plus the shared eligibility check; else later. Sealed record in the gate-1 check code; outside voices only under an authorization committed on origin/main.",
+  "consequences": "Every new campaign carries Tq; a failed Tq holds the loop as panel not run; campaigns without the stamp read unchanged and never extend with a removal; D1 amends P17a and P18.",
+  "rationale": "A removal must not rest on model opinion alone; unanimity plus a code veto keeps the default at keep. Both external architecture reviewers rejected it for option C, overruled because the approved brief decided it.",
+  "rejected": "Option C (operator deletes by hand) returns the judgement he declined; one model alone breaks the never-opinion-alone rule.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md"
+}

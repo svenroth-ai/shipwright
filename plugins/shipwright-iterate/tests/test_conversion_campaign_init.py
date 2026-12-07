@@ -51,17 +51,17 @@ def started(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11/AC81")
-def test_init_writes_t0_only_and_the_units_list_matches_the_golden(started):
+def test_init_writes_t0_and_the_panel_unit_and_the_units_list_matches_the_golden(started):
     cdir, state_path = _paths(started)
     units = json.loads((cdir / "UNITS.json").read_text(encoding="utf-8"))
-    assert [u["id"] for u in units] == ["T0"]
+    assert [u["id"] for u in units] == ["T0", "Tq"]
     assert units == json.loads(GOLDEN.read_text(encoding="utf-8"))
     status = json.loads((cdir / "status.json").read_text(encoding="utf-8"))
-    assert [s["id"] for s in status["sub_iterates"]] == ["T0"] and status["branch_strategy"] == "serial"
-    assert sorted(p.name for p in (cdir / "sub-iterates").iterdir()) == ["T0-inventory.md"]
+    assert [s["id"] for s in status["sub_iterates"]] == ["T0", "Tq"] and status["branch_strategy"] == "serial"
+    assert sorted(p.name for p in (cdir / "sub-iterates").iterdir()) == ["T0-inventory.md", "Tq-panel.md"]
     assert "Complexity: small" in (cdir / "sub-iterates" / "T0-inventory.md").read_text(encoding="utf-8")   # grade is a thin profile
     state = json.loads(state_path.read_text(encoding="utf-8"))
-    assert [u["id"] for u in state["units"]] == ["T0"] and state["kind"] == "sub_iterate" and state["branch_strategy"] == "serial"
+    assert [u["id"] for u in state["units"]] == ["T0", "Tq"] and state["kind"] == "sub_iterate" and state["branch_strategy"] == "serial"
     assert state["gate_hold"]["campaign"] == SLUG
 
 
@@ -100,7 +100,8 @@ def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsy
 def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
     _, state_path = _paths(started)
     state = json.loads(state_path.read_text(encoding="utf-8"))
-    state["units"][0]["status"] = "merged"
+    for u in state["units"]:   # T0 and the panel unit Tq
+        u["status"] = "merged"
     state_path.write_text(json.dumps(state), encoding="utf-8")
     r = _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1")
     assert r.returncode == 7, r.stderr
