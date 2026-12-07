@@ -1,0 +1,77 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-grade-conversion-definition",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 30032,
+      "skipped": 94,
+      "total": 30126
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 709,
+      "skipped": 1,
+      "total": 710
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the grade definition validates against the current tree (shape, paths, requirement id, test group, match patterns)",
+          "disposition": "tested",
+          "evidence": "conversion_campaign.py check shipwright-grade: 'ok' before the file was tracked; conversion_tools.py weight loads the final file and lists 5 entries, including the ci.yml job python-checks"
+        },
+        {
+          "behavior": "adding the file changes no behaviour of the grade plugin",
+          "disposition": "tested",
+          "evidence": "F0 unit shipwright-grade PASS on commit a37af92943e3"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-07-grade-conversion-definition",
+    "commit": "a37af92943e3a35105cfcd1783205e53587ef7a1",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

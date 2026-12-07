@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "The diff adds only plugins/shipwright-grade/conversion_definition.json. It is based on shared/tests/fixtures/conversion_definitions/grade.json, has no base_commit key, and uses only schema keys and enum values. No other file changes and no plugin behaviour changes. Paths, FR-01.18 and the CI group were checked against the worktree. Corrections to the fixture are justified: clone depth 500 (clone.py:52,112); gh repo view, gh run list, gh run download (network_policy.py:71, gh_bridge.py:116, test_health_signal.py:86,94); the ci.yml match 'grade\\.py' appears only in a comment and becomes 'verify_contract_surface' (ci.yml:427); new guard entry for shared/tests/test_cross_repo_contract_documented.py; new scenario S4 for non-github.com hosts (SKILL.md:115-117, grade.py:101-103). other_plugin_callers is correct. .github/CODEOWNERS exists.",
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.18.AC01",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/conversion_definition.json:1",
+      "reason": "The diff adds only a descriptive data file and touches no grade code, so AC01 holds exactly as before.",
+      "weakens": false
+    }
+  ]
+}

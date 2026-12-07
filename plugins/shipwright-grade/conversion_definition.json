@@ -1,0 +1,116 @@
+{
+  "version": 2,
+  "plugin": "shipwright-grade",
+  "plugin_root": "plugins/shipwright-grade",
+  "group": "replay-and-scanners",
+  "scope_frs": [
+    "FR-01.18"
+  ],
+  "skill_path": "plugins/shipwright-grade/skills/grade/SKILL.md",
+  "prose_inputs": [
+    "plugins/shipwright-grade/skills/grade/SKILL.md"
+  ],
+  "runtime_inputs": [
+    "plugins/shipwright-grade/scripts/tools/grade.py",
+    "plugins/shipwright-grade/scripts/lib",
+    "plugins/shipwright-grade/tests/contracts/grade-report-1.0.json"
+  ],
+  "test_roots": [
+    "plugins/shipwright-grade/tests"
+  ],
+  "enforcement_sources": [
+    {
+      "kind": "ci_workflow",
+      "path": ".github/workflows/ci.yml",
+      "match": "verify_contract_surface"
+    },
+    {
+      "kind": "ci_workflow",
+      "path": ".github/workflows/grade-empirical.yml"
+    },
+    {
+      "kind": "guard",
+      "path": "scripts/verify_contract_surface.py",
+      "match": "shipwright-grade"
+    },
+    {
+      "kind": "guard",
+      "path": "shared/tests/test_cross_repo_contract_documented.py",
+      "match": "shipwright-grade"
+    },
+    {
+      "kind": "guard",
+      "path": "shared/scripts/lib/events_references.py",
+      "match": "shipwright-grade"
+    },
+    {
+      "kind": "codeowners",
+      "path": ".github/CODEOWNERS"
+    }
+  ],
+  "outward_commands": [
+    "git clone --depth 500 (remote targets only)",
+    "gh repo view (with --allow-network, and by default for a github.com target given as a URL or owner/repo)",
+    "gh api (only when enrichment is enabled)",
+    "gh run list (only when enrichment is enabled)",
+    "gh run download (only when enrichment is enabled)"
+  ],
+  "other_plugin_callers": [
+    "scripts/verify_contract_surface.py"
+  ],
+  "truth_table_axes": {
+    "target": [
+      "local_path",
+      "remote_url"
+    ],
+    "github_enrichment": [
+      "off",
+      "on"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "a local path is graded without anything leaving the machine",
+      "axes": {
+        "target": "local_path",
+        "github_enrichment": "off"
+      }
+    },
+    {
+      "id": "S2",
+      "title": "a local path is graded with GitHub enrichment on request",
+      "axes": {
+        "target": "local_path",
+        "github_enrichment": "on"
+      }
+    },
+    {
+      "id": "S3",
+      "title": "a public GitHub address is cloned and graded with enrichment on by default",
+      "axes": {
+        "target": "remote_url",
+        "github_enrichment": "on"
+      }
+    },
+    {
+      "id": "S4",
+      "title": "an address on another host than github.com is cloned and graded without enrichment unless it is asked for",
+      "axes": {
+        "target": "remote_url",
+        "github_enrichment": "off"
+      }
+    },
+    {
+      "id": "S5",
+      "title": "a private repository gets no enrichment even when it is asked for, unless the second consent for private repositories is given",
+      "axes": {
+        "target": "local_path",
+        "github_enrichment": "off"
+      }
+    }
+  ],
+  "unit_profile": "thin",
+  "model_for_real_runs": "none",
+  "findings_file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md"
+}

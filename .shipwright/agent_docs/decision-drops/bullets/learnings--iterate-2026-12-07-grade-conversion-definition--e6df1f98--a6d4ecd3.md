@@ -1,0 +1,1 @@
+- (2026-12-07) conversion definition - a ci_workflow 'match' validates against the file text but the weight inventory matches parsed YAML jobs, so a pattern found only in a comment lists nothing: run 'conversion_tools.py weight' after writing a definition. [-> iterate-2026-12-07-grade-conversion-definition]

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "This diff adds a new declarative JSON definition file; there is no executable logic, so the review centers on spec compliance and internal consistency.\n\n- Category: spec\n- Severity: medium\n- File: plugins/shipwright-grade/conversion_definition.json:84 (`findings_file`)\n- Finding: The spec pins every fact to the current tree and states the campaign is generated *from* this file. `findings_file` points at `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`, which is not part of this diff and may not exist yet. If the conversion process validates that `findings_file` exists (or resolves relative to the repo), this is a dangling reference.\n- Suggestion: Confirm the file exists in the tree or is expected to be created by the campaign step; if the latter, verify the definition schema permits forward references.\n\n- Category: spec\n- Severity: low\n- File: plugins/shipwright-grade/conversion_definition.json:20-29 (`enforcement_sources`)\n- Finding: The spec requires \"every fact checked against the current tree,\" but two entries cannot be verified from the diff alone: whether `scripts/verify_contract_surface.py` actually matches on the string `shipwright-grade`, and whether `.github/CODEOWNERS` covers `plugins/shipwright-grade/**` (that entry has no `match`, so coverage is asserted but unchecked by anything in the diff).\n- Suggestion: Add a lightweight validation (or confirm one exists in the campaign tooling) that each enforcement source's path exists and, where `match` is omitted, that a sensible default check applies.\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-grade/conversion_definition.json:64-88 (`truth_table_axes` / `scenarios`)\n- Finding: The four scenarios cover all 2\u00d72 axis combinations, which is good. However, scenario S2 (\"local path with enrichment on\") and S3 both imply network egress via `gh`, while the outward_commands list qualifies `gh repo view` as default-on \"for a github.com target given as a URL or owner/repo\" \u2014 a local path with enrichment is not clearly covered by any listed command. If the campaign generates tests per scenario, S2's expected outward-command set is ambiguous.\n- Suggestion: Either note in S2 which outward command applies, or extend `outward_commands` with the enrichment-enabled command set for local targets.\n\nNo security issues: the file is static config with no secrets or executable content. No regression risk: it's a new file with no existing callers removed. No tests accompany it, but the spec's AC (`kind: \"unchanged\"`, decided by code) doesn't require them for this artifact.\n\nOverall: the definition is structurally sound and internally consistent (valid JSON, complete 2\u00d72 scenario coverage); the open questions are factual verification against the tree, which cannot be fully done from the diff alone. Ship-with-fixes pending confirmation of the `findings_file` reference and enforcement-source facts.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "I found no confirmed defects in the supplied diff. The change adds a conversion definition, and its four scenarios cover every combination of the two declared axes.\n\nOverall assessment \u2014 block pending verification. Workspace access was blocked, so I could not check the referenced conversion rules, paths, commands, or enforcement sources against the current tree as FR-01.18.AC01 requires.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-grade-conversion-definition",
+    "at": "2026-12-07T20:25:37.555329+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
