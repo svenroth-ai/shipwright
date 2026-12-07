@@ -31,21 +31,18 @@ from __future__ import annotations
 import re
 
 from lib.conversion_baseline import REPLACEABLE, baseline_hits, probe_for, probe_problems
+from lib.conversion_ids import wave_unit
 
-__all__ = ["CAP", "check", "unit_target", "approved_ids"]
+__all__ = ["CAP", "bloat_problems", "check", "unit_target", "approved_ids"]
 
 CAP = 300
-_UNIT = re.compile(r"^(Wf|Ww)-([FW]-\d{2,4})$")
 _WEIGHT_DO = ("write_promise", "remove", "remove_if_tp_test")
 
 
 def unit_target(unit_id: object) -> tuple[str, str] | None:
-    """``("Wf", "F-01")`` for ``Wf-F-01``, ``("Ww", "W-02")`` for ``Ww-W-02``, else None."""
-    m = _UNIT.match(str(unit_id))
-    if not m:
-        return None
-    prefix, target = m.groups()
-    return (prefix, target) if target[0] == ("F" if prefix == "Wf" else "W") else None
+    """``("Wf", "F-01")`` for ``Wf-F-01``, ``("Ww", "W-02")`` for ``Ww-W-02``, else None (a ``Wt`` unit has its own checker, ``conversion_wave_removal``)."""
+    found = wave_unit(unit_id)
+    return found if found and found[0] in ("Wf", "Ww") else None
 
 
 def approved_ids(resolved: dict) -> list[str]:
@@ -134,7 +131,7 @@ def _removal(r: dict, own: str, do: str, ctx: dict, out: list[str], flags: dict)
         flags["fallback_later"] = flags["fallback_later"] or do == "remove_if_tp_test"
 
 
-def _bloat(change: dict, removed: set[str], out: list[str]) -> None:
+def bloat_problems(change: dict, removed: set[str], out: list[str]) -> None:
     b = change.get("bloat") or {}
     before = {e["path"]: e for e in b.get("before", [])}
     after = {e["path"]: e for e in b.get("after", [])}
@@ -242,7 +239,7 @@ def check(change: dict, ctx: dict) -> dict:
         if gone or any(r.get("row") is not None for r in removals):
             out.append(f"a finding fix removes nothing: a removal needs a gate-1 weight row answered remove, and you pass --removals FILE to name its row and files ({own} is {'a finding' if prefix == 'Wf' else 'answered keep + write the promise'})")
         out += _deleted_problems([f for r in removals for f in r.get("files", [])], own, None, ctx)
-    _bloat(change, {f for r in removals for f in r.get("files", [])}, out)
+    bloat_problems(change, {f for r in removals for f in r.get("files", [])}, out)
     if removals and removes_gate and not change.get("docs_updated"):
         out.append("a removed gate needs docs/hooks-and-pipeline.md updated in the same diff")
     out += [f"{p}: a wave unit never touches the operator's decisions file" for p in change.get("touched") or [] if p.rsplit("/", 1)[-1].startswith("decisions")]

@@ -166,7 +166,7 @@ def locked_tests(view, files) -> set[str]:
     for f in files:
         if posixpath.basename(f) == "promise.lock.json":
             data = _read_json(view, f)
-            tests = data.get("tests", data) if isinstance(data, dict) else {}
+            tests = data.get("promises", data.get("tests", data)) if isinstance(data, dict) else {}   # ``golden_lock`` writes ``{"version", "promises": {"path::test": ...}}``
             out |= {k for k in tests if isinstance(k, str) and "::" in k} if isinstance(tests, dict) else set()
     return out
 

@@ -12,9 +12,11 @@ import json
 import subprocess
 from pathlib import Path
 
+from lib.conversion_panel_record import PANEL_FILE
+from lib.conversion_removal_record import load_copy, parse
 from lib.gate_hold import PANEL_UNIT, _is_merged
 
-__all__ = ["panel_failed", "panel_pin", "panel_problem", "removal_problem"]
+__all__ = ["merged_panel", "panel_failed", "panel_pin", "panel_problem", "recorded_panel", "removal_problem"]
 
 
 def _row(state: dict) -> dict | None:
@@ -33,12 +35,34 @@ def panel_pin(state: dict) -> str | None:
 
 def removal_problem(units: list[dict], campaign_dir: Path, state: dict) -> str | None:
     """A reason to refuse a unit list that removes tests (``Wt-`` units, G13): a loop created before the binding check or the panel (no stamp, no ``Tq``) is
-    never extended with a test removal, whatever the decisions say."""
+    never extended with a test removal, whatever the decisions say. (That the removals rest on a **merged** ``Tq`` is ``merged_panel``'s rule.)"""
     if not any(str(u.get("id", "")).lower().startswith("wt-") for u in units):
         return None
     if not (campaign_dir / "binding_version.json").is_file() or not (campaign_dir / "panel_version.json").is_file() or _row(state) is None:
         return "this campaign was created before the binding check and the panel (no version stamp or no Tq unit): it is never extended with a test removal"
     return None
+
+
+def _tq_merged(row: dict | None) -> bool:
+    return row is not None and row.get("status") == "merged" and bool(row.get("merged_commit"))
+
+
+def merged_panel(state: dict, t0: Path) -> bytes | None:
+    """The bytes of the record a **merged** ``Tq`` left (``panel_problem`` has compared it with the merge), else ``None``: no removal."""
+    return (t0 / PANEL_FILE).read_bytes() if _tq_merged(_row(state)) else None
+
+
+def recorded_panel(record: dict, campaign_dir: Path, state: dict, t0: Path) -> dict | None:
+    """The panel record an interrupted ``extend`` recorded (``None``: it recorded none); ``ValueError`` when the copy cannot be trusted any more."""
+    sha = record.get("panel_sha256")
+    if sha is None:
+        return None
+    if not _tq_merged(_row(state)):
+        raise ValueError(f"the record holds a panel but {PANEL_UNIT} is not merged")
+    copy = load_copy(campaign_dir, sha)
+    if copy != parse((t0 / PANEL_FILE).read_bytes()):
+        raise ValueError("the recorded copy of the panel differs from the record in T0's folder")
+    return copy
 
 
 def panel_problem(state: dict, repo_root: Path, t0: Path) -> str | None:
@@ -47,8 +71,7 @@ def panel_problem(state: dict, repo_root: Path, t0: Path) -> str | None:
     if row is None:
         return None
     if panel_failed(row):   # "panel not run": a record lying around is not the panel's result, and removals key on a merged Tq
-        from lib.conversion_panel_record import PANEL_FILE as _file   # noqa: PLC0415
-        return f"the panel unit {PANEL_UNIT} ended without a merge but {t0 / _file} exists: it is not the panel's result; remove it, then extend" if (t0 / _file).is_file() else None
+        return f"the panel unit {PANEL_UNIT} ended without a merge but {t0 / PANEL_FILE} exists: it is not the panel's result; remove it, then extend" if (t0 / PANEL_FILE).is_file() else None
     if not row.get("merged_commit"):
         return f"the panel unit {PANEL_UNIT} is not merged (a unit held for a merge timeout is reconciled first)"
     try:
@@ -57,7 +80,7 @@ def panel_problem(state: dict, repo_root: Path, t0: Path) -> str | None:
         return "git did not answer in time while checking the panel unit's merge"
     if r.returncode != 0:
         return f"this worktree does not hold the merge {row['merged_commit']} of {PANEL_UNIT} (sync the campaign worktree to the merged main first; the panel record is read from it)"
-    from lib.conversion_panel_record import PANEL_FILE, verify   # noqa: PLC0415 (the shared libs are on sys.path once the tool is loaded)
+    from lib.conversion_panel_record import verify   # noqa: PLC0415 (the shared libs are on sys.path once the tool is loaded)
     path = t0 / PANEL_FILE
     try:
         rec = json.loads(path.read_text(encoding="utf-8-sig"))

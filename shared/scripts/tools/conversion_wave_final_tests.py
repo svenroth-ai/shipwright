@@ -1,0 +1,131 @@
+"""The facts of the final report's test section (campaign dfp-binding, unit G13), read from commits: the plugin's tests at ``T0``'s merge and at ``HEAD``,
+each removal unit's row as its own merge left it (so an undone removal is still seen), and the approved changes of frozen files each merged unit carried.
+Rendering and judging: ``lib/conversion_final_tests``.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from conversion_wave_inputs import parse_json, rel_in
+from conversion_wave_test_removal import test_ids
+from lib import conversion_final_tests
+from lib import frozen_authority as fa
+from lib.conversion_binding import analyse
+from lib.conversion_binding_modules import Index
+from lib.conversion_eligibility import reaching
+from lib.conversion_final import released_ids, unit_label
+from lib.conversion_ids import unit_for_row
+from lib.conversion_removal_record import removals
+from lib.conversion_repo_view import ViewError, open_view
+
+__all__ = ["tests_section"]
+
+_SHA = re.compile(r"^[0-9a-f]{40}\Z")
+
+
+def _git(root: Path, *args: str) -> str | None:
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _entries(root: Path, ref: str, rel: str) -> list:
+    text = _git(root, "show", f"{ref}:{rel}")
+    if not text or not text.strip():
+        return []
+    data = json.loads(text.lstrip("﻿"))
+    if not isinstance(data, list):
+        raise ValueError(f"{rel} at {ref[:9]} is not a list")
+    return data
+
+
+def _deltas(root: Path, units: list[dict]) -> tuple[list[str], list[str]]:
+    """``(lines, problems)``: the new approved deltas of every merged unit's commit, as ``check_frozen_authority.py`` prints them."""
+    lines: list[str] = []
+    problems: list[str] = []
+    for u in units:
+        commit = u.get("merged_commit")
+        if u.get("status") != "merged" or not (isinstance(commit, str) and _SHA.match(commit)):
+            continue
+        listed = _git(root, "diff", "--name-only", "--no-renames", f"{commit}^1", commit)
+        if listed is None:
+            problems.append(f"unit {u['id']}: the merged commit cannot be read, so its changes of frozen files are unknown")
+            continue
+        changed = listed.split("\n")
+        rows = []
+        for rel in (p for p in changed if p.rsplit("/", 1)[-1] == fa.DELTAS_NAME):
+            try:
+                rows += [(d, fa.classify(d.get("scenario"), changed)) for d in fa.new_deltas(_entries(root, f"{commit}^1", rel), _entries(root, commit, rel))]
+            except ValueError as exc:
+                problems.append(f"unit {u['id']}: {exc}")
+        lines += [f"{unit_label(u['id'])}: {line}" for line in fa.render_report(rows)]
+    return lines, problems
+
+
+def _removals(definition: dict, root: Path, t0_rel: str, rec: dict, units: list[dict], prs: dict, head_ids: set[str]) -> list[dict]:
+    by_id = {u["id"]: u for u in units}
+    released = released_ids(units)
+    out = []
+    for row, test in removals(rec):
+        uid = unit_for_row(row)
+        unit = by_id.get(uid)
+        entry = {"row": row, "test": test, "unit": uid, "status": None if unit is None else unit.get("status"), "released": uid in released,
+                 "pr": prs.get(uid, "none recorded"), "recorded": None, "absent_at_merge": False, "present_now": test in head_ids}
+        commit = (unit or {}).get("merged_commit")
+        if entry["status"] == "merged" and isinstance(commit, str) and _SHA.match(commit):
+            view = open_view(root, commit)
+            entry["recorded"] = parse_json(view.read(f"{t0_rel}/removed/{row}.json"), f"removed/{row}.json at {commit[:9]}")
+            entry["absent_at_merge"] = test not in test_ids(definition, view)
+        out.append(entry)
+    return out
+
+
+def _lonely(definition: dict, root: Path, rec: dict, removed: list[dict], after: dict, view) -> list[str]:
+    """Plugin modules the removed tests reached that no running test reaches now (two removals that crossed would show here)."""
+    seen = rec.get("tree_commit")
+    if not removed or not (isinstance(seen, str) and _SHA.match(seen)):
+        return []
+    then = Index(open_view(root, seen), definition["plugin_root"], definition["test_roots"])
+    now = Index(view, definition["plugin_root"], definition["test_roots"])
+    running = reaching(after["tests"], now)
+    modules: set[str] = set()
+    for r in removed:
+        modules |= then.reach(r["test"].split("::", 1)[0])["plugin"]
+    return sorted(m for m in modules if m in now.files and not running.get(m))
+
+
+def tests_section(definition: dict, root: Path, t0: Path, units: list[dict], prs: dict, record: dict) -> tuple[list[str], list[str]]:
+    """``(lines, problems)`` for the report. A campaign without a panel unit (created before it) gets the frozen-file lines only."""
+    by_id = {u["id"]: u for u in units}
+    deltas, problems = _deltas(root, units)
+    facts: dict = {"deltas": deltas, "problems": problems}
+    rec = record.get("panel")
+    if rec is None:
+        tq = by_id.get("Tq")
+        facts["not_run"] = tq is not None and tq.get("status") != "merged"
+        return conversion_final_tests.section(facts)
+    t0_rel = rel_in(root, str(t0)) or ""
+    head = (_git(root, "rev-parse", "HEAD") or "").strip()
+    head_view = open_view(root, head)
+    after = analyse(definition, head_view)
+    start = (by_id.get("T0") or {}).get("merged_commit")
+    try:
+        before = analyse(definition, open_view(root, start)) if isinstance(start, str) and _SHA.match(start) else None
+    except ViewError:
+        before = None
+    if before is None:
+        problems.append("the tests as they were after T0 cannot be read (its merge commit is not in this repository): no before count")
+    rows = _removals(definition, root, t0_rel, rec, units, prs, test_ids(definition, head_view))
+    gone = [r for r in rows if r["status"] == "merged" and r["absent_at_merge"] and not r["present_now"]]
+    facts.update({
+        "ran": True,
+        "before": None if before is None else {"commit": start, "counts": before["counts"]},
+        "after": {"commit": head, "counts": after["counts"]},
+        "removals": rows,
+        "kept": [{"test": t, "outcome": v.get("outcome"), "cause": v.get("cause")} for t, v in sorted((rec.get("resolved") or {}).items()) if v.get("outcome") != "remove"],
+        "lonely": _lonely(definition, root, rec, gone, after, head_view),
+    })
+    return conversion_final_tests.section(facts)

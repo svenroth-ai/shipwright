@@ -20,6 +20,7 @@ condition                               what stops
 **Authorized lock changes (P21, exactly these):** inside a fix-wave unit (``unit`` is ``Wf-F-nn`` or ``Ww-W-nn``), a change to ``promise.lock.json``,
 ``golden.lock.json``, ``approved_deltas.json`` or a ``REQUIRED`` file of the freeze test, **each citing a gate-approved ``F-nn`` / ``W-nn`` id** (``cites`` of
 the trip; the id must be in ``approved_ids``, the operator's recorded answers). The wave checker (``conversion_wave``) ties the citation to the unit's own id.
+A test-removal unit (``Wt-T-nn``, dfp-binding G13) is not one of them: every lock trip in it stops.
 Everything else that trips the lock stops: in a conversion unit before the wave a lock trip always stops (only the operator's own stop-2 iterate writes the
 locks, outside the campaign), and it does not help to cite an approved id there. When ``golden_dir`` is given a lock file counts only inside that folder.
 
@@ -34,13 +35,13 @@ from __future__ import annotations
 import posixpath
 import re
 
+from lib.conversion_ids import FINDING_OR_GATE_ROW as ID_RE, LOCK_EXEMPT_UNIT as _WAVE_UNIT   # one place for the id shapes; Wt is in neither
+
 __all__ = ["CONDITIONS", "LOCK_FILES", "evaluate", "fr_of", "lock_change_exempt", "dependents"]
 
 LOCK_FILES = ("promise.lock.json", "golden.lock.json", "approved_deltas.json")
-ID_RE = re.compile(r"^[FW]-\d{2,4}$")
 _AC = re.compile(r"^(FR-\d+\.\d+)(?:[/.]AC\d+)?$")
 _CLASSES = ("bug", "unclear", "new")
-_WAVE_UNIT = re.compile(r"^(?:Wf-F|Ww-W)-\d{2,4}$")
 _OPTIONAL = {"golden_dir"}
 _KEYS = {"replay_vs_model", "trace_moves", "approved_deltas", "units", "p17a", "ac_records", "listed_exempt", "scope_frs", "unit",
          "lock_trips", "required", "approved_ids"} | _OPTIONAL

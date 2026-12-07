@@ -68,3 +68,13 @@ uv run "{plugin_root}/scripts/tools/conversion_campaign.py" extend <plugin> --co
 ## Between gate 1 and the report (dfp-generator G9)
 
 `uv run "{shared_root}/scripts/tools/conversion_wave.py" ...` (`stop`, `check`, `closure`, `final`; rules and exit codes: `docs/plugin-conversion-rules.md`, "Stop rules, fix-wave checker, closure and final report"). Before a wave unit is claimed run `closure` (exit 1 = a finding or gate has no answer: stop). After a wave unit's build run `check --unit <id> --base origin/main` (exit 1 = refusals, fix them; a `fallback_later` row is recorded `later`, never removed). A stop condition (`stop --observation`) is the instruction to ask the operator, never to answer for them. At the end: The orchestrator measures `after_wave` into `<t0>/savings.json` after the last wave unit has merged, then runs `conversion_wave.py final`. Each removing wave unit has already written its own row to `<t0>/removed/W-nn.json`. `final --out <report>` derives a unit that failed after a retry (and every unit that depends on it) as released and lists it; no stamp is needed. Hand the report to the operator; it asks only for the orphan list.
+
+## Test-removal units, `Wt-T-nn` (dfp-binding G13)
+
+`extend` adds one unit per test the merged panel record resolved `remove`, each depending on Tz. A panel that did not run adds none.
+
+- The runner follows its unit text: remove exactly that test, write `<t0>/removed/T-nn.json`, record `unchanged` criteria only, commit, then run `uv run "{shared_root}/scripts/tools/conversion_wave.py" check --unit Wt-T-nn --run-id <id> ...`. The check reads git only and always against the freshly fetched `origin/main`; `--base`, `--change`, `--removals` and `--use-pin` are refused.
+- **Before the orchestrator merges a `Wt` pull request, one at a time:** merge `origin/main` into the unit branch, push, wait for the checks, run `check` again on that head, then `gh pr merge <n> --squash --delete-branch --match-head-commit <head>` (no `--admin`). If `origin/main` moved between the check and the merge, start over.
+- **`fallback_later: true`** at either point: the unit's branch is changed so that it removes nothing and its row says `"outcome": "later", "cause": "check_failed"` with the reason; run `check` again. Any other refusal is escalated, never worked around.
+- A unit that leaves a test which still qualifies writes `"cause": "runner_gave_up"`; the final report shows it as such.
+- Limit: the pin holds the head, not the base. A pull request from outside the campaign that merges in the seconds between the check and the merge is not seen by the check; the final report flags a module that no running test reaches any more.

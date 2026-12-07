@@ -1287,6 +1287,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-a2-adr-superseded-index)
 - (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
   (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC116] Given a plugin conversion campaign whose panel has proposed tests for removal and whose gate is answered, when the fix wave runs, then each proposed test gets its own removal step after the final conversion check, which removes it only if a code check on the current main branch still finds it removable (still placed by no rule, unchanged since the reviewers saw it, not frozen and not on the list of orphaned tests, and every part of the plugin keeps another test) and the step's change removes exactly that test and nothing else, otherwise the test is left for later with the reason written down, such a step may never change a locked promise, and the final report shows the test counts before and after, every removal, every test left for later with its reason and any removal that was undone.
+  (iterate-2026-12-07-g13-wave-report)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

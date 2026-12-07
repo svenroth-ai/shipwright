@@ -15,13 +15,14 @@ import re
 
 from lib.conversion_closure import MEASURES, removal_totals, savings_problems
 from lib.conversion_gate1_text import glossary_section
+from lib.conversion_ids import wave_unit
 from lib.conversion_stops import dependents
 from lib.findings_disposition import analyse
 
 __all__ = ["render", "unit_label"]
 
 _NAMES = {"T0": "inventory of what the plugin does", "Ts": "test seams", "T1": "recording harness for today's behaviour", "Tp": "tests for the promises",
-          "Tw": "short instruction text", "Tr": "registration, guide and bloat entry", "Tz": "final conversion check"}
+          "Tq": "review of unbound tests", "Tw": "short instruction text", "Tr": "registration, guide and bloat entry", "Tz": "final conversion check"}
 _DO = {"write_promise": "kept; the promise it protects was written", "remove": "removed", "remove_if_tp_test": "removed only if its promise test passed the check",
        "later": "left for later", "nothing": "left alone on purpose"}
 _LABELS = {"tests": "tests", "test_seconds": "test run time (seconds)", "pins_replaced": "pins replaced", "orphans_removed": "orphans removed",
@@ -34,8 +35,8 @@ def unit_label(unit_id: str) -> str:
         return _NAMES[unit_id]
     if re.fullmatch(r"T\d+", unit_id):
         return f"move of block {unit_id[1:]} into the plugin's command-line tool"
-    m = re.fullmatch(r"(Wf|Ww)-([FW]-\d+)", unit_id)
-    return (f"fix of finding {m.group(2)}" if m.group(1) == "Wf" else f"handling of gate {m.group(2)}") if m else unit_id
+    found = wave_unit(unit_id)
+    return {"Wf": "fix of finding {}", "Ww": "handling of gate {}", "Wt": "removal of test {}"}[found[0]].format(found[1]) if found else unit_id
 
 
 def _num(x: float) -> str:
@@ -112,8 +113,9 @@ def _gate_rows(rows: list[dict], resolved: dict, late: list[str], units: list[di
 
 
 def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings_text: str, titles: dict, closure: dict, resolved: dict, rows: list[dict],
-           savings: dict | None, orphans: list[str] | None, probes: object = None) -> tuple[str, list[str]]:
-    """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed."""
+           savings: dict | None, orphans: list[str] | None, probes: object = None, tests: tuple[list[str], list[str]] = ((), ())) -> tuple[str, list[str]]:
+    """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed. ``tests``: the lines and problems of the test section
+    (``conversion_final_tests.section``)."""
     problems = [f"finding {i} has no answer line" for i in closure["open_findings"]] + closure["findings_problems"] \
         + [f"gate {i} has no decision" for i in closure["weight_without_decision"]]
     by_rule = released_ids(units)
@@ -143,6 +145,8 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     out += _savings(savings) if not savings_problems(savings) else ["The measurements are incomplete (see the list of open points at the end)."]
     out += ["", "## What the fix wave removed", ""] + (_removed(savings) if savings and not savings_problems(savings) else ["Not available until the measurements are complete."])
     out += _evidence(probes)
+    out += list(tests[0])
+    problems += list(tests[1])
     summary = (f"{len(rep.findings)} findings, {len(rep.closed)} answered, {len(rep.open) - len(closure.get('findings_default_later', []))} open. "
                f"Left for later: {len(rep.deferred) + len(closure.get('findings_default_later', []))}. Handed to a unit or a card: {len(rep.assigned)}. Decided by you: {len(rep.operator_decisions)}.")
     out += ["", "## Findings", "", summary]
