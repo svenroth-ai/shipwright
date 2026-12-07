@@ -295,16 +295,16 @@ def test_hooks_and_pipeline_md_explains_file_path_agnostic(monkeypatch=None):
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_conventions_md_carries_e2e_learning():
     """The 'End-to-End Verification: spec-only authorship counts as no test'
-    Learning bullet must stay in conventions.md so the rule survives across
-    iterate runs (it's the most important behavioral lesson from the
-    2026-04 webui regression)."""
+    rule must stay in conventions.md so it survives across iterate runs (it's
+    the most important behavioral lesson from the 2026-04 webui regression)."""
     conv = REPO_ROOT / ".shipwright" / "agent_docs" / "conventions.md"
     text = conv.read_text(encoding="utf-8")
     assert "spec-only authorship counts as no test" in text, (
-        "conventions.md Learnings must keep the F0.5 rule"
+        "conventions.md Rules must keep the F0.5 rule"
     )
     assert "Backend-affects-Frontend" in text, (
-        "conventions.md Learnings must keep the Backend-affects-Frontend rule"
+        "conventions.md Rules must keep the Backend-affects-Frontend rule"
     )

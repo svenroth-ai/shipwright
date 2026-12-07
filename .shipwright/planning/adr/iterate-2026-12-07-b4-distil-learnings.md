@@ -8,19 +8,21 @@ Run: iterate-2026-12-07-b4-distil-learnings. Ledger (one line per removed bullet
 | Decided by | Disposition | Count |
 |---|---|---|
 | code (pre-pass) | delete | 5 |
-| model | delete | 424 |
-| model | rule | 148 |
+| model | delete | 420 |
+| model | rule | 151 |
 | model | constitution (1 new proposal) | 24 |
-| model | check | 0 |
+| model | check (waits for a tool, card trg-71bbdb84) | 1 |
 
 The brief counted 578; the list had grown to 601. Judging took 15 batches of at most 40, read by the unit's own
 model: no subagent classified and nothing was sent outside for classification. `check --base 4471588b1` passed
 with the three one-time scripts, which this unit then removed (they are in git history at that base).
 
-The 40 held runs of B2's `conventions-only-carriers.jsonl` that were written about only in the list got a carrier
-(their own iterate spec or decision record, plus one script), each opened and compared with the removed note.
+B2's `conventions-only-carriers.jsonl` lists 51 held runs. 11 were no longer named by the document when B4
+started (B3 dealt with them). Of the 40 the Learnings list still named, 37 sat in deleted bullets and got a carrier
+(their own iterate spec or decision record, plus one script), each opened and compared with the removed note; the
+other 3 sat in bullets kept as rules, and each has its own iterate spec.
 
-Sizes: `conventions.md` from 260,111 to about 34,000 bytes, `architecture.md` unchanged at 23,936.
+Sizes: `conventions.md` from 260,111 to about 35,000 bytes, `architecture.md` unchanged by this unit.
 
 ## Decision: the finishing checks judge notes, not documents
 
@@ -31,7 +33,10 @@ written by hand would be unlimited and a union merge could refill the lists); ju
 (fails a customer for rewording an old line).
 
 Gap, accepted: an undated line added by hand to a closed list is no longer judged (before, only if over 600
-characters). Removed CLI flag: `--since` on both tools; no caller in this repository or its shipped prose.
+characters). Refusing a new over-long line there was looked at again after review and not taken: it can fail
+content a project already has (a reworded old line, a dated line that lost its date, a document absent at the
+base), and AC128 says only waiting notes are held to the length rule. Removed CLI flag: `--since` on both tools;
+no caller in this repository or its shipped prose.
 
 ## Decision: the ceiling is blocking here, at the loader and in CI
 
@@ -52,7 +57,16 @@ unit. Triage card trg-6763ca60.
 2. Check a claim taken from a card, decision record or document at its source before relying on it. (B3)
 3. Say that something was filed or fixed only after seeing it. (B4)
 
-All three lines stand in `conventions.md` marked "(pending constitution answer, end of B4)".
+All three lines stand in `conventions.md` marked "(pending constitution answer, end of B4)". A rejected
+proposal stays there as a plain repository rule: the marker is dropped and the line is kept. Deleting such a line
+needs its own decision.
+
+## Decision: the bloat-baseline profile rule follows the constitution
+
+`bloat-baseline-discipline` in this repository's profile said the recorded size of an entry is never raised. It now
+says it is raised only with a bloat-exception ADR, which is the exception path `shared/constitution.md` (line 56)
+already gives. Rejected: leaving the stricter wording, because the always-read block and the constitution would
+then tell an agent two different things. `render_architecture_rules.py --check` reports the block unchanged.
 
 ## Customer residual
 
@@ -61,7 +75,8 @@ report-only ceiling row at each iterate is the signal it gets.
 
 ## Also
 
-- Profile rule `bloat-baseline-discipline` now allows a raise with a bloat-exception ADR, as the constitution does.
+- `conversion_wave_merge_tree.cross_check_run_id` read `Run-ID` with git's trailer parser, which sees nothing when
+  a blank line separates it from `Co-Authored-By`, as in real commits. It now reads each line of the message.
 - B3 ledger rows 15 and 19 name the ADR that states principle D7.
 - C2 follow-ups: the loader names the third exit-2 cause and says the mode flags are the operator's; the error text
   no longer suggests a flag. Duplicated document list and shell quoting: checked, a test pins the list and both
@@ -107,6 +122,19 @@ rules, the size-cap rule gained "lower an entry last", the rules-block anchor na
 | Removed functions may have outside importers | rejected-with-reason: repository-wide search found none |
 | A reworded waiting note is judged again | rejected-with-reason: intended, a changed note is a new note |
 
+## Code and Doubt Review Findings (run by the orchestrator)
+
+| Finding | Disposition |
+|---|---|
+| Four deletes were wrong (204 sampled): trailer reading, schema defaults, `git update-ref`, the missing triage verb | accepted-and-fixed: three are rules again, the verb is a card (trg-71bbdb84) with its line marked pending |
+| A rejected proposal's fate is not stated | accepted-and-fixed: stated above |
+| The profile-rule change has no decision of its own | accepted-and-fixed: stated above |
+| Stale wording, an assertion that could not fail, two rules worded too narrowly or without reason, wrong counts | accepted-and-fixed |
+| An over-long undated line in a closed list is not refused | rejected-with-reason: see the gap above |
+
+The sample found 4 wrong deletes in 204. The other deletes were not all read a second time, so more of the same
+kind can be among them; every removed bullet is in git history and in the ledger.
+
 ## Self-Review
 
 All seven items pass; record: `self-review-payload.json` in the iterate folder.
@@ -121,4 +149,5 @@ All seven items pass; record: `self-review-payload.json` in the iterate folder.
 | Old document with BOM, CRLF, non-ASCII, then rewritten with LF | none |
 | Ceiling setting with BOM, a string value, an empty file | none (the last two are errors, as designed) |
 
-Not probed: WebUI tests; whether each of the 429 deletes is right (48 sampled).
+Not probed: WebUI tests; whether each of the 425 deletes is right (48 sampled by the plan review, 204 by the doubt
+review, which found 4 wrong ones).

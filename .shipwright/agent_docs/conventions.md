@@ -52,7 +52,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - Cross-cutting agent discipline is stated once, in `shared/constitution.md`; a change there also updates the enforcement register in `shared/config/conventions.json` (section `constitution`), or the drift test fails. Requirements and phase prose do not restate it.
 - A campaign sub-iterate's `spec_path` is stored repo-relative with forward slashes (`lib/campaign_paths`), never machine-absolute.
 - A changed rule, term or behaviour is changed in every place that states it, in the same diff: docs, references, prompts, docstrings and tool messages.
-- Bring `main` into an iterate branch with `git merge`, not a rebase: its commits carry Run-IDs.
+- Bring `main` into an iterate branch with `git merge`, not a rebase: only the merge path re-derives the generated snapshots (F11, `ensure_current.py`), so a rebased branch merges stale ones.
 
 ### Requirements and events
 
@@ -69,6 +69,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A figure or date shown in two places comes from one helper and one run instant, never from two computations or the wall clock.
 - `shipwright_test_results.json` has two shapes: the test phase writes its keys at the top level, an iterate under `iterate_latest`; a reader handles both.
 - A producer that closes triage items by itself tells a failed fetch from an empty one, needs the same sources to close as to open, and closes only dedup keys it owns.
+- Close a card whose fix has shipped by hand, with `triage_cli.py dismiss <id> --reason` naming the fix: no verb means "closed because fixed". (pending triage verb, trg-71bbdb84)
 
 ### Paths, configuration and profiles
 
@@ -82,6 +83,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - Transient runtime state (reports, markers, locks) goes only to gitignored paths such as `.shipwright/locks/`. A hook or a producer running on an idle main resolves the root with `lib/repo_root.main_repo_root_or`, never `Path.cwd()`.
 - All plugins and `marketplace.json` carry one shared version, bumped together at release.
 - A shared tool gains new behaviour for one caller behind an opt-in flag, so every other caller stays unchanged.
+- A JSON-schema `default` equals the value a reader assumes when the field is absent, not the value a fresh write sets; a field whose absence means something publishes no `default`.
 - The `.python-version` pins (root and per plugin) and `suite_units.PYTHON_VERSION` are facts of this repository: keep them equal and keep the files out of the marketplace copy.
 - Machine-readable output the Command Center WebUI reads, such as `triage_cli.py list --json`, is a contract: renaming or dropping a field breaks it.
 - A stack profile's dev-server port differs from the real app's: the shared Playwright config reuses a running server and would test against live data.
@@ -107,7 +109,9 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A check of a whole string or id anchors both ends with `\A` and `\Z`: `$` also matches before a trailing newline, and an unanchored search finds an id inside a longer token.
 - A git or subprocess call that must not raise goes through `lib/git_base.run_git_soft`; its caller checks the result and tells "could not answer" apart from "nothing found".
 - After a command with side effects such as `gh pr merge`, read the resulting state instead of trusting its exit code.
-- A verifier reads committed content through `tools/verifiers/git_blob_read`, which tells an absent file from a failed read.
+- A verifier reads committed content through a reader that tells an absent file from a failed read (`tools/verifiers/git_blob_read` or `lib/git_blob`).
+- Read a commit trailer such as `Run-ID:` with a per-line regex over the whole message, not `%(trailers:...)`: a blank line before `Co-Authored-By` hides it from git's parser.
+- `git update-ref` on a branch checked out in another worktree moves that worktree's HEAD but not its files: use `git fetch . <src>:<branch>`, and `update-ref` only for a branch checked out nowhere.
 - Classify a git failure by exit code or repository structure, never by the English text of stderr.
 - A path from outside is resolved and checked to lie inside its root: `root / p` drops the root for an absolute `p`, a drive-relative Windows name is not `is_absolute()`, and `is_symlink()` is False for a junction.
 - Hand git a long list of paths on stdin (`--pathspec-from-file=-`), not as arguments: Windows caps the command line.

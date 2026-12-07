@@ -1,7 +1,7 @@
 # Mini-plan: B4
 
 ## Approach
-1. Distillation: 601 learnings judged by the runner in 15 batches of 40 with `distil_agent_doc.py` (no fan-out, nothing sent outside). 433 deleted, 144 folded into 70 rule lines under `## Rules`, 24 folded into 3 constitution proposals marked pending in the document. Ledger check passed against the base. 40 runs whose only trace was the document got a carrier (their own iterate spec or ADR) that was opened and compared.
+1. Distillation: 601 learnings judged by the runner in 15 batches of 40 with `distil_agent_doc.py` (no fan-out, nothing sent outside). Final counts, after all reviews: 425 deleted, 151 folded into 77 rule lines under `## Rules`, 1 into a rule line waiting for a tool, 24 into 3 constitution proposals marked pending. Ledger check passed against the base. Of 40 held runs the list still named, 37 got a carrier (their own iterate spec or ADR, opened and compared); the other 3 sit in rows kept as rules.
 2. Gates: `check_agent_doc_budget` and `check_agent_doc_shape` read `pending()` inbox notes (new against the merge base by text), not the document sections. The closed-list refusal (`new_dated`) stays. Dead functions (`over_budget`, `new_over_budget`, `non_canonical`, `new_non_canonical`, `fold_named`) and the `--since` flags are removed.
 3. `render_architecture_rules.py`: first placement before `## Rules` or an old list heading.
 4. Ceiling: `agent_doc_ceiling.blocking: true` in this repository's iterate config; `shared/tests/test_agent_docs_this_repo.py` runs the tool, so CI enforces it. No F11 verifier: the loader plus the CI test cover it.

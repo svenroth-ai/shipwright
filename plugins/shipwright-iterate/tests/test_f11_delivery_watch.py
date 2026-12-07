@@ -77,7 +77,7 @@ def test_f2_requires_running_the_agent_doc_budget_lint_before_push() -> None:
     assert "before push" in low or "before you push" in low, (
         "F2.md must require running the budget check BEFORE push."
     )
-    assert "shared/tests" in text and "f0" in low, (
+    assert "F0 runs before F2 writes" in " ".join(text.split()), (
         "F2.md must explain WHY (F0 runs before F2 writes)."
     )
 
