@@ -1,0 +1,1 @@
+Plugin conversion campaigns remove the tests the review panel proposed, one checked unit per test: a test goes only if a code check on the current main branch still finds it removable and the change removes nothing else; the final report shows test counts before and after, every removal, every test left for later and any removal that was undone.

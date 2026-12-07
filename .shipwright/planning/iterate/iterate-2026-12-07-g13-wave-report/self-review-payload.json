@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "verdict": "pass",
+      "name": "Spec Compliance",
+      "note": "Every Done-when item of G13 has a named test; the criterion is FR-01.11 AC116."
+    },
+    {
+      "verdict": "pass",
+      "name": "Error Handling",
+      "note": "Unreadable record, copy, base ref or row ends in exit 2 or a refusal, never in a removal."
+    },
+    {
+      "verdict": "pass",
+      "name": "Security Basics",
+      "note": "Test ids are shape-checked before entering unit text or file names; git is called with argument lists; stored commit ids are validated."
+    },
+    {
+      "verdict": "pass",
+      "name": "Test Quality",
+      "note": "The checker is exercised as the command a unit runs, over a real repository with a remote and fake panel voices."
+    },
+    {
+      "verdict": "pass",
+      "name": "Performance Basics",
+      "note": "A check analyses the plugin's tests a few times; this is seconds on a plugin-sized tree."
+    },
+    {
+      "verdict": "pass",
+      "name": "Naming & Structure",
+      "note": "Id shapes in one module; rules pure, facts collection separate; every file under 300 lines."
+    },
+    {
+      "verdict": "pass",
+      "name": "Affected Boundaries",
+      "note": "panel.json to panel.recorded.json to the checker, removed/T-nn.json to the report, promise.lock.json writer to evaluator are round-tripped in tests."
+    },
+    {
+      "verdict": "pass",
+      "name": "Test Hygiene Probe",
+      "note": "Tests use temporary repositories with explicit git identity and no global git config; no provider call."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "section": "G13 test-removal checker (re-review round 2, HEAD 6072af062)",
+  "verdict": "pass",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_wave_removal.py",
+      "line": 40,
+      "finding": "Inside .shipwright/planning/adr/ a run id still matches the ADR of a run whose id starts with this one plus a hyphen. It cannot touch a test, fixture or code.",
+      "disposition": "accepted limit: record files only"
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/conversion_removal_basis.py",
+      "line": 249,
+      "finding": "A 'from pkg import name' the removed test reads as a plain name may still go with the test; its import side effects then no longer happen.",
+      "disposition": "accepted limit: needs a module that changes shared state on import and is imported only for the removed test"
+    }
+  ],
+  "earlier_rounds": "Round 0: 2 high, 1 medium, 2 low. Round 1: 1 medium, 1 low. All fixed in 4d19f6e17 and 6072af062."
+}

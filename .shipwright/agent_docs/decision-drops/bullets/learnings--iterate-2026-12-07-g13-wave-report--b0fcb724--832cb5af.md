@@ -1,0 +1,1 @@
+- (2026-12-07) A checker that allows 'the run's records' must bind them to the unit's own run id; an allowlist of whole record folders lets a unit edit another run's evidence.
