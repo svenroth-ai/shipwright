@@ -135,9 +135,9 @@ def test_another_t0_folder_is_not_taken(tmp_path):
 
 
 def _at_merge(camp: Camp, uid: str, sha: str | None = None):
-    """The check step 3g runs: from the unit's head, without --run-id, on the tree the merge would produce."""
+    """The check step 3g runs: from the unit's head, with the orchestrator's run id, on the tree the merge would produce."""
     git(camp.root, "switch", "-q", f"wt-{uid[3:]}")
-    done = camp.wave("check", "--unit", uid, "--merge-tree", sha or git(camp.root, "rev-parse", "HEAD"))
+    done = camp.wave("check", "--unit", uid, "--run-id", f"iterate-2026-12-07-run-{uid[3:]}", "--merge-tree", sha or git(camp.root, "rev-parse", "HEAD"))
     return done.returncode, json.loads(done.stdout) if done.stdout.startswith("{") else {"error": done.stderr}
 
 
@@ -168,12 +168,3 @@ def test_an_event_drop_keyed_by_the_units_worktree_and_the_runs_spec_may_come_al
     assert camp.check(uid)[0] == 0
     other = camp.branch(A, {FILE: None, ".shipwright/events/drops/campaign-dfp-acme--Wt-T-99--ab--cd.jsonl": "{}\n"})
     assert camp.check(other)[0] == 1
-
-
-def test_finalizing_may_delete_old_iterate_entries_but_not_edit_them(tmp_path):
-    old = ".shipwright/agent_docs/iterates/iterate-2026-01-01-old.json"
-    camp = Camp(tmp_path)
-    camp.on_main({old: "{}\n"})
-    assert camp.check(camp.branch(A, {FILE: None, old: None}))[0] == 0
-    code, out = camp.check(camp.branch(A, {FILE: None, old: '{"x": 1}\n'}))
-    assert code == 1 and any(old in r for r in out["refusals"])

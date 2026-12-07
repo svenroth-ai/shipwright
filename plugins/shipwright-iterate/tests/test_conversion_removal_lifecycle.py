@@ -186,6 +186,9 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
     git(root, "merge", "-q", "--no-edit", "main")
     code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"iterate-2026-12-07-run-{goes}", *_args(root, definition))
     assert code == 0, out
+    at_merge = _args(root, definition)[2:]   # step 3g names no definition: the one `extend` recorded is read
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"iterate-2026-12-07-run-{goes}", "--merge-tree", git(root, "rev-parse", "HEAD"), *at_merge)
+    assert code == 0, out
     _merge(root, goes)
     _unit(root, changes, CHANGES, {f"{TESTS}/test_changes.py": None}, "removed")
     code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"iterate-2026-12-07-run-{changes}", *_args(root, definition))
@@ -208,6 +211,6 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
 
 def test_the_unit_text_gives_the_runner_every_field_the_checker_asks_for():
     goal, criteria = cc.cextend.eunits.removal_unit_text(row="T-01", test=GOES, check="check --run-id <id>", t0=T0)
-    for word in ('"outcome": "removed"', '"outcome": "later", "cause": "check_failed"', "runner_gave_up", "fallback_later", "--unit Wt-T-01"):
+    for word in ("# noqa: F401", '"outcome": "removed"', '"outcome": "later", "cause": "check_failed"', "runner_gave_up", "fallback_later", "--unit Wt-T-01"):
         assert word in goal, word
     assert criteria and "later" in " ".join(criteria)

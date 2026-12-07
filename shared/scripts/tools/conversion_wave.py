@@ -4,6 +4,7 @@
     uv run shared/scripts/tools/conversion_wave.py stop    --observation FILE --definition FILE [--campaign-slug SLUG]
     uv run shared/scripts/tools/conversion_wave.py check   --unit Ww-W-02 --definition FILE --base REF --campaign-dir DIR --state FILE [--run-id ID] [--removals FILE] [--change FILE]
     uv run shared/scripts/tools/conversion_wave.py check   --unit Wt-T-01 --definition FILE --campaign-dir DIR --state FILE --run-id ID   (always against origin/main; exit 1 with fallback_later: write the row as later)
+    uv run shared/scripts/tools/conversion_wave.py check   --unit Wt-T-01 --merge-tree HEAD_SHA --run-id ID --campaign-dir DIR --state FILE [--definition FILE]   (the orchestrator, step 3g; default: the definition extend recorded)
     uv run shared/scripts/tools/conversion_wave.py closure --definition FILE
     uv run shared/scripts/tools/conversion_wave.py final   --definition FILE [--out FILE] [--prs FILE]
 
@@ -36,6 +37,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
 from conversion_wave_inputs import entries_with_aliases, opt, orphans, parse_json, rel_in, same_as_head, savings  # noqa: E402
 from conversion_wave_final_tests import tests_section  # noqa: E402
+from conversion_wave_merge_tree import recorded_definition  # noqa: E402
 from conversion_wave_test_removal import facts_for as removal_facts  # noqa: E402
 from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
 from lib import conversion_decisions, conversion_wave_removal  # noqa: E402
@@ -123,6 +125,10 @@ def cmd_stop(a) -> int:
 
 
 def cmd_check(a) -> int:
+    if a.merge_tree and not is_removal_unit(a.unit):
+        raise Unusable("--merge-tree belongs to a test-removal unit (Wt-T-nn) only: any other unit is checked from its own commit")
+    if a.merge_tree and not a.definition:
+        a.definition = recorded_definition(Path(a.campaign_dir).resolve(), Path(a.repo_root).resolve())
     d, repo_root, view, t0, campaign = _load(a)
     record = _answers(campaign)
     if record is None:
@@ -243,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="final: write the report here")
     ap.add_argument("--prs", help="final: JSON {unit id: PR number text}; default is read from the merge commit subject")
     a = ap.parse_args(argv)
-    need = {"stop": a.observation and a.definition, "check": a.unit and a.definition, "closure": a.definition, "final": a.definition}
+    need = {"stop": a.observation and a.definition, "check": a.unit and (a.definition or (a.merge_tree and a.campaign_dir)), "closure": a.definition, "final": a.definition}
     if not need[a.command]:
         ap.error(f"{a.command} needs " + {"stop": "--observation and --definition", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
     try:

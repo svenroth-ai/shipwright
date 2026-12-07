@@ -1,7 +1,8 @@
-"""The tree a test-removal unit's merge would produce, and the unit's run id read from its commits (campaign dfp-binding, unit G13).
+"""The tree a test-removal unit's merge would produce, its definition and a cross-check of its run id (campaign dfp-binding, unit G13).
 
 The orchestrator's merge pins the unit's head, so it cannot first merge main into the branch. ``merged_commit`` builds the merge of the head into the fresh
 main branch as a loose commit (no ref, no worktree, nothing pushed); the checker then judges exactly what the squash would put on main.
+The orchestrator gives the run id it minted itself; the commits' ``Run-ID`` trailers only cross-check it. The definition is the one ``extend`` recorded.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ import re
 import subprocess
 from pathlib import Path
 
-from conversion_report import Unusable
+from conversion_report import Unusable, _read_json as read_json
 
-__all__ = ["merged_commit", "run_id_of"]
+__all__ = ["cross_check_run_id", "merged_commit", "recorded_definition"]
 
 _IDENTITY = {"GIT_AUTHOR_NAME": "merge-tree-check", "GIT_AUTHOR_EMAIL": "check@invalid", "GIT_COMMITTER_NAME": "merge-tree-check",
              "GIT_COMMITTER_EMAIL": "check@invalid"}
@@ -38,10 +39,18 @@ def merged_commit(root: Path, base: str, head: str) -> str:
     return sha
 
 
-def run_id_of(root: Path, base: str, head: str) -> str:
-    """The one ``Run-ID:`` trailer of the commits the unit adds."""
+def cross_check_run_id(root: Path, base: str, head: str, run_id: str) -> None:
+    """Refuse a run id the unit's own commits contradict; commits without any ``Run-ID`` trailer say nothing."""
     code, out = _git(root, "log", f"{base}..{head}", "--format=%(trailers:key=Run-ID,valueonly)")
     found = sorted({line.strip() for line in out.splitlines() if line.strip()})
-    if code != 0 or len(found) != 1:
-        raise Unusable(f"the unit's commits name {len(found)} run ids in their Run-ID trailers: pass --run-id")
-    return found[0]
+    if code != 0 or (found and run_id not in found):
+        raise Unusable(f"the unit's commits name other run ids in their Run-ID trailers ({', '.join(found) or 'unreadable'}) than {run_id}")
+
+
+def recorded_definition(campaign_dir: Path, root: Path) -> str:
+    """The definition file ``extend`` recorded, inside ``root`` (the unit's worktree)."""
+    ref = read_json(campaign_dir / "decisions.resolved.json").get("definition")
+    path = (root / ref).resolve() if isinstance(ref, str) and ref else None
+    if path is None or root.resolve() not in path.parents:
+        raise Unusable("decisions.resolved.json names no definition file inside the repository: pass --definition")
+    return str(path)

@@ -13,9 +13,10 @@ import re
 import subprocess
 from pathlib import Path
 
+import append_iterate_entry
 from conversion_report import Unusable
 from conversion_wave_inputs import parse_json, rel_in, same_as_head
-from conversion_wave_merge_tree import merged_commit, run_id_of
+from conversion_wave_merge_tree import cross_check_run_id, merged_commit
 from lib import conversion_panel as panel_flow
 from lib import conversion_panel_auth as auth
 from lib import conversion_panel_dossier as doss
@@ -26,6 +27,7 @@ from lib.conversion_binding_modules import Index
 from lib.conversion_eligibility import evaluate, reaching
 from lib.conversion_eligibility_source import frozen_files
 from lib.conversion_removal_basis import collection_doubts, deletion_problems, edit_problems, fingerprint
+from lib.conversion_removal_finalize import record_problems, retired
 from lib.conversion_removal_record import removals
 from lib.conversion_repo_view import open_view
 
@@ -146,9 +148,11 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     base, head = _base_commit(root), collect.head_commit(root)
     if a.merge_tree and a.merge_tree != head:
         raise Unusable(f"--merge-tree names {a.merge_tree[:12]}, but {root} is at {head[:12]}: check out the pinned head first")
-    run_id = a.run_id or (run_id_of(root, base, head) if a.merge_tree else None)
+    run_id = a.run_id
     if not (run_id and _RUN_ID.match(run_id)):
         raise Unusable("a test-removal unit is checked with its own --run-id: only that run's records may come with the removal")
+    if a.merge_tree:
+        cross_check_run_id(root, base, head, run_id)
     head_view = open_view(root, head)
     for path, what in ((Path(a.definition), "the definition"), (root / definition["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list")):
         same_as_head(root, head_view, path.resolve(), what)
@@ -190,13 +194,18 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     for view in (base_view, head_view):
         protected |= frozen_files(view, view.files())
     inside = _ancestor(root, _unit_row(state, "Tz").get("merged_commit"), base)
+    config = parse_json(head_view.read(_sp.rel_at("run_config", head, root)), "the run config at HEAD") or {}
+    events = _sp.rel_at("events", head, root)
+    dropped = retired(changed, base_read=base_view.read, head_read=head_view.read, head_files=head_view.files(),
+                      pins=set(config.get("iterate_retention_pins") or []), cap=append_iterate_entry.ITERATE_RETENTION, protected=protected)
+    shared = record_problems(changed, base_read=base_view.read, head_read=head_view.read, logs={events}, bloat=(bloat_base, bloat_head))
     return {"unit": a.unit, "row": row, "test": test, "blocked": blocked, "tz_merged": _unit_row(state, "Tz").get("status") == "merged" and inside,
             "closure_ok": closure_ok, "head_contains_base": _ancestor(root, base, head),
             "later": _later_reasons(definition, root, rec, test, base, base_view, idx, orphans, pinned),
             "removed": removed, "lost_ids": sorted(base_ids - head_ids), "new_ids": sorted(head_ids - base_ids), "lonely": lonely, "edit_problems": problems,
             "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": run_id,
             "worktree_key": f"campaign-{campaign.name}--{a.unit}"[:80],
-            "finalize_logs": {_sp.rel_at(k, head, root) for k in ("events", "test_results")},
+            "finalize_logs": {events}, "retired": dropped, "record_problems": shared,
             "row_data": parse_json(head_view.read(f"{t0_rel}/removed/{row}.json"), "the removal row at HEAD"), "scope_frs": definition["scope_frs"],
             "ac_items": collect.ac_items(root, head, run_id) if ac_rel in changed else [],
             "bloat": {"before": (parse_json(base_view.read(bloat_base), bloat_base) or {}).get("entries", []),

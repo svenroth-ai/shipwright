@@ -48,7 +48,8 @@ def test_a_second_change_beside_the_removal_is_refused(camp, files, expect):
 
 
 def test_docs_and_the_runs_own_records_may_come_with_the_removal(camp):
-    uid = camp.branch(A, {FILE: None, "docs/hooks-and-pipeline.md": "# counts\n", "CHANGELOG-unreleased.d/Removed/iterate-2026-12-07-run-T-01_001.md": "- one test\n",
+    camp.on_main({"docs/hooks-and-pipeline.md": "# 4 counts\n"})
+    uid = camp.branch(A, {FILE: None, "docs/hooks-and-pipeline.md": "# 3 counts\n", "CHANGELOG-unreleased.d/Removed/iterate-2026-12-07-run-T-01_001.md": "- one test\n",
                           ".shipwright/planning/iterate/iterate-2026-12-07-run-T-01/miniplan.md": "plan\n", "shipwright_events.jsonl": "{}\n",
                           ".shipwright/agent_docs/iterates/iterate-2026-12-07-run-T-01.json": "{}\n", ".shipwright/agent_docs/decision-drops/iterate-2026-12-07-run-T-01_001.json": "{}\n",
                           ".shipwright/events/drops/iterate-2026-12-07-run-T-01--a--b.jsonl": "{}\n", ".shipwright/agent_docs/decision-drops/bullets/learnings--iterate-2026-12-07-run-T-01--a--b.md": "- x\n"})

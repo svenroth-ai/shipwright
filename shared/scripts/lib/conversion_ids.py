@@ -12,11 +12,13 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["FINDING_OR_GATE_ROW", "LOCK_EXEMPT_UNIT", "is_finding_or_gate_row", "is_lock_exempt_unit", "is_removal_unit", "is_test_row", "unit_for_row", "wave_unit"]
+__all__ = ["FINDING_OR_GATE_ROW", "LOCK_EXEMPT_UNIT", "is_finding_or_gate_row", "is_lock_exempt_unit", "is_removal_unit", "is_test_row",
+           "removal_arm_refusal", "unit_for_row", "wave_unit"]
 
 FINDING_OR_GATE_ROW = re.compile(r"^[FW]-\d{2,4}\Z")
 LOCK_EXEMPT_UNIT = re.compile(r"^(?:Wf-F|Ww-W)-\d{2,4}\Z")
 _TEST_ROW = re.compile(r"^T-\d{2,4}\Z")
+_REMOVAL_BRANCH = re.compile(r"^iterate/campaign-.*-Wt-T-\d{2,4}(?:-a\d+)?\Z", re.IGNORECASE)
 _WAVE = re.compile(r"^(Wf|Ww|Wt)-([FWT])-(\d{2,4})\Z")
 _LETTER = {"Wf": "F", "Ww": "W", "Wt": "T"}
 _PREFIX = {v: k for k, v in _LETTER.items()}
@@ -53,3 +55,10 @@ def is_lock_exempt_unit(unit_id: object) -> bool:
 def is_removal_unit(unit_id: object) -> bool:
     found = wave_unit(unit_id)
     return found is not None and found[0] == "Wt"
+
+def removal_arm_refusal(branch: str, campaign_defers: bool) -> str:
+    """Why delivery must not touch a test-removal unit's branch (``""``: it may go on). Only campaign step 3g merges such a branch, after judging the
+    removal again; where the campaign already defers the merge nothing is armed anyway."""
+    if campaign_defers or not _REMOVAL_BRANCH.match(branch or ""):
+        return ""
+    return f"{branch} removes a test: auto-merge is never armed for it, only campaign step 3g merges it, after checking the removal again"

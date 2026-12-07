@@ -226,6 +226,7 @@ def extend(*, definition: dict, repo_root: Path, definition_file: str, definitio
         try:   # the units are built before anything is published or locked: operator text that cannot be quoted refuses here, writing nothing
             inv = (t0 / "inventory.json").read_bytes()   # read once: the bytes the units are built from are the bytes whose hash the record keeps
             record["inventory_sha256"] = hashlib.sha256(inv).hexdigest()
+            record["definition"] = definition_ref   # read by the merge-time check of a test-removal unit (campaign step 3g)
             panel = merged_panel(state, t0)   # read once too: the Wt units are built from the bytes whose hash the record keeps
             if panel is not None:
                 record["panel_sha256"] = hashlib.sha256(panel).hexdigest()

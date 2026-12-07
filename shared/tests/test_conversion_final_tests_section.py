@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from conversion_removal_helpers import A, ONE, T, TWO, B, Camp, git, without_a  # noqa: E402
+from conversion_removal_helpers import A, ONE, T, T0, TWO, B, Camp, git, without_a  # noqa: E402
 from lib import conversion_ids, conversion_stops, conversion_wave  # noqa: E402
 from lib.conversion_closure import MEASURES  # noqa: E402
 from lib.conversion_final import _gate_rows, _unit_of, unit_label  # noqa: E402
@@ -126,3 +126,35 @@ def test_an_unsealed_record_names_no_removal(tmp_path):
     assert removals(camp.record) == [("T-01", A)]
     with pytest.raises(ValueError):
         removals({**camp.record, "sealed_at": None})
+
+OTHER = f"{T}/test_gate.py"
+
+
+def test_a_test_lost_without_an_approved_removal_is_a_problem(tmp_path):
+    camp = Camp(tmp_path)
+    camp.on_main({OTHER: None}, "somebody deletes a test")
+    camp.merge(camp.branch(A, {FILE: None}))
+    code, doc = _report(camp)
+    assert code == 1 and "no approved removal explains it" in doc and OTHER in doc, doc
+
+
+@pytest.mark.parametrize("how", ["orphan", "gate unit", "moved", "prose pin"])
+def test_a_lost_test_the_campaign_can_explain_keeps_the_report_closed(tmp_path, how):
+    extra, body = f"{T}/test_extra.py", "def test_extra():\n    pass\n"
+    camp = Camp(tmp_path)
+    pins = {f"{T0}/pins.json": json.dumps({"pinned_files": {extra: ["test_extra"]}})} if how == "prose pin" else {}
+    camp.unit_row("T0").update(merged_commit=camp.on_main({extra: body, **pins}, "the tree after T0"))
+    files = {extra: None}
+    if how == "orphan":
+        files[f"{T0}/orphans.json"] = json.dumps({"orphans": ["test_extra.py"]})
+    if how == "moved":
+        files[f"{T}/test_extra_moved.py"] = body
+    sha = camp.on_main(files, "the conversion moves on")
+    if how == "gate unit":
+        camp.units.append({"id": "Ww-W-01", "status": "merged", "merged_commit": sha})
+    camp.save_state()
+    camp.merge(camp.branch(A, {FILE: None}))
+    _code, doc = _report(camp)
+    assert "no approved removal explains it" not in doc, doc
+    if how in ("moved", "prose pin"):
+        assert f"`{extra}::test_extra` ({how})" in doc, doc

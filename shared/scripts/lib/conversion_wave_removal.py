@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 
+from lib.conversion_removal_finalize import COUNTED_DOC, INSERT_ONLY, ITERATES
 from lib.conversion_stops import fr_of
 from lib.conversion_wave import bloat_problems
 
@@ -26,8 +27,7 @@ __all__ = ["CAUSES", "OUTCOMES", "check", "path_allowed"]
 
 OUTCOMES = ("removed", "later")
 CAUSES = ("check_failed", "runner_gave_up")
-_SHARED_RECORDS = (".shipwright/agent_docs/architecture.md", ".shipwright/agent_docs/conventions.md", ".shipwright/planning/adr/INDEX.md",
-                   ".shipwright/triage.jsonl", "docs/hooks-and-pipeline.md")
+_SHARED_RECORDS = (*INSERT_ONLY, COUNTED_DOC)   # allowed by name; what may change inside them is `conversion_removal_finalize.record_problems`
 
 
 def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str, run_id: str, worktree_key: str, finalize_logs: set[str]) -> bool:
@@ -49,6 +49,8 @@ def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str
         return f"--{run_id}--" in name and path.endswith(".md")   # a convention or learning bullet is named <target>--<run_id>--...
     if path.startswith(f".shipwright/planning/iterate/{run_id}/"):
         return not path.endswith((".py", ".pyi", ".toml", ".ini", ".cfg"))
+    if path.startswith(ITERATES) and "/" in path[len(ITERATES):]:
+        return False   # a run writes its entry at the top of the history; quarantine and backfill folders are not its own
     if path.startswith(("CHANGELOG-unreleased.d/", ".shipwright/agent_docs/decision-drops/", ".shipwright/agent_docs/iterates/",
                         ".shipwright/events/drops/", ".shipwright/planning/adr/")):
         return own and path.endswith((".md", ".json", ".jsonl"))
@@ -97,11 +99,14 @@ def check(facts: dict) -> dict:
     for path in sorted(facts["changed"]):
         if removed and path == own_file:
             continue
-        if facts["changed"][path] == "D" and path.startswith(".shipwright/agent_docs/iterates/") and path.endswith(".json"):
-            continue   # finalizing a run deletes the oldest iterate entries (retention)
+        if facts["changed"][path] == "D" and path.startswith(ITERATES):
+            if path not in facts["retired"]:
+                out.append(f"{path}: a test-removal unit deletes only the iterate entries retention drops (the oldest ones beyond the cap)")
+            continue
         if not path_allowed(path, row_rel=facts["row_rel"], protected=facts["protected"], bloat_rel=facts["bloat_rel"], run_id=facts["run_id"],
                             worktree_key=facts["worktree_key"], finalize_logs=facts["finalize_logs"]):
             out.append(f"{path}: a test-removal unit may not change this file")
+    out += facts["record_problems"]
     lost, new = set(facts["lost_ids"]), set(facts["new_ids"])
     if removed:
         out += [f"falls to later: {why}" for why in later]

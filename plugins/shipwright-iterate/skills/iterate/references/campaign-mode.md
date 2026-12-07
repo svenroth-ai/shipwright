@@ -1425,7 +1425,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            unit_status_at_merge=$(jq -r --arg id "{id}" '.units[] | select(.id == $id) | .status' \
              "{project_root}/.shipwright/loop_state.json") || STRICT-STOP
            [ "$unit_status_at_merge" = "merging" ] || STRICT-STOP
-           [[ "{id}" != Wt-T-* ]] || (cd "$unit_wt" && <the check command in this unit's spec, without its --run-id> --unit "{id}" --merge-tree "$head_sha") || STRICT-STOP   # test removal: judged again on the tree this merge produces (campaign-step-gate-hold.md)
+           [[ "{id}" != Wt-T-* ]] || uv run "{shared_root}/scripts/tools/conversion_wave.py" check --unit "{id}" --merge-tree "$head_sha" --run-id "{run_id}" --repo-root "$unit_wt" --campaign-slug "{slug}" --campaign-dir "{project_root}/.shipwright/planning/iterate/campaigns/{slug}" --t0-dir ".shipwright/planning/campaigns/{slug}-t0" --state "{project_root}/.shipwright/loop_state.json" || { gh pr close "$pr_url" --comment "Test removal refused on the tree this merge would produce."; uv run "{shared_root}/scripts/lib/loop_claim.py" mark --state "{project_root}/.shipwright/loop_state.json" --unit "{id}" --status held --force --confirm-no-task-running --reason "test removal refused at merge time" --operator "campaign-mode:3g" --reason-code removal_refused_at_merge || STRICT-STOP; STRICT-STOP; }   # test removal only (campaign-step-gate-hold.md)
            gh pr merge "$pr_url" --squash --delete-branch $head_pin || STRICT-STOP
            #   a merge refusal (e.g. $head_pin no longer matches the remote tip) must STOP, not fall
            #   through to an unbounded wait for a state that never arrives (R3 doubt-round, round 2, low).
@@ -1529,7 +1529,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        | `failed` | any | `failed` |
        | `held` | `lease_expired_during_drain`, `drain_timeout`,
        `staleness_cascade_exhausted`, `merge_confirmation_timeout`,
-       `rebase_conflict`, or set by an operator `loop_claim.py mark` — a
+       `rebase_conflict`, `removal_refused_at_merge`, or set by an operator `loop_claim.py mark` — a
        genuine mid-flight demotion | `failed` |
        | `held` | `ac_question_requires_operator` (result.json, not the row) — the unit waits for the operator's answer | `escalated` |
        | `held` | `swept_never_started` or `swept_after_build` — the unit

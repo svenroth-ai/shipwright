@@ -61,6 +61,18 @@ GLM: revise. OpenAI: revise.
 - `code-reviewer`: two high and one medium finding on the edit check (an emptied or shadowing class, tests collected through imports or inheritance, swapped imports, a fixture lost with its import), plus a short `--run-id` and a unit-chosen `--t0-dir`; all fixed, third round passed. Accepted low: a `from pkg import name` the removed test reads may go with it; a run id that prefixes another's matches that ADR file.
 - `doubt-reviewer`: two high findings (worktree-keyed event drops refused; the merge-time check was not wired into step 3g and moved the pinned head) and two low; fixed with `--merge-tree`.
 
+## Follow-up review findings (code and doubt review of the pushed unit)
+
+| Finding | Disposition |
+|---|---|
+| Any deletion in the iterate history passed | fixed: only what retention does (top-level entry and its test results, unpinned, unprotected, older than every entry left, cap still met); the run's own files only at the top level |
+| Shared records could be rewritten | fixed: logs, ADR index, `architecture.md` and `conventions.md` only gain lines, the architecture-rules block stays; `hooks-and-pipeline.md` changes numbers only; the bloat baseline changes entries only; the derived test results file is no longer allowed |
+| A project `import` only the removed test used would fail lint | fixed in the unit text: it stays with `# noqa: F401`; the checker is unchanged |
+| Auto-merge could bypass the merge-time check | fixed: `deliver_pr.py` refuses a `Wt` branch unless the campaign defers the merge |
+| A 3g refusal could later be reconciled to merged | fixed: close the PR, hold as `removal_refused_at_merge` (not reconcilable), STRICT-STOP; resume is a fresh attempt |
+| Free-text placeholders at 3g | fixed: the command is spelled out; the run id is the orchestrator's, trailers only cross-check; `extend` records the definition; `--merge-tree` is refused for other units |
+| Lost tests went unreported | fixed: unexplained losses are problems of the final report. Explained: panel removals, orphan list, merges of approved gate or finding units, moved tests and T0's prose pins (the last two are listed) |
+
 ## Self-Review
 
 Spec, error handling, security (test ids are data, validated before use), tests, size limits, naming, docs and affected boundaries checked; recorded in the run's `self-review-payload.json`.

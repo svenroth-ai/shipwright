@@ -76,6 +76,9 @@ from typing import Callable
 #: correct — anything else (an operator override, a genuine rebase
 #: conflict, ...) is left untouched.
 RECONCILABLE_REASON_CODES = ("drain_timeout", "merge_confirmation_timeout")
+#: Step 3g refused a test removal on the tree its merge would produce (dfp-binding
+#: G13): deliberately NOT reconcilable, whatever GitHub later says about the PR.
+REMOVAL_REFUSED_REASON_CODE = "removal_refused_at_merge"
 
 #: Per-unit bounded grace window (round 6) — same shape as 3g's own
 #: `mergeCommit` confirmation wait, not a single-instant check.
