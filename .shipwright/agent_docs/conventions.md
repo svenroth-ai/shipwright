@@ -50,7 +50,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A new invariant in `CLAUDE.md` is one line plus a pointer; the reasoning goes into the decision record. F11 blocks more than 30 new lines per iterate.
 - Derived views are produced where their inputs are complete, on main after merge: an iterate never commits the derived snapshots (F11 refuses it). A committed derived view needs a producer on the path that changes its source.
 - Cross-cutting agent discipline is stated once, in `shared/constitution.md`; a change there also updates the enforcement register in `shared/config/conventions.json` (section `constitution`), or the drift test fails. Requirements and phase prose do not restate it.
-- A path written into a tracked file is repo-relative with forward slashes, never a machine-absolute path.
+- A campaign sub-iterate's `spec_path` is stored repo-relative with forward slashes (`lib/campaign_paths`), never machine-absolute.
 
 ### Requirements and events
 
@@ -64,9 +64,9 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 
 ### Paths, configuration and profiles
 
-- Name a `shipwright_*` project file only through `shared/scripts/lib/shipwright_paths.py` and join it as `_sp.path(key, root)`, never `root / _sp.rel(key)`; add no new module constant bound to `rel()` or `path()` (`shared/tests/test_shipwright_paths_guard.py`).
+- Name a `shipwright_*` project file only through `shared/scripts/lib/shipwright_paths.py` and join it as `_sp.path(key, root)`, never `root / _sp.rel(key)`; add no new module constant bound to `rel()` or `path()`. A hook or gate that must run when the shared tree is missing or stale may keep a literal fallback, listed with its reason in `shared/tests/test_shipwright_paths_guard.py`, which refuses every other literal.
 - A new private package that loads `shared/scripts/lib` adds its module name to `shipwright_paths._ALIASES`; the root pointer stub is recognised only by `lib/shipwright_pointer.py`.
-- Settings, baselines and registers live in `.shipwright/config/`. Tests build the old root layout unless they set `SHIPWRIGHT_TEST_FLIPPED=1`, so a change to those files is tested with the switch on as well.
+- Tests build the old root layout unless they set `SHIPWRIGHT_TEST_FLIPPED=1`, so a change to a file in `.shipwright/config/` is tested with the switch on as well.
 - Reach a stack profile only through the resolver (`shared/scripts/profile_resolver.py`; in skill prose `resolve_profile.py --path-only`): never build a `shared/profiles` path, never swallow its error, and key name-based defaults on where the profile came from, not on its name.
 - In the run plugin, code that can advance or change a run reads the run config with `config_io.read_run_config` (it raises on an unusable file); `load_run_config` is for display only.
 - A driven phase skill decides pipeline or standalone only from the dispatch token (`get_phase_context.py`), never from run-config state.
@@ -87,6 +87,7 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - Keep the pure logic of a module with a platform-only import in a separate module, so the Linux gate tests it; never fake a platform with `monkeypatch.setattr(os, "name", ...)`, patch one predicate of your own.
 - A test seam in the release path is a `SHIPWRIGHT_TEST_*` variable read only in `shared/scripts/release_seams.py`.
 - A routing rule keyed on a context check covers every write verb (append, status, delete, promote), not only the one that prompted it.
+- A lazy `from lib.X` import does not avoid the plugin `lib` collision: it binds whichever `lib` is already loaded. A shared module that is also loaded by file path under a private name imports its siblings by path.
 
 ### Hooks, agents and prompts
 
@@ -124,18 +125,19 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - Every `external_review.py` call passes `--run-id`: only a stamped capture can back an `unavailable` review row.
 - A gate sets its failure where the failure happens, never from a parsed list that may be empty; unreadable input is its own outcome, not `nothing found`.
 - Each cause of a gate failure gets its own remedy that the operator can actually run, and a hard block needs a way out; a fail-soft branch reports the state it really left.
-- An override replaces the verdict, never the check: the check still runs and its finding is recorded with the reason.
 - A detector nothing calls gates nothing: find the caller before widening a pattern, and when a signal gains a second source, combine both instead of replacing one.
-- A check that compares a measurement with a threshold reads both from the same tree.
+- A check that compares a measurement with a threshold reads both from the same tree: per-tree state comes from the worktree, falls back to main, never to empty.
 - A document or gate that reports state asserts only what it has positive evidence for and counts against everything that will exist, not only what exists so far.
-- At a size cap, move logic into a shared function or a topical module instead of squeezing lines or raising an existing baseline entry; before lowering an entry, check that no running iterate is editing that file. Run the whole plugin suite after growing a runtime-prompt reference: its 400-line cap is checked by a test.
+- At a size cap, move logic into a shared function or a topical module instead of squeezing lines or raising an existing baseline entry. Only when extraction is exhausted may an entry be raised, with a bloat-exception ADR (`.shipwright/planning/adr/_template-bloat-exception.md`). Before lowering an entry, check that no running iterate is editing that file. Run the whole plugin suite after growing a runtime-prompt reference: its 400-line cap is checked by a test.
 - Check a claim taken from a card, decision record or document at its source before relying on it: a suggested fix is a hypothesis and a cited id may not exist. (pending constitution answer, end of B4)
 
 ### Added at release
 
+A release appends its answered notes below this line.
+
 ## Learnings
 
-> **One line per learning, no bold paragraphs** — always-loaded Layer-1 context. Format: `- (YYYY-MM-DD) <phase> — <one-line rule/gotcha>. → <run_id|ADR-NNN>`. **Budget ≤ 600 chars; if a learning won't fit one line it is a *decision* — write an ADR and leave a one-line pointer here.** Enforced repo-agnostically by the F11 verifier + `shared/scripts/tools/check_agent_doc_budget.py`; see `references/reflection.md`. Full rationale for compacted entries is in [`../planning/adr/_archive-agent-doc-updates.md`](../planning/adr/_archive-agent-doc-updates.md).
+> **Closed list: add no line here.** Unit B4 distils it. Record a new note with `shared/scripts/tools/write_doc_bullet.py`; a release decides it. Full rationale for compacted entries is in [`../planning/adr/_archive-agent-doc-updates.md`](../planning/adr/_archive-agent-doc-updates.md).
 - (2026-12-05) spec/fr_split — fr_split copies the source row, so a part lands in the source Capability column: set the part's CAP and the Scenario paths by hand afterwards; a test tagging two parts needs --allow-shared-tests. → iterate-2026-12-05-u7-split-fr
 - (2026-12-03) tests — `sys.path.insert(0, <shared/tests>)` makes `tools` resolve to `shared/tests/tools` for modules imported later in the same pytest process (ModuleNotFoundError `tools.verifiers`); import test helpers as `shared.tests._x` instead. → iterate-2026-12-03-u2b-2-recompute-gate
 - (2026-12-03) iterate/campaign — a plugin test root whose code imports a shared lib that needs a package (jsonschema) must declare it in that plugin's pyproject, or F0 reds the whole root at collection; the gitignored campaign dir never reaches a PR, so generated data a later unit reads lives under a tracked planning path. → iterate-2026-12-03-g6-generator-init

@@ -8,8 +8,8 @@ Run: iterate-2026-12-07-b3-distil-conventions. Ledger (one line per removed bull
 | Decided by | Disposition | Count |
 |---|---|---|
 | code (pre-pass) | delete | 33 |
-| model | delete | 178 |
-| model | rule (65 rule lines) | 102 |
+| model | delete | 177 |
+| model | rule (65 rule lines) | 103 |
 | model | constitution (2 proposals) | 6 |
 | model | check | 0 |
 
@@ -100,4 +100,14 @@ All seven items pass; record: `self-review-payload.json` in the iterate folder.
 | Release routing, bullet and shape tests against the new document | none |
 | Rules read against the code by an independent reviewer | two overstated rules, fixed |
 
-Not probed: WebUI end-to-end tests; whether each of the 211 deletes is right (about 120 sampled by the plan reviewer).
+Not probed: WebUI end-to-end tests; whether each of the 210 deletes is right (about 120 sampled by the plan reviewer, 128 by the code review round with none wrong).
+
+## Review round after the first push (code and doubt reviewers)
+
+| Finding | Disposition |
+|---|---|
+| The note above the Learnings list still asked for dated lines | accepted-and-fixed: the list is declared closed, new notes go through `write_doc_bullet.py`; the list entries are unchanged, so Learnings now differs from the base in that note and the one pointer |
+| The document test missed dated lines under a `###` subsection | accepted-and-fixed: the whole slice from `## Rules` to `## Learnings` is checked; shown red with three planted line shapes under `### Tests` |
+| The size-cap rule contradicted the constitution | accepted-and-fixed: the bloat-exception path is part of the rule |
+| Ledger carriers and reasons; the two lib-collision traps were lost | accepted-and-fixed: traps are one Scripts rule; rows 15, 19, 213, 223, 224, 250 and 265 corrected |
+| Six wording points (low) | accepted-and-fixed; the line repeating the constitution on overrides was removed |

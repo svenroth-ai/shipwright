@@ -4,6 +4,7 @@ held record lost, and code deletes only what is certainly gone."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -198,6 +199,9 @@ def test_two_parallel_edits_of_one_agent_doc_sentence_conflict(tmp_path, name):
 def test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list():
     doc = (_REPO / ".shipwright" / "agent_docs" / "conventions.md").read_text(encoding="utf-8")
     assert "Convention Updates" not in headings(doc) and "Rules" in headings(doc)
-    assert parse_history(doc, ("Convention Updates", "Rules", "Added at release")) == []
+    # the whole slice: a "###" subsection is its own nearest heading, so a section filter misses it
+    rules = doc[doc.index("## Rules"):doc.index("## Learnings")]
+    assert "### Tests" in rules and parse_history(rules) == []
+    assert re.findall(r"(?m)^- (?:\*\*.*?)?\(20\d\d-\d\d-\d\d.*", rules) == []  # the Learnings shape too
     assert doc.index("shipwright:architecture-rules:end") < doc.index("## Rules")
     assert distil_agent_doc.dead_adr_pointers(_REPO, doc) == []
