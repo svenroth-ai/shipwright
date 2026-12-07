@@ -56,3 +56,22 @@ Rejected with reason:
 - Whether a user-level Codex instruction file reaches the voice was not verified.
 - Without a usable Claude CLI every note stays undecided, with the reason named.
 - Notes in one batch can influence each other's verdicts; two Claude calls are correlated.
+
+## Self-review
+
+All seven items pass: spec compliance, error handling, security basics, test quality, performance basics, naming and
+structure, affected boundaries.
+
+## Confidence Calibration
+
+Probes with a finding, each fixed and probed again:
+
+- Codex with only the basic switches still offered sub-agent tools
+- a real run flagged an ordinary rule as a constitution change
+- a project config saved with a byte order mark lost `doc_note_panel.external: false`
+
+Last probes, no finding: the same config with the mark (two Claude voices), and a real run of the tool in two-Claude
+mode. Earlier: a copy of this repository's inbox through judging and routing (23 notes, nothing applied twice), and a
+real three-voice run on two synthetic notes.
+
+Not probed: a real release on a customer project, the direct OpenAI route, and a hanging Claude CLI on Windows.
