@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import posixpath
+import sys
 from collections import Counter
 
 __all__ = ["collection_doubts", "deletion_problems", "edit_problems", "fingerprint"]
@@ -236,7 +237,8 @@ def edit_problems(base_text: str, head_text: str, test_id: str) -> list[str]:
         scope = node.body
     if (twice := _doubled(head.body) - _doubled(base.body)):
         return [f"the change defines {sorted(twice)[0]} a second time: the later definition would hide the tests of the first"]
-    gone = _names(node)
+    # only what the test reads as a plain name: a parameter or a string can name a fixture that other tests get through autouse
+    used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} - {n.arg for n in ast.walk(node) if isinstance(n, ast.arg)}
     still: set[str] = set()
     for st in head.body:
         if not isinstance(st, (ast.Import, ast.ImportFrom)):
@@ -244,7 +246,9 @@ def edit_problems(base_text: str, head_text: str, test_id: str) -> list[str]:
 
     def droppable(st: ast.stmt, alias: ast.alias) -> bool:
         bound = (alias.asname or alias.name).split(".")[0]
-        return bound in gone and bound not in still and not _collects(st, alias) and getattr(st, "module", None) != "__future__"
+        if isinstance(st, ast.Import) and alias.name.split(".")[0] not in sys.stdlib_module_names:
+            return False   # importing a project module can change what the remaining tests see
+        return bound in used and bound not in still and not bound.startswith("pytest_") and not _collects(st, alias) and getattr(st, "module", None) != "__future__"
 
     head.body = _prune_path(head.body, path[:-1])
     base.body = _drop_imports(_prune_path(_without(base, path).body, path[:-1]), head.body, droppable)

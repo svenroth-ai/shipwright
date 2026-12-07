@@ -105,6 +105,9 @@ SUITE = "class SharedSuite:\n    def test_inherited(self):\n        pass\n"
      "class TestA:\n    def test_kept(self):\n        pass\n\n\nclass TestA:\n    pass\n", "a second time"),   # an empty class hides one with tests
     ("from shared import helper\n\n\ndef test_x():\n    helper()\n\n\ndef test_y():\n    pass\n", "from evil import helper\n\n\ndef test_y():\n    pass\n", "beyond"),
     ("def test_x():\n    pass\n\n\ndef test_y():\n    pass\n", "import os\n\n\ndef test_y():\n    pass\n", "beyond"),
+    # an imported autouse fixture the removed test took as a parameter: the other tests still get it through the import
+    ("from helpers import auto_db\n\n\ndef test_x(auto_db):\n    assert auto_db\n\n\ndef test_y():\n    pass\n", "def test_y():\n    pass\n", "beyond"),
+    ("import plugin_x\n\n\ndef test_x():\n    plugin_x.go()\n\n\ndef test_y():\n    pass\n", "def test_y():\n    pass\n", "beyond"),
 ])
 def test_an_edit_that_changes_more_than_the_one_test_is_seen(before, after, why):
     found = edit_problems(before, after, "t.py::test_x")

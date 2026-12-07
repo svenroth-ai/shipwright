@@ -36,7 +36,8 @@ def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str
     if path in (row_rel, bloat_rel) or path in _SHARED_RECORDS:
         return True
     name = path.rsplit("/", 1)[-1]
-    own = name.startswith((f"{run_id}_", f"{run_id}.", f"{run_id}--", f"{run_id}-"))
+    own = name.startswith((f"{run_id}_", f"{run_id}.", f"{run_id}--")) or (
+        path.startswith(".shipwright/planning/adr/") and name.startswith(f"{run_id}-"))   # only the ADR file is named <run_id>-<slug>
     if path.startswith(".shipwright/agent_docs/decision-drops/bullets/"):
         return f"--{run_id}--" in name and path.endswith(".md")   # a convention or learning bullet is named <target>--<run_id>--...
     if path.startswith(f".shipwright/planning/iterate/{run_id}/"):
