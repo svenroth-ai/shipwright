@@ -1,0 +1,31 @@
+{
+  "stage": "doubt",
+  "doubts": [
+    {
+      "severity": "high",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "claim_under_doubt": "The records missed that a non-existing a/b path is cloned from github.com and enriched without any flag.",
+      "line": 114,
+      "what_would_resolve_it": "Added as F-15 (fixed at 883ea9345).",
+      "lens": "reversibility"
+    },
+    {
+      "severity": "medium",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "claim_under_doubt": "The truth table cannot show a change in consent behaviour; S5 has the same axes as S1.",
+      "line": 123,
+      "what_would_resolve_it": "Added as F-16 (fixed).",
+      "lens": "boundary"
+    },
+    {
+      "severity": "low",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "claim_under_doubt": "Clone depth is a further cause of URL versus local grade differences.",
+      "line": 57,
+      "what_would_resolve_it": "Added to F-07 (fixed).",
+      "lens": "ordering"
+    }
+  ]
+}
+
+

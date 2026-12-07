@@ -1,0 +1,12 @@
+{
+  "baseline_failed": {},
+  "baseline_failures": 0,
+  "commit": "7ee3443e54ea42ccdec3436f4ab6de71ef80c1ad",
+  "files": 0,
+  "pinned_files": {},
+  "prose_files": 1,
+  "roots": {
+    "plugins/shipwright-grade/tests": "=============== 404 passed, 3 skipped, 12 deselected in 29.73s ================"
+  },
+  "tests": 0
+}

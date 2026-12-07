@@ -1,0 +1,304 @@
+{
+  "sections": [
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "(preamble)",
+      "hash": "c989f7fe218cfa59",
+      "class": "runtime-input",
+      "target": "keep"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade",
+      "hash": "bf600d488cef62cb",
+      "class": "reference",
+      "target": "keep"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > Authoritative vs heuristic",
+      "hash": "773c56bb6b173fd4",
+      "class": "reference",
+      "target": "pack:how-it-grades"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > Interactive vs standalone",
+      "hash": "1e31573fb02503cc",
+      "class": "ask",
+      "target": "keep"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > Safety",
+      "hash": "94d7a9fc7924b241",
+      "class": "reference",
+      "target": "pack:safety"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > Scope in this version (G4 — authoritative wiring + URL + plugin surface)",
+      "hash": "a14aa96342d12120",
+      "class": "reference",
+      "target": "pack:how-it-grades"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > Usage",
+      "hash": "7f4662099f691158",
+      "class": "mechanic",
+      "target": "cli:grade"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > What it does, step by step",
+      "hash": "3a051efad8c80076",
+      "class": "mechanic",
+      "target": "cli:grade"
+    },
+    {
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "path": "Shipwright Grade > ⚠️ Cross-repo contract — the Command Center renders this report",
+      "hash": "a3380253ad1e3c6c",
+      "class": "reference",
+      "target": "keep"
+    }
+  ],
+  "truth_table": {
+    "questions": [
+      "May the assistant ask the user up to two extra questions that sharpen the report (only inside a Claude Code session)?",
+      "Is the user asked for permission before anything is sent to GitHub?"
+    ],
+    "cells": [
+      {
+        "axes": {
+          "github_enrichment": "off",
+          "target": "local_path"
+        },
+        "question": "May the assistant ask the user up to two extra questions that sharpen the report (only inside a Claude Code session)?",
+        "behaviour": "asks",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Interactive vs standalone"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "off",
+          "target": "local_path"
+        },
+        "question": "Is the user asked for permission before anything is sent to GitHub?",
+        "behaviour": "no-question",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Scope in this version (G4 — authoritative wiring + URL + plugin surface)"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "on",
+          "target": "local_path"
+        },
+        "question": "May the assistant ask the user up to two extra questions that sharpen the report (only inside a Claude Code session)?",
+        "behaviour": "asks",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Interactive vs standalone"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "on",
+          "target": "local_path"
+        },
+        "question": "Is the user asked for permission before anything is sent to GitHub?",
+        "behaviour": "no-question",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Scope in this version (G4 — authoritative wiring + URL + plugin surface)"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "off",
+          "target": "remote_url"
+        },
+        "question": "May the assistant ask the user up to two extra questions that sharpen the report (only inside a Claude Code session)?",
+        "behaviour": "asks",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Interactive vs standalone"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "off",
+          "target": "remote_url"
+        },
+        "question": "Is the user asked for permission before anything is sent to GitHub?",
+        "behaviour": "no-question",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Scope in this version (G4 — authoritative wiring + URL + plugin surface)"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "on",
+          "target": "remote_url"
+        },
+        "question": "May the assistant ask the user up to two extra questions that sharpen the report (only inside a Claude Code session)?",
+        "behaviour": "asks",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Interactive vs standalone"
+          }
+        ]
+      },
+      {
+        "axes": {
+          "github_enrichment": "on",
+          "target": "remote_url"
+        },
+        "question": "Is the user asked for permission before anything is sent to GitHub?",
+        "behaviour": "no-question",
+        "source": [
+          {
+            "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+            "heading": "Shipwright Grade > Scope in this version (G4 — authoritative wiring + URL + plugin surface)"
+          }
+        ]
+      }
+    ]
+  },
+  "subprocess_map": [
+    {
+      "id": "git-target-probe",
+      "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+      "needle": "\"rev-parse\", \"--is-inside-work-tree\"",
+      "plan": "offline"
+    },
+    {
+      "id": "git-target-bare",
+      "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+      "needle": "\"rev-parse\", \"--is-bare-repository\"",
+      "plan": "offline"
+    },
+    {
+      "id": "git-target-gitdir",
+      "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+      "needle": "\"rev-parse\", \"--git-dir\"",
+      "plan": "offline"
+    },
+    {
+      "id": "git-target-remotes",
+      "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+      "needle": "[\"remote\"], path",
+      "plan": "offline"
+    },
+    {
+      "id": "git-remote-url",
+      "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+      "needle": "\"remote\", \"get-url\", remote",
+      "plan": "offline"
+    },
+    {
+      "id": "git-head",
+      "file": "plugins/shipwright-grade/scripts/lib/repo_context.py",
+      "needle": "\"rev-parse\", \"HEAD\"",
+      "plan": "offline"
+    },
+    {
+      "id": "git-history",
+      "file": "plugins/shipwright-grade/scripts/lib/synthetic_projection.py",
+      "needle": "\"log\", \"--no-merges\"",
+      "plan": "offline"
+    },
+    {
+      "id": "git-clone",
+      "file": "plugins/shipwright-grade/scripts/lib/clone.py",
+      "needle": "\"clone\", \"--depth\"",
+      "plan": "seam",
+      "note": "Also runs for a name/name input that is no existing folder (resolve_target.py, is_remote_target): it is cloned from github.com without any flag. See finding F-15."
+    },
+    {
+      "id": "gh-visibility-probe",
+      "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+      "needle": "\"--json\", \"visibility\"",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-default-branch",
+      "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+      "needle": "\"defaultBranchRef\"",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-code-scanning-list",
+      "file": "plugins/shipwright-grade/scripts/lib/security_signal.py",
+      "needle": "gh_json(gh, [\"api\", path])",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-code-scanning-sarif",
+      "file": "plugins/shipwright-grade/scripts/lib/security_signal.py",
+      "needle": "application/sarif+json",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-run-list",
+      "file": "plugins/shipwright-grade/scripts/lib/test_health_signal.py",
+      "needle": "\"run\", \"list\"",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-run-download",
+      "file": "plugins/shipwright-grade/scripts/lib/test_health_signal.py",
+      "needle": "\"run\", \"download\"",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-merged-pr-checks",
+      "file": "plugins/shipwright-grade/scripts/lib/test_health_signal.py",
+      "needle": "query={_MERGED_PR_QUERY}",
+      "plan": "seam"
+    },
+    {
+      "id": "gh-pr-association",
+      "file": "plugins/shipwright-grade/scripts/lib/provenance_signal.py",
+      "needle": "query={_PR_ASSOCIATION_QUERY}",
+      "plan": "seam"
+    },
+    {
+      "id": "compliance-git-history",
+      "file": "plugins/shipwright-compliance/scripts/lib/collectors/change_history.py",
+      "needle": "\"git\", \"log\", \"--no-merges\"",
+      "plan": "offline"
+    },
+    {
+      "id": "compliance-git-head",
+      "file": "plugins/shipwright-compliance/scripts/lib/collectors/_test_links_io.py",
+      "needle": "\"rev-parse\", \"HEAD\"",
+      "plan": "offline"
+    },
+    {
+      "id": "compliance-git-remote",
+      "file": "plugins/shipwright-compliance/scripts/lib/_rtm_links.py",
+      "needle": "\"remote\", \"get-url\", \"origin\"",
+      "plan": "offline"
+    }
+  ]
+}

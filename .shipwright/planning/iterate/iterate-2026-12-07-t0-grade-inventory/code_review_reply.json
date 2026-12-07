@@ -1,0 +1,68 @@
+{
+  "section": "T0-inventory (dfp-grade)",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+      "line": 187,
+      "finding": "The program-call list misses three local git calls of resolve_target.py: rev-parse --is-bare-repository, rev-parse --git-dir and remote.",
+      "suggestion": "Add the three calls with plan 'offline' and re-pin with the inventory command.",
+      "disposition": "accepted-and-fixed: three entries added, inventory command reports consistent. The compliance git modules the reviewer had not traced are imported only by hooks, not by the collector."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 106,
+      "finding": "F-14 overstates the local-path-only problem: only the opening sentence of SKILL.md is out of date.",
+      "suggestion": "Say that the opening sentence and the help text are out of date.",
+      "disposition": "accepted-and-fixed"
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 18,
+      "finding": "The F-02 headline does not say that it only happens with the network flag.",
+      "suggestion": "Name the flag in the headline.",
+      "disposition": "accepted-and-fixed"
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 152,
+      "finding": "The binding summary hides the 14 uncertain tests.",
+      "suggestion": "State the class counts and why uncertain tests do not go to the panel.",
+      "disposition": "accepted-and-fixed"
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+      "line": 79,
+      "finding": "The truth table says 'asks' for questions that are optional and conditional.",
+      "suggestion": "Use a conditional value if the vocabulary allows it, else note it in the findings.",
+      "disposition": "accepted-and-fixed: the vocabulary has no conditional value; noted in the findings notes."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 41,
+      "finding": "F-05 cites a truncated decision record and not the seam survey.",
+      "suggestion": "Cite both full paths.",
+      "disposition": "accepted-and-fixed"
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 7,
+      "finding": "Several cited paths break the stated path rule.",
+      "suggestion": "Add docs/ to the exceptions and write the T0 output paths in full.",
+      "disposition": "accepted-and-fixed"
+    }
+  ]
+}

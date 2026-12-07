@@ -1,0 +1,17 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "T0 inventory matches the brief. AC1: all five tool outputs are present under .shipwright/planning/campaigns/dfp-grade-t0/ and their shapes match the named commands; inventory.json has no unclassified section left (classes written by script and re-pinned by the inventory command, the classification step the scope asks for). AC2 and AC6: the changed-file list names nothing under plugins/ or shared/ and not panel_authorization.json (reviewer could not run git). AC3: 14 findings, each with exactly one Disposition line. AC4: one promise row per criterion FR-01.18 AC01 to AC09. AC5: ac-record.jsonl freezes all nine as unchanged. Findings are written down, none fixed; the before measurement is recorded.",
+  "ac_verdicts": [
+    {"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "", "reason": "Only planning data added; F-10 records a test gap while the behaviour was observed to hold.", "weakens": false},
+    {"ac": "FR-01.18.AC02", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed. Doubt: F-06, F-07 and F-08 say current code already breaks reproducibility.", "weakens": false},
+    {"ac": "FR-01.18.AC03", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed; rubric and engine untouched.", "weakens": false},
+    {"ac": "FR-01.18.AC04", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed.", "weakens": false},
+    {"ac": "FR-01.18.AC05", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed.", "weakens": false},
+    {"ac": "FR-01.18.AC06", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed.", "weakens": false},
+    {"ac": "FR-01.18.AC07", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed.", "weakens": false},
+    {"ac": "FR-01.18.AC08", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed. Doubt: F-01, F-02 and F-03 record existing breaks of the double-consent promise.", "weakens": false},
+    {"ac": "FR-01.18.AC09", "verdict": "matches", "diff_location": "", "reason": "No plugin code changed.", "weakens": false}
+  ]
+}

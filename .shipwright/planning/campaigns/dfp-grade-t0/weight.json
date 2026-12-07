@@ -1,0 +1,64 @@
+{
+  "counts": {
+    "anchored": 1,
+    "entries": 5,
+    "removable": 0,
+    "shared": 5,
+    "weight_without_promise": 4
+  },
+  "entries": [
+    {
+      "anchors": [],
+      "id": "ci_job:.github/workflows/ci.yml:python-checks",
+      "kind": "ci_job",
+      "name": "python-checks",
+      "removable": false,
+      "shared": true,
+      "source": ".github/workflows/ci.yml",
+      "weight_without_promise": true
+    },
+    {
+      "anchors": [],
+      "id": "ci_job:.github/workflows/grade-empirical.yml:empirical",
+      "kind": "ci_job",
+      "name": "empirical",
+      "removable": false,
+      "shared": true,
+      "source": ".github/workflows/grade-empirical.yml",
+      "weight_without_promise": true
+    },
+    {
+      "anchors": [],
+      "id": "guard:scripts/verify_contract_surface.py:verify_contract_surface.py",
+      "kind": "guard",
+      "name": "verify_contract_surface.py",
+      "removable": false,
+      "shared": true,
+      "source": "scripts/verify_contract_surface.py",
+      "weight_without_promise": true
+    },
+    {
+      "anchors": [
+        "fr:FR-01.15/AC07",
+        "fr:FR-01.15/AC08"
+      ],
+      "id": "guard:shared/tests/test_cross_repo_contract_documented.py:test_cross_repo_contract_documented.py",
+      "kind": "guard",
+      "name": "test_cross_repo_contract_documented.py",
+      "removable": false,
+      "shared": true,
+      "source": "shared/tests/test_cross_repo_contract_documented.py",
+      "weight_without_promise": false
+    },
+    {
+      "anchors": [],
+      "id": "guard:shared/scripts/lib/events_references.py:events_references.py",
+      "kind": "guard",
+      "name": "events_references.py",
+      "removable": false,
+      "shared": true,
+      "source": "shared/scripts/lib/events_references.py",
+      "weight_without_promise": true
+    }
+  ]
+}

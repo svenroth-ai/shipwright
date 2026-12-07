@@ -1,0 +1,1 @@
+- (2026-12-07) conversion T0 — `pins break` searches only the definition's test_roots; check shared/tests for tests that read the plugin's SKILL.md and record them as a finding. [-> iterate-2026-12-07-t0-grade-inventory]

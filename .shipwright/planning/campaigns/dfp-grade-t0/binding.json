@@ -1,0 +1,4345 @@
+{
+  "base_commit": null,
+  "blocking": [],
+  "chain": {
+    "acs": {
+      "FR-01.18/AC01": {
+        "conditional": [],
+        "scenarios": [
+          "SCN-08"
+        ],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_authoritative.py::TestAuthoritativeEndToEnd::test_canonical_records_grade_authoritatively",
+          "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_json_carries_g2_network_and_maintainability",
+          "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_json_format_is_valid_and_stable",
+          "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_terminal_format_default",
+          "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_na_provenance_is_unavailable_scored_is_heuristic",
+          "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestG2ReusedComplianceCollectorsAreReadOnly::test_dependency_signal_writes_nothing",
+          "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestReusedCollectorsAreReadOnly::test_detect_all_writes_nothing"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC02": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestOrderingAndDeterminism::test_same_repo_state_same_grade"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC03": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_all_green_input_grades_a",
+          "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_returns_working_compute_grade"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC04": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_na_dimension_is_excluded_and_listed_as_would_light"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC05": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_all_na_is_not_gradeable_never_f",
+          "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_bare_repo_is_not_gradeable_not_a_crash",
+          "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_empty_git_repo_is_not_gradeable"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC06": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_cold_projection_declares_reconciliation_expected",
+          "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_heuristic_grade_caps_at_b_not_a"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC07": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_test_health_is_na_but_inventory_surfaced",
+          "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_na_dimension_is_excluded_and_listed_as_would_light"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC08": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_network_policy.py::test_default_is_local_only",
+          "plugins/shipwright-grade/tests/test_network_policy.py::test_private_repo_auto_disabled",
+          "plugins/shipwright-grade/tests/test_network_policy.py::test_private_repo_override_enables",
+          "plugins/shipwright-grade/tests/test_network_policy.py::test_public_repo_enriches_when_requested"
+        ],
+        "unreadable": []
+      },
+      "FR-01.18/AC09": {
+        "conditional": [],
+        "scenarios": [],
+        "skipped": [],
+        "tests": [
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_a_directory_named_like_the_file_is_not_a_declared_intent",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_a_repository_with_intent_md_says_it_is_not_scored",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_a_repository_without_intent_md_is_not_applicable",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_a_self_referencing_intent_symlink_is_not_an_intent_and_never_crashes",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_a_symlink_out_of_the_repository_is_not_followed",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_declaring_an_intent_changes_no_dimension_and_no_score",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_declaring_an_intent_in_a_repository_without_a_shipwright_directory_keeps_the_grade",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_each_renderer_shows_the_note_and_stays_byte_identical_without_one",
+          "plugins/shipwright-grade/tests/test_intent_note.py::test_the_cli_shows_not_applicable_in_every_text_format_and_leaves_json_alone"
+        ],
+        "unreadable": []
+      }
+    },
+    "acs_without_scenario": [
+      "FR-01.18/AC02",
+      "FR-01.18/AC03",
+      "FR-01.18/AC04",
+      "FR-01.18/AC05",
+      "FR-01.18/AC06",
+      "FR-01.18/AC07",
+      "FR-01.18/AC08",
+      "FR-01.18/AC09"
+    ],
+    "blocking": [],
+    "caps": [
+      "CAP-01",
+      "CAP-02",
+      "CAP-03",
+      "CAP-04",
+      "CAP-05",
+      "CAP-06",
+      "CAP-07",
+      "CAP-08",
+      "CAP-09"
+    ],
+    "frs": {
+      "FR-01.18": {
+        "capability": "CAP-04"
+      }
+    },
+    "frs_on_a_scenario_path": [
+      "FR-01.18"
+    ],
+    "intent": "ok"
+  },
+  "counts": {
+    "bound_conditional": 0,
+    "classes": {
+      "bound": 48,
+      "candidate": 0,
+      "gate_or_hook": 0,
+      "module_anchored": 308,
+      "orphan": 0,
+      "uncertain": 14
+    },
+    "covered_but_skipped": 0,
+    "parametrised": 10,
+    "shielded_by_dynamic_reach": 12,
+    "tests": 370
+  },
+  "files": {
+    "test_files": 38,
+    "with_covers": 11,
+    "with_scenario": 1
+  },
+  "plugin": "shipwright-grade",
+  "scope_frs": [
+    "FR-01.18"
+  ],
+  "tests": [
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_empirical.py::test_calibration_ordering",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_empirical.py::test_edge_repo_grades_without_crash",
+      "parametrised": true,
+      "reason": "parameter cases not readable",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_empirical.py::test_real_repo_grade_in_band",
+      "parametrised": true,
+      "reason": "parameter cases not readable",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestManifest::test_calibration_bands_listed_best_to_worst",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestManifest::test_calibration_entries_span_the_range",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestManifest::test_fixtures_dir_exists",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestManifest::test_manifest_parses_with_required_fields",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestManifest::test_pinned_shas_are_real",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestReplayCache::test_is_pinned_sha",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestReplayCache::test_load_or_record_offline_miss_returns_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestReplayCache::test_load_or_record_replays_without_refetching",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_replay_mechanism.py::TestReplayCache::test_record_then_replay_round_trips",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": "conditional"
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_fetch_rejects_non_sha_before_network",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_fixture_json_round_trips_byte_stable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_gh_audit_log_is_redacted",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_main_offline_smoke_renders_selected_report",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_no_signal_repo_grades_with_honest_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_ordering_holds_exemplary_over_poor",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_parse_band_set_ranges",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_preflight_network_flags_missing_git",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_preflight_network_flags_unauthenticated_gh",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_preflight_network_ready_when_git_gh_authed",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_project_fixture_replays_to_identical_report",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_record_rejects_authoritative_target",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_recording_gh_passes_through_input_and_redacts",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_run_edge_ungradeable_fails_the_gate",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_run_offline_pass_path_and_gallery",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_run_strict_missing_fixture_fails",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_schema_version_mismatch_is_actionable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py",
+      "id": "plugins/shipwright-grade/tests/empirical/test_run_empirical.py::test_summary_table_renders_rows",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestAuthoritativeEndToEnd::test_canonical_records_grade_authoritatively",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestAuthoritativeEndToEnd::test_corrupt_event_log_falls_back_to_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestAuthoritativeEndToEnd::test_valid_but_empty_records_fall_back_to_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestDogfoodGuard::test_authoritative_grade_never_runs_the_projection",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestEventLogSizeGuard::test_eventlog_over_cap_detects_root_log",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestEventLogSizeGuard::test_folders_named_jsonl_still_spend_the_file_budget",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestEventLogSizeGuard::test_oversize_eventlog_falls_back_end_to_end",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestFailSafe::test_grade_context_falls_back_when_ingestion_returns_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestFailSafe::test_none_when_collect_all_raises",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_authoritative.py",
+      "id": "plugins/shipwright-grade/tests/test_authoritative.py::TestFailSafe::test_none_when_records_empty",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestIsRemoteTarget::test_absolute_local_path_is_not_remote",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestIsRemoteTarget::test_existing_local_path_wins_over_shorthand",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestIsRemoteTarget::test_shorthand_is_remote_when_no_local_path",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestIsRemoteTarget::test_url_is_remote",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestNonInteractive::test_git_runner_env_disables_prompts",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestNormalizeUrl::test_accepts_allowlisted",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestNormalizeUrl::test_rejects_everything_else",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_cloned_remote_carries_url_kind",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_local_path_carries_local_path_kind",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_local_path_resolves_without_cloning",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_no_clone_forbids_remote",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_remote_is_cloned_and_resolved",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestOpenTarget::test_tempdir_purged_even_when_clone_crashes",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestRealClone::test_clone_repo_enforces_size_cap",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestRealClone::test_dir_size_over_short_circuits",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestRealClone::test_run_clone_checks_out_working_tree",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestRealClone::test_run_clone_fetches_history_not_depth_one",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::TestRealClone::test_run_clone_rejects_unreachable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "id": "plugins/shipwright-grade/tests/test_clone.py::test_max_clone_bytes_is_bounded",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_coverage_heuristic.py",
+      "id": "plugins/shipwright-grade/tests/test_coverage_heuristic.py::TestFeatureCovered::test_module_import_alone_does_not_cover",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_coverage_heuristic.py",
+      "id": "plugins/shipwright-grade/tests/test_coverage_heuristic.py::TestFeatureCovered::test_no_tests_no_coverage",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_coverage_heuristic.py",
+      "id": "plugins/shipwright-grade/tests/test_coverage_heuristic.py::TestFeatureCovered::test_only_the_referenced_route_of_a_shared_file_is_covered",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_coverage_heuristic.py",
+      "id": "plugins/shipwright-grade/tests/test_coverage_heuristic.py::TestFeatureCovered::test_param_only_route_is_not_covered",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_coverage_heuristic.py",
+      "id": "plugins/shipwright-grade/tests/test_coverage_heuristic.py::TestFeatureCovered::test_route_referenced_is_covered",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_all_not_installed_is_na_and_honest",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_collector_error_is_graceful_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_copyleft_detected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_no_manifest_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_not_installed_excluded_from_graded_set",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_resolved_licenses_are_graded",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_dependency_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_dependency_signal.py::test_undeclared_license_counts_as_unknown_but_inspectable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC03"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_all_green_input_grades_a",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC05"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_all_na_is_not_gradeable_never_f",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_cached_handle_is_stable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_grade_modules_and_engine_coexist_without_collision",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC03"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_engine_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_engine_bridge.py::TestLoadEngine::test_returns_working_compute_grade",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_gh_json_none_on_failure",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_gh_json_none_on_non_json",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_gh_json_parses_stdout_on_success",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_is_github_com_remote_false_for_non_github_com",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_is_github_com_remote_true_for_github_com",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_malformed_slug_rejected",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_non_github_remote_is_none",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_owner_repo_parsed",
+      "parametrised": true,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_run_gh_classifies_auth",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_run_gh_classifies_rate_limit",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_run_gh_missing_binary_is_not_found",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_run_gh_timeout",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_git_exec.py",
+      "id": "plugins/shipwright-grade/tests/test_git_exec.py::TestRunGit::test_bounded_read_caps_output",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_git_exec.py",
+      "id": "plugins/shipwright-grade/tests/test_git_exec.py::TestRunGit::test_grades_repo_with_foreign_ownership_config",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_git_exec.py",
+      "id": "plugins/shipwright-grade/tests/test_git_exec.py::TestRunGit::test_non_repo_returns_nonzero",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_git_exec.py",
+      "id": "plugins/shipwright-grade/tests/test_git_exec.py::TestRunGit::test_reads_head_from_a_repo",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_allow_network_without_remote_stays_local_only",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_grade_module_has_no_input_call",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_html_format_emits_self_contained_document",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_json_carries_g2_network_and_maintainability",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_json_format_is_valid_and_stable",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_markdown_format",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_non_git_dir_exits_2",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_output_is_utf8_encodable",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_standalone_never_blocks_on_input",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_terminal_format_default",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_url_is_cloned_and_graded",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_url_with_no_clone_exits_2_without_network",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_github_enterprise_url_does_not_default_network_on",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_local_path_stays_local_only_by_default",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_public_github_url_defaults_allow_network_true",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "id": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_url_clone_without_github_remote_falls_back_to_local_not_f",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [
+        "SCN-08"
+      ],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestCopyIntegrity::test_every_engine_dimension_has_plain_copy",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestCopyIntegrity::test_load_bearing_honest_hedges_are_present",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestDeterminism::test_generated_at_is_the_only_variable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestDeterminism::test_idempotent",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestDeterminism::test_scored_content_byte_identical_across_timestamps",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestNaSemantics::test_missing_panel_lists_na_dims",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestNaSemantics::test_na_dimension_shows_na_not_zero",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestNaSemantics::test_reasons_capped_at_three",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_anchor_and_provenance_surfaced_but_off_the_face",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_cta_has_two_steps_understand_and_fix",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_dimension_cards_teach_in_plain_language",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_hero_has_grade_score_verdict_and_mode_badge",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_honest_ceiling_disclaimer_and_provenance_stamp",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_measured_card_shows_in_your_repo_detail",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_na_card_shows_reframe_not_engine_jargon",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSections::test_top_reasons_present",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSelfContained::test_all_links_are_the_trusted_cta",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSelfContained::test_is_a_full_html_document",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSelfContained::test_no_anchors_in_dimension_cards",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSelfContained::test_no_external_request_surface",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestSelfContained::test_restrictive_meta_csp",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestThemeAndResponsive::test_dark_mode_media_query_present",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_report.py",
+      "id": "plugins/shipwright-grade/tests/test_html_report.py::TestThemeAndResponsive::test_responsive_viewport_and_scroll_container",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_ansi_and_control_and_bidi_stripped",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_event_handler_payload_is_inert",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_every_text_field_routes_through_escaper",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_hostile_payload_contributes_zero_live_nodes",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_javascript_uri_not_in_attribute",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::TestEscapeOnly::test_script_payload_is_escaped_not_injected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_html_security.py",
+      "id": "plugins/shipwright-grade/tests/test_html_security.py::test_attribute_values_are_control_stripped_and_escaped",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_a_directory_named_like_the_file_is_not_a_declared_intent",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_a_repository_with_intent_md_says_it_is_not_scored",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_a_repository_without_intent_md_is_not_applicable",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_a_self_referencing_intent_symlink_is_not_an_intent_and_never_crashes",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_a_symlink_out_of_the_repository_is_not_followed",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_declaring_an_intent_changes_no_dimension_and_no_score",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_declaring_an_intent_in_a_repository_without_a_shipwright_directory_keeps_the_grade",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_each_renderer_shows_the_note_and_stays_byte_identical_without_one",
+      "parametrised": true,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC09"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_intent_note.py",
+      "id": "plugins/shipwright-grade/tests/test_intent_note.py::test_the_cli_shows_not_applicable_in_every_text_format_and_leaves_json_alone",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_all_skipped_is_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_empty_and_invalid_are_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_entity_expansion_bomb_rejected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_flat_suite_counts_runs_excluding_skipped",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_infinity_attribute_degrades_to_zero_not_crash",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_nested_suites_not_double_counted",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_parse_files_aggregates_and_skips_invalid",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_parse_files_all_invalid_is_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_poisoned_file_does_not_abort_aggregation",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_wrapped_suites_summed",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_junit_xml.py",
+      "id": "plugins/shipwright-grade/tests/test_junit_xml.py::test_xxe_external_entity_rejected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC05"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_bare_repo_is_not_gradeable_not_a_crash",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC05"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_empty_git_repo_is_not_gradeable",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_huge_and_binary_files_do_not_crash",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestGracefulDegradation::test_shallow_repo_still_grades",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestHostileRepoIsSanitizedEndToEnd::test_markdown_output_has_no_control_sequences",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_negative_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_negative_fixtures.py::TestHostileRepoIsSanitizedEndToEnd::test_terminal_output_has_no_control_sequences",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC08"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_default_is_local_only",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_gh_missing_is_local_only",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_no_github_remote_is_local_only",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC08"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_private_repo_auto_disabled",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC08"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_private_repo_override_enables",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC08"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_public_repo_enriches_when_requested",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_record_dedupes_enrichments",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_unverifiable_visibility_is_conservative",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_network_policy.py",
+      "id": "plugins/shipwright-grade/tests/test_network_policy.py::test_unverifiable_with_private_override_enables",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestOpenTargetSanitisesInput::test_double_quoted_local_path_resolves",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestOpenTargetSanitisesInput::test_single_quoted_local_path_resolves",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestOpenTargetSanitisesInput::test_unquoted_local_path_still_resolves",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_double_quoted_path_keeps_inner_apostrophe",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_empty_and_whitespace_only",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_empty_quote_pair_collapses_to_empty",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_leaves_lone_leading_quote_untouched",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_leaves_lone_trailing_quote_untouched",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_leaves_mismatched_pair_untouched",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_non_string_returned_unchanged",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_only_one_pair_stripped",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_preserves_inner_apostrophe",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_strips_double_quote_pair",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_strips_single_quote_pair",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_strips_windows_copy_as_path",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_trims_surrounding_whitespace",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_normalize_input.py",
+      "id": "plugins/shipwright-grade/tests/test_normalize_input.py::TestStripSurroundingQuotes::test_trims_whitespace_outside_and_inside_quotes",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_capture.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_capture.py::test_capture_exposes_heuristic_inputs_and_extras",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_capture.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_capture.py::test_grade_context_delegates_to_capture_identically",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_capture.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_capture.py::test_grade_inputs_round_trip_through_json_reproduces_grade",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestLocalOnlyChangeTraceability::test_change_traceability_na_in_local_mode",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestLocalOnlyChangeTraceability::test_network_mode_still_scores_change_traceability",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestLocalOnlyChangeTraceability::test_well_run_without_pr_refs_change_trace_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestLocalOnlyChangeTraceability::test_well_run_without_pr_refs_is_not_f",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestMessy::test_grades_f",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestMessy::test_unlinked_plain_commits",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNetworkProvenanceOverride::test_git_log_count_kept_when_network_absent",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNetworkProvenanceOverride::test_pr_association_ratio_overrides_git_log_count",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNetworkProvenanceOverride::test_projector_uses_half_up_count",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNetworkProvenanceOverride::test_provenance_count_rounds_half_up_and_clamps",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNoTests::test_grades_d_maintainability_lit",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestNoTests::test_zero_coverage_but_classified",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestOrderingAndDeterminism::test_relative_ordering_is_sensible",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC02"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestOrderingAndDeterminism::test_same_repo_state_same_grade",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestSelfReferentialFeatures::test_application_route_is_genuine",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestSelfReferentialFeatures::test_framework_own_source_is_self_referential",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestSelfReferentialFeatures::test_mislabelled_framework_still_suppressed_by_path_package",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestSelfReferentialFeatures::test_no_framework_is_not_self_referential",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestSelfReferentialFeatures::test_well_run_app_requirement_surface_survives_filter",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC06"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_cold_projection_declares_reconciliation_expected",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC06"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_heuristic_grade_caps_at_b_not_a",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_projects_full_traceability",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC07"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_projector_fixtures.py",
+      "id": "plugins/shipwright-grade/tests/test_projector_fixtures.py::TestWellRun::test_test_health_is_na_but_inventory_surfaced",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_compute_falls_back_to_git_log_when_network_off",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_compute_falls_back_when_assoc_unavailable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_compute_measurable_when_network_resolves",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_compute_records_enrichment",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_pr_association_none_on_empty_history",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_pr_association_none_without_default_branch",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_pr_association_ratio",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_provenance_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_provenance_signal.py::test_pr_association_unlinked_commits_count_zero",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_network.py",
+      "id": "plugins/shipwright-grade/tests/test_render_network.py::test_enabled_shows_enrichments",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_network.py",
+      "id": "plugins/shipwright-grade/tests/test_render_network.py::test_local_only_shows_note",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_snapshots.py",
+      "id": "plugins/shipwright-grade/tests/test_render_snapshots.py::test_html_snapshot_matches_golden",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_snapshots.py",
+      "id": "plugins/shipwright-grade/tests/test_render_snapshots.py::test_terminal_snapshot_matches_golden",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_terminal.py",
+      "id": "plugins/shipwright-grade/tests/test_render_terminal.py::TestTerminalControlStripping::test_card_still_renders_grade_and_dimensions",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_render_terminal.py",
+      "id": "plugins/shipwright-grade/tests/test_render_terminal.py::TestTerminalControlStripping::test_no_ansi_osc_control_or_bidi_in_card",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestDeterministicCaps::test_commit_cap_truncates_newest_first",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestDeterministicCaps::test_features_truncated_flag_when_file_walk_truncates",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestDeterministicCaps::test_file_cap_truncates",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestDeterministicCaps::test_read_text_bounded_by_byte_cap",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestSnapshot::test_events_projected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestSnapshot::test_files_are_lexicographic_and_prune_dot_git",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestSnapshot::test_has_ci_and_head_sha",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_repo_context.py",
+      "id": "plugins/shipwright-grade/tests/test_repo_context.py::TestSnapshot::test_test_files_detected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestG2Provenance::test_network_defaults_are_local_only",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestG2Provenance::test_network_provenance_fields_carried",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestG2Provenance::test_provenance_override_replaces_source_and_disabled",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestG2Provenance::test_top_reasons_use_overridden_detail",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_authoritative_ceiling_note_drops_the_heuristic_claim",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_detail_override_applies",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_features_truncated_labels_requirement_traceability_sampled",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_heuristic_ceiling_note_says_estimate_from_outside",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC04",
+        "FR-01.18/AC07"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_na_dimension_is_excluded_and_listed_as_would_light",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_na_provenance_is_unavailable_scored_is_heuristic",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model.py::TestNaSemantics::test_reconciliation_provenance_has_no_internal_codename",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestLoadBearingFields::test_an_na_dimension_carries_no_score",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestLoadBearingFields::test_every_documented_field_is_on_the_wire",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestLoadBearingFields::test_schema_version_reaches_the_json_output",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestPublishedFixture::test_a_fixture_exists_for_the_declared_version",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestPublishedFixture::test_the_fixture_declares_the_version_its_filename_claims",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestPublishedFixture::test_the_live_payload_matches_the_fixture_for_that_version",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestPublishedFixture::test_the_pin_has_no_unpinned_arrays",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestRealCliConformance::test_the_real_cli_conforms_to_the_pin",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestStatusVocabulary::test_live_dimensions_stay_inside_the_vocabulary",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestStatusVocabulary::test_the_real_engine_only_ever_emits_the_pinned_vocabulary",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestTheGate::test_published_fixtures_are_frozen_against_main",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "uncertain",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_report_model_contract.py",
+      "id": "plugins/shipwright-grade/tests/test_report_model_contract.py::TestTheGate::test_the_shape_change_forces_the_bump_it_obliges",
+      "parametrised": false,
+      "reason": "dynamic reach",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_bare_repo_is_git",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_empty_input_rejected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_rejects_file_target",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_rejects_missing_path",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_rejects_non_git_dir",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_resolves_a_local_git_repo",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_shallow_flag_detected",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_ssh_url_rejected_by_low_level_resolver",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_resolve_target.py",
+      "id": "plugins/shipwright-grade/tests/test_resolve_target.py::TestResolveTarget::test_url_rejected_by_low_level_resolver",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestG2ReusedComplianceCollectorsAreReadOnly::test_dependency_signal_writes_nothing",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestG2ReusedComplianceCollectorsAreReadOnly::test_license_collectors_have_no_side_effecting_tokens",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestReadTextIsWithinRoot::test_symlink_escape_and_traversal_return_empty",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestReusedCollectorsAreReadOnly::test_detect_all_degrades_on_non_repo",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18/AC01"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestReusedCollectorsAreReadOnly::test_detect_all_writes_nothing",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_reused_collector_audit.py",
+      "id": "plugins/shipwright-grade/tests/test_reused_collector_audit.py::TestReusedCollectorsAreReadOnly::test_source_has_no_side_effecting_tokens",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestCanonicalLayout::test_canonical_layout_is_authoritative",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestCanonicalLayout::test_root_events_without_rtm_is_mixed",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestCanonicalLayout::test_symlinked_eventlog_escaping_root_is_ignored",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestRouting::test_absent_is_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestRouting::test_malformed_event_log_is_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestRouting::test_mixed_events_without_rtm_is_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestRouting::test_partial_shipwright_falls_back_to_heuristic",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestRouting::test_valid_shipwright_is_authoritative_source_but_heuristic_effective",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestStaleness::test_commitless_log_stays_valid",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestStaleness::test_large_log_reads_the_tail_not_the_head",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestStaleness::test_no_head_sha_stays_valid",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestStaleness::test_stale_when_head_not_in_recorded_commits",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::TestStaleness::test_valid_when_head_matches_a_recorded_commit",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.11"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing.py",
+      "id": "plugins/shipwright-grade/tests/test_routing.py::test_events_path_prefers_a_newer_drop_over_a_frozen_legacy_log",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing_record_boundary.py",
+      "id": "plugins/shipwright-grade/tests/test_routing_record_boundary.py::test_decide_routing_not_stale_when_head_matches_recovered_newest",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing_record_boundary.py",
+      "id": "plugins/shipwright-grade/tests/test_routing_record_boundary.py::test_newest_work_commit_declines_when_no_work_event",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing_record_boundary.py",
+      "id": "plugins/shipwright-grade/tests/test_routing_record_boundary.py::test_newest_work_commit_partial_recovery_ignores_a_trailing_fragment",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing_record_boundary.py",
+      "id": "plugins/shipwright-grade/tests/test_routing_record_boundary.py::test_newest_work_commit_recovers_the_newest_from_a_concatenated_line",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_routing_record_boundary.py",
+      "id": "plugins/shipwright-grade/tests/test_routing_record_boundary.py::test_newest_work_commit_skips_a_leading_partial_tail_fragment",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestOneLine::test_collapses_newlines_and_tabs",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestOneLine::test_sanitizes_before_collapsing",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestOneLine::test_truncates_long_input",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_empty",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_keeps_plain_text_and_unicode",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_strips_bidi_override",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_strips_control_chars",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_strips_csi_color_codes",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sanitize.py",
+      "id": "plugins/shipwright-grade/tests/test_sanitize.py::TestStripTerminal::test_strips_osc8_hyperlink",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_403_on_analyses_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_absent_gh_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_analyses_filtered_by_default_branch",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_clean_scan_is_zero_high_critical",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_findings_counted_and_suppressed_dropped",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_gh_auth_failure_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_invalid_sarif_is_na_not_clean",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_local_only_policy_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_no_analyses_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_ref_is_url_encoded",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_ref_keeps_slash_for_path_style_branch",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_sarif_download_failure_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_sarif_with_non_list_runs_is_na_not_clean",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_sarif_with_xml_lookalike_strings_is_inert",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_security_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_security_signal.py::test_sarif_without_runs_is_na",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sibling_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_sibling_bridge.py::test_find_plugin_degrades_without_the_shared_resolver",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sibling_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_sibling_bridge.py::test_find_plugin_resolves_the_compliance_plugin_in_the_plugin_cache",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "bound",
+      "covers": [
+        "FR-01.18"
+      ],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_sibling_bridge.py",
+      "id": "plugins/shipwright-grade/tests/test_sibling_bridge.py::test_find_plugin_resolves_the_compliance_plugin_in_the_repo",
+      "parametrised": false,
+      "reason": "",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestDetailOverrides::test_git_log_fallback_leaves_change_traceability_to_engine",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestDetailOverrides::test_lit_bundle_labels_scored_test_health",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestDetailOverrides::test_na_test_health_not_overridden",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestDetailOverrides::test_network_change_provenance_labels_source",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestGradeInputKwargs::test_grader_never_feeds_diff_coverage",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestGradeInputKwargs::test_lit_bundle_maps_every_field",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestGradeInputKwargs::test_na_bundle_sets_nothing",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestProvenance::test_change_traceability_provenance_tiers",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestProvenance::test_lit_dims_clear_disabled_enrichments",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_signal_bundle.py",
+      "id": "plugins/shipwright-grade/tests/test_signal_bundle.py::TestProvenance::test_na_dims_name_disabled_enrichments",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_all_small_source_is_zero_ratio",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_custom_threshold",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_no_source_files_is_not_measurable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_non_source_extensions_ignored",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_oversize_files_counted",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_size_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_size_signal.py::test_threshold_boundary_is_strict_greater_than",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_body_with_newlines_does_not_break_records",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_conventional_and_pr_ref_are_traced_with_provenance",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_conventional_without_ref_is_traced_but_no_provenance",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_empty_input_is_empty",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_files_changed_is_deferred_to_g2",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_issue_url_in_body_counts_as_provenance",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_merge_pull_request_phrasing",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_non_conventional_word_is_not_a_type",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_synthetic_projection.py",
+      "id": "plugins/shipwright-grade/tests/test_synthetic_projection.py::TestParseGitLog::test_plain_subject_is_neither_traced_nor_provenanced",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_disabled_policy_is_static_floor",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_failing_ci_app_check_does_not_count",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_legacy_travis_status_context_counts_by_ci_system_name",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_matrix_named_github_actions_check_counts",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_non_ci_app_check_does_not_count",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier1_downloads_and_parses_junit",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier1_none_without_default_branch",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier2_build_and_ci_checks_are_not_tests",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier2_common_test_runners_count",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier2_counts_passing_test_checks",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier2_none_on_empty_prs",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_real_tier2_none_on_error",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_some_passing_scores_even_without_test_infra",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_static_floor_when_both_absent",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier1_records_enrichment",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier1_wins_when_available",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier2_counts_matrix_named_ci_checks",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier2_counts_pr_head_checks_when_merge_commit_has_none",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier2_no_rollup_prs_count_toward_denominator",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier2_unmerged_prs_are_not_examinable",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_tier2_used_when_tier1_absent",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_zero_passing_is_na_without_test_infra",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    },
+    {
+      "class": "module_anchored",
+      "covers": [],
+      "dead_covers": [],
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "id": "plugins/shipwright-grade/tests/test_test_health_signal.py::test_zero_passing_scores_low_when_repo_has_test_infra",
+      "parametrised": false,
+      "reason": "static",
+      "scenarios": [],
+      "skip": null
+    }
+  ],
+  "timed_out": false,
+  "version": 1
+}
