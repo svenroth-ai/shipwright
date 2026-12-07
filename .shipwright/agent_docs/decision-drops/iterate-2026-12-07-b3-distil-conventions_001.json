@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-b3-distil-conventions",
+  "date": "2026-12-07",
+  "section": "Iterate — change: distil the Convention Updates",
+  "title": "The conventions document states rules, and this repository merges it normally",
+  "context": "The document every agent loads carried 319 dated change lines (about 100 KB) beside its rules (agent-docs B3).",
+  "decision": "Surviving lines are merged into 65 rules and 2 constitution proposals under Rules, with a per-line ledger. This repository overrides ADR-191's union merge with merge=text for conventions.md, as B2 did for architecture.md.",
+  "consequences": "Parallel edits of one rule conflict. Managed repositories keep union. B2 added three maintainer scripts, not two as its record says; B4 removes them.",
+  "rationale": "Nothing appends dated lines to either document, so union only combines edits silently or brings back removed lines.",
+  "rejected": "Keeping the closed list; moving it to an archive file; deleting it without extracting rules.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b3-distil-conventions.md"
+}

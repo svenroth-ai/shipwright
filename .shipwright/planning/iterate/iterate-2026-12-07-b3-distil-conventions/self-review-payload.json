@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "319 bullets with one disposition each (checked against the base document), the list is gone, rules sit under Rules, the generated block and Learnings are unchanged apart from one pointer, constitution items only marked."},
+ {"name": "Error Handling", "verdict": "pass", "note": "No runtime code changed; the tool's refusals (incomplete ledger, held record without carrier) were exercised on the real document."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No network, no secrets, no private repository text; the rules name only files of this repository."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Repository tests cover the merge attribute for both documents, a real conflicting merge, and the shape of the conventions document."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "Documentation change; the loaded document shrinks by about 99 KB."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "No new script; the test file stays under 300 lines."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Release routing appends under Rules (placement tested in test_doc_inbox), one pending drop keeps its record, the profile block renders unchanged."}
+]}

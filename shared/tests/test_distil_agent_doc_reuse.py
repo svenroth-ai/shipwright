@@ -15,7 +15,7 @@ sys.path.insert(0, str(_REPO / "scripts"))
 sys.path.insert(0, str(_REPO / "shared" / "scripts"))
 
 import distil_agent_doc  # noqa: E402
-from distil_bullets import RepoIndex, parse_history, prepass, references, strip_history  # noqa: E402
+from distil_bullets import RepoIndex, headings, parse_history, prepass, references, strip_history  # noqa: E402
 from lib.architecture_doc import missing_entries, read_target_texts, scan_drops  # noqa: E402
 from lib.gitattributes_union import merge_into  # noqa: E402
 
@@ -164,17 +164,19 @@ def test_a_replaced_decision_is_judged_by_the_model_while_its_successor_holds(su
     assert row["disposition"] == decided
 
 
-def test_this_repo_merges_the_architecture_doc_normally_and_the_self_heal_leaves_it_so():
+@pytest.mark.parametrize("name", ["architecture.md", "conventions.md"])
+def test_this_repo_merges_the_agent_doc_normally_and_the_self_heal_leaves_it_so(name):
     attributes = (_REPO / ".gitattributes").read_text(encoding="utf-8")
     probe = subprocess.run(["git", "-C", str(_REPO), "check-attr", "merge", "--",
-                            ".shipwright/agent_docs/architecture.md"], capture_output=True, text=True, check=True)
+                            f".shipwright/agent_docs/{name}"], capture_output=True, text=True, check=True)
     assert probe.stdout.strip().endswith("merge: text")
     assert merge_into(attributes) == (attributes, False)
 
 
-def test_two_parallel_edits_of_one_architecture_sentence_conflict(tmp_path):
+@pytest.mark.parametrize("name", ["architecture.md", "conventions.md"])
+def test_two_parallel_edits_of_one_agent_doc_sentence_conflict(tmp_path, name):
     git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
-    doc = tmp_path / ".shipwright" / "agent_docs" / "architecture.md"
+    doc = tmp_path / ".shipwright" / "agent_docs" / name
     doc.parent.mkdir(parents=True)
     (tmp_path / ".gitattributes").write_bytes((_REPO / ".gitattributes").read_bytes())
 
@@ -191,3 +193,11 @@ def test_two_parallel_edits_of_one_architecture_sentence_conflict(tmp_path):
     commit("The gate is off.\n")
     assert subprocess.run([*git, "merge", "-q", "other"], capture_output=True).returncode == 1
     assert "<<<<<<<" in doc.read_text(encoding="utf-8")
+
+
+def test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list():
+    doc = (_REPO / ".shipwright" / "agent_docs" / "conventions.md").read_text(encoding="utf-8")
+    assert "Convention Updates" not in headings(doc) and "Rules" in headings(doc)
+    assert parse_history(doc, ("Convention Updates", "Rules", "Added at release")) == []
+    assert doc.index("shipwright:architecture-rules:end") < doc.index("## Rules")
+    assert distil_agent_doc.dead_adr_pointers(_REPO, doc) == []

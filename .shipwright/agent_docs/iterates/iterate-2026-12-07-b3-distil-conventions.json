@@ -1,0 +1,78 @@
+{
+  "run_id": "iterate-2026-12-07-b3-distil-conventions",
+  "date": "2026-12-07T17:51:44.540363Z",
+  "event_at": "2026-12-07T17:51:24.632178+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--B3",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-07-b3-distil-conventions/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-b3-distil-conventions",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "every Convention Updates bullet has exactly one disposition",
+        "disposition": "tested",
+        "evidence": "distil_agent_doc.py check --section 'Convention Updates' --base 66dcabf35 exit 0: 319 bullets, one disposition each"
+      },
+      {
+        "behavior": "this repository's conventions.md holds a Rules section and no Convention Updates list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_this_repos_conventions_doc_has_rules_and_no_convention_updates_list PASSED"
+      },
+      {
+        "behavior": "the generated architecture-rules block renders in place, unchanged",
+        "disposition": "tested",
+        "evidence": "render_architecture_rules.py --check exit 0: unchanged"
+      },
+      {
+        "behavior": "the Learnings list differs from the base only in one replaced-decision pointer",
+        "disposition": "tested",
+        "evidence": "line compare of the Learnings section against 66dcabf35: 612 lines each, 1 differing line, (ADR-019) to (ADR-020)"
+      },
+      {
+        "behavior": "a record held only by a bullet cannot be deleted without another carrier",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_a_held_record_cannot_be_deleted_without_another_carrier PASSED"
+      },
+      {
+        "behavior": "an unaggregated decision drop with a convention impact stays documented",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_strip_refuses_to_undocument_a_drop_that_no_bullet_accounts_for PASSED; ::test_a_run_named_only_after_the_arrow_stays_documented PASSED"
+      },
+      {
+        "behavior": "both distilled agent docs merge normally and two parallel edits of one sentence conflict",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_distil_agent_doc_reuse.py::test_this_repo_merges_the_agent_doc_normally_and_the_self_heal_leaves_it_so PASSED (2 cases); ::test_two_parallel_edits_of_one_agent_doc_sentence_conflict PASSED (2 cases)"
+      },
+      {
+        "behavior": "constitution changes are collected, not applied",
+        "disposition": "tested",
+        "evidence": "git diff --stat 66dcabf35 HEAD -- shared/constitution.md is empty"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev python -m pytest shared/tests/test_distil_agent_doc.py shared/tests/test_distil_agent_doc_reuse.py -q --junitxml=.shipwright/runs/iterate-2026-12-07-b3-distil-conventions/b3-junit.xml",
+    "exit_code": 0,
+    "tests_run": 47,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-b3-distil-conventions/surface_verification.log",
+    "timestamp": "2026-12-07T17:50:42.607Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
