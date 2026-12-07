@@ -1,0 +1,12 @@
+{
+  "section": "iterate-2026-12-06-intent-multiselect-quotes",
+  "review": [
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/intent_confirmation.py", "line": 177,
+     "finding": "Judgement call, not a defect against AC111. A typed comment holding ', ' or a double quote arrives as a JSON string and is stored with those quotes and escapes; the record shows the encoded form, not what the person typed.",
+     "suggestion": "Optional: decode a leftover that is one JSON string literal. Disposition: rejected - the stored form is unchanged from before this fix, loses nothing, and decoding is outside the narrow fix."},
+    {"severity": "low", "category": "readability", "file": "shared/tests/test_intent_multiselect_quotes.py", "line": 36,
+     "finding": "_pick_list hand-rolls the intent.md text and returns a doc no caller uses.",
+     "suggestion": "Use format_intent(doc) and drop the doc return value. Disposition: accepted and fixed."}
+  ],
+  "notes": "json.dumps(ensure_ascii=False) matches JSON.stringify for these labels; longest-first matching holds; the quotability guard is needed; AC112 wording follows the final multi value; no file near the 300 line cap. The reviewer did not run tests."
+}

@@ -33,10 +33,11 @@ _DE_HINT = ("Hinweis: Die Zeilen, die mit „- “ beginnen, sind der englische 
 _EN_HINT = 'Note: the lines that start with "- " are the exact text. Only they count for your confirmation.'
 
 
-def _de_asks(product: str) -> dict[str, str]:
+def _de_asks(product: str, pick: bool = True) -> dict[str, str]:
     return {
         "intent": f"Beschreibt das, wofür {product} da ist?",
-        "non_goals": f"Was soll {product} ausdrücklich NICHT sein oder tun? Haken Sie an, was gelten soll. Was Sie nicht anhaken, wird gestrichen.",
+        "non_goals": (f"Was soll {product} ausdrücklich NICHT sein oder tun? Haken Sie an, was gelten soll. Was Sie nicht anhaken, wird gestrichen."
+                      if pick else f"Soll {product} Folgendes ausdrücklich NICHT sein oder tun?"),
         "capabilities": f"Sind das die wichtigsten Dinge, die man mit {product} tun kann?",
         "scenarios": f"Zeigen diese Geschichten, wie {product} wirklich benutzt wird?",
     }
@@ -79,6 +80,7 @@ def visible_group(doc: dict, stand: str, group: str, multi: bool | None, lang: s
     if chunks is None:
         multi, chunks = False, chunk_lines(blocks, overhead, VISIBLE_MAX_CHARS)
     by_block = dict(zip(blocks, elements))
+    asks = _de_asks(doc["product"], multi) if german else _asks(doc["product"], multi)      # the overhead above keeps the longer wording
     questions = []
     for index, chunk in enumerate(chunks, 1):
         part = (f" (Teil {index} von {len(chunks)})" if german else f" (part {index} of {len(chunks)})") if len(chunks) > 1 else ""
