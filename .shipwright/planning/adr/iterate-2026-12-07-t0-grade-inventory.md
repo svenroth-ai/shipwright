@@ -8,7 +8,7 @@ The conversion may change how the plugin works, never what it does, so today's b
 
 ## Decision
 
-Five tool outputs under `.shipwright/planning/campaigns/dfp-grade-t0/` and `dfp-grade-FINDINGS.md` with 14 findings. No plugin file, shared code or requirement text changed. All nine criteria of FR-01.18 are recorded `unchanged`.
+Five tool outputs under `.shipwright/planning/campaigns/dfp-grade-t0/` and `dfp-grade-FINDINGS.md` with 16 findings. No plugin file, shared code or requirement text changed. All nine criteria of FR-01.18 are recorded `unchanged`.
 
 ## Consequences
 
@@ -54,4 +54,4 @@ Both reviewers said revise, only because `binding.json` was missing from the rev
 
 ## Internal code review
 
-Spec review passed. Code review: seven points (one medium: three local git calls missing from the program-call list), all fixed. Doubt review not applicable (below threshold).
+Spec review passed. Code review: seven points (one medium: three local git calls missing from the program-call list), all fixed. The orchestrator's later doubt review found three gaps in the records; they are closed as F-15, F-16 and an addition to F-07.

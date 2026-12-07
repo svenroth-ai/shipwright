@@ -4,7 +4,7 @@
   "section": "Iterate - change: grade conversion inventory",
   "title": "Inventory of shipwright-grade recorded before its conversion",
   "context": "The dfp-grade conversion may change how the plugin works, never what it does, so today's behaviour is recorded first (unit T0).",
-  "decision": "Five tool outputs and a findings file with 14 findings were added; no plugin, shared code or requirement text changed. Architecture review: both external reviewers approved.",
+  "decision": "Five tool outputs and a findings file with 16 findings were added; no plugin, shared code or requirement text changed. Architecture review: both external reviewers approved.",
   "consequences": "The operator answers the findings at the first gate. The recorded pin count of 0 misses ten shared tests (finding F-11).",
   "rationale": "",
   "rejected": "",

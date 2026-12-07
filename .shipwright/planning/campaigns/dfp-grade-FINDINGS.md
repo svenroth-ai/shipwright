@@ -54,6 +54,7 @@ Disposition: F-06: later (awaiting the gate answer)
 - **F-07: A local checkout and a fresh clone of the same commit can get different grades**
   - Today: dependency hygiene is scored from installed packages (`.venv`, `node_modules`) and reads "not determinable" without them (`scripts/lib/dependency_signal.py:60-66`; npm lockfiles that carry licences are the exception). The file list is the working folder, uncommitted files included (`scripts/lib/repo_context.py:109-132`).
   - Expected: FR-01.18/AC02, "the same repository at the same point in its history".
+  - The history differs too: the grader clones with `--depth 500` (`scripts/lib/clone.py:52` and `:112`), which counts steps back from the newest commit, merges included, while the history it reads is `git log --no-merges --max-count=500` (`scripts/lib/synthetic_projection.py:131`). With many merges the two need not hold the same 500 commits. Offline probe scaled down to depth 5 on eight merged branches: the full repository listed `work 8` to `work 4`, the shallow clone listed `work 8, 7, 6, merge 4, work 5` (a merge at the cut counts as an ordinary commit).
   - Severity: ac-violation. Reading the code; no two-machine run was made.
   - Proposed fix: name the dependence in the report, or grade only what the commit holds.
 Disposition: F-07: later (awaiting the gate answer)
@@ -91,7 +92,7 @@ Disposition: F-11: later (awaiting the gate answer)
   - Today: `SKILL.md:137-142` says "From the plugin directory" and shows `grade.py .` as "a local repo". No `${CLAUDE_PLUGIN_ROOT}` is used.
   - Expected: `docs/guide.md`, Appendix B: `/shipwright-grade <path|url>` grades the given repository.
   - Severity: gap.
-  - Proposed fix: call the script by the plugin root path and pass the project path explicitly.
+  - Proposed fix: call the script by the plugin root path and pass the project path explicitly. See F-15 for what a relative path does today.
 Disposition: F-12: later (awaiting the gate answer)
 
 - **F-13: The optional questions in a session have nowhere to put the answer**
@@ -110,20 +111,36 @@ Disposition: F-13: later (awaiting the gate answer)
   - Proposed fix: correct the sentences when the instruction text is rewritten.
 Disposition: F-14: later (awaiting the gate answer)
 
+- **F-15: A local path that does not exist where the tool runs is taken as a GitHub name, sent to github.com and graded without any flag**
+  - Today: an input shaped `name/name` for which no folder exists counts as a GitHub shorthand (`scripts/lib/resolve_target.py:136`), is cloned from `https://github.com/<name>/<name>` (`scripts/lib/clone.py:74-75`) and, being a github.com target, is enriched with no flag (`scripts/tools/grade.py:108-109`). With F-12 (the tool runs from the plugin folder) a user's relative path such as `work/myapp` does not exist there. If a public repository of that name exists, a stranger's project is graded as the user's.
+  - Evidence: offline probe from the plugin folder with stand-ins for the clone and for `gh` (public): `grade.py work/myapp` asked to clone `https://github.com/work/myapp`, then made `gh` calls for `work/myapp`; the report named the target `repo`, and only its network note named `work/myapp`. No request left the machine, so what github.com answers for a missing or private name was not exercised.
+  - Not affected: `./work/myapp`, absolute paths, paths written with backslashes, and runs with `--no-clone`.
+  - Expected: FR-01.18/AC08. AC01 also presumes that the report is about the repository the user meant.
+  - Severity: ac-violation, the most serious entry of this file: no consent is given and the wrong repository can be graded.
+  - Proposed fix: treat the shorthand as remote only when the user says so (a full address or a flag), or stop with an error when the input could be a local path.
+Disposition: F-15: later (awaiting the gate answer)
+
+- **F-16: The behaviour table cannot show a change in consent behaviour**
+  - Today: the definition (`conversion_definition.json`) has two table axes, target and GitHub enrichment. Neither says which consent flags were given or whether the repository is private, so no cell can differ when consent behaviour changes. Scenario S5 (private repository, second consent) has the same axis values as S1; consent appears in its title only, and no scenario covers a web address with the private flag alone (F-03). No test names any scenario yet.
+  - Effect: a conversion could change what is sent without consent (F-01, F-03) and the approved table would still read the same.
+  - Severity: gap.
+  - Proposed fix: the operator chooses at the gate: promise tests alone carry FR-01.18/AC08 (they must record every outgoing call, see F-09), or the definition gets a consent axis before the conversion starts and the table is produced again.
+Disposition: F-16: later (awaiting the gate answer)
+
 ## Proposed promise list (the acceptance criteria in scope, in plain words)
 
 Nine criteria of FR-01.18. "Test today" says that a test names the criterion, not that it proves it.
 
 | Criterion | The promise in plain words | Test today | Note |
 |---|---|---|---|
-| FR-01.18/AC01 | You get a letter grade with score, evidence and source per dimension, and the repository is not changed. | yes | F-10 |
+| FR-01.18/AC01 | You get a letter grade with score, evidence and source per dimension, and the repository is not changed. | yes | F-10, F-15 |
 | FR-01.18/AC02 | Grading the same state of the same repository again gives the same grade. | yes | F-06, F-07, F-08, F-09 |
 | FR-01.18/AC03 | Projects built with Shipwright and all others are measured with the same rubric and engine. | yes | |
 | FR-01.18/AC04 | A dimension that cannot be determined is marked so and left out, never scored zero or guessed. | yes | |
 | FR-01.18/AC05 | If nothing can be measured, the answer is "cannot be graded", not the worst grade. | yes | |
 | FR-01.18/AC06 | A missing or broken important control caps the headline grade, and the reason is stated. | yes | |
 | FR-01.18/AC07 | Dimensions that could not be determined are named as what adopting Shipwright would make visible. | yes | |
-| FR-01.18/AC08 | Nothing about a non-public repository leaves the machine without two separate consents. | yes | F-01, F-02, F-03, F-09 |
+| FR-01.18/AC08 | Nothing about a non-public repository leaves the machine without two separate consents. | yes | F-01, F-02, F-03, F-09, F-15, F-16 |
 | FR-01.18/AC09 | Without a product intent file the text reports say intent does not apply, and the grade is unaffected. | yes | JSON output carries no such line, on purpose |
 
 Not on the list because they are filed elsewhere (F-05): "the report states exactly what was fetched" and "the grade claims only which controls are visible".

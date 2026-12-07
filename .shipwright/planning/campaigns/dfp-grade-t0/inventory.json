@@ -231,7 +231,8 @@
       "id": "git-clone",
       "file": "plugins/shipwright-grade/scripts/lib/clone.py",
       "needle": "\"clone\", \"--depth\"",
-      "plan": "seam"
+      "plan": "seam",
+      "note": "Also runs for a name/name input that is no existing folder (resolve_target.py, is_remote_target): it is cloned from github.com without any flag. See finding F-15."
     },
     {
       "id": "gh-visibility-probe",
