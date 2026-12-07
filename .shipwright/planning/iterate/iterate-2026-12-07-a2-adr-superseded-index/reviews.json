@@ -60,29 +60,72 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/aggregate_decisions.py",
+          "line": 164,
+          "finding": "The release lock path moved; during a plugin cache upgrade an older cached aggregator and the new writer do not exclude each other. Accepted as follow-up.",
+          "suggestion": "Take both locks for one release, or name the skew in upgrade notes.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-06T23:45:41.956039+00:00",
-      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T01:49:20.487905+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "29f43817b574f5cfa2b1b72b55bcbf0713c2eb6f",
+      "reviewer_notes": "No findings opened by pass 3. The five medium findings of pass 1 and the low of pass 2 are verified fixed; no path deletes a drop on a guess."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/lib/adr_headers.py",
+          "line": 39,
+          "finding": "Claim under doubt: The wider heading grammar changes nothing but F3's agreement with the writer. — F1, F2 and G3 now also see colon-less, dash and indented headings through a parser that is not fence-aware; a consumer log could turn F1 or G3 red after an update. This repository has no such heading. Disposition: accepted follow-up; the entries are real decisions the writer reads.",
+          "suggestion": "Derive header hits from the fence-aware entry parser.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
+          "line": 92,
+          "finding": "Claim under doubt: A release that cannot apply a drop reports it so that it cannot be missed. — kept_drops is data in the release JSON, but status stays ok and the frozen changelog skill text does not tell the operator to read it. Disposition: follow-up, needs the operator's approval for the frozen text.",
+          "suggestion": "Skill text: read decisions.kept_drops before tagging.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "ordering",
+          "file": "shared/scripts/tools/aggregate_decisions.py",
+          "line": 191,
+          "finding": "Claim under doubt: Two drops superseding one target resolve sensibly. — The winner follows drop filename order, not merge order. Disposition: accepted; the loser is kept and reported, nothing is lost.",
+          "suggestion": "Name the winning drop in the kept reason.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-06T23:45:42.193914+00:00",
-      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T01:49:20.654443+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "29f43817b574f5cfa2b1b72b55bcbf0713c2eb6f"
     },
     "external_code": {
       "review_type": "external_code",
@@ -211,16 +254,34 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-06T23:45:41.675402+00:00",
-      "disposition": "the campaign dispatch assigns the internal cascade to the orchestrator (3f-bis) for this sub-iterate",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T01:49:20.346251+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "29f43817b574f5cfa2b1b72b55bcbf0713c2eb6f",
+      "ac_verdicts": [
+        {
+          "ac": "AC114",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/adr_supersede.py:102",
+          "reason": "Both sides are marked; a missing or already replaced target is refused with nothing changed and such a drop is always kept.",
+          "weakens": false
+        },
+        {
+          "ac": "AC115",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/decision_log_index.py",
+          "reason": "The index lists only decisions in force; retired ones are in decision_log_index_superseded.md.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
