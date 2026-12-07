@@ -193,7 +193,7 @@ def _is_security_card(dedup_key) -> bool:
     return parts[0] == "gh-security" and len(parts) == 4 and parts[2] in ("cs", "art")
 
 
-def is_durable_decision(item: dict) -> bool:
+def is_durable_decision(item: dict, *, commit: str | None = None) -> bool:
     """Is this dismissed/promoted item an operator decision a producer must respect?
 
     The GitHub importer's own auto-close of a ``gh-security:`` per-finding card
@@ -202,6 +202,11 @@ def is_durable_decision(item: dict) -> bool:
     of a repo behind one closed item.
     """
     status = item.get("status")
+    # Closed as FIXED (`fixRef`), not as unwanted: the same finding coming back
+    # means the fix did not hold. Only a report from the very commit the card
+    # was filed on is still the old state.
+    if status == "dismissed" and item.get("fixRef"):
+        return commit is not None and item.get("commit") == commit
     if (status == "dismissed"
             and _is_security_card(item.get("dedupKey"))
             and item.get("statusBy") == "githubImporter"

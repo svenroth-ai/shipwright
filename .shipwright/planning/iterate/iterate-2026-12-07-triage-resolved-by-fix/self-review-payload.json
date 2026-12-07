@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "resolve records the fixing change and closes open and deferred cards (FR-01.14 AC30); no automation added."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Empty, multi-line or overlong reference exits 2, decided card exits 3, unknown id exits 4; nothing is written on refusal."},
+ {"name": "Security Basics", "verdict": "pass", "note": "Reference and note go through the single-line sanitizer and the display sanitizer."},
+ {"name": "Test Quality", "verdict": "pass", "note": "15 outcome tests against the stored line and the CLI exit codes; 1038 existing triage tests pass."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "No new reads or loops."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "New logic in lib/triage_resolve.py; baselined files stay within their recorded size."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Status line gains optional fixRef; producer and consumer round trip tested; absent on all other lines."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skips in the new test file."}
+]}

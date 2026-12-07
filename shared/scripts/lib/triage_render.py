@@ -54,6 +54,8 @@ UNREADABLE_REVISIT = "(no revisit date recorded)"
 #: the row can be forged by an open entry. Classify by prefix, never by search.
 OPEN_MARK = "[open] "
 DEFERRED_MARK = "[deferred] "
+#: Marks for entries that are not open; only `show` renders those through `format_item`.
+_STATE_MARKS = {"dismissed": "[dismissed] ", "promoted": "[promoted] ", "snoozed": DEFERRED_MARK}
 
 #: Per-field render cap for the one-line free-text fields of BOTH blocks
 #: (`source`, `dedupKey`, `title`, `statusReason`). Both human renderers consume
@@ -106,7 +108,9 @@ def _fence_opener(payload: str) -> str:
 
 
 def format_item(item: dict) -> str:
-    """Render one OPEN entry: header, title, and its launch payload fenced.
+    """Render one entry: header, title, and its launch payload fenced.
+
+    The row mark names the entry's state, so `show` never calls a closed one open.
 
     F31 (SECURITY): the list view prints straight to a TTY, and these fields
     can carry an attacker-influenceable GitHub workflow name or branch with
@@ -126,11 +130,13 @@ def format_item(item: dict) -> str:
     source = item.get("source", "")
     dedup_key = item.get("dedupKey") or ""
     lines = [
-        f"- {OPEN_MARK}{item_id}  severity={severity} kind={kind} "
+        f"- {_STATE_MARKS.get(item.get('status'), OPEN_MARK)}{item_id}  severity={severity} kind={kind} "
         f"source={_clip(safe_display(source))}"
         + (f" dedupKey={_clip(safe_display(dedup_key))}" if dedup_key else ""),
         f"  title: {title}",
     ]
+    if item.get("fixRef"):
+        lines.append(f"  fixed by: {_clip(safe_display(item['fixRef']))}")
     if isinstance(payload, str) and payload.strip():
         clean = strip_control_chars(payload)
         fence = _fence_opener(clean)

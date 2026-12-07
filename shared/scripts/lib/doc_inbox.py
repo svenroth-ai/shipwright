@@ -114,7 +114,9 @@ def _card(root: Path, bullet: Bullet, answer: str, text: str) -> str:
         dedup_key=key, match_commit=False, window_seconds=None, to_outbox=should_route_to_outbox(root))
     if new_id:
         return new_id
-    found = next((i for i in read_all_items(root) if i.get("dedupKey") == key), None)
+    same = [i for i in read_all_items(root) if i.get("dedupKey") == key]
+    # A card closed as fixed does not suppress, so one key can hold several: the newest is the one in force.
+    found = same[-1] if same else None
     if found is None:
         raise InboxError("the backlog card could not be written or found")
     return str(found["id"])
