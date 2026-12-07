@@ -1,0 +1,18 @@
+{
+  "answers": [],
+  "authorization": {
+    "call_budget": 2000,
+    "commit": "e4566f50fbd709a82b096cb6fb2a42388b48dafe",
+    "confirmed_by": "svroch",
+    "on": true,
+    "why": ""
+  },
+  "candidates": {},
+  "created_at": "2026-12-07T22:05:07.901368+00:00",
+  "findings": [],
+  "plugin": "shipwright-grade",
+  "resolved": {},
+  "sealed_at": "2026-12-07T22:05:19.142688+00:00",
+  "tree_commit": "f864dff4317bbfa90162a28e23208a3bc04d3c99",
+  "version": 1
+}
