@@ -1,0 +1,55 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-tq-grade-panel",
+    "date": "2026-12-07",
+    "unit": {
+      "status": "passed",
+      "passed": 30032,
+      "skipped": 94,
+      "total": 30126
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 709,
+      "skipped": 1,
+      "total": 710
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "justification": "No code, test or requirement text changed: the diff holds one panel record produced by an existing tool and run records, so there is no new testable behavior."
+    },
+    "surface_verification": {
+      "surface": "none",
+      "exit_code": 0,
+      "tests_run": 0,
+      "reason_code": "no-behavior-change",
+      "justification": "Data records only; no code, prompt, config or requirement text changed, so there is nothing new to start."
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-07-tq-grade-panel",
+    "commit": "d2c2255363cf4053201f2ff805dc04a45b7dfac2",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
