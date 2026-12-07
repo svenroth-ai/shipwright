@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conversion_removal_helpers import A, ONE, T, T0, Camp, git, write  # noqa: E402
 from lib import conversion_decisions  # noqa: E402
+from lib.conversion_removal_basis import deletion_problems, edit_problems  # noqa: E402
 from lib.conversion_closure import MEASURES  # noqa: E402
 
 FILE = f"{T}/test_cand_a.py"
@@ -91,5 +92,40 @@ def test_a_unit_without_its_row_is_refused_not_crashed(tmp_path):
 def test_the_check_needs_its_own_run_id(tmp_path):
     camp = Camp(tmp_path)
     write(camp.root, "x", "y")
-    for extra in ([], ["--run-id", "../x"]):
+    for extra in ([], ["--run-id", "../x"], ["--run-id", "iterate"]):
         assert camp.wave("check", "--unit", camp.branch(A, {FILE: None}), *extra).returncode == 2
+
+
+SUITE = "class SharedSuite:\n    def test_inherited(self):\n        pass\n"
+
+
+@pytest.mark.parametrize("before, after, why", [
+    ("class TestB(SharedSuite):\n    pass\n\n\ndef test_x():\n    pass\n", "", "beyond the removal"),   # an "empty" subclass that collects tests goes
+    ("class TestA:\n    def test_kept(self):\n        pass\n\n\ndef test_x():\n    pass\n",
+     "class TestA:\n    def test_kept(self):\n        pass\n\n\nclass TestA:\n    pass\n", "a second time"),   # an empty class hides one with tests
+    ("from shared import helper\n\n\ndef test_x():\n    helper()\n\n\ndef test_y():\n    pass\n", "from evil import helper\n\n\ndef test_y():\n    pass\n", "beyond"),
+    ("def test_x():\n    pass\n\n\ndef test_y():\n    pass\n", "import os\n\n\ndef test_y():\n    pass\n", "beyond"),
+])
+def test_an_edit_that_changes_more_than_the_one_test_is_seen(before, after, why):
+    found = edit_problems(before, after, "t.py::test_x")
+    assert any(why in p for p in found), found
+
+
+@pytest.mark.parametrize("before, test", [
+    ("from shared import helper\nimport os\n\n\ndef test_x():\n    helper(os)\n\n\ndef test_y():\n    pass\n", "test_x"),
+    ("class TestA:\n    def test_x(self):\n        pass\n\n\ndef test_y():\n    pass\n", "TestA::test_x"),
+])
+def test_the_plain_removal_with_its_unused_imports_or_emptied_class_passes(before, test):
+    after = "def test_y():\n    pass\n"
+    assert edit_problems(before, after, f"t.py::{test}") == []
+
+
+@pytest.mark.parametrize("rest", ["from shared import test_contract\n", "from base import TestSuite\n", "from shared import *\n", "class TestB(Suite):\n    pass\n"])
+def test_a_file_that_brings_tests_in_by_import_or_inheritance_is_not_deleted(rest):
+    assert deletion_problems(rest + "\n\ndef test_x():\n    pass\n", "t.py::test_x")
+
+
+def test_another_t0_folder_is_not_taken(tmp_path):
+    camp = Camp(tmp_path)
+    uid = camp.branch(A, {FILE: None})
+    assert camp.check(uid, "--t0-dir", "docs")[0] == 2

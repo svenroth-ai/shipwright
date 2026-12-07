@@ -32,7 +32,7 @@ __all__ = ["facts_for", "test_ids"]
 
 _SHA = re.compile(r"^[0-9a-f]{40}\Z")
 _BASES = (None, "origin/main", auth.MAIN_REF)
-_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+_RUN_ID = re.compile(r"^[a-z]+-\d{4}-\d{2}-\d{2}-[A-Za-z0-9._-]+\Z")   # a full run id: a short token would make other runs' records "its own"
 
 
 def _ancestor(root: Path, old: object, new: str) -> bool:
@@ -142,8 +142,8 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
     if not any(rel.startswith(r.rstrip("/") + "/") for r in definition["test_roots"]):
         raise Unusable(f"{test} is not under the plugin's test roots")
     t0_rel = rel_in(root, str(t0))
-    if t0_rel is None:
-        raise Unusable(f"--t0-dir {t0} is not inside {root}")
+    if t0_rel != f".shipwright/planning/campaigns/{campaign.name}-t0":
+        raise Unusable(f"--t0-dir {t0} is not the T0 folder of the campaign {campaign.name} inside {root}: a removal reads its lists from that folder only")
     base, head = _base_commit(root), collect.head_commit(root)
     base_view, head_view = open_view(root, base), open_view(root, head)
     for path, what in ((Path(a.definition), "the definition"), (root / definition["findings_file"], "the findings file"), (t0 / "weight.json", "T0's weight list")):

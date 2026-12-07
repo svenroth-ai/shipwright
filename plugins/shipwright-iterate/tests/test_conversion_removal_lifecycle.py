@@ -124,7 +124,7 @@ def _unit(root: Path, row: str, test: str, files: dict, outcome: str, cause: str
     git(root, "switch", "-q", "-C", f"wt-{row}", "main")
     data = {"row": row, "test": test, "outcome": outcome, "note": "done as the unit text says", **({"cause": cause} if cause else {})}
     record = json.dumps({"seq": 1, "items": [{"ac": "FR-01.18/AC01", "kind": "unchanged"}]}) + "\n"
-    _commit(root, {**files, f"{T0}/removed/{row}.json": json.dumps(data), f".shipwright/planning/iterate/run-{row}/ac-record.jsonl": record}, f"Wt-{row}")
+    _commit(root, {**files, f"{T0}/removed/{row}.json": json.dumps(data), f".shipwright/planning/iterate/iterate-2026-12-07-run-{row}/ac-record.jsonl": record}, f"Wt-{row}")
 
 
 def _merge(root: Path, row: str) -> None:
@@ -175,26 +175,26 @@ def test_from_t0_to_the_final_report_one_test_goes_and_one_is_left_for_later(tmp
     by_test = {test: row for row, test in rows.items()}
     goes, changes = by_test[GOES], by_test[CHANGES]
     _unit(root, goes, GOES, {f"{TESTS}/test_goes.py": None}, "removed")
-    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"iterate-2026-12-07-run-{goes}", *_args(root, definition))
     assert code == 0, out
     git(root, "switch", "-q", "main")   # main moves between the check and the merge: the orchestrator's second check asks for it
     _commit(root, {"docs/other.md": "moved\n"}, "another pull request")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", f"wt-{goes}")
-    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"iterate-2026-12-07-run-{goes}", *_args(root, definition))
     assert code == 1 and "does not contain the current main" in out, out
     git(root, "merge", "-q", "--no-edit", "main")
-    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"run-{goes}", *_args(root, definition))
+    code, out = _wave("check", "--unit", f"Wt-{goes}", "--run-id", f"iterate-2026-12-07-run-{goes}", *_args(root, definition))
     assert code == 0, out
     _merge(root, goes)
     _unit(root, changes, CHANGES, {f"{TESTS}/test_changes.py": None}, "removed")
-    code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"run-{changes}", *_args(root, definition))
+    code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"iterate-2026-12-07-run-{changes}", *_args(root, definition))
     assert code == 1, out
     refused = json.loads(out)
     assert refused["fallback_later"] and any("source changed" in r for r in refused["later_reasons"])
     git(root, "switch", "-q", "main")
     _unit(root, changes, CHANGES, {}, "later", "check_failed")
-    code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"run-{changes}", *_args(root, definition))
+    code, out = _wave("check", "--unit", f"Wt-{changes}", "--run-id", f"iterate-2026-12-07-run-{changes}", *_args(root, definition))
     assert code == 0, out
     _merge(root, changes)
 

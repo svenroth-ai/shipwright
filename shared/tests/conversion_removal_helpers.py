@@ -21,6 +21,7 @@ ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test", "GIT_COMMIT
        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 T0 = ".shipwright/planning/campaigns/dfp-acme-t0"
 DEF_FILE = "plugins/acme/conversion_definition.json"
+RUN = "iterate-2026-12-07-run-"
 A, B = f"{T}/test_cand_a.py::test_alone_a", f"{T}/test_cand_a.py::test_alone_b"
 KEEP = f"{T}/test_cand_a.py::test_zz_marked"
 ONE = pytest_file("def test_alone_a():\n    import lonely\n    assert lonely.lonely() == 2\n")
@@ -124,18 +125,18 @@ class Camp:
         data = {"row": row, "test": test, "outcome": outcome, "note": note, **({"cause": cause} if cause else {})}
         write(self.root, f"{T0}/removed/{row}.json", json.dumps(data))
         items = [{"ac": "FR-09.01/AC01", "kind": "unchanged"}] if ac is None else ac
-        write(self.root, f".shipwright/planning/iterate/run-{row}/ac-record.jsonl", json.dumps({"seq": 1, "items": items}) + "\n")
+        write(self.root, f".shipwright/planning/iterate/{RUN}{row}/ac-record.jsonl", json.dumps({"seq": 1, "items": items}) + "\n")
         self._commit(f"remove {row}")
         return f"Wt-{row}"
 
     def wave(self, *args: str) -> subprocess.CompletedProcess:
         common = ["--definition", str(self.root / DEF_FILE), "--repo-root", str(self.root), "--campaign-dir", str(self.campaign),
                   "--campaign-slug", "dfp-acme", "--t0-dir", T0, "--state", str(self.root / ".shipwright/loop_state.json")]
-        return subprocess.run([sys.executable, str(WAVE), *args, *common], capture_output=True, text=True, encoding="utf-8",
+        return subprocess.run([sys.executable, str(WAVE), args[0], *common, *args[1:]], capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, **ENV}, timeout=300)
 
     def check(self, uid: str, *extra: str) -> tuple[int, dict]:
-        done = self.wave("check", "--unit", uid, "--run-id", f"run-{uid[3:]}", *extra)
+        done = self.wave("check", "--unit", uid, "--run-id", f"{RUN}{uid[3:]}", *extra)
         return done.returncode, json.loads(done.stdout) if done.stdout.startswith("{") else {"error": done.stderr}
 
     def merge(self, uid: str) -> str:

@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import posixpath
+from collections import Counter
 
 __all__ = ["collection_doubts", "deletion_problems", "edit_problems", "fingerprint"]
 
@@ -162,13 +163,60 @@ def _without(tree: ast.Module, path: list[str]) -> ast.Module:
     return tree
 
 
-def _drop_empty_classes(body: list) -> list:
+def _prune_path(body: list, classes: list[str]) -> list:
+    """``body`` without the target's own classes once nothing is left in them. Only classes on the removed test's path, and never one with a base
+    (an "empty" subclass still collects what it inherits)."""
     out = []
     for st in body:
-        if isinstance(st, ast.ClassDef):
-            st.body = _drop_empty_classes(st.body)
-            if all(isinstance(b, ast.Pass) or (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant)) for b in st.body):
+        if classes and isinstance(st, ast.ClassDef) and st.name == classes[0]:
+            st.body = _prune_path(st.body, classes[1:])
+            plain = not st.keywords and all(isinstance(b, ast.Name) and b.id == "object" for b in st.bases)
+            if plain and all(isinstance(b, ast.Pass) or (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant)) for b in st.body):
                 continue
+        out.append(st)
+    return out
+
+
+def _doubled(body: list, prefix: str = "") -> set[str]:
+    """The names defined more than once in one scope: the later definition replaces the earlier one, tests and all."""
+    seen: set[str] = set()
+    out: set[str] = set()
+    for st in body:
+        if isinstance(st, (*_FUNCS, ast.ClassDef)):
+            if st.name in seen:
+                out.add(prefix + st.name)
+            seen.add(st.name)
+            if isinstance(st, ast.ClassDef):
+                out |= _doubled(st.body, f"{prefix}{st.name}::")
+    return out
+
+
+def _collects(st: ast.stmt, alias: ast.alias) -> bool:
+    """True when this import can itself put tests into the module (``from shared import test_x``, ``TestSuite``, ``*``)."""
+    return isinstance(st, ast.ImportFrom) and (alias.name == "*" or (alias.asname or alias.name).startswith(("test", "Test")))
+
+
+def _atom(st: ast.stmt, alias: ast.alias) -> tuple:
+    return (type(st).__name__, getattr(st, "module", None), getattr(st, "level", 0), alias.name, alias.asname)
+
+
+def _drop_imports(base: list, head: list, droppable) -> list:
+    """``base`` without the imports ``head`` no longer has, as far as each may be dropped. Nothing is ever added: an import new at HEAD stays a difference."""
+    left = Counter(_atom(st, a) for st in head if isinstance(st, (ast.Import, ast.ImportFrom)) for a in st.names)
+    out = []
+    for st in base:
+        if isinstance(st, (ast.Import, ast.ImportFrom)):
+            names = []
+            for a in st.names:
+                atom = _atom(st, a)
+                if left[atom] > 0:
+                    left[atom] -= 1
+                    names.append(a)
+                elif not droppable(st, a):
+                    names.append(a)
+            if not names:
+                continue
+            st.names = names
         out.append(st)
     return out
 
@@ -180,36 +228,41 @@ def edit_problems(base_text: str, head_text: str, test_id: str) -> list[str]:
         base, head = _parse(base_text), _parse(head_text)
     except (SyntaxError, ValueError, RecursionError):
         return ["the test file does not parse at the base or at HEAD"]
-    gone: set[str] = set()
     scope: list = base.body
     for part in path:
         node = next((n for n in scope if isinstance(n, (*_FUNCS, ast.ClassDef)) and n.name == part), None)
         if node is None:
             return [f"{test_id} is not in the base file"]
         scope = node.body
+    if (twice := _doubled(head.body) - _doubled(base.body)):
+        return [f"the change defines {sorted(twice)[0]} a second time: the later definition would hide the tests of the first"]
     gone = _names(node)
     still: set[str] = set()
     for st in head.body:
         if not isinstance(st, (ast.Import, ast.ImportFrom)):
             still |= _names(st)
 
-    def shape(tree: ast.Module) -> str:
-        tree.body = _prune_imports(_drop_empty_classes(tree.body), lambda n: n in still or n not in gone)
-        return ast.dump(tree)
+    def droppable(st: ast.stmt, alias: ast.alias) -> bool:
+        bound = (alias.asname or alias.name).split(".")[0]
+        return bound in gone and bound not in still and not _collects(st, alias) and getattr(st, "module", None) != "__future__"
 
-    if shape(_without(base, path)) != shape(head):
+    head.body = _prune_path(head.body, path[:-1])
+    base.body = _drop_imports(_prune_path(_without(base, path).body, path[:-1]), head.body, droppable)
+    if ast.dump(base) != ast.dump(head):
         return ["the test file changed beyond the removal of this test (and of imports only it used)"]
     return []
 
 
 def deletion_problems(base_text: str, test_id: str) -> list[str]:
-    """Problems when the whole file is deleted: without the test, only imports, docstrings and emptied classes may be left (no fixture, helper or setup)."""
+    """Problems when the whole file is deleted: without the test (and its own emptied class) only docstrings and imports that collect no test may be left."""
+    path = test_id.split("::", 1)[1].split("::")
     try:
-        left = _drop_empty_classes(_without(_parse(base_text), test_id.split("::", 1)[1].split("::")).body)
+        left = _prune_path(_without(_parse(base_text), path).body, path[:-1])
     except (SyntaxError, ValueError, RecursionError):
         return ["the test file does not parse at the base"]
     for st in left:
         docstring = isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant) and isinstance(st.value.value, str)
-        if not (isinstance(st, (ast.Import, ast.ImportFrom)) or docstring):
-            return [f"the file is deleted although it holds more than this test (line {st.lineno}: a helper, fixture or setting)"]
+        plain_import = isinstance(st, (ast.Import, ast.ImportFrom)) and not any(_collects(st, a) for a in st.names)
+        if not (docstring or plain_import):
+            return [f"the file is deleted although it holds more than this test (line {st.lineno}: a class, helper, fixture, setting or an import that brings tests)"]
     return []
