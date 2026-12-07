@@ -1307,6 +1307,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1b-note-panel)
 - (E) [AC125] Given an outside model is set up and a note looks like it holds a secret or personal data, when a release is made, then the note is not sent to any reviewer and waits for the operator.
   (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC126] Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.
+  (iterate-2026-12-07-b1b-note-panel)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

@@ -60,6 +60,18 @@
       ],
       "decided_by": "code",
       "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC126",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.",
+      "files": [
+        "shared/scripts/lib/doc_inbox_ledger.py",
+        "shared/scripts/lib/doc_inbox.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
     }
   ],
   "ac_decisions": [
@@ -109,11 +121,20 @@
       "answered_via": "none",
       "decided_by": "code",
       "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC126",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
     }
   ],
   "counts": {
-    "total": 5,
-    "auto": 5,
+    "total": 6,
+    "auto": 6,
     "asked": 0,
     "exempt": 0,
     "restore": 0,
@@ -134,47 +155,22 @@
   },
   "run_id": "iterate-2026-12-07-b1b-note-panel",
   "bind_id": "agent-docs--B1b@2026-12-05T21:42:18.044282+00:00",
-  "exemption_check": "tested against the current diff (94 file(s), 58 not observable)",
+  "exemption_check": "tested against the current diff (50 file(s), 39 not observable)",
   "surface": {
     "observable": true,
     "files": [
       "plugins/shipwright-changelog/scripts/lib/release_aggregate.py",
       "plugins/shipwright-changelog/skills/changelog/SKILL.md",
       "plugins/shipwright-changelog/skills/changelog/references/bullet-folding.md",
-      "plugins/shipwright-iterate/scripts/lib/conversion_extend.py",
-      "plugins/shipwright-iterate/scripts/lib/conversion_extend_panel.py",
-      "plugins/shipwright-iterate/scripts/lib/conversion_extend_removal.py",
-      "plugins/shipwright-iterate/scripts/lib/conversion_extend_units.py",
-      "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
-      "plugins/shipwright-iterate/skills/iterate/references/campaign-step-gate-hold.md",
-      "shared/prompts/plugin-conversion-rules.md",
-      "shared/scripts/lib/conversion_eligibility.py",
-      "shared/scripts/lib/conversion_eligibility_source.py",
-      "shared/scripts/lib/conversion_final.py",
-      "shared/scripts/lib/conversion_final_tests.py",
-      "shared/scripts/lib/conversion_ids.py",
-      "shared/scripts/lib/conversion_removal_basis.py",
-      "shared/scripts/lib/conversion_removal_finalize.py",
-      "shared/scripts/lib/conversion_removal_record.py",
-      "shared/scripts/lib/conversion_stops.py",
-      "shared/scripts/lib/conversion_wave.py",
-      "shared/scripts/lib/conversion_wave_collect.py",
-      "shared/scripts/lib/conversion_wave_removal.py",
       "shared/scripts/lib/doc_bullets.py",
       "shared/scripts/lib/doc_inbox.py",
-      "shared/scripts/lib/events_references.py",
-      "shared/scripts/lib/held_merge_reconciliation.py",
+      "shared/scripts/lib/doc_inbox_ledger.py",
       "shared/scripts/lib/note_panel.py",
+      "shared/scripts/lib/note_panel_screen.py",
       "shared/scripts/lib/note_panel_voices.py",
-      "shared/scripts/tools/conversion_wave.py",
-      "shared/scripts/tools/conversion_wave_final_tests.py",
-      "shared/scripts/tools/conversion_wave_inputs.py",
-      "shared/scripts/tools/conversion_wave_merge_tree.py",
-      "shared/scripts/tools/conversion_wave_test_removal.py",
-      "shared/scripts/tools/deliver_pr.py",
       "shared/scripts/tools/judge_doc_notes.py",
       "shared/scripts/tools/route_bullets.py"
     ],
-    "ignored": 58
+    "ignored": 39
   }
 }

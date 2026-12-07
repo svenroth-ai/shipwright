@@ -15,7 +15,8 @@ file), and applies ONLY answered records (answered by the operator, or at a rele
 Routing itself never fills ``answer``, and no note is lost. Nothing here raises into the release: what cannot be applied stays in the inbox, with
 a warning. An answer is bound to the note text it was given for, and its record is not overwritten
 by a release when the note changed. A record is kept after applying only
-while an ADR drop of the same run is still unaggregated (so the run still reads as documented).
+while an ADR drop of the same run is still unaggregated (so the run still reads as documented). What was
+applied stays traceable in ``routing/decided.jsonl`` (``lib.doc_inbox_ledger``).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from pathlib import Path
 
 from .atomic_write import durable_atomic_write
 from .doc_bullets import Bullet, TARGETS, bullets_dir, has_control, pending, routing_dir, visible
+from .doc_inbox_ledger import record_applied
 from .doc_inbox_text import RULES_HEADING, InboxError, add_rule_line, check_rule_text, check_section, propose, rule_text
 from .file_lock import file_lock
 from .git_blob import GitReadError, blob_at
@@ -119,7 +121,7 @@ def _card(root: Path, bullet: Bullet, answer: str, text: str) -> str:
 
 
 def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dict:
-    """Doc, then the record, then the note file: a re-run after a crash finds the line and finishes."""
+    """Doc, then the ledger and the record, then the note file: a re-run after a crash finds the line and finishes."""
     answer = record["answer"]
     entry: dict = {"file": bullet.path.name, "answer": answer}
     if answer != "delete":
@@ -137,6 +139,7 @@ def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dic
             durable_atomic_write(doc, new.encode("utf-8"))
         entry["doc"] = filename
     try:
+        record_applied(root, bullet, record)  # before the note goes: no deletion without its trace
         _write(record_path(root, bullet.path.name), {**record, "applied": True})
     except OSError as exc:
         if answer == "delete":

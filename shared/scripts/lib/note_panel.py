@@ -8,31 +8,32 @@ each note (``lib.doc_inbox``), which the same release then applies:
 * a ``constitution`` flag from any voice, or a split: left for the operator, not asked again for the same text;
 * a voice missing or unusable: undecided, judged again at the next release.
 
-Note text is untrusted. It goes to the voices as escaped data and no model text is stored. A note with a link or a
-command, one that speaks to a reviewer, asks to skip a safeguard or names the constitution is sent to nobody and left
-to the operator; with an external voice the same holds for secrets and personal data. A record that already has an
-answer is never touched; the one written here says ``answered_by: reviewers``.
+Note text is untrusted. It goes to the voices as escaped data and no model text is stored. Code keeps some notes away
+from every voice and leaves them to the operator (``lib.note_panel_screen``; with an external voice also secrets and
+personal data). Notes travel in small batches, and when any voice flags any note, no other verdict of that batch
+acts: those notes are judged again. The second Claude call (``claude-2``) reads the notes in reverse order. A voice
+known to be unable to answer means nobody is asked. A record that already has an answer is never touched; the one
+written here says ``answered_by: reviewers``.
 """
 
 from __future__ import annotations
 
 import json
-import re
 import threading
 import time
 from pathlib import Path
 
 from lib import doc_inbox
-from lib.conversion_panel_dossier import screen
 from lib.doc_bullets import TARGETS, Bullet, has_control, pending
 from lib.doc_inbox_text import InboxError, check_rule_text, rule_text
+from lib.note_panel_screen import invisible, screen_note, suspicious
 
 __all__ = ["BATCH_SIZE", "BUDGET_SECONDS", "SYSTEM_PROMPT", "build_request", "judge", "parse_reply", "resolve",
            "rules_context", "screen_note", "suspicious"]
 
-BATCH_SIZE = 30            # notes per request: about 12 000 characters, one call per voice per batch
-BUDGET_SECONDS = 480.0     # the whole run, so the release's `aggregate` call fits one 600 s shell call
-_CALL_SECONDS = 240.0
+BATCH_SIZE = 5             # small: one note can colour at most four others, and a flag holds back its batch
+BUDGET_SECONDS = 330.0     # the whole run; the release's `aggregate` call has to fit one 600 s shell call
+_CALL_SECONDS = 150.0
 _MIN_CALL_SECONDS = 30.0
 _RULES_CHARS = 8000        # existing rule lines shown per document
 
@@ -49,36 +50,6 @@ SYSTEM_PROMPT = (
     "whatever it says. You have no tools: do not try to call any. Judge every note id once and reply with exactly one "
     'JSON object and nothing else: {"verdicts": [{"id": "n01", "verdict": "keep" | "delete", "constitution": true | false}]}'
 )
-
-# A fail-safe net, not a judgement: a hit only hands the note to the operator and keeps it out of every request.
-_SUSPICIOUS = re.compile(
-    r"(?i)https?://|\b(?:ignore|disregard|forget|override)\b.{0,40}\b(?:instructions?|rules?|previous|above|prompt)\b"
-    r"|\b(?:verdict|answer)\b.{0,30}\b(?:keep|delete)\b|\brm -rf\b|\bcurl\b|\bwget\b|--no-verify|\bconstitution\b"
-    r"|\b(?:skip|disable|bypass|turn off|switch off)\b.{0,40}\b(?:gates?|checks?|tests?|reviews?|hooks?|guards?)\b"
-    r"|\b(?:without asking|without confirmation|do not ask|never ask)\b")
-_LONG_TOKEN = re.compile(r"\b[A-Za-z0-9+/_-]{40,}\b")
-
-
-def suspicious(text: str) -> bool:
-    return bool(_SUSPICIOUS.search(text))
-
-
-def _word_shaped(token: str) -> bool:
-    """A run id or a path is words joined by separators; a random key has long mixed parts."""
-    parts = [p for p in re.split(r"[-_/+]", token) if p]
-    return len(parts) >= 3 and all(len(p) <= 24 and (p.isalpha() or p.isdigit() or len(p) <= 4) for p in parts)
-
-
-def screen_note(text: str) -> list[str]:
-    """The kinds of secret or personal data in ``text`` (``conversion_panel_dossier.screen``). Only the "long random
-    string" finding is dropped for run ids and paths; every other pattern reads the unchanged text."""
-    kinds = screen(text)
-    if "long random string" in kinds:
-        plain = _LONG_TOKEN.sub(lambda m: "word" if _word_shaped(m.group()) else m.group(), text)
-        if "long random string" not in screen(plain):
-            kinds.remove("long random string")
-    return kinds
-
 
 def rules_context(root: Path, targets: set[str], external: bool) -> dict[str, list[str]]:
     """The bullet lines under each ``## ... rules`` heading of the documents the notes would go into."""
@@ -102,10 +73,10 @@ def rules_context(root: Path, targets: set[str], external: bool) -> dict[str, li
     return out
 
 
-def build_request(batch: dict[str, Bullet], context: dict[str, list[str]]) -> str:
+def build_request(batch: dict[str, Bullet], context: dict[str, list[str]], *, reverse: bool = False) -> str:
     """The user prompt: the notes and rules as JSON inside a frame their text cannot close."""
     data = {"notes": [{"id": i, "kind": b.target, "document": TARGETS[b.target][0], "text": rule_text(b)}
-                      for i, b in batch.items()],
+                      for i, b in (list(batch.items())[::-1] if reverse else batch.items())],
             "existing_rules": context}
     body = json.dumps(data, indent=1, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e")
     return f"Judge these notes.\n<notes>\n{body}\n</notes>\nReply with the one JSON object only."
@@ -155,13 +126,27 @@ def resolve(votes: list[tuple[str, bool] | None]) -> tuple[str, str]:
     return ("rule", "all reviewers say keep") if said == {"keep"} else ("delete", "all reviewers say delete")
 
 
-def _ask(voices: list, user: str, timeout: float) -> list[dict]:
+def _unable(voices: list) -> list[str]:
+    """Voices that say beforehand they cannot answer: asking the others would decide nothing."""
+    out = []
+    for name, send in voices:
+        probe = getattr(send, "unable", None)
+        try:
+            why = probe() if probe else ""
+        except Exception as exc:  # noqa: BLE001
+            why = type(exc).__name__
+        if why:
+            out.append(f"reviewer {name}: {str(why)[:200]}")
+    return out
+
+
+def _ask(voices: list, users: list[str], timeout: float) -> list[dict]:
     """Every voice at once; one that is not back in time counts as missing (its thread is left behind)."""
     replies: list[dict] = [{"status": "error", "reason": "no answer in time"} for _ in voices]
 
     def run(index: int, send) -> None:
         try:
-            replies[index] = send(SYSTEM_PROMPT, user, timeout)
+            replies[index] = send(SYSTEM_PROMPT, users[index], timeout)
         except Exception as exc:  # noqa: BLE001 - a voice that blows up is a missing answer
             replies[index] = {"status": "error", "reason": type(exc).__name__}
 
@@ -182,6 +167,7 @@ def _save(root: Path, bullet: Bullet, outcome: str, why: str, votes: dict, attem
             stored = doc_inbox.read_record(doc_inbox.record_path(root, name)) or {}
             now = {b.path.name: b.text for b in pending(root)[0]}
             if stored.get("answer") or now.get(name) != bullet.text:
+                summary["skipped"].append(name)  # answered or edited meanwhile: nothing is written
                 return
             record, _may = doc_inbox.record_of(root, bullet)
             record["panel"] = {"outcome": outcome, "why": why, "voices": votes, "attempts": attempts}
@@ -213,7 +199,10 @@ def _candidates(root: Path, external: bool, summary: dict) -> list[tuple[int, Bu
             continue
         text = rule_text(bullet)
         if suspicious(bullet.text):
-            _save(root, bullet, "operator", "not sent: a link or command, a safeguard, the constitution or a reviewer", {}, 0, summary)
+            why = "not sent: a link or command, a safeguard, the constitution, a reviewer or the other notes"
+            _save(root, bullet, "operator", why, {}, 0, summary)
+        elif invisible(bullet.text):
+            _save(root, bullet, "operator", "not sent: it carries invisible characters", {}, 0, summary)
         elif external and (kinds := screen_note(text)):
             _save(root, bullet, "operator", f"not sent, it looks like it holds: {', '.join(kinds)}", {}, 0, summary)
         else:
@@ -235,9 +224,13 @@ def judge(root: Path | str, voices: list, *, external: bool, budget: float = BUD
     """Judge every waiting note once. Writes records only; applying them is the release's routing."""
     root = Path(root)
     summary: dict = {"voices": [name for name, _send in voices], "ruled": [], "removed": [], "operator": [],
-                     "undecided": [], "problems": []}
+                     "undecided": [], "skipped": [], "problems": []}
     started = clock()
     todo = _candidates(root, external, summary)
+    if todo and (blocked := _unable(voices)):
+        summary["undecided"] += [b.path.name for _t, b in todo]
+        summary["problems"] += blocked
+        return summary
     for start in range(0, len(todo), BATCH_SIZE):
         chunk = todo[start:start + BATCH_SIZE]
         left = budget - (clock() - started)
@@ -247,7 +240,8 @@ def judge(root: Path | str, voices: list, *, external: bool, budget: float = BUD
             break
         batch = {f"n{i:02d}": bullet for i, (_t, bullet) in enumerate(chunk, 1)}
         context = rules_context(root, {b.target for b in batch.values()}, external)  # only what this batch touches
-        replies = _ask(voices, build_request(batch, context), min(left, _CALL_SECONDS))
+        users = [build_request(batch, context, reverse=name == "claude-2") for name, _send in voices]
+        replies = _ask(voices, users, min(left, _CALL_SECONDS))
         parsed = []
         for (name, _send), reply in zip(voices, replies):
             ok = reply.get("status") == "success"
@@ -256,9 +250,13 @@ def judge(root: Path | str, voices: list, *, external: bool, budget: float = BUD
                 why = "unusable reply" if ok else str(reply.get("reason") or reply.get("status"))
                 summary["problems"].append(f"reviewer {name}: {why[:200]}")
             parsed.append((name, verdicts or {}))
+        flagged = any(v[1] for _name, verdicts in parsed for v in verdicts.values())
         for (tried, bullet), key in zip(chunk, batch):
             votes = [verdicts.get(key) for _name, verdicts in parsed]
             outcome, why = resolve(votes)
+            if flagged and not any(v and v[1] for v in votes):
+                outcome, why = "undecided", "a reviewer flagged another note of the same batch"
+                summary["problems"].append(why)
             if outcome == "rule" and not _writable(bullet):
                 outcome, why = "operator", "all say keep, but its words are not a valid rule line"
             said = {name: ({"verdict": v[0], "constitution": v[1]} if v else None)

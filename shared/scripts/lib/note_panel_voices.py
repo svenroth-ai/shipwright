@@ -11,7 +11,8 @@
 
 No external voice (no route configured, external review opted out or ``doc_note_panel.external: false``): two separate
 ``claude`` calls. Exactly one: a second ``claude`` call joins, so a decision with an outside voice always has three.
-A configured voice that fails is a missing answer, never a smaller panel. A configured review gateway is a voice this
+A configured voice that fails is a missing answer, never a smaller panel. ``send.unable()``, where present, says
+beforehand why a voice cannot answer, so that no other voice is asked for nothing. A configured review gateway is a voice this
 panel cannot call, so nothing is decided until ``doc_note_panel.external`` is false.
 
 A voice is ``(name, send)`` with ``send(system, user, timeout) -> {"status", "feedback", "reason"}``.
@@ -28,7 +29,7 @@ from typing import Callable, Mapping
 from lib import external_review_default_legs as legs
 from lib.codex_review_prompt import scrubbed_env
 from lib.external_review_config import gpt_leg_provider
-from lib.external_review_opus_leg import review_claude_cli
+from lib.external_review_opus_leg import is_claude_cli_available, review_claude_cli
 from lib.external_review_routes import gpt_leg_routes
 from lib.external_review_routing import ReviewModelPolicyError, resolve_reviewer_model
 
@@ -49,6 +50,11 @@ def _claude(config: dict) -> Callable[[str, str, float], dict]:
     def send(system: str, user: str, timeout: float) -> dict:
         own = {**config, "claude_cli": {"timeout_seconds": timeout, "max_retries": 0}}
         return review_claude_cli(user, "", system, TASK, own)
+
+    def unable() -> str:
+        available, why = is_claude_cli_available()
+        return "" if available else why or "claude CLI not available"
+    send.unable = unable
     return send
 
 
@@ -113,6 +119,11 @@ def _codex(config: dict) -> Callable[[str, str, float], dict]:
             return {"status": "error", "reason": f"codex exited {done.returncode}"}
         text, why = read_codex_events(done.stdout or "", done.stderr or "")
         return {"status": "success", "feedback": text} if text else {"status": "error", "reason": why}
+
+    def unable() -> str:
+        available, why = legs.is_codex_available(env=scrubbed_env())
+        return "" if available and legs._resolve_codex_binary() else why or "codex CLI not found"
+    send.unable = unable
     return send
 
 
@@ -127,6 +138,9 @@ def _chat(config: dict, reviewer: str, route: str) -> Callable[[str, str, float]
 def _gateway(system: str, user: str, timeout: float) -> dict:
     return {"status": "error", "reason": "a review gateway cannot be used for doc notes; set doc_note_panel.external "
                                           "to false to have Claude reviewers decide"}
+
+
+_gateway.unable = lambda: _gateway("", "", 0)["reason"]
 
 
 def _external(config: dict, env: Mapping[str, str]) -> list[Voice]:

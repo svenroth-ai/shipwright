@@ -109,6 +109,9 @@ def _release_with_reviewers(root: Path, reply: str, *, exit_code: int = 0, dry_r
 
     def runner(key, argv, cwd, **opts):
         calls.append(key)
+        if key == "note-panel-status":
+            assert "--status" in argv
+            return CmdResult(key, tuple(argv), exit_code, reply)
         if key == "note-panel":
             assert opts["timeout"] == release_aggregate.PANEL_TIMEOUT and "judge_doc_notes.py" in argv[2]
             return CmdResult(key, tuple(argv), exit_code, reply)
@@ -127,7 +130,8 @@ def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_th
     code, out, calls = _release_with_reviewers(tmp_path, reply)
     assert code == 0 and calls.index("note-panel") < calls.index("decisions")
     assert any("1 doc note(s) need your decision" in n and "--needs-me" in n for n in out["notices"])
-    assert any("1 new rule(s)" in n for n in out["notices"]) and not any("wait in the doc inbox" in n for n in out["notices"])
+    assert any("1 new rule(s) [r.md]" in n and "decided.jsonl" in n for n in out["notices"])
+    assert not any("wait in the doc inbox" in n for n in out["notices"])
 
 
 @pytest.mark.covers("FR-01.11/AC124")
@@ -142,10 +146,13 @@ def test_reviewers_that_fail_never_fail_the_release(tmp_path, reply, exit_code, 
     assert code == 0 and out["status"] == "ok" and any(said in n for n in out["notices"])
 
 
-def test_the_preview_asks_no_reviewer(tmp_path):
+@pytest.mark.parametrize("enabled", [True, False])
+def test_the_preview_asks_no_reviewer_and_respects_the_switch(tmp_path, enabled):
     _waiting_note(tmp_path)
-    code, out, calls = _release_with_reviewers(tmp_path, "{}", dry_run=True)
-    assert code == 0 and "note-panel" not in calls and any("the real run asks reviewers" in n for n in out["notices"])
+    code, out, calls = _release_with_reviewers(tmp_path, json.dumps({"enabled": enabled}), dry_run=True)
+    assert code == 0 and "note-panel" not in calls and "note-panel-status" in calls
+    assert any("wait in the doc inbox" in n for n in out["notices"])
+    assert any("the real run asks reviewers" in n for n in out["notices"]) is enabled
 
 
 def test_an_agreed_note_that_routing_did_not_apply_is_not_reported_as_done(tmp_path):

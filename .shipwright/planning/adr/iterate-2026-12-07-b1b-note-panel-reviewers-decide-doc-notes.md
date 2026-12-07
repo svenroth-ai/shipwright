@@ -19,11 +19,18 @@ model that is not set up; two Claude calls when none is. A review gateway cannot
 
 - The internal voice is the tool-less Claude CLI leg, not an agent definition: the release is a script, and
   `panel-voice` cannot be spawned today.
-- A code check runs before any model: links, override wording, destructive commands, gate-skipping wording,
-  "constitution". Such a note goes to the operator and is sent to nobody.
+- A code check runs before any model, on an NFKC copy without format characters: links; wording that overrides
+  instructions, names a verdict, the constitution or the other notes, or skips a safeguard; and these commands only:
+  `rm -r/-f`, `--no-verify`, `sudo`, `chmod 777`, `git push --force/-f`, `reset --hard`, `git clean -f`,
+  `Remove-Item -Recurse`, `del/rmdir /s`, `DROP`/`TRUNCATE`, `curl`, `wget`, `iwr`, `irm`, `iex`, a pipe into a
+  shell, `powershell -enc`. A note with an invisible character (soft hyphen aside) is held back too. Such a note goes
+  to the operator and is sent to nobody. It is a net, not a guarantee.
 - Codex runs with tool features and web search off, from an empty directory with a scrubbed environment. An attempted
   tool call shows only in its log, so the event stream and the log are both checked.
-- Release notices carry counts only, never note text: the release agent has tools.
+- Release notices carry counts and note file names, never note text: the release agent has tools.
+- A release leaves one line per applied note in `routing/decided.jsonl`, because the note and its record are removed.
+- Batches of five; a constitution flag on any note holds back every other verdict of its batch.
+- 330 s reviewer budget inside a 400 s limit, so the release call keeps headroom in one 600 s shell call.
 
 ## Review findings
 
@@ -48,8 +55,21 @@ Rejected with reason:
 - escalating to the operator after repeated failures, or capping rules per release: the unit spec says retry and
   names no cap
 
+## Internal code and doubt review (fix round)
+
+One high finding and several medium ones, all fixed: no committed trace of what reviewers did; too little time headroom;
+one note able to steer its neighbours; two identical Claude calls; invisible characters; a narrow command net; and the
+low ones on asking when a voice cannot answer, uncounted skipped notes and the preview ignoring the switch.
+
+Not done: killing the whole process tree of a CLI voice on timeout (no existing helper takes the input and environment
+the call needs, and the Claude call lives in the shared review leg), and the private-name imports and duplicate helper
+noted as low.
+
 ## Known limits
 
+- Two Claude calls are one model sampled twice. Reverse order lowers, and does not remove, the shared bias; a batch of
+  one note has no order to change.
+- The code net does not catch paraphrases, other commands or look-alike letters from other alphabets.
 - CLI flags and agent behaviour were verified by probes (Claude CLI 2.1.337, codex-cli 0.171.0), not against current
   documentation: the fetch agent is not allowed from a runner.
 - A new Codex start notice would discard its answers, which leaves notes undecided.

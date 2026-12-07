@@ -20,13 +20,14 @@ stderr naming the disagreement, and stays an operator action, never a retry.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Sequence
 
 from . import release_paths, release_runstate, release_upgrade_notes
 from .release_runner import Recorder, uv_script
 
-PANEL_TIMEOUT = 540  # above the reviewers' own 480 s budget
+PANEL_TIMEOUT = 400  # above the reviewers' own 330 s budget (uv startup included), well inside one 600 s shell call
 FALLBACK_RUN_ID = "release-fallback"  # fixed, so a cherry-picked bullet sorts after the iterate drops of its category on every run
 
 
@@ -46,18 +47,25 @@ def _kept_drops(stdout: str) -> dict[str, Any]:
     return {}
 
 
-def _judge(rec: Recorder, shared: Path, root: Path) -> dict[str, Any] | None:
-    """Ask the reviewers about the waiting notes. ``None`` when no note waits; never fails the release."""
+def _judge(rec: Recorder, shared: Path, root: Path, *, preview: bool = False) -> dict[str, Any] | None:
+    """Ask the reviewers about the waiting notes (a preview only asks whether they are switched on). ``None`` when no
+    note waits; never fails the release."""
     if not any((root / ".shipwright/agent_docs/decision-drops/bullets").glob("*.md")):
         return None
-    done = rec.run("note-panel", uv_script(shared / "scripts/tools/judge_doc_notes.py", "--project-root", str(root), "--json"),
-                   timeout=PANEL_TIMEOUT)
+    done = rec.run("note-panel-status" if preview else "note-panel",
+                   uv_script(shared / "scripts/tools/judge_doc_notes.py", "--project-root", str(root),
+                             "--status" if preview else "--json"), timeout=PANEL_TIMEOUT)
     info = _json(done.stdout.strip().splitlines()[-1] if done.stdout.strip() else "")
     return info if done.exit == 0 and "enabled" in info else {"failed": done.exit}
 
 
+def _names(files: list) -> str:
+    """Note file names for a notice (a name is the target and run, never note text)."""
+    return ", ".join(re.sub(r"[^A-Za-z0-9._-]", "?", str(f)) for f in files) or "none"
+
+
 def _panel_notices(panel: dict[str, Any] | None, cli: str, applied: list) -> list[str]:
-    """What the reviewers did, in counts: note text never goes into a release's output."""
+    """What the reviewers did, by count and file name: note text never goes into a release's output."""
     if panel is None or panel.get("enabled") is False:
         return []
     if "failed" in panel:
@@ -70,8 +78,9 @@ def _panel_notices(panel: dict[str, Any] | None, cli: str, applied: list) -> lis
     if len(ruled) + len(removed) < len(decided):
         out.append(f"{len(decided) - len(ruled) - len(removed)} doc note(s) the reviewers agreed on were not applied and still wait")
     if ruled or removed:
-        out.append(f"doc notes: the reviewers ({', '.join(panel.get('voices') or [])}) agreed on {len(ruled)} new rule(s) and "
-                   f"{len(removed)} removal(s); check the changes to conventions.md / architecture.md in this release")
+        out.append(f"doc notes: the reviewers ({', '.join(panel.get('voices') or [])}) agreed on {len(ruled)} new rule(s) "
+                   f"[{_names(ruled)}] and {len(removed)} removal(s) [{_names(removed)}]; check this release's changes to "
+                   "conventions.md / architecture.md. Each is recorded in .shipwright/agent_docs/decision-drops/routing/decided.jsonl")
     if panel.get("operator"):
         out.append(f"{len(panel['operator'])} doc note(s) need your decision; the release does not wait for them. "
                    f"See them: uv run \"{cli}\" --project-root . --list --needs-me")
@@ -93,10 +102,10 @@ def _routing(stdout: str, shared: Path, panel: dict[str, Any] | None = None, *, 
                 return {"notices": ["the doc inbox summary of this release could not be read; see route_bullets.py --list"]}
             notices = [f"doc inbox: {warning}" for warning in info.get("warnings") or []]
             cli = (shared / "scripts/tools/route_bullets.py").as_posix()
-            judged = _panel_notices(panel, cli, info["applied"])
+            judged = [] if preview else _panel_notices(panel, cli, info["applied"])
             notices += judged
             if info["pending"] and not judged:
-                judged_later = "the real run asks reviewers about them; " if preview else ""
+                judged_later = "the real run asks reviewers about them; " if preview and (panel or {}).get("enabled") else ""
                 notices.append(f"{len(info['pending'])} note(s) wait in the doc inbox; {judged_later}the release does not wait for them. "
                                f"See them: uv run \"{cli}\" --project-root . --list")
             if notices:
@@ -166,6 +175,6 @@ def aggregate(rec: Recorder, plugin_root: Path, *, version: str, dry_run: bool =
         preview = rec.run("decisions-dry", uv_script(
             tools / "aggregate_decisions.py", "--project-root", str(root), "--dry-run")).stdout.strip()
         out["decisions_preview"] = {"summary": preview, **_kept_drops(preview)}
-        out.update(_routing(preview, shared, preview=True))
+        out.update(_routing(preview, shared, _judge(rec, shared, root, preview=True), preview=True))
     out["commands"] = rec.as_json()
     return done.exit, out

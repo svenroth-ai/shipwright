@@ -49,6 +49,16 @@
     "shared/scripts/lib/note_panel.py",
     "shared/scripts/tools/judge_doc_notes.py"
    ]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC126",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.",
+   "files": [
+    "shared/scripts/lib/doc_inbox_ledger.py",
+    "shared/scripts/lib/doc_inbox.py"
+   ]
   }
  ]
 }

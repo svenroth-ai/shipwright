@@ -4,12 +4,13 @@
 # ///
 """Have independent reviewers decide the waiting doc notes; the release applies what they agree on.
 
-    judge_doc_notes.py --project-root . [--json] [--budget-seconds 480]
+    judge_doc_notes.py --project-root . [--json] [--budget-seconds 330] [--status]
 
 Run by ``release.py aggregate`` when notes wait. It writes answers into the notes' routing records only
 (``lib/note_panel.py``); it edits no document. Off switch: ``SHIPWRIGHT_NOTE_PANEL=off`` or
 ``{"doc_note_panel": {"enabled": false}}`` in the project's iterate config; ``"external": false`` there keeps the
-note texts away from outside models. Exit 0 = ran (or switched off),
+note texts away from outside models. ``--status`` only says whether it is switched on (``{"enabled": ...}``) and asks
+nobody. Exit 0 = ran (or switched off),
 1 = it could not run, 2 = usage. The release goes on whatever the code is.
 """
 
@@ -72,9 +73,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--project-root", default=".")
     p.add_argument("--json", action="store_true")
     p.add_argument("--budget-seconds", type=float, default=note_panel.BUDGET_SECONDS)
+    p.add_argument("--status", action="store_true")
     a = p.parse_args(argv)
     ensure_utf8_stdout()
     try:
+        if a.status:
+            print(json.dumps({"enabled": not switched_off(project_config(Path(a.project_root).resolve()))}))
+            return 0
         out = run(a.project_root, budget=a.budget_seconds)
     except LayoutError as exc:  # two copies of a settings file: nobody is asked, the message is the fix
         print(f"ERROR: the doc note reviewers did not run: {visible(exc)}", file=sys.stderr)
@@ -86,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(out))
     else:
         print(f"reviewers {', '.join(out['voices'])}: {len(out['ruled'])} rule(s), {len(out['removed'])} removed, "
-              f"{len(out['operator'])} for the operator, {len(out['undecided'])} undecided")
+              f"{len(out['operator'])} for the operator, {len(out['undecided'])} undecided, {len(out['skipped'])} skipped")
         for problem in out["problems"]:
             print(f"- {problem}")
     return 0
