@@ -97,6 +97,8 @@ def check(facts: dict) -> dict:
     for path in sorted(facts["changed"]):
         if removed and path == own_file:
             continue
+        if facts["changed"][path] == "D" and path.startswith(".shipwright/agent_docs/iterates/") and path.endswith(".json"):
+            continue   # finalizing a run deletes the oldest iterate entries (retention)
         if not path_allowed(path, row_rel=facts["row_rel"], protected=facts["protected"], bloat_rel=facts["bloat_rel"], run_id=facts["run_id"],
                             worktree_key=facts["worktree_key"], finalize_logs=facts["finalize_logs"]):
             out.append(f"{path}: a test-removal unit may not change this file")

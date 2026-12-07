@@ -168,3 +168,12 @@ def test_an_event_drop_keyed_by_the_units_worktree_and_the_runs_spec_may_come_al
     assert camp.check(uid)[0] == 0
     other = camp.branch(A, {FILE: None, ".shipwright/events/drops/campaign-dfp-acme--Wt-T-99--ab--cd.jsonl": "{}\n"})
     assert camp.check(other)[0] == 1
+
+
+def test_finalizing_may_delete_old_iterate_entries_but_not_edit_them(tmp_path):
+    old = ".shipwright/agent_docs/iterates/iterate-2026-01-01-old.json"
+    camp = Camp(tmp_path)
+    camp.on_main({old: "{}\n"})
+    assert camp.check(camp.branch(A, {FILE: None, old: None}))[0] == 0
+    code, out = camp.check(camp.branch(A, {FILE: None, old: '{"x": 1}\n'}))
+    assert code == 1 and any(old in r for r in out["refusals"])
