@@ -17,6 +17,8 @@ A unit that does not remove the test commits only the row, ``outcome: later`` wi
 
 from __future__ import annotations
 
+import re
+
 from lib.conversion_stops import fr_of
 from lib.conversion_wave import bloat_problems
 
@@ -38,7 +40,7 @@ def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str
     plan = f".shipwright/planning/iterate/{run_id.removeprefix('iterate-')}"
     if path in (f"{plan}.md", f"{plan}-miniplan.md", f".shipwright/planning/iterate/{run_id}.md", f".shipwright/planning/iterate/{run_id}-miniplan.md"):
         return True   # the spec and mini-plan a run writes when it is classified medium or higher
-    if path.startswith(f".shipwright/events/drops/{worktree_key}--"):
+    if re.match(rf"\.shipwright/events/drops/{re.escape(worktree_key)}(-a\d+)?--[^/]*\Z", path):   # a retried unit's worktree ends in -a<N>
         return path.endswith(".jsonl")   # an event written without a run id is keyed by the unit's worktree, and F11 commits it
     name = path.rsplit("/", 1)[-1]
     own = name.startswith((f"{run_id}_", f"{run_id}.", f"{run_id}--")) or (

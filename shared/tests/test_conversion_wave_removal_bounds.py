@@ -163,7 +163,7 @@ def test_two_removals_of_the_last_two_tests_of_a_module_cannot_both_merge(tmp_pa
 def test_an_event_drop_keyed_by_the_units_worktree_and_the_runs_spec_may_come_along(tmp_path):
     camp = Camp(tmp_path)
     row = camp.rows[A]
-    uid = camp.branch(A, {FILE: None, f".shipwright/events/drops/campaign-dfp-acme--Wt-{row}--ab--cd.jsonl": "{}\n",
+    uid = camp.branch(A, {FILE: None, f".shipwright/events/drops/campaign-dfp-acme--Wt-{row}--ab--cd.jsonl": "{}\n", f".shipwright/events/drops/campaign-dfp-acme--Wt-{row}-a1--ab--cd.jsonl": "{}\n",
                           f".shipwright/planning/iterate/2026-12-07-run-{row}.md": "# spec\n"})
     assert camp.check(uid)[0] == 0
     other = camp.branch(A, {FILE: None, ".shipwright/events/drops/campaign-dfp-acme--Wt-T-99--ab--cd.jsonl": "{}\n"})
