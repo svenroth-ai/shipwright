@@ -1,0 +1,106 @@
+{
+ "close_fences": [
+  {
+   "after": "│   └── shipwright-adopt/             # Brownfield onboarding (analyze existing repos)",
+   "count": 2
+  }
+ ],
+ "duplicates": [
+  {
+   "stub": "ADR-009",
+   "of": "ADR-001",
+   "evidence": "Same title and body text; only the recorded commit hash differs. Brief 6c-4: the older number stays.",
+   "keep": [
+    "- **Commit**: `87dbf72a8614bcf85ab28c2793517800fa907450`"
+   ]
+  },
+  {
+   "stub": "ADR-010",
+   "of": "ADR-002",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-011",
+   "of": "ADR-003",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-012",
+   "of": "ADR-004",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-013",
+   "of": "ADR-005",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-014",
+   "of": "ADR-006",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-015",
+   "of": "ADR-007",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-016",
+   "of": "ADR-008",
+   "evidence": "Same title and body text, line for line. Brief 6c-4: the older number stays."
+  },
+  {
+   "stub": "ADR-088",
+   "of": "ADR-077",
+   "evidence": "Same title, date and Run-ID sub_iterate-20260525-211635-B8; 088 is a shortened second record of 077.",
+   "paraphrase": "A shortened rewording of ADR-077: same date, Run-ID, commit field and subject; its Details link is one of the two ADR-077 names."
+  },
+  {
+   "stub": "ADR-311",
+   "of": "ADR-309",
+   "evidence": "Identical body, Run-ID iterate-2026-07-08-ss5-resumability."
+  }
+ ],
+ "links": [
+  {
+   "old": "ADR-403",
+   "new": "ADR-536",
+   "evidence": "536: 'DEFAULT_MODEL is now HAIKU_MODEL = anthropic/claude-haiku-5.5'; pr_review_openrouter.py agrees."
+  },
+  {
+   "old": "ADR-523",
+   "new": "ADR-731",
+   "evidence": "731: 'Bumped gpt-6.1-sol to gpt-6.2-sol ... Same mechanical bump as ADR-523'; external_review.json pins gpt-6.2-sol."
+  },
+  {
+   "old": "ADR-019",
+   "new": "ADR-030",
+   "evidence": "030: 'Retire hook_installer.py', the writer whose output shape 019 decided; the module is gone."
+  },
+  {
+   "old": "ADR-054",
+   "new": "ADR-346",
+   "evidence": "054 resolves the decision-drop folder to the main repo and rejects tracking it; 346 tracks it and writes into the calling worktree (write_decision_drop.drop_dir)."
+  },
+  {
+   "old": "ADR-115",
+   "new": "ADR-216",
+   "evidence": "115 only chose where the plugin-sync triage item is written; 216 removed that producer."
+  },
+  {
+   "old": "ADR-149",
+   "new": "ADR-160",
+   "evidence": "149 is a stopgap that defers the producer-side campaign status fix; 160 ships that fix."
+  },
+  {
+   "old": "ADR-488",
+   "new": "ADR-506",
+   "evidence": "488 only records that the scheduler design is deferred and changes no code; 506 flips the campaign loop to concurrent waves."
+  },
+  {
+   "old": "ADR-702",
+   "new": "ADR-744",
+   "evidence": "702 adds the pilot's inventory checker 'retired at P7'; 744 retires the inventory checks."
+  }
+ ]
+}

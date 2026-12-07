@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-a3-adr-repair",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T06:16:26.726351+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T05:49:22.313188+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case | Severity: medium** — The \"no two entries with identical bodies\" test will flag the stubs themselves if two stubs happen to render identically (e.g., two different ADRs both superseded by the same original, with identical bodies). The test needs to either exclude stub-format entries or compare only non-stub entries, otherwise it fails on the tool's own output.\n- **Category: risk | Severity: medium** — 115 files reference ADR-001..008 and G3/F3 must stay green, but references to 009..016 from outside the log (docs, code comments, other ADRs' \"Superseded-by\" links) aren't addressed. The plan should include a grep/sweep for inbound references to the removed/superseded numbers before applying, so a dangling reference is caught in the same diff rather than by a later audit.\n- **Category: edge-case | Severity: medium** — The chain marking (397→400→403→507→523→731, then subject sweep) can create transitive chains where a later entry is already a stub; `mark_superseded` on an already-superseded entry needs defined behavior (skip, error, or merge links). Decide and test it.\n- **Category: risk | Severity: low** — \"A release appending entries before the merge\" is listed as a risk with \"run the tool again\" as mitigation, but the plan file records every change with evidence — re-running after new entries means the plan and applied state can diverge. State whether the plan file is regenerated or reconciled on re-run.\n- **Category: edge-case | Severity: low** — CRLF: the tool refreshes \"both indexes\" and writes the log once under the lock. Confirm the writer preserves the log's CRLF and the indexes' native line endings; a mixed-ending write is the classic failure of a scripted rewrite of a 1.3 MB file.\n- **Category: dependency | Severity: low** — `docs/hooks-and-pipeline.md` must be updated in the same diff per the acceptance criteria; the mini-plan mentions \"the two docs that list writers and maintainer tools\" — make sure hooks-a […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** high  \n   **Finding.** The plan does not say how the tool distinguishes later copies from retained entries. An ADR number alone can select the wrong occurrence when a number appears more than once. A repeat run after a merge could also apply reviewed edits to entries whose bodies changed.  \n   **Suggestion.** Identify each edit by ADR number, expected occurrence, and expected body digest. Validate the entire plan under the decision-log lock before writing. Accept an exact already-applied result as a no-op and stop on any other mismatch.\n\n2. **Category** risk · **Severity** medium  \n   **Finding.** A single log write followed by two index refreshes can leave the indexes inconsistent if a refresh fails. Reusing `mark_superseded` also requires checking whether it writes or acquires the same lock independently.  \n   **Suggestion.** Confirm that `mark_superseded` can stage edits within the repair’s lock and write lifecycle. Validate the staged log before replacing it, use the existing index rebuild path, and test that a rerun repairs stale indexes after an interrupted refresh.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding.** The mini-plan names F2 and F3 but leaves G3 implicit. It also omits the A2 flag prerequisite, verification of the named chain, the recorded Opus review cascade, and F11. The PR’s unsure list is mentioned without a completion check.  \n   **Suggestion.** Add these to the apply checklist. Verify that every repaired stub still resolves through the existing readers, that every link in `397→400→403→507→523→731` carries the A2 flag and cites evidence, and that the PR contains the unsure list. Name `docs/hooks-and-pipeline.md` explicitly and include its writer update in the same diff.\n\n4. **Category** approach · **Severity** low  \n   **Finding.** Repeatability justifies scripting the repair, but a general-purpose plan parser and permanent maintainer command would add a maintenance surfa […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T06:45:07.874591+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c",
+      "reviewer_notes": "The medium of pass 1 (ADR-009 commit hash lost) and both lows are fixed; stub_duplicate refuses a line only the copy has unless the plan keeps it or names a paraphrase. No open or new findings."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-iterate/tests/test_hooks_json_registration.py",
+          "line": 51,
+          "finding": "Claim under doubt: The follow-up to re-point the ADR-019 comment will be done. — It is written only in the iterate spec; no unit owns it. Disposition: listed in the campaign's final report for a decision there.",
+          "suggestion": "Re-point the comment to ADR-030.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T06:45:08.014813+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": "diff (missing)",
+          "line": null,
+          "finding": "Spec item 2 says the plan with the evidence of every pair lives at `iterate-2026-12-07-a3-adr-repair/repair-plan.json`, and the plan review dispositions lean on it (\"an already-applied stub is recognised by its field\", \"validate the plan: already so\"). The diff contains neither the plan file nor any test or fixture pinning it. The tests use their own inline `_PLAN`, so nothing in the tree verifies that the plan actually applied to this log contains the 11 marked pairs and the evidence strings shown in the spec.",
+          "suggestion": "commit `repair-plan.json` (with the evidence per pair) and, if the 11 pairs matter, add a live-repo test that runs `apply_plan` on the real log in dry-run mode and asserts it reports zero changes (i.e. the committed log equals the plan applied to the pre-repair log).  2. Category: bug | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "scripts/repair_decision_log.py:~140-150 (`main`)",
+          "line": null,
+          "finding": "rebuild_decision_log_index(root)` runs outside the `try` and outside the file lock. If it raises after `write_log` succeeded, the process exits with a traceback while the log is already written but the index is stale — a half-applied state that the \"refused, nothing written\" contract does not cover.",
+          "suggestion": "move the rebuild inside the locked/try block, or at least wrap it so a rebuild failure is reported as an explicit partial-apply state rather than an unhandled crash.  3. Category: spec | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4789,
+          "finding": "The plan-stage disposition says \"No docs page for it: accepted (guide unchanged; the writer matrix names it)\", but the diff edits the guide's writer matrix row for `decision_log.md` to name the tool. The edit itself is accurate and harmless, but it contradicts the recorded disposition.",
+          "suggestion": "Either record the disposition change (matrix row counts as the \"writer matrix names it\" clause, in which case this is fine) or revert the row; don't leave the two in conflict silently.  4. Category: test | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "shared/tests/test_repair_decision_log.py:~160-168 (`test_no_two_entries_of_this_repo_have_identical_bodies`)",
+          "line": null,
+          "finding": "The stub-skip heuristic (\"all body lines start with Status/Superseded-by/Date\") is exactly the shape the tool writes, so if a future stub format gains one more field line (e.g. a `Commit:` line), real duplicates of stubs would silently re-enter the identical-body population — or conversely, a genuine full entry whose body happens to consist only of those three fields would be excluded. The AC is \"no two entries have identical bodies\"; the carve-out is unbounded.",
+          "suggestion": "Instead of shape-guessing, assert stub-ness directly from parsed fields (e.g. `e.title.startswith(\"duplicate of\")` or `superseded_by` set and no Context/Decision sections), which is what the tool actually produces.  5. Category: edge-case | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "scripts/repair_decision_log.py:~100 (`link`)",
+          "line": null,
+          "finding": "If the successor entry already carries a `- Supersedes:` line naming a different ADR, `link` inserts a second `Supersedes:` line. Whether the parser folds multiple `Supersedes:` lines into the tuple is not exercised by any test, so the \"mark an existing pair on both sides\" path is only proven for successors with no prior supersedes marker (true of all 11 real pairs in the diff, but a rerun with an amended plan could hit it).",
+          "suggestion": "Add a test where the successor already supersedes another ADR, and confirm the parse yields both refs (or refuse the plan if the parser takes only one).  Notes on what is sound: the dry-run/refused-plan/nothing-written contract is correctly implemented (all steps run on an in-memory string before any write); the exception handler in `main` cannot leave a partially-written log; idempotency of a second `--apply` and the fence-close, stub, and link steps are behaviorally tested, including error paths and the 11 real-pair edits in `decision_log.md` (all 11 `Superseded-by`/`Supersedes` pairs are present in the diff, matching the spec's marked list). CRLF preservation is asserted. The stubs correctly drop `Run-ID` lines (ADR-088, ADR-311), satisfying the WebUI \"each decision once\" requirement. No security concerns: the tool reads only the plan file and the log, refuses on any mismatch, and is not shipped.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `scripts/repair_decision_log.py",
+          "line": 133,
+          "finding": "The diff omits the reviewed `repair-plan.json`. The CLI requires a plan, so a maintainer cannot replay the repair or inspect the evidence for the 11 supersession pairs from this change.",
+          "suggestion": "Include the plan at the specified path and verify that applying it to the pre-change log produces the committed log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `scripts/repair_decision_log.py",
+          "line": 48,
+          "finding": "Malformed but valid JSON can escape the CLI’s refusal path. A top-level `null` reaches `sorted(None)`, and `{\"links\": null}` attempts to iterate over `None`. Both raise an uncaught `TypeError` and skip the promised refusal message. A count of `1.5` is silently truncated to `1` and can authorize an edit.",
+          "suggestion": "Validate the top-level object, section arrays, required string fields, and positive integer counts before applying any steps. Report invalid values through `PlanError`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "line — `scripts/repair_decision_log.py",
+          "line": 76,
+          "finding": "If a fence anchor is the final line and has no terminating newline, the tool appends the backticks to the anchor itself. It reports a change even though the fenced block remains open, and the next run refuses because the anchor no longer matches.",
+          "suggestion": "Put the closing fence on its own line using the surrounding newline convention, and test applying the same plan twice to a log with an unterminated final line.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_repair_decision_log.py",
+          "line": 172,
+          "finding": "The repository-level test checks status and successor fields but never checks that the ten duplicates are actually stubs. A full ADR body with those two fields would pass this test, and a shortened duplicate such as ADR-088 could also pass the identical-body check.",
+          "suggestion": "Assert the stub title and allowed body fields for all ten entries, including the absence of `Run-ID`.  Overall assessment: Ship-with-fixes. Include the reviewed plan and fix the CLI edge cases before merging. The supplied diff leaves the PR-body requirement and the F1–F4/G3 audit results unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T05:49:22.478562+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Category: spec | Severity: medium**\n- File: diff (missing)\n- Finding: Spec item 2 says the plan with the evidence of every pair lives at `iterate-2026-12-07-a3-adr-repair/repair-plan.json`, and the plan review dispositions lean on it (\"an already-applied stub is recognised by its field\", \"validate the plan: already so\"). The diff contains neither the plan file nor any test or fixture pinning it. The tests use their own inline `_PLAN`, so nothing in the tree verifies that the plan actually applied to this log contains the 11 marked pairs and the evidence strings shown in the spec.\n- Suggestion: commit `repair-plan.json` (with the evidence per pair) and, if the 11 pairs matter, add a live-repo test that runs `apply_plan` on the real log in dry-run mode and asserts it reports zero changes (i.e. the committed log equals the plan applied to the pre-repair log).\n\n**2. Category: bug | Severity: low**\n- File: scripts/repair_decision_log.py:~140-150 (`main`)\n- Finding: `rebuild_decision_log_index(root)` runs outside the `try` and outside the file lock. If it raises after `write_log` succeeded, the process exits with a traceback while the log is already written but the index is stale — a half-applied state that the \"refused, nothing written\" contract does not cover.\n- Suggestion: move the rebuild inside the locked/try block, or at least wrap it so a rebuild failure is reported as an explicit partial-apply state rather than an unhandled crash.\n\n**3. Category: spec | Severity: low**\n- File: docs/hooks-and-pipeline.md:4789\n- Finding: The plan-stage disposition says \"No docs page for it: accepted (guide unchanged; the writer matrix names it)\", but the diff edits the guide's writer matrix row for `decision_log.md` to name the tool. The edit itself is accurate and harmless, but it contradicts the recorded disposition.\n- Suggestion: Either record the disposition change (matrix row counts as the \"writer matrix names it\" clause, in which case this is fin […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line** — `scripts/repair_decision_log.py:133`  \n  **Finding:** The diff omits the reviewed `repair-plan.json`. The CLI requires a plan, so a maintainer cannot replay the repair or inspect the evidence for the 11 supersession pairs from this change.  \n  **Suggestion:** Include the plan at the specified path and verify that applying it to the pre-change log produces the committed log.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line** — `scripts/repair_decision_log.py:48`  \n  **Finding:** Malformed but valid JSON can escape the CLI’s refusal path. A top-level `null` reaches `sorted(None)`, and `{\"links\": null}` attempts to iterate over `None`. Both raise an uncaught `TypeError` and skip the promised refusal message. A count of `1.5` is silently truncated to `1` and can authorize an edit.  \n  **Suggestion:** Validate the top-level object, section arrays, required string fields, and positive integer counts before applying any steps. Report invalid values through `PlanError`.\n\n- **Category:** edge-case  \n  **Severity:** medium  \n  **File:line** — `scripts/repair_decision_log.py:76`  \n  **Finding:** If a fence anchor is the final line and has no terminating newline, the tool appends the backticks to the anchor itself. It reports a change even though the fenced block remains open, and the next run refuses because the anchor no longer matches.  \n  **Suggestion:** Put the closing fence on its own line using the surrounding newline convention, and test applying the same plan twice to a log with an unterminated final line.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line** — `shared/tests/test_repair_decision_log.py:172`  \n  **Finding:** The repository-level test checks status and successor fields but never checks that the ten duplicates are actually stubs. A full ADR body with those two fields would pass this test, and a shortened duplicate such as ADR-088 could also pass the identi […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T06:45:07.735438+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3270d49c09f2abea9cc595519d15862d4b9cb81c",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC115",
+          "verdict": "matches",
+          "diff_location": "scripts/repair_decision_log.py:127",
+          "reason": "The index renderer is unchanged; the regenerated index lists only entries in force.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T05:49:22.633439+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T05:49:22.773414+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
