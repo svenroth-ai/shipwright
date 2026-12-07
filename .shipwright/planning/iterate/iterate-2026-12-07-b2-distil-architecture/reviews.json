@@ -105,29 +105,63 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/adr/iterate-2026-12-07-b2-distil-architecture.md",
+          "line": 92,
+          "finding": "One count says 325 judged deletes; it is 326.",
+          "suggestion": "Change 325 to 326.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T15:50:41.813327+00:00",
-      "disposition": "The campaign orchestrator's brief for unit B2 assigns the spec, code and doubt cascade to its 3f-bis step before any merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T16:57:18.529206+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1e1bd4c5659c49c2acef96eb139442a6b729a796",
+      "reviewer_notes": "Round 1 found three mediums and three lows; all closed at 1e1bd4c56. For B3: check --base scans dead ADR pointers over the whole doc, not only selected sections."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/agent_docs/decision-drops/iterate-2026-12-07-b2-distil-architecture_001.json",
+          "line": 8,
+          "finding": "Claim under doubt: The merge=text exception is recorded where agents look for decisions — This run's decision drop does not mention it and still says two scripts; the ADR note, hooks doc and .gitattributes comment do.",
+          "suggestion": "B3 records the override in its own decision drop.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 1045,
+          "finding": "Claim under doubt: Nothing else depends on architecture.md auto-merging — hooks-and-pipeline.md near line 1045 still states the general rule; the exception follows a few lines below.",
+          "suggestion": "Optional wording in B3.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T15:50:41.980071+00:00",
-      "disposition": "The campaign orchestrator's brief for unit B2 assigns the spec, code and doubt cascade to its 3f-bis step before any merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T16:57:18.650310+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1e1bd4c5659c49c2acef96eb139442a6b729a796"
     },
     "external_code": {
       "review_type": "external_code",
@@ -238,16 +272,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T15:50:41.658032+00:00",
-      "disposition": "The campaign orchestrator's brief for unit B2 assigns the spec, code and doubt cascade to its 3f-bis step before any merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T16:57:18.410291+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1e1bd4c5659c49c2acef96eb139442a6b729a796"
     },
     "plan_internal": {
       "review_type": "plan_internal",
