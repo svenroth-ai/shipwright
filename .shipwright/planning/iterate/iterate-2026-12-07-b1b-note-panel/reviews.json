@@ -122,16 +122,37 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/note_panel_voices.py",
+          "line": 157,
+          "finding": "Claim under doubt: two independent internal reviewers judge without outside models — Two Claude calls are one model sampled twice; operator judgement call, documented in Known limits.",
+          "suggestion": "Ask the operator whether deletions should then come to them (final report).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/doc_inbox_ledger.py",
+          "line": 20,
+          "finding": "Claim under doubt: decided.jsonl is merge-safe — Two release branches could conflict; optional merge=union entry.",
+          "suggestion": "Optional follow-up.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T12:34:12.842420+00:00",
-      "disposition": "campaign brief: spec, code and doubt reviews are run by the orchestrator (3f-bis)",
-      "recorded_by": "none",
+      "completed_at": "2026-12-07T15:09:16.658447+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "444bb9c3d48f127d880292e5b60a39893226e994"
     },
     "external_code": {
       "review_type": "external_code",
