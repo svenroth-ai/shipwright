@@ -7,7 +7,8 @@ enrichment unless the user *also* passes ``--allow-network-private`` — so a
 private repo can never silently leak just because the network switch was on.
 
 One exception (FR-01.18/AC08): learning the visibility takes one question that
-names ``owner/repo``, sent on ``--allow-network`` alone.
+names ``owner/repo``. It needs enrichment to be requested (``--allow-network``,
+or by default for a typed github.com address), never ``--allow-network-private``.
 
 The policy also accumulates a provenance log of *exactly which* enrichments left
 the machine (:meth:`NetworkPolicy.record`), which the report stamps.
