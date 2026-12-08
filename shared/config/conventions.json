@@ -423,10 +423,10 @@
         {
           "id": "defect-test-seen-failing",
           "tier": "always",
-          "text_hash": "180de0d44a13",
+          "text_hash": "0a0f0f4927b0",
           "enforcement": "prompt-only (judgement)",
           "mechanism": [],
-          "note": "Whether a test would catch the defect it names needs the defect put back by hand."
+          "note": "Whether a test fails for the defect it names needs the fix taken out by hand."
         },
         {
           "id": "never-weaken-rls",

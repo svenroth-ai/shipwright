@@ -1,3 +1,3 @@
-{"items": [{"kind": "add", "ac": "FR-01.11.AC129", "owner_fr": "FR-01.11",
-  "new_text": "Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to show that a test written for a defect fails with the defect put back before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.",
+{"items": [{"kind": "add", "ac": "FR-01.11.AC134", "owner_fr": "FR-01.11",
+  "new_text": "Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to see a test written for a defect fail without the fix and pass with it before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.",
   "files": ["shared/constitution.md"]}]}

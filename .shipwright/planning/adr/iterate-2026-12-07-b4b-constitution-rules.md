@@ -7,9 +7,18 @@ operator's answer of 7 December 2026 to the question that named the three rules 
 
 The three rules that stood in `conventions.md` marked as pending are ALWAYS rules of `shared/constitution.md` and
 are no longer stated in `conventions.md`. Each is declared `prompt-only (judgement)` in the enforcement register.
-The wording differs from the pending lines where a reader of another project would not understand it:
-"card" is "triage item" (the constitution's word), "the wiring call" is "the call that connects the fix", and
-"drive the real writer" is "where the defect is in something the code writes, run the real code that writes it".
+The wording of rules 2 and 3 differs from the pending lines in one word: "card" is "triage item" (the
+constitution's word). Rule 1 is the operator's replacement wording, answered on 8 December 2026 ("ersetzen",
+relayed by the campaign coordinator), after the first push: "Before trusting a test written for a defect, see it fail without the fix (put the defect back, or remove the call that applies the fix), then restore the fix and see it pass".
+
+The former second half of rule 1 ("run the real code that writes it and read back what it wrote") is dropped,
+not moved: it names no safe target in a customer project and is a separate rule. This repository still has
+its own line for real producer output at a boundary in `conventions.md` ("Test each producer and consumer
+boundary once with the real producer's output").
+
+Accepted: rule 3 does not credit a fix that is already on main, since it counts only a change in the diff.
+
+The criterion is AC134, not AC129 as first pushed: main took AC129 to AC133 before this branch merged it.
 
 Rejected: the third rule under NEVER (all three are duties to do something); adding "ticket" to the second rule or
 "or a named commit" to the third (both widen what the operator answered).
@@ -51,7 +60,8 @@ id instead of text.
 | Register hashes may be hand-entered | rejected-with-reason: computed by the register parser, the drift test is green |
 
 The final wording of rule 1 and the term "triage item" in the criterion came after the external code review, which
-did not see them.
+did not see them; no external review was run again for the replacement. The findings above about the former
+rule 1 describe the first push.
 
 ## Self-Review
 

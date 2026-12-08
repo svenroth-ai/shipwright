@@ -33,7 +33,7 @@
 | `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet on allowlisted entries. |
 | `ac-at-falsifying-layer` | prompt-only (mechanisable) | - | Parts are mechanisable (a criterion with no test); which layer can falsify it needs judgement. The drift test test_constitution_ac_layer_rule_drift.py only pins the wording. |
 | `fix-code-not-test` | prompt-only (judgement) | - |  |
-| `defect-test-seen-failing` | prompt-only (judgement) | - | Whether a test would catch the defect it names needs the defect put back by hand. |
+| `defect-test-seen-failing` | prompt-only (judgement) | - | Whether a test fails for the defect it names needs the fix taken out by hand. |
 | `never-weaken-rls` | prompt-only (judgement) | - |  |
 | `service-role-setup-only` | prompt-only (mechanisable) | - |  |
 | `integration-localhost-only` | prompt-only (mechanisable) | - |  |
